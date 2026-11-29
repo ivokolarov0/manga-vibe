@@ -71,6 +71,10 @@ msgstr "Einem Tag"
 msgid "A library scan is running. Try again when it has finished."
 msgstr "Die Bibliothek wird gerade durchsucht. Versuche es noch einmal, wenn das fertig ist."
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "A link to the series on AniList, MangaUpdates or MangaBaka"
+msgstr "Ein Link zur Serie auf AniList, MangaUpdates oder MangaBaka"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "A month"
 msgstr "Einem Monat"
@@ -346,10 +350,6 @@ msgstr "AniList"
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "AniList recommendations"
 msgstr "AniList-Empfehlungen"
-
-#: app/web/static/js/app.js
-msgid "AniList/MangaUpdates not reachable; retrying at {time}"
-msgstr "AniList/MangaUpdates nicht erreichbar; neuer Versuch um {time}"
 
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
@@ -2385,6 +2385,10 @@ msgstr "Metadaten aktualisiert"
 msgid "Metadata removed"
 msgstr "Metadaten entfernt"
 
+#: app/web/static/js/app.js
+msgid "Metadata sources not reachable; retrying at {time}"
+msgstr "Metadatenquellen nicht erreichbar; neuer Versuch um {time}"
+
 #: app/web/templates/sheets/library.html
 msgid "Min"
 msgstr "Min."
@@ -3032,10 +3036,6 @@ msgstr "Optimiere {series}, Buch {book} von {books}"
 #: app/plugins/builtin/libraries/settings.html
 msgid "Optional: keeps this library private from others using the app"
 msgstr "Optional: hält diese Bibliothek vor anderen Nutzern der App privat"
-
-#: app/plugins/builtin/dialogs/templates/views/fix-match.html
-msgid "or"
-msgstr "oder"
 
 #: app/web/static/js/app.js
 msgid "Or keep the newer database: {version} may not understand what newer versions added, and parts of it can break. Updating again fixes that."

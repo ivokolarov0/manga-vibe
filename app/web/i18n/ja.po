@@ -71,6 +71,10 @@ msgstr "1 日"
 msgid "A library scan is running. Try again when it has finished."
 msgstr "ライブラリをスキャン中です。終わってからもう一度お試しください。"
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "A link to the series on AniList, MangaUpdates or MangaBaka"
+msgstr "AniList、MangaUpdates、MangaBaka のシリーズへのリンク"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "A month"
 msgstr "1 か月"
@@ -344,10 +348,6 @@ msgstr "AniList"
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "AniList recommendations"
 msgstr "AniList のおすすめ"
-
-#: app/web/static/js/app.js
-msgid "AniList/MangaUpdates not reachable; retrying at {time}"
-msgstr "AniList/MangaUpdates に接続できません。{time} に再試行します"
 
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
@@ -2376,6 +2376,10 @@ msgstr "メタデータを更新しました"
 msgid "Metadata removed"
 msgstr "メタデータを削除しました"
 
+#: app/web/static/js/app.js
+msgid "Metadata sources not reachable; retrying at {time}"
+msgstr "メタデータの提供元に接続できません。{time} に再試行します"
+
 #: app/web/templates/sheets/library.html
 msgid "Min"
 msgstr "最小"
@@ -3017,10 +3021,6 @@ msgstr "{series} を最適化中、{books} 冊中 {book} 冊目"
 #: app/plugins/builtin/libraries/settings.html
 msgid "Optional: keeps this library private from others using the app"
 msgstr "任意：アプリを使うほかの人からこのライブラリを隠します"
-
-#: app/plugins/builtin/dialogs/templates/views/fix-match.html
-msgid "or"
-msgstr "または"
 
 #: app/web/static/js/app.js
 msgid "Or keep the newer database: {version} may not understand what newer versions added, and parts of it can break. Updating again fixes that."

@@ -71,6 +71,10 @@ msgstr "Ден"
 msgid "A library scan is running. Try again when it has finished."
 msgstr "Библиотеката се сканира в момента. Опитайте отново, когато сканирането приключи."
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "A link to the series on AniList, MangaUpdates or MangaBaka"
+msgstr "Връзка към поредицата в AniList, MangaUpdates или MangaBaka"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "A month"
 msgstr "Месец"
@@ -346,10 +350,6 @@ msgstr "AniList"
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "AniList recommendations"
 msgstr "Препоръки от AniList"
-
-#: app/web/static/js/app.js
-msgid "AniList/MangaUpdates not reachable; retrying at {time}"
-msgstr "AniList/MangaUpdates не отговарят; нов опит в {time}"
 
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
@@ -2385,6 +2385,10 @@ msgstr "Метаданните са обновени"
 msgid "Metadata removed"
 msgstr "Метаданните са премахнати"
 
+#: app/web/static/js/app.js
+msgid "Metadata sources not reachable; retrying at {time}"
+msgstr "Източниците на метаданни не отговарят; нов опит в {time}"
+
 #: app/web/templates/sheets/library.html
 msgid "Min"
 msgstr "Мин."
@@ -3032,10 +3036,6 @@ msgstr "Оптимизиране на {series}, книга {book} от {books}"
 #: app/plugins/builtin/libraries/settings.html
 msgid "Optional: keeps this library private from others using the app"
 msgstr "По желание: пази тази библиотека от другите, които ползват приложението"
-
-#: app/plugins/builtin/dialogs/templates/views/fix-match.html
-msgid "or"
-msgstr "или"
 
 #: app/web/static/js/app.js
 msgid "Or keep the newer database: {version} may not understand what newer versions added, and parts of it can break. Updating again fixes that."

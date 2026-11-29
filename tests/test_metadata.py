@@ -146,6 +146,11 @@ def test_mangabaka_record():
     assert d["ids"] == {"anilist_id": 30002, "mal_id": 2002, "mangaupdates_id": "39643425366"}
     assert [l["site"] for l in d["links"]] == ["MangaBaka", "AniList", "MyAnimeList", "MangaUpdates"]
     assert d["cover_url"] == "https://img.test/mb.jpg"
+    # a malformed id is left out instead of breaking the record; a decimal MangaUpdates id stays as it is
+    odd = normalize({**MB_SERIES, "source": {"anilist": {"id": "abc"}, "my_anime_list": {"id": ""},
+                                             "manga_updates": {"id": "39643425366"}}})
+    assert odd["ids"] == {"mangaupdates_id": "39643425366"}
+    assert [l["url"] for l in odd["links"]][1:] == ["https://www.mangaupdates.com/series/i7mo6s6"]
     p = MangaBaka()
     assert p.id_from_url("https://mangabaka.org/manga/10776/Hana-to-Akuma") == "10776"
     assert p.id_from_url("https://mangabaka.org/10776") == "10776"
@@ -292,9 +297,22 @@ def test_mangabaka_link_match_follows_merges_and_sends_the_key(client):
         assert s["titles"]["native"] == "花と悪魔"           # from 10776, the entry 5 was merged into
         assert [r.url.path for r in state["mb_requests"]] == ["/v1/series/5", "/v1/series/10776"]
         assert all(r.headers["x-api-key"] == "mb-test" for r in state["mb_requests"])
+        for _ in range(2):  # a refresh keeps one MangaUpdates link, not one more each time
+            assert client.post(f"/api/series/{sid}/refresh").status_code == 200
+        sites = [l["site"] for l in client.get(f"/api/series/{sid}").json()["links"]]
+        assert sites.count("MangaUpdates") == 1
     finally:
         client.put("/api/plugins/mangabaka/settings", json={"api_key": ""})
         client.post(f"/api/series/{sid}/match", json={"url": "https://anilist.co/manga/30002"})
+
+
+def test_mangabaka_merge_loop_is_an_error_not_empty_metadata():
+    from app.plugins.builtin import mangabaka
+    loop = {"5": {"id": 5, "state": "merged", "merged_with": 6}, "6": {"id": 6, "state": "merged", "merged_with": 5}}
+    p = mangabaka.MangaBaka()
+    p._get = lambda ctx, path, **kw: loop[path.rsplit("/", 1)[-1]]
+    with pytest.raises(http.ProviderError):
+        p.fetch(None, "5")
 
 
 def test_all_providers_down_keeps_unmatched(client):

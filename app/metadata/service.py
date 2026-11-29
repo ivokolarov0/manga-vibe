@@ -133,7 +133,8 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
 def add_links(db, series, links):
     have = {(l.site, l.url) for l in db.query(Link).filter_by(series_id=series.id)}
     for l in links:
-        if (l["site"], l["url"]) not in have:
+        if (l["site"], l["url"]) not in have:  # also once each when `links` lists one twice
+            have.add((l["site"], l["url"]))
             db.add(Link(series_id=series.id, site=l["site"], url=l["url"]))
 
 

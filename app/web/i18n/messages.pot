@@ -69,6 +69,10 @@ msgstr ""
 msgid "A library scan is running. Try again when it has finished."
 msgstr ""
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "A link to the series on AniList, MangaUpdates or MangaBaka"
+msgstr ""
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "A month"
 msgstr ""
@@ -343,10 +347,6 @@ msgstr ""
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "AniList recommendations"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "AniList/MangaUpdates not reachable; retrying at {time}"
 msgstr ""
 
 #: app/plugins/builtin/mangabaka.py
@@ -2383,6 +2383,10 @@ msgstr ""
 msgid "Metadata removed"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Metadata sources not reachable; retrying at {time}"
+msgstr ""
+
 #: app/web/templates/sheets/library.html
 msgid "Min"
 msgstr ""
@@ -3029,10 +3033,6 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "Optional: keeps this library private from others using the app"
-msgstr ""
-
-#: app/plugins/builtin/dialogs/templates/views/fix-match.html
-msgid "or"
 msgstr ""
 
 #: app/web/static/js/app.js

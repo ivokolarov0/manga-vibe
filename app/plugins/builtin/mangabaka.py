@@ -14,7 +14,10 @@ API = "https://api.mangabaka.org/v1"
 URL_ID = re.compile(r"mangabaka\.(?:org|dev)/(?:manga/)?(\d+)", re.I)
 STATUSES = {"releasing": "RELEASING", "completed": "FINISHED", "hiatus": "HIATUS",
             "cancelled": "CANCELLED", "upcoming": "NOT_YET_RELEASED"}
+# original language -> AniList's countryOfOrigin, which only knows JP, KR, CN and TW: AniList files
+# Hong Kong manhua under CN, so zh-hk does too (the CN filter shows them with the other manhua)
 COUNTRIES = {"ja": "JP", "ko": "KR", "zh": "CN", "zh-hk": "CN", "zh-tw": "TW"}
+MU_SLUG = re.compile(r"(?=[0-9a-z]*[a-z])[0-9a-z]{1,13}")  # a MangaUpdates link id: base 36, has a letter
 MAX_TAGS = 20
 MAX_MERGES = 3  # a merged entry points to the one it became; don't follow a loop forever
 
@@ -70,20 +73,31 @@ def _sources(s):
     src = s.get("source") or {}
     sid = lambda key: (src.get(key) or {}).get("id")
     ids, links = {}, []
-    if sid("anilist"):
-        ids["anilist_id"] = int(sid("anilist"))
-        links.append({"site": "AniList", "url": f"https://anilist.co/manga/{sid('anilist')}"})
-    if sid("my_anime_list"):
-        ids["mal_id"] = int(sid("my_anime_list"))
-        links.append({"site": "MyAnimeList", "url": f"https://myanimelist.net/manga/{sid('my_anime_list')}"})
-    mu = sid("manga_updates")
-    if mu:
-        try:  # MangaBaka gives the base-36 id from MangaUpdates' links; the app keeps the API's decimal one
-            ids["mangaupdates_id"] = str(int(str(mu), 36))
-            links.append({"site": "MangaUpdates", "url": f"https://www.mangaupdates.com/series/{mu}"})
-        except ValueError:
-            pass
+    al, mal = _int(sid("anilist")), _int(sid("my_anime_list"))  # None for a malformed id: left out
+    if al:
+        ids["anilist_id"] = al
+        links.append({"site": "AniList", "url": f"https://anilist.co/manga/{al}"})
+    if mal:
+        ids["mal_id"] = mal
+        links.append({"site": "MyAnimeList", "url": f"https://myanimelist.net/manga/{mal}"})
+    mu = str(sid("manga_updates") or "").strip().lower()
+    if MU_SLUG.fullmatch(mu):
+        # the base-36 id from MangaUpdates' links (e.g. "i7mo6s6"); the app keeps the API's decimal one
+        ids["mangaupdates_id"] = str(int(mu, 36))
+        links.append({"site": "MangaUpdates", "url": f"https://www.mangaupdates.com/series/{mu}"})
+    elif mu.isdigit():  # already the decimal API id: its link page takes the base-36 form
+        ids["mangaupdates_id"] = mu
+        links.append({"site": "MangaUpdates", "url": f"https://www.mangaupdates.com/series/{_base36(int(mu))}"})
     return ids, links
+
+
+def _base36(n):
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = ""
+    while n:
+        n, r = divmod(n, 36)
+        out = digits[r] + out
+    return out or "0"
 
 
 def normalize(s):
@@ -132,6 +146,8 @@ class MangaBaka(Plugin):
     def search(self, ctx, query, year=None):
         params = {"q": query, "limit": 10}
         if not get_setting(ctx.db, "include_adult", False):
+            # what AniList's isAdult marks. Not "erotica" too: MangaBaka gives that to mainstream
+            # seinen like Berserk, which AniList doesn't count as adult and the owner expects to match
             params["not_content_rating"] = "pornographic"
         out = []
         for s in self._get(ctx, "/series/search", **params) or []:
@@ -154,6 +170,8 @@ class MangaBaka(Plugin):
             s = self._get(ctx, f"/series/{int(s['merged_with'])}")
         if not s:
             raise http.ProviderError(f"MangaBaka has no series {provider_id}")
+        if s.get("state") not in (None, "active"):  # still merged after MAX_MERGES hops, or deleted
+            raise http.ProviderError(f"MangaBaka series {provider_id} is {s.get('state')}, not an entry to use")
         return normalize(s)
 
     def id_from_url(self, url):
