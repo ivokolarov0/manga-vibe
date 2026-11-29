@@ -1914,5 +1914,23 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   past the count (or the volumes here), so a year read as volume 2019 doesn't fill the shelf.
 - **A loose chapter joins a volume only when all of it is inside** the volume's chapters; one that only
   overlaps stays loose, so no chapter vanishes into a volume that doesn't hold it.
+
+### The shelf layout (step 2)
+
+- **A third button next to Grid and List**, kept per browser like them (`series-book-view` = `shelf`).
+  Grid and List are unchanged.
+- **The wood is painted, not an image**: series_page.js paints the whole bookcase on a canvas behind the
+  books, pixel by pixel (planks with seams and joints, knots the grain bends around, pores, spots,
+  stains), at the bookcase's own size, so no tile repeats and nothing shows a seam. The owner turned
+  down line-drawn grain as fake and a repeating texture for its seams. It's painted again only when the
+  size or the wood changes, 140 ms after resizing stops; pieces are cached by size.
+- **A spine is the middle of its volume's cover** (the first file's thumbnail), cropped to fit, never
+  squashed; its colours (the number box) come from that cover. Thickness follows the pages (about 26 px
+  for 200 pages, 15–46 px). Own spine pictures and the series-cover fallback are step 3.
+- **Marks**: a ribbon on a volume partly read, a check on the board under a read one, dashed slots for
+  missing volumes (Shelf options can hide them), a pile of booklets for loose chapters. Clicking a spine
+  opens the volume: its files, Read / Continue at the first unfinished file, Mark read or unread.
+- **Options per browser** (`series-shelf-wood`, `series-shelf-missing`): oak, walnut, birch or painted
+  white, and whether to show missing volumes. The owner said some options may still move.
 - **Extras** stand after their volume, or at the end; files without numbers at the very end; a single
   unnumbered file of a one-volume series is volume 1 (as collection() counts it).
