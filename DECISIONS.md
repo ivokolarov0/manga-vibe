@@ -1220,7 +1220,15 @@ Plugin API version, and the app works after every one.
 - **Readers also like stays its own row**, as on MangaBaka: it's a different signal (what readers own,
   not what's alike), and taking out what the first row shows would often empty it.
 - **Library series are found by AniList, MyAnimeList or MangaUpdates id** (MangaBaka gives all three),
-  and shown once per row even when the two sites name it by different ids; never the series itself.
+  or by a MangaBaka match (`metadata_source`) for a series matched only there, and shown once per row
+  even when the two sites name it by different ids; never the series itself.
+- **One place builds the rows** (`core.rows()`), for the page and for the cover route: they must agree
+  on every row's key, or a card asks for a cover the route can't find.
+- **An answer of an unexpected shape counts as the site being down** (`ProviderError`): logged, the
+  saved rows kept, asked again after 15 minutes. So a change at MangaBaka empties only its rows,
+  never the whole panel with a 500.
+- **Older saves outlive a failed refresh**: AniList's answer saved before `ANILIST_SAVE` (its "for" the
+  bare id) is never fresh, but while AniList can't be reached it's still shown, not replaced by nothing.
 - **Adult**: MangaBaka's `pornographic` rating counts as adult, like the MangaBaka provider's search
   (not `erotica`, which MangaBaka gives to mainstream seinen).
 - **Cover keys**: AniList id as before (old saved covers still match), `mb<id>` for series only

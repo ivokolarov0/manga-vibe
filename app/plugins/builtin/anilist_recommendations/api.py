@@ -33,6 +33,10 @@ def _number(ctx, key, fallback):
         return fallback
 
 
+def _use_mb(ctx):
+    return ctx.setting("mangabaka") != "off"
+
+
 def _is_self(s, mb_id, row):
     ids, al, mal = row["ids"], core.site_id(s, "anilist"), core.site_id(s, "mal")
     return ((al and ids.get("anilist_id") == al)
@@ -72,15 +76,13 @@ def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_c
     s = _series(ctx, request, series_id)
     days, count = _number(ctx, "days", 7), _number(ctx, "count", 10)
     adult = get_setting(ctx.db, "include_adult", False)
-    anilist = [core.anilist_view(i) for i in core.recommendations(ctx, s, days) if i["rating"] > 0]
-    mb = core.mangabaka(ctx, s, days) if ctx.setting("mangabaka") != "off" else {"id": None}
-    similar = [core.mb_view(i) for i in mb.get("similar") or []]
-    readers = [core.mb_view(i) for i in mb.get("readers") or []]
+    mb = core.mangabaka(ctx, s, days) if _use_mb(ctx) else {"id": None}
+    liked, readers = core.rows(core.recommendations(ctx, s, days), mb)
 
     def allowed(rows):
         return [r for r in rows if (adult or not r["adult"]) and not _is_self(s, mb.get("id"), r)]
 
-    items, readers = allowed(core.combine(anilist, similar)), allowed(readers)
+    items, readers = allowed(liked), allowed(readers)
     have = _in_library(ctx, request, items + readers)
 
     def keep(rows):
@@ -128,7 +130,7 @@ def cover(key: str, series: int, request: Request, ctx: Context = Depends(plugin
     path = core.saved_cover(ctx, key)
     if path is None:
         s = _series(ctx, request, series)  # only covers of what that series recommends
-        row = next((r for r in core.saved_rows(ctx, s) if r["key"] == key and r.get("cover")), None)
+        row = next((r for r in core.saved_rows(ctx, s, _use_mb(ctx)) if r["key"] == key and r.get("cover")), None)
         path = core.save_cover(ctx, key, row["cover"]) if row else None
     if path is None:
         raise HTTPException(404, "No cover")
