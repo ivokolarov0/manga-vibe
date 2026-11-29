@@ -480,8 +480,10 @@ def _purge_missing(db, lib_id: int):
 def _remove_purged_files(gone_series, gone_books):
     """Posters, thumbnails and cached pages of what _purge_missing() deleted: they stayed in /data."""
     from app.scanner.deleting import remove_cached_files
+    from app.spines import remove_spine_files
     for sid, book_ids in gone_series.items():
         remove_cached_files(sid, book_ids)
+    remove_spine_files(gone_books)
     for b in gone_books:
         (config.THUMBS_DIR / f"{b}.webp").unlink(missing_ok=True)
         shutil.rmtree(config.PAGES_DIR / str(b), ignore_errors=True)

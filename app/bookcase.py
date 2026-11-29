@@ -137,12 +137,33 @@ def _reading_order(books):
     return lambda b: pos[id(b)]
 
 
-def as_json(case):
-    """bookcase() with the books as their ids, for the API."""
+def spine_of(series, book, poster_version=0):
+    """What the spine of the item that `book` opens shows (step 3): its own picture when it has one,
+    else the cover it is cut from, the book's choice or the series' ("volume": the book's first page,
+    the default; "series": the series' poster). {"from", "chosen" (the book's own choice or None),
+    "cover", "picture", "ratio"}."""
+    own = book.spine_picture or None
+    chosen = book.spine_from
+    picked = chosen or series.spine_from or "volume"
+    cover = (f"/api/series/{series.id}/poster?size=sm&v={poster_version}" if picked == "series"
+             else f"/api/books/{book.id}/thumbnail?v={int(book.mtime or 0)}")
+    return {"from": picked, "chosen": chosen, "cover": cover,
+            "picture": f"/api/books/{book.id}/spine?v={own['v']}" if own else None,
+            "ratio": own["ratio"] if own else None}
+
+
+def as_json(case, series=None, poster_version=0):
+    """bookcase() with the books as their ids, for the API; with the series, each spine's picture
+    (spine_of(), from the item's first file) and the series' own choice, `spine_from`."""
     def ids(item):
         out = dict(item)
         for key in ("books", "also"):
             if key in out:
                 out[key] = [b.id for b in out[key]]
+        if series is not None and item["kind"] in ("volume", "extra", "book") and item["books"]:
+            out["spine"] = spine_of(series, item["books"][0], poster_version)
         return out
-    return {"total": case["total"], "items": [ids(i) for i in case["items"]]}
+    out = {"total": case["total"], "items": [ids(i) for i in case["items"]]}
+    if series is not None:
+        out["spine_from"] = series.spine_from or "volume"
+    return out

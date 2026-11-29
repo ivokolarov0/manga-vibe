@@ -119,14 +119,21 @@ MIGRATIONS = [
     # provider can give any site's: the four id columns move there
     lambda conn: move_external_ids(conn),
     # 22: each person's view of a series' books (grid, list or shelf), kept per series instead of per browser
-    lambda conn: add_column(conn, "series_state", "book_view", "VARCHAR"),
+    lambda conn: add_columns(conn, {"series_state": {"book_view": "VARCHAR"}}),
+    # 23: the shelf's spine pictures (#337, step 3): the series' and a book's cover choice, a book's own
+    lambda conn: add_columns(conn, {"series": {"spine_from": "VARCHAR"},
+                                    "book": {"spine_from": "VARCHAR", "spine_picture": "JSON"}}),
 ]
 
 
-def add_column(conn, table, column, kind):
-    """ALTER TABLE ... ADD COLUMN, unless the table has it (made by create_all after it was added)."""
-    if column not in {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}:
-        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {kind}"))
+def add_columns(conn, tables):
+    """{table: {column: type}}: the columns a table doesn't have yet (a database create_all made at an
+    older version may have them already)."""
+    for table, columns in tables.items():
+        have = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
+        for col, kind in columns.items():
+            if col not in have:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {kind}"))
 
 OLD_ID_COLUMNS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates",
                   "mangadex_id": "mangadex"}

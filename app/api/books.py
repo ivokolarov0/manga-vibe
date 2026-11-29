@@ -1,14 +1,16 @@
 """Book info, page images, thumbnails, reading progress and plugin overlays."""
 import logging
 import traceback
+from typing import Literal
 
 import anyio
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from app import images, users
+from app import images, spines, users
+from app.posters import MAX_UPLOAD
 from app.i18n import t
 from app.api.common import (book_dict, display_title, emit_reading_events, ensure_inside_library,
                             get_or_404, my_progress, now, retry_on_conflict, status_of, title_lang,
@@ -155,6 +157,52 @@ def thumbnail(book_id: int, db=Depends(get_db, scope="function")):  # closed bef
     if not b.thumbnail_path:
         raise HTTPException(404, "No thumbnail")
     return FileResponse(b.thumbnail_path, headers={"Cache-Control": IMMUTABLE})
+
+
+# ---------------------------------------------------------------- the shelf's spine (#337, step 3)
+
+@router.get("/{book_id}/spine")
+def spine_picture(book_id: int, db=Depends(get_db, scope="function")):
+    """The book's own spine picture (app/spines.py); 404 when it has none."""
+    b = get_or_404(db, Book, book_id)
+    path = spines.path_of(b.id)
+    if not b.spine_picture or not path.is_file():
+        raise HTTPException(404, "No spine picture")
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": IMMUTABLE})
+
+
+@router.post("/{book_id}/spine", dependencies=[manage])
+def upload_spine(book_id: int, file: UploadFile = File(...), db=Depends(get_db)):
+    """A picture of the book's spine, for the shelf: checked and re-encoded, the original isn't kept."""
+    b = get_or_404(db, Book, book_id)
+    data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
+    try:
+        spines.save_spine_bytes(b, data)
+    except spines.SpineError as e:
+        raise HTTPException(400, str(e))
+    db.commit()
+    return {"ok": True, "spine_picture": b.spine_picture}
+
+
+@router.delete("/{book_id}/spine", dependencies=[manage])
+def delete_spine(book_id: int, db=Depends(get_db)):
+    b = get_or_404(db, Book, book_id)
+    spines.remove_spine(b)
+    db.commit()
+    return {"ok": True}
+
+
+class SpineFrom(BaseModel):
+    spine_from: Literal["volume", "series"] | None  # None: as the series says
+
+
+@router.patch("/{book_id}/spine", dependencies=[manage])
+def set_spine_from(book_id: int, body: SpineFrom, db=Depends(get_db)):
+    """Which cover the book's spine is cut from when it has no picture of its own."""
+    b = get_or_404(db, Book, book_id)
+    b.spine_from = body.spine_from
+    db.commit()
+    return {"ok": True}
 
 
 # Pages are read and resized by at most this many threads at once. A request waiting for one of them
