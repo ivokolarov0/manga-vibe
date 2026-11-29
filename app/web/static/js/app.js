@@ -1426,10 +1426,12 @@ function homeController() {
    shows (#/series/<id>?tab=files) by itself; a view only draws it and calls these. */
 function seriesController() {
   const shelfMemo = {};  // outside the store: the join behind `shelf`, not something to react to
+  let loadSeq = 0;       // which load() is the newest
   return {
     s: null,        // GET /api/series/<id>: the series (docs/PLUGINS.md, "The view:series job")
     books: [],      // GET /api/series/<id>/books (with ?all=1 on the Files tab): its books, in reading order
     bookcase: null, // GET /api/series/<id>/bookcase: the books as a shelf holds them, one spine per volume (#337)
+    bookcaseError: false,  // the bookcase couldn't be loaded (the page says so instead of "Loading…")
     tab: "",        // "" (books) or "files"
     error: "",      // shown instead of the page, e.g. when its library is locked
     loads: 0,       // +1 after each load: a view can watch it (e.g. to measure the description)
@@ -1449,29 +1451,30 @@ function seriesController() {
     },
     async load(id = Alpine.store("app").id, tab = Alpine.store("app").params.tab || "") {
       this.loadedFor = `${id}|${tab}`;
+      const seq = ++loadSeq;  // only the newest load's answer is used: several reloads may overlap
       this.error = "";
       // another series: drop the old one now, so the page shows "Loading…" instead of it until the new one is here
       if (this.s && String(this.s.id) !== String(id)) Object.assign(this, { s: null, books: [], bookcase: null });
-      let s, books, bookcase = null;
+      let s, books, bookcase = null, bookcaseError = false;
       try {
         // the bookcase only for the books tab, and a page without it still shows
         [s, books, bookcase] = await Promise.all([api(`/api/series/${id}`),
           api(`/api/series/${id}/books${tab === "files" ? "?all=1" : ""}`),
-          tab === "files" ? null : api(`/api/series/${id}/bookcase`).catch(() => null)]);
+          tab === "files" ? null : api(`/api/series/${id}/bookcase`).catch(() => { bookcaseError = true; return null; })]);
       } catch (e) {
-        if (this.loadedFor !== `${id}|${tab}`) return;
+        if (seq !== loadSeq) return;
         Object.assign(this, { s: null, error: e.message });
         MangaVibe.denied(e, () => this.reload());  // e.g. a locked library: its plugin asks for the password
         return;
       }
-      if (this.loadedFor !== `${id}|${tab}`) return;
+      if (seq !== loadSeq) return;
       // null on the Files tab and when it couldn't be loaded: never an older one, maybe another series'
-      Object.assign(this, { s, books, tab, bookcase });
+      Object.assign(this, { s, books, tab, bookcase, bookcaseError });
       this.watchBadges(true);
       document.title = s.title;
       this.loads++;
     },
-    reload() { this.loadedFor = null; this.load(); },
+    reload() { this.loadedFor = null; return this.load(); },
     // the bookcase's items with their books in place of the ids (the books as `books` has them, so
     // reading progress is live), or null before it's loaded. Joined once per bookcase and book list,
     // so the page's bindings get the same objects every time they read it
@@ -1642,6 +1645,14 @@ function seriesController() {
       await api(`/api/series/${this.s.id}/${read ? "mark-read" : "mark-unread"}`, { method: "POST" });
       Alpine.store("app").libraryDirty++;
       this.reload();
+    },
+    async markBooks(books, read) {  // several books read (true) or unread (false), then one reload
+      const todo = books.filter((b) => !!b.completed !== read);
+      if (!todo.length) return;
+      await Promise.all(todo.map((b) => api(`/api/books/${b.id}/progress`, { method: "PUT",
+        body: { page: read ? Math.max(0, b.page_count - 1) : 0, completed: read } })));
+      Alpine.store("app").libraryDirty++;
+      await this.reload();
     },
     async toggleBook(b) {  // one book read, or unread again
       await api(`/api/books/${b.id}/progress`, { method: "PUT",

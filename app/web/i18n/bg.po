@@ -467,6 +467,10 @@ msgstr "Резервно копие"
 msgid "Before"
 msgstr "Преди"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Birch"
+msgstr "Бреза"
+
 #: app/contracts/__init__.py app/plugins/builtin/book_labels/__init__.py
 msgid "Book labels"
 msgstr "Имена на книгите"
@@ -587,6 +591,10 @@ msgstr "Ширина на картите"
 msgid "Category"
 msgstr "Категория"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Ch {first}–{last}"
+msgstr "Гл. {first}–{last}"
+
 #: app/plugins/builtin/book_labels/__init__.py
 msgid "Ch {from}-{to}"
 msgstr "Гл. {from}-{to}"
@@ -595,7 +603,7 @@ msgstr "Гл. {from}-{to}"
 msgid "ch {n}"
 msgstr "гл. {n}"
 
-#: app/plugins/builtin/book_labels/__init__.py
+#: app/plugins/builtin/book_labels/__init__.py app/plugins/builtin/series_page/series_page.js
 msgid "Ch {n}"
 msgstr "Гл. {n}"
 
@@ -825,7 +833,7 @@ msgstr "Ограничена"
 msgid "Content rating"
 msgstr "Възрастова категория"
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
 msgstr "Продължи"
 
@@ -2803,6 +2811,10 @@ msgstr "Не е намерено"
 msgid "not found, check the volume mount"
 msgstr "не е намерена, проверете монтирането на тома"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "not in a volume yet"
+msgstr "още не са в том"
+
 #: app/web/static/js/app.js
 msgid "Not matched (your choice)"
 msgstr "Без съвпадение (ваш избор)"
@@ -2902,6 +2914,10 @@ msgstr "Номерата са зададени от вас"
 #: app/web/templates/sheets/library.html
 msgid "Numbers, symbols and other scripts"
 msgstr "Цифри, символи и други писмености"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Oak"
+msgstr "Дъб"
 
 #: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugins.html
 msgid "Off"
@@ -3185,6 +3201,10 @@ msgstr "Страници: по една, следващата е вдясно (�
 msgid "Paginated"
 msgstr "По страници"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Painted white"
+msgstr "Боядисано в бяло"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Partly"
 msgstr "Частично"
@@ -3401,9 +3421,13 @@ msgstr "Случайна поредица"
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr "Прочети отново папката на поредицата, след като поправите файловете на диска"
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr "Прочетена"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Read again"
+msgstr "Прочети отново"
 
 #: app/web/static/js/reader.js
 msgid "Read aloud"
@@ -4035,6 +4059,14 @@ msgstr "Настройки: Четец"
 msgid "Settings: Updates"
 msgstr "Настройки: Обновления"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Shelf"
+msgstr "Рафт"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Shelf options"
+msgstr "Настройки на рафта"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr "Измести двойките с една страница"
@@ -4062,6 +4094,10 @@ msgstr "Покажи я отново"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Show less"
 msgstr "Покажи по-малко"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Show missing volumes"
+msgstr "Показвай липсващите томове"
 
 #: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Show more"
@@ -4489,6 +4525,10 @@ msgstr "Сървърът не отговаря"
 msgid "The server is taking too long to answer"
 msgstr "Сървърът отговаря твърде бавно"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The shelf couldn’t be loaded."
+msgstr "Рафтът не можа да се зареди."
+
 #: app/web/templates/settings/plugins.html
 msgid "The sources list no plugins yet."
 msgstr "Източниците още нямат добавки."
@@ -4540,6 +4580,10 @@ msgstr "Те се появяват, след като поредиците им�
 #: app/web/templates/dialogs/folder-picker.html
 msgid "These are the folders inside the MangaVibe container. To see another folder here, first mount it into the container as a volume, then restart it."
 msgstr "Това са папките в контейнера на MangaVibe. За да видите друга папка тук, първо я монтирайте в контейнера като том, после го рестартирайте."
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "These chapters aren’t in a volume yet."
+msgstr "Тези глави още не са в том."
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "These files could not be opened. The message says why."
@@ -4725,7 +4769,7 @@ msgstr "Горна лента"
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
 msgstr "Пробват се в този ред. Резервните се ползват, когато основният няма съвпадение или е недостъпен."
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
 msgid "Try again"
 msgstr "Опитай отново"
 
@@ -5025,6 +5069,14 @@ msgstr "Том"
 msgid "Volume buttons turn pages"
 msgstr "Бутоните за звук обръщат страниците"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Volume {n}"
+msgstr "Том {n}"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Volume {n} isn’t in the library"
+msgstr "Том {n} го няма в библиотеката"
+
 #: app/contracts/__init__.py
 msgid "Volume, chapter and revision from a book's file name"
 msgstr "Том, глава и редакция от името на файла на книгата"
@@ -5032,6 +5084,10 @@ msgstr "Том, глава и редакция от името на файла �
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
 msgid "Volumes"
 msgstr "Томове"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Walnut"
+msgstr "Орех"
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Warm"
@@ -5235,6 +5291,14 @@ msgstr "{account} вече не вижда {library}"
 msgid "{account} sees {library} now"
 msgstr "{account} вече вижда {library}"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "{book}, read"
+msgstr "{book}, прочетен"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "{book}, {pct}% read"
+msgstr "{book}, прочетен {pct}%"
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr "{from}–{to} глави"
@@ -5353,6 +5417,12 @@ msgid_plural "{n} chapters"
 msgstr[0] "{n} глава"
 msgstr[1] "{n} глави"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "{n} chapter file is already in this volume’s file, so it isn’t shown on the shelf."
+msgid_plural "{n} chapter files are already in this volume’s file, so they aren’t shown on the shelf."
+msgstr[0] "{n} файл с глава вече е във файла на тома, затова не се показва на рафта."
+msgstr[1] "{n} файла с глави вече са във файла на тома, затова не се показват на рафта."
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "{n} cover ({size} MB)"
 msgid_plural "{n} covers ({size} MB)"
@@ -5365,7 +5435,7 @@ msgid_plural "{n} errors"
 msgstr[0] "{n} грешка"
 msgstr[1] "{n} грешки"
 
-#: app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] "{n} файл"
@@ -5391,7 +5461,7 @@ msgstr[1] "{n} нови книги"
 msgid "{n} not installed yet"
 msgstr "{n} още не са инсталирани"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] "{n} страница"

@@ -1,0 +1,359 @@
+/* The series page's shelf (#337): a wooden bookcase with one spine per volume. The wood is pictures
+   series_page.js paints once per wood and size (woodTextures()) and hands over as custom properties
+   (caseStyle): a strip of three rows (back planks, the board under them) that repeats down and across,
+   and the frame's strips. Every thing on the shelf is a cell one row tall, so it stands on a board,
+   and the cells wrap onto the next board with the page's width. */
+@layer pages {
+  .bookcase-view {
+    margin-top: 14px;
+  }
+
+  .bookcase {
+    /* set by caseStyle; these are only the defaults */
+    --bc-h: 196px;     /* a spine's height: a tankōbon is about 174 mm tall */
+    --bc-clear: 34px;  /* room above the books */
+    --bc-board: 24px;
+    --bc-side: 18px;   /* the frame's sides */
+    --bc-tile: 1040px;
+    --bc-wood: #9a6a3c;
+    --bc-wall: #684628;
+    --bc-mark: rgb(255 240 220);  /* the missing slots' and the pile's ink: light on dark wood, dark on light */
+    --bc-row: calc(var(--bc-h) + var(--bc-clear) + var(--bc-board));
+    position: relative;
+    isolation: isolate;
+    padding: 20px var(--bc-side) 14px;
+    background:
+      var(--bc-frame-img, none) 0 0 / var(--bc-tile) 24px repeat-x,
+      var(--bc-frame-img, none) 0 100% / var(--bc-tile) 24px repeat-x,
+      var(--bc-wood);
+    border-radius: 6px 6px 3px 3px;
+    box-shadow: 0 28px 44px -20px rgb(0 0 0 / 0.65), inset 0 1.5px 0 rgb(255 240 220 / 0.3);
+
+    /* the sides, with the grain upright */
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: 20px;
+      bottom: 14px;
+      left: 0;
+      width: var(--bc-side);
+      background: var(--bc-side-img, none) 0 0 / 24px var(--bc-tile) repeat-y, var(--bc-wood);
+      box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.35), inset -3px 0 0 rgb(255 240 220 / 0.12);
+    }
+
+    &::after {
+      right: 0;
+      left: auto;
+      background-position: 100% 0;
+      box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.35), inset 3px 0 0 rgb(255 240 220 / 0.12);
+    }
+  }
+
+  .bc-shelf {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    min-height: var(--bc-row);
+    padding-inline: 10px;
+    background:
+      /* darker towards the sides, and where the boards meet them */
+      linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0) 7%, rgb(0 0 0 / 0) 93%, rgb(0 0 0 / 0.42)),
+      /* the painted rows; until they're ready, plain boards on the plain back */
+      var(--bc-back-img, none) 0 0 / var(--bc-tile) calc(var(--bc-row) * 3) repeat,
+      linear-gradient(to bottom, transparent calc(100% - var(--bc-board)), var(--bc-wood) 0) 0 0 / 100% var(--bc-row) repeat-y,
+      linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 46px) 0 0 / 100% var(--bc-row) repeat-y,
+      var(--bc-wall);
+  }
+
+  .bc-cell {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: var(--bc-row);
+    padding-bottom: calc(var(--bc-board) - 5px);
+  }
+
+  .bc-after-gap {
+    margin-left: 14px;
+  }
+
+  /* a spine: the middle of the volume's cover, cropped to fit, the title and the number on top */
+  .bc-book {
+    position: relative;
+    width: calc(var(--w) * 1px);
+    height: var(--bc-h);
+    margin: 0 0.5px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: transform 0.22s var(--ease);
+
+    @media (max-width: 560px) {
+      width: calc(var(--w) * 0.85px);
+    }
+
+    &:hover,
+    &:focus-visible {
+      z-index: 2;
+      transform: translateY(-12px);
+    }
+
+    &:focus-visible {
+      outline-offset: 1px;
+    }
+  }
+
+  .bc-spine {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    background: var(--img) 50% 50% / cover no-repeat, var(--c);
+    border-radius: 2px 2px 1px 1px;
+    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.55), 3px 0 7px -2px rgb(0 0 0 / 0.6);
+
+    /* the curve of the spine: dark at the edges, a soft highlight left of the middle */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 20%, rgb(255 255 255 / 0.16) 42%,
+          rgb(255 255 255 / 0) 62%, rgb(0 0 0 / 0.42)),
+        linear-gradient(to bottom, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3));
+      pointer-events: none;
+    }
+  }
+
+  .bc-title {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 0;
+    padding-block: 12px 6px;
+    overflow: hidden;
+    color: #fff;
+    font: 800 var(--fs) / 1 var(--font-display);
+    font-stretch: 78%;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    text-shadow: 0 0 2px rgb(0 0 0 / 0.95), 0 1px 4px rgb(0 0 0 / 0.85);
+    writing-mode: vertical-rl;
+
+    & span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .bc-num {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 100%;
+    padding-block: 5px 6px;
+    color: var(--ink2);
+    background: var(--c2);
+    box-shadow: 0 -1px 0 rgb(0 0 0 / 0.3);
+    font: 800 calc(var(--fs) + 1px) / 1 var(--font-display);
+    font-stretch: 75%;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bc-extra .bc-spine {
+    filter: saturate(0.7);
+  }
+
+  /* a bookmark ribbon tucked in at the top of the volume being read */
+  .bc-ribbon {
+    position: absolute;
+    top: -24px;
+    left: 50%;
+    z-index: 4;
+    width: 12px;
+    height: 96px;
+    margin-left: -6px;
+    background: linear-gradient(90deg, #8f0f24, #e0294a 45%, #b5152f);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 88%, 0 100%);
+    filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5));
+    pointer-events: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      top: 24px;
+      right: 0;
+      left: 0;
+      height: 4px;
+      background: rgb(0 0 0 / 0.3);
+    }
+  }
+
+  /* read: a check on the board's front edge, under the volume */
+  .bc-done {
+    position: absolute;
+    bottom: calc((var(--bc-board) - 5px) / 2 - 7px);
+    left: 50%;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    background: #2f9e62;
+    border-radius: 50%;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.3);
+    pointer-events: none;
+
+    & .ic {
+      width: 10px;
+      height: 10px;
+      color: #fff;
+      stroke-width: 3;
+    }
+  }
+
+  /* a volume that's out but isn't in the library */
+  .bc-missing {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 24px;
+    height: calc(var(--bc-h) - 2px);
+    margin: 0 1px;
+    padding-bottom: 6px;
+    color: color-mix(in srgb, var(--bc-mark) 55%, transparent);
+    border: 1.5px dashed color-mix(in srgb, var(--bc-mark) 35%, transparent);
+    border-bottom: 0;
+    border-radius: 2px 2px 0 0;
+    font: 700 11px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* chapters in no volume yet: thin booklets lying in a pile */
+  .bc-pile {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    padding: 0 0 0 6px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: transform 0.22s var(--ease);
+
+    &:hover,
+    &:focus-visible {
+      transform: translateY(-6px);
+    }
+  }
+
+  .bc-booklet {
+    width: 118px;
+    height: 7px;
+    margin-top: -1px;
+    background: linear-gradient(to bottom, rgb(255 255 255 / 0.35), rgb(0 0 0 / 0.2)), #c9b48f;
+    border-radius: 1px;
+    box-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 2px 2px 3px rgb(0 0 0 / 0.3);
+
+    &:nth-child(odd) {
+      transform: translateX(4px);
+    }
+
+    &:nth-child(3n) {
+      transform: translateX(-2px);
+    }
+  }
+
+  .bc-pile-label {
+    margin-bottom: 8px;
+    color: color-mix(in srgb, var(--bc-mark) 85%, transparent);
+    font: 700 10.5px/1.25 var(--font-display);
+    font-stretch: 80%;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.6);
+    text-transform: uppercase;
+  }
+
+  .shelf-menu {
+    margin-left: 4px;
+  }
+
+  /* the volume dialog */
+  .vol-dialog {
+    & .vol-body {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    & .vol-body img {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: cover;
+      background: var(--surface2);
+      border-radius: 8px;
+    }
+
+    & .book-progress {
+      margin-top: 10px;
+    }
+
+    & .btn-row {
+      margin-top: 12px;
+    }
+  }
+
+  .vol-files {
+    display: grid;
+    gap: 2px;
+    max-height: 220px;
+    margin: 14px 0 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+
+    & li {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    & li:nth-child(odd) {
+      background: var(--surface2);
+    }
+
+    & li.read a {
+      color: var(--muted);
+    }
+
+    & small {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bc-book,
+    .bc-pile {
+      transition: none;
+    }
+  }
+}

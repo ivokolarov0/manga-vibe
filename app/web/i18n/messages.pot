@@ -465,6 +465,10 @@ msgstr ""
 msgid "Before"
 msgstr ""
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Birch"
+msgstr ""
+
 #: app/contracts/__init__.py app/plugins/builtin/book_labels/__init__.py
 msgid "Book labels"
 msgstr ""
@@ -585,6 +589,10 @@ msgstr ""
 msgid "Category"
 msgstr ""
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Ch {first}–{last}"
+msgstr ""
+
 #: app/plugins/builtin/book_labels/__init__.py
 msgid "Ch {from}-{to}"
 msgstr ""
@@ -593,7 +601,7 @@ msgstr ""
 msgid "ch {n}"
 msgstr ""
 
-#: app/plugins/builtin/book_labels/__init__.py
+#: app/plugins/builtin/book_labels/__init__.py app/plugins/builtin/series_page/series_page.js
 msgid "Ch {n}"
 msgstr ""
 
@@ -823,7 +831,7 @@ msgstr ""
 msgid "Content rating"
 msgstr ""
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
 msgstr ""
 
@@ -2801,6 +2809,10 @@ msgstr ""
 msgid "not found, check the volume mount"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "not in a volume yet"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Not matched (your choice)"
 msgstr ""
@@ -2899,6 +2911,10 @@ msgstr ""
 
 #: app/web/templates/sheets/library.html
 msgid "Numbers, symbols and other scripts"
+msgstr ""
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Oak"
 msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugins.html
@@ -3183,6 +3199,10 @@ msgstr ""
 msgid "Paginated"
 msgstr ""
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Painted white"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Partly"
 msgstr ""
@@ -3399,8 +3419,12 @@ msgstr ""
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
+msgstr ""
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Read again"
 msgstr ""
 
 #: app/web/static/js/reader.js
@@ -4033,6 +4057,14 @@ msgstr ""
 msgid "Settings: Updates"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Shelf"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Shelf options"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr ""
@@ -4059,6 +4091,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Show less"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Show missing volumes"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/series_page/templates/views/series.html
@@ -4487,6 +4523,10 @@ msgstr ""
 msgid "The server is taking too long to answer"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The shelf couldn’t be loaded."
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "The sources list no plugins yet."
 msgstr ""
@@ -4537,6 +4577,10 @@ msgstr ""
 
 #: app/web/templates/dialogs/folder-picker.html
 msgid "These are the folders inside the MangaVibe container. To see another folder here, first mount it into the container as a volume, then restart it."
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "These chapters aren’t in a volume yet."
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/__init__.py
@@ -4723,7 +4767,7 @@ msgstr ""
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
 msgstr ""
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
 msgid "Try again"
 msgstr ""
 
@@ -5023,12 +5067,24 @@ msgstr ""
 msgid "Volume buttons turn pages"
 msgstr ""
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Volume {n}"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Volume {n} isn’t in the library"
+msgstr ""
+
 #: app/contracts/__init__.py
 msgid "Volume, chapter and revision from a book's file name"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
 msgid "Volumes"
+msgstr ""
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Walnut"
 msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
@@ -5233,6 +5289,14 @@ msgstr ""
 msgid "{account} sees {library} now"
 msgstr ""
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "{book}, read"
+msgstr ""
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "{book}, {pct}% read"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr ""
@@ -5351,6 +5415,12 @@ msgid_plural "{n} chapters"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "{n} chapter file is already in this volume’s file, so it isn’t shown on the shelf."
+msgid_plural "{n} chapter files are already in this volume’s file, so they aren’t shown on the shelf."
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "{n} cover ({size} MB)"
 msgid_plural "{n} covers ({size} MB)"
@@ -5363,7 +5433,7 @@ msgid_plural "{n} errors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] ""
@@ -5389,7 +5459,7 @@ msgstr[1] ""
 msgid "{n} not installed yet"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] ""

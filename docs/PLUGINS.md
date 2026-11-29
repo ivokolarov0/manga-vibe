@@ -1119,7 +1119,8 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `setChoice(choice, value)`, `choiceBusy` | a plugin's dropdown (`s.choices`) |
 | `runAction(action)`, `actionBusy` | a plugin's button (`s.actions`) |
 | `edit(tab)`, `fixMatch()`, `refreshMetadata()`, `refreshing` | the Edit dialog (`"info"`, `"poster"`), Fix match, refresh from the metadata site |
-| `markAll(read)`, `toggleBook(book)`, `readUpTo(book)`, `unreadBefore(i)`, `bookState(book)`, `bookProgress(book)` | reading: every book, one book, a book and the ones before it; "Page 5 of 20"; % read |
+| `markAll(read)`, `toggleBook(book)`, `readUpTo(book)`, `markBooks(books, read)`, `unreadBefore(i)`, `bookState(book)`, `bookProgress(book)` | reading: every book, one book, a book and the ones before it, some books at once (one reload); "Page 5 of 20"; % read |
+| `bookcaseError` | `true` when the bookcase (`shelf`) couldn't be loaded: say so instead of "Loading…" |
 | `setTab(t)` | `""` or `"files"` |
 | `numbersForm(book)`, `saveNumbers(book, form)`, `resetNumbers(book)` | a file's own volume and chapter numbers (Files tab): the form's values, save them (`true` when saved), back to the file name's |
 | `path`, `copyPath()` | the folder (on the NAS when known), copied to the clipboard (`true` when copied) |

@@ -260,12 +260,29 @@
                       <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ t("Mark all read") }}</button>
                     <button class="btn small" @click="markAll(false)">
                       <svg class="ic" aria-hidden="true"><use href="#i-circle"/></svg>{{ t("Mark all unread") }}</button>
-                    <!-- the books as covers or as a list (with every button and the book-row slot) -->
+                    <!-- the books as covers, as a list (with every button and the book-row slot), or on a shelf -->
                     <div class="segmented book-view" x-choice aria-label="{{ t('View') }}">
                       <button :class="{ on: bookView === 'grid' }" @click="setBookView('grid')"
                               aria-label="{{ t('Grid') }}" title="{{ t('Grid') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg></button>
                       <button :class="{ on: bookView === 'list' }" @click="setBookView('list')"
                               aria-label="{{ t('List') }}" title="{{ t('List') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
+                      <button :class="{ on: bookView === 'shelf' }" @click="setBookView('shelf')"
+                              aria-label="{{ t('Shelf') }}" title="{{ t('Shelf') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></button>
+                    </div>
+                    <!-- the shelf's wood and whether it shows the volumes that aren't here -->
+                    <div class="menu shelf-menu" x-show="bookView === 'shelf'" x-menu="shelfMenu">
+                      <button class="icon-btn" aria-label="{{ t('Shelf options') }}" title="{{ t('Shelf options') }}" x-tooltip>
+                        <svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg></button>
+                      <div class="menu-pop" x-show="shelfMenu" x-transition.opacity x-cloak>
+                        <template x-for="[k, label] in woods" :key="k">
+                          <button role="menuitemradio" @click="setWood(k)" :aria-checked="String(shelfWood === k)">
+                            <svg class="ic" aria-hidden="true" :style="{ visibility: shelfWood === k ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
+                            <span x-text="label"></span></button>
+                        </template>
+                        <button role="menuitemcheckbox" @click="toggleMissing()" :aria-checked="String(shelfMissing)">
+                          <svg class="ic" aria-hidden="true" :style="{ visibility: shelfMissing ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
+                          {{ t("Show missing volumes") }}</button>
+                      </div>
                     </div>
                   </div>
                   <!-- the covers: a read one faded with a check, the one being read with its progress; the
@@ -306,6 +323,76 @@
                       </li>
                     </template>
                   </ul>
+                  <!-- the shelf (#337): one spine per volume on a painted wooden bookcase. A spine is the
+                       middle of its volume's cover; a ribbon marks the one being read, a check under it a read
+                       one; dashed slots are volumes that aren't here, the pile chapters in no volume yet -->
+                  <div class="bookcase-view" x-show="bookView === 'shelf'">
+                    <p class="muted" x-show="!shelf && !bookcaseError">{{ t("Loading…") }}</p>
+                    <p class="err" x-show="!shelf && bookcaseError">{{ t("The shelf couldn’t be loaded.") }}
+                      <button class="link-btn" @click="reload()">{{ t("Try again") }}</button></p>
+                    <div class="bookcase" x-show="shelf" :style="caseStyle">
+                      <div class="bc-shelf">
+                        <template x-for="(it, i) in shelfItems" :key="i + '|' + it.kind + '|' + (it.number ?? '')">
+                          <div class="bc-cell" :class="{ 'bc-after-gap': it.kind === 'loose' }">
+                            <template x-if="it.kind === 'missing'">
+                              <div class="bc-missing" :title="t('Volume {n} isn’t in the library', { n: n(it.number) })" x-text="n(it.number)"></div>
+                            </template>
+                            <template x-if="it.kind === 'loose'">
+                              <button class="bc-pile" @click="openVol(it)" :aria-label="pileLabel(it) + ', ' + t('not in a volume yet')">
+                                <template x-for="k in Math.min(it.books.length, 10)" :key="k"><span class="bc-booklet"></span></template>
+                                <span class="bc-pile-label"><span x-text="pileLabel(it)"></span><br>{{ t("not in a volume yet") }}</span>
+                              </button>
+                            </template>
+                            <template x-if="it.kind !== 'missing' && it.kind !== 'loose'">
+                              <button class="bc-book" :class="{ 'bc-extra': it.kind === 'extra' }" :style="spineStyle(it)"
+                                      @click="openVol(it)" :aria-label="spineLabel(it)">
+                                <span class="bc-spine">
+                                  <span class="bc-title"><span x-text="spineTitle(it)"></span></span>
+                                  <span class="bc-num" x-show="spineNum(it) !== ''" x-text="spineNum(it)"></span>
+                                </span>
+                                <span class="bc-ribbon" x-show="volState(it) === 'reading'"></span>
+                              </button>
+                            </template>
+                            <span class="bc-done" x-show="it.kind !== 'missing' && it.kind !== 'loose' && volState(it) === 'read'"
+                                  aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+                          </div>
+                        </template>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- a volume from the shelf: its files, where reading goes on, read or unread -->
+                <div class="modal" x-show="vol" x-cloak x-dialog="volKey = null">
+                  <template x-if="vol">
+                    <div class="small-dialog vol-dialog">
+                      <div class="sheet-head"><b x-text="volTitle"></b>
+                        <button class="btn small" @click="volKey = null">{{ t("Close") }}</button></div>
+                      <div class="vol-body">
+                        <img :src="vol.books[0]?.thumbnail" alt="">
+                        <div>
+                          <div class="muted" x-text="volFacts"></div>
+                          <p class="muted" x-show="vol.kind === 'loose'">{{ t("These chapters aren’t in a volume yet.") }}</p>
+                          <div class="book-progress" x-show="volState(vol) === 'reading'"><i :style="`width:${volPct(vol)}%`"></i></div>
+                          <div class="btn-row">
+                            <a class="btn small primary" x-show="volNext" :href="volNext?.href" @click="volKey = null" x-text="volReadLabel"></a>
+                            <button class="btn small" :class="{ busy: marking }" :disabled="marking" @click="markVol(volState(vol) !== 'read')"
+                                    x-text="volState(vol) === 'read' ? t('Mark unread') : t('Mark read')"></button>
+                          </div>
+                        </div>
+                      </div>
+                      <ul class="vol-files" x-show="vol.books.length > 1 || vol.also.length">
+                        <template x-for="b in vol.books" :key="b.id">
+                          <li :class="{ read: b.completed }">
+                            <a :href="'#/read/' + b.id" @click="volKey = null" x-text="b.label"></a>
+                            <small x-text="bookState(b)"></small>
+                          </li>
+                        </template>
+                      </ul>
+                      <p class="muted" x-show="vol.also.length"
+                         x-text="tn('{n} chapter file is already in this volume’s file, so it isn’t shown on the shelf.', '{n} chapter files are already in this volume’s file, so they aren’t shown on the shelf.', vol.also.length)"></p>
+                    </div>
+                  </template>
                 </div>
 
                 <div data-tab-panel="files" x-show="tab === 'files'">
