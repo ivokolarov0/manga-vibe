@@ -1109,6 +1109,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `MangaVibe.series.` | |
 |---|---|
 | `s`, `books`, `tab`, `error` | the series (`GET /api/series/<id>`), its books in reading order (on the Files tab every file), `""` or `"files"`, and why the page can't show (e.g. a locked library) |
+| `shelf` | the books as a shelf holds them, one spine per volume (Plugin API 44, issue #337): `{ total, items }`, `null` until loaded or on the Files tab. Each item has a `kind`: `"volume"` (`number`, `books`, `pages`, `source` `"file"` or `"chapters"`, `chapters` `[first, last]` or `null`, `also`: chapter files the volume's file already holds, left off the shelf), `"missing"` (`number`: out, but not in the library), `"extra"`, `"loose"` (chapters in no volume yet, `chapters`) or `"book"` (a file without numbers). `books` and `also` are the book objects from `books`, so their progress is live. Built from `GET /api/series/<id>/bookcase` (book ids), see `app/bookcase.py` |
 | `loads` | +1 after each load: watch it to do something with the new series (e.g. measure its text) |
 | `alt`, `facts`, `details`, `genres`, `tagList`, `matchLabel` | ready to show: other titles, `[year, "★ 92%", status, kind]`, `[[label, value]]` (the plugins' `series-info` rows and fields included), the genres and the other tags (`spoiler`), the metadata state |
 | `back()`, `backLabel` | back to where it was opened from, and what to call it ("Back" / "Library") |
@@ -1405,7 +1406,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   Anything else in `app` is the app's inside and may change in any version.
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 43 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 44 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

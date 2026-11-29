@@ -17,7 +17,7 @@ from app.api.common import (READING_STATUSES, book_dict, continue_target, contin
                             visible_books_query)
 from app.api.common import load_states, my_progress, retry_on_conflict
 from app.api.filters import visible_series
-from app import activity, config, users
+from app import activity, bookcase, config, users
 from app.users import manage
 from app.db import get_db
 from app.direction import MODES, reading_direction
@@ -268,6 +268,14 @@ def series_books(series_id: int, all: bool = False, db=Depends(get_db)):
                                                              my_progress())}
     badges = _book_badges(db, books)
     return [{**book_dict(b, prog.get(b.id)), "badges": badges.get(b.id, [])} for b in books]
+
+
+@router.get("/series/{series_id}/bookcase")
+def series_bookcase(series_id: int, db=Depends(get_db)):
+    """The books as a shelf holds them, one spine per volume (app/bookcase.py, issue #337): items with
+    book ids, in reading order; join them with GET /series/<id>/books for titles and progress."""
+    s = get_or_404(db, Series, series_id)
+    return bookcase.as_json(bookcase.bookcase(s, visible_books_query(db, series_id).all()))
 
 
 @router.get("/series/{series_id}/badges")

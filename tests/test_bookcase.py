@@ -1,0 +1,141 @@
+"""bookcase(): a series' books as a shelf holds them, one spine per volume (issue #337)."""
+from itertools import count
+from types import SimpleNamespace
+
+from app.bookcase import as_json, bookcase
+
+_ids = count(1)
+
+
+def book(volume=None, chapter=None, chapter_end=None, extra=False, pages=20):
+    return SimpleNamespace(id=next(_ids), eff_volume=volume, eff_chapter=chapter, eff_chapter_end=chapter_end,
+                           eff_extra=extra, hidden=False, page_count=pages)
+
+
+def series(volumes=None, chapters=None, status="FINISHED", editions=None, picked=None):
+    return SimpleNamespace(volumes_total=volumes, chapters_total=chapters, publication_status=status,
+                           collection_complete=False, editions=editions, edition_volumes=picked)
+
+
+def kinds(case):
+    return [(i["kind"], i.get("number")) for i in case["items"]]
+
+
+def test_one_file_per_volume_with_gaps_up_to_the_total():
+    books = [book(volume=v, pages=200) for v in (1, 2, 4)]
+    case = bookcase(series(volumes=6), books)
+    assert case["total"] == 6
+    assert kinds(case) == [("volume", 1), ("volume", 2), ("missing", 3), ("volume", 4), ("missing", 5), ("missing", 6)]
+    v1 = case["items"][0]
+    assert v1["books"] == [books[0]] and v1["source"] == "file" and v1["pages"] == 200 and v1["also"] == []
+    # no total from the metadata: only the gaps
+    assert kinds(bookcase(series(), books)) == [("volume", 1), ("volume", 2), ("missing", 3), ("volume", 4)]
+
+
+def test_chapter_files_with_a_volume_number_make_one_spine():
+    books = [book(volume=1, chapter=c, pages=30) for c in (1, 2, 3)] + [book(volume=2, chapter=4, chapter_end=6)]
+    case = bookcase(series(volumes=2), books)
+    assert kinds(case) == [("volume", 1), ("volume", 2)]
+    v1, v2 = case["items"]
+    assert v1["books"] == books[:3] and v1["source"] == "chapters" and v1["chapters"] == [1, 3] and v1["pages"] == 90
+    assert v2["chapters"] == [4, 6]
+
+
+def test_volumes_and_chapters_together_show_nothing_twice():
+    whole = book(volume=5, pages=190)
+    inside = [book(volume=5, chapter=c) for c in (33, 34)]      # v05 c33: already in the volume file
+    later = [book(volume=6, chapter=c) for c in (41, 42)]
+    stray = book(chapter=42.5)                                  # no volume, but inside volume 6's chapters? no
+    within = book(chapter=41.5)                                 # no volume, inside volume 6's chapters: yes
+    new = [book(chapter=c) for c in (60, 61)]
+    case = bookcase(series(volumes=21), [whole, *inside, later[0], within, later[1], stray, *new])
+    v5, v6 = [i for i in case["items"] if i["kind"] == "volume"]
+    assert v5["books"] == [whole] and v5["also"] == inside and v5["pages"] == 190
+    assert v6["books"] == [later[0], within, later[1]]          # in reading order
+    assert v6["chapters"] == [41, 42]
+    loose = case["items"][-1]
+    assert loose["kind"] == "loose" and loose["books"] == [stray, *new] and loose["chapters"] == [42.5, 61]
+    # loose chapters may be the missing volumes: no empty slots after the last one here
+    assert ("missing", 7) not in kinds(case) and ("missing", 1) in kinds(case)
+
+
+def test_only_chapters_is_one_pile_for_now():
+    books = [book(chapter=c) for c in range(1, 18)]
+    case = bookcase(series(volumes=3), books)
+    assert kinds(case) == [("loose", None)] and case["total"] is None   # counted by chapter
+    assert case["items"][0]["chapters"] == [1, 17]
+
+
+def test_extras_and_files_without_numbers():
+    v1, omake, v2, bonus, odd = book(volume=1), book(volume=1, extra=True), book(volume=2), book(extra=True), book()
+    case = bookcase(series(), [v1, omake, v2, bonus, odd])
+    assert kinds(case) == [("volume", 1), ("extra", None), ("volume", 2), ("extra", None), ("book", None)]
+    assert case["items"][1]["books"] == [omake] and case["items"][3]["books"] == [bonus]
+
+
+def test_a_one_shot_without_a_number_is_volume_one():
+    one = book(pages=180)
+    assert kinds(bookcase(series(volumes=1), [one])) == [("volume", 1)]
+    assert kinds(bookcase(series(volumes=4), [one])) == [("book", None)]      # maybe an omnibus: no slots
+    # a file without numbers next to numbered volumes: gaps only, not up to the total
+    assert kinds(bookcase(series(volumes=4), [book(volume=1), book(volume=3), one])) == \
+        [("volume", 1), ("missing", 2), ("volume", 3), ("book", None)]
+
+
+def test_half_volumes_and_the_owners_edition():
+    books = [book(volume=v) for v in (1, 1.5, 2)]
+    case = bookcase(series(volumes=10, picked=3), books)       # the owner picked a 3-volume edition
+    assert kinds(case) == [("volume", 1), ("volume", 1.5), ("volume", 2), ("missing", 3)]
+
+
+def test_chapter_files_with_volume_numbers_still_count_volumes():
+    # numbering() calls this series "chapter", but its files say which volume they're in
+    books = [book(volume=v, chapter=c) for v, c in ((1, 1), (1, 2), (2, 3), (3, 4))]
+    case = bookcase(series(volumes=5), books)
+    assert case["total"] == 5
+    assert kinds(case)[-2:] == [("missing", 4), ("missing", 5)]
+
+
+def test_a_wild_volume_number_doesnt_fill_the_shelf():
+    books = [book(volume=v) for v in (1, 2, 3, 2019)]           # a year read as a volume
+    case = bookcase(series(volumes=10), books)
+    assert len(case["items"]) < 40 and kinds(case)[-1] == ("volume", 2019)
+    assert kinds(bookcase(series(), books))[-1] == ("volume", 2019)
+
+
+def test_loose_ranges_join_a_volume_only_when_wholly_inside():
+    v6 = [book(volume=6, chapter=c) for c in (41, 48)]
+    inside, before, after = book(chapter=43, chapter_end=45), book(chapter=40, chapter_end=45), book(chapter=47, chapter_end=55)
+    case = bookcase(series(), [*v6, inside, before, after])
+    vol = next(i for i in case["items"] if i["kind"] == "volume")
+    assert inside in vol["books"] and before not in vol["books"] and after not in vol["books"]
+    assert case["items"][-1]["books"] == [before, after]
+
+
+def test_also_is_in_reading_order():
+    whole, c33, c34, c35 = book(volume=5), book(volume=5, chapter=33), book(chapter=34), book(volume=5, chapter=35)
+    vol = bookcase(series(), [whole, c33, c34, c35])["items"][-1]
+    assert vol["books"] == [whole] and vol["also"] == [c33, c34, c35]
+
+
+def test_as_json_gives_ids():
+    whole, inside = book(volume=1), book(volume=1, chapter=2)
+    out = as_json(bookcase(series(), [whole, inside]))
+    assert out["items"][0]["books"] == [whole.id] and out["items"][0]["also"] == [inside.id]
+
+
+def test_api(client):
+    sid = next(s["id"] for s in client.get("/api/series", params={"limit": 200}).json()["items"]
+               if s["title"] == "Hana to Akuma")
+    books = {b["id"]: b for b in client.get(f"/api/series/{sid}/books").json()}
+    r = client.get(f"/api/series/{sid}/bookcase")
+    assert r.status_code == 200, r.text
+    items = r.json()["items"]
+    # (then Hana_to_Akuma_Omake, a file without numbers, unless an earlier test hid it)
+    assert [i["kind"] for i in items][:2] == ["volume", "loose"]
+    v1 = items[0]
+    assert v1["number"] == 1 and v1["source"] == "chapters" and v1["chapters"] == [1, 3]
+    assert [books[i]["chapter"] for i in v1["books"]] == [1, 3]   # the older revision of ch 3 is hidden
+    assert v1["pages"] == sum(books[i]["page_count"] for i in v1["books"])
+    assert 52 in [books[i]["chapter"] for i in items[1]["books"]]   # other tests may add chapters here
+    assert client.get("/api/series/999999/bookcase").status_code == 404
