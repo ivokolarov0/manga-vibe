@@ -349,6 +349,10 @@ msgstr "AniList のおすすめ"
 msgid "AniList/MangaUpdates not reachable; retrying at {time}"
 msgstr "AniList/MangaUpdates に接続できません。{time} に再試行します"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "API key (optional)"
+msgstr "API キー(任意)"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "App version"
 msgstr "アプリのバージョン"
@@ -508,6 +512,10 @@ msgstr "組み込み"
 #: app/web/static/js/app.js
 msgid "Built into the Docker image, no download"
 msgstr "Docker イメージに内蔵、ダウンロード不要"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Built-in metadata provider: MangaBaka, which gathers AniList, MangaUpdates and more."
+msgstr "組み込みのメタデータ提供元:AniList や MangaUpdates などをまとめた MangaBaka。"
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "Built-in metadata provider: MangaUpdates link, and fallback metadata."
@@ -777,6 +785,10 @@ msgstr "読了"
 #: app/web/static/js/kit.js
 msgid "Confirm"
 msgstr "確認"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Connects to api.mangabaka.org"
+msgstr "api.mangabaka.org に接続します"
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "Connects to api.mangaupdates.com"
@@ -1357,7 +1369,7 @@ msgstr "残ったファイル"
 msgid "Fills in series metadata"
 msgstr "シリーズのメタデータを補完します"
 
-#: app/plugins/builtin/anilist.py
+#: app/plugins/builtin/anilist.py app/plugins/builtin/mangabaka.py
 msgid "Fills in series metadata and covers"
 msgstr "シリーズのメタデータと表紙を補完します"
 
@@ -2229,6 +2241,10 @@ msgstr "アプリとアカウントを管理します"
 msgid "Manga"
 msgstr "マンガ"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "MangaBaka"
+msgstr "MangaBaka"
+
 #: app/plugins/builtin/mangaupdates.py
 msgid "MangaUpdates"
 msgstr "MangaUpdates"
@@ -2732,6 +2748,10 @@ msgstr "見つかりません。ボリュームのマウントを確認してく
 #: app/web/static/js/app.js
 msgid "Not matched (your choice)"
 msgstr "照合しない（手動設定）"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Not needed for matching. A personal access token (mb-…) from your MangaBaka account lets the search find adult entries too, when Include adult titles is on."
+msgstr "照合には不要です。MangaBaka アカウントの個人アクセストークン(mb-…)があれば、「成人向け作品を含める」がオンのとき、検索で成人向けの作品も見つかります。"
 
 #: app/api/series.py
 msgid "Not one of the options"

@@ -119,7 +119,7 @@ Tap a section for the details.
   Continue reading, saved searches and reader settings. Admins manage the app and pick which libraries
   each account sees (e.g. the kids only get Comics).
 - **Covers and details** (titles in three languages, description, genres, tags, authors, status,
-  score, links) from **AniList** and **MangaUpdates**, matched automatically with a match score.
+  score, links) from **AniList**, **MangaUpdates** and **MangaBaka**, matched automatically with a match score.
   If it picked the wrong series, **Fix match** lets you search or paste a link.
 - **Edit anything by hand**, upload your own poster, and your edits are kept when the details are
   refreshed.

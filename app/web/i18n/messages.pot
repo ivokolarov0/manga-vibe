@@ -349,6 +349,10 @@ msgstr ""
 msgid "AniList/MangaUpdates not reachable; retrying at {time}"
 msgstr ""
 
+#: app/plugins/builtin/mangabaka.py
+msgid "API key (optional)"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "App version"
 msgstr ""
@@ -507,6 +511,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Built into the Docker image, no download"
+msgstr ""
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Built-in metadata provider: MangaBaka, which gathers AniList, MangaUpdates and more."
 msgstr ""
 
 #: app/plugins/builtin/mangaupdates.py
@@ -777,6 +785,10 @@ msgstr ""
 
 #: app/web/static/js/kit.js
 msgid "Confirm"
+msgstr ""
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Connects to api.mangabaka.org"
 msgstr ""
 
 #: app/plugins/builtin/mangaupdates.py
@@ -1361,7 +1373,7 @@ msgstr ""
 msgid "Fills in series metadata"
 msgstr ""
 
-#: app/plugins/builtin/anilist.py
+#: app/plugins/builtin/anilist.py app/plugins/builtin/mangabaka.py
 msgid "Fills in series metadata and covers"
 msgstr ""
 
@@ -2233,6 +2245,10 @@ msgstr ""
 msgid "Manga"
 msgstr ""
 
+#: app/plugins/builtin/mangabaka.py
+msgid "MangaBaka"
+msgstr ""
+
 #: app/plugins/builtin/mangaupdates.py
 msgid "MangaUpdates"
 msgstr ""
@@ -2743,6 +2759,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Not matched (your choice)"
+msgstr ""
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Not needed for matching. A personal access token (mb-…) from your MangaBaka account lets the search find adult entries too, when Include adult titles is on."
 msgstr ""
 
 #: app/api/series.py

@@ -351,6 +351,10 @@ msgstr "AniList-Empfehlungen"
 msgid "AniList/MangaUpdates not reachable; retrying at {time}"
 msgstr "AniList/MangaUpdates nicht erreichbar; neuer Versuch um {time}"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "API key (optional)"
+msgstr "API-Schlüssel (optional)"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "App version"
 msgstr "App-Version"
@@ -510,6 +514,10 @@ msgstr "Eingebaut"
 #: app/web/static/js/app.js
 msgid "Built into the Docker image, no download"
 msgstr "Im Docker-Image enthalten, kein Download"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Built-in metadata provider: MangaBaka, which gathers AniList, MangaUpdates and more."
+msgstr "Eingebaute Metadatenquelle: MangaBaka, das AniList, MangaUpdates und mehr zusammenführt."
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "Built-in metadata provider: MangaUpdates link, and fallback metadata."
@@ -780,6 +788,10 @@ msgstr "Gelesen"
 #: app/web/static/js/kit.js
 msgid "Confirm"
 msgstr "Bestätigen"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Connects to api.mangabaka.org"
+msgstr "Verbindet sich mit api.mangabaka.org"
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "Connects to api.mangaupdates.com"
@@ -1363,7 +1375,7 @@ msgstr "Übrige Dateien"
 msgid "Fills in series metadata"
 msgstr "Füllt die Metadaten der Serien aus"
 
-#: app/plugins/builtin/anilist.py
+#: app/plugins/builtin/anilist.py app/plugins/builtin/mangabaka.py
 msgid "Fills in series metadata and covers"
 msgstr "Füllt Metadaten und Cover der Serien aus"
 
@@ -2235,6 +2247,10 @@ msgstr "Verwaltet die App und die Konten"
 msgid "Manga"
 msgstr "Manga"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "MangaBaka"
+msgstr "MangaBaka"
+
 #: app/plugins/builtin/mangaupdates.py
 msgid "MangaUpdates"
 msgstr "MangaUpdates"
@@ -2746,6 +2762,10 @@ msgstr "nicht gefunden, prüfe das Volume-Mount"
 #: app/web/static/js/app.js
 msgid "Not matched (your choice)"
 msgstr "Nicht zugeordnet (deine Wahl)"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Not needed for matching. A personal access token (mb-…) from your MangaBaka account lets the search find adult entries too, when Include adult titles is on."
+msgstr "Für die Zuordnung nicht nötig. Mit einem persönlichen Zugriffstoken (mb-…) aus deinem MangaBaka-Konto findet die Suche auch Titel für Erwachsene, wenn „Titel für Erwachsene einbeziehen“ eingeschaltet ist."
 
 #: app/api/series.py
 msgid "Not one of the options"
