@@ -87,18 +87,24 @@
       margin: 0;
     }
 
+    /* when the quick filters don't fit beside the tools (tablets, small windows) they wrap: the tools
+       on top, as on phones, the quick filters on a row of their own under them. wrap-reverse puts the
+       first line (the quick filters, order -1) at the bottom; they don't shrink, so they wrap instead,
+       and only scroll when even a whole row is too narrow for them */
     @media (min-width: 700px) {
-      flex-direction: row-reverse;
+      flex-direction: row;
+      flex-wrap: wrap-reverse;
       align-items: center;
-      gap: 10px;
+      gap: 8px 10px;
       padding: 8px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
 
       & .quick {
-        flex: 1;
-        min-width: 0;
+        order: -1;
+        flex: 1 0 auto;
+        max-width: 100%;
       }
     }
 
