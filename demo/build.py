@@ -44,7 +44,7 @@ os.environ.update({
     "AUTO_UPDATE": "0",     # no update checks against GitHub
 })
 
-from library import SERIES, make_library  # noqa: E402
+from library import SERIES, make_library, spine_path  # noqa: E402
 from website import write_site  # noqa: E402
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -178,6 +178,14 @@ def set_up(c: TestClient):
             ok(c.patch(f"/api/series/{sid}", json=patch))
         books = ok(c.get(f"/api/series/{sid}/books")).json()
         books = books["books"] if isinstance(books, dict) else books
+        # the Shelf view's spines (#337): a drawn picture per volume file, as an owner would upload one
+        for b in books:
+            path = spine_path(TMP / "library", i, b["file_name"])
+            if path.is_file():
+                with path.open("rb") as f:
+                    ok(c.post(f"/api/books/{b['id']}/spine", files={"file": ("spine.webp", f, "image/webp")}))
+        if s.get("split"):  # chapters only: the owner's own split puts them into volumes on the shelf
+            ok(c.patch(f"/api/series/{sid}/bookcase", json={"volume_split": s["split"]}))
         for n, state in s["progress"].items():
             b = books[n - 1]
             body = {"page": b["page_count"] - 1, "completed": True} if state == "done" else {"page": state}
@@ -318,10 +326,13 @@ def record(rec: Recorder):
     for sid in ok(c.get("/api/series", params={"ids_only": "true"})).json()["ids"]:
         for url in (f"/api/series/{sid}", f"/api/series/{sid}/books", f"/api/series/{sid}/books?all=1",
                     f"/api/series/{sid}/badges", f"/api/series/{sid}/badges?all=1",
-                    f"/api/series/{sid}/poster", f"/api/series/{sid}/poster?size=sm"):
+                    f"/api/series/{sid}/poster", f"/api/series/{sid}/poster?size=sm",
+                    f"/api/series/{sid}/bookcase"):
             rec.get(url, must=True)
         books = c.get(f"/api/series/{sid}/books?all=1").json()
         for b in books["books"] if isinstance(books, dict) else books:
+            if c.get(f"/api/books/{b['id']}/spine").status_code == 200:  # only the books given one
+                rec.get(f"/api/books/{b['id']}/spine")
             rec.get(f"/api/books/{b['id']}")
             rec.get(f"/api/books/{b['id']}/progress")
             rec.get(f"/api/books/{b['id']}/thumbnail")

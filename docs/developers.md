@@ -172,8 +172,8 @@ flowchart LR
 
 | File | What it does |
 |---|---|
-| `demo/library.py` | The series, covers and pages, drawn with Pillow (nobody's manga), and their details. |
-| `demo/build.py` | Runs the app on that library, sets it up through its own API (details, posters, progress), and records every GET the page makes into `site/rec/` (`manifest.json`). The library's filters and sorts are recorded as ids per filter value (`list.json`); each plugin is switched once and back (`switches.json`). It stops if the builder's home folder or login name ends up in the output. |
+| `demo/library.py` | The series, covers, pages and volume spines (for the Shelf view), drawn with Pillow (nobody's manga), and their details. |
+| `demo/build.py` | Runs the app on that library, sets it up through its own API (details, posters, spine pictures, a volume split, progress), and records every GET the page makes into `site/rec/` (`manifest.json`). The library's filters and sorts are recorded as ids per filter value (`list.json`); each plugin is switched once and back (`switches.json`). It stops if the builder's home folder or login name ends up in the output. |
 | `demo/sw.js` | The service worker: answers from the recording; keeps plugin switches, settings and progress in memory for the visit; refuses deleting, editing, installing and uploading with a message. The Home page's rows (`/api/home`, `/api/home/sections`) are the recorded ones in the order, and without the rows, the visitor picked in Settings → Display (and without a switched-off plugin's row). The build gives a few long series a new book after they were added, so Recently updated isn't empty. |
 | `demo/index.html` | Installs the worker, then loads the app. |
 | `demo/demo.js`, `demo.css` | The *Demo* badge on the app's page. |

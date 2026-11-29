@@ -3,6 +3,7 @@ manga. `make_library(root)` writes the folders; SERIES holds the details demo/bu
 app's own API (the edit dialog's PUT /api/series/<id>/metadata)."""
 import io
 import random
+import re
 import zipfile
 from pathlib import Path
 
@@ -150,6 +151,52 @@ def cover_image(title, palette, subtitle="", size=PAGE):
     return img
 
 
+SPINE_HEIGHT = 900  # app/spines.py's MAX_HEIGHT: the tallest a spine picture is kept
+
+
+def _ascii(text):
+    return text.encode("ascii", "ignore").decode() or text
+
+
+def spine_image(title, palette, number, width):
+    """A volume's spine for the bookcase (Shelf view, #337): a band with an emblem at the top, the
+    title down the spine, the volume number in a box and the made-up publisher's mark at the bottom.
+    One look per series, as a real edition has; only the number changes."""
+    w, h = width, SPINE_HEIGHT
+    img = _gradient((w, h), _mix(palette[3], palette[0], 0.25), _mix(palette[3], (0, 0, 0), 0.35))
+    d = ImageDraw.Draw(img)
+    band = int(h * 0.13)
+    d.rectangle([0, 0, w, band], fill=palette[0])
+    r = w * 0.26
+    d.ellipse([w / 2 - r, band / 2 - r, w / 2 + r, band / 2 + r], fill=palette[2], outline=palette[3], width=3)
+    d.rectangle([0, band, w, band + 5], fill=palette[2])
+    # the number and the publisher's mark
+    box = int(w * 0.72)
+    top = h - int(h * 0.075) - box - 8
+    d.rounded_rectangle([(w - box) / 2, top, (w + box) / 2, top + box], radius=6, fill=palette[4],
+                        outline=palette[2], width=3)
+    d.text((w / 2, top + box / 2), str(number), fill=palette[3], font=_font(int(box * 0.58)), anchor="mm")
+    d.rectangle([0, h - int(h * 0.075), w, h], fill=palette[2])
+    d.text((w / 2, h - int(h * 0.0375)), "MV", fill=palette[3], font=_font(int(w * 0.3)), anchor="mm")
+    # the title, drawn across and turned to read top to bottom
+    room = top - band - 40
+    size = int(w * 0.5)
+    font = _font(size)
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    while size > 12 and probe.textlength(_ascii(title), font=font) > room:
+        size -= 2
+        font = _font(size)
+    strip = Image.new("RGBA", (room, w), (0, 0, 0, 0))
+    ImageDraw.Draw(strip).text((room / 2, w / 2), _ascii(title), fill="white", font=font, anchor="mm",
+                               stroke_width=2, stroke_fill=_mix(palette[3], (0, 0, 0), 0.5))
+    turned = strip.rotate(-90, expand=True)
+    img.paste(turned, (0, band + 20), turned)
+    return img
+
+
+VOLUME_FILE = re.compile(r" v(\d+)\.cbz$")
+
+
 def write_book(path: Path, title, palette, label, rng, pages=PAGES_PER_BOOK, size=PAGE, cover=True):
     """A .cbz of drawn pages; the first one is a cover."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -181,9 +228,12 @@ P = {
 AUTHOR = [{"name": "Demo Studio", "role": "Story & Art"}]
 
 
-def S(folder, palette, books, meta, library="Manga", strip=False, progress=None, favorite=False, broken=()):
+def S(folder, palette, books, meta, library="Manga", strip=False, progress=None, favorite=False, broken=(),
+      split=None):
+    """split: the owner's own chapters per volume ([[first, last], ...]) for the Shelf view."""
     return {"folder": folder, "palette": P[palette], "books": books, "meta": meta, "library": library,
-            "strip": strip, "progress": progress or {}, "favorite": favorite, "broken": list(broken)}
+            "strip": strip, "progress": progress or {}, "favorite": favorite, "broken": list(broken),
+            "split": split}
 
 
 def vols(name, numbers):
@@ -210,7 +260,7 @@ SERIES = [
                        "works. The regulars don't mind. A comedy about small wins and very bad latte art.",
         "publication_status": "RELEASING", "start_year": 2023, "average_score": 79,
         "genres": ["Comedy", "Slice of Life", "Supernatural"], "tags": ["Food", "Yokai", "Iyashikei"]},
-        progress={1: "done", 2: "done", 3: "done", 4: 2}),
+        progress={1: "done", 2: "done", 3: "done", 4: 2}, split=[[1, 4], [5, 8], [9, 12]]),
     S("Iron Bloom", "ember", vols("Iron Bloom", [1, 2, 4, 5]), {
         "title_english": "Iron Bloom", "title_native": "鉄の花",
         "description": "In a city of rust and rain, a mechanic finds a flower growing inside a broken "
@@ -318,4 +368,17 @@ def make_library(root: Path) -> dict[str, Path]:
         # the series' own poster, uploaded through the app by demo/build.py
         cover = cover_image(title, s["palette"])
         cover.save(lib.parent / f"_poster_{i}.webp", "WEBP", quality=70)
+        # a spine picture per volume file (spine_path()), also uploaded by demo/build.py; chapter files
+        # and one-shots keep the shelf's default, a strip cut from their cover
+        width = random.Random(f"spine {title}").randint(100, 135)
+        for name in s["books"]:
+            if m := VOLUME_FILE.search(name):
+                path = spine_path(root, i, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                spine_image(title, s["palette"], int(m.group(1)), width).save(path, "WEBP", quality=80)
     return folders
+
+
+def spine_path(root: Path, i, file_name) -> Path:
+    """Where make_library() drew the spine of SERIES[i]'s volume file `file_name`."""
+    return root / "_spines" / str(i) / f"{Path(file_name).stem}.webp"
