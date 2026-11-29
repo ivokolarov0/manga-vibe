@@ -1753,6 +1753,17 @@ function seriesController() {
       toast(t("Back to the numbers from the file name"));
       this.reload();
     },
+    // the same change to several files (the Files tab's selection, #340): { volume } (null: the file
+    // names' again), { extra }, { hidden } or { reset: true }. One request; true once saved
+    async saveMany(ids, change) {
+      try {
+        const { done } = await api(`/api/series/${this.s.id}/books`, { method: "PATCH", body: { ids, ...change } });
+        toast(tn("Saved {n} file. The list is re-ordered.", "Saved {n} files. The list is re-ordered.", done));
+        Alpine.store("app").libraryDirty++;
+        this.reload();
+        return true;
+      } catch (e) { toast(e.message, 6000, "error"); return false; }
+    },
 
     /* ---- the folder path: copy it (to paste into a file manager) ---- */
     get path() { return this.s.host_path || this.s.folder_path; },  // on the NAS when known, else in Docker

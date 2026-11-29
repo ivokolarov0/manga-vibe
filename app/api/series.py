@@ -1,5 +1,6 @@
 """Library grid, series details, continue reading, plugin actions."""
 import logging
+import math
 import traceback
 from collections import Counter
 from datetime import timezone
@@ -29,6 +30,7 @@ from app.metadata.http import ProviderError
 from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Tag
 from app.plugins import Context, action_result, implements, manager as plugins
 from app.plugins.query import ListQuery, schema_params
+from app.scanner.walker import apply_order
 
 router = APIRouter(prefix="/api")
 log = logging.getLogger("mangavibe.plugins")
@@ -284,6 +286,55 @@ def series_books(series_id: int, all: bool = False, db=Depends(get_db)):
                                                              my_progress())}
     badges = _book_badges(db, books)
     return [{**book_dict(b, prog.get(b.id)), "badges": badges.get(b.id, [])} for b in books]
+
+
+class BooksPatch(BaseModel):
+    """The same change to several files of one series (the Files tab's selection, issue #340). Missing
+    fields are left alone. volume / extra null: back to what the file name says. reset: every number of
+    those files back to the file name's, and shown again (like PATCH /api/books/<id> with reset)."""
+    ids: list[int]
+    volume: float | None = None
+    extra: bool | None = None
+    hidden: bool | None = None
+    reset: bool = False
+
+
+@router.patch("/series/{series_id}/books", dependencies=[manage])
+def patch_series_books(series_id: int, body: BooksPatch, db=Depends(get_db)):
+    """Set the volume of several files at once, mark them extra or hidden, or reset their numbers. One
+    request and one activity entry for all of them; the series is re-sorted once. Chapter numbers stay
+    per file (PATCH /api/books/<id>). As there, a value the file name already says isn't kept as the
+    owner's own: it would stop following the file name."""
+    s = get_or_404(db, Series, series_id)
+    ids = list(dict.fromkeys(body.ids))
+    if not ids:
+        raise HTTPException(400, "Pick at least one file")
+    books = db.query(Book).filter(Book.series_id == series_id, Book.missing_since.is_(None), Book.id.in_(ids)).all()
+    if len(books) != len(ids):
+        raise HTTPException(404, "Some of these files aren't in this series")
+    fields = body.model_fields_set - {"ids"}
+    if body.reset and fields - {"reset"}:
+        raise HTTPException(400, "Reset can't be combined with other changes")
+    if "volume" in fields and body.volume is not None and not (math.isfinite(body.volume) and body.volume >= 0):
+        raise HTTPException(400, "The volume can't be below 0")  # NaN and infinity too: they'd break sorting
+    if not body.reset and not fields - {"reset"}:
+        raise HTTPException(400, "Nothing to change")
+    for b in books:
+        if body.reset:
+            b.override_volume = b.override_chapter = b.override_chapter_end = b.override_extra = None
+            b.hidden_by_owner = False
+            continue
+        if "volume" in fields:
+            b.override_volume = None if body.volume == b.volume else body.volume
+        if "extra" in fields:
+            b.override_extra = None if body.extra is None or body.extra == b.extra else body.extra
+        if "hidden" in fields:
+            b.hidden_by_owner = bool(body.hidden)
+    apply_order(s)  # re-sort the series with the new numbers, once
+    db.commit()
+    change = {"reset": True} if body.reset else {k: getattr(body, k) for k in ("volume", "extra", "hidden") if k in fields}
+    activity.log("books.changed", s.folder_name, target=("series", s.id), details={"count": len(books), **change})
+    return {"done": len(books)}
 
 
 @router.get("/series/{series_id}/bookcase")
