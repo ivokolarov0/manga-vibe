@@ -10,7 +10,8 @@ import httpx
 log = logging.getLogger("mangavibe.http")
 
 # seconds between requests per host, on average (AniList: spec says ~30/min)
-MIN_INTERVAL = {"graphql.anilist.co": 2.0, "api.mangaupdates.com": 1.0}
+MIN_INTERVAL = {"graphql.anilist.co": 2.0, "api.mangaupdates.com": 1.0,
+                "api.mangabaka.org": 2.0}  # MangaBaka: 30 uncached searches a minute
 DEFAULT_INTERVAL = 1.0
 USER_AGENT = "MangaVibe/1.0 (personal self-hosted manga server)"
 

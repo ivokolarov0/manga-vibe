@@ -30,7 +30,7 @@
             </div>
           </template>
           <h3>{{ t("Or paste a link") }}</h3>
-          <div class="row"><input x-model="url" style="flex:1" placeholder="https://anilist.co/manga/… {{ t('or') }} https://www.mangaupdates.com/series/…">
+          <div class="row"><input x-model="url" style="flex:1" placeholder="{{ t('A link to the series on AniList, MangaUpdates or MangaBaka') }}">
             <button class="btn" :class="{ busy: busy === 'url' }" :disabled="!!busy" @click="applyUrl()"
                     x-text="busy === 'url' ? t('Matching…') : t('Apply')"></button></div>
           <h3>{{ t("Other") }}</h3>

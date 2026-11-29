@@ -2705,7 +2705,7 @@ function settingsView() {
       this.$store.app.meta = st;  // the progress bar (Metadata, Missing metadata)
       const parts = [];
       if (st.matched || st.failed) parts.push(t("{matched} matched, {failed} need attention", { matched: st.matched, failed: st.failed }));
-      if (st.providers_down_until) parts.push(t("AniList/MangaUpdates not reachable; retrying at {time}", { time: fmtTime(st.providers_down_until) }));
+      if (st.providers_down_until) parts.push(t("Metadata sources not reachable; retrying at {time}", { time: fmtTime(st.providers_down_until) }));
       this.metaText = parts.join(" · ") || (st.current || st.queued ? ""
         : t("Idle. New series are matched automatically after each scan."));
       if (st.current || st.queued) { this.$store.app.libraryDirty++; this.timers.push(setTimeout(() => this.pollMeta(), 2000)); }

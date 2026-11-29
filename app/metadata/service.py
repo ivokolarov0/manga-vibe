@@ -133,7 +133,8 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
 def add_links(db, series, links):
     have = {(l.site, l.url) for l in db.query(Link).filter_by(series_id=series.id)}
     for l in links:
-        if (l["site"], l["url"]) not in have:
+        if (l["site"], l["url"]) not in have:  # also once each when `links` lists one twice
+            have.add((l["site"], l["url"]))
             db.add(Link(series_id=series.id, site=l["site"], url=l["url"]))
 
 
@@ -290,7 +291,7 @@ def manual_match(db, series, provider_id_name=None, item_id=None, url=None):
                 provider_id_name, item_id = p.id, found
                 break
         else:
-            raise ValueError("Not an AniList or MangaUpdates link")
+            raise ValueError("Not an AniList, MangaUpdates or MangaBaka link")
     p = provider(provider_id_name)
     if p is None:
         raise ValueError(f"Unknown provider {provider_id_name}")

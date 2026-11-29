@@ -71,6 +71,10 @@ msgstr "Ден"
 msgid "A library scan is running. Try again when it has finished."
 msgstr "Библиотеката се сканира в момента. Опитайте отново, когато сканирането приключи."
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "A link to the series on AniList, MangaUpdates or MangaBaka"
+msgstr "Връзка към поредицата в AniList, MangaUpdates или MangaBaka"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "A month"
 msgstr "Месец"
@@ -347,9 +351,9 @@ msgstr "AniList"
 msgid "AniList recommendations"
 msgstr "Препоръки от AniList"
 
-#: app/web/static/js/app.js
-msgid "AniList/MangaUpdates not reachable; retrying at {time}"
-msgstr "AniList/MangaUpdates не отговарят; нов опит в {time}"
+#: app/plugins/builtin/mangabaka.py
+msgid "API key (optional)"
+msgstr "API ключ (по избор)"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "App version"
@@ -510,6 +514,10 @@ msgstr "Вградени"
 #: app/web/static/js/app.js
 msgid "Built into the Docker image, no download"
 msgstr "Вградена в Docker образа, без изтегляне"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Built-in metadata provider: MangaBaka, which gathers AniList, MangaUpdates and more."
+msgstr "Вграден източник на метаданни: MangaBaka, който събира AniList, MangaUpdates и други."
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "Built-in metadata provider: MangaUpdates link, and fallback metadata."
@@ -780,6 +788,10 @@ msgstr "Прочетена"
 #: app/web/static/js/kit.js
 msgid "Confirm"
 msgstr "Потвърждение"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Connects to api.mangabaka.org"
+msgstr "Свързва се с api.mangabaka.org"
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "Connects to api.mangaupdates.com"
@@ -1363,7 +1375,7 @@ msgstr "Останали файлове"
 msgid "Fills in series metadata"
 msgstr "Попълва метаданните на поредиците"
 
-#: app/plugins/builtin/anilist.py
+#: app/plugins/builtin/anilist.py app/plugins/builtin/mangabaka.py
 msgid "Fills in series metadata and covers"
 msgstr "Попълва метаданните и кориците на поредиците"
 
@@ -2235,6 +2247,10 @@ msgstr "Управлява приложението и акаунтите"
 msgid "Manga"
 msgstr "Манга"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "MangaBaka"
+msgstr "MangaBaka"
+
 #: app/plugins/builtin/mangaupdates.py
 msgid "MangaUpdates"
 msgstr "MangaUpdates"
@@ -2368,6 +2384,10 @@ msgstr "Метаданните са обновени"
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Metadata removed"
 msgstr "Метаданните са премахнати"
+
+#: app/web/static/js/app.js
+msgid "Metadata sources not reachable; retrying at {time}"
+msgstr "Източниците на метаданни не отговарят; нов опит в {time}"
 
 #: app/web/templates/sheets/library.html
 msgid "Min"
@@ -2751,6 +2771,10 @@ msgstr "не е намерена, проверете монтирането на
 msgid "Not matched (your choice)"
 msgstr "Без съвпадение (ваш избор)"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Not needed for matching. A personal access token (mb-…) from your MangaBaka account lets the search find adult entries too, when Include adult titles is on."
+msgstr "Не е нужен за намирането на поредици. Личен ключ за достъп (mb-…) от профила ви в MangaBaka позволява търсенето да намира и заглавия за възрастни, когато „Включи заглавия за възрастни“ е включено."
+
 #: app/api/series.py
 msgid "Not one of the options"
 msgstr "Не е от възможностите"
@@ -3016,10 +3040,6 @@ msgstr "Оптимизиране на {series}, книга {book} от {books}"
 #: app/plugins/builtin/libraries/settings.html
 msgid "Optional: keeps this library private from others using the app"
 msgstr "По желание: пази тази библиотека от другите, които ползват приложението"
-
-#: app/plugins/builtin/dialogs/templates/views/fix-match.html
-msgid "or"
-msgstr "или"
 
 #: app/web/static/js/app.js
 msgid "Or keep the newer database: {version} may not understand what newer versions added, and parts of it can break. Updating again fixes that."
