@@ -4500,6 +4500,10 @@ msgstr "サーバーに接続できません"
 msgid "The server is taking too long to answer"
 msgstr "サーバーの応答に時間がかかりすぎています"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The shelf couldn’t be loaded."
+msgstr "本棚を読み込めませんでした。"
+
 #: app/web/templates/settings/plugins.html
 msgid "The sources list no plugins yet."
 msgstr "ソースにはまだプラグインがありません。"
@@ -4740,7 +4744,7 @@ msgstr "上部バー"
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
 msgstr "この順に試します。メインのソースで見つからないか停止中のときは予備を使います。"
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
 msgid "Try again"
 msgstr "再試行"
 

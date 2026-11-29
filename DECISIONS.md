@@ -1919,17 +1919,25 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
 
 - **A third button next to Grid and List**, kept per browser like them (`series-book-view` = `shelf`).
   Grid and List are unchanged.
-- **The wood is painted, not an image**: series_page.js paints the whole bookcase on a canvas behind the
-  books, pixel by pixel (planks with seams and joints, knots the grain bends around, pores, spots,
-  stains), at the bookcase's own size, so no tile repeats and nothing shows a seam. The owner turned
-  down line-drawn grain as fake and a repeating texture for its seams. It's painted again only when the
-  size or the wood changes, 140 ms after resizing stops; pieces are cached by size.
+- **The wood is painted once and repeated**: series_page.js paints, pixel by pixel (planks with seams
+  and joints, knots the grain bends around, pores, spots, stains), a strip of three rows (back planks,
+  the board under them) and the frame's strips, once per wood, row height and screen density, and CSS
+  repeats them (`--bc-back-img`…). The owner asked for this after review: painting the whole bookcase
+  at its size froze the page, kept canvases alive and needed a ResizeObserver per series. Nothing shows
+  a seam because the noise, the knots and the joints wrap around at the tile's width (1040 px); three
+  rows per strip so neighbouring rows differ. It's painted in 12 ms slices (0.3 s at 1×, about 1.3 s on
+  a 2× phone, the page stays responsive), at the screen's density up to 2×, and cached for the visit
+  as object URLs; plain boards show until it's ready. The owner turned down line-drawn grain as fake.
 - **A spine is the middle of its volume's cover** (the first file's thumbnail), cropped to fit, never
   squashed; its colours (the number box) come from that cover. Thickness follows the pages (about 26 px
   for 200 pages, 15–46 px). Own spine pictures and the series-cover fallback are step 3.
 - **Marks**: a ribbon on a volume partly read, a check on the board under a read one, dashed slots for
   missing volumes (Shelf options can hide them), a pile of booklets for loose chapters. Clicking a spine
   opens the volume: its files, Read / Continue at the first unfinished file, Mark read or unread.
+- **Marking a volume marks its `also` files too** (the chapter files its volume file already holds), so
+  the series' unread count and Continue agree with the shelf; all in one go with one reload
+  (`MangaVibe.series.markBooks()`). The dialog finds its volume again after each reload, so it shows
+  the new state. Overlapping loads can't land out of order any more (only the newest is used).
 - **Options per browser** (`series-shelf-wood`, `series-shelf-missing`): oak, walnut, birch or painted
   white, and whether to show missing volumes. The owner said some options may still move.
 - **Extras** stand after their volume, or at the end; files without numbers at the very end; a single

@@ -257,8 +257,12 @@ def test_tabs_and_choices_use_the_kit():
             counts["tabs" if want == "x-tabs" else "choice"] += 1
             assert want in m.group(0), f"{name}: {m.group(0)[:80]}"
             assert 'role="' not in m.group(0), f"{name}: the kit sets the role: {m.group(0)[:80]}"
-        assert not re.search(r'role="(tab|radio)"|:aria-selected=|:aria-checked=', text), \
+        assert not re.search(r'role="(tab|radio)"|:aria-selected=', text), \
             f"{name}: the kit sets the tabs' and choices' roles and state"
+        # a checked state of its own only on a menu's checkable items, which the kit leaves to the page
+        for tag in re.findall(r"<[^<>]*:aria-checked=[^<>]*>", text):
+            assert re.search(r'role="menuitem(radio|checkbox)"', tag), \
+                f"{name}: the kit sets the tabs' and choices' roles and state: {tag[:80]}"
     assert counts["tabs"] >= 6 and counts["choice"] >= 6, counts
 
 

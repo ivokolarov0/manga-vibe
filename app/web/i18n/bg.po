@@ -4525,6 +4525,10 @@ msgstr "Сървърът не отговаря"
 msgid "The server is taking too long to answer"
 msgstr "Сървърът отговаря твърде бавно"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The shelf couldn’t be loaded."
+msgstr "Рафтът не можа да се зареди."
+
 #: app/web/templates/settings/plugins.html
 msgid "The sources list no plugins yet."
 msgstr "Източниците още нямат добавки."
@@ -4765,7 +4769,7 @@ msgstr "Горна лента"
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
 msgstr "Пробват се в този ред. Резервните се ползват, когато основният няма съвпадение или е недостъпен."
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
 msgid "Try again"
 msgstr "Опитай отново"
 

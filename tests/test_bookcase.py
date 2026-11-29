@@ -130,7 +130,7 @@ def test_the_series_page_has_the_shelf_next_to_grid_and_list():
     page = (root / "plugins/builtin/series_page/templates/views/series.html").read_text(encoding="utf-8")
     for view in ("grid", "list", "shelf"):
         assert f"setBookView('{view}')" in page
-    assert 'x-init="watchCase($el)"' in page and "shelfItems" in page
+    assert ':style="caseStyle"' in page and "shelfItems" in page and "bookcaseError" in page
     assert '@import url("bookcase.css");' in (root / "web/static/css/main.css").read_text(encoding="utf-8")
 
 

@@ -1,46 +1,71 @@
-/* The series page's shelf (#337): a wooden bookcase with one spine per volume. The wood is painted on
-   the canvas behind the books (series_page.js, paintCase()); every thing on the shelf is a cell one row
-   tall, so it stands on a board, and the cells wrap onto the next board with the page's width. */
+/* The series page's shelf (#337): a wooden bookcase with one spine per volume. The wood is pictures
+   series_page.js paints once per wood and size (woodTextures()) and hands over as custom properties
+   (caseStyle): a strip of three rows (back planks, the board under them) that repeats down and across,
+   and the frame's strips. Every thing on the shelf is a cell one row tall, so it stands on a board,
+   and the cells wrap onto the next board with the page's width. */
 @layer pages {
   .bookcase-view {
     margin-top: 14px;
   }
 
   .bookcase {
+    /* set by caseStyle; these are only the defaults */
     --bc-h: 196px;     /* a spine's height: a tankōbon is about 174 mm tall */
     --bc-clear: 34px;  /* room above the books */
     --bc-board: 24px;
+    --bc-side: 18px;   /* the frame's sides */
+    --bc-tile: 1040px;
+    --bc-wood: #9a6a3c;
+    --bc-wall: #684628;
+    --bc-mark: rgb(255 240 220);  /* the missing slots' and the pile's ink: light on dark wood, dark on light */
     --bc-row: calc(var(--bc-h) + var(--bc-clear) + var(--bc-board));
     position: relative;
     isolation: isolate;
-    padding: 20px 18px 14px;
-    background: #9a6a3c;  /* until the wood is painted */
+    padding: 20px var(--bc-side) 14px;
+    background:
+      var(--bc-frame-img, none) 0 0 / var(--bc-tile) 24px repeat-x,
+      var(--bc-frame-img, none) 0 100% / var(--bc-tile) 24px repeat-x,
+      var(--bc-wood);
     border-radius: 6px 6px 3px 3px;
-    box-shadow: 0 28px 44px -20px rgb(0 0 0 / 0.65);
+    box-shadow: 0 28px 44px -20px rgb(0 0 0 / 0.65), inset 0 1.5px 0 rgb(255 240 220 / 0.3);
 
-    @media (max-width: 560px) {
-      --bc-h: 156px;
-      --bc-clear: 28px;
-      --bc-board: 20px;
-      padding-inline: 12px;
+    /* the sides, with the grain upright */
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      top: 20px;
+      bottom: 14px;
+      left: 0;
+      width: var(--bc-side);
+      background: var(--bc-side-img, none) 0 0 / 24px var(--bc-tile) repeat-y, var(--bc-wood);
+      box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.35), inset -3px 0 0 rgb(255 240 220 / 0.12);
     }
 
-    & > canvas {
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      width: 100%;
-      height: 100%;
-      border-radius: inherit;
+    &::after {
+      right: 0;
+      left: auto;
+      background-position: 100% 0;
+      box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.35), inset 3px 0 0 rgb(255 240 220 / 0.12);
     }
   }
 
   .bc-shelf {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
     min-height: var(--bc-row);
     padding-inline: 10px;
+    background:
+      /* darker towards the sides, and where the boards meet them */
+      linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0) 7%, rgb(0 0 0 / 0) 93%, rgb(0 0 0 / 0.42)),
+      /* the painted rows; until they're ready, plain boards on the plain back */
+      var(--bc-back-img, none) 0 0 / var(--bc-tile) calc(var(--bc-row) * 3) repeat,
+      linear-gradient(to bottom, transparent calc(100% - var(--bc-board)), var(--bc-wood) 0) 0 0 / 100% var(--bc-row) repeat-y,
+      linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 46px) 0 0 / 100% var(--bc-row) repeat-y,
+      var(--bc-wall);
   }
 
   .bc-cell {
@@ -210,8 +235,8 @@
     height: calc(var(--bc-h) - 2px);
     margin: 0 1px;
     padding-bottom: 6px;
-    color: rgb(255 240 220 / 0.42);
-    border: 1.5px dashed rgb(255 240 220 / 0.24);
+    color: color-mix(in srgb, var(--bc-mark) 55%, transparent);
+    border: 1.5px dashed color-mix(in srgb, var(--bc-mark) 35%, transparent);
     border-bottom: 0;
     border-radius: 2px 2px 0 0;
     font: 700 11px/1 var(--font-display);
@@ -254,7 +279,7 @@
 
   .bc-pile-label {
     margin-bottom: 8px;
-    color: rgb(255 240 220 / 0.8);
+    color: color-mix(in srgb, var(--bc-mark) 85%, transparent);
     font: 700 10.5px/1.25 var(--font-display);
     font-stretch: 80%;
     letter-spacing: 0.04em;
