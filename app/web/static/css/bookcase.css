@@ -180,7 +180,7 @@
     filter: saturate(0.7);
   }
 
-  /* a volume only partly here: striped and faded */
+  /* a volume only partly here: striped and faded (the stripes over the spine's usual shading) */
   .bc-partial .bc-spine {
     filter: saturate(0.5) brightness(0.88);
 
@@ -188,8 +188,17 @@
       background:
         repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 6px, rgb(0 0 0 / 0.38) 6px 9px),
         linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 20%, rgb(255 255 255 / 0.16) 42%,
-          rgb(255 255 255 / 0) 62%, rgb(0 0 0 / 0.42));
+          rgb(255 255 255 / 0) 62%, rgb(0 0 0 / 0.42)),
+        linear-gradient(to bottom, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3));
     }
+  }
+
+  /* …and on a spine with its own picture too (its lighter curve, under the stripes) */
+  .bc-pic.bc-partial .bc-spine::before {
+    background:
+      repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 6px, rgb(0 0 0 / 0.38) 6px 9px),
+      linear-gradient(90deg, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0) 16%, rgb(255 255 255 / 0.1) 40%,
+        rgb(255 255 255 / 0) 60%, rgb(0 0 0 / 0.26));
   }
 
   /* a volume whose chapters were grouped by a guess: a dotted line down the spine */

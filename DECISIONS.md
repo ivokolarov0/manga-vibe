@@ -1989,8 +1989,16 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   both): evenly by chapter number, or by the files' pages when every chapter is here. Without them
   there's no guess: a wrong grouping is worse than a pile of loose chapters. Guessed volumes show "≈"
   and a dotted line; the dialog says where each grouping came from.
-- **A file joins a listed volume only when all its chapters are inside it**; chapters past the list
-  (newer than the last volume) stay loose. A listed volume short of chapters is `partial` (striped),
+- **Where a chapter file goes**: in a MangaDex volume only when its first and last chapter are among the
+  numbers MangaDex lists for it (user-entered data has strays: "volume 1: 1-6 and 150" mustn't pull
+  7-149 in); in a range (the owner's, the guess) from its first chapter up to the next volume's first,
+  so a 6.5 between 1-6 and 7-12 lands in volume 1, but a gap the owner left stays a gap. A guess never
+  puts chapter files inside a whole-volume file's `also` (if it's wrong they'd vanish from the shelf);
+  they stay loose. A stored MangaDex list is used only for the MangaDex id the series has now. A listed
+  volume number far past the count (more than 20 past it) is left out. MangaDex is asked only when
+  chapter files are left over after the files' own numbers, and the page asks again with growing waits
+  (about three minutes) while the answer is on its way. Chapters past the list (newer than the last
+  volume) stay loose. A listed volume short of chapters is `partial` (striped),
   counted against the source's own chapter numbers (MangaDex) or the whole numbers in its range. The
   list's volumes that aren't here are empty slots; past them, loose chapters still stop the slots.
 - **The owner's split is set from Shelf options ("Chapters in volumes…")**, not the Edit dialog as the

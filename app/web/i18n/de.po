@@ -5198,6 +5198,10 @@ msgid "Volume {n} starts inside the volume before it"
 msgstr "Band {n} beginnt innerhalb des Bandes davor"
 
 #: app/volume_lists.py
+msgid "Volume {n}: chapter numbers must be 0 or more"
+msgstr "Band {n}: Kapitelnummern müssen 0 oder größer sein"
+
+#: app/volume_lists.py
 msgid "Volume {n}: give its first and last chapter"
 msgstr "Band {n}: Gib sein erstes und letztes Kapitel an"
 

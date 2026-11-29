@@ -55,6 +55,27 @@ def _covers(book, c):
     return book.eff_chapter is not None and book.eff_chapter <= c <= end
 
 
+def _listed_home(book, listed):
+    """The listed volume a chapter file belongs to, or None. When the source lists the chapter numbers
+    (MangaDex), the file's first and last chapter must be among them: a stray number in the list
+    ("volume 1: 1-6 and 150") can't pull chapters 7-149 in. Ranges (the owner's, the guess) run up to
+    the next volume's first chapter, so a 6.5 between volumes 1-6 and 7-12 goes into volume 1."""
+    first = float(book.eff_chapter)
+    last = float(book.eff_chapter_end if book.eff_chapter_end is not None else book.eff_chapter)
+    for i, e in enumerate(listed):
+        if e["chapters"]:
+            have = {float(c) for c in e["chapters"]}
+            if first in have and last in have:
+                return e
+            continue
+        upto = math.floor(e["last"]) + 1  # just before the next whole chapter
+        if i + 1 < len(listed):
+            upto = min(upto, float(listed[i + 1]["first"]))
+        if e["first"] <= first and last < upto:
+            return e
+    return None
+
+
 def _expected(entry):
     """The chapters a listed volume should have: the source's own numbers, else the whole numbers
     from its first to its last chapter."""
@@ -89,8 +110,13 @@ def bookcase(series, books, vmap=None):
         pages = sorted(n for files in whole.values() for b in files if (n := b.page_count or 0) > 0)
         have = _ranges({int(v) for v in (*whole, *by_volume) if float(v).is_integer()})
         total = edition_of(series, {"have": have, "pages": pages[len(pages) // 2] if pages else None})
-        if listed:  # the list knows how many volumes are out
-            total = max(total or 0, *(int(e["number"]) for e in listed)) or None
+        if listed:
+            # a volume number far past the count (a typo on MangaDex: "2019") is left out, so it can't
+            # fill the shelf with empty slots; the rest knows how many volumes are out
+            limit = max(total or 0, len(listed)) + GAP_MARGIN
+            listed = [e for e in listed if float(e["number"]) <= limit]
+            if listed:
+                total = max(total or 0, *(int(e["number"]) for e in listed)) or None
     # one file without numbers that the metadata says is the series' only volume: volume 1
     if not whole and not by_volume and not loose and len(plain) == 1 and total == 1:
         whole[1.0], plain = plain, []
@@ -121,13 +147,15 @@ def bookcase(series, books, vmap=None):
     # the listed volume all of its chapters are in; ones past the list (newer chapters) stay loose
     entries = {}
     if listed and still_loose:
-        rest = []
+        rest, guess = [], vmap["source"] == "estimate"
         for b in still_loose:
-            entry = next((e for e in listed if _inside(b, [e["first"], e["last"]])), None)
-            if entry is None:
+            entry = _listed_home(b, listed)
+            v = float(entry["number"]) if entry else None
+            # a guess never hides a file inside a whole volume's file: if it's wrong, the chapters would
+            # be gone from the shelf; they stay loose instead
+            if entry is None or (guess and v in volumes and volumes[v]["source"] == "file"):
                 rest.append(b)
                 continue
-            v = float(entry["number"])
             if v not in volumes:
                 volumes[v] = {"kind": "volume", "number": _num(v), "books": [], "source": vmap["source"],
                               "chapters": [_num(entry["first"]), _num(entry["last"])], "also": []}
@@ -221,8 +249,3 @@ def as_json(case, series=None, poster_version=0, vmap=None, pending=False):
                           "list": [[e["number"], e["first"], e["last"]] for e in (vmap or {}).get("volumes") or []],
                           "split": series.volume_split or None, "pending": bool(pending)}
     return out
-
-
-def loose_chapters(books):
-    """The chapter files without a volume number: what a volume list is for."""
-    return [b for b in books if not b.eff_extra and b.eff_volume is None and b.eff_chapter is not None]

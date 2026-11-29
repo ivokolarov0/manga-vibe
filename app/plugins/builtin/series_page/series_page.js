@@ -381,9 +381,14 @@ MangaVibe.onStart(() => {
           : v.source === "mangadex" ? MV.t("The shelf uses MangaDex’s volume list.")
           : MV.t("The shelf guesses from the series’ volume and chapter counts.");
       },
+      // it starts from the owner's own split; else from the list in use only when that reads as one
+      // (volumes 1, 2, 3… in order without gaps, ranges that don't overlap), so saving it unchanged
+      // neither fails nor numbers volumes differently; else empty
       openSplit() {
         const v = c().shelf?.volumes;
-        const ranges = v?.split || (v?.list || []).map(([, a, b]) => [a, b]);
+        const list = v?.list || [];
+        const clean = list.every(([n, a], i) => n === i + 1 && (i === 0 || a > list[i - 1][2]));
+        const ranges = v?.split || (clean ? list.map(([, a, b]) => [a, b]) : []);
         const fmt = (n) => String(n);
         this.split = { open: true, error: "", busy: false,
                        text: ranges.map(([a, b]) => (a === b ? fmt(a) : `${fmt(a)}-${fmt(b)}`)).join(", ") };

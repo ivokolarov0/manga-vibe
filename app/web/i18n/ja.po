@@ -5173,6 +5173,10 @@ msgid "Volume {n} starts inside the volume before it"
 msgstr "第{n}巻が前の巻の途中から始まっています"
 
 #: app/volume_lists.py
+msgid "Volume {n}: chapter numbers must be 0 or more"
+msgstr "第{n}巻：話数は 0 以上にしてください"
+
+#: app/volume_lists.py
 msgid "Volume {n}: give its first and last chapter"
 msgstr "第{n}巻：最初と最後の話を指定してください"
 

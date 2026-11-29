@@ -5198,6 +5198,10 @@ msgid "Volume {n} starts inside the volume before it"
 msgstr "Том {n} започва вътре в предишния том"
 
 #: app/volume_lists.py
+msgid "Volume {n}: chapter numbers must be 0 or more"
+msgstr "Том {n}: номерата на главите трябва да са 0 или повече"
+
+#: app/volume_lists.py
 msgid "Volume {n}: give its first and last chapter"
 msgstr "Том {n}: въведете първата и последната му глава"
 

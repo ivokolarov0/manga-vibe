@@ -5196,6 +5196,10 @@ msgid "Volume {n} starts inside the volume before it"
 msgstr ""
 
 #: app/volume_lists.py
+msgid "Volume {n}: chapter numbers must be 0 or more"
+msgstr ""
+
+#: app/volume_lists.py
 msgid "Volume {n}: give its first and last chapter"
 msgstr ""
 

@@ -56,7 +56,9 @@ def check_split(ranges):
         if not (isinstance(r, (list, tuple)) and len(r) == 2) or not all(isinstance(x, (int, float)) for x in r):
             raise SplitError(N_("Volume {n}: give its first and last chapter"), n=i)
         a, b = float(r[0]), float(r[1])
-        if not (math.isfinite(a) and math.isfinite(b)) or a < 0 or b < a:
+        if not (math.isfinite(a) and math.isfinite(b)) or a < 0 or b < 0:
+            raise SplitError(N_("Volume {n}: chapter numbers must be 0 or more"), n=i)
+        if b < a:
             raise SplitError(N_("Volume {n}: the last chapter can’t come before the first"), n=i)
         if last is not None and a <= last:
             raise SplitError(N_("Volume {n} starts inside the volume before it"), n=i)
@@ -95,12 +97,16 @@ def _fresh(lst, mdx_id):
     return bool(lst and lst.get("id") == mdx_id and time.time() - (lst.get("at") or 0) < LIST_DAYS * 86400)
 
 
+def mangadex_id(series):
+    """The series' MangaDex id when it is a real one (it goes into the address), else None."""
+    mdx = series.external_id("mangadex") if hasattr(series, "external_id") else None
+    return mdx if mdx and UUID.match(mdx) else None
+
+
 def maybe_fetch(series, needed: bool) -> bool:
     """Ask MangaDex for the series' volume list in the background when it's needed (chapter files
-    without a volume here), there's a MangaDex id, and no fresh list. True while an ask is on its way."""
-    mdx = series.external_id("mangadex") if hasattr(series, "external_id") else None
-    if mdx and not UUID.match(mdx):  # it goes into the address: only a real MangaDex id
-        mdx = None
+    no volume holds), there's a MangaDex id, and no fresh list. True while an ask is on its way."""
+    mdx = mangadex_id(series)
     if not needed or not mdx or series.volume_split or _fresh(series.volume_list, mdx):
         return False
     with _lock:
@@ -178,7 +184,9 @@ def volume_map(series, loose):
         return {"source": "owner", "volumes": [{"number": i, "first": a, "last": b, "chapters": None}
                                                for i, (a, b) in enumerate(series.volume_split, 1)]}
     lst = series.volume_list
-    if lst and lst.get("volumes"):
+    # only the list of the MangaDex entry the series has now: one fetched for an earlier (wrong)
+    # match, or kept after the id was removed, is another series' volumes
+    if lst and lst.get("volumes") and lst.get("id") and lst.get("id") == mangadex_id(series):
         return {"source": "mangadex", "volumes": [{"number": v, "first": chs[0], "last": chs[-1], "chapters": chs}
                                                   for v, chs in lst["volumes"]]}
     guess = estimate(series, loose)

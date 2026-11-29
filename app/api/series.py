@@ -292,12 +292,16 @@ def series_bookcase(series_id: int, db=Depends(get_db)):
     book ids, in reading order; join them with GET /series/<id>/books for titles and progress."""
     s = get_or_404(db, Series, series_id)
     books = visible_books_query(db, series_id).all()
-    loose = bookcase.loose_chapters(books)
-    # chapter files without a volume number: which volume each is in (the owner's split, MangaDex's
-    # list, a guess); MangaDex is asked in the background, the page asks again while it's `pending`
+    case = bookcase.bookcase(s, books)
+    # chapter files no volume holds by the files' own numbers: which volume each is in (the owner's
+    # split, MangaDex's list, a guess); MangaDex is asked in the background, the page asks again while
+    # it's `pending`. Nothing loose: no list, and nothing asked
+    loose = next((i["books"] for i in case["items"] if i["kind"] == "loose"), [])
     pending = volume_lists.maybe_fetch(s, bool(loose))
     vmap = volume_lists.volume_map(s, loose) if loose else None
-    return bookcase.as_json(bookcase.bookcase(s, books, vmap), s, poster_version(s), vmap, pending)
+    if vmap:
+        case = bookcase.bookcase(s, books, vmap)
+    return bookcase.as_json(case, s, poster_version(s), vmap, pending)
 
 
 class BookcasePatch(BaseModel):

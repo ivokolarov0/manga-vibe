@@ -15,10 +15,14 @@ def book(volume=None, chapter=None, chapter_end=None, pages=30, extra=False):
                            eff_extra=extra, hidden=False, page_count=pages)
 
 
-def series(volumes=None, chapters=None, split=None, listed=None, status="FINISHED"):
+MDX = "6b8f2a1e-1111-4222-8333-944455556666"
+
+
+def series(volumes=None, chapters=None, split=None, listed=None, status="FINISHED", mdx=MDX):
     return SimpleNamespace(id=1, volumes_total=volumes, chapters_total=chapters, publication_status=status,
                            collection_complete=False, editions=None, edition_volumes=None,
-                           volume_split=split, volume_list=listed)
+                           volume_split=split, volume_list=listed,
+                           external_id=lambda site: mdx if site == "mangadex" else None)
 
 
 def kinds(case):
@@ -37,9 +41,11 @@ def test_mangadex_answer():
 
 def test_owner_split_is_checked():
     assert volume_lists.check_split([[1, 6], [7, 12.5]]) == [[1, 6], [7, 12.5]]
-    for bad in ([[6, 1]], [[1, 6], [5, 9]], [[1]], [["a", 2]], [[1, 2]] * 501):
+    for bad in ([[6, 1]], [[1, 6], [5, 9]], [[1]], [["a", 2]], [[1, 2]] * 501, [[-1, 6]]):
         with pytest.raises(volume_lists.SplitError):
             volume_lists.check_split(bad)
+    with pytest.raises(volume_lists.SplitError, match="0 or more"):
+        volume_lists.check_split([[-1, 6]])
 
 
 def test_the_guess_needs_both_counts():
@@ -60,11 +66,57 @@ def test_the_guess_needs_both_counts():
 
 def test_which_list_wins():
     loose = [book(chapter=c) for c in range(1, 18)]
-    mdx = {"source": "mangadex", "volumes": [[1, [1, 2, 3]]]}
+    mdx = {"source": "mangadex", "id": MDX, "volumes": [[1, [1, 2, 3]]]}
     assert volume_lists.volume_map(series(volumes=3, chapters=17, split=[[1, 9]], listed=mdx), loose)["source"] == "owner"
     assert volume_lists.volume_map(series(volumes=3, chapters=17, listed=mdx), loose)["source"] == "mangadex"
     assert volume_lists.volume_map(series(volumes=3, chapters=17), loose)["source"] == "estimate"
     assert volume_lists.volume_map(series(), loose) is None
+    # a list kept from another MangaDex entry (a fixed match) or after the id went isn't used
+    other = "7c9e3b2f-2222-4333-8444-a55566667777"
+    assert volume_lists.volume_map(series(volumes=3, chapters=17, listed=mdx, mdx=other), loose)["source"] == "estimate"
+    assert volume_lists.volume_map(series(listed=mdx, mdx=None), loose) is None
+
+
+def test_a_stray_chapter_in_mangadexs_list_pulls_nothing_in():
+    files = [book(chapter=c) for c in range(1, 13)]
+    vmap = {"source": "mangadex", "volumes": [{"number": 1, "first": 1, "last": 150, "chapters": [1, 2, 3, 4, 5, 6, 150]},
+                                              {"number": 2, "first": 7, "last": 12, "chapters": [7, 8, 9, 10, 11, 12]}]}
+    v1, v2 = [i for i in bookcase(series(), files, vmap)["items"] if i["kind"] == "volume"]
+    assert [b.eff_chapter for b in v1["books"]] == [1, 2, 3, 4, 5, 6]
+    assert [b.eff_chapter for b in v2["books"]] == [7, 8, 9, 10, 11, 12] and "partial" not in v2
+
+
+def test_a_wild_volume_number_in_the_list_doesnt_fill_the_shelf():
+    files = [book(chapter=c) for c in (1, 2, 7)]
+    vmap = {"source": "mangadex", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": [1, 2, 3, 4, 5, 6]},
+                                              {"number": 2019, "first": 7, "last": 7, "chapters": [7]}]}
+    case = bookcase(series(volumes=10), files, vmap)
+    assert len(case["items"]) < 40 and case["total"] == 10
+    assert case["items"][-1]["kind"] == "loose"            # chapter 7 isn't put in "volume 2019"
+
+
+def test_ranges_run_up_to_the_next_volume():
+    files = [book(chapter=c) for c in (1, 6, 6.5, 7, 12, 12.5)]
+    vmap = {"source": "estimate", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": None},
+                                              {"number": 2, "first": 7, "last": 12, "chapters": None}]}
+    v1, v2 = [i for i in bookcase(series(), files, vmap)["items"] if i["kind"] == "volume"]
+    assert [b.eff_chapter for b in v1["books"]] == [1, 6, 6.5]
+    assert [b.eff_chapter for b in v2["books"]] == [7, 12, 12.5]   # the last volume: up to just before 13
+    # a gap the owner left between volumes isn't filled: 7-9 belong to neither
+    gap = {"source": "owner", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": None},
+                                          {"number": 2, "first": 10, "last": 12, "chapters": None}]}
+    case = bookcase(series(), [book(chapter=c) for c in (1, 8, 10)], gap)
+    assert [b.eff_chapter for b in case["items"][-1]["books"]] == [8]
+
+
+def test_a_guess_never_hides_chapters_in_a_volume_file():
+    whole, c30, c31 = book(volume=5), book(chapter=30), book(chapter=31)
+    guess = {"source": "estimate", "volumes": [{"number": 5, "first": 25, "last": 31, "chapters": None}]}
+    case = bookcase(series(), [whole, c30, c31], guess)
+    assert case["items"][-2]["also"] == [] and case["items"][-1]["books"] == [c30, c31]
+    # the owner's own split may: they said so
+    owner = {"source": "owner", "volumes": guess["volumes"]}
+    assert bookcase(series(), [whole, c30, c31], owner)["items"][-1]["also"] == [c30, c31]
 
 
 def test_chapters_only_become_volumes_with_partial_and_missing_ones():

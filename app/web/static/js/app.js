@@ -1492,17 +1492,21 @@ function seriesController() {
       Object.assign(shelfMemo, { bookcase: this.bookcase, books: this.books, shelf });
       return shelf;
     },
-    // MangaDex's volume list is being asked for in the background: ask for the bookcase again a few
-    // times, so the chapters move into their volumes without a reload (only for the newest load)
-    watchVolumes(seq, tries = 4) {
-      if (!this.bookcase?.volumes?.pending || !tries) return;
+    // MangaDex's volume list is being asked for in the background: ask for the bookcase again until it's
+    // there, so the chapters move into their volumes without a reload (only for the newest load). The ask
+    // gives way to the owner's own requests and the rate limits, so it may take a while: waits growing
+    // from 3 s to 30 s, about three minutes in all, and not while the tab is hidden
+    watchVolumes(seq, tries = 0) {
+      if (!this.bookcase?.volumes?.pending || tries >= 10) return;
+      const wait = [3, 5, 8, 12, 20, 30][Math.min(tries, 5)] * 1000;
       setTimeout(async () => {
         if (seq !== loadSeq || !this.s) return;
+        if (document.hidden) { this.watchVolumes(seq, tries); return; }
         const fresh = await api(`/api/series/${this.s.id}/bookcase`).catch(() => null);
         if (seq !== loadSeq || !fresh) return;
         this.bookcase = fresh;
-        this.watchVolumes(seq, tries - 1);
-      }, 3000);
+        this.watchVolumes(seq, tries + 1);
+      }, wait);
     },
     // admins: the owner's own split of chapters into volumes, [[first, last], ...] in volume order, or
     // null to go back to MangaDex's list or the guess. true when saved; a reason is shown as a toast
