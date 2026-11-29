@@ -2018,6 +2018,10 @@ msgid "Just for you. Auto fits as many cards as the screen has room for; narrow 
 msgstr "Nur für dich. Automatisch zeigt so viele Karten, wie Platz haben; schmale Bildschirme zeigen weniger als gewählt"
 
 #: app/web/static/js/app.js
+msgid "Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"
+msgstr "Nur für dich. Größere Buchrücken sind leichter zu lesen, auf kleinere passen mehr Bände pro Reihe"
+
+#: app/web/static/js/app.js
 msgid "Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr "Nur für dich. Mit voller Breite nutzen Bibliothek und Weiterlesen den ganzen Bildschirm, egal wie breit"
 
@@ -4191,6 +4195,10 @@ msgstr "Regal"
 msgid "Shelf options"
 msgstr "Regal-Optionen"
 
+#: app/web/static/js/app.js
+msgid "Shelf spine size"
+msgstr "Größe der Buchrücken im Regal"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr "Paare um eine Seite verschieben"
@@ -5012,6 +5020,10 @@ msgstr "Unbekannter Lesestatus"
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr "Unbekannte Zeile"
+
+#: app/api/system.py
+msgid "Unknown spine size"
+msgstr "Unbekannte Größe der Buchrücken"
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"

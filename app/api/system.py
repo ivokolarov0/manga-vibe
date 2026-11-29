@@ -40,6 +40,7 @@ DEFAULT_SETTINGS = {
     "library_page_size": 80,       # series per page in paged mode: 40 | 80 | 120 (see PAGE_SIZES)
     "library_view": "grid",        # grid (poster cards) | list (one series per row)
     "series_book_view": "grid",    # grid | list | shelf: a series page's books, unless picked for that series
+    "shelf_spine_size": "medium",  # small | medium | large: how tall the shelf's spines are (#346, SPINE_SIZES)
     "home_layout": {},             # Home's rows: {"order": [row ids], "hidden": [row ids]} (app/api/home.py)
     "reader_mode": "paged",        # paged | vertical
     "reader_fit": "screen",        # width | height | screen | original
@@ -223,7 +224,7 @@ PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_s
                      # the library page's own "per page" picker and grid/list switch, there for everyone
                      "library_page_size", "library_view",
                      # how a series page shows its books when not picked for that series (SeriesState.book_view)
-                     "series_book_view",
+                     "series_book_view", "shelf_spine_size",
                      # what suits depends on the person's screen
                      "grid_columns", "card_width", "page_width", "page_width_series",
                      # the Home page's rows (#291)
@@ -270,6 +271,8 @@ def _autohide(v):
 
 
 BOOK_VIEWS = ("grid", "list", "shelf")  # a series page's books: covers, rows, spines on a bookcase (#337)
+# the shelf's spines: 196, 368 or 490 px tall on a wide screen (SHELF_SIZES in series_page.js, #346)
+SPINE_SIZES = ("small", "medium", "large")
 
 
 def personal_setting(db, key):
@@ -305,6 +308,8 @@ def put_settings(body: dict, db=Depends(get_db)):
         known["reader_autohide"] = n
     if "series_book_view" in known and known["series_book_view"] not in BOOK_VIEWS:
         raise HTTPException(400, "Unknown books view")
+    if "shelf_spine_size" in known and known["shelf_spine_size"] not in SPINE_SIZES:
+        raise HTTPException(400, "Unknown spine size")
     if "home_layout" in known:
         from app.api.home import clean_layout
         known["home_layout"] = clean_layout(known["home_layout"])

@@ -2011,6 +2011,10 @@ msgid "Just for you. Auto fits as many cards as the screen has room for; narrow 
 msgstr "あなただけの設定。自動では画面に入るだけのカードを並べます。狭い画面では選んだ数より少なくなります"
 
 #: app/web/static/js/app.js
+msgid "Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"
+msgstr "あなただけの設定です。背表紙が大きいほど読みやすく、小さいほど一段に多くの巻が並びます"
+
+#: app/web/static/js/app.js
 msgid "Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr "あなただけの設定。全幅にすると、ライブラリと続きを読むが画面の幅いっぱいに広がります"
 
@@ -4167,6 +4171,10 @@ msgstr "本棚"
 msgid "Shelf options"
 msgstr "本棚の設定"
 
+#: app/web/static/js/app.js
+msgid "Shelf spine size"
+msgstr "本棚の背表紙のサイズ"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr "組み合わせを 1 ページずらす"
@@ -4985,6 +4993,10 @@ msgstr "不明な読書状況"
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr "不明な項目"
+
+#: app/api/system.py
+msgid "Unknown spine size"
+msgstr "不明な背表紙のサイズ"
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"

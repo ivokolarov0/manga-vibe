@@ -1435,6 +1435,7 @@ function seriesController() {
     tab: "",        // "" (books) or "files"
     error: "",      // shown instead of the page, e.g. when its library is locked
     loads: 0,       // +1 after each load: a view can watch it (e.g. to measure the description)
+    shelfSize: "medium",  // the shelf's spines: "small" | "medium" | "large" (Settings → Display, #346)
     loadedFor: null, badgeTimer: null, badgeSame: 0,
     init() {
       // load what the route shows: a series, its tab; again after the reader closed (progressDirty)
@@ -1448,6 +1449,8 @@ function seriesController() {
     show(id, tab) {
       // the default books view may have changed in Settings since (the same series isn't loaded again)
       if (this.s && settings.series_book_view) this.s.book_view_default = settings.series_book_view;
+      // …and the shelf's spine size: the shelf redraws (and paints its wood) for the new size
+      if (settings.shelf_spine_size && settings.shelf_spine_size !== this.shelfSize) this.shelfSize = settings.shelf_spine_size;
       if (`${id}|${tab}` !== this.loadedFor) this.load(id, tab);
       else if (!this.badgeTimer) this.watchBadges(true);  // back on the same series: labels may have moved on
     },
@@ -2049,6 +2052,10 @@ const SETTING_ROWS = {
     { key: "series_book_view", label: t("Series books view"),
       hint: t("Just for you. A series shows its books this way unless you pick another view on its page"),
       personal: true, inline: true, options: [["grid", t("Grid")], ["list", t("List")], ["shelf", t("Shelf")]] },
+    // how tall the spines on a series' shelf are (#346): MangaVibe.series.shelfSize, SHELF_SIZES in series_page.js
+    { key: "shelf_spine_size", label: t("Shelf spine size"),
+      hint: t("Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"),
+      personal: true, inline: true, options: [["small", t("Small")], ["medium", t("Medium")], ["large", t("Large")]] },
     { key: "title_language", label: t("Title language"), hint: t("Falls back to the next one if missing"),
       inline: true, options: [["english", t("English")], ["romaji", t("Romaji")], ["native", t("Native")]] },
   ],

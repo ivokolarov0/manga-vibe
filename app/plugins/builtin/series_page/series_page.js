@@ -57,11 +57,18 @@ MangaVibe.onStart(() => {
      Every piece repeats sideways without a seam: the noise, the knots and the joints wrap around at the
      tile's width. Painted in short slices, so the page never freezes; cached for the whole visit. */
   const TILE_W = 1040;  // CSS px; the wood's sideways period
-  // the bookcase's sizes in CSS px: a spine's height, the room above it, the board, the frame's sides.
-  // Spines are big enough to read (the owner asked for 2.5 times the first size); smaller on a phone
-  const SHELF_WIDE = { h: 490, clear: 60, board: 36, side: 28 };
-  const SHELF_NARROW = { h: 390, clear: 50, board: 30, side: 18 };
-  const FRAME_H = 32;   // the frame's painted strips (top, bottom, and turned upright the sides)
+  // the bookcase's sizes in CSS px, per Settings → Display → Shelf spine size (shelf_spine_size, #346):
+  // a spine's height, the room above it, the board, the frame's sides and its painted strips (top,
+  // bottom, and turned upright the sides); smaller on a phone. Large is 2.5 times the first size (big
+  // enough to read spine pictures), Small that first size, Medium (the default) in between. The boards
+  // and the frame change less than the spines, so they stay boards, not beams. Everything else on the
+  // shelf (widths, titles, the ribbon, the marks, the slots, the pile) follows --bc-s: h / 490
+  const SHELF_SIZES = {
+    small:  { wide: { h: 196, clear: 34, board: 24, side: 18 }, narrow: { h: 156, clear: 28, board: 20, side: 12 }, frame: 24 },
+    medium: { wide: { h: 368, clear: 50, board: 32, side: 24 }, narrow: { h: 293, clear: 42, board: 26, side: 16 }, frame: 28 },
+    large:  { wide: { h: 490, clear: 60, board: 36, side: 28 }, narrow: { h: 390, clear: 50, board: 30, side: 18 }, frame: 32 },
+  };
+  const LARGE_H = SHELF_SIZES.large.wide.h;
   const WOODS = {
     oak:    { wood: [154, 106, 60],  wall: [104, 70, 40],   grain: 1,   seed: 11, mark: "rgb(255 240 220)" },
     walnut: { wood: [92, 59, 37],    wall: [62, 40, 25],    grain: 1,   seed: 23, mark: "rgb(255 240 220)" },
@@ -204,8 +211,10 @@ MangaVibe.onStart(() => {
         ring: 6, knotEvery: 140000, knotMax: 5 });
       ctx.save();
       ctx.scale(dpr, dpr);
-      ctx.fillStyle = gradient(ctx, 0, top, 0, top + 90, [[0, "rgba(0,0,0,0.6)"], [1, "rgba(0,0,0,0)"]]);
-      ctx.fillRect(0, top, TILE_W, 90);
+      // the board above's shadow, as deep as the row is tall (90 px on the Large size)
+      const fall = Math.round((row - board) * 0.165);
+      ctx.fillStyle = gradient(ctx, 0, top, 0, top + fall, [[0, "rgba(0,0,0,0.6)"], [1, "rgba(0,0,0,0)"]]);
+      ctx.fillRect(0, top, TILE_W, fall);
       ctx.fillStyle = gradient(ctx, 0, by, 0, by + topH, [[0, rgba(shade(wd.wood, 0.85), 1)], [1, rgba(light, 1)]]);
       ctx.fillRect(0, by, TILE_W, topH);
       ctx.fillStyle = rgba(light, 0.75); ctx.fillRect(0, by + topH, TILE_W, 1);
@@ -217,8 +226,8 @@ MangaVibe.onStart(() => {
     return toUrl(cv);
   }
   // the frame: a strip with the grain across (top and bottom) and the same turned upright (the sides)
-  async function frameStrips(wd, dpr) {
-    const H = FRAME_H, cv = document.createElement("canvas");
+  async function frameStrips(wd, H, dpr) {
+    const cv = document.createElement("canvas");
     cv.width = Math.round(TILE_W * dpr); cv.height = Math.round(H * dpr);
     await paintBand(cv.getContext("2d"), dpr, 0, H, wd.wood, { seed: wd.seed * 101 + 1, strength: wd.grain,
       ring: 6, knotEvery: 140000, knotMax: 5 });
@@ -229,11 +238,11 @@ MangaVibe.onStart(() => {
     return { frame: await toUrl(cv), side: await toUrl(side) };
   }
   const woodJobs = new Map();  // key -> promise of { back, frame, side } (object URLs), kept for the visit
-  function woodTextures(kind, row, board, dpr) {
-    const key = `${kind}|${row}|${board}|${dpr}`;
+  function woodTextures(kind, row, board, frame, dpr) {
+    const key = `${kind}|${row}|${board}|${frame}|${dpr}`;
     if (!woodJobs.has(key)) {
       const wd = WOODS[kind] || WOODS.oak;
-      woodJobs.set(key, (async () => ({ back: await rowStrip(wd, row, board, dpr), ...await frameStrips(wd, dpr) }))());
+      woodJobs.set(key, (async () => ({ back: await rowStrip(wd, row, board, dpr), ...await frameStrips(wd, frame, dpr) }))());
     }
     return woodJobs.get(key);
   }
@@ -266,15 +275,21 @@ MangaVibe.onStart(() => {
         const sh = c().shelf;
         return sh ? sh.items.filter((it) => this.shelfMissing || it.kind !== "missing") : [];
       },
-      // the bookcase's sizes and wood, as custom properties for bookcase.css
+      // the chosen size (MangaVibe.series.shelfSize): its wide and phone sizes, and the scale of the rest
+      get shelfSize() {
+        const z = SHELF_SIZES[c().shelfSize] || SHELF_SIZES.medium;
+        return { ...(this.narrow ? z.narrow : z.wide), frame: z.frame, s: z.wide.h / LARGE_H };
+      },
+      // the bookcase's sizes and wood, as custom properties for bookcase.css; another size or wood is
+      // painted (and cached) for its own row height
       get caseStyle() {
-        const d = this.narrow ? SHELF_NARROW : SHELF_WIDE;
+        const d = this.shelfSize;
         const wd = WOODS[this.shelfWood] || WOODS.oak, row = d.h + d.clear + d.board;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const key = `${this.shelfWood}|${row}|${d.board}|${dpr}`;
+        const key = `${this.shelfWood}|${row}|${d.board}|${d.frame}|${dpr}`;
         const tex = this.woodTex[key];
-        if (!tex) woodTextures(this.shelfWood, row, d.board, dpr).then((pics) => { this.woodTex[key] = pics; });
-        return `--bc-h:${d.h}px;--bc-clear:${d.clear}px;--bc-board:${d.board}px;--bc-side:${d.side}px;--bc-frame:${FRAME_H}px;` +
+        if (!tex) woodTextures(this.shelfWood, row, d.board, d.frame, dpr).then((pics) => { this.woodTex[key] = pics; });
+        return `--bc-h:${d.h}px;--bc-clear:${d.clear}px;--bc-board:${d.board}px;--bc-side:${d.side}px;--bc-frame:${d.frame}px;--bc-s:${d.s};` +
           `--bc-tile:${TILE_W}px;--bc-wood:${css(wd.wood)};--bc-wall:${css(wd.wall)};--bc-mark:${wd.mark};` +
           (tex ? `--bc-back-img:url("${tex.back}");--bc-frame-img:url("${tex.frame}");--bc-side-img:url("${tex.side}");` : "");
       },
@@ -311,18 +326,20 @@ MangaVibe.onStart(() => {
       // A spine: its own picture (step 3), as wide as the picture's shape says and nothing drawn over
       // it; else the cover it's cut from (the volume's, or the series' poster), its thickness following
       // the pages: a 200-page volume is about 67 px, kept between 38 and 115 (a picture of its own: 25-175)
-      // a volume only partly here is striped, one whose chapters were grouped by a guess has a dotted line
+      // at the Large size, and as much smaller as the chosen size is (the titles too, not below 9 px).
+      // A volume only partly here is striped, one whose chapters were grouped by a guess has a dotted line
       spineClass(it) {
         return { "bc-extra": it.kind === "extra", "bc-pic": !!it.spine?.picture,
                  "bc-partial": !!it.partial, "bc-estimate": it.source === "estimate" };
       },
       spineStyle(it) {
-        const pic = it.spine?.picture, h = (this.narrow ? SHELF_NARROW : SHELF_WIDE).h;
-        const w = pic ? Math.max(25, Math.min(175, Math.round(h * it.spine.ratio)))
-          : Math.max(38, Math.min(115, Math.round(this.volPages(it) / 3)));
+        const pic = it.spine?.picture, { h, s } = this.shelfSize;
+        const clamp = (v, lo, hi) => Math.max(Math.round(lo * s), Math.min(Math.round(hi * s), Math.round(v)));
+        const w = pic ? clamp(h * it.spine.ratio, 25, 175) : clamp(this.volPages(it) / 3 * s, 38, 115);
+        const fs = Math.max(9, Math.max(Math.round(15 * s), Math.min(Math.round(32 * s), Math.round(w * 0.42))));
         const url = pic || it.spine?.cover || it.books[0]?.thumbnail || "";
         const col = this.colourOf(it.spine?.cover || url);
-        return `--w:${w};--fs:${Math.max(15, Math.min(32, Math.round(w * 0.42)))}px;--img:url("${url}");` +
+        return `--w:${w};--fs:${fs}px;--img:url("${url}");` +
           `--c:${css(col.main)};--c2:${css(col.second)};--ink2:${ink(col.second)}`;
       },
       colourOf(url) {

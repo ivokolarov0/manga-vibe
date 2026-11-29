@@ -16,6 +16,10 @@
     --bc-side: 28px;   /* the frame's sides */
     --bc-frame: 32px;  /* the frame's top and bottom */
     --bc-tile: 1040px;
+    /* the chosen spine size (Settings → Display → Shelf spine size) against the Large one: the widths,
+       titles, ribbon, marks, slots and pile are drawn in this unit, so they follow the size */
+    --bc-s: 1;
+    --bc-px: calc(var(--bc-s) * 1px);
     --bc-wood: #9a6a3c;
     --bc-wall: #684628;
     --bc-mark: rgb(255 240 220);  /* the missing slots' and the pile's ink: light on dark wood, dark on light */
@@ -65,7 +69,7 @@
       /* the painted rows; until they're ready, plain boards on the plain back */
       var(--bc-back-img, none) 0 0 / var(--bc-tile) calc(var(--bc-row) * 3) repeat,
       linear-gradient(to bottom, transparent calc(100% - var(--bc-board)), var(--bc-wood) 0) 0 0 / 100% var(--bc-row) repeat-y,
-      linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 90px) 0 0 / 100% var(--bc-row) repeat-y,
+      linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) calc(90 * var(--bc-px))) 0 0 / 100% var(--bc-row) repeat-y,
       var(--bc-wall);
   }
 
@@ -74,11 +78,11 @@
     display: flex;
     align-items: flex-end;
     height: var(--bc-row);
-    padding-bottom: calc(var(--bc-board) - 8px);
+    padding-bottom: calc(var(--bc-board) - 8 * var(--bc-px));
   }
 
   .bc-after-gap {
-    margin-left: 28px;
+    margin-left: calc(28 * var(--bc-px));
   }
 
   /* a spine: the middle of the volume's cover, cropped to fit, the title and the number on top */
@@ -103,7 +107,7 @@
     &:hover,
     &:focus-visible {
       z-index: 2;
-      transform: translateY(-24px);
+      transform: translateY(calc(-24 * var(--bc-px)));
     }
 
     &:focus-visible {
@@ -120,7 +124,8 @@
     overflow: hidden;
     background: var(--img) 50% 50% / cover no-repeat, var(--c);
     border-radius: 4px 4px 2px 2px;
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55), 6px 0 14px -4px rgb(0 0 0 / 0.6);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55),
+      calc(6 * var(--bc-px)) 0 calc(14 * var(--bc-px)) calc(-4 * var(--bc-px)) rgb(0 0 0 / 0.6);
 
     /* the curve of the spine: dark at the edges, a soft highlight left of the middle */
     &::before {
@@ -145,7 +150,7 @@
     justify-content: flex-start;
     width: 100%;
     min-height: 0;
-    padding-block: 26px 14px;
+    padding-block: calc(26 * var(--bc-px)) calc(14 * var(--bc-px));
     overflow: hidden;
     color: #fff;
     font: 800 var(--fs) / 1 var(--font-display);
@@ -168,11 +173,11 @@
     flex: none;
     place-items: center;
     width: 100%;
-    padding-block: 12px 14px;
+    padding-block: calc(12 * var(--bc-px)) calc(14 * var(--bc-px));
     color: var(--ink2);
     background: var(--c2);
     box-shadow: 0 -1px 0 rgb(0 0 0 / 0.3);
-    font: 800 calc(var(--fs) + 3px) / 1 var(--font-display);
+    font: 800 calc(var(--fs) + 3 * var(--bc-px)) / 1 var(--font-display);
     font-stretch: 75%;
     font-variant-numeric: tabular-nums;
   }
@@ -187,7 +192,8 @@
 
     &::before {
       background:
-        repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 14px, rgb(0 0 0 / 0.38) 14px 21px),
+        repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 calc(14 * var(--bc-px)),
+          rgb(0 0 0 / 0.38) calc(14 * var(--bc-px)) calc(21 * var(--bc-px))),
         linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 20%, rgb(255 255 255 / 0.16) 42%,
           rgb(255 255 255 / 0) 62%, rgb(0 0 0 / 0.42)),
         linear-gradient(to bottom, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3));
@@ -197,7 +203,8 @@
   /* …and on a spine with its own picture too (its lighter curve, under the stripes) */
   .bc-pic.bc-partial .bc-spine::before {
     background:
-      repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 14px, rgb(0 0 0 / 0.38) 14px 21px),
+      repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 calc(14 * var(--bc-px)),
+          rgb(0 0 0 / 0.38) calc(14 * var(--bc-px)) calc(21 * var(--bc-px))),
       linear-gradient(90deg, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0) 16%, rgb(255 255 255 / 0.1) 40%,
         rgb(255 255 255 / 0) 60%, rgb(0 0 0 / 0.26));
   }
@@ -206,11 +213,11 @@
   .bc-estimate .bc-spine::after {
     content: "";
     position: absolute;
-    top: 24px;
-    right: 6px;
-    bottom: 72px;
+    top: calc(24 * var(--bc-px));
+    right: calc(6 * var(--bc-px));
+    bottom: calc(72 * var(--bc-px));
     z-index: 3;
-    border-right: 3px dotted rgb(255 255 255 / 0.7);
+    border-right: max(1.5px, 3 * var(--bc-px)) dotted rgb(255 255 255 / 0.7);
   }
 
   /* the book's own spine picture: the whole picture, with only a hint of the spine's curve. Its shape is
@@ -235,12 +242,14 @@
   /* a bookmark ribbon tucked in at the top of the volume being read */
   .bc-ribbon {
     position: absolute;
-    top: -44px;
+    /* not thinner than the first, small one (12 px) */
+    --rw: max(12px, 22 * var(--bc-px));
+    top: calc(-44 * var(--bc-px));
     left: 50%;
     z-index: 4;
-    width: 22px;
-    height: 200px;
-    margin-left: -11px;
+    width: var(--rw);
+    height: calc(200 * var(--bc-px));
+    margin-left: calc(var(--rw) / -2);
     background: linear-gradient(90deg, #8f0f24, #e0294a 45%, #b5152f);
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
     filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.5));
@@ -249,10 +258,10 @@
     &::after {
       content: "";
       position: absolute;
-      top: 44px;
+      top: calc(44 * var(--bc-px));
       right: 0;
       left: 0;
-      height: 7px;
+      height: max(4px, 7 * var(--bc-px));
       background: rgb(0 0 0 / 0.3);
     }
   }
@@ -260,22 +269,24 @@
   /* read: a check on the board's front edge, under the volume */
   .bc-done {
     position: absolute;
-    bottom: calc((var(--bc-board) - 8px) / 2 - 12px);
+    /* not smaller than the first, small one (14 px) */
+    --d: max(14px, 24 * var(--bc-px));
+    bottom: calc((var(--bc-board) - 8 * var(--bc-px)) / 2 - var(--d) / 2);
     left: 50%;
     z-index: 1;
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
-    margin-left: -12px;
+    width: var(--d);
+    height: var(--d);
+    margin-left: calc(var(--d) / -2);
     background: #2f9e62;
     border-radius: 50%;
     box-shadow: 0 2px 3px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.3);
     pointer-events: none;
 
     & .ic {
-      width: 16px;
-      height: 16px;
+      width: calc(var(--d) * 2 / 3);
+      height: calc(var(--d) * 2 / 3);
       color: #fff;
       stroke-width: 3;
     }
@@ -286,15 +297,15 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    width: 56px;
-    height: calc(var(--bc-h) - 4px);
-    margin: 0 2px;
-    padding-bottom: 14px;
+    width: calc(56 * var(--bc-px));
+    height: calc(var(--bc-h) - 4 * var(--bc-px));
+    margin: 0 calc(2 * var(--bc-px));
+    padding-bottom: calc(14 * var(--bc-px));
     color: color-mix(in srgb, var(--bc-mark) 55%, transparent);
     border: 2px dashed color-mix(in srgb, var(--bc-mark) 35%, transparent);
     border-bottom: 0;
     border-radius: 4px 4px 0 0;
-    font: 700 22px/1 var(--font-display);
+    font: 700 max(11px, 22 * var(--bc-px)) / 1 var(--font-display);
     font-variant-numeric: tabular-nums;
   }
 
@@ -303,7 +314,7 @@
     display: flex;
     flex-direction: column-reverse;
     align-items: flex-start;
-    padding: 0 0 0 10px;
+    padding: 0 0 0 calc(10 * var(--bc-px));
     background: none;
     border: 0;
     cursor: pointer;
@@ -311,31 +322,32 @@
 
     &:hover,
     &:focus-visible {
-      transform: translateY(-12px);
+      transform: translateY(calc(-12 * var(--bc-px)));
     }
   }
 
   .bc-booklet {
-    width: 240px;
-    height: 16px;
-    margin-top: -2px;
+    width: calc(240 * var(--bc-px));
+    height: calc(16 * var(--bc-px));
+    margin-top: calc(-2 * var(--bc-px));
     background: linear-gradient(to bottom, rgb(255 255 255 / 0.35), rgb(0 0 0 / 0.2)), #c9b48f;
     border-radius: 2px;
-    box-shadow: 0 2px 0 rgb(0 0 0 / 0.5), 4px 4px 6px rgb(0 0 0 / 0.3);
+    box-shadow: 0 calc(2 * var(--bc-px)) 0 rgb(0 0 0 / 0.5),
+      calc(4 * var(--bc-px)) calc(4 * var(--bc-px)) calc(6 * var(--bc-px)) rgb(0 0 0 / 0.3);
 
     &:nth-child(odd) {
-      transform: translateX(8px);
+      transform: translateX(calc(8 * var(--bc-px)));
     }
 
     &:nth-child(3n) {
-      transform: translateX(-4px);
+      transform: translateX(calc(-4 * var(--bc-px)));
     }
   }
 
   .bc-pile-label {
-    margin-bottom: 14px;
+    margin-bottom: calc(14 * var(--bc-px));
     color: color-mix(in srgb, var(--bc-mark) 85%, transparent);
-    font: 700 18px/1.25 var(--font-display);
+    font: 700 max(10.5px, 18 * var(--bc-px)) / 1.25 var(--font-display);
     font-stretch: 80%;
     letter-spacing: 0.04em;
     text-align: left;

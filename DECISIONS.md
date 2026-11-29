@@ -1935,7 +1935,16 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   spine pictures almost unreadable. Widths, titles, the ribbon, the check marks, the slots and the pile
   grew with them; the boards and the frame less (36 and 32 px), so they stay boards, not beams. Bigger
   rows mean a bigger painted strip: the first paint of a wood takes longer (it's sliced, the page stays
-  responsive). Sizes are SHELF_WIDE / SHELF_NARROW in series_page.js.
+  responsive). Since #346 this is the Large spine size, below.
+- **Spine size is a setting** (#346, Plugin API 49): Settings → Display → Shelf spine size
+  (`shelf_spine_size`, personal, on the server so it's the same on every device), Small / Medium / Large:
+  196, 368 and 490 px tall (156, 293 and 390 on a phone). The owner chose Settings over the Shelf options
+  menu, fixed steps over a slider, and **Medium as the default**: Large was a bit too big for every day.
+  Small is the first size, Large the 2.5 times one; the boards and the frame go 24–32–36 and 24–28–32 px.
+  Everything else (widths, titles, ribbon, marks, slots, pile, the board's shadow) is drawn in
+  `--bc-px` = 1 px × the size / Large, with the ribbon, the check and the small labels kept no smaller
+  than on the first shelf. Sizes are `SHELF_SIZES` in series_page.js; the wood is painted and cached
+  per row height, so each size paints once. `MangaVibe.series.shelfSize` gives the size to a view.
 - **Marks**: a ribbon on a volume partly read, a check on the board under a read one, dashed slots for
   missing volumes (Shelf options can hide them), a pile of booklets for loose chapters. Clicking a spine
   opens the volume: its files, Read / Continue at the first unfinished file, Mark read or unread.
