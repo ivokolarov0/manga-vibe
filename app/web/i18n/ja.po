@@ -2641,7 +2641,7 @@ msgstr "次回の確認：{when}"
 msgid "Next: {book}"
 msgstr "次：{book}"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "No"
 msgstr "いいえ"
 
@@ -5140,7 +5140,7 @@ msgstr "パスワードが違います"
 msgid "Year"
 msgstr "年"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
 msgstr "はい"
 

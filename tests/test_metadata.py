@@ -357,13 +357,23 @@ def test_series_meta_belongs_to_its_source(client):
     with SessionLocal() as db:
         s = db.query(Series).filter_by(folder_name="Series B").one()
         sid = s.id
-        service.apply(db, s, {"extra": {"rating": "safe", "serialization": ["Ribon"], "gone": None, "": 1}},
+        # left out, not failing the match: None, an empty key, a key with spaces around it, a value JSON
+        # can't hold
+        import datetime
+        service.apply(db, s, {"extra": {"rating": "safe", "serialization": ["Ribon"], "gone": None, "": 1,
+                                        " rating": "erotica", "date": datetime.date(2020, 1, 1)}},
                       "example", "e1")
         service.set_meta(s, "other", {"rating": "x"})  # another source's: a refresh of "example" leaves it
         db.commit()
         assert s.meta == {"example": {"rating": "safe", "serialization": ["Ribon"]}, "other": {"rating": "x"}}
         assert (s.meta_value("serialization"), s.meta_value("rating", "other")) == (["Ribon"], "x")
-        s.locked_fields = ["extra:rating"]
+        assert s.meta_value("rating") == "safe"  # the metadata source's ("example") before "other"
+    # the owner locks one key through the API
+    r = client.put(f"/api/series/{sid}/metadata", json={"lock": ["extra:rating"]})
+    assert r.status_code == 200 and r.json()["locked_fields"] == ["extra:rating"]
+    assert client.put(f"/api/series/{sid}/metadata", json={"lock": ["title_english"]}).status_code == 422
+    with SessionLocal() as db:
+        s = db.get(Series, sid)
         service.apply(db, s, {"extra": {"rating": "erotica", "new": 2}}, "example", "e1")
         db.commit()
         assert s.meta == {"example": {"rating": "safe", "new": 2}, "other": {"rating": "x"}}

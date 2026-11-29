@@ -2653,7 +2653,7 @@ msgstr ""
 msgid "Next: {book}"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "No"
 msgstr ""
 
@@ -5163,7 +5163,7 @@ msgstr ""
 msgid "Year"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
 msgstr ""
 

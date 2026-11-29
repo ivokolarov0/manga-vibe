@@ -1,5 +1,5 @@
 """Editing a series by hand: metadata fields (locked against refresh), poster, link icons."""
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
@@ -60,6 +60,9 @@ class MetadataEdit(BaseModel):
     tags: list[str] | None = Field(default=None, max_length=200)
     links: list[LinkIn] | None = Field(default=None, max_length=30)
     unlock: list[str] = []  # fields to hand back to automatic metadata
+    # keep what a provider's "extra" says now through refreshes and unmatching: "extra" (all of it) or
+    # "extra:<key>" (one key, e.g. "extra:content_rating"; series_meta, #332)
+    lock: list[Annotated[str, Field(pattern=r"^extra(:[^\s:][^:]{0,63})?$")]] = Field(default=[], max_length=50)
     # Collection: Automatic (False) or Complete (True), e.g. for omnibus editions. Not metadata,
     # so it isn't locked: a refresh never touches it.
     collection_complete: bool | None = None
@@ -84,7 +87,8 @@ def _clean(v):
 def edit_metadata(series_id: int, body: MetadataEdit, db=Depends(get_db)):
     s = get_or_404(db, Series, series_id)
     locked = set(s.locked_fields or [])
-    sent = body.model_fields_set - {"unlock", "collection_complete", "edition_volumes"}
+    sent = body.model_fields_set - {"unlock", "lock", "collection_complete", "edition_volumes"}
+    locked |= set(body.lock)
     if body.collection_complete is not None:
         s.collection_complete = body.collection_complete
     if body.edition_volumes is not None:

@@ -1,4 +1,5 @@
 """Apply provider metadata to a series: matching, manual match, unmatch, refresh, posters."""
+import json
 import logging
 import time
 from datetime import datetime, timezone
@@ -179,11 +180,31 @@ def meta_locked(series, key):
     return "extra" in locked or f"extra:{key}" in locked
 
 
+def _clean_meta(source, extra):
+    """The keys and values of a provider's "extra" that can be kept: a key is text of 1 to 64 characters
+    without spaces around it (" rating" and "rating" would be one), a value anything JSON can hold but None.
+    The others are left out with a warning, so one odd value doesn't fail the whole match."""
+    out = {}
+    for k, v in (extra if isinstance(extra, dict) else {}).items():
+        if v is None:
+            continue
+        if not isinstance(k, str) or k != k.strip() or not 0 < len(k) <= MAX_META_KEY:
+            log.warning("%s: extra key %r left out (text of 1 to %d characters, no spaces around it)",
+                        source, k, MAX_META_KEY)
+            continue
+        try:
+            json.dumps(v, allow_nan=False)
+        except (TypeError, ValueError) as e:
+            log.warning("%s: extra %r left out, not a JSON value (%s)", source, k, e)
+            continue
+        out[k] = v
+    return out
+
+
 def set_meta(series, source, extra):
     """Replace what `source` gave in its "extra" ({key: any JSON value}) with `extra`; source None: every
     source's (unmatching). The owner's locked ones stay ("extra", or "extra:<key>" in locked_fields)."""
-    extra = {str(k).strip(): v for k, v in (extra if isinstance(extra, dict) else {}).items()
-             if v is not None and 0 < len(str(k).strip()) <= MAX_META_KEY}
+    extra = _clean_meta(source, extra)
     have = set()
     for row in list(series.meta_rows):
         if source not in (None, row.source):

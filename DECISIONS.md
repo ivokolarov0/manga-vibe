@@ -1866,13 +1866,19 @@ One PR per page, on step 8's tokens and kit.
 
 - **`series_meta` (series_id, source, key, value JSON)**, one row per series, source and key. A provider's
   `fetch()` may return `"extra": {key: value}`; `apply()` makes that source's rows match it (a key it no
-  longer gives goes, `None` values and empty keys are left out). No migration: the table is new and empty.
+  longer gives goes, `None` values are left out). No migration: the table is new and empty.
+- **One odd value doesn't fail the match**: a value JSON can't hold (a date, a set, NaN) or a key that isn't
+  1–64 characters of text without spaces around it is left out with a warning in the log; the rest is kept.
+  Keys aren't trimmed: `" rating"` and `"rating"` would silently become one.
 - **Its own table, not `plugin_field` / `plugin_series`**: metadata belongs to the source and goes when
   the source changes (a manual match, unmatching, the upgrade from a fallback to AniList); a plugin's own
   data doesn't.
 - **Locks**: `"extra"` in `locked_fields` keeps them all, `"extra:<key>"` one key, whichever source gave
   it, through refreshes and unmatching, like the other locked fields. There's no editor for these values
-  yet, so only the API sets those locks for now.
+  yet: `PUT /api/series/<id>/metadata` with `"lock": ["extra:content_rating"]` sets one (and `"unlock"`
+  hands it back), nothing in the page does yet.
+- **`series.meta_value(key)`** without a source prefers the current metadata source's value, then the
+  sources by name, so a value kept by a lock from an earlier match doesn't win over the new source's.
 - **What the series page shows**: only the keys the provider names in `extra_fields`
   (`FieldDef(key, label, options=[(value, label)])`), in the details list after the plugin fields, with
   the label and the value's label translated by the server (`extra` in the series API: source, key,

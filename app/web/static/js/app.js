@@ -101,6 +101,10 @@ const quickButtons = () => QUICK.filter(([v]) => v === "" || (v === "fav" ? lib(
 // gets them as MV_ATTENTION_LISTS). alert: its rows count towards the red numbers
 const ATT_TABS = (window.MV_ATTENTION_LISTS || []).map((l) => [l.key, l.label, l.help, !!l.alert]);
 
+// a provider's extra value (series_meta) as text for the series page: yes/no, a list joined, objects as JSON
+const extraText = (v) => typeof v === "boolean" ? (v ? t("Yes") : t("No"))
+  : Array.isArray(v) ? v.map(extraText).join(", ")
+  : v !== null && typeof v === "object" ? JSON.stringify(v) : String(v ?? "");
 const ID_NAMES = { anilist: "AniList", mal: "MyAnimeList", mangaupdates: "MangaUpdates", mangadex: "MangaDex", mangabaka: "MangaBaka" };
 
 /* ---------------- small helpers ---------------- */
@@ -1519,8 +1523,8 @@ function seriesController() {
         ...collectPlugins("series-info", s).flat(),
         ...s.plugin_fields.map((f) => [t(f.label), typeof f.value === "object" ? JSON.stringify(f.value) : f.value]),
         // what only its metadata site has, e.g. MangaBaka's content rating (labels translated by the server)
-        ...(s.extra || []).map((f) => [f.label, f.text ?? (Array.isArray(f.value) ? f.value.join(", ")
-          : typeof f.value === "object" ? JSON.stringify(f.value) : f.value)]),
+        // (as text, so 0 and false show too)
+        ...(s.extra || []).map((f) => [f.label, f.text ?? extraText(f.value)]),
         [t("Folder"), s.folder_path],
       ].filter(([, v]) => v);
     },

@@ -121,8 +121,11 @@ class Series(Base):
         return out
 
     def meta_value(self, key, source=None):
-        """The value one source (or, without `source`, any) gave under `key`, or None."""
-        return next((x.value for x in self.meta_rows if x.key == key and source in (None, x.source)), None)
+        """The value one source gave under `key`, or None. Without `source`: the metadata source's, else
+        (a locked one kept from an earlier match) the first source's by name."""
+        rows = sorted((x for x in self.meta_rows if x.key == key and source in (None, x.source)),
+                      key=lambda x: (x.source != (self.metadata_source or {}).get("provider"), x.source))
+        return rows[0].value if rows else None
 
     # --- its ids on other sites (series_external_id, #332): {"anilist": "30013", "mangabaka": "123", ...}
     @property
