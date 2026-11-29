@@ -107,25 +107,27 @@ def ask_anilist(ctx, anilist_id) -> list[dict]:
     return items
 
 
+def site_id(series, site):
+    """The series' id on `site` ("anilist", "mal", "mangabaka") as a number, or None."""
+    v = series.external_id(site)
+    return int(v) if v and v.isdigit() else None
+
+
 def recommendations(ctx, series, days) -> list[dict]:
     """AniList's recommendations for the series (none when it isn't matched on AniList)."""
-    if not series.anilist_id:
+    al = site_id(series, "anilist")
+    if not al:
         return []
-    ref = f"{ANILIST_SAVE}:{series.anilist_id}"
-    return kept(ctx, series, KEY, ref, lambda c: ask_anilist(c, series.anilist_id), days, [])
+    return kept(ctx, series, KEY, f"{ANILIST_SAVE}:{al}", lambda c: ask_anilist(c, al), days, [])
 
 
 # --- MangaBaka -------------------------------------------------------------------------------------
 def mangabaka_ref(series):
-    """How to find the series on MangaBaka: ("mb", its id) when it's matched there, else the AniList or
-    MyAnimeList id MangaBaka can look it up by; None when there's nothing to go by."""
-    src = series.metadata_source or {}
-    if src.get("provider") == "mangabaka" and str(src.get("id") or "").isdigit():
-        return "mb", int(src["id"])
-    if series.anilist_id:
-        return "anilist", int(series.anilist_id)
-    if series.mal_id:
-        return "my-anime-list", int(series.mal_id)
+    """How to find the series on MangaBaka: ("mb", its id) when that's known (it was matched there), else
+    the AniList or MyAnimeList id MangaBaka can look it up by; None when there's nothing to go by."""
+    for site, kind in (("mangabaka", "mb"), ("anilist", "anilist"), ("mal", "my-anime-list")):
+        if site_id(series, site):
+            return kind, site_id(series, site)
     return None
 
 

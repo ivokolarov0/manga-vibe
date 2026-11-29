@@ -14,14 +14,18 @@ import hashlib
 from sqlalchemy import func
 
 from app.plugins import Plugin
-from app.plugins.sdk import (BOOK_FORMATS as SUPPORTED, ID_FIELDS, TEXT_BOOK, TEXT_EPUB, Book, Library,
-                             Series, book_label, chapter_gaps, display_title, numberings, poster_version,
-                             title_lang, visible_series, N_)
+from app.plugins.sdk import (BOOK_FORMATS as SUPPORTED, ID_SITES, TEXT_BOOK, TEXT_EPUB, Book, Library,
+                             Series, SeriesExternalId, book_label, chapter_gaps, display_title, numberings,
+                             poster_version, title_lang, visible_series, N_)
+
+
+def _site_order(site):
+    return (ID_SITES.index(site), "") if site in ID_SITES else (len(ID_SITES), site)
 
 
 def same_match_groups(rows):
-    """Series that share a metadata ID (AniList, MAL, MangaUpdates or MangaDex).
-    rows: [(series id, {id field: value})]. Returns [(key, [series ids], [(id field, value)])],
+    """Series that share an id on another site (AniList, MAL, MangaUpdates, MangaBaka...).
+    rows: [(series id, {site: id})]. Returns [(key, [series ids], [(site, id)])],
     where series linked through different IDs (A~B by AniList, B~C by MAL) end up in one group."""
     parent = {}
 
@@ -33,9 +37,9 @@ def same_match_groups(rows):
 
     by_id = {}
     for sid, ids in rows:
-        for f in ID_FIELDS:
-            if ids.get(f) is not None:
-                by_id.setdefault((f, str(ids[f])), []).append(sid)
+        for f, v in ids.items():
+            if v not in (None, ""):
+                by_id.setdefault((f, str(v)), []).append(sid)
     for sids in by_id.values():
         for other in sids[1:]:
             parent[find(other)] = find(sids[0])
@@ -51,7 +55,7 @@ def same_match_groups(rows):
         part = "-".join(map(str, ids))
         if len(part) > 80:  # a big group: keep the key short (the ignore list checks the length)
             part = hashlib.sha1(part.encode()).hexdigest()
-        out.append((f"same:{part}", ids, sorted(shared, key=lambda x: ID_FIELDS.index(x[0]))))
+        out.append((f"same:{part}", ids, sorted(shared, key=lambda x: _site_order(x[0]))))
     return out
 
 
@@ -88,9 +92,12 @@ def _book_counts(db, series_ids):
 
 
 def _series_ids(db, shown):
-    cols = [getattr(Series, f) for f in ID_FIELDS]
-    q = db.query(Series.id, *cols).filter(Series.missing_since.is_(None), *shown)
-    return [(sid, dict(zip(ID_FIELDS, vals))) for sid, *vals in q]
+    q = (db.query(SeriesExternalId.series_id, SeriesExternalId.site, SeriesExternalId.value)
+         .join(Series, Series.id == SeriesExternalId.series_id).filter(Series.missing_since.is_(None), *shown))
+    rows = {}
+    for sid, site, value in q:
+        rows.setdefault(sid, {})[site] = value
+    return list(rows.items())
 
 
 def _live(db, shown):
@@ -190,7 +197,7 @@ class Rows:
         for key, sids, shared in groups:
             members = sorted((series[sid] for sid in sids), key=lambda s: self.name(s.id).lower())
             out.append({"key": key, "series": self.name(members[0].id),
-                        "shared": [{"field": f, "id": v} for f, v in shared],
+                        "shared": [{"site": f, "id": v} for f, v in shared],
                         "members": [{"series_id": s.id, "series": self.name(s.id), "folder": s.folder_path,
                                      "library": libraries.get(s.library_id, ""), "match_status": s.match_status,
                                      "books": book_counts.get(s.id, 0)} for s in members]})

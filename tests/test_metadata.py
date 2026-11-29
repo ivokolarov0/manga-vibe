@@ -143,13 +143,13 @@ def test_mangabaka_record():
     assert d["genres"] == ["Romance", "Slice Of Life"]
     assert d["tags"][1] == {"name": "Twist Ending", "rank": None, "spoiler": True}
     # the ids it knows on the other sites; MangaUpdates' base-36 id becomes the API's decimal one
-    assert d["ids"] == {"anilist_id": 30002, "mal_id": 2002, "mangaupdates_id": "39643425366"}
+    assert d["ids"] == {"mangabaka": 10776, "anilist": 30002, "mal": 2002, "mangaupdates": "39643425366"}
     assert [l["site"] for l in d["links"]] == ["MangaBaka", "AniList", "MyAnimeList", "MangaUpdates"]
     assert d["cover_url"] == "https://img.test/mb.jpg"
     # a malformed id is left out instead of breaking the record; a decimal MangaUpdates id stays as it is
     odd = normalize({**MB_SERIES, "source": {"anilist": {"id": "abc"}, "my_anime_list": {"id": ""},
                                              "manga_updates": {"id": "39643425366"}}})
-    assert odd["ids"] == {"mangaupdates_id": "39643425366"}
+    assert odd["ids"] == {"mangabaka": 10776, "mangaupdates": "39643425366"}
     assert [l["url"] for l in odd["links"]][1:] == ["https://www.mangaupdates.com/series/i7mo6s6"]
     p = MangaBaka()
     assert p.id_from_url("https://mangabaka.org/manga/10776/Hana-to-Akuma") == "10776"
@@ -296,6 +296,8 @@ def test_mangabaka_link_match_follows_merges_and_sends_the_key(client):
         assert s["metadata_source"] == {"provider": "mangabaka", "id": "5"}
         assert s["titles"]["native"] == "花と悪魔"           # from 10776, the entry 5 was merged into
         assert [r.url.path for r in state["mb_requests"]] == ["/v1/series/5", "/v1/series/10776"]
+        # its own id is kept too (the entry it is now), next to the other sites' (#332)
+        assert s["ids"] == {"mangabaka": "10776", "anilist": "30002", "mal": "2002", "mangaupdates": "39643425366"}
         assert all(r.headers["x-api-key"] == "mb-test" for r in state["mb_requests"])
         for _ in range(2):  # a refresh keeps one MangaUpdates link, not one more each time
             assert client.post(f"/api/series/{sid}/refresh").status_code == 200
@@ -304,6 +306,67 @@ def test_mangabaka_link_match_follows_merges_and_sends_the_key(client):
     finally:
         client.put("/api/plugins/mangabaka/settings", json={"api_key": ""})
         client.post(f"/api/series/{sid}/match", json={"url": "https://anilist.co/manga/30002"})
+
+
+def test_external_ids_any_site(client):
+    """#332: a provider's ids are kept for any site, not only the four that were columns; the old key names
+    still work, the old attributes still read them (also in SQL), and unmatching forgets them."""
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series, SeriesExternalId
+    with SessionLocal() as db:
+        s = db.query(Series).filter_by(folder_name="Series B").one()
+        sid = s.id
+        data = {"title_english": "B", "ids": {"kitsu": 42, "anilist_id": 30013, "mal": None, "mangadex": " "}}
+        service.apply(db, s, data, "example", "e1")
+        db.commit()
+        assert s.ids == {"example": "e1", "kitsu": "42", "anilist": "30013"}
+        assert (s.anilist_id, s.mal_id, s.external_id("kitsu")) == (30013, None, "42")  # as before API 42
+        assert db.query(Series.id).filter(Series.anilist_id == 30013).all() == [(sid,)]
+        assert db.query(Series.id).filter(Series.has_external_id("kitsu", [42, 7])).all() == [(sid,)]
+        # matched again by hand (cleared, then written in one go): the same sites, no clash
+        service.clear_metadata(db, s)
+        service.apply(db, s, {"ids": {"kitsu": "43"}}, "example", "e1")
+        db.commit()
+        assert s.ids == {"example": "e1", "kitsu": "43"}
+    assert client.post(f"/api/series/{sid}/unmatch").status_code == 200
+    with SessionLocal() as db:
+        assert db.query(SeriesExternalId).filter_by(series_id=sid).count() == 0
+    s = client.get(f"/api/series/{sid}").json()
+    assert s["ids"] == {} and s["match_status"] == "unmatched"
+
+
+def test_old_id_columns_move_to_their_table(tmp_path):
+    """Migration 21: the four id columns become series_external_id rows and go; a source's own id is kept."""
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.orm import Session
+
+    from app import db as database
+    from app.models import Library, Series
+    eng = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
+    database.migrate(eng)
+    with Session(eng) as db:
+        db.add(Library(id=1, name="m", root_path="/m"))
+        for sid, src in ((1, {"provider": "anilist", "id": "30002"}), (2, {"provider": "mangabaka", "id": "10776"}),
+                         (3, None)):
+            db.add(Series(id=sid, library_id=1, folder_path=f"/m/{sid}", folder_name="a", sort_title="a",
+                          metadata_source=src))
+        db.commit()
+    with eng.begin() as c:  # as before: the ids in columns of their own
+        for col in ("anilist_id INTEGER", "mal_id INTEGER", "mangaupdates_id VARCHAR", "mangadex_id VARCHAR"):
+            c.execute(text(f"ALTER TABLE series ADD COLUMN {col}"))
+        c.execute(text("UPDATE series SET anilist_id = 30002, mal_id = 2002, mangaupdates_id = '39643425366' "
+                       "WHERE id = 1"))
+        c.execute(text("UPDATE series SET mangaupdates_id = '' WHERE id = 2"))
+        c.execute(text("UPDATE schema_version SET version = 20"))
+    database.migrate(eng)
+    with eng.connect() as c:
+        rows = c.execute(text("SELECT series_id, site, value FROM series_external_id ORDER BY 1, 2")).all()
+        assert rows == [(1, "anilist", "30002"), (1, "mal", "2002"), (1, "mangaupdates", "39643425366"),
+                        (2, "mangabaka", "10776")]
+        cols = {r[1] for r in c.execute(text("PRAGMA table_info(series)"))}
+        assert not cols & {"anilist_id", "mal_id", "mangaupdates_id", "mangadex_id"}
+    eng.dispose()
 
 
 def test_mangabaka_merge_loop_is_an_error_not_empty_metadata():

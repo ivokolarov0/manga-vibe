@@ -11,7 +11,9 @@ from . import core
 
 router = APIRouter()
 COVER_CACHE = "public, max-age=2592000"  # a month: a cover's file never changes under its name
-ID_FIELDS = ("anilist_id", "mal_id", "mangaupdates_id")  # how a row is found in the library, in this order
+# how a row is found in the library, in this order: the key in a row's ids, and the site (series.ids)
+ID_FIELDS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates",
+             "mangabaka_id": "mangabaka"}
 
 
 def _series(ctx, request, series_id):
@@ -31,24 +33,22 @@ def _number(ctx, key, fallback):
 
 
 def _is_self(s, mb_id, row):
-    ids = row["ids"]
-    return ((s.anilist_id and ids.get("anilist_id") == s.anilist_id)
+    ids, al, mal = row["ids"], core.site_id(s, "anilist"), core.site_id(s, "mal")
+    return ((al and ids.get("anilist_id") == al)
             or (mb_id and ids.get("mangabaka_id") == mb_id)
-            or (s.mal_id and ids.get("mal_id") == s.mal_id))
+            or (mal and ids.get("mal_id") == mal))
 
 
 def _in_library(ctx, request, rows):
     """{(id field, value): Series} for the rows' series that are in the library (and may be seen)."""
     have = {}
-    for field in ID_FIELDS:
-        values = {str(r["ids"][field]) if field == "mangaupdates_id" else r["ids"][field]
-                  for r in rows if r["ids"].get(field)}
+    for field, site in ID_FIELDS.items():
+        values = {str(r["ids"][field]) for r in rows if r["ids"].get(field)}
         if not values:
             continue
-        col = getattr(Series, field)
-        for x in (ctx.db.query(Series).filter(col.in_(values), Series.missing_since.is_(None),
+        for x in (ctx.db.query(Series).filter(Series.has_external_id(site, values), Series.missing_since.is_(None),
                                               *visible_series(ctx.db, request)).order_by(Series.id)):
-            have.setdefault((field, str(getattr(x, field))), x)  # two folders of one series: the first
+            have.setdefault((field, x.external_id(site)), x)  # two folders of one series: the first
     return have
 
 

@@ -101,7 +101,7 @@ class Hello(Plugin):
 | **Buttons on the series page** | `actions = [Action("key", "Label", confirm=None)]` and `run_action(ctx, key, series)` returning a message; with `confirm="Sure?"` the app asks first in its own dialog, the button's label as its title |
 | **Dropdowns on the series page** | `choices = [Choice("key", "Label", options=[("value", "Label"), ...])]`, `get_choice(ctx, key, series)` and `set_choice(ctx, key, series, value)` (see [Dropdowns](#dropdowns)) |
 | **Change how the app looks** | `css = """ :root { --accent: #ff6fa8; } """` (loaded after the built-in styles, so it wins) |
-| **Metadata provider** | `is_provider = True`, implement `search(ctx, query, year)` → `list[Candidate]` and `fetch(ctx, provider_id)` → dict of series fields. Optional `url = "https://..."` links the site on the Metadata settings page |
+| **Metadata provider** | `is_provider = True`, implement `search(ctx, query, year)` → `list[Candidate]` and `fetch(ctx, provider_id)` → dict of series fields, with `"ids": {"<site>": "<id>"}` for its ids on other sites (any site, e.g. `"anilist"`, `"mal"`, `"kitsu"`; kept in `series.ids`, the source's own id too). Optional `url = "https://..."` links the site on the Metadata settings page |
 | **React to reading** | `on_book_started(ctx, book, series)`, `on_book_completed(ctx, book, series)`, `on_series_status_changed(ctx, series, old, new)` (see [Reading events](#reading-events)) |
 | **Tell the admin what happened** (the activity log) | `activity.log("myplugin.did", "what", target=("series", id), details={...})`; `on_activity(ctx, entry)` hears every entry (see [The activity log](#the-activity-log)). Plugin API 29 |
 | **Settings boxes** on the plugin's page (Settings → Plugins → the plugin) | `settings_fields = [SettingDef("client_id", "Client ID", help="...", secret=False)]`; the value is in `ctx.settings["client_id"]`. `secret=True` values are never sent back to the browser. With `options=[("auto", "Automatic"), ("manual", "Manual")]` and `default="auto"` it's a dropdown instead; `ctx.setting("key")` gives the saved value or the default |
@@ -211,9 +211,22 @@ installed), plus `categories` at the top: every category key with its label, in 
 | `ctx.set_series_data(series, key, value)` / `ctx.get_series_data(series, key)` | the plugin's own value under `key` for a series (a `Series` or its id, e.g. `book.series_id`; any JSON value; `None` removes it). Unlike `set_field()`, nothing is shown. Removed with the series |
 | `ctx.series_data(series)` / `ctx.clear_series_data(series, key=None)` | all saved values of a series `{key: value}`; forget one key or all |
 
-`book` and `series` are database rows; see `app/models.py` for their fields. A series' online ids
-are on it too, e.g. `series.mal_id`, `series.anilist_id`, and `series.publication_status`
-(`FINISHED`, `RELEASING`, ...).
+`book` and `series` are database rows; see `app/models.py` for their fields, e.g.
+`series.publication_status` (`FINISHED`, `RELEASING`, ...).
+
+A series' ids on other sites (from the metadata providers) are rows of their own, one per site
+(Plugin API 42, issue #332). Each is a string:
+
+| | |
+|---|---|
+| `series.ids` | all of them, `{"anilist": "30002", "mal": "2002", "mangaupdates": "39643425366", "mangabaka": "10776"}` |
+| `series.external_id("mal")` | one site's, or `None` |
+| `series.set_external_id(site, value)` | set one (`None` removes it); a refresh doesn't remove ids it doesn't give, unmatching removes them all |
+| `Series.has_external_id("anilist", [30002, 99])` | in a query: has an id on the site (any, or one of these): `db.query(Series).filter(Series.has_external_id("mal"))` |
+
+Before API 42 these were columns: `series.anilist_id`, `series.mal_id` (numbers), `series.mangaupdates_id`,
+`series.mangadex_id`. Those names still work, also in queries (`Series.mal_id.is_not(None)`), but new code
+uses the ones above, which know every site.
 
 ## Reading events
 
@@ -476,7 +489,7 @@ class Tracker(Plugin):
         ("reading", "Reading"), ("completed", "Completed"), ("", "Not on my list")])]
 
     def get_choice(self, ctx, key, series):
-        if not series.mal_id:
+        if not series.external_id("mal"):
             return False                      # no dropdown for this series
         return ctx.get_field(series, key)     # None = not known yet
 
@@ -1376,19 +1389,19 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
 
   | | |
   |---|---|
-  | rows to read | `Series`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData` |
+  | rows to read | `Series`, `SeriesExternalId`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData` |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)` |
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
   | reading | `READING_MODES` (`paged`, `vertical`), `natural_key` (the parser's sort: Vol 2 before Vol 10), `BOOK_FORMATS`, `TEXT_BOOK`, `TEXT_EPUB` |
   | titles and numbers | `display_title(series, lang)`, `title_lang(db)`, `book_label(book)`, `numberings(db, series)`, `chapter_gaps`, `poster_version(series)` |
   | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see) |
-  | metadata | `http` (also `ctx.http`), `clean_html`, `has_script`, `editions`, `ID_FIELDS` |
+  | metadata | `http` (also `ctx.http`), `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
   | languages | `N_`, `t`, `tn` (see [Translations](#translations)) |
 
   Anything else in `app` is the app's inside and may change in any version.
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 41 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 42 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

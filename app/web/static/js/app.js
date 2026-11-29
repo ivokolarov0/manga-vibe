@@ -101,7 +101,7 @@ const quickButtons = () => QUICK.filter(([v]) => v === "" || (v === "fav" ? lib(
 // gets them as MV_ATTENTION_LISTS). alert: its rows count towards the red numbers
 const ATT_TABS = (window.MV_ATTENTION_LISTS || []).map((l) => [l.key, l.label, l.help, !!l.alert]);
 
-const ID_NAMES = { anilist_id: "AniList", mal_id: "MyAnimeList", mangaupdates_id: "MangaUpdates", mangadex_id: "MangaDex" };
+const ID_NAMES = { anilist: "AniList", mal: "MyAnimeList", mangaupdates: "MangaUpdates", mangadex: "MangaDex", mangabaka: "MangaBaka" };
 
 /* ---------------- small helpers ---------------- */
 
@@ -1853,7 +1853,7 @@ function attentionView() {
     },
     isMatching(x, c) { return this.matching?.series_id === x.series_id && (!c || this.matching.provider_id === c.provider_id); },
     fix(x) { this.$store.app.openFix(x.series_id, () => refreshAttentionCount()); },
-    sharedLabel(g) { return t("Same {ids}", { ids: g.shared.map((x) => `${ID_NAMES[x.field] || x.field} #${x.id}`).join(", ") }); },
+    sharedLabel(g) { return t("Same {ids}", { ids: g.shared.map((x) => `${ID_NAMES[x.site] || x.site} #${x.id}`).join(", ") }); },
     async dontMatch(x) {
       await api(`/api/series/${x.series_id}/ignore-match`, { method: "POST" });
       this.afterChange();

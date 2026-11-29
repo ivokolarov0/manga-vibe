@@ -2,7 +2,8 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text,
-                        UniqueConstraint, text)
+                        UniqueConstraint, cast, select, text)
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, object_session, relationship
 
 
@@ -76,10 +77,7 @@ class Series(Base):
     volumes_total: Mapped[int | None] = mapped_column(Integer)
     average_score: Mapped[int | None] = mapped_column(Integer)
     authors: Mapped[list] = mapped_column(JSON, default=list)
-    anilist_id: Mapped[int | None] = mapped_column(Integer)
-    mal_id: Mapped[int | None] = mapped_column(Integer)
-    mangaupdates_id: Mapped[str | None] = mapped_column(String)
-    mangadex_id: Mapped[str | None] = mapped_column(String)
+    # its ids on other sites are SeriesExternalId rows (series.ids, below)
     poster_path: Mapped[str | None] = mapped_column(String)
     poster_source: Mapped[str] = mapped_column(String, default="first_page")
     match_status: Mapped[str] = mapped_column(String, default="unmatched")
@@ -110,6 +108,38 @@ class Series(Base):
     numbering: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
 
     books: Mapped[list["Book"]] = relationship(back_populates="series", cascade="all, delete-orphan")
+    external_ids: Mapped[list["SeriesExternalId"]] = relationship(cascade="all, delete-orphan",
+                                                                  passive_deletes=True)
+
+    # --- its ids on other sites (series_external_id, #332): {"anilist": "30013", "mangabaka": "123", ...}
+    @property
+    def ids(self) -> dict:
+        return {x.site: x.value for x in self.external_ids}
+
+    def external_id(self, site):
+        """Its id on `site` ("anilist", "mal", "mangaupdates", "mangadex", "mangabaka"...), a string, or None."""
+        return next((x.value for x in self.external_ids if x.site == site), None)
+
+    def set_external_id(self, site, value):
+        """Set (or with None or "", remove) its id on `site`."""
+        value = None if value is None else str(value).strip()
+        row = next((x for x in self.external_ids if x.site == site), None)
+        if not value:
+            if row is not None:
+                self.external_ids.remove(row)
+        elif row is None:
+            self.external_ids.append(SeriesExternalId(site=site, value=value))
+        else:
+            row.value = value
+
+    @classmethod
+    def has_external_id(cls, site, values=None):
+        """In SQL: it has an id on `site`, or one of `values` (compared as strings), e.g.
+        db.query(Series).filter(Series.has_external_id("anilist", [30013, 30002]))."""
+        q = select(SeriesExternalId.series_id).where(SeriesExternalId.site == site)
+        if values is not None:
+            q = q.where(SeriesExternalId.value.in_([str(v) for v in values]))
+        return cls.id.in_(q)
 
     # --- the current user's own (SeriesState, app/users.py): read and set like columns. In SQL, join
     # SeriesState for the user instead (filters.my_state()).
@@ -143,6 +173,39 @@ class Series(Base):
     favorite = property(_get("favorite", False), _set("favorite"))
     last_read_at = property(_get("last_read_at"), _set("last_read_at"))  # for Continue reading
     del _get, _set
+
+    # The four ids that were columns until Plugin API 42, for plugins written before: read and set like
+    # then, also in queries (Series.mal_id.is_not(None)). New code uses ids and external_id().
+    def _old_id(site, as_int):
+        def get(self):
+            v = self.external_id(site)
+            return int(v) if as_int and v and v.isdigit() else v
+
+        def put(self, value):
+            self.set_external_id(site, value)
+
+        def expr(cls):
+            q = (select(SeriesExternalId.value)
+                 .where(SeriesExternalId.series_id == cls.id, SeriesExternalId.site == site).scalar_subquery())
+            return (cast(q, Integer) if as_int else q).label(f"{site}_id")
+        return hybrid_property(get, put, expr=expr)
+
+    anilist_id = _old_id("anilist", True)
+    mal_id = _old_id("mal", True)
+    mangaupdates_id = _old_id("mangaupdates", False)
+    mangadex_id = _old_id("mangadex", False)
+    del _old_id
+
+
+class SeriesExternalId(Base):
+    """A series' id on another site (#332), the ones metadata providers give: "anilist", "mal",
+    "mangaupdates", "mangadex", "mangabaka"... Any site, no column per site. Kept until the series is
+    unmatched; a refresh adds and changes ids but doesn't drop the ones it doesn't give."""
+    __tablename__ = "series_external_id"
+    __table_args__ = (Index("ix_series_external_id_site_value", "site", "value"),)
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True)
+    site: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[str] = mapped_column(String)
 
 
 class SeriesState(Base):

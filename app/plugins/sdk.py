@@ -10,7 +10,7 @@ minor version of the Plugin API.
 """
 # The database rows a plugin may read. Change library files only through the app (ctx, the scanner);
 # rows a plugin owns are its own (PluginSeriesData through ctx.set_series_data, settings).
-from app.models import Book, Library, Link, PluginSeriesData, Series, SeriesTag, Shelf, Tag
+from app.models import Book, Library, Link, PluginSeriesData, Series, SeriesExternalId, SeriesTag, Shelf, Tag
 
 # A database session of its own (with SessionLocal() as db) and the FastAPI dependency for one; settings
 # (ctx.settings is the plugin's own; these read and write any key, e.g. a job's data, jobs:<job>)
@@ -38,19 +38,19 @@ from app.api.filters import visible_series
 
 # For metadata plugins: throttled HTTP with retries (also ctx.http), text clean-up, editions, the ids
 from app.metadata import editions, http
-from app.metadata.service import ID_FIELDS
+from app.metadata.service import ID_FIELDS, ID_SITES  # ID_FIELDS: the old id columns (deprecated, API 42)
 from app.metadata.text import clean_html, has_script, normalize_title
 # the app in other languages (Plugin API 27, issue #263): N_() marks a text (e.g. a Settings page's label)
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
 
 __all__ = [
-    "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesTag", "Shelf", "Tag",
+    "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesExternalId", "SeriesTag", "Shelf", "Tag",
     "SessionLocal", "get_db", "get_setting", "set_setting",
     "MAX_TRIES", "Throttle", "TooManyTries", "check_password", "hash_password",
     "READING_MODES", "Parsed", "natural_key", "normalize_title", "BOOK_FORMATS", "TEXT_BOOK", "TEXT_EPUB",
     "book_label", "chapter_gaps", "display_title", "numberings", "poster_version", "title_lang",
     "get_or_404", "visible_series",
-    "editions", "http", "ID_FIELDS", "clean_html", "has_script",
+    "editions", "http", "ID_FIELDS", "ID_SITES", "clean_html", "has_script",
     "N_", "t", "tn",
 ]

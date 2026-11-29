@@ -49,7 +49,7 @@ def normalize(m):
         "links": links,
         "cover_url": (m.get("coverImage") or {}).get("extraLarge") or (m.get("coverImage") or {}).get("large"),
         "banner_url": m.get("bannerImage"),
-        "ids": {"anilist_id": m["id"], "mal_id": m.get("idMal")},
+        "ids": {"anilist": m["id"], "mal": m.get("idMal")},
     }
 
 

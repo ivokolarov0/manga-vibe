@@ -75,18 +75,18 @@ def _sources(s):
     ids, links = {}, []
     al, mal = _int(sid("anilist")), _int(sid("my_anime_list"))  # None for a malformed id: left out
     if al:
-        ids["anilist_id"] = al
+        ids["anilist"] = al
         links.append({"site": "AniList", "url": f"https://anilist.co/manga/{al}"})
     if mal:
-        ids["mal_id"] = mal
+        ids["mal"] = mal
         links.append({"site": "MyAnimeList", "url": f"https://myanimelist.net/manga/{mal}"})
     mu = str(sid("manga_updates") or "").strip().lower()
     if MU_SLUG.fullmatch(mu):
         # the base-36 id from MangaUpdates' links (e.g. "i7mo6s6"); the app keeps the API's decimal one
-        ids["mangaupdates_id"] = str(int(mu, 36))
+        ids["mangaupdates"] = str(int(mu, 36))
         links.append({"site": "MangaUpdates", "url": f"https://www.mangaupdates.com/series/{mu}"})
     elif mu.isdigit():  # already the decimal API id: its link page takes the base-36 form
-        ids["mangaupdates_id"] = mu
+        ids["mangaupdates"] = mu
         links.append({"site": "MangaUpdates", "url": f"https://www.mangaupdates.com/series/{_base36(int(mu))}"})
     return ids, links
 
@@ -120,7 +120,7 @@ def normalize(s):
         "genres": [_genre(g) for g in s.get("genres") or []], "tags": _tags(s),
         "links": ([{"site": "MangaBaka", "url": s["canonical_url"]}] if s.get("canonical_url") else []) + links,
         "cover_url": _cover(s), "banner_url": None,
-        "ids": ids,
+        "ids": {"mangabaka": s.get("id"), **ids},
     }
 
 

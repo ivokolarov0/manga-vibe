@@ -16,7 +16,25 @@ PRIMARY_ORDER = ["anilist", "mangaupdates"]  # other provider plugins are tried 
 SERIES_FIELDS = ["title_english", "title_romaji", "title_native", "synonyms", "description",
                  "publication_status", "start_year", "format", "country_of_origin", "chapters_total",
                  "volumes_total", "average_score", "authors", "banner_url"]
-ID_FIELDS = ["anilist_id", "mal_id", "mangaupdates_id", "mangadex_id"]
+# a series' ids on other sites (series.ids, any site a provider gives); these come first where they're listed
+ID_SITES = ["anilist", "mal", "mangaupdates", "mangadex", "mangabaka"]
+ID_FIELDS = ["anilist_id", "mal_id", "mangaupdates_id", "mangadex_id"]  # the old columns, before Plugin API 42
+
+
+def id_site(key):
+    """The site of a key in a provider's "ids": "anilist", or as before Plugin API 42, "anilist_id"."""
+    key = str(key).strip().lower()
+    return key[:-3] if key.endswith("_id") else key
+
+
+def given_ids(data):
+    """{site: id} of what a provider gave, leaving out the empty ones."""
+    out = {}
+    for k, v in (data.get("ids") or {}).items():
+        v = "" if v is None else str(v).strip()
+        if v and id_site(k):
+            out[id_site(k)] = v
+    return out
 
 
 DOWN_MINUTES = 15
@@ -66,14 +84,15 @@ def prepare(db, series, data, provider_id_name, fresh=False):
         except http.ProviderError as e:
             log.warning("Could not use the cover for %s: %s", series.folder_name, e)
     secondary = None
-    has_mu = (data.get("ids") or {}).get("mangaupdates_id") or (not fresh and series.mangaupdates_id)
+    given = given_ids(data)
+    has_mu = given.get("mangaupdates") or (not fresh and series.external_id("mangaupdates"))
     if provider_id_name != "mangaupdates" and not has_mu:
         value = lambda f: getattr(series, f) if f in locked else data.get(f)  # as apply() leaves it
         titles = [t for t in (value("title_romaji"), value("title_english"), value("title_native"),
                               *(value("synonyms") or [])) if t]
         secondary = find_secondary(db, series, titles, value("start_year"))
-    mu_id = ((data.get("ids") or {}).get("mangaupdates_id") or (secondary and secondary.provider_id)
-             or (None if fresh else series.mangaupdates_id))
+    mu_id = (given.get("mangaupdates") or (secondary and secondary.provider_id)
+             or (None if fresh else series.external_id("mangaupdates")))
     found = data.get("editions") if provider_id_name == "mangaupdates" else fetch_editions(db, series, mu_id)
     return {"cover": cover, "secondary": secondary, "editions": found}
 
@@ -99,14 +118,16 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
     for f in SERIES_FIELDS:
         if f not in locked and f in data:
             setattr(series, f, data[f])
-    for f, v in (data.get("ids") or {}).items():
-        if f in ID_FIELDS and v is not None:
-            setattr(series, f, str(v) if f in ("mangaupdates_id", "mangadex_id") else int(v))
+    # its id on every site the provider gave, and on the provider's own site when it didn't say (the id
+    # it gave wins: a MangaBaka entry merged into another one gives the one it's now)
+    for site, v in {provider_id_name: provider_item_id, **given_ids(data)}.items():
+        if v not in (None, ""):
+            series.set_external_id(site, v)
     if "tags" not in locked:
         set_tags(db, series, data.get("genres") or [], data.get("tags") or [])
     if "links" not in locked:
         keep = []  # a refresh keeps the MangaUpdates link found earlier (it isn't looked up again)
-        if series.mangaupdates_id and provider_id_name != "mangaupdates":
+        if series.external_id("mangaupdates") and provider_id_name != "mangaupdates":
             keep = [{"site": l.site, "url": l.url}
                     for l in db.query(Link).filter_by(series_id=series.id, site="MangaUpdates")]
         set_links(db, series, (data.get("links") or []) + keep)
@@ -126,7 +147,7 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
         series.editions = extras["editions"]
     mu = extras.get("secondary")
     if mu:
-        series.mangaupdates_id = mu.provider_id
+        series.set_external_id("mangaupdates", mu.provider_id)
         add_links(db, series, [{"site": "MangaUpdates", "url": mu.url}] if mu.url else [])
 
 
@@ -179,8 +200,7 @@ def clear_metadata(db, series):
             setattr(series, f, [] if f in ("synonyms", "authors") else None)
     if "publication_status" not in locked:
         series.publication_status = "UNKNOWN"
-    for f in ID_FIELDS:
-        setattr(series, f, None)
+    series.external_ids.clear()
     series.editions = None  # another series' editions; the owner's pick (edition_volumes) stays
     if "tags" not in locked:
         set_tags(db, series, [], [])
@@ -321,9 +341,9 @@ def refresh(db, series):
 
 def fill_editions(db, series):
     """A series matched before editions were stored: look them up once (a background job)."""
-    if series.editions is not None or not series.mangaupdates_id:
+    if series.editions is not None or not series.external_id("mangaupdates"):
         return
-    found = fetch_editions(db, series, series.mangaupdates_id)
+    found = fetch_editions(db, series, series.external_id("mangaupdates"))
     if found is None:
         raise http.ProviderError("MangaUpdates is not reachable")  # tried again at the next start
     series.editions = found
