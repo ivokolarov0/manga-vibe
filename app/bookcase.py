@@ -15,7 +15,10 @@ on the shelf:
 
 Only the numbers are read (the owner's own numbers win, as everywhere), so it is the same for every
 reader; reading progress is joined in the page."""
-from app.api.common import edition_of, numbering
+from app.api.common import _ranges, edition_of
+
+GAP_MARGIN = 20  # empty slots stop this far past the edition's count (or the volumes here): a wrong number
+#                  such as a year read as volume 2019 mustn't fill the shelf with 2000 empty slots
 
 
 def _num(v):
@@ -34,7 +37,12 @@ def _chapter_span(books):
 
 
 def _inside(book, span):
-    return span is not None and span[0] <= book.eff_chapter <= span[1]
+    """The whole of the book's chapters (a range too) lies within the span. One that only overlaps
+    stays loose: putting it in the volume would hide its chapters past the span."""
+    if span is None:
+        return False
+    end = book.eff_chapter_end if book.eff_chapter_end is not None else book.eff_chapter
+    return span[0] <= book.eff_chapter and end <= span[1]
 
 
 def bookcase(series, books):
@@ -53,8 +61,14 @@ def bookcase(series, books):
         else:
             plain.append(b)
 
-    num = numbering(books)
-    total = edition_of(series, num) if num.get("unit") != "chapter" else None
+    # the edition's volume count, from what is numbered by volume here (whole files and chapter files
+    # with a volume number alike); a series that is only chapters has none
+    if loose and not whole and not by_volume:
+        total = None
+    else:
+        pages = sorted(n for files in whole.values() for b in files if (n := b.page_count or 0) > 0)
+        have = _ranges({int(v) for v in (*whole, *by_volume) if float(v).is_integer()})
+        total = edition_of(series, {"have": have, "pages": pages[len(pages) // 2] if pages else None})
     # one file without numbers that the metadata says is the series' only volume: volume 1
     if not whole and not by_volume and not loose and len(plain) == 1 and total == 1:
         whole[1.0], plain = plain, []
@@ -88,6 +102,7 @@ def bookcase(series, books):
     last = max(have, default=0)
     if have and total and not still_loose and not plain:
         last = max(last, total)
+    last = min(last, max(total or 0, len(have)) + GAP_MARGIN)
     missing = [n for n in range(1, last + 1) if n not in have]
 
     extras_after, extras_end = {}, []
@@ -100,10 +115,11 @@ def bookcase(series, books):
 
     ordered = sorted([(v, volumes[v]) for v in volumes] + [(float(n), {"kind": "missing", "number": n}) for n in missing],
                      key=lambda pair: pair[0])
-    items = []
+    items, order = [], _reading_order(books)
     for v, item in ordered:
         if item["kind"] == "volume":
-            item["books"] = sorted(item["books"], key=_reading_order(books))
+            item["books"] = sorted(item["books"], key=order)
+            item["also"] = sorted(item["also"], key=order)
             item["pages"] = sum(b.page_count or 0 for b in item["books"])
             items.append(item)
             items += [{"kind": "extra", "books": [b]} for b in extras_after.get(v, [])]

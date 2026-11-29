@@ -275,9 +275,7 @@ def series_bookcase(series_id: int, db=Depends(get_db)):
     """The books as a shelf holds them, one spine per volume (app/bookcase.py, issue #337): items with
     book ids, in reading order; join them with GET /series/<id>/books for titles and progress."""
     s = get_or_404(db, Series, series_id)
-    books = (db.query(Book).filter(Book.series_id == series_id, Book.missing_since.is_(None),
-                                   Book.hidden.is_(False)).order_by(Book.sort_index).all())
-    return bookcase.as_json(bookcase.bookcase(s, books))
+    return bookcase.as_json(bookcase.bookcase(s, visible_books_query(db, series_id).all()))
 
 
 @router.get("/series/{series_id}/badges")

@@ -1425,6 +1425,7 @@ function homeController() {
    view reads it reactively: $store.series.s, or MangaVibe.series in a script. It loads the series the route
    shows (#/series/<id>?tab=files) by itself; a view only draws it and calls these. */
 function seriesController() {
+  const shelfMemo = {};  // outside the store: the join behind `shelf`, not something to react to
   return {
     s: null,        // GET /api/series/<id>: the series (docs/PLUGINS.md, "The view:series job")
     books: [],      // GET /api/series/<id>/books (with ?all=1 on the Files tab): its books, in reading order
@@ -1464,20 +1465,25 @@ function seriesController() {
         return;
       }
       if (this.loadedFor !== `${id}|${tab}`) return;
-      Object.assign(this, { s, books, tab, bookcase: bookcase || this.bookcase });
+      // null on the Files tab and when it couldn't be loaded: never an older one, maybe another series'
+      Object.assign(this, { s, books, tab, bookcase });
       this.watchBadges(true);
       document.title = s.title;
       this.loads++;
     },
     reload() { this.loadedFor = null; this.load(); },
     // the bookcase's items with their books in place of the ids (the books as `books` has them, so
-    // reading progress is live), or null before it's loaded
+    // reading progress is live), or null before it's loaded. Joined once per bookcase and book list,
+    // so the page's bindings get the same objects every time they read it
     get shelf() {
       if (!this.bookcase) return null;
+      if (shelfMemo.bookcase === this.bookcase && shelfMemo.books === this.books) return shelfMemo.shelf;
       const byId = new Map(this.books.map((b) => [b.id, b]));
       const pick = (ids) => (ids || []).map((id) => byId.get(id)).filter(Boolean);
-      return { total: this.bookcase.total,
-               items: this.bookcase.items.map((it) => ({ ...it, books: pick(it.books), also: pick(it.also) })) };
+      const shelf = { total: this.bookcase.total,
+                      items: this.bookcase.items.map((it) => ({ ...it, books: pick(it.books), also: pick(it.also) })) };
+      Object.assign(shelfMemo, { bookcase: this.bookcase, books: this.books, shelf });
+      return shelf;
     },
     /* back to where the series was opened from (the library keeps its place, search and filters);
        opened directly, there's no such page, so go to the library */

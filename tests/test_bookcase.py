@@ -88,6 +88,36 @@ def test_half_volumes_and_the_owners_edition():
     assert kinds(case) == [("volume", 1), ("volume", 1.5), ("volume", 2), ("missing", 3)]
 
 
+def test_chapter_files_with_volume_numbers_still_count_volumes():
+    # numbering() calls this series "chapter", but its files say which volume they're in
+    books = [book(volume=v, chapter=c) for v, c in ((1, 1), (1, 2), (2, 3), (3, 4))]
+    case = bookcase(series(volumes=5), books)
+    assert case["total"] == 5
+    assert kinds(case)[-2:] == [("missing", 4), ("missing", 5)]
+
+
+def test_a_wild_volume_number_doesnt_fill_the_shelf():
+    books = [book(volume=v) for v in (1, 2, 3, 2019)]           # a year read as a volume
+    case = bookcase(series(volumes=10), books)
+    assert len(case["items"]) < 40 and kinds(case)[-1] == ("volume", 2019)
+    assert kinds(bookcase(series(), books))[-1] == ("volume", 2019)
+
+
+def test_loose_ranges_join_a_volume_only_when_wholly_inside():
+    v6 = [book(volume=6, chapter=c) for c in (41, 48)]
+    inside, before, after = book(chapter=43, chapter_end=45), book(chapter=40, chapter_end=45), book(chapter=47, chapter_end=55)
+    case = bookcase(series(), [*v6, inside, before, after])
+    vol = next(i for i in case["items"] if i["kind"] == "volume")
+    assert inside in vol["books"] and before not in vol["books"] and after not in vol["books"]
+    assert case["items"][-1]["books"] == [before, after]
+
+
+def test_also_is_in_reading_order():
+    whole, c33, c34, c35 = book(volume=5), book(volume=5, chapter=33), book(chapter=34), book(volume=5, chapter=35)
+    vol = bookcase(series(), [whole, c33, c34, c35])["items"][-1]
+    assert vol["books"] == [whole] and vol["also"] == [c33, c34, c35]
+
+
 def test_as_json_gives_ids():
     whole, inside = book(volume=1), book(volume=1, chapter=2)
     out = as_json(bookcase(series(), [whole, inside]))

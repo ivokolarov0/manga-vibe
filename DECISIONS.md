@@ -1909,6 +1909,10 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
 - **Empty slots** for every gap, and up to the edition's volume count (`edition_of()`), but only when
   something here is numbered by volume, and not past the last volume when there are loose chapters or
   files without numbers: those may be the missing volumes. Grouping chapters into volumes (the owner's
-  split, MangaDex's lists, a guess from page counts) is step 4.
+  split, MangaDex's lists, a guess from page counts) is step 4. The count comes from what is numbered by
+  volume, chapter files with a volume number too (numbering() calls those "chapter"). Slots stop 20
+  past the count (or the volumes here), so a year read as volume 2019 doesn't fill the shelf.
+- **A loose chapter joins a volume only when all of it is inside** the volume's chapters; one that only
+  overlaps stays loose, so no chapter vanishes into a volume that doesn't hold it.
 - **Extras** stand after their volume, or at the end; files without numbers at the very end; a single
   unnumbered file of a one-volume series is volume 1 (as collection() counts it).
