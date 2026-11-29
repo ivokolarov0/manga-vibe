@@ -159,7 +159,7 @@ Use SQLite (single file in `/data`). Use SQLAlchemy or SQLModel with simple migr
 
 **series**: id, library_id, folder_path (unique), folder_name, sort_title,
 - metadata: title_english, title_romaji, title_native, synonyms (JSON list), description, publication_status (`RELEASING`, `FINISHED`, `HIATUS`, `CANCELLED`, `NOT_YET_RELEASED`, `UNKNOWN`), start_year, format (`MANGA`, `ONE_SHOT`, `NOVEL`, `MANHWA`/`MANHUA` via country), country_of_origin, chapters_total, volumes_total, average_score, authors (JSON list of {name, role}),
-- ids: anilist_id, mal_id, mangaupdates_id, mangadex_id,
+- ids on other sites: rows of **series_external_id** (below), not columns (issue #332),
 - poster_path (local cached file), poster_source (`provider`, `upload`, `first_page`),
 - match_status (`unmatched`, `auto`, `manual`, `failed`, `ignored`), match_confidence (0–100), matched_at,
 - locked_fields (JSON list: fields the owner edited by hand; metadata refresh must not overwrite them),
@@ -177,6 +177,8 @@ Use SQLite (single file in `/data`). Use SQLAlchemy or SQLModel with simple migr
 **series_tag**: series_id, tag_id, rank (AniList tag rank, nullable), is_spoiler (bool)
 
 **link**: id, series_id, site (`AniList`, `MyAnimeList`, `MangaUpdates`, `MangaDex`, `Official`, other), url
+
+**series_external_id**: series_id, site (`anilist`, `mal`, `mangaupdates`, `mangadex`, `mangabaka`, any other a provider gives), value (string); one per series and site, index on (site, value)
 
 **progress**: book_id (unique), page (0-based), completed (bool), updated_at
 

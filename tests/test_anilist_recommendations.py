@@ -241,6 +241,7 @@ def test_a_series_matched_only_on_mangabaka_is_found_in_the_library(client, seri
         b = db.get(Series, series["b"])
         old = b.metadata_source
         b.metadata_source = {"provider": "mangabaka", "id": "911"}
+        b.set_external_id("mangabaka", "911")  # what a MangaBaka match keeps (#332)
         db.commit()
     try:
         readers = client.get(f"{API}/series/{series['hana']}").json()["readers"]
@@ -250,6 +251,7 @@ def test_a_series_matched_only_on_mangabaka_is_found_in_the_library(client, seri
     finally:
         with SessionLocal() as db:
             db.get(Series, series["b"]).metadata_source = old
+            db.get(Series, series["b"]).set_external_id("mangabaka", None)
             db.commit()
 
 
@@ -309,6 +311,7 @@ def test_matched_on_mangabaka_only(client, series):
         hana = db.get(Series, series["hana"])
         old = hana.metadata_source
         hana.anilist_id, hana.metadata_source = None, {"provider": "mangabaka", "id": str(HANA_MB)}
+        hana.set_external_id("mangabaka", HANA_MB)  # what a MangaBaka match keeps (#332)
         db.commit()
     try:
         r = client.get(f"{API}/series/{series['hana']}").json()
@@ -319,6 +322,7 @@ def test_matched_on_mangabaka_only(client, series):
         with SessionLocal() as db:
             hana = db.get(Series, series["hana"])
             hana.anilist_id, hana.metadata_source = HANA_AL, old
+            hana.set_external_id("mangabaka", None)
             db.commit()
 
 

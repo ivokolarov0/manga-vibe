@@ -907,8 +907,12 @@ class MyProvider(Plugin):
 
 `fetch` gives the series' fields: `title_english`, `title_romaji`, `title_native`, `synonyms`,
 `description`, `publication_status`, `start_year`, `format`, `country_of_origin`, `chapters_total`,
-`volumes_total`, `average_score`, `authors`, plus `genres`, `tags` (`[{"name": ...}]`), `links` and
-`cover_url`.
+`volumes_total`, `average_score`, `authors`, plus `genres`, `tags` (`[{"name": ...}]`), `links`,
+`cover_url` and `ids`: the series' id on other sites, any site (`{"anilist": 30002, "kitsu": "42"}`).
+
+The ids are kept with the series, the provider's own too (under its `id`), as strings:
+`series.ids`, `series.external_id("mal")`, and in a query `Series.has_external_id("mal")`. Plugin API 42;
+before, `series.anilist_id`, `mal_id`, `mangaupdates_id` and `mangadex_id`, which still work.
 
 ---
 

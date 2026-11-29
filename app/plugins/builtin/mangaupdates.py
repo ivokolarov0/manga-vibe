@@ -57,7 +57,7 @@ def normalize(s):
         "tags": [{"name": c["category"], "rank": None, "spoiler": False} for c in cats],
         "links": [{"site": "MangaUpdates", "url": s["url"]}] if s.get("url") else [],
         "cover_url": image, "banner_url": None,
-        "ids": {"mangaupdates_id": str(s["series_id"])},
+        "ids": {"mangaupdates": str(s["series_id"])},
         "editions": editions.from_mangaupdates(s),
     }
 

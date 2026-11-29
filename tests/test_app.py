@@ -527,12 +527,12 @@ def test_attention_count_matches_full_lists(client):
 
 def test_same_match_groups_link_through_any_id():
     from app.plugins.builtin.attention_lists import same_match_groups
-    rows = [(1, {"anilist_id": 5}), (2, {"anilist_id": 5, "mal_id": 9}), (3, {"mal_id": 9}),
-            (4, {"anilist_id": 6}), (5, {"mangadex_id": "x"})]
+    rows = [(1, {"anilist": "5"}), (2, {"anilist": "5", "mal": "9"}), (3, {"mal": "9", "mangabaka": "7"}),
+            (4, {"anilist": "6"}), (5, {"mangadex": "x"}), (6, {"mangabaka": "7"})]
     [(key, ids, shared)] = same_match_groups(rows)
-    assert key == "same:1-2-3" and ids == [1, 2, 3]
-    assert shared == [("anilist_id", "5"), ("mal_id", "9")]
-    big = same_match_groups([(i, {"anilist_id": 1}) for i in range(1000, 1030)])
+    assert key == "same:1-2-3-6" and ids == [1, 2, 3, 6]
+    assert shared == [("anilist", "5"), ("mal", "9"), ("mangabaka", "7")]  # any site, the known ones first
+    big = same_match_groups([(i, {"anilist": "1"}) for i in range(1000, 1030)])
     assert len(big[0][0]) <= 85  # long groups get a short key, which the ignore list accepts
 
 
@@ -549,7 +549,7 @@ def test_same_match_attention_list(client):
         att = client.get("/api/attention").json()
         [g] = att["same"]
         assert g["key"] == f"same:{min(a, b)}-{max(a, b)}"
-        assert g["shared"] == [{"field": "anilist_id", "id": "777"}]
+        assert g["shared"] == [{"site": "anilist", "id": "777"}]
         assert {m["series_id"] for m in g["members"]} == {a, b}
         assert {"folder", "library", "books"} <= set(g["members"][0])
         assert client.get("/api/attention/count").json()["count"] == att["count"]

@@ -115,7 +115,30 @@ MIGRATIONS = [
     # kept, which books going missing set too: the series it set more than an hour after they were added
     # are taken as updated then
     lambda conn: add_books_added_at(conn),
+    # 21: a series' ids on other sites are rows of series_external_id (table from create_all, #332), so a
+    # provider can give any site's: the four id columns move there
+    lambda conn: move_external_ids(conn),
 ]
+
+OLD_ID_COLUMNS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates",
+                  "mangadex_id": "mangadex"}
+
+
+def move_external_ids(conn):
+    """Migration 21. Only the columns that are there (a database made by create_all has none)."""
+    cols = {row[1] for row in conn.execute(text("PRAGMA table_info(series)"))}
+    for col, site in OLD_ID_COLUMNS.items():
+        if col not in cols:
+            continue
+        conn.execute(text(f"INSERT OR REPLACE INTO series_external_id (series_id, site, value) "
+                          f"SELECT id, :site, trim(CAST({col} AS TEXT)) FROM series "
+                          f"WHERE {col} IS NOT NULL AND trim(CAST({col} AS TEXT)) != ''"), {"site": site})
+        conn.execute(text(f"ALTER TABLE series DROP COLUMN {col}"))
+    # the source's own id, which apply() keeps from now on (MangaBaka's had no column)
+    conn.execute(text("INSERT OR IGNORE INTO series_external_id (series_id, site, value) "
+                      "SELECT id, json_extract(metadata_source, '$.provider'), json_extract(metadata_source, '$.id') "
+                      "FROM series WHERE json_extract(metadata_source, '$.provider') IS NOT NULL "
+                      "AND json_extract(metadata_source, '$.id') IS NOT NULL"))
 
 
 def add_books_added_at(conn):

@@ -162,7 +162,7 @@ def enqueue_missing_editions():
     """Matched series without the MangaUpdates editions list (matched before it was stored)."""
     with SessionLocal() as db:
         ids = [sid for (sid,) in db.query(Series.id).filter(
-            Series.editions.is_(None), Series.mangaupdates_id.is_not(None), Series.missing_since.is_(None))]
+            Series.editions.is_(None), Series.has_external_id("mangaupdates"), Series.missing_since.is_(None))]
     for sid in ids:
         enqueue("editions", sid)
 

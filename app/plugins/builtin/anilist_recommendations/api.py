@@ -2,6 +2,7 @@
 to show (/series/<id>), and the covers saved on the server (/covers/<row key>?series=<id>)."""
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
+from sqlalchemy.orm import selectinload
 
 from app.plugins import Context
 from app.plugins.sdk import Series, display_title, get_setting, poster_version, title_lang, visible_series
@@ -11,10 +12,9 @@ from . import core
 
 router = APIRouter()
 COVER_CACHE = "public, max-age=2592000"  # a month: a cover's file never changes under its name
-# how a row is found in the library, in this order: the ids on a series, then its MangaBaka match
-# (metadata_source), for a series matched only there
-ID_FIELDS = ("anilist_id", "mal_id", "mangaupdates_id")
-LOOKUP = ID_FIELDS + ("mangabaka_id",)
+# how a row is found in the library, in this order: the key in a row's ids, and the site (series.ids)
+ID_FIELDS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates",
+             "mangabaka_id": "mangabaka"}
 
 
 def _series(ctx, request, series_id):
@@ -38,36 +38,29 @@ def _use_mb(ctx):
 
 
 def _is_self(s, mb_id, row):
-    ids = row["ids"]
-    return ((s.anilist_id and ids.get("anilist_id") == s.anilist_id)
+    ids, al, mal = row["ids"], core.site_id(s, "anilist"), core.site_id(s, "mal")
+    return ((al and ids.get("anilist_id") == al)
             or (mb_id and ids.get("mangabaka_id") == mb_id)
-            or (s.mal_id and ids.get("mal_id") == s.mal_id))
+            or (mal and ids.get("mal_id") == mal))
 
 
 def _in_library(ctx, request, rows):
     """{(id field, value): Series} for the rows' series that are in the library (and may be seen)."""
     have = {}
-    for field in ID_FIELDS:
-        values = {str(r["ids"][field]) if field == "mangaupdates_id" else r["ids"][field]
-                  for r in rows if r["ids"].get(field)}
+    for field, site in ID_FIELDS.items():
+        values = {str(r["ids"][field]) for r in rows if r["ids"].get(field)}
         if not values:
             continue
-        col = getattr(Series, field)
-        for x in (ctx.db.query(Series).filter(col.in_(values), Series.missing_since.is_(None),
-                                              *visible_series(ctx.db, request)).order_by(Series.id)):
-            have.setdefault((field, str(getattr(x, field))), x)  # two folders of one series: the first
-    mb_ids = {str(r["ids"]["mangabaka_id"]) for r in rows if r["ids"].get("mangabaka_id")}
-    if mb_ids:
-        src = Series.metadata_source
-        for x in (ctx.db.query(Series).filter(src["provider"].as_string() == "mangabaka",
-                                              src["id"].as_string().in_(mb_ids), Series.missing_since.is_(None),
-                                              *visible_series(ctx.db, request)).order_by(Series.id)):
-            have.setdefault(("mangabaka_id", str(x.metadata_source["id"])), x)
+        found = (ctx.db.query(Series).options(selectinload(Series.external_ids))  # one query for their ids
+                 .filter(Series.has_external_id(site, values), Series.missing_since.is_(None),
+                         *visible_series(ctx.db, request)).order_by(Series.id))
+        for x in found:
+            have.setdefault((field, x.external_id(site)), x)  # two folders of one series: the first
     return have
 
 
 def _local(have, row):
-    return next((have[(f, str(row["ids"][f]))] for f in LOOKUP
+    return next((have[(f, str(row["ids"][f]))] for f in ID_FIELDS
                  if row["ids"].get(f) and (f, str(row["ids"][f])) in have), None)
 
 

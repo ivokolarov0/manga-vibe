@@ -1829,3 +1829,35 @@ One PR per page, on step 8's tokens and kit.
   the button that goes ahead: the texts plugins already send fit without a change.
 - **Its look** is the kit's dialog (dialog.css): a sheet from the bottom on phones with full-width
   buttons (the main one on top), a small box in the middle (480px) on wider screens.
+
+### A series' ids on other sites in a table of their own (Plugin API 42, issue #332, step 1)
+
+- **`series_external_id` (series_id, site, value)** replaces the four id columns on `series` (`anilist_id`,
+  `mal_id`, `mangaupdates_id`, `mangadex_id`). A provider's `"ids": {"<site>": "<id>"}` keeps any site, so a
+  new site needs no core migration. One row per series and site (the primary key), an index on
+  `(site, value)` for the lookups by id (recommendations, the same-match list). Migration 21 copies the
+  columns in and drops them.
+- **The source's own id is kept too**, under the provider's id, unless its `ids` give one for that site:
+  MangaBaka's id was only in `metadata_source`, and only while MangaBaka was the source. A MangaBaka
+  entry merged into another one keeps the one it is now (the `ids` win over the id that was asked for).
+  The migration copies `metadata_source` in the same way. For a merged MangaBaka entry that's the id that
+  was asked for, not the one it is now; the next refresh (or the weekly one for releasing series) puts
+  the right one, as the `ids` win. Not worth a network call per series in a migration.
+- **A provider's id is keyed like the rest** (lowercase, `_id` taken off), and AniList and MAL ids that
+  aren't numbers are left out, as `int()` refused them before; `series.anilist_id` is a number or `None`.
+- **Kept like before**: a refresh adds and changes ids but doesn't drop the ones it doesn't give (the
+  MangaUpdates id found by title); unmatching and a manual match clear them all.
+- **Values are strings.** The site's own kind of id varies (MangaUpdates' are too big for some clients,
+  MangaDex's are UUIDs); a plugin that wants a number converts it.
+- **The old names still work**: `series.anilist_id`, `mal_id`, `mangaupdates_id`, `mangadex_id` read and set
+  the rows (numbers for AniList and MAL, as before), also in queries (`Series.mal_id.is_not(None)`, a
+  subquery). Not in a bulk `query.update()`, which raises an error (with `{"mal_id": …}` one saying what to
+  use instead; with `{Series.mal_id: …}` SQLAlchemy's own). Three of the owner's plugins (MAL sync, official chapters, sources) use them; their tests pass
+  unchanged. New code uses `series.ids`, `series.external_id(site)`, `series.set_external_id(site, value)`
+  and `Series.has_external_id(site, values)`. The old `"anilist_id"` keys in a provider's `ids` still work.
+  `ID_FIELDS` stays in the SDK (deprecated); `ID_SITES` and `SeriesExternalId` are new.
+- **What changes for clients**: the series API has `ids`; the same-match attention rows say
+  `{"site": "anilist", "id": …}` instead of `{"field": "anilist_id", …}`, and group series by any site
+  (two series with one MangaBaka id are listed too). A group's ignore key is its series, so a group the
+  owner marked "Not a problem" shows again when another series joins it (also when the MangaBaka ids
+  that come with this change link one in). Kept: a series that joins is something new to look at.

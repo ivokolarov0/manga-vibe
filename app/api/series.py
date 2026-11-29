@@ -196,6 +196,7 @@ def get_series(series_id: int, db=Depends(get_db)):
         "creators": creators(s.authors),
         "match_status": s.match_status, "match_confidence": s.match_confidence,
         "metadata_source": s.metadata_source, "match_candidates": s.match_candidates or [],
+        "ids": s.ids,  # its id on other sites: {"anilist": "30013", "mangabaka": "123", ...}
         "publication_status": s.publication_status, "country_of_origin": s.country_of_origin,
         "banner_url": s.banner_url, "has_duplicates": s.has_duplicates,
         "reader_mode": s.reader_mode, "manual_reading_status": s.reading_status,

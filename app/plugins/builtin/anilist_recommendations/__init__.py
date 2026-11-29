@@ -4,8 +4,8 @@ of the series page.
 "If you liked this" puts together the series AniList's readers recommend and MangaBaka's similar series
 (the ones sharing its tags): a series both name is shown once, with what one lacks taken from the other.
 "Readers also like" is MangaBaka's list of what readers of this series also have in their libraries.
-A series is found on AniList by Series.anilist_id, on MangaBaka by its MangaBaka match, or else by its
-AniList or MyAnimeList id. Each cover; one already in the library links to its page here, with its own
+A series is found on AniList by its AniList id (series.external_id("anilist")), on MangaBaka by its
+MangaBaka id, or else by its AniList or MyAnimeList id. Each cover; one already in the library links to its page here, with its own
 poster, the others to the site that named them. Asked for once per series and kept for the "days"
 setting (core.py); the panels are panel.html in the series-end slot, drawn by recs.js. Covers are saved
 on the server by default (ctx.cache_dir), or with Covers: "Loaded from the sites", the browser loads
