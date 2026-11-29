@@ -346,7 +346,7 @@ msgid "AniList"
 msgstr ""
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "AniList recommendations"
+msgid "AniList only"
 msgstr ""
 
 #: app/plugins/builtin/mangabaka.py
@@ -370,11 +370,15 @@ msgid "Ascending"
 msgstr ""
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Ask AniList again after"
+msgid "Ask again after"
 msgstr ""
 
 #: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "Ask for the passwords again"
+msgstr ""
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Ask MangaBaka too"
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -791,6 +795,10 @@ msgstr ""
 msgid "Connects to api.mangabaka.org"
 msgstr ""
 
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Connects to api.mangabaka.org for the series it can find there"
+msgstr ""
+
 #: app/plugins/builtin/mangaupdates.py
 msgid "Connects to api.mangaupdates.com"
 msgstr ""
@@ -1082,7 +1090,7 @@ msgid "Downloading {file}"
 msgstr ""
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Downloads covers from AniList's image server (s4.anilist.co) and keeps them on the server; with Covers: Loaded from AniList, your browser loads them from there instead"
+msgid "Downloads covers from AniList's and MangaBaka's image servers (s4.anilist.co, cdn.mangabaka.dev) and keeps them on the server; with Covers: Loaded from the sites, your browser loads them from there instead"
 msgstr ""
 
 #: app/web/templates/settings/backup.html
@@ -1505,7 +1513,11 @@ msgstr ""
 msgid "From a plugin"
 msgstr ""
 
-#: app/plugins/builtin/anilist_recommendations/panel.html
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From AniList readers' recommendations and MangaBaka's similar series."
+msgstr ""
+
+#: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "From AniList readers' recommendations."
 msgstr ""
 
@@ -1513,8 +1525,16 @@ msgstr ""
 msgid "From card size"
 msgstr ""
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From MangaBaka's similar series."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "from the pages per volume"
+msgstr ""
+
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From what MangaBaka readers of this series also have in their libraries."
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
@@ -1737,7 +1757,7 @@ msgstr ""
 msgid "If a new version has a problem. The version you leave isn't offered again until a newer one is out."
 msgstr ""
 
-#: app/plugins/builtin/anilist_recommendations/panel.html
+#: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "If you liked this"
 msgstr ""
 
@@ -1783,6 +1803,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Import…"
+msgstr ""
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "In each row."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2138,7 +2162,7 @@ msgid "Load more while scrolling, or show numbered pages"
 msgstr ""
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Loaded from AniList"
+msgid "Loaded from the sites"
 msgstr ""
 
 #: app/web/templates/settings/plugins.html
@@ -2245,8 +2269,12 @@ msgstr ""
 msgid "Manga"
 msgstr ""
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/anilist_recommendations/__init__.py app/plugins/builtin/mangabaka.py
 msgid "MangaBaka"
+msgstr ""
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "MangaBaka adds similar series to “If you liked this”, and a “Readers also like” row. It finds a series by its MangaBaka match, or its AniList or MyAnimeList id."
 msgstr ""
 
 #: app/plugins/builtin/mangaupdates.py
@@ -3387,6 +3415,10 @@ msgstr ""
 msgid "Reader settings"
 msgstr ""
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "Readers also like"
+msgstr ""
+
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Reading"
 msgstr ""
@@ -3457,6 +3489,10 @@ msgstr ""
 
 #: app/api/home.py app/plugins/builtin/library_query/__init__.py
 msgid "Recently updated"
+msgstr ""
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Recommendations"
 msgstr ""
 
 #: app/web/templates/settings/plugins.html
@@ -3754,7 +3790,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Saved: downloaded once and kept, so they show offline and your browser only talks to MangaVibe. Loaded from AniList: no disk space, but your browser asks AniList for every cover."
+msgid "Saved: downloaded once and kept, so they show offline and your browser only talks to MangaVibe. Loaded from the sites: no disk space, but your browser asks AniList and MangaBaka for every cover."
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
@@ -5283,6 +5319,12 @@ msgid_plural "{n} books"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "{n} ch."
+msgid_plural "{n} ch."
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/web/static/js/app.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
@@ -5381,6 +5423,12 @@ msgid_plural "{n} updates available"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "{n} vol."
+msgid_plural "{n} vol."
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/web/static/js/app.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
@@ -5468,5 +5516,5 @@ msgid "{what}, to"
 msgstr ""
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "“If you liked this” at the end of a series page: what AniList's readers recommend, with covers. Series you have open here; the others on AniList. Built in."
+msgid "“If you liked this” and “Readers also like” at the end of a series page: what AniList's and MangaBaka's readers recommend, with covers. Series you have open here; the others on their site. Built in."
 msgstr ""

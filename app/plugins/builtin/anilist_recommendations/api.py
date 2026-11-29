@@ -1,5 +1,5 @@
 """The plugin's API, at /api/plugins/anilist-recommendations/api/...: a series' recommendations, ready
-to show (/series/<id>), and the covers saved on the server (/covers/<AniList id>?series=<id>)."""
+to show (/series/<id>), and the covers saved on the server (/covers/<row key>?series=<id>)."""
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 
@@ -11,6 +11,7 @@ from . import core
 
 router = APIRouter()
 COVER_CACHE = "public, max-age=2592000"  # a month: a cover's file never changes under its name
+ID_FIELDS = ("anilist_id", "mal_id", "mangaupdates_id")  # how a row is found in the library, in this order
 
 
 def _series(ctx, request, series_id):
@@ -29,47 +30,103 @@ def _number(ctx, key, fallback):
         return fallback
 
 
+def _is_self(s, mb_id, row):
+    ids = row["ids"]
+    return ((s.anilist_id and ids.get("anilist_id") == s.anilist_id)
+            or (mb_id and ids.get("mangabaka_id") == mb_id)
+            or (s.mal_id and ids.get("mal_id") == s.mal_id))
+
+
+def _in_library(ctx, request, rows):
+    """{(id field, value): Series} for the rows' series that are in the library (and may be seen)."""
+    have = {}
+    for field in ID_FIELDS:
+        values = {str(r["ids"][field]) if field == "mangaupdates_id" else r["ids"][field]
+                  for r in rows if r["ids"].get(field)}
+        if not values:
+            continue
+        col = getattr(Series, field)
+        for x in (ctx.db.query(Series).filter(col.in_(values), Series.missing_since.is_(None),
+                                              *visible_series(ctx.db, request)).order_by(Series.id)):
+            have.setdefault((field, str(getattr(x, field))), x)  # two folders of one series: the first
+    return have
+
+
+def _local(have, row):
+    return next((have[(f, str(row["ids"][f]))] for f in ID_FIELDS
+                 if row["ids"].get(f) and (f, str(row["ids"][f])) in have), None)
+
+
 @router.get("/series/{series_id}")
 def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_ctx)):
-    """The series' recommendations: {items: [{id, title, format, country, year, cover, href, local}]}. Series in
-    the library link to their page here (local, with their own poster), the others to AniList. No
-    AniList match: no items."""
+    """The series' recommendations: {items: [...], readers: [...]}, each row {id, title, format, country,
+    year, status, volumes, chapters, cover, href, local, site, sites}: status is the publication status
+    (FINISHED, RELEASING, ...), volumes and chapters what's out (None when unknown); site is the one the
+    link opens, sites all that named it. items is "If you liked this" (AniList's recommendations and
+    MangaBaka's similar series, combined), readers is MangaBaka's "Readers also like". Series in the
+    library link to their page here (local, with their own poster), the others to the site that named
+    them. Not found on either site: nothing."""
     s = _series(ctx, request, series_id)
-    if not s.anilist_id:
-        return {"items": []}
+    days, count = _number(ctx, "days", 7), _number(ctx, "count", 10)
     adult = get_setting(ctx.db, "include_adult", False)
-    items = [i for i in core.recommendations(ctx, s, _number(ctx, "days", 7))
-             if i["rating"] > 0 and (adult or not i["adult"]) and i["id"] != s.anilist_id]
-    items = items[:_number(ctx, "count", 10)]
-    ids = [i["id"] for i in items]
-    have = {}
-    for x in (ctx.db.query(Series).filter(Series.anilist_id.in_(ids), Series.missing_since.is_(None),
-                                          *visible_series(ctx.db, request)).order_by(Series.id) if ids else []):
-        have.setdefault(x.anilist_id, x)  # two folders of one series: the first
+    anilist = [core.anilist_view(i) for i in core.recommendations(ctx, s, days) if i["rating"] > 0]
+    mb = core.mangabaka(ctx, s, days) if ctx.setting("mangabaka") != "off" else {"id": None}
+    similar = [core.mb_view(i) for i in mb.get("similar") or []]
+    readers = [core.mb_view(i) for i in mb.get("readers") or []]
+
+    def allowed(rows):
+        return [r for r in rows if (adult or not r["adult"]) and not _is_self(s, mb.get("id"), r)]
+
+    items, readers = allowed(core.combine(anilist, similar)), allowed(readers)
+    have = _in_library(ctx, request, items + readers)
+
+    def keep(rows):
+        """Up to `count`; a library series once (and never this one), even when the sites name it by
+        different ids."""
+        out, seen = [], {s.id}
+        for r in rows:
+            local = _local(have, r)
+            if local is not None:
+                if local.id in seen:
+                    continue
+                seen.add(local.id)
+            out.append(r)
+        return out[:count]
+
+    items, readers = keep(items), keep(readers)
     lang, hotlink = title_lang(ctx.db), ctx.setting("covers") == "hotlink"
-    out = []
-    for i in items:
-        row = {"id": i["id"], "format": i["format"], "country": i.get("country"), "year": i["year"]}
-        local = have.get(i["id"])
+
+    def show(r):
+        row = {"id": r["key"], "format": r["format"], "country": r.get("country"), "year": r["year"],
+               "site": r["sites"][0], "sites": r["sites"],
+               "status": r.get("status"), "volumes": r.get("volumes"), "chapters": r.get("chapters")}
+        local = _local(have, r)
         if local:
+            # what its own series page says, where it knows
+            if local.publication_status and local.publication_status != "UNKNOWN":
+                row["status"] = local.publication_status
+            row["volumes"] = local.volumes_total or row["volumes"]
+            row["chapters"] = local.chapters_total or row["chapters"]
             row.update(title=display_title(local, lang), href=f"#/series/{local.id}", local=True,
                        cover=f"/api/series/{local.id}/poster?size=sm&v={poster_version(local)}")
         else:
-            cover = i["cover"] if hotlink else f"/api/plugins/{ctx.plugin.id}/api/covers/{i['id']}?series={s.id}"
-            row.update(title=core.title(i, lang), href=i["url"], local=False, cover=cover if i["cover"] else None)
-        out.append(row)
-    return {"items": out}
+            cover = r["cover"] if hotlink else f"/api/plugins/{ctx.plugin.id}/api/covers/{r['key']}?series={s.id}"
+            row.update(title=core.title(r, lang), href=r["url"], local=False, cover=cover if r["cover"] else None)
+        return row
+
+    return {"items": [show(r) for r in items], "readers": [show(r) for r in readers]}
 
 
-@router.get("/covers/{anilist_id}")
-def cover(anilist_id: int, series: int, request: Request, ctx: Context = Depends(plugin_ctx)):
-    """A recommended series' cover, from AniList the first time, then from the server's own copy."""
-    path = core.saved_cover(ctx, anilist_id)
+@router.get("/covers/{key}")
+def cover(key: str, series: int, request: Request, ctx: Context = Depends(plugin_ctx)):
+    """A recommended series' cover, from AniList or MangaBaka the first time, then from the server's own copy."""
+    if not core.ROW_KEY.fullmatch(key):
+        raise HTTPException(404, "No cover")
+    path = core.saved_cover(ctx, key)
     if path is None:
         s = _series(ctx, request, series)  # only covers of what that series recommends
-        saved = ctx.get_series_data(s, core.KEY) or {}
-        item = next((i for i in saved.get("items") or [] if i["id"] == anilist_id), None)
-        path = core.save_cover(ctx, anilist_id, item["cover"]) if item and item.get("cover") else None
+        row = next((r for r in core.saved_rows(ctx, s) if r["key"] == key and r.get("cover")), None)
+        path = core.save_cover(ctx, key, row["cover"]) if row else None
     if path is None:
         raise HTTPException(404, "No cover")
     return FileResponse(path, media_type=core.MEDIA_TYPES[path.suffix], headers={"Cache-Control": COVER_CACHE})

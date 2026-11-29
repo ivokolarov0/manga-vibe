@@ -1195,6 +1195,38 @@ Plugin API version, and the app works after every one.
 - **On by default**: the app already talks to AniList for metadata, and the panel only shows for series
   matched there.
 
+### MangaBaka in the recommendations: "If you liked this" combined, "Readers also like" (no API change)
+
+- **The same plugin, not a second one**: the two sites' lists are merged into one row, which needs both
+  in one place. The plugin is renamed *Recommendations* but keeps its id `anilist-recommendations`, so
+  its settings, saved answers and covers carry over (and the `anilistRecs()` panel name stays).
+- **MangaBaka's public API**: `/v1/series/<id>/similar` (shared tags) and
+  `/v1/series/<id>/readers-also-like` (shared library activity), 24 at most each. A series matched on
+  MangaBaka uses that id; otherwise `/v1/source/anilist/<id>` or `/v1/source/my-anime-list/<id>` finds
+  it, so series matched on AniList get MangaBaka's rows too. Three requests per series, once a week
+  by default, through `ctx.http` (MangaBaka's throttle). Kept under its own key (`mb`) with its own
+  expiry and failure retry, so one site being down never hides the other's rows.
+- **Combined by AniList id**: every MangaBaka entry names its AniList id, so a series both name is one
+  row, AniList's, with its gaps (cover, year, kind, titles, ids) filled from MangaBaka's. Shared,
+  AniList-only and MangaBaka-only rows take turns. Not "shared first": the sites often share half
+  their list (Berserk: 9 of 24), and with "up to 10" MangaBaka's own picks then never showed.
+- **Status and what's out on each card**: the status as a pill on the cover's top corner (a coloured
+  dot plus the word, so it costs no card height and doesn't rely on colour alone), and "18 vol. ·
+  162 ch." as one short line under the kind and year (the full "18 volumes" doesn't fit 120px).
+  Merged rows fill a missing count from the other site, which mostly matters for series still coming
+  out: AniList leaves their counts empty, MangaBaka counts the chapters so far. A series in the
+  library shows its own page's status and totals. AniList's saved answers carry a save version
+  (`ANILIST_SAVE`), so older saves without these fields are asked for again on the next view.
+- **Readers also like stays its own row**, as on MangaBaka: it's a different signal (what readers own,
+  not what's alike), and taking out what the first row shows would often empty it.
+- **Library series are found by AniList, MyAnimeList or MangaUpdates id** (MangaBaka gives all three),
+  and shown once per row even when the two sites name it by different ids; never the series itself.
+- **Adult**: MangaBaka's `pornographic` rating counts as adult, like the MangaBaka provider's search
+  (not `erotica`, which MangaBaka gives to mainstream seinen).
+- **Cover keys**: AniList id as before (old saved covers still match), `mb<id>` for series only
+  MangaBaka names. The cover route only takes those shapes, only covers the saved answers list, and
+  only downloads from `anilist.co` and `mangabaka.dev` hosts.
+
 ### Reader: moving the mouse brings up the controls (issue #254)
 
 - **Any real movement over the pages shows the bars** (not the drawer), like the top and bottom edges

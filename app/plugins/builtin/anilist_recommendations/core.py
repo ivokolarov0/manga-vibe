@@ -1,20 +1,46 @@
-"""AniList's recommendations for a series, asked for once and kept with the series (ctx.set_series_data,
-key "recs") until they are older than the plugin's setting "days". Covers saved on the server go to
-ctx.cache_dir / "covers", one file per AniList id."""
+"""What AniList and MangaBaka recommend for a series, asked for once and kept with the series
+(ctx.set_series_data) until it is older than the plugin's setting "days":
+
+- key "recs": AniList's readers' recommendations (graphql.anilist.co);
+- key "mb": MangaBaka's entry for the series, its "Similar series" (shared tags) and its "Readers also
+  like" (shared library activity), from api.mangabaka.org.
+
+combine() makes one "If you liked this" list of AniList's recommendations and MangaBaka's similar series:
+a series both name is shown once, with what one of them lacks (a cover, the year, the ids) taken from the
+other. Covers saved on the server go to ctx.cache_dir / "covers", one file per row key: the AniList id, or
+"mb<MangaBaka id>" for a series only MangaBaka names."""
+import re
 import threading
 import time
+from itertools import zip_longest
 from urllib.parse import urlparse
 
 URL = "https://graphql.anilist.co"
 QUERY = """query ($id: Int) { Media(id: $id, type: MANGA) {
   recommendations(sort: [RATING_DESC, ID], perPage: 25) { nodes { rating mediaRecommendation {
-    id type isAdult siteUrl format countryOfOrigin startDate { year } title { romaji english native } coverImage { large }
+    id type isAdult siteUrl format countryOfOrigin status chapters volumes startDate { year }
+    title { romaji english native } coverImage { large }
   } } } } }"""
-KEY = "recs"
-RETRY_AFTER_FAILURE = 15 * 60  # AniList didn't answer: ask again after this many seconds, not on every view
+# what AniList's answer saved for a series is (with "for"): saves of an older QUERY are asked for again,
+# so a new field shows on the next view, not once the old save expires
+ANILIST_SAVE = 2
+MB_API = "https://api.mangabaka.org/v1"
+MB_LIMIT = 24  # the most MangaBaka gives per rail
+# MangaBaka's original language -> AniList's countryOfOrigin, as the MangaBaka provider maps it
+MB_COUNTRIES = {"ja": "JP", "ko": "KR", "zh": "CN", "zh-hk": "CN", "zh-tw": "TW"}
+# MangaBaka's status -> AniList's (the app's publication_status), as the MangaBaka provider maps it
+MB_STATUSES = {"releasing": "RELEASING", "completed": "FINISHED", "hiatus": "HIATUS",
+               "cancelled": "CANCELLED", "upcoming": "NOT_YET_RELEASED"}
+MU_SLUG = re.compile(r"(?=[0-9a-z]*[a-z])[0-9a-z]{1,13}")  # a MangaUpdates link id: base 36, has a letter
+KEY, MB_KEY = "recs", "mb"
+# a row's details, from either site (the one that lacks one takes the other's)
+DETAILS = ("format", "country", "year", "status", "volumes", "chapters", "cover")
+RETRY_AFTER_FAILURE = 15 * 60  # a site didn't answer: ask again after this many seconds, not on every view
 TITLE_ORDER = {"english": ("english", "romaji", "native"), "romaji": ("romaji", "english", "native"),
                "native": ("native", "romaji", "english")}
-# the start of each picture format AniList serves covers in, and the file ending it's saved with
+ROW_KEY = re.compile(r"(?:mb)?\d{1,12}")  # a row's key: an AniList id, or mb + a MangaBaka id
+COVER_HOSTS = ("anilist.co", "mangabaka.dev")  # only these sites' pictures are downloaded
+# the start of each picture format the covers come in, and the file ending it's saved with
 IMAGE_TYPES = {b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"GIF8": ".gif", b"RIFF": ".webp"}
 MEDIA_TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp"}
 
@@ -27,6 +53,33 @@ def _lock(series_id):
         return _locks.setdefault(series_id, threading.Lock())
 
 
+def kept(ctx, series, key, ref, ask, days, empty):
+    """The value saved under `key` while it's fresh and for the same `ref` (what it was asked for), else
+    ask(ctx) saved for `days`. When the site can't be reached, the saved value (or `empty`) until it's
+    tried again a little later."""
+    def fresh(saved):
+        return saved and saved.get("for") == ref and saved.get("until", 0) > time.time()
+
+    saved = ctx.get_series_data(series, key)
+    if fresh(saved):
+        return saved["items"]
+    with _lock(series.id):  # two views of one series at once ask once
+        ctx.db.expire_all()
+        saved = ctx.get_series_data(series, key)
+        if fresh(saved):
+            return saved["items"]
+        old = saved["items"] if saved and saved.get("for") == ref else empty
+        try:
+            items, until = ask(ctx), time.time() + days * 86400
+        except ctx.http.ProviderError as e:
+            ctx.log.warning("No recommendations (%s) for %s: %s", key, series.folder_name, e)
+            items, until = old, time.time() + RETRY_AFTER_FAILURE
+        ctx.set_series_data(series, key, {"for": ref, "until": until, "items": items})
+        ctx.db.commit()
+        return items
+
+
+# --- AniList ---------------------------------------------------------------------------------------
 def ask_anilist(ctx, anilist_id) -> list[dict]:
     """The recommendations AniList has for this manga, best rated first. [] when AniList doesn't know it.
     Raises ctx.http.ProviderError when it can't be reached."""
@@ -47,40 +100,182 @@ def ask_anilist(ctx, anilist_id) -> list[dict]:
         items.append({
             "id": m["id"], "rating": node.get("rating") or 0, "adult": bool(m.get("isAdult")),
             "title": m.get("title") or {}, "format": m.get("format"), "country": m.get("countryOfOrigin"),
-            "year": (m.get("startDate") or {}).get("year"),
+            "year": (m.get("startDate") or {}).get("year"), "status": m.get("status"),
+            "chapters": m.get("chapters"), "volumes": m.get("volumes"),
             "cover": (m.get("coverImage") or {}).get("large"), "url": m.get("siteUrl"),
         })
     return items
 
 
 def recommendations(ctx, series, days) -> list[dict]:
-    """The series' recommendations: the saved ones while they are fresh, else AniList's (saved for `days`).
-    When AniList can't be reached, the saved ones (or none) until it's tried again a little later."""
-    def fresh(saved):
-        return saved and saved.get("for") == series.anilist_id and saved.get("until", 0) > time.time()
-
-    saved = ctx.get_series_data(series, KEY)
-    if fresh(saved):
-        return saved["items"]
-    with _lock(series.id):  # two views of one series at once ask AniList once
-        ctx.db.expire_all()
-        saved = ctx.get_series_data(series, KEY)
-        if fresh(saved):
-            return saved["items"]
-        old = saved["items"] if saved and saved.get("for") == series.anilist_id else []
-        try:
-            items, until = ask_anilist(ctx, series.anilist_id), time.time() + days * 86400
-        except ctx.http.ProviderError as e:
-            ctx.log.warning("No recommendations for %s: %s", series.folder_name, e)
-            items, until = old, time.time() + RETRY_AFTER_FAILURE
-        ctx.set_series_data(series, KEY, {"for": series.anilist_id, "until": until, "items": items})
-        ctx.db.commit()
-        return items
+    """AniList's recommendations for the series (none when it isn't matched on AniList)."""
+    if not series.anilist_id:
+        return []
+    ref = f"{ANILIST_SAVE}:{series.anilist_id}"
+    return kept(ctx, series, KEY, ref, lambda c: ask_anilist(c, series.anilist_id), days, [])
 
 
-def title(item, lang):
-    t = item.get("title") or {}
+# --- MangaBaka -------------------------------------------------------------------------------------
+def mangabaka_ref(series):
+    """How to find the series on MangaBaka: ("mb", its id) when it's matched there, else the AniList or
+    MyAnimeList id MangaBaka can look it up by; None when there's nothing to go by."""
+    src = series.metadata_source or {}
+    if src.get("provider") == "mangabaka" and str(src.get("id") or "").isdigit():
+        return "mb", int(src["id"])
+    if series.anilist_id:
+        return "anilist", int(series.anilist_id)
+    if series.mal_id:
+        return "my-anime-list", int(series.mal_id)
+    return None
+
+
+def _mb_get(ctx, path, **params):
+    """MangaBaka's `data`; None when it doesn't know what was asked for."""
+    try:
+        r = ctx.http.get_json(f"{MB_API}{path}", params=params or None, retries=1)
+    except ctx.http.ProviderError as e:
+        if e.status == 404:
+            return None
+        raise
+    return r.get("data") if isinstance(r, dict) else None
+
+
+def _int(value):
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _mb_ids(s):
+    """The AniList, MyAnimeList and MangaUpdates ids MangaBaka knows for a series, as the app keeps them
+    (MangaUpdates: MangaBaka gives its base-36 link id, the app the API's decimal one)."""
+    src = s.get("source") or {}
+    sid = lambda key: (src.get(key) or {}).get("id")
+    ids = {"anilist_id": _int(sid("anilist")), "mal_id": _int(sid("my_anime_list"))}
+    mu = str(sid("manga_updates") or "").strip().lower()
+    if MU_SLUG.fullmatch(mu):
+        ids["mangaupdates_id"] = str(int(mu, 36))
+    elif mu.isdigit():
+        ids["mangaupdates_id"] = mu
+    return {k: v for k, v in ids.items() if v}
+
+
+def mb_row(entry):
+    """One series of a MangaBaka rail, as saved; None for an entry that's merged away or deleted."""
+    s = (entry or {}).get("series") or {}
+    if not s.get("id") or s.get("state") not in (None, "active"):
+        return None
+    romaji = s.get("romanized_title") or s.get("title")
+    english = s.get("title") if s.get("title") and s.get("title") != romaji else None
+    cover = s.get("cover") or {}
+    return {
+        "mb": int(s["id"]), "ids": _mb_ids(s), "score": entry.get("score") or 0,
+        "adult": s.get("content_rating") == "pornographic",  # what the MangaBaka provider leaves out too
+        "title": {"english": english, "romaji": romaji, "native": s.get("native_title")},
+        "format": "NOVEL" if s.get("type") == "novel" else "MANGA",
+        "country": MB_COUNTRIES.get((s.get("original_language") or "").lower()), "year": _int(s.get("year")),
+        "status": MB_STATUSES.get(s.get("status")), "chapters": _int(s.get("total_chapters")),
+        "volumes": _int(s.get("final_volume")),
+        "cover": (cover.get("x350") or {}).get("x2") or (cover.get("raw") or {}).get("url"),
+        "url": s.get("canonical_url"),
+    }
+
+
+def ask_mangabaka(ctx, ref) -> dict:
+    """{id, similar, readers}: the series' MangaBaka id and its two rails. Empty when MangaBaka doesn't
+    know the series. Raises ctx.http.ProviderError when it can't be reached."""
+    kind, value = ref
+    mid = value
+    if kind != "mb":
+        found = (_mb_get(ctx, f"/source/{kind}/{value}") or {}).get("series") or []
+        hit = next((s for s in found if s.get("state") in (None, "active")), None) \
+            or next((s for s in found if s.get("state") == "merged" and s.get("merged_with")), None)
+        mid = (hit or {}).get("merged_with") or (hit or {}).get("id")
+    if not mid:
+        return {"id": None, "similar": [], "readers": []}
+    rail = lambda name: [r for r in map(mb_row, _mb_get(ctx, f"/series/{int(mid)}/{name}", limit=MB_LIMIT) or [])
+                         if r and r["mb"] != int(mid)]
+    return {"id": int(mid), "similar": rail("similar"), "readers": rail("readers-also-like")}
+
+
+def mangabaka(ctx, series, days) -> dict:
+    """MangaBaka's entry and rails for the series; empty ones when there's no way to find it there."""
+    ref = mangabaka_ref(series)
+    empty = {"id": None, "similar": [], "readers": []}
+    if ref is None:
+        return empty
+    return kept(ctx, series, MB_KEY, f"{ref[0]}:{ref[1]}", lambda c: ask_mangabaka(c, ref), days, empty)
+
+
+# --- one list from both ----------------------------------------------------------------------------
+def anilist_view(i):
+    """A saved AniList recommendation as a row to show."""
+    return {"key": str(i["id"]), "ids": {"anilist_id": i["id"]}, "title": dict(i.get("title") or {}),
+            **{k: i.get(k) for k in DETAILS},
+            "url": i.get("url"), "adult": bool(i.get("adult")), "sites": ["AniList"]}
+
+
+def mb_view(i):
+    """A saved MangaBaka rail entry as a row to show."""
+    ids = {**(i.get("ids") or {}), "mangabaka_id": i["mb"]}
+    return {"key": f"mb{i['mb']}", "ids": ids, "title": dict(i.get("title") or {}),
+            **{k: i.get(k) for k in DETAILS},
+            "url": i.get("url"), "adult": bool(i.get("adult")), "sites": ["MangaBaka"]}
+
+
+def _fill(row, other):
+    """What `row` lacks, from `other` (the same series, named by the other site): e.g. the chapters so
+    far of a series still coming out, which AniList leaves empty and MangaBaka counts."""
+    for k in DETAILS:
+        if not row.get(k) and other.get(k):
+            row[k] = other[k]
+    for k, v in other["title"].items():
+        if v and not row["title"].get(k):
+            row["title"][k] = v
+    for k, v in other["ids"].items():
+        row["ids"].setdefault(k, v)
+    row["adult"] = row["adult"] or other["adult"]
+    row["sites"] += [s for s in other["sites"] if s not in row["sites"]]
+
+
+def combine(anilist, similar):
+    """AniList's recommendations and MangaBaka's similar series (rows) as one list. A series both name
+    is shown once, its gaps filled from the other. Then the ones both name, AniList's own and
+    MangaBaka's own take turns (in that order), so with "up to 10" none of them crowds the others out:
+    the two sites often share half their list."""
+    by_al = {r["ids"]["anilist_id"]: r for r in anilist}
+    rest = []
+    for r in similar:
+        same = by_al.get(r["ids"].get("anilist_id"))
+        if same is not None:
+            _fill(same, r)
+        else:
+            rest.append(r)
+    both = [r for r in anilist if len(r["sites"]) > 1]
+    only_al = [r for r in anilist if len(r["sites"]) == 1]
+    out, seen = [], set()
+    for turn in zip_longest(both, only_al, rest):
+        for r in turn:
+            if r is not None and r["key"] not in seen:
+                seen.add(r["key"])
+                out.append(r)
+    return out
+
+
+def title(row, lang):
+    t = row.get("title") or {}
     return next((t[k] for k in TITLE_ORDER.get(lang, TITLE_ORDER["english"]) if t.get(k)), "?")
+
+
+def saved_rows(ctx, series):
+    """The rows the series' saved answers make (no site asked): for finding a cover to download."""
+    saved = ctx.get_series_data(series, KEY) or {}
+    mb = (ctx.get_series_data(series, MB_KEY) or {}).get("items") or {}
+    anilist = [anilist_view(i) for i in saved.get("items") or []]
+    similar = [mb_view(i) for i in mb.get("similar") or []]
+    readers = [mb_view(i) for i in mb.get("readers") or []]
+    return combine(anilist, similar) + readers
 
 
 # --- covers saved on the server ------------------------------------------------------------------
@@ -90,15 +285,18 @@ def covers_dir(ctx):
     return path
 
 
-def saved_cover(ctx, anilist_id):
-    return next((p for p in covers_dir(ctx).glob(f"{int(anilist_id)}.*") if p.suffix in MEDIA_TYPES), None)
+def saved_cover(ctx, key):
+    if not ROW_KEY.fullmatch(str(key)):
+        return None
+    return next((p for p in covers_dir(ctx).glob(f"{key}.*") if p.suffix in MEDIA_TYPES), None)
 
 
-def save_cover(ctx, anilist_id, url):
-    """Download a cover from AniList's image server and keep it; its path, or None."""
+def save_cover(ctx, key, url):
+    """Download a cover from AniList's or MangaBaka's image server and keep it; its path, or None."""
     host = urlparse(url or "").hostname or ""
-    if not url.startswith("https://") or not (host == "anilist.co" or host.endswith(".anilist.co")):
-        return None  # only AniList's own pictures
+    if not ROW_KEY.fullmatch(str(key)) or not url.startswith("https://") \
+            or not any(host == h or host.endswith("." + h) for h in COVER_HOSTS):
+        return None  # only those sites' own pictures
     try:
         data = ctx.http.get_bytes(url, retries=1)
     except ctx.http.ProviderError as e:
@@ -107,7 +305,7 @@ def save_cover(ctx, anilist_id, url):
     ext = next((x for start, x in IMAGE_TYPES.items() if data.startswith(start)), None)
     if not ext:
         return None
-    path = covers_dir(ctx) / f"{int(anilist_id)}{ext}"
+    path = covers_dir(ctx) / f"{key}{ext}"
     part = path.with_name(path.name + ".part")
     part.write_bytes(data)
     part.replace(path)

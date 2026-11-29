@@ -346,8 +346,8 @@ msgid "AniList"
 msgstr "AniList"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "AniList recommendations"
-msgstr "AniList のおすすめ"
+msgid "AniList only"
+msgstr "AniList のみ"
 
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
@@ -370,12 +370,16 @@ msgid "Ascending"
 msgstr "昇順"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Ask AniList again after"
-msgstr "AniList に再度問い合わせるまで"
+msgid "Ask again after"
+msgstr "再度問い合わせるまで"
 
 #: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "Ask for the passwords again"
 msgstr "もう一度パスワードを求める"
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Ask MangaBaka too"
+msgstr "MangaBaka にも問い合わせる"
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "Asked for when the library is opened. Its series are hidden everywhere until then."
@@ -790,6 +794,10 @@ msgstr "確認"
 msgid "Connects to api.mangabaka.org"
 msgstr "api.mangabaka.org に接続します"
 
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Connects to api.mangabaka.org for the series it can find there"
+msgstr "見つけられるシリーズについて api.mangabaka.org に接続します"
+
 #: app/plugins/builtin/mangaupdates.py
 msgid "Connects to api.mangaupdates.com"
 msgstr "api.mangaupdates.com に接続します"
@@ -1078,8 +1086,8 @@ msgid "Downloading {file}"
 msgstr "{file} をダウンロードしています"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Downloads covers from AniList's image server (s4.anilist.co) and keeps them on the server; with Covers: Loaded from AniList, your browser loads them from there instead"
-msgstr "AniList の画像サーバー（s4.anilist.co）から表紙をダウンロードしてサーバーに保存します。表紙：AniList から読み込む の場合はブラウザがそこから直接読み込みます"
+msgid "Downloads covers from AniList's and MangaBaka's image servers (s4.anilist.co, cdn.mangabaka.dev) and keeps them on the server; with Covers: Loaded from the sites, your browser loads them from there instead"
+msgstr "AniList と MangaBaka の画像サーバー（s4.anilist.co、cdn.mangabaka.dev）から表紙をダウンロードしてサーバーに保存します。表紙：各サイトから読み込む の場合はブラウザがそこから直接読み込みます"
 
 #: app/web/templates/settings/backup.html
 msgid "Downloads {file}"
@@ -1501,7 +1509,11 @@ msgstr "開始日"
 msgid "From a plugin"
 msgstr "プラグインから"
 
-#: app/plugins/builtin/anilist_recommendations/panel.html
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From AniList readers' recommendations and MangaBaka's similar series."
+msgstr "AniList の読者のおすすめと MangaBaka の類似シリーズから。"
+
+#: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "From AniList readers' recommendations."
 msgstr "AniList の読者のおすすめから。"
 
@@ -1509,9 +1521,17 @@ msgstr "AniList の読者のおすすめから。"
 msgid "From card size"
 msgstr "カードの大きさに合わせる"
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From MangaBaka's similar series."
+msgstr "MangaBaka の類似シリーズから。"
+
 #: app/web/static/js/app.js
 msgid "from the pages per volume"
 msgstr "1 巻あたりのページ数から判断"
+
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From what MangaBaka readers of this series also have in their libraries."
+msgstr "このシリーズを読む MangaBaka の読者がライブラリに入れている他の作品から。"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
 msgid "Full release notes"
@@ -1733,7 +1753,7 @@ msgstr "待機中。新しいシリーズはスキャンのたびに自動で照
 msgid "If a new version has a problem. The version you leave isn't offered again until a newer one is out."
 msgstr "新しいバージョンに問題がある場合に。離れたバージョンは、さらに新しいものが出るまで再び提示されません。"
 
-#: app/plugins/builtin/anilist_recommendations/panel.html
+#: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "If you liked this"
 msgstr "これが好きなら"
 
@@ -1780,6 +1800,10 @@ msgstr "インポート中…"
 #: app/web/static/js/app.js
 msgid "Import…"
 msgstr "インポート…"
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "In each row."
+msgstr "各列ごと。"
 
 #: app/web/static/js/app.js
 msgid "In library"
@@ -2134,8 +2158,8 @@ msgid "Load more while scrolling, or show numbered pages"
 msgstr "スクロールで続きを読み込むか、ページ番号で表示します"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Loaded from AniList"
-msgstr "AniList から読み込む"
+msgid "Loaded from the sites"
+msgstr "各サイトから読み込む"
 
 #: app/web/templates/settings/plugins.html
 msgid "Loading the plugin sources…"
@@ -2241,9 +2265,13 @@ msgstr "アプリとアカウントを管理します"
 msgid "Manga"
 msgstr "マンガ"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/anilist_recommendations/__init__.py app/plugins/builtin/mangabaka.py
 msgid "MangaBaka"
 msgstr "MangaBaka"
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "MangaBaka adds similar series to “If you liked this”, and a “Readers also like” row. It finds a series by its MangaBaka match, or its AniList or MyAnimeList id."
+msgstr "MangaBaka は「これが好きなら」に類似シリーズを加え、「読者はこちらも」の列を追加します。シリーズは MangaBaka のマッチ、または AniList か MyAnimeList の ID で探します。"
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "MangaUpdates"
@@ -3374,6 +3402,10 @@ msgstr "リーダー"
 msgid "Reader settings"
 msgstr "リーダーの設定"
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "Readers also like"
+msgstr "読者はこちらも"
+
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Reading"
 msgstr "読書中"
@@ -3445,6 +3477,10 @@ msgstr "最近読んだ"
 #: app/api/home.py app/plugins/builtin/library_query/__init__.py
 msgid "Recently updated"
 msgstr "最近更新"
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Recommendations"
+msgstr "おすすめ"
 
 #: app/web/templates/settings/plugins.html
 msgid "Refresh"
@@ -3734,8 +3770,8 @@ msgid_plural "Saved. {n} older entries were removed."
 msgstr[0] "保存しました。古い項目 {n} 件を削除しました。"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Saved: downloaded once and kept, so they show offline and your browser only talks to MangaVibe. Loaded from AniList: no disk space, but your browser asks AniList for every cover."
-msgstr "保存：一度ダウンロードして保存するので、オフラインでも表示され、ブラウザは MangaVibe とだけ通信します。AniList から読み込む：ディスクを使いませんが、ブラウザが表紙ごとに AniList に問い合わせます。"
+msgid "Saved: downloaded once and kept, so they show offline and your browser only talks to MangaVibe. Loaded from the sites: no disk space, but your browser asks AniList and MangaBaka for every cover."
+msgstr "保存：一度ダウンロードして保存するので、オフラインでも表示され、ブラウザは MangaVibe とだけ通信します。各サイトから読み込む：ディスクを使いませんが、ブラウザが表紙ごとに AniList と MangaBaka に問い合わせます。"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Saving…"
@@ -5258,6 +5294,11 @@ msgid "{n} book"
 msgid_plural "{n} books"
 msgstr[0] "{n} 冊"
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "{n} ch."
+msgid_plural "{n} ch."
+msgstr[0] "{n}話"
+
 #: app/web/static/js/app.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
@@ -5343,6 +5384,11 @@ msgid "{n} update available"
 msgid_plural "{n} updates available"
 msgstr[0] "{n} 件の更新があります"
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "{n} vol."
+msgid_plural "{n} vol."
+msgstr[0] "{n}巻"
+
 #: app/web/static/js/app.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
@@ -5427,5 +5473,5 @@ msgid "{what}, to"
 msgstr "{what}（終了日）"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "“If you liked this” at the end of a series page: what AniList's readers recommend, with covers. Series you have open here; the others on AniList. Built in."
-msgstr "シリーズのページの最後に「これが好きなら」として AniList の読者のおすすめを表紙付きで表示します。手元にあるシリーズはここで、ほかは AniList で開きます。組み込み。"
+msgid "“If you liked this” and “Readers also like” at the end of a series page: what AniList's and MangaBaka's readers recommend, with covers. Series you have open here; the others on their site. Built in."
+msgstr "シリーズページの最後に「これが好きなら」と「読者はこちらも」：AniList と MangaBaka の読者のおすすめを表紙付きで表示します。手元にあるシリーズはここで、それ以外はそのサイトで開きます。内蔵。"

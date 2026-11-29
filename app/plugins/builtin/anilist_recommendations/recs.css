@@ -1,4 +1,9 @@
-/* AniList recommendations: one row of covers at the end of the series page, scrolled sideways */
+/* Recommendations: rows of covers at the end of the series page, each scrolled sideways. The wrapper
+   leaves no box of its own, so each row is a panel of the page like the others. */
+.recs-wrap {
+  display: contents;
+}
+
 .recs-panel {
   & .recs {
     display: grid;
@@ -58,6 +63,61 @@
     color: var(--accent-text);
     background: var(--accent);
     border-radius: var(--radius-pill);
+  }
+
+  /* the publication status, on the cover's top corner: a dot says it at a glance (finished, still
+     coming out, stopped), the word for anyone who doesn't know the colours */
+  & .rec-status {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: calc(100% - 12px);
+    padding: 2px 7px 2px 6px;
+    overflow: hidden;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #fff;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background: rgb(0 0 0 / 0.68);
+    border-radius: var(--radius-pill);
+    backdrop-filter: blur(4px);
+
+    &::before {
+      content: "";
+      flex: none;
+      width: 6px;
+      height: 6px;
+      background: #bbb;
+      border-radius: 50%;
+    }
+
+    &[data-status="FINISHED"]::before {
+      background: var(--ok);
+    }
+
+    &[data-status="RELEASING"]::before {
+      background: var(--accent);
+    }
+
+    &[data-status="HIATUS"]::before,
+    &[data-status="NOT_YET_RELEASED"]::before {
+      background: var(--warn);
+    }
+
+    &[data-status="CANCELLED"]::before {
+      background: var(--danger);
+    }
+  }
+
+  & .rec-count {
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
 
   & .rec-title {
