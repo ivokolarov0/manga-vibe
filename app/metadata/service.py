@@ -1,4 +1,5 @@
 """Apply provider metadata to a series: matching, manual match, unmatch, refresh, posters."""
+import json
 import logging
 import time
 from datetime import datetime, timezone
@@ -6,7 +7,7 @@ from datetime import datetime, timezone
 from app import config
 from app.db import get_setting
 from app.metadata import http, matcher
-from app.models import Link, SeriesTag, Tag
+from app.models import Link, SeriesMeta, SeriesTag, Tag
 from app.plugins import Context, manager as plugins
 from app.posters import PosterError, save_poster_bytes
 
@@ -136,6 +137,7 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
             keep = [{"site": l.site, "url": l.url}
                     for l in db.query(Link).filter_by(series_id=series.id, site="MangaUpdates")]
         set_links(db, series, (data.get("links") or []) + keep)
+    set_meta(series, provider_id_name, data.get("extra"))
     series.metadata_source = {"provider": provider_id_name, "id": str(provider_item_id)}
     series.match_status = status
     series.match_confidence = confidence
@@ -168,6 +170,56 @@ def set_links(db, series, links):
     db.query(Link).filter_by(series_id=series.id).delete()
     db.flush()
     add_links(db, series, links)
+
+
+MAX_META_KEY = 64
+
+
+def meta_locked(series, key):
+    locked = set(series.locked_fields or [])
+    return "extra" in locked or f"extra:{key}" in locked
+
+
+def _clean_meta(source, extra):
+    """The keys and values of a provider's "extra" that can be kept: a key is text of 1 to 64 characters
+    without spaces around it (" rating" and "rating" would be one), a value anything JSON can hold but None.
+    The others are left out with a warning, so one odd value doesn't fail the whole match."""
+    out = {}
+    for k, v in (extra if isinstance(extra, dict) else {}).items():
+        if v is None:
+            continue
+        if not isinstance(k, str) or k != k.strip() or not 0 < len(k) <= MAX_META_KEY:
+            log.warning("%s: extra key %r left out (text of 1 to %d characters, no spaces around it)",
+                        source, k, MAX_META_KEY)
+            continue
+        try:
+            json.dumps(v, allow_nan=False)
+        except (TypeError, ValueError) as e:
+            log.warning("%s: extra %r left out, not a JSON value (%s)", source, k, e)
+            continue
+        out[k] = v
+    return out
+
+
+def set_meta(series, source, extra):
+    """Replace what `source` gave in its "extra" ({key: any JSON value}) with `extra`; source None: every
+    source's (unmatching). The owner's locked ones stay ("extra", or "extra:<key>" in locked_fields)."""
+    extra = _clean_meta(source, extra)
+    have = set()
+    for row in list(series.meta_rows):
+        if source not in (None, row.source):
+            continue
+        have.add(row.key)
+        if meta_locked(series, row.key):
+            continue
+        if row.key in extra:
+            if row.value != extra[row.key]:
+                row.value = extra[row.key]
+        else:
+            series.meta_rows.remove(row)
+    for key, value in extra.items():
+        if key not in have and source is not None and not meta_locked(series, key):
+            series.meta_rows.append(SeriesMeta(source=source, key=key, value=value))
 
 
 def set_tags(db, series, genres, tags):
@@ -211,6 +263,7 @@ def clear_metadata(db, series):
         set_tags(db, series, [], [])
     if "links" not in locked:
         set_links(db, series, [])
+    set_meta(series, None, {})
     if series.poster_source == "provider":
         for p in (config.COVERS_DIR / f"{series.id}.jpg", config.COVERS_DIR / f"{series.id}_sm.webp"):
             p.unlink(missing_ok=True)

@@ -821,6 +821,10 @@ msgstr "Не се свързва никъде"
 msgid "Contained"
 msgstr "Ограничена"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Content rating"
+msgstr "Възрастова категория"
+
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
 msgstr "Продължи"
@@ -1214,6 +1218,10 @@ msgstr "Въведете първата глава от диапазона"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Entries"
 msgstr "Записи"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Erotica"
+msgstr "Еротика"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Error"
@@ -2647,7 +2655,7 @@ msgstr "следващ опит: {when}"
 msgid "Next: {book}"
 msgstr "Следваща: {book}"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "No"
 msgstr "Не"
 
@@ -3309,6 +3317,10 @@ msgstr "Добавки и собствени стилове"
 msgid "Plugins from this source run inside MangaVibe with full access to its data. Only add sources you trust. Add it?"
 msgstr "Добавките от този източник работят в MangaVibe с пълен достъп до данните му. Добавяйте само източници, на които имате доверие. Да се добави ли?"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Pornographic"
+msgstr "Порнографско"
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Poster"
 msgstr "Корица"
@@ -3696,6 +3708,10 @@ msgstr "Работеща версия"
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Runs by itself every 6 hours and on start."
 msgstr "Пуска се само на всеки 6 часа и при стартиране."
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Safe"
+msgstr "Безопасно"
 
 #: app/web/templates/shell/banners.html
 msgid "Safe mode"
@@ -4224,6 +4240,10 @@ msgstr "Спри"
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Stop selecting"
 msgstr "Спри избирането"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Suggestive"
+msgstr "Двусмислено"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "Summary"
@@ -5145,7 +5165,7 @@ msgstr "Грешна парола"
 msgid "Year"
 msgstr "Година"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
 msgstr "Да"
 

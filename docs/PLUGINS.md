@@ -101,7 +101,7 @@ class Hello(Plugin):
 | **Buttons on the series page** | `actions = [Action("key", "Label", confirm=None)]` and `run_action(ctx, key, series)` returning a message; with `confirm="Sure?"` the app asks first in its own dialog, the button's label as its title |
 | **Dropdowns on the series page** | `choices = [Choice("key", "Label", options=[("value", "Label"), ...])]`, `get_choice(ctx, key, series)` and `set_choice(ctx, key, series, value)` (see [Dropdowns](#dropdowns)) |
 | **Change how the app looks** | `css = """ :root { --accent: #ff6fa8; } """` (loaded after the built-in styles, so it wins) |
-| **Metadata provider** | `is_provider = True`, implement `search(ctx, query, year)` → `list[Candidate]` and `fetch(ctx, provider_id)` → dict of series fields, with `"ids": {"<site>": "<id>"}` for its ids on other sites (any site, e.g. `"anilist"`, `"mal"`, `"kitsu"`; kept in `series.ids`, the source's own id too). Optional `url = "https://..."` links the site on the Metadata settings page |
+| **Metadata provider** | `is_provider = True`, implement `search(ctx, query, year)` → `list[Candidate]` and `fetch(ctx, provider_id)` → dict of series fields, with `"ids": {"<site>": "<id>"}` for its ids on other sites (any site, e.g. `"anilist"`, `"mal"`, `"kitsu"`; kept in `series.ids`, the source's own id too), and `"extra": {"<key>": <any JSON value>}` for what only this site has (`series.meta`; a refresh replaces the provider's, unmatching removes them). `extra_fields = [FieldDef("content_rating", "Content rating", options=[("safe", "Safe")])]` shows those keys on the series page, with a label for each value given in `options` (Plugin API 43). Optional `url = "https://..."` links the site on the Metadata settings page |
 | **React to reading** | `on_book_started(ctx, book, series)`, `on_book_completed(ctx, book, series)`, `on_series_status_changed(ctx, series, old, new)` (see [Reading events](#reading-events)) |
 | **Tell the admin what happened** (the activity log) | `activity.log("myplugin.did", "what", target=("series", id), details={...})`; `on_activity(ctx, entry)` hears every entry (see [The activity log](#the-activity-log)). Plugin API 29 |
 | **Settings boxes** on the plugin's page (Settings → Plugins → the plugin) | `settings_fields = [SettingDef("client_id", "Client ID", help="...", secret=False)]`; the value is in `ctx.settings["client_id"]`. `secret=True` values are never sent back to the browser. With `options=[("auto", "Automatic"), ("manual", "Manual")]` and `default="auto"` it's a dropdown instead; `ctx.setting("key")` gives the saved value or the default |
@@ -227,6 +227,10 @@ A series' ids on other sites (from the metadata providers) are rows of their own
 Before API 42 these were columns: `series.anilist_id`, `series.mal_id` (numbers), `series.mangaupdates_id`,
 `series.mangadex_id`. Those names still work, also in queries (`Series.mal_id.is_not(None)`), but not in a
 bulk `query.update()`; new code uses the ones above, which know every site.
+
+What only one site has (a provider's `"extra"`, Plugin API 43) is kept per source, any JSON value:
+`series.meta` gives `{"mangabaka": {"content_rating": "safe"}}`, `series.meta_value("content_rating")` one
+value (from any source, or `meta_value(key, source)`). The rows are `SeriesMeta` (series_id, source, key, value).
 
 ## Reading events
 
@@ -1389,7 +1393,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
 
   | | |
   |---|---|
-  | rows to read | `Series`, `SeriesExternalId`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData` |
+  | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData` |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)` |
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
   | reading | `READING_MODES` (`paged`, `vertical`), `natural_key` (the parser's sort: Vol 2 before Vol 10), `BOOK_FORMATS`, `TEXT_BOOK`, `TEXT_EPUB` |
@@ -1401,7 +1405,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   Anything else in `app` is the app's inside and may change in any version.
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 42 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 43 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

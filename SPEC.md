@@ -180,6 +180,8 @@ Use SQLite (single file in `/data`). Use SQLAlchemy or SQLModel with simple migr
 
 **series_external_id**: series_id, site (`anilist`, `mal`, `mangaupdates`, `mangadex`, `mangabaka`, any other a provider gives), value (string); one per series and site, index on (site, value)
 
+**series_meta**: series_id, source (the provider's id), key, value (JSON); one per series, source and key. What only one site has (a provider's `extra`); replaced on refresh, removed on unmatch except keys locked as `extra` / `extra:<key>`
+
 **progress**: book_id (unique), page (0-based), completed (bool), updated_at
 
 **setting**: key, value (JSON) — reader defaults, library roots, etc.

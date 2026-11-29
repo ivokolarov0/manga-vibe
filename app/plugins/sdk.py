@@ -10,7 +10,8 @@ minor version of the Plugin API.
 """
 # The database rows a plugin may read. Change library files only through the app (ctx, the scanner);
 # rows a plugin owns are its own (PluginSeriesData through ctx.set_series_data, settings).
-from app.models import Book, Library, Link, PluginSeriesData, Series, SeriesExternalId, SeriesTag, Shelf, Tag
+from app.models import (Book, Library, Link, PluginSeriesData, Series, SeriesExternalId, SeriesMeta, SeriesTag,
+                        Shelf, Tag)
 
 # A database session of its own (with SessionLocal() as db) and the FastAPI dependency for one; settings
 # (ctx.settings is the plugin's own; these read and write any key, e.g. a job's data, jobs:<job>)
@@ -45,7 +46,8 @@ from app.metadata.text import clean_html, has_script, normalize_title
 from app.i18n import N_, t, tn
 
 __all__ = [
-    "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesExternalId", "SeriesTag", "Shelf", "Tag",
+    "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesExternalId", "SeriesMeta", "SeriesTag", "Shelf",
+    "Tag",
     "SessionLocal", "get_db", "get_setting", "set_setting",
     "MAX_TRIES", "Throttle", "TooManyTries", "check_password", "hash_password",
     "READING_MODES", "Parsed", "natural_key", "normalize_title", "BOOK_FORMATS", "TEXT_BOOK", "TEXT_EPUB",

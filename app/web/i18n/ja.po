@@ -818,6 +818,10 @@ msgstr "外部には接続しません"
 msgid "Contained"
 msgstr "制限あり"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Content rating"
+msgstr "年齢区分"
+
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
 msgstr "続きを読む"
@@ -1208,6 +1212,10 @@ msgstr "範囲の最初の話を入力してください"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Entries"
 msgstr "件数"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Erotica"
+msgstr "エロティック"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Error"
@@ -2633,7 +2641,7 @@ msgstr "次回の確認：{when}"
 msgid "Next: {book}"
 msgstr "次：{book}"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "No"
 msgstr "いいえ"
 
@@ -3294,6 +3302,10 @@ msgstr "プラグインと独自スタイル"
 msgid "Plugins from this source run inside MangaVibe with full access to its data. Only add sources you trust. Add it?"
 msgstr "このソースのプラグインは MangaVibe 内でデータに完全にアクセスできます。信頼できるソースだけを追加してください。追加しますか？"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Pornographic"
+msgstr "成人向け"
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Poster"
 msgstr "表紙"
@@ -3677,6 +3689,10 @@ msgstr "実行中のバージョン"
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Runs by itself every 6 hours and on start."
 msgstr "起動時と 6 時間ごとに自動で実行されます。"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Safe"
+msgstr "全年齢"
 
 #: app/web/templates/shell/banners.html
 msgid "Safe mode"
@@ -4199,6 +4215,10 @@ msgstr "停止"
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Stop selecting"
 msgstr "選択をやめる"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Suggestive"
+msgstr "やや過激"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "Summary"
@@ -5120,7 +5140,7 @@ msgstr "パスワードが違います"
 msgid "Year"
 msgstr "年"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
 msgstr "はい"
 

@@ -821,6 +821,10 @@ msgstr "Verbindet sich mit nichts"
 msgid "Contained"
 msgstr "Begrenzt"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Content rating"
+msgstr "Altersfreigabe"
+
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
 msgstr "Weiterlesen"
@@ -1214,6 +1218,10 @@ msgstr "Gib das erste Kapitel des Bereichs ein"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Entries"
 msgstr "Einträge"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Erotica"
+msgstr "Erotik"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Error"
@@ -2647,7 +2655,7 @@ msgstr "nächster Versuch: {when}"
 msgid "Next: {book}"
 msgstr "Weiter: {book}"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "No"
 msgstr "Nein"
 
@@ -3309,6 +3317,10 @@ msgstr "Plugins und eigene Styles"
 msgid "Plugins from this source run inside MangaVibe with full access to its data. Only add sources you trust. Add it?"
 msgstr "Plugins aus dieser Quelle laufen in MangaVibe mit vollem Zugriff auf seine Daten. Füge nur Quellen hinzu, denen du vertraust. Hinzufügen?"
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Pornographic"
+msgstr "Pornografisch"
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Poster"
 msgstr "Cover"
@@ -3696,6 +3708,10 @@ msgstr "Laufende Version"
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Runs by itself every 6 hours and on start."
 msgstr "Läuft von selbst alle 6 Stunden und beim Start."
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Safe"
+msgstr "Unbedenklich"
 
 #: app/web/templates/shell/banners.html
 msgid "Safe mode"
@@ -4224,6 +4240,10 @@ msgstr "Stopp"
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Stop selecting"
 msgstr "Auswahl beenden"
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Suggestive"
+msgstr "Anzüglich"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "Summary"
@@ -5145,7 +5165,7 @@ msgstr "Falsches Passwort"
 msgid "Year"
 msgstr "Jahr"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
 msgstr "Ja"
 

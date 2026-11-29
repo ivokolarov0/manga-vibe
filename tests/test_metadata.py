@@ -298,6 +298,10 @@ def test_mangabaka_link_match_follows_merges_and_sends_the_key(client):
         assert [r.url.path for r in state["mb_requests"]] == ["/v1/series/5", "/v1/series/10776"]
         # its own id is kept too (the entry it is now), next to the other sites' (#332)
         assert s["ids"] == {"mangabaka": "10776", "anilist": "30002", "mal": "2002", "mangaupdates": "39643425366"}
+        # what only MangaBaka has (#332 step 2): kept, and shown with its label and the value's
+        assert s["meta"] == {"mangabaka": {"content_rating": "safe"}}
+        assert s["extra"] == [{"source": "mangabaka", "key": "content_rating", "label": "Content rating",
+                               "value": "safe", "text": "Safe"}]
         assert all(r.headers["x-api-key"] == "mb-test" for r in state["mb_requests"])
         for _ in range(2):  # a refresh keeps one MangaUpdates link, not one more each time
             assert client.post(f"/api/series/{sid}/refresh").status_code == 200
@@ -342,6 +346,47 @@ def test_external_ids_any_site(client):
         assert db.query(SeriesExternalId).filter_by(series_id=sid).count() == 0
     s = client.get(f"/api/series/{sid}").json()
     assert s["ids"] == {} and s["match_status"] == "unmatched"
+
+
+def test_series_meta_belongs_to_its_source(client):
+    """#332 step 2: a provider's "extra" is kept per source; a refresh replaces that source's, the owner's
+    locked ones stay, and unmatching empties them."""
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series, SeriesMeta
+    with SessionLocal() as db:
+        s = db.query(Series).filter_by(folder_name="Series B").one()
+        sid = s.id
+        # left out, not failing the match: None, an empty key, a key with spaces around it, a value JSON
+        # can't hold
+        import datetime
+        service.apply(db, s, {"extra": {"rating": "safe", "serialization": ["Ribon"], "gone": None, "": 1,
+                                        " rating": "erotica", "date": datetime.date(2020, 1, 1)}},
+                      "example", "e1")
+        service.set_meta(s, "other", {"rating": "x"})  # another source's: a refresh of "example" leaves it
+        db.commit()
+        assert s.meta == {"example": {"rating": "safe", "serialization": ["Ribon"]}, "other": {"rating": "x"}}
+        assert (s.meta_value("serialization"), s.meta_value("rating", "other")) == (["Ribon"], "x")
+        assert s.meta_value("rating") == "safe"  # the metadata source's ("example") before "other"
+    # the owner locks one key through the API
+    r = client.put(f"/api/series/{sid}/metadata", json={"lock": ["extra:rating"]})
+    assert r.status_code == 200 and r.json()["locked_fields"] == ["extra:rating"]
+    assert client.put(f"/api/series/{sid}/metadata", json={"lock": ["title_english"]}).status_code == 422
+    with SessionLocal() as db:
+        s = db.get(Series, sid)
+        service.apply(db, s, {"extra": {"rating": "erotica", "new": 2}}, "example", "e1")
+        db.commit()
+        assert s.meta == {"example": {"rating": "safe", "new": 2}, "other": {"rating": "x"}}
+        service.clear_metadata(db, s)  # the locked key stays, whichever source gave it
+        db.commit()
+        assert s.meta == {"example": {"rating": "safe"}, "other": {"rating": "x"}}
+        s.locked_fields = []
+        db.commit()
+    assert client.post(f"/api/series/{sid}/unmatch").status_code == 200
+    with SessionLocal() as db:
+        assert db.query(SeriesMeta).filter_by(series_id=sid).count() == 0
+    s = client.get(f"/api/series/{sid}").json()
+    assert (s["meta"], s["extra"], s["match_status"]) == ({}, [], "unmatched")
 
 
 def test_old_id_columns_move_to_their_table(tmp_path):
