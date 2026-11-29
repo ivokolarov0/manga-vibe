@@ -1975,6 +1975,37 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   purging missing books).
 - **Library data, not personal**: one choice for everyone, set by admins, like the poster.
 
+### Series that are only chapters (Plugin API 48, migration 24, step 4)
+
+- **A volume list says which chapters make up each volume** (app/volume_lists.py), for chapter files
+  without a volume number. Best source first: the owner's own split (`series.volume_split`), MangaDex's
+  volume list (`series.volume_list`), a guess. The owner's always wins: it's what they decided.
+- **MangaDex is asked in the background**, never while a page waits: the bookcase request starts it
+  (only for a series with chapter files to place, a MangaDex id that is a real UUID, and no fresh list)
+  and says `pending`; the page asks for the bookcase again a few times. Through the metadata HTTP helper
+  (its rate limit, its generic user agent; background requests give way to the owner's). Kept 30 days;
+  a failed ask waits 6 hours. Only the series' MangaDex id leaves the server.
+- **The guess only with both counts** (a volume count and a chapter count, finished series usually have
+  both): evenly by chapter number, or by the files' pages when every chapter is here. Without them
+  there's no guess: a wrong grouping is worse than a pile of loose chapters. Guessed volumes show "≈"
+  and a dotted line; the dialog says where each grouping came from.
+- **Where a chapter file goes**: in a MangaDex volume only when its first and last chapter are among the
+  numbers MangaDex lists for it (user-entered data has strays: "volume 1: 1-6 and 150" mustn't pull
+  7-149 in); in a range (the owner's, the guess) from its first chapter up to the next volume's first,
+  so a 6.5 between 1-6 and 7-12 lands in volume 1, but a gap the owner left stays a gap. A guess never
+  puts chapter files inside a whole-volume file's `also` (if it's wrong they'd vanish from the shelf);
+  they stay loose. A stored MangaDex list is used only for the MangaDex id the series has now. A listed
+  volume number far past the count (more than 20 past it) is left out. MangaDex is asked only when
+  chapter files are left over after the files' own numbers, and the page asks again with growing waits
+  (about three minutes) while the answer is on its way. Chapters past the list (newer than the last
+  volume) stay loose. A listed volume short of chapters is `partial` (striped),
+  counted against the source's own chapter numbers (MangaDex) or the whole numbers in its range. The
+  list's volumes that aren't here are empty slots; past them, loose chapters still stop the slots.
+- **The owner's split is set from Shelf options ("Chapters in volumes…")**, not the Edit dialog as the
+  plan said: it belongs with the shelf, and the dialog starts from the list in use, so the owner only
+  fixes what's wrong. Ranges in volume order ("1-6, 7-12, 13-17"); checked on the server (in order, no
+  overlap, at most 500).
+
 ## Several files at once on the Files tab (Plugin API 47, issue #340)
 
 - **One request**: `PATCH /api/series/<id>/books` with `{ ids, volume | extra | hidden | reset }`, so

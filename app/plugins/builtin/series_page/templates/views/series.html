@@ -293,6 +293,9 @@
                             <button role="menuitemradio" @click="setSeriesSpine('series')" :aria-checked="String(seriesSpine === 'series')">
                               <svg class="ic" aria-hidden="true" :style="{ visibility: seriesSpine === 'series' ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
                               {{ t("The series cover") }}</button>
+                            <!-- which chapters make up each volume, for chapter files without a volume number -->
+                            <button @click="openSplit()">
+                              <svg class="ic" aria-hidden="true"><use href="#i-books"/></svg>{{ t("Chapters in volumes…") }}</button>
                           </div>
                         </template>
                       </div>
@@ -386,6 +389,10 @@
                         <div>
                           <div class="muted" x-text="volFacts"></div>
                           <p class="muted" x-show="vol.kind === 'loose'">{{ t("These chapters aren’t in a volume yet.") }}</p>
+                          <div class="vol-src" x-show="volSource || volPartial">
+                            <span class="chip" x-show="volSource" x-text="volSource"></span>
+                            <span class="chip warn" x-show="volPartial" x-text="volPartial"></span>
+                          </div>
                           <div class="book-progress" x-show="volState(vol) === 'reading'"><i :style="`width:${volPct(vol)}%`"></i></div>
                           <div class="btn-row">
                             <a class="btn small primary" x-show="volNext" :href="volNext?.href" @click="volKey = null" x-text="volReadLabel"></a>
@@ -426,6 +433,23 @@
                          x-text="tn('{n} chapter file is already in this volume’s file, so it isn’t shown on the shelf.', '{n} chapter files are already in this volume’s file, so they aren’t shown on the shelf.', vol.also.length)"></p>
                     </div>
                   </template>
+                </div>
+
+                <!-- the owner's own split of chapters into volumes (admins, from Shelf options) -->
+                <div class="modal" x-show="split.open" x-cloak x-dialog="split.open = false">
+                  <div class="small-dialog split-dialog">
+                    <div class="sheet-head"><b>{{ t("Chapters in volumes") }}</b>
+                      <button class="btn small" :disabled="split.busy" @click="split.open = false">{{ t("Cancel") }}</button></div>
+                    <p class="muted" x-text="volumesNote"></p>
+                    <div class="field" x-field><label>{{ t("The chapters of each volume, in order") }}</label>
+                      <small class="hint">{{ t("Volume 1 is the first range, volume 2 the next… For example 1-6, 7-12, 13-17. Your split wins over MangaDex’s list and the guess.") }}</small>
+                      <textarea rows="4" x-model="split.text" @input="split.error = ''" placeholder="1-6, 7-12, 13-17"></textarea>
+                      <small class="error" x-show="split.error" x-text="split.error"></small></div>
+                    <div class="btn-row">
+                      <button class="btn primary" :class="{ busy: split.busy }" :disabled="split.busy" @click="saveSplit()">{{ t("Save") }}</button>
+                      <button class="btn" x-show="shelf?.volumes?.split" :disabled="split.busy" @click="clearSplit()">{{ t("Remove my split") }}</button>
+                    </div>
+                  </div>
                 </div>
 
                 <div data-tab-panel="files" x-show="tab === 'files'">

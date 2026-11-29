@@ -1472,6 +1472,7 @@ function seriesController() {
       if (seq !== loadSeq) return;
       // null on the Files tab and when it couldn't be loaded: never an older one, maybe another series'
       Object.assign(this, { s, books, tab, bookcase, bookcaseError });
+      this.watchVolumes(seq);
       this.watchBadges(true);
       document.title = s.title;
       this.loads++;
@@ -1486,9 +1487,35 @@ function seriesController() {
       const byId = new Map(this.books.map((b) => [b.id, b]));
       const pick = (ids) => (ids || []).map((id) => byId.get(id)).filter(Boolean);
       const shelf = { total: this.bookcase.total, spine_from: this.bookcase.spine_from || "volume",
+                      volumes: this.bookcase.volumes || null,
                       items: this.bookcase.items.map((it) => ({ ...it, books: pick(it.books), also: pick(it.also) })) };
       Object.assign(shelfMemo, { bookcase: this.bookcase, books: this.books, shelf });
       return shelf;
+    },
+    // MangaDex's volume list is being asked for in the background: ask for the bookcase again until it's
+    // there, so the chapters move into their volumes without a reload (only for the newest load). The ask
+    // gives way to the owner's own requests and the rate limits, so it may take a while: waits growing
+    // from 3 s to 30 s, about three minutes in all, and not while the tab is hidden
+    watchVolumes(seq, tries = 0) {
+      if (!this.bookcase?.volumes?.pending || tries >= 10) return;
+      const wait = [3, 5, 8, 12, 20, 30][Math.min(tries, 5)] * 1000;
+      setTimeout(async () => {
+        if (seq !== loadSeq || !this.s) return;
+        if (document.hidden) { this.watchVolumes(seq, tries); return; }
+        const fresh = await api(`/api/series/${this.s.id}/bookcase`).catch(() => null);
+        if (seq !== loadSeq || !fresh) return;
+        this.bookcase = fresh;
+        this.watchVolumes(seq, tries + 1);
+      }, wait);
+    },
+    // admins: the owner's own split of chapters into volumes, [[first, last], ...] in volume order, or
+    // null to go back to MangaDex's list or the guess. true when saved; a reason is shown as a toast
+    async setVolumeSplit(ranges) {
+      try {
+        await api(`/api/series/${this.s.id}/bookcase`, { method: "PATCH", body: { volume_split: ranges } });
+      } catch (e) { toast(e.message, 7000, "error"); return false; }
+      await this.reload();
+      return true;
     },
     /* back to where the series was opened from (the library keeps its place, search and filters);
        opened directly, there's no such page, so go to the library */

@@ -20,7 +20,7 @@ from app.api.common import (READING_STATUSES, book_dict, continue_target, contin
 from app.api.common import load_states, my_progress, retry_on_conflict
 from app.api.filters import visible_series
 from app.api.system import BOOK_VIEWS, personal_setting
-from app import activity, bookcase, config, users
+from app import activity, bookcase, config, users, volume_lists
 from app.users import manage
 from app.db import get_db
 from app.direction import MODES, reading_direction
@@ -342,18 +342,38 @@ def series_bookcase(series_id: int, db=Depends(get_db)):
     """The books as a shelf holds them, one spine per volume (app/bookcase.py, issue #337): items with
     book ids, in reading order; join them with GET /series/<id>/books for titles and progress."""
     s = get_or_404(db, Series, series_id)
-    return bookcase.as_json(bookcase.bookcase(s, visible_books_query(db, series_id).all()), s, poster_version(s))
+    books = visible_books_query(db, series_id).all()
+    case = bookcase.bookcase(s, books)
+    # chapter files no volume holds by the files' own numbers: which volume each is in (the owner's
+    # split, MangaDex's list, a guess); MangaDex is asked in the background, the page asks again while
+    # it's `pending`. Nothing loose: no list, and nothing asked
+    loose = next((i["books"] for i in case["items"] if i["kind"] == "loose"), [])
+    pending = volume_lists.maybe_fetch(s, bool(loose))
+    vmap = volume_lists.volume_map(s, loose) if loose else None
+    if vmap:
+        case = bookcase.bookcase(s, books, vmap)
+    return bookcase.as_json(case, s, poster_version(s), vmap, pending)
 
 
 class BookcasePatch(BaseModel):
-    spine_from: Literal["volume", "series"]
+    spine_from: Literal["volume", "series"] | None = None
+    # the owner's own volumes: [[first chapter, last chapter], ...] in volume order; null: none
+    volume_split: list[list[float]] | None = None
 
 
 @router.patch("/series/{series_id}/bookcase", dependencies=[manage])
 def patch_bookcase(series_id: int, body: BookcasePatch, db=Depends(get_db)):
-    """The series' spines show each volume's cover or the series' poster (#337, step 3)."""
+    """The series' spines show each volume's cover or the series' poster (#337, step 3), and the
+    owner's own split of chapters into volumes (step 4), each only when sent."""
     s = get_or_404(db, Series, series_id)
-    s.spine_from = None if body.spine_from == "volume" else body.spine_from
+    sent = body.model_fields_set
+    if "spine_from" in sent and body.spine_from:
+        s.spine_from = None if body.spine_from == "volume" else body.spine_from
+    if "volume_split" in sent:
+        try:
+            s.volume_split = volume_lists.check_split(body.volume_split) if body.volume_split else None
+        except volume_lists.SplitError as e:
+            raise HTTPException(400, t(e.text, **e.values))
     db.commit()
     return {"ok": True}
 
