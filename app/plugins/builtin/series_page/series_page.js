@@ -439,7 +439,10 @@ MangaVibe.onStart(() => {
       pick(b, e) {
         const ids = c().books.map((x) => x.id);
         const from = ids.indexOf(this.anchor), to = ids.indexOf(b.id);
-        if ((e.shiftKey || this.rangeMode) && from >= 0 && to >= 0) {
+        // a range needs an anchor, and another file than it (the anchor itself: a plain toggle)
+        const range = (e.shiftKey || this.rangeMode) && from >= 0 && to >= 0 && from !== to;
+        this.rangeMode = false;  // Range is for the next tick only, a range or not
+        if (range) {
           if (this.base === null) this.base = { ...this.picked };
           const on = !!this.base[this.anchor];  // the range takes the anchor's state
           const sel = { ...this.base };
@@ -447,7 +450,6 @@ MangaVibe.onStart(() => {
             if (on) sel[id] = true; else delete sel[id];
           }
           this.picked = sel;
-          this.rangeMode = false;
         } else {
           const sel = { ...this.picked };
           if (sel[b.id]) delete sel[b.id]; else sel[b.id] = true;
@@ -457,20 +459,24 @@ MangaVibe.onStart(() => {
         e.target.checked = !!this.picked[b.id];  // the browser ticked or unticked it already
       },
       pickAll() { this.picked = Object.fromEntries(c().books.map((b) => [b.id, true])); this.base = null; },
-      clearPicked() { Object.assign(this, { picked: {}, anchor: null, base: null, rangeMode: false, manyMenu: false }); },
+      clearPicked() {
+        Object.assign(this, { picked: {}, anchor: null, base: null, rangeMode: false, manyMenu: false, manyVolume: "" });
+      },
       async saveMany(change) {  // { volume }, { extra }, { hidden } or { reset: true }
         this.manyMenu = false;
         this.manyBusy = true;
         const ok = await c().saveMany(this.pickedIds, change);
         this.manyBusy = false;
-        if (ok) { this.clearPicked(); this.manyVolume = ""; }
+        // a row's number form left open holds the old numbers: saving it would undo this
+        if (ok) { this.clearPicked(); this.editing = null; }
       },
       setManyVolume() {
-        if (this.manyVolume === "" || this.manyVolume === null || !(+this.manyVolume >= 0)) {
+        const v = this.manyVolume === "" || this.manyVolume === null ? NaN : +this.manyVolume;
+        if (!Number.isFinite(v) || v < 0) {  // Infinity would go out as null: "the file names' volume"
           MV.toast(MV.t("Enter a volume number"));
           return;
         }
-        this.saveMany({ volume: +this.manyVolume });
+        this.saveMany({ volume: v });
       },
 
       async copyPath() {

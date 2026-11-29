@@ -1,5 +1,6 @@
 """Library grid, series details, continue reading, plugin actions."""
 import logging
+import math
 import traceback
 from collections import Counter
 from datetime import timezone
@@ -298,8 +299,8 @@ def patch_series_books(series_id: int, body: BooksPatch, db=Depends(get_db)):
     fields = body.model_fields_set - {"ids"}
     if body.reset and fields - {"reset"}:
         raise HTTPException(400, "Reset can't be combined with other changes")
-    if "volume" in fields and body.volume is not None and body.volume < 0:
-        raise HTTPException(400, "The volume can't be below 0")
+    if "volume" in fields and body.volume is not None and not (math.isfinite(body.volume) and body.volume >= 0):
+        raise HTTPException(400, "The volume can't be below 0")  # NaN and infinity too: they'd break sorting
     if not body.reset and not fields - {"reset"}:
         raise HTTPException(400, "Nothing to change")
     for b in books:

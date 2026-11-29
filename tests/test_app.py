@@ -472,6 +472,9 @@ def test_several_files_changed_at_once(client, monkeypatch):
     assert client.patch(url, json={"ids": [], "volume": 1}).status_code == 400
     assert client.patch(url, json={"ids": [ids["ch01"]]}).status_code == 400            # nothing to change
     assert client.patch(url, json={"ids": [ids["ch01"]], "volume": -1}).status_code == 400
+    for bad in ("NaN", "Infinity"):  # Python's json reads them; they'd break the order
+        assert client.patch(url, content='{"ids": [%d], "volume": %s}' % (ids["ch01"], bad),
+                            headers={"content-type": "application/json"}).status_code == 400
     assert client.patch(url, json={"ids": [ids["ch01"]], "reset": True, "volume": 1}).status_code == 400
     other = next(b for s in client.get("/api/series").json()["items"] if s["id"] != sid
                  for b in client.get(f"/api/series/{s['id']}/books").json())
