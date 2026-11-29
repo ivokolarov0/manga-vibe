@@ -2018,6 +2018,10 @@ msgid "Just for you. Auto fits as many cards as the screen has room for; narrow 
 msgstr "Само за вас. Автоматично събира толкова карти, колкото има място; на тесни екрани се показват по-малко от избраните"
 
 #: app/web/static/js/app.js
+msgid "Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"
+msgstr "Само за теб. По-големите гръбчета се четат по-лесно, а на по-малките се побират повече томове на ред"
+
+#: app/web/static/js/app.js
 msgid "Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr "Само за вас. При цяла ширина Библиотеката и Продължи заемат целия екран, колкото и широк да е"
 
@@ -4191,6 +4195,10 @@ msgstr "Рафт"
 msgid "Shelf options"
 msgstr "Настройки на рафта"
 
+#: app/web/static/js/app.js
+msgid "Shelf spine size"
+msgstr "Размер на гръбчетата на рафта"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr "Измести двойките с една страница"
@@ -5012,6 +5020,10 @@ msgstr "Непознато състояние на четене"
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr "Непознат ред"
+
+#: app/api/system.py
+msgid "Unknown spine size"
+msgstr "Непознат размер на гръбчетата"
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"

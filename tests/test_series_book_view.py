@@ -48,3 +48,19 @@ def test_the_page_uses_the_series_view():
     assert "c().setBookView(v)" in page
     app = (root / "web/static/js/app.js").read_text(encoding="utf-8")
     assert 'key: "series_book_view"' in app
+
+
+def test_the_shelf_spine_size_setting(client):
+    """Settings → Display → Shelf spine size (#346): each person's own, Medium at first."""
+    assert client.get("/api/settings").json()["shelf_spine_size"] == "medium"
+    try:
+        assert client.put("/api/settings", json={"shelf_spine_size": "large"}).status_code == 200
+        assert client.get("/api/settings").json()["shelf_spine_size"] == "large"
+        assert client.put("/api/settings", json={"shelf_spine_size": "huge"}).status_code == 400
+    finally:
+        client.put("/api/settings", json={"shelf_spine_size": "medium"})
+    root = Path(__file__).resolve().parents[1] / "app"
+    page = (root / "plugins/builtin/series_page/series_page.js").read_text(encoding="utf-8")
+    for size in ("small", "medium", "large"):
+        assert f"{size}:" in page  # SHELF_SIZES has every size the server takes
+    assert 'key: "shelf_spine_size"' in (root / "web/static/js/app.js").read_text(encoding="utf-8")

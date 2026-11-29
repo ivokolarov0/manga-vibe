@@ -2016,6 +2016,10 @@ msgid "Just for you. Auto fits as many cards as the screen has room for; narrow 
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr ""
 
@@ -4189,6 +4193,10 @@ msgstr ""
 msgid "Shelf options"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Shelf spine size"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr ""
@@ -5009,6 +5017,10 @@ msgstr ""
 
 #: app/api/attention.py
 msgid "Unknown row"
+msgstr ""
+
+#: app/api/system.py
+msgid "Unknown spine size"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
