@@ -11,7 +11,10 @@ from . import core
 
 router = APIRouter()
 COVER_CACHE = "public, max-age=2592000"  # a month: a cover's file never changes under its name
-ID_FIELDS = ("anilist_id", "mal_id", "mangaupdates_id")  # how a row is found in the library, in this order
+# how a row is found in the library, in this order: the ids on a series, then its MangaBaka match
+# (metadata_source), for a series matched only there
+ID_FIELDS = ("anilist_id", "mal_id", "mangaupdates_id")
+LOOKUP = ID_FIELDS + ("mangabaka_id",)
 
 
 def _series(ctx, request, series_id):
@@ -28,6 +31,10 @@ def _number(ctx, key, fallback):
         return int(ctx.setting(key))
     except (TypeError, ValueError):
         return fallback
+
+
+def _use_mb(ctx):
+    return ctx.setting("mangabaka") != "off"
 
 
 def _is_self(s, mb_id, row):
@@ -49,11 +56,18 @@ def _in_library(ctx, request, rows):
         for x in (ctx.db.query(Series).filter(col.in_(values), Series.missing_since.is_(None),
                                               *visible_series(ctx.db, request)).order_by(Series.id)):
             have.setdefault((field, str(getattr(x, field))), x)  # two folders of one series: the first
+    mb_ids = {str(r["ids"]["mangabaka_id"]) for r in rows if r["ids"].get("mangabaka_id")}
+    if mb_ids:
+        src = Series.metadata_source
+        for x in (ctx.db.query(Series).filter(src["provider"].as_string() == "mangabaka",
+                                              src["id"].as_string().in_(mb_ids), Series.missing_since.is_(None),
+                                              *visible_series(ctx.db, request)).order_by(Series.id)):
+            have.setdefault(("mangabaka_id", str(x.metadata_source["id"])), x)
     return have
 
 
 def _local(have, row):
-    return next((have[(f, str(row["ids"][f]))] for f in ID_FIELDS
+    return next((have[(f, str(row["ids"][f]))] for f in LOOKUP
                  if row["ids"].get(f) and (f, str(row["ids"][f])) in have), None)
 
 
@@ -69,15 +83,13 @@ def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_c
     s = _series(ctx, request, series_id)
     days, count = _number(ctx, "days", 7), _number(ctx, "count", 10)
     adult = get_setting(ctx.db, "include_adult", False)
-    anilist = [core.anilist_view(i) for i in core.recommendations(ctx, s, days) if i["rating"] > 0]
-    mb = core.mangabaka(ctx, s, days) if ctx.setting("mangabaka") != "off" else {"id": None}
-    similar = [core.mb_view(i) for i in mb.get("similar") or []]
-    readers = [core.mb_view(i) for i in mb.get("readers") or []]
+    mb = core.mangabaka(ctx, s, days) if _use_mb(ctx) else {"id": None}
+    liked, readers = core.rows(core.recommendations(ctx, s, days), mb)
 
     def allowed(rows):
         return [r for r in rows if (adult or not r["adult"]) and not _is_self(s, mb.get("id"), r)]
 
-    items, readers = allowed(core.combine(anilist, similar)), allowed(readers)
+    items, readers = allowed(liked), allowed(readers)
     have = _in_library(ctx, request, items + readers)
 
     def keep(rows):
@@ -125,7 +137,7 @@ def cover(key: str, series: int, request: Request, ctx: Context = Depends(plugin
     path = core.saved_cover(ctx, key)
     if path is None:
         s = _series(ctx, request, series)  # only covers of what that series recommends
-        row = next((r for r in core.saved_rows(ctx, s) if r["key"] == key and r.get("cover")), None)
+        row = next((r for r in core.saved_rows(ctx, s, _use_mb(ctx)) if r["key"] == key and r.get("cover")), None)
         path = core.save_cover(ctx, key, row["cover"]) if row else None
     if path is None:
         raise HTTPException(404, "No cover")

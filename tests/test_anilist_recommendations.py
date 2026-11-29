@@ -44,7 +44,8 @@ def baka(mid, title, al=None, mu=None, rating="safe", state="active", cover=True
 
 SIMILAR = [baka(901, "Self", al=HANA_AL), baka(902, "No cover on AniList", al=50005),
            baka(903, "Only on MangaBaka"), baka(904, "Porn", rating="pornographic"),
-           baka(905, "Merged away", state="merged"), baka(906, "Series B by its MU id", mu="abc1")]
+           baka(905, "Merged away", state="merged"), baka(906, "Series B by its MU id", mu="abc1"),
+           baka(907, "Not liked on AniList", al=50003)]
 READERS = [baka(911, "Also read"), baka(912, "Series B again", al=B_AL)]
 state = {"up": True, "calls": [], "mb": False}
 
@@ -198,13 +199,68 @@ def test_an_older_save_is_asked_again(client, series):
     assert next(i for i in items if i["id"] == "50002")["status"] == "FINISHED"
 
 
+def test_an_older_save_is_kept_while_anilist_is_down(client, series):
+    import time
+    from app.db import SessionLocal
+    old = {"id": 50002, "rating": 30, "adult": False, "title": {"english": "Elsewhere"}, "format": "MANGA",
+           "country": "KR", "year": 2015, "cover": None, "url": "https://anilist.co/manga/50002"}
+    with SessionLocal() as db:
+        db.add(PluginSeriesData(plugin=PID, series_id=series["hana"], key="recs",
+                                value={"for": HANA_AL, "until": time.time() - 1, "items": [old]}))
+        db.commit()
+    state["up"] = False
+    items = client.get(f"{API}/series/{series['hana']}").json()["items"]
+    assert [i["id"] for i in items] == ["50002"]  # what it had, not nothing
+    state["up"] = True
+    calls = len(state["calls"])
+    client.get(f"{API}/series/{series['hana']}")
+    assert len(state["calls"]) == calls  # and not asked again on every view
+
+
+def test_an_odd_mangabaka_answer_leaves_anilist_alone(client, series):
+    state["mb"] = True
+
+    def odd(request):
+        if request.url.host == "api.mangabaka.org":
+            state["calls"].append(request.url.host)
+            return httpx.Response(200, json={"status": 200, "data": [{"series": "not an object"}]})
+        return handler(request)
+    http.transport = httpx.MockTransport(odd)
+    r = client.get(f"{API}/series/{series['hana']}")
+    assert r.status_code == 200
+    assert [i["id"] for i in r.json()["items"]] == [str(B_AL), "50002", "50005"] and r.json()["readers"] == []
+    calls = len(state["calls"])
+    client.get(f"{API}/series/{series['hana']}")
+    assert len(state["calls"]) == calls  # retried later, like MangaBaka being down
+
+
+def test_a_series_matched_only_on_mangabaka_is_found_in_the_library(client, series):
+    from app.db import SessionLocal
+    state["mb"] = True
+    with SessionLocal() as db:
+        b = db.get(Series, series["b"])
+        old = b.metadata_source
+        b.metadata_source = {"provider": "mangabaka", "id": "911"}
+        db.commit()
+    try:
+        readers = client.get(f"{API}/series/{series['hana']}").json()["readers"]
+        # 911 has no id but MangaBaka's: still Series B here (and 912, Series B by AniList id, not twice)
+        assert [i["id"] for i in readers] == ["mb911"]
+        assert readers[0]["local"] and readers[0]["href"] == f"#/series/{series['b']}"
+    finally:
+        with SessionLocal() as db:
+            db.get(Series, series["b"]).metadata_source = old
+            db.commit()
+
+
 def test_mangabaka_fills_in_and_adds(client, series):
     state["mb"] = True
     r = client.get(f"{API}/series/{series['hana']}").json()
     # both name 50005: first, once. Then AniList's and MangaBaka's own in turns. Not this series itself,
-    # nothing adult, nothing merged away, and Series B once although MangaBaka names it by its MU id
-    assert [i["id"] for i in r["items"]] == ["50005", str(B_AL), "50002", "mb903"]
-    both, here, _, mb_only = r["items"]
+    # nothing adult, nothing merged away, and Series B once although MangaBaka names it by its MU id.
+    # AniList's rating-0 entry is left out, so MangaBaka's for the same series is its own row
+    assert [i["id"] for i in r["items"]] == ["50005", str(B_AL), "50002", "mb903", "mb907"]
+    both, here, _, mb_only, _ = r["items"]
     assert both["site"] == "AniList" and both["cover"] == f"{API}/covers/50005?series={series['hana']}"
     # AniList has no chapter count for a series still coming out; MangaBaka's fills it in
     assert (both["status"], both["volumes"], both["chapters"]) == ("RELEASING", None, 120)
@@ -220,6 +276,8 @@ def test_mangabaka_fills_in_and_adds(client, series):
     cover = client.get(f"{API}/covers/50005?series={series['hana']}")
     assert cover.status_code == 200 and cover.headers["content-type"] == "image/jpeg"
     assert client.get(f"{API}/covers/mb911?series={series['hana']}").status_code == 200
+    # the cover route builds the rows as the page does: mb907 isn't merged into AniList's unliked 50003
+    assert client.get(f"{API}/covers/mb907?series={series['hana']}").status_code == 200
     assert client.get(f"{API}/covers/mb999?series={series['hana']}").status_code == 404  # not recommended
     assert client.get(f"{API}/covers/..%2Fx?series={series['hana']}").status_code == 404
     # kept: the second view asks neither site

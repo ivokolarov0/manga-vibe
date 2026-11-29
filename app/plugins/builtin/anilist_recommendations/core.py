@@ -33,6 +33,9 @@ MB_STATUSES = {"releasing": "RELEASING", "completed": "FINISHED", "hiatus": "HIA
                "cancelled": "CANCELLED", "upcoming": "NOT_YET_RELEASED"}
 MU_SLUG = re.compile(r"(?=[0-9a-z]*[a-z])[0-9a-z]{1,13}")  # a MangaUpdates link id: base 36, has a letter
 KEY, MB_KEY = "recs", "mb"
+# what reading a site's answer raises when it isn't the shape expected (a list for an object, text for a
+# number): turned into ProviderError, so it's logged and retried like the site being down, not a 500
+UNEXPECTED = (AttributeError, TypeError, KeyError, ValueError)
 # a row's details, from either site (the one that lacks one takes the other's)
 DETAILS = ("format", "country", "year", "status", "volumes", "chapters", "cover")
 RETRY_AFTER_FAILURE = 15 * 60  # a site didn't answer: ask again after this many seconds, not on every view
@@ -53,10 +56,11 @@ def _lock(series_id):
         return _locks.setdefault(series_id, threading.Lock())
 
 
-def kept(ctx, series, key, ref, ask, days, empty):
+def kept(ctx, series, key, ref, ask, days, empty, older=()):
     """The value saved under `key` while it's fresh and for the same `ref` (what it was asked for), else
     ask(ctx) saved for `days`. When the site can't be reached, the saved value (or `empty`) until it's
-    tried again a little later."""
+    tried again a little later. `older`: what an earlier version saved the same answer for (e.g. the
+    bare AniList id before ANILIST_SAVE): never fresh, but kept while the site can't be reached."""
     def fresh(saved):
         return saved and saved.get("for") == ref and saved.get("until", 0) > time.time()
 
@@ -68,11 +72,13 @@ def kept(ctx, series, key, ref, ask, days, empty):
         saved = ctx.get_series_data(series, key)
         if fresh(saved):
             return saved["items"]
-        old = saved["items"] if saved and saved.get("for") == ref else empty
+        usable = saved and (saved.get("for") == ref or saved.get("for") in older)
+        old = saved["items"] if usable else empty
         try:
             items, until = ask(ctx), time.time() + days * 86400
         except ctx.http.ProviderError as e:
             ctx.log.warning("No recommendations (%s) for %s: %s", key, series.folder_name, e)
+            # kept only until the retry, so an older version's save is replaced once the site answers
             items, until = old, time.time() + RETRY_AFTER_FAILURE
         ctx.set_series_data(series, key, {"for": ref, "until": until, "items": items})
         ctx.db.commit()
@@ -89,6 +95,13 @@ def ask_anilist(ctx, anilist_id) -> list[dict]:
         if e.status == 404:  # no such manga (any more)
             return []
         raise
+    try:
+        return _anilist_items(ctx, r)
+    except UNEXPECTED as e:
+        raise ctx.http.ProviderError(f"AniList: an answer of an unexpected shape ({e!r})") from e
+
+
+def _anilist_items(ctx, r):
     media = (r.get("data") or {}).get("Media")
     if r.get("errors") and not media:
         raise ctx.http.ProviderError("AniList: " + "; ".join(e.get("message", "?") for e in r["errors"]))
@@ -112,7 +125,9 @@ def recommendations(ctx, series, days) -> list[dict]:
     if not series.anilist_id:
         return []
     ref = f"{ANILIST_SAVE}:{series.anilist_id}"
-    return kept(ctx, series, KEY, ref, lambda c: ask_anilist(c, series.anilist_id), days, [])
+    # saved before ANILIST_SAVE: "for" was the bare id (and 1.0's items lack status and totals)
+    older = (series.anilist_id, str(series.anilist_id))
+    return kept(ctx, series, KEY, ref, lambda c: ask_anilist(c, series.anilist_id), days, [], older)
 
 
 # --- MangaBaka -------------------------------------------------------------------------------------
@@ -184,7 +199,15 @@ def mb_row(entry):
 
 def ask_mangabaka(ctx, ref) -> dict:
     """{id, similar, readers}: the series' MangaBaka id and its two rails. Empty when MangaBaka doesn't
-    know the series. Raises ctx.http.ProviderError when it can't be reached."""
+    know the series. Raises ctx.http.ProviderError when it can't be reached, or answers in a shape this
+    doesn't know (so only MangaBaka's rows go missing, not AniList's)."""
+    try:
+        return _mb_rails(ctx, ref)
+    except UNEXPECTED as e:
+        raise ctx.http.ProviderError(f"MangaBaka: an answer of an unexpected shape ({e!r})") from e
+
+
+def _mb_rails(ctx, ref):
     kind, value = ref
     mid = value
     if kind != "mb":
@@ -268,14 +291,23 @@ def title(row, lang):
     return next((t[k] for k in TITLE_ORDER.get(lang, TITLE_ORDER["english"]) if t.get(k)), "?")
 
 
-def saved_rows(ctx, series):
+def rows(anilist, mb):
+    """(If you liked this, Readers also like) from AniList's saved recommendations and MangaBaka's
+    saved rails, before the adult filter and the count. The page and the cover route both build them
+    here, so a row has the same key (and cover) in both: e.g. AniList's unliked ones (rating 0) are
+    left out before MangaBaka's are merged in, so its entry for the same series stays its own row."""
+    al = [anilist_view(i) for i in anilist or [] if (i.get("rating") or 0) > 0]
+    similar = [mb_view(i) for i in (mb or {}).get("similar") or []]
+    readers = [mb_view(i) for i in (mb or {}).get("readers") or []]
+    return combine(al, similar), readers
+
+
+def saved_rows(ctx, series, use_mb=True):
     """The rows the series' saved answers make (no site asked): for finding a cover to download."""
-    saved = ctx.get_series_data(series, KEY) or {}
-    mb = (ctx.get_series_data(series, MB_KEY) or {}).get("items") or {}
-    anilist = [anilist_view(i) for i in saved.get("items") or []]
-    similar = [mb_view(i) for i in mb.get("similar") or []]
-    readers = [mb_view(i) for i in mb.get("readers") or []]
-    return combine(anilist, similar) + readers
+    anilist = (ctx.get_series_data(series, KEY) or {}).get("items")
+    mb = (ctx.get_series_data(series, MB_KEY) or {}).get("items") if use_mb else None
+    liked, readers = rows(anilist, mb)
+    return liked + readers
 
 
 # --- covers saved on the server ------------------------------------------------------------------
