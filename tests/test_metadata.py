@@ -329,6 +329,14 @@ def test_external_ids_any_site(client):
         service.apply(db, s, {"ids": {"kitsu": "43"}}, "example", "e1")
         db.commit()
         assert s.ids == {"example": "e1", "kitsu": "43"}
+        # a provider's own id gets the same key as its ids; an AniList id that isn't a number is left out
+        service.clear_metadata(db, s)
+        service.apply(db, s, {"ids": {"kitsu": "43", "anilist_id": "abc", "MAL": 12}}, "Kitsu", "43")
+        db.commit()
+        assert s.ids == {"kitsu": "43", "mal": "12"} and s.anilist_id is None and s.mal_id == 12
+        with pytest.raises(NotImplementedError, match="set_external_id"):
+            db.query(Series).filter(Series.id == sid).update({"mal_id": None})
+        db.rollback()
     assert client.post(f"/api/series/{sid}/unmatch").status_code == 200
     with SessionLocal() as db:
         assert db.query(SeriesExternalId).filter_by(series_id=sid).count() == 0

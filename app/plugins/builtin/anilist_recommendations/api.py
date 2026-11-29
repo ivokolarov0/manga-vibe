@@ -2,6 +2,7 @@
 to show (/series/<id>), and the covers saved on the server (/covers/<row key>?series=<id>)."""
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
+from sqlalchemy.orm import selectinload
 
 from app.plugins import Context
 from app.plugins.sdk import Series, display_title, get_setting, poster_version, title_lang, visible_series
@@ -46,8 +47,10 @@ def _in_library(ctx, request, rows):
         values = {str(r["ids"][field]) for r in rows if r["ids"].get(field)}
         if not values:
             continue
-        for x in (ctx.db.query(Series).filter(Series.has_external_id(site, values), Series.missing_since.is_(None),
-                                              *visible_series(ctx.db, request)).order_by(Series.id)):
+        found = (ctx.db.query(Series).options(selectinload(Series.external_ids))  # one query for their ids
+                 .filter(Series.has_external_id(site, values), Series.missing_since.is_(None),
+                         *visible_series(ctx.db, request)).order_by(Series.id))
+        for x in found:
             have.setdefault((field, x.external_id(site)), x)  # two folders of one series: the first
     return have
 

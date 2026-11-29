@@ -175,11 +175,15 @@ class Series(Base):
     del _get, _set
 
     # The four ids that were columns until Plugin API 42, for plugins written before: read and set like
-    # then, also in queries (Series.mal_id.is_not(None)). New code uses ids and external_id().
+    # then, and in queries' filters and columns (Series.mal_id.is_not(None)). Not in a bulk
+    # query.update(): with the name as a string that says what to use instead (with Series.mal_id as the
+    # key, SQLAlchemy's own error, as the label hides the name). New code uses ids and external_id().
     def _old_id(site, as_int):
         def get(self):
             v = self.external_id(site)
-            return int(v) if as_int and v and v.isdigit() else v
+            if as_int:
+                return int(v) if v and v.isdigit() else None  # a number, as the column was
+            return v
 
         def put(self, value):
             self.set_external_id(site, value)
@@ -188,7 +192,11 @@ class Series(Base):
             q = (select(SeriesExternalId.value)
                  .where(SeriesExternalId.series_id == cls.id, SeriesExternalId.site == site).scalar_subquery())
             return (cast(q, Integer) if as_int else q).label(f"{site}_id")
-        return hybrid_property(get, put, expr=expr)
+
+        def update(cls, value):
+            raise NotImplementedError(f"Series.{site}_id is no column since Plugin API 42: set "
+                                      f"series.set_external_id({site!r}, value) on each series instead")
+        return hybrid_property(get, put, expr=expr).update_expression(update)
 
     anilist_id = _old_id("anilist", True)
     mal_id = _old_id("mal", True)

@@ -27,13 +27,17 @@ def id_site(key):
     return key[:-3] if key.endswith("_id") else key
 
 
+NUMERIC_SITES = {"anilist", "mal"}  # their ids are numbers (series.anilist_id gave an int before API 42)
+
+
 def given_ids(data):
-    """{site: id} of what a provider gave, leaving out the empty ones."""
+    """{site: id} of what a provider gave, leaving out the empty ones and AniList or MAL ids that aren't
+    numbers (before API 42, int() refused them)."""
     out = {}
     for k, v in (data.get("ids") or {}).items():
-        v = "" if v is None else str(v).strip()
-        if v and id_site(k):
-            out[id_site(k)] = v
+        v, site = "" if v is None else str(v).strip(), id_site(k)
+        if v and site and (site not in NUMERIC_SITES or v.isdigit()):
+            out[site] = v
     return out
 
 
@@ -120,7 +124,8 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
             setattr(series, f, data[f])
     # its id on every site the provider gave, and on the provider's own site when it didn't say (the id
     # it gave wins: a MangaBaka entry merged into another one gives the one it's now)
-    for site, v in {provider_id_name: provider_item_id, **given_ids(data)}.items():
+    own = given_ids({"ids": {provider_id_name: provider_item_id}})  # the same key and checks as the rest
+    for site, v in {**own, **given_ids(data)}.items():
         if v not in (None, ""):
             series.set_external_id(site, v)
     if "tags" not in locked:

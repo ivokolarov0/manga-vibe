@@ -225,8 +225,8 @@ A series' ids on other sites (from the metadata providers) are rows of their own
 | `Series.has_external_id("anilist", [30002, 99])` | in a query: has an id on the site (any, or one of these): `db.query(Series).filter(Series.has_external_id("mal"))` |
 
 Before API 42 these were columns: `series.anilist_id`, `series.mal_id` (numbers), `series.mangaupdates_id`,
-`series.mangadex_id`. Those names still work, also in queries (`Series.mal_id.is_not(None)`), but new code
-uses the ones above, which know every site.
+`series.mangadex_id`. Those names still work, also in queries (`Series.mal_id.is_not(None)`), but not in a
+bulk `query.update()`; new code uses the ones above, which know every site.
 
 ## Reading events
 
