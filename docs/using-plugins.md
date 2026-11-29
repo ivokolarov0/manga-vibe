@@ -93,18 +93,32 @@ if you also read the files elsewhere.
 
 ---
 
-## AniList recommendations (built in)
+## Recommendations (built in)
 
-**If you liked this** at the end of a series page: the series AniList's readers recommend, best rated
-first, each with its cover. A series you already have shows *In your library* and opens its page here;
-the others open on AniList. Only series matched on AniList get them; the others show nothing extra.
+Two rows of covers at the end of a series page:
 
+- **If you liked this**: the series AniList's readers recommend, put together with MangaBaka's
+  *similar series* (the ones sharing its tags). A series both sites name is shown once, and whatever
+  one site lacks (a cover, the year) comes from the other. The ones both name, AniList's own picks and
+  MangaBaka's own picks take turns, so each kind shows even in a short row.
+- **Readers also like**: MangaBaka's list of what readers of this series also have in their libraries.
+
+Each cover says whether the series is finished, still coming out, on hiatus or cancelled, and under
+the title how many volumes and chapters are out (e.g. *29 vol. · 224 ch.*), where the sites know.
+When one site lacks a count (AniList has none for most series still coming out), the other's is used.
+A series you already have shows *In your library* and opens its page here; the others open on the site
+that named them. AniList is asked for series matched on AniList. MangaBaka finds a series by its
+MangaBaka match, or else by its AniList or MyAnimeList id. A series neither site knows shows nothing
+extra; when one site is down, the other's rows still show.
+
+- **MangaBaka:** *Ask MangaBaka too* (the default), or *AniList only*, which leaves out MangaBaka's
+  similar series and the Readers also like row.
 - **Covers:** *Saved on this server* (the default) downloads each cover once and keeps it, so they show
-  offline and your browser only talks to MangaVibe. *Loaded from AniList* uses no disk space, but your
-  browser asks AniList for every cover.
-- **How many:** up to 5, 10 (the default), 15 or 25.
-- **Ask AniList again after:** a day, a week (the default) or a month. Until then a series shows what it
-  got last time, so opening a series page doesn't ask AniList each time.
+  offline and your browser only talks to MangaVibe. *Loaded from the sites* uses no disk space, but your
+  browser asks AniList and MangaBaka for every cover.
+- **How many:** up to 5, 10 (the default), 15 or 25 in each row.
+- **Ask again after:** a day, a week (the default) or a month. Until then a series shows what it got
+  last time, so opening a series page doesn't ask the sites each time.
 - **Forget saved recommendations and covers** on its page in **Settings → Plugins** clears them all; the
   line under the plugin says how many series and covers are saved, and how much space they take.
 

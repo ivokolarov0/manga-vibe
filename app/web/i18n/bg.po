@@ -348,8 +348,8 @@ msgid "AniList"
 msgstr "AniList"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "AniList recommendations"
-msgstr "Препоръки от AniList"
+msgid "AniList only"
+msgstr "Само AniList"
 
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
@@ -372,12 +372,16 @@ msgid "Ascending"
 msgstr "Възходящо"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Ask AniList again after"
-msgstr "Питай AniList отново след"
+msgid "Ask again after"
+msgstr "Питай отново след"
 
 #: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "Ask for the passwords again"
 msgstr "Поискай паролите отново"
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Ask MangaBaka too"
+msgstr "Питай и MangaBaka"
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "Asked for when the library is opened. Its series are hidden everywhere until then."
@@ -793,6 +797,10 @@ msgstr "Потвърждение"
 msgid "Connects to api.mangabaka.org"
 msgstr "Свързва се с api.mangabaka.org"
 
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Connects to api.mangabaka.org for the series it can find there"
+msgstr "Свързва се с api.mangabaka.org за поредиците, които може да намери там"
+
 #: app/plugins/builtin/mangaupdates.py
 msgid "Connects to api.mangaupdates.com"
 msgstr "Свързва се с api.mangaupdates.com"
@@ -1084,8 +1092,8 @@ msgid "Downloading {file}"
 msgstr "Изтегля се {file}"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Downloads covers from AniList's image server (s4.anilist.co) and keeps them on the server; with Covers: Loaded from AniList, your browser loads them from there instead"
-msgstr "Изтегля корици от сървъра за изображения на AniList (s4.anilist.co) и ги пази на сървъра; с Корици: Зареждани от AniList браузърът ви ги зарежда оттам"
+msgid "Downloads covers from AniList's and MangaBaka's image servers (s4.anilist.co, cdn.mangabaka.dev) and keeps them on the server; with Covers: Loaded from the sites, your browser loads them from there instead"
+msgstr "Изтегля корици от сървърите за изображения на AniList и MangaBaka (s4.anilist.co, cdn.mangabaka.dev) и ги пази на сървъра; с Корици: Зареждани от сайтовете браузърът ви ги зарежда оттам"
 
 #: app/web/templates/settings/backup.html
 msgid "Downloads {file}"
@@ -1507,7 +1515,11 @@ msgstr "От"
 msgid "From a plugin"
 msgstr "От добавка"
 
-#: app/plugins/builtin/anilist_recommendations/panel.html
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From AniList readers' recommendations and MangaBaka's similar series."
+msgstr "От препоръките на читателите в AniList и подобните поредици в MangaBaka."
+
+#: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "From AniList readers' recommendations."
 msgstr "От препоръките на читателите в AniList."
 
@@ -1515,9 +1527,17 @@ msgstr "От препоръките на читателите в AniList."
 msgid "From card size"
 msgstr "Според размера на картите"
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From MangaBaka's similar series."
+msgstr "От подобните поредици в MangaBaka."
+
 #: app/web/static/js/app.js
 msgid "from the pages per volume"
 msgstr "по страниците на том"
+
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "From what MangaBaka readers of this series also have in their libraries."
+msgstr "От това, което читателите на тази поредица в MangaBaka имат още в библиотеките си."
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
 msgid "Full release notes"
@@ -1739,7 +1759,7 @@ msgstr "Няма работа. Новите поредици се търсят �
 msgid "If a new version has a problem. The version you leave isn't offered again until a newer one is out."
 msgstr "Ако новата версия има проблем. Версията, която напуснете, няма да се предлага отново, докато не излезе по-нова."
 
-#: app/plugins/builtin/anilist_recommendations/panel.html
+#: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "If you liked this"
 msgstr "Ако ви е харесало"
 
@@ -1786,6 +1806,10 @@ msgstr "Импортиране…"
 #: app/web/static/js/app.js
 msgid "Import…"
 msgstr "Импорт…"
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "In each row."
+msgstr "Във всеки ред."
 
 #: app/web/static/js/app.js
 msgid "In library"
@@ -2140,8 +2164,8 @@ msgid "Load more while scrolling, or show numbered pages"
 msgstr "Зареждай още при превъртане или показвай номерирани страници"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Loaded from AniList"
-msgstr "Зареждани от AniList"
+msgid "Loaded from the sites"
+msgstr "Зареждани от сайтовете"
 
 #: app/web/templates/settings/plugins.html
 msgid "Loading the plugin sources…"
@@ -2247,9 +2271,13 @@ msgstr "Управлява приложението и акаунтите"
 msgid "Manga"
 msgstr "Манга"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/anilist_recommendations/__init__.py app/plugins/builtin/mangabaka.py
 msgid "MangaBaka"
 msgstr "MangaBaka"
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "MangaBaka adds similar series to “If you liked this”, and a “Readers also like” row. It finds a series by its MangaBaka match, or its AniList or MyAnimeList id."
+msgstr "MangaBaka добавя подобни поредици към „Ако ви е харесало“ и ред „Читателите харесват още“. Намира поредицата по съвпадението ѝ в MangaBaka или по нейния номер в AniList или MyAnimeList."
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "MangaUpdates"
@@ -3389,6 +3417,10 @@ msgstr "Четец"
 msgid "Reader settings"
 msgstr "Настройки на четеца"
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "Readers also like"
+msgstr "Читателите харесват още"
+
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Reading"
 msgstr "Чете се"
@@ -3460,6 +3492,10 @@ msgstr "Наскоро четени"
 #: app/api/home.py app/plugins/builtin/library_query/__init__.py
 msgid "Recently updated"
 msgstr "Наскоро обновени"
+
+#: app/plugins/builtin/anilist_recommendations/__init__.py
+msgid "Recommendations"
+msgstr "Препоръки"
 
 #: app/web/templates/settings/plugins.html
 msgid "Refresh"
@@ -3756,8 +3792,8 @@ msgstr[0] "Запазено. Премахнат е {n} по-стар запис.
 msgstr[1] "Запазено. Премахнати са {n} по-стари записа."
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "Saved: downloaded once and kept, so they show offline and your browser only talks to MangaVibe. Loaded from AniList: no disk space, but your browser asks AniList for every cover."
-msgstr "Запазени: изтеглят се веднъж и се пазят, така че се виждат и офлайн, а браузърът ви говори само с MangaVibe. Зареждани от AniList: без място на диска, но браузърът ви пита AniList за всяка корица."
+msgid "Saved: downloaded once and kept, so they show offline and your browser only talks to MangaVibe. Loaded from the sites: no disk space, but your browser asks AniList and MangaBaka for every cover."
+msgstr "Запазени: изтеглят се веднъж и се пазят, така че се виждат и офлайн, а браузърът ви говори само с MangaVibe. Зареждани от сайтовете: без място на диска, но браузърът ви пита AniList и MangaBaka за всяка корица."
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Saving…"
@@ -5285,6 +5321,12 @@ msgid_plural "{n} books"
 msgstr[0] "{n} книга"
 msgstr[1] "{n} книги"
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "{n} ch."
+msgid_plural "{n} ch."
+msgstr[0] "{n} гл."
+msgstr[1] "{n} гл."
+
 #: app/web/static/js/app.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
@@ -5383,6 +5425,12 @@ msgid_plural "{n} updates available"
 msgstr[0] "{n} обновление"
 msgstr[1] "{n} обновления"
 
+#: app/plugins/builtin/anilist_recommendations/recs.js
+msgid "{n} vol."
+msgid_plural "{n} vol."
+msgstr[0] "{n} т."
+msgstr[1] "{n} т."
+
 #: app/web/static/js/app.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
@@ -5470,5 +5518,5 @@ msgid "{what}, to"
 msgstr "{what}, до"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
-msgid "“If you liked this” at the end of a series page: what AniList's readers recommend, with covers. Series you have open here; the others on AniList. Built in."
-msgstr "„Ако ви е харесало“ в края на страницата на поредица: какво препоръчват читателите в AniList, с корици. Поредиците, които имате, се отварят тук; останалите – в AniList. Вградена."
+msgid "“If you liked this” and “Readers also like” at the end of a series page: what AniList's and MangaBaka's readers recommend, with covers. Series you have open here; the others on their site. Built in."
+msgstr "„Ако ви е харесало“ и „Читателите харесват още“ в края на страницата на поредица: какво препоръчват читателите в AniList и MangaBaka, с корици. Поредиците, които имате, се отварят тук, а другите – на техния сайт. Вграден."

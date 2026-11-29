@@ -878,9 +878,9 @@ class Banner(Plugin):
         return f"{path.stat().st_size} bytes"
 ```
 
-The built-in **AniList recommendations** plugin (`app/plugins/builtin/anilist_recommendations/`) puts these
-together: its own route asks AniList through `ctx.http`, keeps the answer with `set_series_data`, saves the
-covers in `ctx.cache_dir`, and draws a panel in the `series-end` slot.
+The built-in **Recommendations** plugin (`app/plugins/builtin/anilist_recommendations/`) puts these
+together: its own route asks AniList and MangaBaka through `ctx.http`, keeps the answers with
+`set_series_data`, saves the covers in `ctx.cache_dir`, and draws two rows in the `series-end` slot.
 
 ---
 
