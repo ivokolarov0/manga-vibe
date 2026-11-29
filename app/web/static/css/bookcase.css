@@ -10,10 +10,11 @@
 
   .bookcase {
     /* set by caseStyle; these are only the defaults */
-    --bc-h: 196px;     /* a spine's height: a tankōbon is about 174 mm tall */
-    --bc-clear: 34px;  /* room above the books */
-    --bc-board: 24px;
-    --bc-side: 18px;   /* the frame's sides */
+    --bc-h: 490px;     /* a spine's height: big enough to read the spines */
+    --bc-clear: 60px;  /* room above the books (the ribbon sticks up into it) */
+    --bc-board: 36px;
+    --bc-side: 28px;   /* the frame's sides */
+    --bc-frame: 32px;  /* the frame's top and bottom */
     --bc-tile: 1040px;
     --bc-wood: #9a6a3c;
     --bc-wall: #684628;
@@ -21,10 +22,10 @@
     --bc-row: calc(var(--bc-h) + var(--bc-clear) + var(--bc-board));
     position: relative;
     isolation: isolate;
-    padding: 20px var(--bc-side) 14px;
+    padding: var(--bc-frame) var(--bc-side) calc(var(--bc-frame) * 0.75);
     background:
-      var(--bc-frame-img, none) 0 0 / var(--bc-tile) 24px repeat-x,
-      var(--bc-frame-img, none) 0 100% / var(--bc-tile) 24px repeat-x,
+      var(--bc-frame-img, none) 0 0 / var(--bc-tile) var(--bc-frame) repeat-x,
+      var(--bc-frame-img, none) 0 100% / var(--bc-tile) var(--bc-frame) repeat-x,
       var(--bc-wood);
     border-radius: 6px 6px 3px 3px;
     box-shadow: 0 28px 44px -20px rgb(0 0 0 / 0.65), inset 0 1.5px 0 rgb(255 240 220 / 0.3);
@@ -34,11 +35,11 @@
     &::after {
       content: "";
       position: absolute;
-      top: 20px;
-      bottom: 14px;
+      top: var(--bc-frame);
+      bottom: calc(var(--bc-frame) * 0.75);
       left: 0;
       width: var(--bc-side);
-      background: var(--bc-side-img, none) 0 0 / 24px var(--bc-tile) repeat-y, var(--bc-wood);
+      background: var(--bc-side-img, none) 0 0 / var(--bc-frame) var(--bc-tile) repeat-y, var(--bc-wood);
       box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.35), inset -3px 0 0 rgb(255 240 220 / 0.12);
     }
 
@@ -64,7 +65,7 @@
       /* the painted rows; until they're ready, plain boards on the plain back */
       var(--bc-back-img, none) 0 0 / var(--bc-tile) calc(var(--bc-row) * 3) repeat,
       linear-gradient(to bottom, transparent calc(100% - var(--bc-board)), var(--bc-wood) 0) 0 0 / 100% var(--bc-row) repeat-y,
-      linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 46px) 0 0 / 100% var(--bc-row) repeat-y,
+      linear-gradient(to bottom, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 90px) 0 0 / 100% var(--bc-row) repeat-y,
       var(--bc-wall);
   }
 
@@ -73,11 +74,11 @@
     display: flex;
     align-items: flex-end;
     height: var(--bc-row);
-    padding-bottom: calc(var(--bc-board) - 5px);
+    padding-bottom: calc(var(--bc-board) - 8px);
   }
 
   .bc-after-gap {
-    margin-left: 14px;
+    margin-left: 28px;
   }
 
   /* a spine: the middle of the volume's cover, cropped to fit, the title and the number on top */
@@ -85,7 +86,7 @@
     position: relative;
     width: calc(var(--w) * 1px);
     height: var(--bc-h);
-    margin: 0 0.5px;
+    margin: 0 1px;
     padding: 0;
     background: none;
     border: 0;
@@ -102,7 +103,7 @@
     &:hover,
     &:focus-visible {
       z-index: 2;
-      transform: translateY(-12px);
+      transform: translateY(-24px);
     }
 
     &:focus-visible {
@@ -118,8 +119,8 @@
     align-items: center;
     overflow: hidden;
     background: var(--img) 50% 50% / cover no-repeat, var(--c);
-    border-radius: 2px 2px 1px 1px;
-    box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.55), 3px 0 7px -2px rgb(0 0 0 / 0.6);
+    border-radius: 4px 4px 2px 2px;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.55), 6px 0 14px -4px rgb(0 0 0 / 0.6);
 
     /* the curve of the spine: dark at the edges, a soft highlight left of the middle */
     &::before {
@@ -144,14 +145,14 @@
     justify-content: flex-start;
     width: 100%;
     min-height: 0;
-    padding-block: 12px 6px;
+    padding-block: 26px 14px;
     overflow: hidden;
     color: #fff;
     font: 800 var(--fs) / 1 var(--font-display);
     font-stretch: 78%;
     letter-spacing: 0.03em;
     white-space: nowrap;
-    text-shadow: 0 0 2px rgb(0 0 0 / 0.95), 0 1px 4px rgb(0 0 0 / 0.85);
+    text-shadow: 0 0 3px rgb(0 0 0 / 0.95), 0 2px 8px rgb(0 0 0 / 0.85);
     writing-mode: vertical-rl;
 
     & span {
@@ -167,11 +168,11 @@
     flex: none;
     place-items: center;
     width: 100%;
-    padding-block: 5px 6px;
+    padding-block: 12px 14px;
     color: var(--ink2);
     background: var(--c2);
     box-shadow: 0 -1px 0 rgb(0 0 0 / 0.3);
-    font: 800 calc(var(--fs) + 1px) / 1 var(--font-display);
+    font: 800 calc(var(--fs) + 3px) / 1 var(--font-display);
     font-stretch: 75%;
     font-variant-numeric: tabular-nums;
   }
@@ -186,7 +187,7 @@
 
     &::before {
       background:
-        repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 6px, rgb(0 0 0 / 0.38) 6px 9px),
+        repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 14px, rgb(0 0 0 / 0.38) 14px 21px),
         linear-gradient(90deg, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 20%, rgb(255 255 255 / 0.16) 42%,
           rgb(255 255 255 / 0) 62%, rgb(0 0 0 / 0.42)),
         linear-gradient(to bottom, rgb(0 0 0 / 0.1), rgb(0 0 0 / 0.3));
@@ -196,7 +197,7 @@
   /* …and on a spine with its own picture too (its lighter curve, under the stripes) */
   .bc-pic.bc-partial .bc-spine::before {
     background:
-      repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 6px, rgb(0 0 0 / 0.38) 6px 9px),
+      repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 14px, rgb(0 0 0 / 0.38) 14px 21px),
       linear-gradient(90deg, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0) 16%, rgb(255 255 255 / 0.1) 40%,
         rgb(255 255 255 / 0) 60%, rgb(0 0 0 / 0.26));
   }
@@ -205,11 +206,11 @@
   .bc-estimate .bc-spine::after {
     content: "";
     position: absolute;
-    top: 10px;
-    right: 3px;
-    bottom: 30px;
+    top: 24px;
+    right: 6px;
+    bottom: 72px;
     z-index: 3;
-    border-right: 1.5px dotted rgb(255 255 255 / 0.7);
+    border-right: 3px dotted rgb(255 255 255 / 0.7);
   }
 
   /* the book's own spine picture: the whole picture, with only a hint of the spine's curve. Its shape is
@@ -234,24 +235,24 @@
   /* a bookmark ribbon tucked in at the top of the volume being read */
   .bc-ribbon {
     position: absolute;
-    top: -24px;
+    top: -44px;
     left: 50%;
     z-index: 4;
-    width: 12px;
-    height: 96px;
-    margin-left: -6px;
+    width: 22px;
+    height: 200px;
+    margin-left: -11px;
     background: linear-gradient(90deg, #8f0f24, #e0294a 45%, #b5152f);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 88%, 0 100%);
-    filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.5));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 90%, 0 100%);
+    filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.5));
     pointer-events: none;
 
     &::after {
       content: "";
       position: absolute;
-      top: 24px;
+      top: 44px;
       right: 0;
       left: 0;
-      height: 4px;
+      height: 7px;
       background: rgb(0 0 0 / 0.3);
     }
   }
@@ -259,22 +260,22 @@
   /* read: a check on the board's front edge, under the volume */
   .bc-done {
     position: absolute;
-    bottom: calc((var(--bc-board) - 5px) / 2 - 7px);
+    bottom: calc((var(--bc-board) - 8px) / 2 - 12px);
     left: 50%;
     z-index: 1;
     display: grid;
     place-items: center;
-    width: 14px;
-    height: 14px;
-    margin-left: -7px;
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
     background: #2f9e62;
     border-radius: 50%;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.3);
+    box-shadow: 0 2px 3px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.3);
     pointer-events: none;
 
     & .ic {
-      width: 10px;
-      height: 10px;
+      width: 16px;
+      height: 16px;
       color: #fff;
       stroke-width: 3;
     }
@@ -285,15 +286,15 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    width: 24px;
-    height: calc(var(--bc-h) - 2px);
-    margin: 0 1px;
-    padding-bottom: 6px;
+    width: 56px;
+    height: calc(var(--bc-h) - 4px);
+    margin: 0 2px;
+    padding-bottom: 14px;
     color: color-mix(in srgb, var(--bc-mark) 55%, transparent);
-    border: 1.5px dashed color-mix(in srgb, var(--bc-mark) 35%, transparent);
+    border: 2px dashed color-mix(in srgb, var(--bc-mark) 35%, transparent);
     border-bottom: 0;
-    border-radius: 2px 2px 0 0;
-    font: 700 11px/1 var(--font-display);
+    border-radius: 4px 4px 0 0;
+    font: 700 22px/1 var(--font-display);
     font-variant-numeric: tabular-nums;
   }
 
@@ -302,7 +303,7 @@
     display: flex;
     flex-direction: column-reverse;
     align-items: flex-start;
-    padding: 0 0 0 6px;
+    padding: 0 0 0 10px;
     background: none;
     border: 0;
     cursor: pointer;
@@ -310,31 +311,31 @@
 
     &:hover,
     &:focus-visible {
-      transform: translateY(-6px);
+      transform: translateY(-12px);
     }
   }
 
   .bc-booklet {
-    width: 118px;
-    height: 7px;
-    margin-top: -1px;
+    width: 240px;
+    height: 16px;
+    margin-top: -2px;
     background: linear-gradient(to bottom, rgb(255 255 255 / 0.35), rgb(0 0 0 / 0.2)), #c9b48f;
-    border-radius: 1px;
-    box-shadow: 0 1px 0 rgb(0 0 0 / 0.5), 2px 2px 3px rgb(0 0 0 / 0.3);
+    border-radius: 2px;
+    box-shadow: 0 2px 0 rgb(0 0 0 / 0.5), 4px 4px 6px rgb(0 0 0 / 0.3);
 
     &:nth-child(odd) {
-      transform: translateX(4px);
+      transform: translateX(8px);
     }
 
     &:nth-child(3n) {
-      transform: translateX(-2px);
+      transform: translateX(-4px);
     }
   }
 
   .bc-pile-label {
-    margin-bottom: 8px;
+    margin-bottom: 14px;
     color: color-mix(in srgb, var(--bc-mark) 85%, transparent);
-    font: 700 10.5px/1.25 var(--font-display);
+    font: 700 18px/1.25 var(--font-display);
     font-stretch: 80%;
     letter-spacing: 0.04em;
     text-align: left;

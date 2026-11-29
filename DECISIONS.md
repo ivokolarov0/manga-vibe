@@ -1929,8 +1929,13 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   a 2× phone, the page stays responsive), at the screen's density up to 2×, and cached for the visit
   as object URLs; plain boards show until it's ready. The owner turned down line-drawn grain as fake.
 - **A spine is the middle of its volume's cover** (the first file's thumbnail), cropped to fit, never
-  squashed; its colours (the number box) come from that cover. Thickness follows the pages (about 26 px
-  for 200 pages, 15–46 px). Own spine pictures and the series-cover fallback are step 3.
+  squashed; its colours (the number box) come from that cover. Thickness follows the pages (about 67 px
+  for 200 pages, 38–115 px). Own spine pictures and the series-cover fallback are step 3.
+- **Spines 2.5 times the first size** (490 px tall, 390 px on a phone): at 196 px the owner found real
+  spine pictures almost unreadable. Widths, titles, the ribbon, the check marks, the slots and the pile
+  grew with them; the boards and the frame less (36 and 32 px), so they stay boards, not beams. Bigger
+  rows mean a bigger painted strip: the first paint of a wood takes longer (it's sliced, the page stays
+  responsive). Sizes are SHELF_WIDE / SHELF_NARROW in series_page.js.
 - **Marks**: a ribbon on a volume partly read, a check on the board under a read one, dashed slots for
   missing volumes (Shelf options can hide them), a pile of booklets for loose chapters. Clicking a spine
   opens the volume: its files, Read / Continue at the first unfinished file, Mark read or unread.
