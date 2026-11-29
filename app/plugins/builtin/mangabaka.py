@@ -8,7 +8,7 @@ entries MangaBaka hides from anonymous requests."""
 import re
 
 from app.plugins.sdk import clean_html, get_setting, http
-from app.plugins import Candidate, Plugin, SettingDef
+from app.plugins import Candidate, FieldDef, Plugin, SettingDef
 
 API = "https://api.mangabaka.org/v1"
 URL_ID = re.compile(r"mangabaka\.(?:org|dev)/(?:manga/)?(\d+)", re.I)
@@ -121,6 +121,7 @@ def normalize(s):
         "links": ([{"site": "MangaBaka", "url": s["canonical_url"]}] if s.get("canonical_url") else []) + links,
         "cover_url": _cover(s), "banner_url": None,
         "ids": {"mangabaka": s.get("id"), **ids},
+        "extra": {"content_rating": s.get("content_rating") or None},
     }
 
 
@@ -132,6 +133,9 @@ class MangaBaka(Plugin):
     is_provider = True
     url = "https://mangabaka.org"
     permissions = ["Connects to api.mangabaka.org", "Fills in series metadata and covers"]
+    # what MangaBaka has and the other sites don't (its "extra", kept in series_meta), shown on the series page
+    extra_fields = [FieldDef("content_rating", "Content rating", options=[
+        ("safe", "Safe"), ("suggestive", "Suggestive"), ("erotica", "Erotica"), ("pornographic", "Pornographic")])]
     settings_fields = [
         SettingDef("api_key", "API key (optional)", secret=True,
                    help="Not needed for matching. A personal access token (mb-…) from your MangaBaka "

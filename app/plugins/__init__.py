@@ -55,7 +55,7 @@ from app.i18n import N_
 from app.i18n import forget as _forget_translations
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 42
+API_VERSION = 43
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -79,6 +79,9 @@ CATEGORIES = {  # the labels are shown in the page's language (catLabel in app.j
 class FieldDef:
     key: str
     label: str
+    # (value, label): how a value is shown, e.g. [("safe", N_("Safe"))]; others are shown as they are.
+    # Used by a provider's extra_fields (Plugin API 43)
+    options: list = field(default_factory=list)
 
 
 @dataclass
@@ -207,6 +210,8 @@ class Plugin:
     actions: list[Action] = []
     choices: list[Choice] = []  # dropdowns on the series page
     is_provider = False  # True for metadata providers
+    # a provider's "extra" keys the series page shows, with their label (the others are only kept). API 43
+    extra_fields: list[FieldDef] = []
     url = ""             # optional: the site a provider gets its data from (shown in Settings)
     css = ""             # extra CSS for the web app (loaded after the built-in styles, so it wins)
     settings_fields: list[SettingDef] = []  # text boxes on the plugin's page in Settings -> Plugins

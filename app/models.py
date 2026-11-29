@@ -110,6 +110,19 @@ class Series(Base):
     books: Mapped[list["Book"]] = relationship(back_populates="series", cascade="all, delete-orphan")
     external_ids: Mapped[list["SeriesExternalId"]] = relationship(cascade="all, delete-orphan",
                                                                   passive_deletes=True)
+    meta_rows: Mapped[list["SeriesMeta"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
+    # --- what only one site has (series_meta, #332): {"mangabaka": {"content_rating": "safe"}, ...}
+    @property
+    def meta(self) -> dict:
+        out = {}
+        for x in self.meta_rows:
+            out.setdefault(x.source, {})[x.key] = x.value
+        return out
+
+    def meta_value(self, key, source=None):
+        """The value one source (or, without `source`, any) gave under `key`, or None."""
+        return next((x.value for x in self.meta_rows if x.key == key and source in (None, x.source)), None)
 
     # --- its ids on other sites (series_external_id, #332): {"anilist": "30013", "mangabaka": "123", ...}
     @property
@@ -214,6 +227,18 @@ class SeriesExternalId(Base):
     series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True)
     site: Mapped[str] = mapped_column(String, primary_key=True)
     value: Mapped[str] = mapped_column(String)
+
+
+class SeriesMeta(Base):
+    """A field only one site has (#332, step 2), from a provider's "extra": MangaBaka's content rating...
+    One row per series, source (the provider's id) and key; the value is any JSON value. It belongs to the
+    source: a refresh replaces that source's rows, unmatching removes them (except locked ones, "extra" or
+    "extra:<key>" in locked_fields). Fine to keep and show; for filtering or sorting a column on series."""
+    __tablename__ = "series_meta"
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True)
+    source: Mapped[str] = mapped_column(String, primary_key=True)
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[object] = mapped_column(JSON)
 
 
 class SeriesState(Base):

@@ -914,6 +914,24 @@ The ids are kept with the series, the provider's own too (under its `id`), as st
 `series.ids`, `series.external_id("mal")`, and in a query `Series.has_external_id("mal")`. Plugin API 42;
 before, `series.anilist_id`, `mal_id`, `mangaupdates_id` and `mangadex_id`, which still work.
 
+What only your site has goes in `"extra"` (Plugin API 43): kept per provider in `series.meta`, replaced on
+a refresh, removed on unmatch. Name the keys the series page should show, with labels:
+
+```python
+# A provider whose content rating shows on the series page
+from app.plugins import FieldDef, Plugin
+
+class RatedProvider(Plugin):
+    id = "rated-provider"
+    is_provider = True
+    extra_fields = [FieldDef("content_rating", "Content rating", options=[("safe", "Safe"), ("adult", "Adult")])]
+
+    def fetch(self, ctx, provider_id):
+        return {"title_english": "Example", "extra": {"content_rating": "safe", "magazine": "Ribon"}}
+```
+
+`magazine` has no `FieldDef`, so it's kept (`series.meta_value("magazine")`) but not shown.
+
 ---
 
 ## Your own API

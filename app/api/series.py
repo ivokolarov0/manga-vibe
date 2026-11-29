@@ -197,6 +197,8 @@ def get_series(series_id: int, db=Depends(get_db)):
         "match_status": s.match_status, "match_confidence": s.match_confidence,
         "metadata_source": s.metadata_source, "match_candidates": s.match_candidates or [],
         "ids": s.ids,  # its id on other sites: {"anilist": "30013", "mangabaka": "123", ...}
+        # what only one site has: all of it ({source: {key: value}}), and the ones its provider labels, to show
+        "meta": s.meta, "extra": _extra(s),
         "publication_status": s.publication_status, "country_of_origin": s.country_of_origin,
         "banner_url": s.banner_url, "has_duplicates": s.has_duplicates,
         "reader_mode": s.reader_mode, "manual_reading_status": s.reading_status,
@@ -448,6 +450,22 @@ def continue_cards(db, request, limit):
         out.append(card)
         if len(out) >= limit:
             break
+    return out
+
+
+def _extra(series):
+    """[{source, key, label, value, text}] of the series' meta that its provider labels (extra_fields), in
+    the provider's order; text is the label of the value when the provider gives one, else None."""
+    by_source = series.meta
+    out = []
+    for p in plugins.providers():
+        values = by_source.get(p.id) or {}
+        for f in getattr(p, "extra_fields", None) or []:
+            if values.get(f.key) is None:
+                continue
+            v = values[f.key]
+            text = next((t(label) for value, label in f.options or [] if value == v), None)
+            out.append({"source": p.id, "key": f.key, "label": t(f.label), "value": v, "text": text})
     return out
 
 

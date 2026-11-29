@@ -1861,3 +1861,25 @@ One PR per page, on step 8's tokens and kit.
   (two series with one MangaBaka id are listed too). A group's ignore key is its series, so a group the
   owner marked "Not a problem" shows again when another series joins it (also when the MangaBaka ids
   that come with this change link one in). Kept: a series that joins is something new to look at.
+
+### Fields only one site has: series_meta (Plugin API 43, issue #332, step 2)
+
+- **`series_meta` (series_id, source, key, value JSON)**, one row per series, source and key. A provider's
+  `fetch()` may return `"extra": {key: value}`; `apply()` makes that source's rows match it (a key it no
+  longer gives goes, `None` values and empty keys are left out). No migration: the table is new and empty.
+- **Its own table, not `plugin_field` / `plugin_series`**: metadata belongs to the source and goes when
+  the source changes (a manual match, unmatching, the upgrade from a fallback to AniList); a plugin's own
+  data doesn't.
+- **Locks**: `"extra"` in `locked_fields` keeps them all, `"extra:<key>"` one key, whichever source gave
+  it, through refreshes and unmatching, like the other locked fields. There's no editor for these values
+  yet, so only the API sets those locks for now.
+- **What the series page shows**: only the keys the provider names in `extra_fields`
+  (`FieldDef(key, label, options=[(value, label)])`), in the details list after the plugin fields, with
+  the label and the value's label translated by the server (`extra` in the series API: source, key,
+  label, value, text). The rest is kept and in the API (`meta`) for plugins and clients, but not shown:
+  a raw key and value isn't something to put in front of the reader. `FieldDef` got `options` for this.
+- **MangaBaka's content rating** is the first one (safe, suggestive, erotica, pornographic). AniList's
+  "adult" flag is a different scale, so it isn't put into the same key.
+- **The rule from now on**: a field most providers have, that the library filters or sorts on, is a
+  column on `series` (a core migration, rare). Everything else is `series_meta`: fine to keep and show,
+  poor to filter and sort in SQL.

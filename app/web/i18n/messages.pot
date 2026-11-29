@@ -819,6 +819,10 @@ msgstr ""
 msgid "Contained"
 msgstr ""
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Content rating"
+msgstr ""
+
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
 msgstr ""
@@ -1211,6 +1215,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Entries"
+msgstr ""
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Erotica"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -3307,6 +3315,10 @@ msgstr ""
 msgid "Plugins from this source run inside MangaVibe with full access to its data. Only add sources you trust. Add it?"
 msgstr ""
 
+#: app/plugins/builtin/mangabaka.py
+msgid "Pornographic"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Poster"
 msgstr ""
@@ -3693,6 +3705,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Runs by itself every 6 hours and on start."
+msgstr ""
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Safe"
 msgstr ""
 
 #: app/web/templates/shell/banners.html
@@ -4221,6 +4237,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Stop selecting"
+msgstr ""
+
+#: app/plugins/builtin/mangabaka.py
+msgid "Suggestive"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/export.py

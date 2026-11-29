@@ -1518,6 +1518,9 @@ function seriesController() {
         // what plugins add, e.g. libraries: which library it shows in
         ...collectPlugins("series-info", s).flat(),
         ...s.plugin_fields.map((f) => [t(f.label), typeof f.value === "object" ? JSON.stringify(f.value) : f.value]),
+        // what only its metadata site has, e.g. MangaBaka's content rating (labels translated by the server)
+        ...(s.extra || []).map((f) => [f.label, f.text ?? (Array.isArray(f.value) ? f.value.join(", ")
+          : typeof f.value === "object" ? JSON.stringify(f.value) : f.value)]),
         [t("Folder"), s.folder_path],
       ].filter(([, v]) => v);
     },
