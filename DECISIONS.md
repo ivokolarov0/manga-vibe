@@ -1975,7 +1975,7 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   purging missing books).
 - **Library data, not personal**: one choice for everyone, set by admins, like the poster.
 
-### Series that are only chapters (Plugin API 47, migration 24, step 4)
+### Series that are only chapters (Plugin API 48, migration 24, step 4)
 
 - **A volume list says which chapters make up each volume** (app/volume_lists.py), for chapter files
   without a volume number. Best source first: the owner's own split (`series.volume_split`), MangaDex's
@@ -2005,3 +2005,19 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   plan said: it belongs with the shelf, and the dialog starts from the list in use, so the owner only
   fixes what's wrong. Ranges in volume order ("1-6, 7-12, 13-17"); checked on the server (in order, no
   overlap, at most 500).
+
+## Several files at once on the Files tab (Plugin API 47, issue #340)
+
+- **One request**: `PATCH /api/series/<id>/books` with `{ ids, volume | extra | hidden | reset }`, so
+  the series is re-sorted once and the activity log gets one `books.changed` entry, not one per file.
+  Every id must be a file of that series, or nothing changes (404).
+- **The override rule is the server's**: a volume or extra that the file name already says is stored as
+  "none" (it keeps following the file name), like the single-file form does in the page. `volume: null`
+  and `extra: null` go back to the file names'. No bulk chapter edit: chapters are per file.
+- **Ticking, not a mode**: a checkbox on every row (admins, two files or more). Shift+click ticks the
+  range from the anchor (the file clicked last without Shift) and takes the anchor's state; another
+  Shift+click from the same anchor grows or shrinks that range again, like a file manager. A phone has
+  no Shift: the bar's **Range** button makes the next tick a range. A long-press was left out: it fights
+  the browser's own menu on a checkbox.
+- **The bar** sticks under the top bar while the list scrolls: Set volume in it (the main case), the rest
+  (clear volume, extra or not, hide or show, file names again) in its ⋯ menu.

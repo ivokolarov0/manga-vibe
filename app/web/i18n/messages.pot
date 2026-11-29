@@ -445,6 +445,10 @@ msgstr ""
 msgid "Back to series"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Back to the file names"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Back to the numbers from the file name"
 msgstr ""
@@ -642,6 +646,12 @@ msgid "Changed the library {name}"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Changed the numbers of {n} file of {name}"
+msgid_plural "Changed the numbers of {n} files of {name}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Changed their password"
 msgstr ""
 
@@ -717,7 +727,7 @@ msgstr ""
 msgid "Choose another"
 msgstr ""
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr ""
 
@@ -759,6 +769,10 @@ msgstr ""
 
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Clear volume (use the file names')"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -1249,6 +1263,10 @@ msgstr ""
 msgid "English title"
 msgstr ""
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Enter a volume number"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Enter the first chapter of the range"
 msgstr ""
@@ -1341,7 +1359,7 @@ msgstr ""
 msgid "extra"
 msgstr ""
 
-#: app/plugins/builtin/book_labels/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/book_labels/__init__.py
 msgid "Extra"
 msgstr ""
 
@@ -1737,7 +1755,7 @@ msgstr ""
 msgid "Hiatus"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Hidden"
 msgstr ""
 
@@ -2389,6 +2407,14 @@ msgstr ""
 msgid "Mark all unread"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Mark as extra"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Mark as not extra"
+msgstr ""
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Mark read"
 msgstr ""
@@ -2507,7 +2533,7 @@ msgstr ""
 msgid "More = smoother, uses more data"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "More actions"
 msgstr ""
 
@@ -2921,6 +2947,10 @@ msgstr ""
 msgid "Nothing saved yet"
 msgstr ""
 
+#: app/api/series.py
+msgid "Nothing to change"
+msgstr ""
+
 #: app/plugins/builtin/random_manga/__init__.py
 msgid "Nothing to pick: every series here is dropped."
 msgstr ""
@@ -3303,6 +3333,10 @@ msgstr ""
 msgid "Pick another"
 msgstr ""
 
+#: app/api/series.py
+msgid "Pick at least one file"
+msgstr ""
+
 #: app/plugins/builtin/saved_searches/sheet.html
 msgid "Pick filters (for example the tag Isekai) and a sort, then save them here. A saved search works in every library."
 msgstr ""
@@ -3465,6 +3499,10 @@ msgstr ""
 
 #: app/plugins/builtin/random_manga/tool.html
 msgid "Random series"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Range"
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
@@ -3743,6 +3781,10 @@ msgstr ""
 msgid "Rescanning…"
 msgstr ""
 
+#: app/api/series.py
+msgid "Reset can't be combined with other changes"
+msgstr ""
+
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/attention_lists/templates/attention/gaps.html app/plugins/builtin/attention_lists/templates/attention/same.html app/web/templates/settings/attention-plain.html
 msgid "Restore"
 msgstr ""
@@ -3848,6 +3890,12 @@ msgstr ""
 #: app/contracts/__init__.py app/plugins/builtin/saved_searches/__init__.py app/plugins/builtin/saved_searches/sheet.html app/plugins/builtin/saved_searches/tool.html
 msgid "Saved searches"
 msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Saved {n} file. The list is re-ordered."
+msgid_plural "Saved {n} files. The list is re-ordered."
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Saved {size} in {n} book"
@@ -3973,12 +4021,20 @@ msgstr ""
 msgid "See-through"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Select all"
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Select all {n}"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Select {name}"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Selected files"
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
@@ -4055,6 +4111,10 @@ msgstr ""
 
 #: app/direction.py
 msgid "set for this series"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Set volume"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -4137,7 +4197,7 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Show again"
 msgstr ""
 
@@ -4245,6 +4305,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "some missing"
+msgstr ""
+
+#: app/api/series.py
+msgid "Some of these files aren't in this series"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -4523,6 +4587,10 @@ msgstr ""
 msgid "The new version did not start. MangaVibe went back to the previous one; see the container log."
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
+msgstr ""
+
 #: app/plugins/builtin/libraries/account_row.html
 msgid "The ones this account sees; the others are hidden from it everywhere"
 msgstr ""
@@ -4649,6 +4717,10 @@ msgstr ""
 
 #: app/contracts/__init__.py
 msgid "The Updates page of Settings"
+msgstr ""
+
+#: app/api/series.py
+msgid "The volume can't be below 0"
 msgstr ""
 
 #: app/plugins/builtin/libraries/move_dialog.html
@@ -4801,6 +4873,10 @@ msgstr ""
 
 #: app/web/static/js/kit.js
 msgid "This year"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Tick files to change several at once. Shift+click ticks every file in between."
 msgstr ""
 
 #: app/plugins/builtin/activity_log/export.py
@@ -5099,6 +5175,10 @@ msgstr ""
 msgid "Use file name again"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Use the file names again"
+msgstr ""
+
 #: app/web/templates/dialogs/folder-picker.html
 msgid "Use this folder"
 msgstr ""
@@ -5167,7 +5247,7 @@ msgstr ""
 msgid "Vol {n}"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Volume"
 msgstr ""
 
@@ -5627,7 +5707,7 @@ msgid_plural "{n} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "{n} selected"
 msgstr ""
 

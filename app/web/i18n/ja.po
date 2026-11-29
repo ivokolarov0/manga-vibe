@@ -445,6 +445,10 @@ msgstr "{row}：前へ"
 msgid "Back to series"
 msgstr "シリーズに戻る"
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Back to the file names"
+msgstr "ファイル名に戻す"
+
 #: app/web/static/js/app.js
 msgid "Back to the numbers from the file name"
 msgstr "ファイル名の番号に戻しました"
@@ -642,6 +646,11 @@ msgid "Changed the library {name}"
 msgstr "ライブラリ {name} を変更しました"
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Changed the numbers of {n} file of {name}"
+msgid_plural "Changed the numbers of {n} files of {name}"
+msgstr[0] "{name} の {n} ファイルの番号を変更しました"
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Changed their password"
 msgstr "自分のパスワードを変更しました"
 
@@ -717,7 +726,7 @@ msgstr "日付を選択"
 msgid "Choose another"
 msgstr "別の画像を選ぶ"
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr "クリア"
 
@@ -760,6 +769,10 @@ msgstr "進捗を消去しますか？"
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
 msgstr "検索をクリア"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Clear volume (use the file names')"
+msgstr "巻を消す（ファイル名の巻に戻す）"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Cleared"
@@ -1245,6 +1258,10 @@ msgstr "英語"
 msgid "English title"
 msgstr "英語タイトル"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Enter a volume number"
+msgstr "巻数を入力してください"
+
 #: app/web/static/js/app.js
 msgid "Enter the first chapter of the range"
 msgstr "範囲の最初の話を入力してください"
@@ -1337,7 +1354,7 @@ msgstr "バックアップをエクスポートしました"
 msgid "extra"
 msgstr "番外編"
 
-#: app/plugins/builtin/book_labels/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/book_labels/__init__.py
 msgid "Extra"
 msgstr "番外編"
 
@@ -1733,7 +1750,7 @@ msgstr "メタデータあり"
 msgid "Hiatus"
 msgstr "休載中"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Hidden"
 msgstr "非表示"
 
@@ -2385,6 +2402,14 @@ msgstr "すべて既読にする"
 msgid "Mark all unread"
 msgstr "すべて未読にする"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Mark as extra"
+msgstr "番外編にする"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Mark as not extra"
+msgstr "番外編ではなくする"
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Mark read"
 msgstr "既読にする"
@@ -2500,7 +2525,7 @@ msgstr "高め"
 msgid "More = smoother, uses more data"
 msgstr "多いほどスムーズですが、データ量が増えます"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "More actions"
 msgstr "その他の操作"
 
@@ -2909,6 +2934,10 @@ msgstr "まだ何も最適化していません"
 msgid "Nothing saved yet"
 msgstr "まだ何も保存していません"
 
+#: app/api/series.py
+msgid "Nothing to change"
+msgstr "変更する内容がありません"
+
 #: app/plugins/builtin/random_manga/__init__.py
 msgid "Nothing to pick: every series here is dropped."
 msgstr "選べるものがありません: ここのシリーズはすべて中断しています。"
@@ -3290,6 +3319,10 @@ msgstr "スマートフォンとタブレット向け。ロック後も次のタ
 msgid "Pick another"
 msgstr "別のを選ぶ"
 
+#: app/api/series.py
+msgid "Pick at least one file"
+msgstr "ファイルを 1 つ以上選んでください"
+
 #: app/plugins/builtin/saved_searches/sheet.html
 msgid "Pick filters (for example the tag Isekai) and a sort, then save them here. A saved search works in every library."
 msgstr "絞り込み（例：タグ「異世界」）と並べ替えを選んでここに保存します。保存した検索はどのライブラリでも使えます。"
@@ -3453,6 +3486,10 @@ msgstr "ランダムマンガ"
 #: app/plugins/builtin/random_manga/tool.html
 msgid "Random series"
 msgstr "ランダムなシリーズ"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Range"
+msgstr "範囲"
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
 msgid "Re-read this series' folder after fixing the files on disk"
@@ -3726,6 +3763,10 @@ msgstr "再スキャンしました：{files}、エラー {errors} 件"
 msgid "Rescanning…"
 msgstr "再スキャン中…"
 
+#: app/api/series.py
+msgid "Reset can't be combined with other changes"
+msgstr "リセットはほかの変更と同時にはできません"
+
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/attention_lists/templates/attention/gaps.html app/plugins/builtin/attention_lists/templates/attention/same.html app/web/templates/settings/attention-plain.html
 msgid "Restore"
 msgstr "元に戻す"
@@ -3830,6 +3871,11 @@ msgstr "保存した検索が見つかりません"
 #: app/contracts/__init__.py app/plugins/builtin/saved_searches/__init__.py app/plugins/builtin/saved_searches/sheet.html app/plugins/builtin/saved_searches/tool.html
 msgid "Saved searches"
 msgstr "保存した検索"
+
+#: app/web/static/js/app.js
+msgid "Saved {n} file. The list is re-ordered."
+msgid_plural "Saved {n} files. The list is re-ordered."
+msgstr[0] "{n} ファイルを保存しました。一覧を並べ替えました。"
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Saved {size} in {n} book"
@@ -3953,13 +3999,21 @@ msgstr "{url} を参照"
 msgid "See-through"
 msgstr "透明"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Select all"
 msgstr "すべて選択"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Select all {n}"
 msgstr "{n} 件すべて選択"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Select {name}"
+msgstr "{name} を選択"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Selected files"
+msgstr "選択したファイル"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Selected series"
@@ -4036,6 +4090,10 @@ msgstr "手動設定"
 #: app/direction.py
 msgid "set for this series"
 msgstr "このシリーズに設定"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Set volume"
+msgstr "巻を設定"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Setting"
@@ -4117,7 +4175,7 @@ msgstr "組み合わせを 1 ページずらす"
 msgid "Show"
 msgstr "表示"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Show again"
 msgstr "再表示"
 
@@ -4223,6 +4281,10 @@ msgstr "不透明"
 #: app/web/static/js/app.js
 msgid "some missing"
 msgstr "一部欠けあり"
+
+#: app/api/series.py
+msgid "Some of these files aren't in this series"
+msgstr "このシリーズにないファイルが含まれています"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Someone not logged in"
@@ -4500,6 +4562,10 @@ msgstr "{library} の読み方"
 msgid "The new version did not start. MangaVibe went back to the previous one; see the container log."
 msgstr "新しいバージョンが起動しませんでした。MangaVibe は前のバージョンに戻りました。コンテナのログを確認してください。"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
+msgstr "次にチェックしたファイルと、最後にチェックしたファイルの間をすべて選択します（Shift+クリックと同じ）"
+
 #: app/plugins/builtin/libraries/account_row.html
 msgid "The ones this account sees; the others are hidden from it everywhere"
 msgstr "このアカウントに見えるもの。ほかはどこにも表示されません"
@@ -4627,6 +4693,10 @@ msgstr "パスワードが一致しません"
 #: app/contracts/__init__.py
 msgid "The Updates page of Settings"
 msgstr "設定の更新ページ"
+
+#: app/api/series.py
+msgid "The volume can't be below 0"
+msgstr "巻数は 0 未満にできません"
 
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Their folder's library"
@@ -4779,6 +4849,10 @@ msgstr "シリーズ最後の本でした。"
 #: app/web/static/js/kit.js
 msgid "This year"
 msgstr "今年"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Tick files to change several at once. Shift+click ticks every file in between."
+msgstr "ファイルにチェックを入れると、まとめて変更できます。Shift+クリックで間のファイルをすべて選択します。"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "Time (local)"
@@ -5076,6 +5150,10 @@ msgstr "4 文字以上のパスワードを使ってください"
 msgid "Use file name again"
 msgstr "ファイル名に戻す"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Use the file names again"
+msgstr "ファイル名に戻す"
+
 #: app/web/templates/dialogs/folder-picker.html
 msgid "Use this folder"
 msgstr "このフォルダを使う"
@@ -5144,7 +5222,7 @@ msgstr "{n} 巻"
 msgid "Vol {n}"
 msgstr "{n} 巻"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Volume"
 msgstr "巻"
 
@@ -5590,7 +5668,7 @@ msgid "{n} second"
 msgid_plural "{n} seconds"
 msgstr[0] "{n} 秒"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "{n} selected"
 msgstr "{n} 件選択中"
 
