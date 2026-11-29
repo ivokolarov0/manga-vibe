@@ -418,7 +418,7 @@
                           <button class="link-btn" :disabled="spineBusy" @click="$refs.spineFile.click()">{{ t("Choose another") }}</button>
                           <button class="link-btn" :disabled="spineBusy" @click="removeVolSpine()">{{ t("Remove") }}</button>
                         </div>
-                        <p class="muted" x-show="!vol.spine?.picture && vol.spine?.chosen">{{ t("This book doesn’t follow the series’ choice.") }}
+                        <p class="muted" x-show="!vol.spine?.picture && vol.spine?.chosen && vol.spine.chosen !== seriesSpine">{{ t("This book doesn’t follow the series’ choice.") }}
                           <button class="link-btn" :disabled="spineBusy" @click="setVolSpine(seriesSpine)">{{ t("Follow the series") }}</button></p>
                         <p class="muted" x-show="!vol.spine?.picture">{{ t("Your own picture shows on the shelf as it is: a tall, narrow photo or scan of the book’s spine.") }}</p>
                       </div>

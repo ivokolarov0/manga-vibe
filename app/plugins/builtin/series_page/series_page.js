@@ -376,9 +376,9 @@ MangaVibe.onStart(() => {
       setVolSpine(v) {
         const it = this.vol, b = it?.books[0];
         if (!b) return;
+        // the choice first: the picture goes (for good, the original isn't kept) only once it's saved
         this.spineJob(async () => {
-          if (it.spine?.picture) await c().removeSpine(b);
-          await c().setBookSpine(b, v === this.seriesSpine ? null : v);
+          if (await c().setBookSpine(b, v === this.seriesSpine ? null : v) && it.spine?.picture) await c().removeSpine(b);
         });
       },
       pickSpine() { if (!this.vol?.spine?.picture) this.$refs.spineFile?.click(); },

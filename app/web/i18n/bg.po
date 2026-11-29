@@ -4509,6 +4509,10 @@ msgstr "Страницата на поредица също заема цели�
 msgid "The page reloads by itself when the new version is running."
 msgstr "Страницата ще се презареди сама, когато новата версия заработи."
 
+#: app/spines.py
+msgid "The picture couldn't be saved on the server"
+msgstr "Картината не можа да се запази на сървъра"
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr "Източникът няма корица за тази поредица"

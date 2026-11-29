@@ -4484,6 +4484,10 @@ msgstr "シリーズのページも画面全体を使います"
 msgid "The page reloads by itself when the new version is running."
 msgstr "新しいバージョンが動き出すと、ページは自動で再読み込みされます。"
 
+#: app/spines.py
+msgid "The picture couldn't be saved on the server"
+msgstr "サーバーに画像を保存できませんでした"
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr "ソースにこのシリーズの表紙がありません"

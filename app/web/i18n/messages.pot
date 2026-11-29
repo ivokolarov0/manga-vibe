@@ -4507,6 +4507,10 @@ msgstr ""
 msgid "The page reloads by itself when the new version is running."
 msgstr ""
 
+#: app/spines.py
+msgid "The picture couldn't be saved on the server"
+msgstr ""
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr ""

@@ -4509,6 +4509,10 @@ msgstr "Auch die Seite einer Serie nutzt den ganzen Bildschirm"
 msgid "The page reloads by itself when the new version is running."
 msgstr "Die Seite lädt von selbst neu, sobald die neue Version läuft."
 
+#: app/spines.py
+msgid "The picture couldn't be saved on the server"
+msgstr "Das Bild konnte auf dem Server nicht gespeichert werden"
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr "Die Quelle hat kein Cover für diese Serie"

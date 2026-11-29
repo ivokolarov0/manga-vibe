@@ -180,10 +180,12 @@
     filter: saturate(0.7);
   }
 
-  /* the book's own spine picture: the whole picture, with only a hint of the spine's curve */
+  /* the book's own spine picture: the whole picture, with only a hint of the spine's curve. Its shape is
+     kept: where the spine's width was clamped (spineStyle()), a sliver is cut off instead of squashing it */
   .bc-pic {
     & .bc-spine {
-      background-size: 100% 100%;
+      background-size: cover;
+      background-position: 50% 50%;
 
       &::before {
         background: linear-gradient(90deg, rgb(0 0 0 / 0.3), rgb(0 0 0 / 0) 16%, rgb(255 255 255 / 0.1) 40%,

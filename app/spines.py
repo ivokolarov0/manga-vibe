@@ -5,8 +5,11 @@ checks (app/posters.py: a real image of a normal format, size limits) and is re-
 most MAX_HEIGHT tall; the original bytes are never kept. The file is covers/spine-<book id>.webp, so a
 backup carries it with the posters. book.spine_picture keeps its shape (`ratio`, width / height: the
 spine is as wide as the picture says) and a version for the browser's cache."""
+import logging
 import os
+import tempfile
 import time
+from pathlib import Path
 
 from PIL import Image, ImageOps
 
@@ -14,9 +17,11 @@ from app import config
 from app.i18n import N_
 from app.posters import PosterError, _decode
 
+log = logging.getLogger("mangavibe.spines")
 MAX_HEIGHT = 900
-# a spine is tall and thin; a picture outside this isn't one (a cover, a whole shelf photo...)
-MIN_RATIO, MAX_RATIO = 0.03, 0.5
+# a spine is tall and thin; a picture outside this isn't one (a cover, a whole shelf photo...). Kept
+# within what the shelf draws (series_page.js spineStyle(): 10–70 px wide on a 196 px tall spine)
+MIN_RATIO, MAX_RATIO = 0.05, 0.35
 
 
 class SpineError(Exception):
@@ -43,12 +48,24 @@ def save_spine_bytes(book, data: bytes):
         raise SpineError(N_("That doesn't look like a spine: use a tall, narrow picture of the book's back"))
     if im.height > MAX_HEIGHT:
         im = im.resize((max(1, round(im.width * MAX_HEIGHT / im.height)), MAX_HEIGHT), Image.LANCZOS)
-    config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     path = path_of(book.id)
-    tmp = path.with_suffix(".tmp")
-    im.save(tmp, "WEBP", quality=86)  # write then rename: a failed save never leaves half a file
-    os.replace(tmp, path)
-    book.spine_picture = {"ratio": round(im.width / im.height, 4), "v": int(time.time())}
+    tmp = None
+    try:
+        config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
+        # write then rename: a failed save never leaves half a file. A name of its own, so two uploads for
+        # the same book at once don't share it
+        fd, tmp = tempfile.mkstemp(dir=config.COVERS_DIR, prefix=f"spine-{int(book.id)}-", suffix=".tmp")
+        with os.fdopen(fd, "wb") as f:
+            im.save(f, "WEBP", quality=86)
+        os.replace(tmp, path)
+    except OSError as e:
+        if tmp:
+            Path(tmp).unlink(missing_ok=True)
+        log.warning("Couldn't save the spine picture of book %s: %s", book.id, e)
+        raise SpineError(N_("The picture couldn't be saved on the server"))
+    # a new version every time, also for two uploads within a second (the picture is cached for a year)
+    old = (book.spine_picture or {}).get("v") or 0
+    book.spine_picture = {"ratio": round(im.width / im.height, 4), "v": max(int(time.time()), int(old) + 1)}
 
 
 def remove_spine(book):

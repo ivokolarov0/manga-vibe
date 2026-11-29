@@ -148,7 +148,19 @@ def test_folder_picker_and_remove_library(client):
     assert client.post("/api/libraries", json={"root_path": str(TMP / "data")}).status_code == 400
 
     lib_id = client.post("/api/libraries", json={"root_path": str(extra)}).json()["id"]
+    # a series of it with a poster the app made: the file goes with the folder
+    from app import config
+    from app.models import Series
+    with SessionLocal() as db:
+        s = Series(library_id=lib_id, folder_path=str(extra / "Some Series"), folder_name="Some Series",
+                   sort_title="some series")
+        db.add(s)
+        db.commit()
+        poster = config.COVERS_DIR / f"{s.id}.jpg"
+    config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
+    poster.write_bytes(b"jpg")
     assert client.delete(f"/api/libraries/{lib_id}").json() == {"ok": True}
+    assert not poster.exists()
     with SessionLocal() as db:  # removed folders are not added back from LIBRARY_PATHS on restart
         walker.ensure_libraries(db, [str(extra)])
     assert str(extra) not in [l["root_path"] for l in client.get("/api/libraries").json()]

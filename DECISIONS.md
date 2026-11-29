@@ -1964,8 +1964,11 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   the book follows later changes of the series.
 - **Own pictures are per book, never one for a whole series** (the owner's call in the mockup). They
   go through the posters' checks (app/posters.py) and are re-encoded to WebP at most 900 px tall; the
-  original isn't kept. One that isn't tall and narrow (width / height outside 0.03–0.5) is refused: a
-  cover or a photo of a whole shelf would make a meaningless spine.
+  original isn't kept. One that isn't tall and narrow (width / height outside 0.05–0.35, what the shelf
+  draws without cutting much off) is refused: a cover or a photo of a whole shelf would make a
+  meaningless spine. The shelf keeps a picture's shape (`cover`), never squashes it.
+- **A book's choice is saved before its picture is removed**: switching a book with its own picture to a
+  cover deletes the picture only once the choice is stored, so a failed save can't lose it.
 - **Stored as covers/spine-<book id>.webp**, next to the posters, so a backup carries them without a
   format change; `book.spine_picture` keeps the shape (`ratio`: the spine is as wide as the picture says)
   and a version for the browser's cache. They go when the book's other files do (deleting a series,

@@ -1672,13 +1672,17 @@ function seriesController() {
       await this.reload();
     },
     /* ---- the shelf's spines (#337): which cover, or a book's own picture; admins ---- */
-    async setSpineFrom(v) {  // "volume" or "series": the series' spines show each volume's cover or the poster
-      await api(`/api/series/${this.s.id}/bookcase`, { method: "PATCH", body: { spine_from: v } });
+    // each says why when it fails and gives false (true when done)
+    async spineCall(url, opts) {
+      try { await api(url, opts); } catch (e) { toast(e.message, 6000, "error"); return false; }
       await this.reload();
+      return true;
     },
-    async setBookSpine(b, v) {  // "volume", "series", or null: as the series says
-      await api(`/api/books/${b.id}/spine`, { method: "PATCH", body: { spine_from: v } });
-      await this.reload();
+    setSpineFrom(v) {  // "volume" or "series": the series' spines show each volume's cover or the poster
+      return this.spineCall(`/api/series/${this.s.id}/bookcase`, { method: "PATCH", body: { spine_from: v } });
+    },
+    setBookSpine(b, v) {  // "volume", "series", or null: as the series says
+      return this.spineCall(`/api/books/${b.id}/spine`, { method: "PATCH", body: { spine_from: v } });
     },
     async uploadSpine(b, file) {  // a picture of the book's spine; true when it was taken
       const form = new FormData();
@@ -1690,9 +1694,8 @@ function seriesController() {
       await this.reload();
       return true;
     },
-    async removeSpine(b) {
-      await api(`/api/books/${b.id}/spine`, { method: "DELETE" });
-      await this.reload();
+    removeSpine(b) {
+      return this.spineCall(`/api/books/${b.id}/spine`, { method: "DELETE" });
     },
     async toggleBook(b) {  // one book read, or unread again
       await api(`/api/books/${b.id}/progress`, { method: "PUT",

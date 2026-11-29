@@ -175,8 +175,16 @@ def test_spine_pictures_api(client):
         assert spine["ratio"] == 0.1 and spine["picture"].startswith(f"/api/books/{book}/spine?v=")
         got = client.get(spine["picture"])
         assert got.status_code == 200 and got.headers["content-type"] == "image/webp"
+        # another one at once gets another version (the picture is cached for a year), leaves no temp file
+        again = client.post(f"/api/books/{book}/spine", files={"file": ("s.png", png((9, 9, 9), (60, 600)), "image/png")})
+        assert again.json()["spine_picture"]["v"] > int(spine["picture"].rsplit("=", 1)[1])
+        from app import config
+        assert not list(config.COVERS_DIR.glob("spine-*.tmp"))
         wide = client.post(f"/api/books/{book}/spine", files={"file": ("c.png", png((1, 2, 3)), "image/png")})
         assert wide.status_code == 400 and "spine" in wide.json()["detail"]
+        # wider than the shelf draws a spine (70 px on 196): refused, not squashed
+        squat = client.post(f"/api/books/{book}/spine", files={"file": ("q.png", png((1, 2, 3), (90, 200)), "image/png")})
+        assert squat.status_code == 400
         junk = client.post(f"/api/books/{book}/spine", files={"file": ("x.png", b"not an image", "image/png")})
         assert junk.status_code == 400
         assert client.delete(f"/api/books/{book}/spine").status_code == 200

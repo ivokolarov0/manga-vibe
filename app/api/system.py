@@ -16,11 +16,12 @@ from app.api.common import get_or_404
 from app.users import manage
 from app.api.filters import visible_series
 from app.db import get_db, get_setting, set_setting
-from app.models import Library, Series
+from app.models import Book, Library, Series
 from app.plugins import (CATEGORIES, Context, OpenUrl, SwitchRefused, action_result, implements,
                          job_problem, manager as plugins, plugin_jobs)
 from app.plugins.web import PAGE_JOBS, ui_of, view_warnings, with_ui
 from app.scanner import walker
+from app.scanner.deleting import remove_cached_files
 from app.scanner.parser import natural_key
 
 router = APIRouter(prefix="/api")
@@ -143,11 +144,16 @@ def delete_library(lib_id: int, request: Request, db=Depends(get_db)):
     removed = set(get_setting(db, "removed_libraries", []) or [])
     removed.add(lib.root_path)
     set_setting(db, "removed_libraries", sorted(removed))
-    series = db.query(Series.id).filter(Series.library_id == lib.id).count()
+    # the files the app made for its series (posters, thumbnails, spine pictures) go with the rows
+    files = {sid: [b for (b,) in db.query(Book.id).filter(Book.series_id == sid)]
+             for (sid,) in db.query(Series.id).filter(Series.library_id == lib.id)}
+    series = len(files)
     db.delete(lib)
     db.flush()
     plugins.run_hook(db, "on_folder_removed", lib)  # e.g. the library made for it goes when empty
     db.commit()
+    for sid, book_ids in files.items():
+        remove_cached_files(sid, book_ids)
     activity.log("folder.removed", lib.root_path, target=("folder", lib_id), details={"series": series})
     return {"ok": True}
 
