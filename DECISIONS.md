@@ -1889,3 +1889,26 @@ One PR per page, on step 8's tokens and kit.
 - **The rule from now on**: a field most providers have, that the library filters or sorts on, is a
   column on `series` (a core migration, rare). Everything else is `series_meta`: fine to keep and show,
   poor to filter and sort in SQL.
+
+## The bookcase: one spine per volume (issue #337)
+
+A third books view on the series page, next to Grid and List (both stay): a wooden shelf with one spine
+per volume. Four steps, one PR each; the mockup the owner approved is linked in the issue.
+
+### Volumes from the files (Plugin API 44, step 1)
+
+- **`app/bookcase.py`, not "shelf"**: `Shelf` is already the code's name for libraries
+  (app/plugins/builtin/libraries). The page may say "Shelf"; the code says bookcase.
+- **Worked out on the server from the numbers only** (the owner's own numbers win), so a client or a
+  plugin page gets the same spines; `GET /api/series/<id>/bookcase` gives book ids, the page joins them
+  with the books it already has (`MangaVibe.series.shelf`), so reading progress stays live without
+  asking again.
+- **A volume** is its whole-volume files, else the chapter files carrying its number (`v03 c021`). Chapter
+  files of a volume that is also here as a whole file go into `also` and off the shelf: nothing shows
+  twice. A chapter file without a volume number that falls inside a volume's known chapters joins it.
+- **Empty slots** for every gap, and up to the edition's volume count (`edition_of()`), but only when
+  something here is numbered by volume, and not past the last volume when there are loose chapters or
+  files without numbers: those may be the missing volumes. Grouping chapters into volumes (the owner's
+  split, MangaDex's lists, a guess from page counts) is step 4.
+- **Extras** stand after their volume, or at the end; files without numbers at the very end; a single
+  unnumbered file of a one-volume series is volume 1 (as collection() counts it).
