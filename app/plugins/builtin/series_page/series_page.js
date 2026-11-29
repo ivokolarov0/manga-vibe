@@ -242,12 +242,8 @@ MangaVibe.onStart(() => {
       del: { open: false, info: null, busy: false },
       seen: null,  // the series shown last: another one starts with "show more" and the tags closed again
       // the books as a grid of covers (the redesign, #303), the list with every button, or the shelf
-      // (one spine per volume, #337); kept per browser
-      bookView: store.get("series-book-view", "grid"),
-      setBookView(v) {
-        this.bookView = v;
-        store.set("series-book-view", v);
-      },
+      // (one spine per volume, #337): MangaVibe.series.bookView, each person's own per series
+      setBookView(v) { c().setBookView(v); },
 
       // ---- the shelf (#337): MangaVibe.series.shelf drawn as a wooden bookcase ----
       shelfMenu: false,
@@ -450,7 +446,7 @@ MangaVibe.onStart(() => {
       n: MangaVibe.ui.number,
     };
     // what the markup reads from MangaVibe.series under the same names
-    for (const name of ["s", "books", "shelf", "bookcaseError", "tab", "error", "alt", "facts", "details", "genres",
+    for (const name of ["s", "books", "bookView", "shelf", "bookcaseError", "tab", "error", "alt", "facts", "details", "genres",
                         "tagList", "matchLabel", "statusLabels", "readerModes", "readerModeLabel", "autoHint",
                         "actionBusy", "choiceBusy", "rescanning", "refreshing"]) {
       Object.defineProperty(page, name, { get: () => c()[name], enumerable: true });

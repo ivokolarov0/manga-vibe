@@ -1446,6 +1446,8 @@ function seriesController() {
       });
     },
     show(id, tab) {
+      // the default books view may have changed in Settings since (the same series isn't loaded again)
+      if (this.s && settings.series_book_view) this.s.book_view_default = settings.series_book_view;
       if (`${id}|${tab}` !== this.loadedFor) this.load(id, tab);
       else if (!this.badgeTimer) this.watchBadges(true);  // back on the same series: labels may have moved on
     },
@@ -1591,6 +1593,21 @@ function seriesController() {
       const fresh = await api(`/api/series/${this.s.id}`).catch(() => null);
       if (fresh) this.s.direction = fresh.direction;
       toast(t("Reading mode: {mode}", { mode: this.readerModeLabel }));
+    },
+    /* ---- how the books show: "grid", "list" or "shelf" (#337), each person's own per series ---- */
+    get bookView() { return this.s?.book_view || this.s?.book_view_default || "grid"; },
+    // the default view (Settings → Display) clears the series' own, so it follows the setting again
+    async setBookView(v) {  // at once, saved in the background
+      const s = this.s;
+      if (!s || v === this.bookView) return;
+      const was = s.book_view, own = v === s.book_view_default ? null : v;
+      s.book_view = own;
+      try {
+        await api(`/api/series/${s.id}`, { method: "PATCH", body: { book_view: own || "default" } });
+      } catch (e) {
+        s.book_view = was;
+        toast(t("Could not save the view: {error}", { error: e.message }), 3000, "error");
+      }
     },
     async toggleFavorite() {  // flip at once, save in the background; nothing else on the page changes
       const on = !this.s.favorite;
@@ -1964,6 +1981,10 @@ const SETTING_ROWS = {
     // also the grid/list switch above the library (the library picks it up when shown again)
     { key: "library_view", label: t("Library view"), hint: t("Just for you"), personal: true,
       inline: true, options: [["grid", t("Grid")], ["list", t("List")]] },
+    // a series' own pick on its page (MangaVibe.series.setBookView) wins over this
+    { key: "series_book_view", label: t("Series books view"),
+      hint: t("Just for you. A series shows its books this way unless you pick another view on its page"),
+      personal: true, inline: true, options: [["grid", t("Grid")], ["list", t("List")], ["shelf", t("Shelf")]] },
     { key: "title_language", label: t("Title language"), hint: t("Falls back to the next one if missing"),
       inline: true, options: [["english", t("English")], ["romaji", t("Romaji")], ["native", t("Native")]] },
   ],

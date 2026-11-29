@@ -17,6 +17,7 @@ from app.api.common import (READING_STATUSES, book_dict, continue_target, contin
                             visible_books_query)
 from app.api.common import load_states, my_progress, retry_on_conflict
 from app.api.filters import visible_series
+from app.api.system import BOOK_VIEWS, personal_setting
 from app import activity, bookcase, config, users
 from app.users import manage
 from app.db import get_db
@@ -202,6 +203,9 @@ def get_series(series_id: int, db=Depends(get_db)):
         "publication_status": s.publication_status, "country_of_origin": s.country_of_origin,
         "banner_url": s.banner_url, "has_duplicates": s.has_duplicates,
         "reader_mode": s.reader_mode, "manual_reading_status": s.reading_status,
+        # how the page shows the books for this person: picked for this series (None: not), else their setting
+        "book_view": s.book_view if s.book_view in BOOK_VIEWS else None,
+        "book_view_default": book_view_default(db),
         # the reading mode the reader uses, what decided it (series, plugin or default) and in words
         "direction": {"mode": mode, "source": source, "why": why},
         "tags": [{"name": t.name, "kind": t.kind, "spoiler": st.is_spoiler} for t, st in tags],
@@ -222,15 +226,22 @@ class SeriesPatch(BaseModel):
     reader_mode: str | None = None
     favorite: bool | None = None
     clear_reading_status: bool = False
+    book_view: str | None = None  # grid | list | shelf, or "default" (the series_book_view setting)
 
 
 READER_MODES = set(MODES)
 
 
+def book_view_default(db):
+    v = personal_setting(db, "series_book_view")
+    return v if v in BOOK_VIEWS else "grid"
+
+
 @router.patch("/series/{series_id}")
 @retry_on_conflict
 def patch_series(series_id: int, body: SeriesPatch, db=Depends(get_db)):
-    """The current user's reading status and favorite; the series' reading mode (for everyone: admins)."""
+    """The current user's reading status, favorite and books view; the series' reading mode (for everyone:
+    admins)."""
     s = get_or_404(db, Series, series_id)
     if body.reader_mode is not None and not users.current().can_manage:
         raise HTTPException(403, "Only an admin can change the series' reading mode")
@@ -249,6 +260,10 @@ def patch_series(series_id: int, body: SeriesPatch, db=Depends(get_db)):
         s.reader_mode = body.reader_mode
     if body.favorite is not None:
         s.favorite = body.favorite
+    if body.book_view is not None:
+        if body.book_view != "default" and body.book_view not in BOOK_VIEWS:
+            raise HTTPException(400, "Unknown books view")
+        s.book_view = None if body.book_view == "default" else body.book_view
     db.commit()
     emit_reading_events(db, s, old_status)
     if body.reader_mode is not None and s.reader_mode != was_mode:  # the series' own, for everyone
