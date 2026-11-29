@@ -1963,6 +1963,10 @@ msgid "Just for you, on wide screens. Cards are at least this wide and grow a li
 msgstr "あなただけの設定（広い画面）。カードは少なくともこの幅で、行を埋めるように少し広がります"
 
 #: app/web/static/js/app.js
+msgid "Just for you. A series shows its books this way unless you pick another view on its page"
+msgstr "あなただけの設定。シリーズのページで別の表示を選ばない限り、シリーズの巻はこの表示になります"
+
+#: app/web/static/js/app.js
 msgid "Just for you. Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"
 msgstr "あなただけの設定。自動では画面に入るだけのカードを並べます。狭い画面では選んだ数より少なくなります"
 
@@ -3975,6 +3979,10 @@ msgstr "ホーム画面のタブで切り替える個別のライブラリ（マ
 msgid "Series"
 msgstr "シリーズ"
 
+#: app/web/static/js/app.js
+msgid "Series books view"
+msgstr "シリーズの巻の表示"
+
 #: app/contracts/__init__.py app/plugins/builtin/cards/__init__.py
 msgid "Series cards"
 msgstr "シリーズのカード"
@@ -4095,7 +4103,7 @@ msgstr "設定：リーダー"
 msgid "Settings: Updates"
 msgstr "設定：更新"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Shelf"
 msgstr "本棚"
 
@@ -4861,6 +4869,10 @@ msgstr "不明"
 #: app/api/series.py
 msgid "Unknown action"
 msgstr "不明な操作"
+
+#: app/api/series.py app/api/system.py
+msgid "Unknown books view"
+msgstr "不明な巻の表示"
 
 #: app/api/series.py
 msgid "Unknown reader mode"

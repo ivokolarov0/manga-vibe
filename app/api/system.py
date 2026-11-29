@@ -38,6 +38,7 @@ DEFAULT_SETTINGS = {
     "library_listing": "lazy",     # lazy (infinite scroll) | paged (numbered pages)
     "library_page_size": 80,       # series per page in paged mode: 40 | 80 | 120 (see PAGE_SIZES)
     "library_view": "grid",        # grid (poster cards) | list (one series per row)
+    "series_book_view": "grid",    # grid | list | shelf: a series page's books, unless picked for that series
     "home_layout": {},             # Home's rows: {"order": [row ids], "hidden": [row ids]} (app/api/home.py)
     "reader_mode": "paged",        # paged | vertical
     "reader_fit": "screen",        # width | height | screen | original
@@ -215,6 +216,8 @@ PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_s
                      "overlay_outline", "reader_brightness", "reader_contrast", "reader_colors",
                      # the library page's own "per page" picker and grid/list switch, there for everyone
                      "library_page_size", "library_view",
+                     # how a series page shows its books when not picked for that series (SeriesState.book_view)
+                     "series_book_view",
                      # what suits depends on the person's screen
                      "grid_columns", "card_width", "page_width", "page_width_series",
                      # the Home page's rows (#291)
@@ -260,6 +263,9 @@ def _autohide(v):
     return min(max(n, AUTOHIDE_MIN), AUTOHIDE_MAX)
 
 
+BOOK_VIEWS = ("grid", "list", "shelf")  # a series page's books: covers, rows, spines on a bookcase (#337)
+
+
 def personal_setting(db, key):
     """A Settings → Reader value for the current user: their own, else the shared one, else the default."""
     shared = get_setting(db, key, DEFAULT_SETTINGS[key])
@@ -291,6 +297,8 @@ def put_settings(body: dict, db=Depends(get_db)):
             raise HTTPException(400, t("Hide controls after: 0 (never) or {min} to {max} seconds",
                                        min=AUTOHIDE_MIN, max=AUTOHIDE_MAX))
         known["reader_autohide"] = n
+    if "series_book_view" in known and known["series_book_view"] not in BOOK_VIEWS:
+        raise HTTPException(400, "Unknown books view")
     if "home_layout" in known:
         from app.api.home import clean_layout
         known["home_layout"] = clean_layout(known["home_layout"])

@@ -1115,6 +1115,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `back()`, `backLabel` | back to where it was opened from, and what to call it ("Back" / "Library") |
 | `setStatus(v)`, `statusLabels` | the reading status picked by hand (`""`: automatic) |
 | `toggleFavorite()` | |
+| `bookView`, `setBookView(v)` | how the books show, `"grid"`, `"list"` or `"shelf"` (Plugin API 45): each person's own per series (`s.book_view`, `null` when not picked), else their Settings → Display → Series books view (`s.book_view_default`). Picking the default clears the series' own. Over the API: `PATCH /api/series/<id>` with `book_view` (`"default"` clears it) |
 | `setReadingMode(v)`, `readerModes`, `readerModeLabel`, `autoHint` | `"paged"`, `"vertical"`, `""` (automatic) |
 | `setChoice(choice, value)`, `choiceBusy` | a plugin's dropdown (`s.choices`) |
 | `runAction(action)`, `actionBusy` | a plugin's button (`s.actions`) |
@@ -1123,7 +1124,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `bookcaseError` | `true` when the bookcase (`shelf`) couldn't be loaded: say so instead of "Loading…" |
 | `setTab(t)` | `""` or `"files"` |
 | `numbersForm(book)`, `saveNumbers(book, form)`, `resetNumbers(book)` | a file's own volume and chapter numbers (Files tab): the form's values, save them (`true` when saved), back to the file name's |
-| `saveMany(ids, change)` | the same change to several files at once (Files tab, Plugin API 45, issue #340): `change` is `{ volume }` (a number, or `null`: the file names' again), `{ extra }` (`true`, `false`, or `null`: the file names'), `{ hidden }` or `{ reset: true }`; one toast, then the series reloads. `true` when saved. `PATCH /api/series/<id>/books` with `{ ids, ... }` (admins), one activity entry `books.changed` |
+| `saveMany(ids, change)` | the same change to several files at once (Files tab, Plugin API 46, issue #340): `change` is `{ volume }` (a number, or `null`: the file names' again), `{ extra }` (`true`, `false`, or `null`: the file names'), `{ hidden }` or `{ reset: true }`; one toast, then the series reloads. `true` when saved. `PATCH /api/series/<id>/books` with `{ ids, ... }` (admins), one activity entry `books.changed` |
 | `path`, `copyPath()` | the folder (on the NAS when known), copied to the clipboard (`true` when copied) |
 | `rescan()`, `rescanning` | read the folder again |
 | `deleteInfo()`, `delete()` | what deleting would remove (`{ folder, files, size, can_delete, reason }`), then delete the series and its folder: show the first and ask before the second |
@@ -1408,7 +1409,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   Anything else in `app` is the app's inside and may change in any version.
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 45 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 46 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 
