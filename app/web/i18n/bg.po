@@ -2591,6 +2591,10 @@ msgstr "Следващ месец"
 msgid "Next page"
 msgstr "Следваща страница"
 
+#: app/web/static/js/app.js
+msgid "next try {when}"
+msgstr "следващ опит: {when}"
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/reader.js
 msgid "Next: {book}"
 msgstr "Следваща: {book}"
@@ -4428,10 +4432,6 @@ msgstr "Двете нови пароли са различни"
 #: app/plugins/builtin/accounts/accounts.js
 msgid "The two passwords are different"
 msgstr "Двете пароли са различни"
-
-#: app/web/templates/settings/plugins.html
-msgid "The update check failed"
-msgstr "Проверката за обновления не успя"
 
 #: app/contracts/__init__.py
 msgid "The Updates page of Settings"

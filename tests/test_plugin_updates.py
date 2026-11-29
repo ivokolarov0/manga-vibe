@@ -1,4 +1,6 @@
 """Plugin updates from the plugin's GitHub releases (app/plugin_updates.py)."""
+import time
+
 import httpx
 import pytest
 
@@ -25,11 +27,12 @@ class FakeGitHub:
     def __init__(self):
         self.tag, self.files, self.requests, self.status = "v1.1.0", {}, [], 200
         self.releases = []  # what /releases lists
+        self.headers = {}  # sent with an error (GitHub's rate limit headers)
 
     def __call__(self, request: httpx.Request):
         self.requests.append(str(request.url))
         if self.status != 200:
-            return httpx.Response(self.status, json={"message": "nope"})
+            return httpx.Response(self.status, json={"message": "nope"}, headers=self.headers)
         if request.url.host == "api.github.com" and request.url.path == f"/repos/{REPO}/releases":
             return httpx.Response(200, json=self.releases)
         if request.url.host == "api.github.com":
@@ -61,8 +64,10 @@ def gh(client):
     client.post("/api/plugins/reload")
     fake = FakeGitHub()
     old, plugin_updates.transport = plugin_updates.transport, httpx.MockTransport(fake)
+    plugin_updates.paused_until = 0.0
     yield fake
     plugin_updates.transport = old
+    plugin_updates.paused_until = 0.0
     (PLUGINS / "hello.py").unlink(missing_ok=True)
     client.post("/api/plugins/reload")
 
@@ -138,8 +143,107 @@ def test_github_errors_are_shown(client, gh):
     u = client.post("/api/plugins/hello/updates/check").json()["update"]
     assert "Does someone/mv-hello have a published release" in u["error"] and not u["available"]
     assert "GitHub token" in u["error"]  # a private repo answers 404 too
+    assert u["alert"]  # the owner has to do something: the chip shows at once
     gh.status = 403
-    assert "request limit" in client.post("/api/plugins/hello/updates/check").json()["update"]["error"]
+    u = client.post("/api/plugins/hello/updates/check").json()["update"]
+    assert "request limit" in u["error"] and "token" in u["error"]
+    assert not u["alert"]  # it passes by itself
+
+
+def _daily():
+    from app import plugin_updates
+    from app.db import SessionLocal
+    with SessionLocal() as db:
+        plugin_updates.run_daily(db)
+
+
+def _later(seconds):
+    """Move the saved times back, as if `seconds` had passed."""
+    from app.db import SessionLocal, get_setting, set_setting
+    with SessionLocal() as db:
+        st = get_setting(db, "plugin_updates", {})
+        for s in st.values():
+            for k in ("checked_at", "failed_since", "retry_at"):
+                if s.get(k):
+                    s[k] -= seconds
+        set_setting(db, "plugin_updates", st)
+        db.commit()
+
+
+def test_a_failed_check_is_tried_again_soon_and_keeps_the_last_answer(client, gh):
+    from app import plugin_updates
+    _daily()
+    good = info(client)["update"]
+    assert good["latest"] == "v1.1.0" and good["available"]
+
+    _later(plugin_updates.CHECK_EVERY)  # a day later, GitHub is down
+    gh.status = 502
+    _daily()
+    u = info(client)["update"]
+    assert "GitHub answered 502" in u["error"] and not u["alert"]  # one failure: no red chip
+    assert u["latest"] == "v1.1.0" and u["available"]  # the last good answer is kept
+    assert u["checked_at"] == good["checked_at"] - plugin_updates.CHECK_EVERY  # when it last worked
+    assert u["retry_at"] - time.time() == pytest.approx(3600, abs=60)  # in an hour, not a day
+
+    n = len(gh.requests)
+    _daily()  # not yet
+    assert len(gh.requests) == n
+    _later(3600)
+    _daily()  # an hour later: tried again, and the next try is two hours away
+    assert len(gh.requests) == n + 1
+    assert info(client)["update"]["retry_at"] - time.time() == pytest.approx(7200, abs=60)
+
+    _later(plugin_updates.CHECK_EVERY)  # failing for a day: now it's worth a chip
+    assert info(client)["update"]["alert"]
+
+    gh.status = 200  # it works again: the chip goes
+    _daily()
+    u = info(client)["update"]
+    assert u["error"] is None and not u["alert"] and u["retry_at"] is None
+    assert time.time() - u["checked_at"] < 60
+    gh.status = 502  # the next failure starts over: one short failure, no chip
+    _later(plugin_updates.CHECK_EVERY)
+    _daily()
+    assert not info(client)["update"]["alert"]
+
+
+def test_an_old_saved_failure_is_tried_again(client, gh):
+    from app.db import SessionLocal, set_setting
+    with SessionLocal() as db:  # saved by an earlier version: an error, checked_at, no retry time
+        set_setting(db, "plugin_updates", {"hello": {"checked_at": time.time(), "error": "Could not check"}})
+        db.commit()
+    _daily()
+    assert len(gh.requests) == 1 and info(client)["update"]["error"] is None
+
+
+def test_the_request_limit_stops_the_run_until_it_resets(client, gh):
+    from app import plugin_updates
+    gh.status = 403
+    gh.headers = {"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(int(time.time()) + 1800)}
+    _daily()
+    assert len(gh.requests) == 1
+    u = info(client)["update"]
+    assert u["retry_at"] - time.time() == pytest.approx(1800, abs=60)
+    assert plugin_updates.paused_until == u["retry_at"]
+
+    # other plugins aren't checked in the same run, nor in the next ones before the reset
+    from app.db import SessionLocal, set_setting
+    with SessionLocal() as db:
+        set_setting(db, "plugin_updates", {})  # even "hello" counts as never checked now
+        db.commit()
+    _daily()
+    assert len(gh.requests) == 1
+
+    gh.status, gh.headers = 429, {"retry-after": "120"}
+    plugin_updates.paused_until = 0.0  # the reset time is past
+    _daily()
+    assert len(gh.requests) == 2
+    assert plugin_updates.paused_until - time.time() == pytest.approx(120, abs=30)
+
+    # a token is another limit: the pause ends
+    client.put("/api/plugins/github-token", json={"token": "abc"})
+    assert plugin_updates.paused_until == 0.0
+    client.put("/api/plugins/github-token", json={"token": ""})
 
 
 def test_daily_check_only_looks(client, gh):

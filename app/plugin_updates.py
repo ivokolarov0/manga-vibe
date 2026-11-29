@@ -12,6 +12,12 @@ only to GitHub.
 
 A new version is never installed by itself: the daily check (or Check for updates) only looks, and
 Settings shows it with Update and Skip. A skipped version isn't offered again; a newer one is.
+
+A check that fails keeps the last good answer and is tried again sooner than a day: in an hour,
+then 2, 4, ... hours. GitHub's request limit (403/429) stops that run, and no plugin is checked
+again before GitHub's reset time. Settings shows the failed check as a red chip only when the owner
+has to do something (401/404: the token or the repo) or it has failed for a day; the reason is
+always on the plugin's page and in the chip's tooltip.
 Only plugins in the data folder's plugins/ are updated; built-in ones come with the app, and a
 folder that is a link (to a checkout) is the owner's to update.
 
@@ -46,6 +52,7 @@ from app.plugins import Plugin, manager
 
 log = logging.getLogger("mangavibe.plugin_updates")
 CHECK_EVERY = 24 * 3600
+RETRY_FIRST = 3600  # a failed check is tried again in an hour, then 2, 4, ... up to CHECK_EVERY
 MAX_SIZE = 1_000_000  # a plugin is one .py file; anything bigger isn't one
 MAX_ZIP = 50_000_000  # a release's source zip (the whole repo at the tag)
 MAX_FOLDER = 20_000_000  # a folder plugin, unpacked
@@ -55,6 +62,7 @@ TAG_RE = re.compile(r"^[A-Za-z0-9_.+-]{1,50}$")  # a release tag the owner may p
 VERSION_RE = re.compile(r"^v?\d[A-Za-z0-9_.+-]*$")  # the version in a plugins/.backup/ name
 transport = None  # tests put an httpx.MockTransport here
 _lock = threading.Lock()  # one install at a time
+paused_until = 0.0  # GitHub's request limit was reached: the daily run checks nothing before this
 
 
 class UpdateError(Exception):
@@ -105,6 +113,10 @@ def _update_state(db, plugin_id, **values):
     _save(db, states)
 
 
+# what a check that worked (or an install from GitHub) clears
+GOOD = {"error": None, "needs_owner": None, "failures": None, "failed_since": None, "retry_at": None}
+
+
 def skip(db, plugin_id):
     """Stop offering the version that's out now (a newer one is offered again)."""
     _update_state(db, plugin_id, skipped=_states(db).get(plugin_id, {}).get("latest"))
@@ -146,9 +158,14 @@ def info(db, p):
     supported = path_of(p) is not None
     latest = st.get("latest")
     newer = bool(supported and latest and version_tuple(latest) > version_tuple(p.version))
+    error = st.get("error")
+    # one short failure (the network not ready yet, a GitHub hiccup) isn't worth a red chip: only
+    # what the owner must fix, or a check that has been failing for a day
+    alert = bool(error and (st.get("needs_owner")
+                            or time.time() - (st.get("failed_since") or 0) >= CHECK_EVERY))
     return {"supported": supported, "repo": p.repo or None,
             "latest": latest, "url": st.get("url"), "checked_at": st.get("checked_at"),
-            "error": st.get("error"),
+            "error": error, "alert": alert, "retry_at": st.get("retry_at") if error else None,
             "available": newer, "skipped": newer and st.get("skipped") == latest,
             "backups": backups(p) if supported else []}
 
@@ -170,9 +187,11 @@ def token_source(db) -> str:
 
 
 def set_token(db, value: str):
+    global paused_until
     from app.db import set_setting
     set_setting(db, TOKEN_KEY, (value or "").strip())
     db.commit()
+    paused_until = 0.0  # the request limit was for the old token (or none): it's another one now
 
 
 def _client(db):
@@ -194,25 +213,58 @@ def _why(e, repo):
         if code == 401:
             return "GitHub refused the token. Check it in Settings → Plugins."
         if code in (403, 429):
-            return "GitHub's request limit was reached. Try again in an hour."
+            return ("GitHub's request limit was reached. Without a token it's 60 requests an hour; "
+                    "a GitHub token (Settings → Plugins) raises it.")
         return f"GitHub answered {code}"
     if isinstance(e, httpx.RequestError):
         return "GitHub is not reachable. Is the NAS online?"
-    return str(e)
+    return f"{type(e).__name__}: {e}"
+
+
+def _limit_reset(e, now):
+    """When GitHub's request limit resets (a time.time()), or None when `e` isn't the limit. GitHub
+    says so in Retry-After (seconds) or X-RateLimit-Reset (a Unix time); without them, in an hour."""
+    if not isinstance(e, httpx.HTTPStatusError) or e.response.status_code not in (403, 429):
+        return None
+    h = e.response.headers
+    try:
+        if h.get("retry-after"):
+            return now + max(0, int(h["retry-after"]))
+        if h.get("x-ratelimit-reset"):
+            return max(now, float(h["x-ratelimit-reset"]))
+    except ValueError:
+        pass
+    return now + RETRY_FIRST
 
 
 def check(db, p):
-    """Ask GitHub for the plugin's newest release and save the answer. Never raises."""
+    """Ask GitHub for the plugin's newest release and save the answer. Never raises. Returns
+    whether it worked. A failure keeps the last good answer (`latest`, `checked_at`) and says when
+    to try again (`retry_at`); GitHub's request limit also pauses the daily run (`paused_until`)."""
+    global paused_until
+    now = time.time()
     try:
         with _client(db) as c:
             r = c.get(f"https://api.github.com/repos/{p.repo}/releases/latest")
             r.raise_for_status()
             rel = r.json()
-        values = {"latest": str(rel["tag_name"])[:50], "url": rel.get("html_url"), "error": None}
+        latest = str(rel["tag_name"])[:50]
     except Exception as e:
-        log.warning("Could not check %s for updates: %s", p.id, e)
-        values = {"error": f"Could not check for updates. {_why(e, p.repo)}"}
-    _update_state(db, p.id, checked_at=time.time(), **values)
+        # a traceback for what isn't GitHub's answer or the network (a missing file, a bug)
+        log.warning("Could not check %s for updates: %s", p.id, e, exc_info=not isinstance(e, httpx.HTTPError))
+        st = _states(db).get(p.id, {})
+        failures = int(st.get("failures") or 0) + 1
+        reset = _limit_reset(e, now)
+        if reset:
+            paused_until = max(paused_until, reset)
+        code = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else None
+        _update_state(db, p.id, error=f"Could not check for updates. {_why(e, p.repo)}",
+                      needs_owner=code in (401, 404), failures=failures,
+                      failed_since=st.get("failed_since") or now,
+                      retry_at=reset or now + min(RETRY_FIRST * 2 ** min(failures - 1, 10), CHECK_EVERY))
+        return False
+    _update_state(db, p.id, latest=latest, url=rel.get("html_url"), checked_at=now, **GOOD)
+    return True
 
 
 # ---------------- install ----------------
@@ -401,12 +453,12 @@ def _done(db, p, old_version, new_version):
     """Save the state after a version went in, and say what happened. Going back skips the version
     that was left (when it's the newest release), so the daily check doesn't offer it again."""
     if version_tuple(new_version) >= version_tuple(old_version):
-        _update_state(db, p.id, error=None, skipped=None)
+        _update_state(db, p.id, skipped=None, **GOOD)
         log.info("Plugin %s updated from %s to %s", p.id, old_version, new_version)
         return f"{p.name} updated from {old_version} to {new_version}"
     latest = _states(db).get(p.id, {}).get("latest")
     left = {"skipped": latest} if latest and version_tuple(latest) <= version_tuple(old_version) else {}
-    _update_state(db, p.id, error=None, **left)
+    _update_state(db, p.id, **GOOD, **left)
     log.info("Plugin %s went back from %s to %s", p.id, old_version, new_version)
     return f"{p.name} went back from {old_version} to {new_version}"
 
@@ -499,12 +551,20 @@ def releases(db, p):
 
 # ---------------- daily ----------------
 
+def _due(st, now):
+    if st.get("error"):  # failed last time: at its retry time (an older saved failure has none: now)
+        return now >= (st.get("retry_at") or 0)
+    return now - (st.get("checked_at") or 0) >= CHECK_EVERY
+
+
 def run_daily(db):
-    """Check each updatable plugin, once a day each. Only looks: installing is always a button."""
+    """Check each updatable plugin, once a day each (sooner after a failure). Only looks:
+    installing is always a button. GitHub's request limit stops the run: the other plugins'
+    checks would fail the same way."""
     for p in list(manager.plugins.values()):
-        if path_of(p) is None:
-            continue
-        if time.time() - (_states(db).get(p.id, {}).get("checked_at") or 0) >= CHECK_EVERY:
+        if time.time() < paused_until:
+            return
+        if path_of(p) is not None and _due(_states(db).get(p.id, {}), time.time()):
             check(db, p)
 
 

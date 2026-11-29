@@ -2589,6 +2589,10 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "next try {when}"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/reader.js
 msgid "Next: {book}"
 msgstr ""
@@ -4425,10 +4429,6 @@ msgstr ""
 
 #: app/plugins/builtin/accounts/accounts.js
 msgid "The two passwords are different"
-msgstr ""
-
-#: app/web/templates/settings/plugins.html
-msgid "The update check failed"
 msgstr ""
 
 #: app/contracts/__init__.py

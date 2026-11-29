@@ -2591,6 +2591,10 @@ msgstr "Nächster Monat"
 msgid "Next page"
 msgstr "Nächste Seite"
 
+#: app/web/static/js/app.js
+msgid "next try {when}"
+msgstr "nächster Versuch: {when}"
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/reader.js
 msgid "Next: {book}"
 msgstr "Weiter: {book}"
@@ -4428,10 +4432,6 @@ msgstr "Die beiden neuen Passwörter sind verschieden"
 #: app/plugins/builtin/accounts/accounts.js
 msgid "The two passwords are different"
 msgstr "Die beiden Passwörter sind verschieden"
-
-#: app/web/templates/settings/plugins.html
-msgid "The update check failed"
-msgstr "Die Update-Prüfung ist fehlgeschlagen"
 
 #: app/contracts/__init__.py
 msgid "The Updates page of Settings"

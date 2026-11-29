@@ -2513,7 +2513,7 @@ function settingsView() {
     },
     pluginUpdateText(p) {
       const u = p.update;
-      if (u.error) return u.error;
+      if (u.error) return u.error + (u.retry_at ? " · " + t("next try {when}", { when: fmtDateTime(u.retry_at * 1000) }) : "");
       const when = " · " + (u.checked_at ? t("last checked {when}", { when: fmtDateTime(u.checked_at * 1000) }) : t("not checked yet"));
       if (u.skipped) return t("You skipped version {version}. A newer one will show here", { version: u.latest }) + when;
       if (u.available) return t("Version {version} is available (you have {current})", { version: u.latest, current: p.version }) + when;

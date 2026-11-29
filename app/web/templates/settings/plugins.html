@@ -17,7 +17,7 @@
                           </span>
                           <span class="row-buttons">
                             <span class="chip warn" x-show="hasUpdate({{ v }})" x-text="t('Update {version}', { version: {{ v }}.update.latest })"></span>
-                            <span class="chip err" x-show="{{ v }}.update.error" title="{{ t('The update check failed') }}">{{ t("Update check failed") }}</span>
+                            <span class="chip err" x-show="{{ v }}.update.alert" :title="{{ v }}.update.error">{{ t("Update check failed") }}</span>
 {{ caller() }}
                           </span>
                         </div>

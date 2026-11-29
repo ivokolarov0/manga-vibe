@@ -2577,6 +2577,10 @@ msgstr "次の月"
 msgid "Next page"
 msgstr "次のページ"
 
+#: app/web/static/js/app.js
+msgid "next try {when}"
+msgstr "次回の確認：{when}"
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/reader.js
 msgid "Next: {book}"
 msgstr "次：{book}"
@@ -4403,10 +4407,6 @@ msgstr "新しいパスワードが一致しません"
 #: app/plugins/builtin/accounts/accounts.js
 msgid "The two passwords are different"
 msgstr "パスワードが一致しません"
-
-#: app/web/templates/settings/plugins.html
-msgid "The update check failed"
-msgstr "更新の確認に失敗しました"
 
 #: app/contracts/__init__.py
 msgid "The Updates page of Settings"

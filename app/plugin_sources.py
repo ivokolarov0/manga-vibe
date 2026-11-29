@@ -391,6 +391,6 @@ def install(db, url, plugin_id, accepted=None) -> str:
         manager.load_switches(db)
         manager.start(db)
         p = manager.plugins.get(plugin_id)
-        pu._update_state(db, plugin_id, latest=tag, checked_at=time.time(), error=None, skipped=None)
+        pu._update_state(db, plugin_id, latest=tag, checked_at=time.time(), skipped=None, **pu.GOOD)
         on = p is not None and plugin_id not in manager.disabled
         return f"{e['name']} {version} installed" + ("" if on else ". Switch it on to use it")
