@@ -191,6 +191,7 @@ class Series(Base):
     reading_status = property(_get("reading_status"), _set("reading_status"))  # set by hand; None: from progress
     favorite = property(_get("favorite", False), _set("favorite"))
     last_read_at = property(_get("last_read_at"), _set("last_read_at"))  # for Continue reading
+    book_view = property(_get("book_view"), _set("book_view"))  # grid | list | shelf; None: the setting
     del _get, _set
 
     # The four ids that were columns until Plugin API 42, for plugins written before: read and set like
@@ -258,6 +259,9 @@ class SeriesState(Base):
     reading_status: Mapped[str | None] = mapped_column(String)
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # how the series page shows its books for this person: grid, list or shelf; None: their
+    # series_book_view setting
+    book_view: Mapped[str | None] = mapped_column(String)
 
 
 # Covering index for what the library grid, reading status and collection checks read about many

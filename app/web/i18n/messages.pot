@@ -1962,6 +1962,10 @@ msgid "Just for you, on wide screens. Cards are at least this wide and grow a li
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Just for you. A series shows its books this way unless you pick another view on its page"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Just for you. Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"
 msgstr ""
 
@@ -3961,6 +3965,10 @@ msgstr ""
 msgid "Series"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Series books view"
+msgstr ""
+
 #: app/contracts/__init__.py app/plugins/builtin/cards/__init__.py
 msgid "Series cards"
 msgstr ""
@@ -4081,7 +4089,7 @@ msgstr ""
 msgid "Settings: Updates"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Shelf"
 msgstr ""
 
@@ -4853,6 +4861,10 @@ msgstr ""
 
 #: app/api/series.py
 msgid "Unknown action"
+msgstr ""
+
+#: app/api/series.py app/api/system.py
+msgid "Unknown books view"
 msgstr ""
 
 #: app/api/series.py
