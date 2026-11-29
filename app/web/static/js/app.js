@@ -1483,7 +1483,7 @@ function seriesController() {
       if (shelfMemo.bookcase === this.bookcase && shelfMemo.books === this.books) return shelfMemo.shelf;
       const byId = new Map(this.books.map((b) => [b.id, b]));
       const pick = (ids) => (ids || []).map((id) => byId.get(id)).filter(Boolean);
-      const shelf = { total: this.bookcase.total,
+      const shelf = { total: this.bookcase.total, spine_from: this.bookcase.spine_from || "volume",
                       items: this.bookcase.items.map((it) => ({ ...it, books: pick(it.books), also: pick(it.also) })) };
       Object.assign(shelfMemo, { bookcase: this.bookcase, books: this.books, shelf });
       return shelf;
@@ -1652,6 +1652,29 @@ function seriesController() {
       await Promise.all(todo.map((b) => api(`/api/books/${b.id}/progress`, { method: "PUT",
         body: { page: read ? Math.max(0, b.page_count - 1) : 0, completed: read } })));
       Alpine.store("app").libraryDirty++;
+      await this.reload();
+    },
+    /* ---- the shelf's spines (#337): which cover, or a book's own picture; admins ---- */
+    async setSpineFrom(v) {  // "volume" or "series": the series' spines show each volume's cover or the poster
+      await api(`/api/series/${this.s.id}/bookcase`, { method: "PATCH", body: { spine_from: v } });
+      await this.reload();
+    },
+    async setBookSpine(b, v) {  // "volume", "series", or null: as the series says
+      await api(`/api/books/${b.id}/spine`, { method: "PATCH", body: { spine_from: v } });
+      await this.reload();
+    },
+    async uploadSpine(b, file) {  // a picture of the book's spine; true when it was taken
+      const form = new FormData();
+      form.append("file", file);
+      try {
+        const res = await fetch(`/api/books/${b.id}/spine`, { method: "POST", body: form });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+      } catch (e) { toast(e.message, 7000, "error"); return false; }
+      await this.reload();
+      return true;
+    },
+    async removeSpine(b) {
+      await api(`/api/books/${b.id}/spine`, { method: "DELETE" });
       await this.reload();
     },
     async toggleBook(b) {  // one book read, or unread again

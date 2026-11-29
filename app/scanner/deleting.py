@@ -163,6 +163,8 @@ def remove_cached_files(series_id, book_ids):
     """The poster, book thumbnails and resized pages the app made in /data."""
     for p in (config.COVERS_DIR / f"{series_id}.jpg", config.COVERS_DIR / f"{series_id}_sm.webp"):
         p.unlink(missing_ok=True)
+    from app.spines import remove_spine_files
+    remove_spine_files(book_ids)
     for b in book_ids:
         (config.THUMBS_DIR / f"{b}.webp").unlink(missing_ok=True)
         shutil.rmtree(config.PAGES_DIR / str(b), ignore_errors=True)

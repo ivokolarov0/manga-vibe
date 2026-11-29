@@ -282,6 +282,19 @@
                         <button role="menuitemcheckbox" @click="toggleMissing()" :aria-checked="String(shelfMissing)">
                           <svg class="ic" aria-hidden="true" :style="{ visibility: shelfMissing ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
                           {{ t("Show missing volumes") }}</button>
+                        <!-- the series' spines: each volume's cover, or the poster when the files start with
+                             credits pages or placeholders (admins; a book can say otherwise in its dialog) -->
+                        <template x-if="$store.app.admin && shelf">
+                          <div class="menu-group" role="group" aria-label="{{ t('Spines show') }}">
+                            <small class="menu-label">{{ t("Spines show") }}</small>
+                            <button role="menuitemradio" @click="setSeriesSpine('volume')" :aria-checked="String(seriesSpine === 'volume')">
+                              <svg class="ic" aria-hidden="true" :style="{ visibility: seriesSpine === 'volume' ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
+                              {{ t("Each volume’s cover") }}</button>
+                            <button role="menuitemradio" @click="setSeriesSpine('series')" :aria-checked="String(seriesSpine === 'series')">
+                              <svg class="ic" aria-hidden="true" :style="{ visibility: seriesSpine === 'series' ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
+                              {{ t("The series cover") }}</button>
+                          </div>
+                        </template>
                       </div>
                     </div>
                   </div>
@@ -344,7 +357,7 @@
                               </button>
                             </template>
                             <template x-if="it.kind !== 'missing' && it.kind !== 'loose'">
-                              <button class="bc-book" :class="{ 'bc-extra': it.kind === 'extra' }" :style="spineStyle(it)"
+                              <button class="bc-book" :class="spineClass(it)" :style="spineStyle(it)"
                                       @click="openVol(it)" :aria-label="spineLabel(it)">
                                 <span class="bc-spine">
                                   <span class="bc-title"><span x-text="spineTitle(it)"></span></span>
@@ -389,6 +402,26 @@
                           </li>
                         </template>
                       </ul>
+                      <!-- the spine's picture (admins): the volume's cover, the series' poster, or one of its own -->
+                      <div class="vol-spine" x-show="$store.app.admin && vol.spine">
+                        <span class="vol-spine-label">{{ t("Spine picture") }}</span>
+                        <div class="segmented" x-choice aria-label="{{ t('Spine picture') }}" :class="{ busy: spineBusy }">
+                          <button :class="{ on: !vol.spine?.picture && vol.spine?.from === 'volume' }" :disabled="spineBusy"
+                                  @click="setVolSpine('volume')">{{ t("Volume cover") }}</button>
+                          <button :class="{ on: !vol.spine?.picture && vol.spine?.from === 'series' }" :disabled="spineBusy"
+                                  @click="setVolSpine('series')">{{ t("Series cover") }}</button>
+                          <button :class="{ on: !!vol.spine?.picture }" :disabled="spineBusy"
+                                  @click="pickSpine()">{{ t("Own picture…") }}</button>
+                        </div>
+                        <input type="file" accept="image/*" hidden x-ref="spineFile" @change="spineFileChosen($event)">
+                        <div class="btn-row" x-show="vol.spine?.picture">
+                          <button class="link-btn" :disabled="spineBusy" @click="$refs.spineFile.click()">{{ t("Choose another") }}</button>
+                          <button class="link-btn" :disabled="spineBusy" @click="removeVolSpine()">{{ t("Remove") }}</button>
+                        </div>
+                        <p class="muted" x-show="!vol.spine?.picture && vol.spine?.chosen">{{ t("This book doesn’t follow the series’ choice.") }}
+                          <button class="link-btn" :disabled="spineBusy" @click="setVolSpine(seriesSpine)">{{ t("Follow the series") }}</button></p>
+                        <p class="muted" x-show="!vol.spine?.picture">{{ t("Your own picture shows on the shelf as it is: a tall, narrow photo or scan of the book’s spine.") }}</p>
+                      </div>
                       <p class="muted" x-show="vol.also.length"
                          x-text="tn('{n} chapter file is already in this volume’s file, so it isn’t shown on the shelf.', '{n} chapter files are already in this volume’s file, so they aren’t shown on the shelf.', vol.also.length)"></p>
                     </div>

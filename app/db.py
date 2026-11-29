@@ -118,7 +118,20 @@ MIGRATIONS = [
     # 21: a series' ids on other sites are rows of series_external_id (table from create_all, #332), so a
     # provider can give any site's: the four id columns move there
     lambda conn: move_external_ids(conn),
+    # 22: the shelf's spine pictures (#337, step 3): the series' and a book's cover choice, a book's own
+    lambda conn: add_columns(conn, {"series": {"spine_from": "VARCHAR"},
+                                    "book": {"spine_from": "VARCHAR", "spine_picture": "JSON"}}),
 ]
+
+
+def add_columns(conn, tables):
+    """{table: {column: type}}: the columns a table doesn't have yet (a database create_all made at an
+    older version may have them already)."""
+    for table, columns in tables.items():
+        have = {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
+        for col, kind in columns.items():
+            if col not in have:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {kind}"))
 
 OLD_ID_COLUMNS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates",
                   "mangadex_id": "mangadex"}

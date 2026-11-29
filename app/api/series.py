@@ -3,6 +3,7 @@ import logging
 import traceback
 from collections import Counter
 from datetime import timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
@@ -12,7 +13,7 @@ from sqlalchemy import and_, func
 from app.api import filters
 from app.i18n import t
 from app.api.common import (READING_STATUSES, book_dict, continue_target, continue_targets, emit_reading_events,
-                            get_or_404, now,
+                            get_or_404, now, poster_version,
                             latest_labels, series_card, series_counts, status_of, title_lang,
                             visible_books_query)
 from app.api.common import load_states, my_progress, retry_on_conflict
@@ -275,7 +276,20 @@ def series_bookcase(series_id: int, db=Depends(get_db)):
     """The books as a shelf holds them, one spine per volume (app/bookcase.py, issue #337): items with
     book ids, in reading order; join them with GET /series/<id>/books for titles and progress."""
     s = get_or_404(db, Series, series_id)
-    return bookcase.as_json(bookcase.bookcase(s, visible_books_query(db, series_id).all()))
+    return bookcase.as_json(bookcase.bookcase(s, visible_books_query(db, series_id).all()), s, poster_version(s))
+
+
+class BookcasePatch(BaseModel):
+    spine_from: Literal["volume", "series"]
+
+
+@router.patch("/series/{series_id}/bookcase", dependencies=[manage])
+def patch_bookcase(series_id: int, body: BookcasePatch, db=Depends(get_db)):
+    """The series' spines show each volume's cover or the series' poster (#337, step 3)."""
+    s = get_or_404(db, Series, series_id)
+    s.spine_from = None if body.spine_from == "volume" else body.spine_from
+    db.commit()
+    return {"ok": True}
 
 
 @router.get("/series/{series_id}/badges")

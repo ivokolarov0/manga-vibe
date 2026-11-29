@@ -1942,3 +1942,21 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   white, and whether to show missing volumes. The owner said some options may still move.
 - **Extras** stand after their volume, or at the end; files without numbers at the very end; a single
   unnumbered file of a one-volume series is volume 1 (as collection() counts it).
+
+### Spine pictures (Plugin API 45, migration 22, step 3)
+
+- **What a spine shows**, from the first file of its volume: the book's own picture; else the cover the
+  book chose; else the series' choice; else the volume's cover (its first page, the default). The
+  series' poster is the fallback the owner asked for when the files start with credits pages or
+  placeholders, for the whole series (`series.spine_from`, Shelf options) or one book
+  (`book.spine_from`, the volume dialog). Picking the series' own choice for a book stores `null`, so
+  the book follows later changes of the series.
+- **Own pictures are per book, never one for a whole series** (the owner's call in the mockup). They
+  go through the posters' checks (app/posters.py) and are re-encoded to WebP at most 900 px tall; the
+  original isn't kept. One that isn't tall and narrow (width / height outside 0.03–0.5) is refused: a
+  cover or a photo of a whole shelf would make a meaningless spine.
+- **Stored as covers/spine-<book id>.webp**, next to the posters, so a backup carries them without a
+  format change; `book.spine_picture` keeps the shape (`ratio`: the spine is as wide as the picture says)
+  and a version for the browser's cache. They go when the book's other files do (deleting a series,
+  purging missing books).
+- **Library data, not personal**: one choice for everyone, set by admins, like the poster.

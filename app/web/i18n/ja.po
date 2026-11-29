@@ -689,6 +689,10 @@ msgstr "確認中…"
 msgid "Choose a date"
 msgstr "日付を選択"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Choose another"
+msgstr "別の画像を選ぶ"
+
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr "クリア"
@@ -1173,6 +1177,10 @@ msgstr "例: コミック"
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr "ライブラリごとに自分のシリーズを表示し、ホーム画面のタブで切り替えます。フォルダのシリーズはそのライブラリに表示されます（設定 → ライブラリのフォルダ）。シリーズは編集で別のライブラリへ移せ、カードを長押しすれば複数まとめて移せます。ファイルは移動しません。"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Each volume’s cover"
+msgstr "各巻の表紙"
+
 #: app/web/templates/settings/plugin.html
 msgid "Earlier versions"
 msgstr "以前のバージョン"
@@ -1484,6 +1492,10 @@ msgstr "フォルダを削除しました"
 #: app/api/system.py
 msgid "Folder {path} does not exist inside the container. Mount it as a volume first."
 msgstr "フォルダ {path} はコンテナ内にありません。先にボリュームとしてマウントしてください。"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Follow the series"
+msgstr "シリーズに合わせる"
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "For example Manga, Comics, Manhwa. Then point a folder at it, or move series to it. Just a set of filters (e.g. only Isekai)? Filter the home screen and use “Save search”."
@@ -2737,6 +2749,10 @@ msgstr "シリーズやファイルは削除されません。フォルダと移
 msgid "No series yet. The first scan may still be running; see Settings."
 msgstr "シリーズはまだありません。最初のスキャンが実行中かもしれません。設定を確認してください。"
 
+#: app/api/books.py
+msgid "No spine picture"
+msgstr "背表紙の画像がありません"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "No such account"
 msgstr "そのアカウントはありません"
@@ -3121,6 +3137,10 @@ msgstr "オーバーレイの背景"
 #: app/web/static/js/app.js
 msgid "Overlay text outline"
 msgstr "オーバーレイ文字のふち"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Own picture…"
+msgstr "自分の画像…"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Owner"
@@ -3564,7 +3584,7 @@ msgstr "プラグインを再読み込み"
 msgid "Reload the page to see the change ({error})"
 msgstr "変更を反映するにはページを再読み込みしてください（{error}）"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "削除"
 
@@ -3925,6 +3945,10 @@ msgstr "シリーズ"
 msgid "Series cards"
 msgstr "シリーズのカード"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Series cover"
+msgstr "シリーズの表紙"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Series gone"
 msgstr "なくなったシリーズ"
@@ -4197,6 +4221,14 @@ msgid "Sources & setup"
 msgstr "ソースと設定"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Spine picture"
+msgstr "背表紙"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Spines show"
+msgstr "背表紙に使う画像"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Start"
 msgstr "読み始める"
 
@@ -4323,6 +4355,10 @@ msgstr "文字のふち"
 #: app/api/edit.py
 msgid "That book is not in this series"
 msgstr "その本はこのシリーズのものではありません"
+
+#: app/spines.py
+msgid "That doesn't look like a spine: use a tall, narrow picture of the book's back"
+msgstr "背表紙には見えません。本の背の縦長の画像を使ってください"
 
 #: app/api/system.py
 msgid "That is MangaVibe's own data folder, not a manga folder"
@@ -4472,6 +4508,10 @@ msgstr "いまは画面が縦向きか狭いため、1 ページずつ表示し�
 msgid "The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"
 msgstr "上部のシリーズ名と章。「余白があるとき」は、ページの上に余白がある間だけ表示し、絵を隠しません"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The series cover"
+msgstr "シリーズの表紙"
+
 #: app/web/static/js/app.js
 msgid "The series folder is gone, so the series was removed from the library"
 msgstr "シリーズのフォルダがなくなったため、ライブラリから削除しました"
@@ -4579,6 +4619,10 @@ msgstr "太い"
 #: app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Thin"
 msgstr "細い"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "This book doesn’t follow the series’ choice."
+msgstr "この本はシリーズの設定に従っていません。"
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "This can't be undone."
@@ -5044,6 +5088,10 @@ msgstr "巻"
 msgid "Volume buttons turn pages"
 msgstr "音量ボタンでページをめくる"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Volume cover"
+msgstr "巻の表紙"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Volume {n}"
 msgstr "第{n}巻"
@@ -5244,6 +5292,10 @@ msgstr[0] "ファイルはそのままです。{n} シリーズとその読書�
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Your library, progress and settings are kept. The app restarts by itself."
 msgstr "ライブラリ、進み具合、設定はそのままです。アプリは自動で再起動します。"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Your own picture shows on the shelf as it is: a tall, narrow photo or scan of the book’s spine."
+msgstr "自分の画像はそのまま本棚に表示されます。本の背表紙を写した縦長の写真やスキャンを使ってください。"
 
 #: app/web/templates/shell/banners.html
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."

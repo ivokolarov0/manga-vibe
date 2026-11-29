@@ -691,6 +691,10 @@ msgstr "Проверява се…"
 msgid "Choose a date"
 msgstr "Изберете дата"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Choose another"
+msgstr "Избери друга"
+
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr "Изчисти"
@@ -1179,6 +1183,10 @@ msgstr "напр. Комикси"
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr "Всяка библиотека показва своите поредици, избрана с разделите на началния екран. Поредиците на дадена папка са в нейната библиотека (Настройки → Папки на библиотеката); една поредица се мести в друга чрез Редактиране, а няколко наведнъж – със задържане на карта. Файловете никога не се местят."
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Each volume’s cover"
+msgstr "Корицата на всеки том"
+
 #: app/web/templates/settings/plugin.html
 msgid "Earlier versions"
 msgstr "По-стари версии"
@@ -1490,6 +1498,10 @@ msgstr "Папката е премахната"
 #: app/api/system.py
 msgid "Folder {path} does not exist inside the container. Mount it as a volume first."
 msgstr "Папката {path} не съществува в контейнера. Първо я монтирайте като том."
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Follow the series"
+msgstr "Както поредицата"
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "For example Manga, Comics, Manhwa. Then point a folder at it, or move series to it. Just a set of filters (e.g. only Isekai)? Filter the home screen and use “Save search”."
@@ -2751,6 +2763,10 @@ msgstr "Не се изтриват поредици или файлове: па�
 msgid "No series yet. The first scan may still be running; see Settings."
 msgstr "Още няма поредици. Първото сканиране може още да тече; вижте Настройки."
 
+#: app/api/books.py
+msgid "No spine picture"
+msgstr "Няма снимка на гръбчето"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "No such account"
 msgstr "Няма такъв акаунт"
@@ -3136,6 +3152,10 @@ msgstr "Фон на изскачащите полета"
 #: app/web/static/js/app.js
 msgid "Overlay text outline"
 msgstr "Контур на текста в полетата"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Own picture…"
+msgstr "Своя снимка…"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Owner"
@@ -3581,7 +3601,7 @@ msgstr "Презареди добавките"
 msgid "Reload the page to see the change ({error})"
 msgstr "Презаредете страницата, за да видите промяната ({error})"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "Премахни"
 
@@ -3947,6 +3967,10 @@ msgstr "Поредици"
 msgid "Series cards"
 msgstr "Карти на поредиците"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Series cover"
+msgstr "Корица на поредицата"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Series gone"
 msgstr "Изчезнали поредици"
@@ -4222,6 +4246,14 @@ msgid "Sources & setup"
 msgstr "Източници и настройка"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Spine picture"
+msgstr "Гръбче"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Spines show"
+msgstr "Гръбчетата показват"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Start"
 msgstr "Започни"
 
@@ -4348,6 +4380,10 @@ msgstr "Контур на текста"
 #: app/api/edit.py
 msgid "That book is not in this series"
 msgstr "Тази книга не е от тази поредица"
+
+#: app/spines.py
+msgid "That doesn't look like a spine: use a tall, narrow picture of the book's back"
+msgstr "Това не прилича на гръбче: използвайте висока, тясна снимка на гърба на книгата"
 
 #: app/api/system.py
 msgid "That is MangaVibe's own data folder, not a manga folder"
@@ -4497,6 +4533,10 @@ msgstr "Екранът сега е изправен или тесен, зато�
 msgid "The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"
 msgstr "Поредицата и главата горе. Когато има място: остава, докато страницата оставя място над себе си, така че не закрива нищо от рисунката"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The series cover"
+msgstr "Корицата на поредицата"
+
 #: app/web/static/js/app.js
 msgid "The series folder is gone, so the series was removed from the library"
 msgstr "Папката на поредицата я няма, затова поредицата е премахната от библиотеката"
@@ -4604,6 +4644,10 @@ msgstr "Дебел"
 #: app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Thin"
 msgstr "Тънък"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "This book doesn’t follow the series’ choice."
+msgstr "Тази книга не следва избора на поредицата."
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "This can't be undone."
@@ -5069,6 +5113,10 @@ msgstr "Том"
 msgid "Volume buttons turn pages"
 msgstr "Бутоните за звук обръщат страниците"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Volume cover"
+msgstr "Корица на тома"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Volume {n}"
 msgstr "Том {n}"
@@ -5270,6 +5318,10 @@ msgstr[1] "Файловете ви не се пипат. Нейните {n} по
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Your library, progress and settings are kept. The app restarts by itself."
 msgstr "Библиотеката, напредъкът и настройките се запазват. Приложението се рестартира само."
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Your own picture shows on the shelf as it is: a tall, narrow photo or scan of the book’s spine."
+msgstr "Вашата снимка се показва на рафта такава, каквато е: висока, тясна снимка или сканиране на гръбчето на книгата."
 
 #: app/web/templates/shell/banners.html
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
