@@ -447,6 +447,10 @@ msgstr "Zurück in {row}"
 msgid "Back to series"
 msgstr "Zurück zur Serie"
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Back to the file names"
+msgstr "Zurück zu den Dateinamen"
+
 #: app/web/static/js/app.js
 msgid "Back to the numbers from the file name"
 msgstr "Zurück zu den Nummern aus dem Dateinamen"
@@ -644,6 +648,12 @@ msgid "Changed the library {name}"
 msgstr "Hat die Bibliothek {name} geändert"
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Changed the numbers of {n} file of {name}"
+msgid_plural "Changed the numbers of {n} files of {name}"
+msgstr[0] "Hat die Nummern von {n} Datei von {name} geändert"
+msgstr[1] "Hat die Nummern von {n} Dateien von {name} geändert"
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Changed their password"
 msgstr "Hat das eigene Passwort geändert"
 
@@ -691,7 +701,7 @@ msgstr "Wird geprüft…"
 msgid "Choose a date"
 msgstr "Datum wählen"
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr "Leeren"
 
@@ -734,6 +744,10 @@ msgstr "Den Fortschritt löschen?"
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
 msgstr "Suche leeren"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Clear volume (use the file names')"
+msgstr "Band leeren (wie in den Dateinamen)"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Cleared"
@@ -1219,6 +1233,10 @@ msgstr "Englisch"
 msgid "English title"
 msgstr "Englischer Titel"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Enter a volume number"
+msgstr "Gib eine Bandnummer ein"
+
 #: app/web/static/js/app.js
 msgid "Enter the first chapter of the range"
 msgstr "Gib das erste Kapitel des Bereichs ein"
@@ -1311,7 +1329,7 @@ msgstr "Hat eine Sicherung exportiert"
 msgid "extra"
 msgstr "Extra"
 
-#: app/plugins/builtin/book_labels/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/book_labels/__init__.py
 msgid "Extra"
 msgstr "Extra"
 
@@ -1699,7 +1717,7 @@ msgstr "Mit Metadaten"
 msgid "Hiatus"
 msgstr "Pausiert"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Hidden"
 msgstr "Ausgeblendet"
 
@@ -2347,6 +2365,14 @@ msgstr "Alle als gelesen markieren"
 msgid "Mark all unread"
 msgstr "Alle als ungelesen markieren"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Mark as extra"
+msgstr "Als Extra markieren"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Mark as not extra"
+msgstr "Als kein Extra markieren"
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Mark read"
 msgstr "Als gelesen markieren"
@@ -2465,7 +2491,7 @@ msgstr "Mehr"
 msgid "More = smoother, uses more data"
 msgstr "Mehr = flüssiger, braucht mehr Daten"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "More actions"
 msgstr "Weitere Aktionen"
 
@@ -2875,6 +2901,10 @@ msgstr "Noch nichts optimiert"
 msgid "Nothing saved yet"
 msgstr "Noch nichts gespeichert"
 
+#: app/api/series.py
+msgid "Nothing to change"
+msgstr "Nichts zu ändern"
+
 #: app/plugins/builtin/random_manga/__init__.py
 msgid "Nothing to pick: every series here is dropped."
 msgstr "Nichts zu ziehen: Jede Serie hier ist abgebrochen."
@@ -3253,6 +3283,10 @@ msgstr "Handys und Tablets; nach dem Sperren führt das nächste Tippen zurück 
 msgid "Pick another"
 msgstr "Andere ziehen"
 
+#: app/api/series.py
+msgid "Pick at least one file"
+msgstr "Wähle mindestens eine Datei"
+
 #: app/plugins/builtin/saved_searches/sheet.html
 msgid "Pick filters (for example the tag Isekai) and a sort, then save them here. A saved search works in every library."
 msgstr "Wähle Filter (zum Beispiel den Tag Isekai) und eine Sortierung und speichere sie hier. Eine gespeicherte Suche funktioniert in jeder Bibliothek."
@@ -3416,6 +3450,10 @@ msgstr "Zufälliger Manga"
 #: app/plugins/builtin/random_manga/tool.html
 msgid "Random series"
 msgstr "Zufällige Serie"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Range"
+msgstr "Bereich"
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
 msgid "Re-read this series' folder after fixing the files on disk"
@@ -3689,6 +3727,10 @@ msgstr "Neu gescannt: {files}, {errors} mit Fehlern"
 msgid "Rescanning…"
 msgstr "Wird neu gescannt…"
 
+#: app/api/series.py
+msgid "Reset can't be combined with other changes"
+msgstr "Zurücksetzen lässt sich nicht mit anderen Änderungen verbinden"
+
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/attention_lists/templates/attention/gaps.html app/plugins/builtin/attention_lists/templates/attention/same.html app/web/templates/settings/attention-plain.html
 msgid "Restore"
 msgstr "Wiederherstellen"
@@ -3794,6 +3836,12 @@ msgstr "Gespeicherte Suche nicht gefunden"
 #: app/contracts/__init__.py app/plugins/builtin/saved_searches/__init__.py app/plugins/builtin/saved_searches/sheet.html app/plugins/builtin/saved_searches/tool.html
 msgid "Saved searches"
 msgstr "Gespeicherte Suchen"
+
+#: app/web/static/js/app.js
+msgid "Saved {n} file. The list is re-ordered."
+msgid_plural "Saved {n} files. The list is re-ordered."
+msgstr[0] "{n} Datei gespeichert. Die Liste ist neu geordnet."
+msgstr[1] "{n} Dateien gespeichert. Die Liste ist neu geordnet."
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Saved {size} in {n} book"
@@ -3919,13 +3967,21 @@ msgstr "Siehe {url}"
 msgid "See-through"
 msgstr "Durchsichtig"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Select all"
 msgstr "Alle auswählen"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Select all {n}"
 msgstr "Alle {n} auswählen"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Select {name}"
+msgstr "{name} auswählen"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Selected files"
+msgstr "Ausgewählte Dateien"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Selected series"
@@ -3994,6 +4050,10 @@ msgstr "von dir gesetzt"
 #: app/direction.py
 msgid "set for this series"
 msgstr "für diese Serie gesetzt"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Set volume"
+msgstr "Band setzen"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Setting"
@@ -4075,7 +4135,7 @@ msgstr "Paare um eine Seite verschieben"
 msgid "Show"
 msgstr "Zeigen"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Show again"
 msgstr "Wieder zeigen"
 
@@ -4184,6 +4244,10 @@ msgstr "Deckend"
 #: app/web/static/js/app.js
 msgid "some missing"
 msgstr "einige fehlen"
+
+#: app/api/series.py
+msgid "Some of these files aren't in this series"
+msgstr "Einige dieser Dateien gehören nicht zu dieser Serie"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Someone not logged in"
@@ -4445,6 +4509,10 @@ msgstr "der Modus von {library}"
 msgid "The new version did not start. MangaVibe went back to the previous one; see the container log."
 msgstr "Die neue Version ist nicht gestartet. MangaVibe ist zur vorherigen zurückgekehrt; siehe das Container-Log."
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
+msgstr "Die nächste angehakte Datei wählt alle Dateien zwischen ihr und der zuletzt angehakten (Umschalt+Klick macht dasselbe)"
+
 #: app/plugins/builtin/libraries/account_row.html
 msgid "The ones this account sees; the others are hidden from it everywhere"
 msgstr "Die, die dieses Konto sieht; die anderen sind überall vor ihm verborgen"
@@ -4552,6 +4620,10 @@ msgstr "Die beiden Passwörter sind verschieden"
 #: app/contracts/__init__.py
 msgid "The Updates page of Settings"
 msgstr "Die Seite Updates in den Einstellungen"
+
+#: app/api/series.py
+msgid "The volume can't be below 0"
+msgstr "Der Band kann nicht unter 0 liegen"
 
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Their folder's library"
@@ -4700,6 +4772,10 @@ msgstr "Das war das letzte Buch der Serie."
 #: app/web/static/js/kit.js
 msgid "This year"
 msgstr "Dieses Jahr"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Tick files to change several at once. Shift+click ticks every file in between."
+msgstr "Hake Dateien an, um mehrere auf einmal zu ändern. Umschalt+Klick hakt alle Dateien dazwischen an."
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "Time (local)"
@@ -4993,6 +5069,10 @@ msgstr "Nimm ein Passwort mit mindestens 4 Zeichen"
 msgid "Use file name again"
 msgstr "Wieder den Dateinamen nehmen"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Use the file names again"
+msgstr "Wieder die Dateinamen nehmen"
+
 #: app/web/templates/dialogs/folder-picker.html
 msgid "Use this folder"
 msgstr "Diesen Ordner benutzen"
@@ -5061,7 +5141,7 @@ msgstr "Bd. {n}"
 msgid "Vol {n}"
 msgstr "Bd. {n}"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Volume"
 msgstr "Band"
 
@@ -5489,7 +5569,7 @@ msgid_plural "{n} seconds"
 msgstr[0] "{n} Sekunde"
 msgstr[1] "{n} Sekunden"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "{n} selected"
 msgstr "{n} ausgewählt"
 

@@ -32,6 +32,7 @@ MangaVibe.onStart(() => {
         : MV.tn("Moved {n} series back to their folders' libraries", "Moved {n} series back to their folders' libraries", v.count, v))
       : (v.to ? MV.t("Moved {name} to {to}", v) : MV.t("Moved {name} back to its folder's library", v))),
     "metadata.changed": (v) => MV.t("Edited {name}", v),
+    "books.changed": (v) => MV.tn("Changed the numbers of {n} file of {name}", "Changed the numbers of {n} files of {name}", v.count || 0, v),
     "metadata.matched": (v) => MV.t("Matched {name}", v),
     "metadata.unmatched": (v) => MV.t("Unmatched {name}", v),
     "metadata.refetched": (v) => (v.count
@@ -87,6 +88,7 @@ MangaVibe.onStart(() => {
     errors: MV.t("Errors"), seconds: MV.t("Seconds"), rollback: MV.t("Going back"), database: MV.t("Database"),
     size: MV.t("Size"), private_settings_included: MV.t("With the tokens"), safety_copy: MV.t("Copy from before"),
     activity_log: MV.t("With the activity log"), entries: MV.t("Entries"),
+    volume: MV.t("Volume"), extra: MV.t("Extra"), hidden: MV.t("Hidden"), reset: MV.t("Back to the file names"),
   };
   const VALUES = {
     wrong_password: MV.t("Wrong password"), no_such_account: MV.t("No such account"),

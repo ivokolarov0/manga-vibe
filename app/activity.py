@@ -44,6 +44,7 @@ KINDS = {
     "series.deleted": "library", "series.moved": "library",
     "metadata.changed": "library", "metadata.matched": "library", "metadata.unmatched": "library",
     "metadata.refetched": "library",
+    "books.changed": "library",  # the numbers of several files of a series, at once (the Files tab)
     "library.added": "library", "library.changed": "library", "library.removed": "library",
     "library.password_set": "library", "library.password_removed": "library",
     "library.unlock_failed": "library",

@@ -447,6 +447,10 @@ msgstr "Назад в {row}"
 msgid "Back to series"
 msgstr "Към поредицата"
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Back to the file names"
+msgstr "Пак по имената на файловете"
+
 #: app/web/static/js/app.js
 msgid "Back to the numbers from the file name"
 msgstr "Върнато към номерата от името на файла"
@@ -644,6 +648,12 @@ msgid "Changed the library {name}"
 msgstr "Промени библиотеката {name}"
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Changed the numbers of {n} file of {name}"
+msgid_plural "Changed the numbers of {n} files of {name}"
+msgstr[0] "Промени номерата на {n} файл от {name}"
+msgstr[1] "Промени номерата на {n} файла от {name}"
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Changed their password"
 msgstr "Смени паролата си"
 
@@ -691,7 +701,7 @@ msgstr "Проверява се…"
 msgid "Choose a date"
 msgstr "Изберете дата"
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr "Изчисти"
 
@@ -734,6 +744,10 @@ msgstr "Да се изчисти ли напредъкът?"
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
 msgstr "Изчисти търсенето"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Clear volume (use the file names')"
+msgstr "Изчисти тома (по имената на файловете)"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Cleared"
@@ -1219,6 +1233,10 @@ msgstr "Английски"
 msgid "English title"
 msgstr "Заглавие на английски"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Enter a volume number"
+msgstr "Въведете номер на том"
+
 #: app/web/static/js/app.js
 msgid "Enter the first chapter of the range"
 msgstr "Въведете първата глава от диапазона"
@@ -1311,7 +1329,7 @@ msgstr "Изнесе резервно копие"
 msgid "extra"
 msgstr "екстра"
 
-#: app/plugins/builtin/book_labels/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/book_labels/__init__.py
 msgid "Extra"
 msgstr "Екстра"
 
@@ -1699,7 +1717,7 @@ msgstr "С метаданни"
 msgid "Hiatus"
 msgstr "В пауза"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Hidden"
 msgstr "Скрит"
 
@@ -2347,6 +2365,14 @@ msgstr "Отбележи всички като прочетени"
 msgid "Mark all unread"
 msgstr "Отбележи всички като непрочетени"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Mark as extra"
+msgstr "Отбележи като екстра"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Mark as not extra"
+msgstr "Отбележи, че не е екстра"
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Mark read"
 msgstr "Отбележи като прочетени"
@@ -2465,7 +2491,7 @@ msgstr "По-голям"
 msgid "More = smoother, uses more data"
 msgstr "Повече = по-плавно, но с повече данни"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "More actions"
 msgstr "Още действия"
 
@@ -2875,6 +2901,10 @@ msgstr "Още нищо не е оптимизирано"
 msgid "Nothing saved yet"
 msgstr "Още нищо не е запазено"
 
+#: app/api/series.py
+msgid "Nothing to change"
+msgstr "Няма какво да се промени"
+
 #: app/plugins/builtin/random_manga/__init__.py
 msgid "Nothing to pick: every series here is dropped."
 msgstr "Няма какво да се избере: всички поредици тук са изоставени."
@@ -3253,6 +3283,10 @@ msgstr "Телефони и таблети; след заключване на �
 msgid "Pick another"
 msgstr "Избери друга"
 
+#: app/api/series.py
+msgid "Pick at least one file"
+msgstr "Изберете поне един файл"
+
 #: app/plugins/builtin/saved_searches/sheet.html
 msgid "Pick filters (for example the tag Isekai) and a sort, then save them here. A saved search works in every library."
 msgstr "Изберете филтри (например етикета Isekai) и подредба, после ги запазете тук. Запазеното търсене работи във всяка библиотека."
@@ -3416,6 +3450,10 @@ msgstr "Случайна манга"
 #: app/plugins/builtin/random_manga/tool.html
 msgid "Random series"
 msgstr "Случайна поредица"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Range"
+msgstr "Диапазон"
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
 msgid "Re-read this series' folder after fixing the files on disk"
@@ -3689,6 +3727,10 @@ msgstr "Сканирано отново: {files}, {errors} с грешки"
 msgid "Rescanning…"
 msgstr "Сканира се…"
 
+#: app/api/series.py
+msgid "Reset can't be combined with other changes"
+msgstr "Връщането не може да се съчетае с други промени"
+
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/attention_lists/templates/attention/gaps.html app/plugins/builtin/attention_lists/templates/attention/same.html app/web/templates/settings/attention-plain.html
 msgid "Restore"
 msgstr "Възстанови"
@@ -3794,6 +3836,12 @@ msgstr "Запазеното търсене не е намерено"
 #: app/contracts/__init__.py app/plugins/builtin/saved_searches/__init__.py app/plugins/builtin/saved_searches/sheet.html app/plugins/builtin/saved_searches/tool.html
 msgid "Saved searches"
 msgstr "Запазени търсения"
+
+#: app/web/static/js/app.js
+msgid "Saved {n} file. The list is re-ordered."
+msgid_plural "Saved {n} files. The list is re-ordered."
+msgstr[0] "Запазен е {n} файл. Списъкът е пренареден."
+msgstr[1] "Запазени са {n} файла. Списъкът е пренареден."
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Saved {size} in {n} book"
@@ -3919,13 +3967,21 @@ msgstr "Вижте {url}"
 msgid "See-through"
 msgstr "Прозрачен"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Select all"
 msgstr "Избери всички"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Select all {n}"
 msgstr "Избери всички {n}"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Select {name}"
+msgstr "Избери {name}"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Selected files"
+msgstr "Избрани файлове"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Selected series"
@@ -3994,6 +4050,10 @@ msgstr "зададено от вас"
 #: app/direction.py
 msgid "set for this series"
 msgstr "зададено за тази поредица"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Set volume"
+msgstr "Задай том"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Setting"
@@ -4075,7 +4135,7 @@ msgstr "Измести двойките с една страница"
 msgid "Show"
 msgstr "Покажи"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Show again"
 msgstr "Покажи отново"
 
@@ -4184,6 +4244,10 @@ msgstr "Плътен"
 #: app/web/static/js/app.js
 msgid "some missing"
 msgstr "някои липсват"
+
+#: app/api/series.py
+msgid "Some of these files aren't in this series"
+msgstr "Някои от тези файлове не са в тази поредица"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Someone not logged in"
@@ -4445,6 +4509,10 @@ msgstr "режимът на {library}"
 msgid "The new version did not start. MangaVibe went back to the previous one; see the container log."
 msgstr "Новата версия не тръгна. MangaVibe се върна към предишната; вижте лога на контейнера."
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
+msgstr "Следващият отметнат файл избира всички файлове между него и последно отметнатия (Shift+клик прави същото)"
+
 #: app/plugins/builtin/libraries/account_row.html
 msgid "The ones this account sees; the others are hidden from it everywhere"
 msgstr "Тези, които акаунтът вижда; останалите са скрити от него навсякъде"
@@ -4552,6 +4620,10 @@ msgstr "Двете пароли са различни"
 #: app/contracts/__init__.py
 msgid "The Updates page of Settings"
 msgstr "Страницата Обновления в Настройки"
+
+#: app/api/series.py
+msgid "The volume can't be below 0"
+msgstr "Томът не може да е под 0"
 
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Their folder's library"
@@ -4700,6 +4772,10 @@ msgstr "Това беше последната книга от поредица�
 #: app/web/static/js/kit.js
 msgid "This year"
 msgstr "Тази година"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Tick files to change several at once. Shift+click ticks every file in between."
+msgstr "Отметнете файлове, за да промените няколко наведнъж. Shift+клик отмята всички файлове помежду им."
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "Time (local)"
@@ -4993,6 +5069,10 @@ msgstr "Използвайте парола от поне 4 знака"
 msgid "Use file name again"
 msgstr "Пак по името на файла"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Use the file names again"
+msgstr "Пак по имената на файловете"
+
 #: app/web/templates/dialogs/folder-picker.html
 msgid "Use this folder"
 msgstr "Използвай тази папка"
@@ -5061,7 +5141,7 @@ msgstr "том {n}"
 msgid "Vol {n}"
 msgstr "Том {n}"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Volume"
 msgstr "Том"
 
@@ -5489,7 +5569,7 @@ msgid_plural "{n} seconds"
 msgstr[0] "{n} секунда"
 msgstr[1] "{n} секунди"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "{n} selected"
 msgstr "Избрани: {n}"
 

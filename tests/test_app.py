@@ -431,6 +431,55 @@ def test_manual_chapter_range_reorders_and_survives_rescan(client):
     walker.scan_all()
 
 
+def test_several_files_changed_at_once(client, monkeypatch):
+    """The Files tab's selection (#340): one request sets the volume of several files, marks them extra or
+    hidden, or resets them; a value the file name already says isn't kept as the owner's own."""
+    from app import activity
+    from app.scanner import walker
+    from tests.conftest import make_zip
+    folder = TMP / "manga" / "Bulk Volume"
+    for name in ("Bulk Volume ch01.zip", "Bulk Volume ch02.zip", "Bulk Volume v02 ch03.zip", "Bulk Volume ch04.zip"):
+        make_zip(folder / name)
+    walker.scan_all()
+    sid = series_by_name(client)["Bulk Volume"]["id"]
+    books = lambda: {b["file_name"]: b for b in client.get(f"/api/series/{sid}/books?all=true").json()}
+    ids = {name[12:-4]: b["id"] for name, b in books().items()}  # "ch01" -> id
+    logged = []
+    monkeypatch.setattr(activity, "log", lambda kind, summary, **kw: logged.append((kind, summary, kw)))
+    url = f"/api/series/{sid}/books"
+
+    r = client.patch(url, json={"ids": [ids["ch01"], ids["ch02"], ids["v02 ch03"]], "volume": 2})
+    assert r.status_code == 200 and r.json() == {"done": 3}
+    now = books()
+    assert [now[f"Bulk Volume {k}.zip"]["label"] for k in ("ch01", "ch02", "v02 ch03")] == ["Vol 2 Ch 1", "Vol 2 Ch 2", "Vol 2 Ch 3"]
+    # v02 ch03 already says volume 2: not an override of the owner's
+    assert now["Bulk Volume v02 ch03.zip"]["override"]["volume"] is None and not now["Bulk Volume v02 ch03.zip"]["manual"]
+    assert now["Bulk Volume ch01.zip"]["override"]["volume"] == 2 and now["Bulk Volume ch04.zip"]["override"]["volume"] is None
+    assert logged == [("books.changed", "Bulk Volume", {"target": ("series", sid), "details": {"count": 3, "volume": 2}})]
+
+    client.patch(url, json={"ids": [ids["ch01"], ids["ch02"]], "extra": True})
+    assert all(books()[f"Bulk Volume {k}.zip"]["override"]["extra"] is True for k in ("ch01", "ch02"))
+    client.patch(url, json={"ids": [ids["ch01"]], "extra": False})  # the file name says not extra
+    assert books()["Bulk Volume ch01.zip"]["override"]["extra"] is None
+    client.patch(url, json={"ids": [ids["ch04"]], "hidden": True})
+    assert books()["Bulk Volume ch04.zip"]["hidden"] is True
+    client.patch(url, json={"ids": [ids["ch01"], ids["ch02"]], "volume": None})  # back to the file names'
+    assert books()["Bulk Volume ch01.zip"]["override"]["volume"] is None
+
+    client.patch(url, json={"ids": list(ids.values()), "reset": True})
+    assert not any(b["manual"] or b["hidden"] for b in books().values())
+
+    assert client.patch(url, json={"ids": [], "volume": 1}).status_code == 400
+    assert client.patch(url, json={"ids": [ids["ch01"]]}).status_code == 400            # nothing to change
+    assert client.patch(url, json={"ids": [ids["ch01"]], "volume": -1}).status_code == 400
+    assert client.patch(url, json={"ids": [ids["ch01"]], "reset": True, "volume": 1}).status_code == 400
+    other = next(b for s in client.get("/api/series").json()["items"] if s["id"] != sid
+                 for b in client.get(f"/api/series/{s['id']}/books").json())
+    assert client.patch(url, json={"ids": [ids["ch01"], other["id"]], "volume": 1}).status_code == 404
+    shutil.rmtree(folder)
+    walker.scan_all()
+
+
 def test_rescan_single_series_picks_up_new_file(client):
     from tests.conftest import make_zip
     sid = series_by_name(client)["Hana to Akuma"]["id"]

@@ -398,9 +398,53 @@
                 <div data-tab-panel="files" x-show="tab === 'files'">
                   {% set edit_word %}<b>{{ t("Edit") }}</b>{% endset %}
                   <p class="muted">{{ t("Every file in the series folder, in reading order. Faded rows are older revisions or hidden. Use {edit} when a file name has the wrong number or holds several chapters: your numbers re-order the list. The files themselves are never changed.", edit=edit_word) }}</p>
+                  <!-- several files at once (#340): tick them, Shift+click (or Range) for every file in between -->
+                  <div class="files-pick" x-show="$store.app.admin && books.length > 1" :class="{ on: pickedCount }"
+                       role="toolbar" aria-label="{{ t('Selected files') }}"
+                       @keydown.escape.window="if (pickedCount && tab === 'files' && !$event.defaultPrevented) clearPicked()">
+                    <template x-if="!pickedCount">
+                      <div class="files-pick-row">
+                        <span class="muted grow">{{ t("Tick files to change several at once. Shift+click ticks every file in between.") }}</span>
+                        <button class="btn small" @click="pickAll()">{{ t("Select all") }}</button>
+                      </div>
+                    </template>
+                    <template x-if="pickedCount">
+                      <div class="files-pick-row">
+                        <button class="icon-btn" aria-label="{{ t('Clear') }}" title="{{ t('Clear') }}" x-tooltip :disabled="manyBusy"
+                                @click="clearPicked()"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+                        <b class="count grow" x-text="t('{n} selected', { n: pickedCount })" aria-live="polite"></b>
+                        <button class="btn small" :disabled="manyBusy || pickedCount === books.length" @click="pickAll()">{{ t("Select all") }}</button>
+                        <button class="btn small range-btn" :class="{ primary: rangeMode }" :aria-pressed="String(rangeMode)" :disabled="manyBusy"
+                                title="{{ t('The next file you tick picks every file between it and the one ticked last (Shift+click does the same)') }}" x-tooltip
+                                @click="rangeMode = !rangeMode">{{ t("Range") }}</button>
+                        <form class="many-volume" @submit.prevent="setManyVolume()">
+                          <label><span class="label-text">{{ t("Volume") }}</span>
+                            <input type="number" step="any" min="0" x-model="manyVolume" aria-label="{{ t('Volume') }}"
+                                   placeholder="{{ t('Volume') }}" :disabled="manyBusy"></label>
+                          <button class="btn small primary" type="submit" :disabled="manyBusy">{{ t("Set volume") }}</button>
+                        </form>
+                        <div class="menu" x-menu="manyMenu">
+                          <button class="icon-btn" aria-label="{{ t('More actions') }}" title="{{ t('More actions') }}" x-tooltip :disabled="manyBusy">
+                            <svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg>
+                          </button>
+                          <div class="menu-pop" x-show="manyMenu" x-transition.opacity x-cloak>
+                            <button @click="saveMany({ volume: null })">{{ t("Clear volume (use the file names')") }}</button>
+                            <button @click="saveMany({ extra: true })">{{ t("Mark as extra") }}</button>
+                            <button @click="saveMany({ extra: false })">{{ t("Mark as not extra") }}</button>
+                            <button @click="saveMany({ hidden: true })">{{ t("Hide from reading") }}</button>
+                            <button @click="saveMany({ hidden: false })">{{ t("Show again") }}</button>
+                            <button @click="saveMany({ reset: true })">{{ t("Use the file names again") }}</button>
+                          </div>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
                   <table class="files"><tbody>
                     <template x-for="b in books" :key="b.id">
-                      <tr :class="{ 'hidden-row': b.hidden }">
+                      <tr :class="{ 'hidden-row': b.hidden, picked: picked[b.id] }">
+                        <td class="pick-cell" x-show="$store.app.admin && books.length > 1">
+                          <input type="checkbox" :checked="!!picked[b.id]" :aria-label="t('Select {name}', { name: b.file_name })"
+                                 @mousedown="$event.shiftKey && $event.preventDefault()" @click="pick(b, $event)"></td>
                         <td x-text="b.sort_index"></td>
                         <td>
                           <div class="file-head">

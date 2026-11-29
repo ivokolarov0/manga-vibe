@@ -1942,3 +1942,19 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   white, and whether to show missing volumes. The owner said some options may still move.
 - **Extras** stand after their volume, or at the end; files without numbers at the very end; a single
   unnumbered file of a one-volume series is volume 1 (as collection() counts it).
+
+## Several files at once on the Files tab (Plugin API 45, issue #340)
+
+- **One request**: `PATCH /api/series/<id>/books` with `{ ids, volume | extra | hidden | reset }`, so
+  the series is re-sorted once and the activity log gets one `books.changed` entry, not one per file.
+  Every id must be a file of that series, or nothing changes (404).
+- **The override rule is the server's**: a volume or extra that the file name already says is stored as
+  "none" (it keeps following the file name), like the single-file form does in the page. `volume: null`
+  and `extra: null` go back to the file names'. No bulk chapter edit: chapters are per file.
+- **Ticking, not a mode**: a checkbox on every row (admins, two files or more). Shift+click ticks the
+  range from the anchor (the file clicked last without Shift) and takes the anchor's state; another
+  Shift+click from the same anchor grows or shrinks that range again, like a file manager. A phone has
+  no Shift: the bar's **Range** button makes the next tick a range. A long-press was left out: it fights
+  the browser's own menu on a checkbox.
+- **The bar** sticks under the top bar while the list scrolls: Set volume in it (the main case), the rest
+  (clear volume, extra or not, hide or show, file names again) in its ⋯ menu.
