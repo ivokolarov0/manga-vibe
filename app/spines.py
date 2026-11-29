@@ -20,7 +20,7 @@ from app.posters import PosterError, _decode
 log = logging.getLogger("mangavibe.spines")
 MAX_HEIGHT = 900
 # a spine is tall and thin; a picture outside this isn't one (a cover, a whole shelf photo...). Kept
-# within what the shelf draws (series_page.js spineStyle(): 10–70 px wide on a 196 px tall spine)
+# within what the shelf draws (series_page.js spineStyle(): 25–175 px wide on a 490 px tall spine)
 MIN_RATIO, MAX_RATIO = 0.05, 0.35
 
 
