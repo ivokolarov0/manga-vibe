@@ -100,6 +100,11 @@ class Series(Base):
     # the shelf's spines show each volume's cover ("volume", the default when None) or the series'
     # poster ("series"), e.g. when the files start with credits pages (#337); a book can say otherwise
     spine_from: Mapped[str | None] = mapped_column(String)
+    # which chapters make up each volume, for chapter files without a volume number (app/volume_lists.py):
+    # the owner's own split [[first, last], ...] in volume order, and MangaDex's list
+    # {"source": "mangadex", "id", "at", "volumes": [[volume, [chapters]], ...]}, asked in the background
+    volume_split: Mapped[list | None] = mapped_column(JSON(none_as_null=True))
+    volume_list: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     # when a scan last found a new book in it after it was added (not the books it came with, nor books

@@ -661,9 +661,33 @@ msgstr "{name} を {old} から {new} に変更しました"
 msgid "Chapter"
 msgstr "話"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Chapter files without a volume number aren’t in any volume yet."
+msgstr "巻番号のない話ファイルはまだどの巻にも入っていません。"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
 msgid "Chapters"
 msgstr "話数"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Chapters grouped by a guess from the series’ volume and chapter counts"
+msgstr "シリーズの巻数と話数から推定して話をまとめています"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Chapters grouped by your own split"
+msgstr "自分で決めた区切りで話をまとめています"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Chapters grouped with MangaDex’s volume list"
+msgstr "MangaDex の巻リストで話をまとめています"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Chapters in volumes"
+msgstr "巻ごとの話"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Chapters in volumes…"
+msgstr "巻ごとの話…"
 
 #: app/web/templates/settings/plugin.html
 msgid "Check for updates"
@@ -1624,6 +1648,10 @@ msgstr "GitHub トークンを保存しました"
 #: app/api/series.py
 msgid "Give a provider and id, or a URL"
 msgstr "ソースと ID、または URL を指定してください"
+
+#: app/volume_lists.py
+msgid "Give at most {n} volumes"
+msgstr "巻は最大 {n} まで指定してください"
 
 #: app/plugins/builtin/accounts/api.py
 msgid "Give the account a name"
@@ -3600,6 +3628,10 @@ msgstr "フォルダを削除"
 msgid "Remove from favorites"
 msgstr "お気に入りから外す"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Remove my split"
+msgstr "自分の区切りを削除"
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Remove password"
 msgstr "パスワードを削除"
@@ -4376,6 +4408,10 @@ msgstr "それは MangaVibe 自身のデータフォルダで、マンガのフ�
 msgid "The app"
 msgstr "アプリ"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The chapters of each volume, in order"
+msgstr "各巻の話（順番どおり）"
+
 #: app/plugins/builtin/accounts/api.py
 msgid "The current password is wrong"
 msgstr "現在のパスワードが違います"
@@ -4555,6 +4591,18 @@ msgstr "サーバーの応答に時間がかかりすぎています"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The shelf couldn’t be loaded."
 msgstr "本棚を読み込めませんでした。"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "The shelf guesses from the series’ volume and chapter counts."
+msgstr "本棚はシリーズの巻数と話数から推定しています。"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "The shelf uses MangaDex’s volume list."
+msgstr "本棚は MangaDex の巻リストを使っています。"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "The shelf uses your own split."
+msgstr "本棚は自分で決めた区切りを使っています。"
 
 #: app/web/templates/settings/plugins.html
 msgid "The sources list no plugins yet."
@@ -5100,6 +5148,10 @@ msgstr "{n} 巻"
 msgid "Volume"
 msgstr "巻"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Volume 1 is the first range, volume 2 the next… For example 1-6, 7-12, 13-17. Your split wins over MangaDex’s list and the guess."
+msgstr "最初の範囲が第1巻、次が第2巻…となります。例：1-6, 7-12, 13-17。自分の区切りは MangaDex のリストや推定より優先されます。"
+
 #: app/web/static/js/app.js
 msgid "Volume buttons turn pages"
 msgstr "音量ボタンでページをめくる"
@@ -5115,6 +5167,18 @@ msgstr "第{n}巻"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Volume {n} isn’t in the library"
 msgstr "第{n}巻はライブラリにありません"
+
+#: app/volume_lists.py
+msgid "Volume {n} starts inside the volume before it"
+msgstr "第{n}巻が前の巻の途中から始まっています"
+
+#: app/volume_lists.py
+msgid "Volume {n}: give its first and last chapter"
+msgstr "第{n}巻：最初と最後の話を指定してください"
+
+#: app/volume_lists.py
+msgid "Volume {n}: the last chapter can’t come before the first"
+msgstr "第{n}巻：最後の話が最初の話より前になっています"
 
 #: app/contracts/__init__.py
 msgid "Volume, chapter and revision from a book's file name"
@@ -5348,6 +5412,10 @@ msgstr "{from}〜{to} 話"
 #: app/web/static/js/app.js
 msgid "{from}–{to} volumes"
 msgstr "{from}〜{to} 巻"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "{have} of {of} chapters here"
+msgstr "{of} 話中 {have} 話あり"
 
 #: app/plugins/query.py
 msgid "{key} must be a day like 2026-11-27"
@@ -5632,3 +5700,7 @@ msgstr "{what}（終了日）"
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "“If you liked this” and “Readers also like” at the end of a series page: what AniList's and MangaBaka's readers recommend, with covers. Series you have open here; the others on their site. Built in."
 msgstr "シリーズページの最後に「これが好きなら」と「読者はこちらも」：AniList と MangaBaka の読者のおすすめを表紙付きで表示します。手元にあるシリーズはここで、それ以外はそのサイトで開きます。内蔵。"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "“{part}” isn’t a chapter range like 1-6"
+msgstr "「{part}」は 1-6 のような話数の範囲ではありません"

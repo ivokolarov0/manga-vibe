@@ -663,9 +663,33 @@ msgstr "Hat {name} von {old} auf {new} geändert"
 msgid "Chapter"
 msgstr "Kapitel"
 
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Chapter files without a volume number aren’t in any volume yet."
+msgstr "Kapiteldateien ohne Bandnummer sind noch in keinem Band."
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
 msgid "Chapters"
 msgstr "Kapitel"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Chapters grouped by a guess from the series’ volume and chapter counts"
+msgstr "Kapitel geschätzt aus der Band- und Kapitelzahl der Serie gruppiert"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Chapters grouped by your own split"
+msgstr "Kapitel nach deiner eigenen Aufteilung gruppiert"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "Chapters grouped with MangaDex’s volume list"
+msgstr "Kapitel nach der Bandliste von MangaDex gruppiert"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Chapters in volumes"
+msgstr "Kapitel in Bänden"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Chapters in volumes…"
+msgstr "Kapitel in Bänden…"
 
 #: app/web/templates/settings/plugin.html
 msgid "Check for updates"
@@ -1630,6 +1654,10 @@ msgstr "GitHub-Token gespeichert"
 #: app/api/series.py
 msgid "Give a provider and id, or a URL"
 msgstr "Gib eine Quelle und eine ID oder eine URL an"
+
+#: app/volume_lists.py
+msgid "Give at most {n} volumes"
+msgstr "Gib höchstens {n} Bände an"
 
 #: app/plugins/builtin/accounts/api.py
 msgid "Give the account a name"
@@ -3617,6 +3645,10 @@ msgstr "Ordner entfernen"
 msgid "Remove from favorites"
 msgstr "Aus Favoriten entfernen"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Remove my split"
+msgstr "Meine Aufteilung entfernen"
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Remove password"
 msgstr "Passwort entfernen"
@@ -4401,6 +4433,10 @@ msgstr "Das ist der Datenordner von MangaVibe selbst, kein Manga-Ordner"
 msgid "The app"
 msgstr "Die App"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The chapters of each volume, in order"
+msgstr "Die Kapitel jedes Bandes, der Reihe nach"
+
 #: app/plugins/builtin/accounts/api.py
 msgid "The current password is wrong"
 msgstr "Das aktuelle Passwort ist falsch"
@@ -4580,6 +4616,18 @@ msgstr "Der Server antwortet zu langsam"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The shelf couldn’t be loaded."
 msgstr "Das Regal konnte nicht geladen werden."
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "The shelf guesses from the series’ volume and chapter counts."
+msgstr "Das Regal schätzt aus der Band- und Kapitelzahl der Serie."
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "The shelf uses MangaDex’s volume list."
+msgstr "Das Regal nutzt die Bandliste von MangaDex."
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "The shelf uses your own split."
+msgstr "Das Regal nutzt deine eigene Aufteilung."
 
 #: app/web/templates/settings/plugins.html
 msgid "The sources list no plugins yet."
@@ -5125,6 +5173,10 @@ msgstr "Bd. {n}"
 msgid "Volume"
 msgstr "Band"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Volume 1 is the first range, volume 2 the next… For example 1-6, 7-12, 13-17. Your split wins over MangaDex’s list and the guess."
+msgstr "Band 1 ist der erste Bereich, Band 2 der nächste … Zum Beispiel 1-6, 7-12, 13-17. Deine Aufteilung geht vor der Liste von MangaDex und der Schätzung."
+
 #: app/web/static/js/app.js
 msgid "Volume buttons turn pages"
 msgstr "Lautstärketasten blättern um"
@@ -5140,6 +5192,18 @@ msgstr "Band {n}"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Volume {n} isn’t in the library"
 msgstr "Band {n} ist nicht in der Bibliothek"
+
+#: app/volume_lists.py
+msgid "Volume {n} starts inside the volume before it"
+msgstr "Band {n} beginnt innerhalb des Bandes davor"
+
+#: app/volume_lists.py
+msgid "Volume {n}: give its first and last chapter"
+msgstr "Band {n}: Gib sein erstes und letztes Kapitel an"
+
+#: app/volume_lists.py
+msgid "Volume {n}: the last chapter can’t come before the first"
+msgstr "Band {n}: Das letzte Kapitel kann nicht vor dem ersten liegen"
 
 #: app/contracts/__init__.py
 msgid "Volume, chapter and revision from a book's file name"
@@ -5374,6 +5438,10 @@ msgstr "{from}–{to} Kapitel"
 #: app/web/static/js/app.js
 msgid "{from}–{to} volumes"
 msgstr "{from}–{to} Bände"
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "{have} of {of} chapters here"
+msgstr "{have} von {of} Kapiteln vorhanden"
 
 #: app/plugins/query.py
 msgid "{key} must be a day like 2026-11-27"
@@ -5678,3 +5746,7 @@ msgstr "{what}, bis"
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "“If you liked this” and “Readers also like” at the end of a series page: what AniList's and MangaBaka's readers recommend, with covers. Series you have open here; the others on their site. Built in."
 msgstr "„Wenn dir das gefallen hat“ und „Leser mögen auch“ am Ende einer Serienseite: was die Leser von AniList und MangaBaka empfehlen, mit Covern. Serien, die du hast, öffnen sich hier, die anderen auf ihrer Website. Eingebaut."
+
+#: app/plugins/builtin/series_page/series_page.js
+msgid "“{part}” isn’t a chapter range like 1-6"
+msgstr "„{part}“ ist kein Kapitelbereich wie 1-6"

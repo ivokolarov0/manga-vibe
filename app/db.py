@@ -123,6 +123,8 @@ MIGRATIONS = [
     # 23: the shelf's spine pictures (#337, step 3): the series' and a book's cover choice, a book's own
     lambda conn: add_columns(conn, {"series": {"spine_from": "VARCHAR"},
                                     "book": {"spine_from": "VARCHAR", "spine_picture": "JSON"}}),
+    # 24: which chapters make up each volume (#337, step 4): the owner's own split, MangaDex's list
+    lambda conn: add_columns(conn, {"series": {"volume_split": "JSON", "volume_list": "JSON"}}),
 ]
 
 

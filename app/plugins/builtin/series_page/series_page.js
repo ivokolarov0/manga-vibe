@@ -293,7 +293,10 @@ MangaVibe.onStart(() => {
       spineTitle(it) {
         return it.kind === "volume" || it.kind === "extra" ? c().s?.title || "" : it.books[0]?.label || "";
       },
-      spineNum(it) { return it.kind === "volume" ? MV.ui.number(it.number) : it.kind === "extra" ? "+" : ""; },
+      spineNum(it) {
+        if (it.kind === "extra") return "+";
+        return it.kind === "volume" ? (it.source === "estimate" ? "≈" : "") + MV.ui.number(it.number) : "";
+      },
       spineLabel(it) {
         const name = it.kind === "volume" ? MV.t("Volume {n}", { n: MV.ui.number(it.number) }) : it.books[0]?.label || "";
         const st = this.volState(it);
@@ -303,7 +306,11 @@ MangaVibe.onStart(() => {
       // A spine: its own picture (step 3), as wide as the picture's shape says and nothing drawn over
       // it; else the cover it's cut from (the volume's, or the series' poster), its thickness following
       // the pages: a 200-page volume is about 26 px, kept between 15 and 46
-      spineClass(it) { return { "bc-extra": it.kind === "extra", "bc-pic": !!it.spine?.picture }; },
+      // a volume only partly here is striped, one whose chapters were grouped by a guess has a dotted line
+      spineClass(it) {
+        return { "bc-extra": it.kind === "extra", "bc-pic": !!it.spine?.picture,
+                 "bc-partial": !!it.partial, "bc-estimate": it.source === "estimate" };
+      },
       spineStyle(it) {
         const pic = it.spine?.picture, h = this.narrow ? 156 : 196;
         const w = pic ? Math.max(10, Math.min(70, Math.round(h * it.spine.ratio)))
@@ -353,6 +360,60 @@ MangaVibe.onStart(() => {
         if (pages) out.push(MV.tn("{n} page", "{n} pages", pages));
         return out.join(" · ");
       },
+      // where the volume's grouping came from (step 4), and how much of it is here
+      get volSource() {
+        const src = this.vol?.source;
+        return src === "owner" ? MV.t("Chapters grouped by your own split")
+          : src === "mangadex" ? MV.t("Chapters grouped with MangaDex’s volume list")
+          : src === "estimate" ? MV.t("Chapters grouped by a guess from the series’ volume and chapter counts") : "";
+      },
+      get volPartial() {
+        const p = this.vol?.partial;
+        return p ? MV.t("{have} of {of} chapters here", { have: p.have, of: p.of }) : "";
+      },
+
+      // ---- the owner's own split of chapters into volumes (admins), from Shelf options ----
+      split: { open: false, text: "", error: "", busy: false },
+      get volumesNote() {
+        const v = c().shelf?.volumes;
+        if (!v?.source) return MV.t("Chapter files without a volume number aren’t in any volume yet.");
+        return v.source === "owner" ? MV.t("The shelf uses your own split.")
+          : v.source === "mangadex" ? MV.t("The shelf uses MangaDex’s volume list.")
+          : MV.t("The shelf guesses from the series’ volume and chapter counts.");
+      },
+      openSplit() {
+        const v = c().shelf?.volumes;
+        const ranges = v?.split || (v?.list || []).map(([, a, b]) => [a, b]);
+        const fmt = (n) => String(n);
+        this.split = { open: true, error: "", busy: false,
+                       text: ranges.map(([a, b]) => (a === b ? fmt(a) : `${fmt(a)}-${fmt(b)}`)).join(", ") };
+        this.shelfMenu = false;
+      },
+      // "1-6, 7-12, 13-17": volume 1 is chapters 1 to 6... (commas, semicolons or new lines between)
+      parseSplit(text) {
+        const out = [];
+        for (const part of text.split(/[,;\n]+/).map((p) => p.trim()).filter(Boolean)) {
+          const m = part.match(/^(\d+(?:\.\d+)?)\s*(?:[-–—]\s*(\d+(?:\.\d+)?))?/);
+          if (!m || m[0] !== part) throw new Error(MV.t("“{part}” isn’t a chapter range like 1-6", { part }));
+          out.push([+m[1], m[2] === undefined ? +m[1] : +m[2]]);
+        }
+        return out;
+      },
+      async saveSplit() {
+        let ranges;
+        try { ranges = this.parseSplit(this.split.text); } catch (e) { this.split.error = e.message; return; }
+        this.split.busy = true;
+        const ok = await c().setVolumeSplit(ranges.length ? ranges : null);
+        this.split.busy = false;
+        if (ok) this.split.open = false;
+      },
+      async clearSplit() {
+        this.split.busy = true;
+        const ok = await c().setVolumeSplit(null);
+        this.split.busy = false;
+        if (ok) this.split.open = false;
+      },
+
       // where reading goes on: the first file not finished, at its page; all read, the first again
       get volNext() {
         const bs = this.vol?.books || [];

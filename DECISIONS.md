@@ -1974,3 +1974,26 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   and a version for the browser's cache. They go when the book's other files do (deleting a series,
   purging missing books).
 - **Library data, not personal**: one choice for everyone, set by admins, like the poster.
+
+### Series that are only chapters (Plugin API 47, migration 24, step 4)
+
+- **A volume list says which chapters make up each volume** (app/volume_lists.py), for chapter files
+  without a volume number. Best source first: the owner's own split (`series.volume_split`), MangaDex's
+  volume list (`series.volume_list`), a guess. The owner's always wins: it's what they decided.
+- **MangaDex is asked in the background**, never while a page waits: the bookcase request starts it
+  (only for a series with chapter files to place, a MangaDex id that is a real UUID, and no fresh list)
+  and says `pending`; the page asks for the bookcase again a few times. Through the metadata HTTP helper
+  (its rate limit, its generic user agent; background requests give way to the owner's). Kept 30 days;
+  a failed ask waits 6 hours. Only the series' MangaDex id leaves the server.
+- **The guess only with both counts** (a volume count and a chapter count, finished series usually have
+  both): evenly by chapter number, or by the files' pages when every chapter is here. Without them
+  there's no guess: a wrong grouping is worse than a pile of loose chapters. Guessed volumes show "≈"
+  and a dotted line; the dialog says where each grouping came from.
+- **A file joins a listed volume only when all its chapters are inside it**; chapters past the list
+  (newer than the last volume) stay loose. A listed volume short of chapters is `partial` (striped),
+  counted against the source's own chapter numbers (MangaDex) or the whole numbers in its range. The
+  list's volumes that aren't here are empty slots; past them, loose chapters still stop the slots.
+- **The owner's split is set from Shelf options ("Chapters in volumes…")**, not the Edit dialog as the
+  plan said: it belongs with the shelf, and the dialog starts from the list in use, so the owner only
+  fixes what's wrong. Ranges in volume order ("1-6, 7-12, 13-17"); checked on the server (in order, no
+  overlap, at most 500).
