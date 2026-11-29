@@ -103,6 +103,12 @@ def test_each_account_reads_on_its_own(client, accounts_on):
     assert client.get("/api/settings").json()["library_view"] == "grid"
     assert other.put("/api/settings", json={"library_view": "list"}).json()["library_view"] == "list"
     assert client.get("/api/settings").json()["library_view"] == "grid"
+    # and a series page's books view, the default and each series' own
+    assert other.put("/api/settings", json={"series_book_view": "list"}).status_code == 200
+    assert client.get(f"/api/series/{sid}").json()["book_view_default"] == "grid"
+    assert other.patch(f"/api/series/{sid}", json={"book_view": "shelf"}).status_code == 200
+    assert other.get(f"/api/series/{sid}").json()["book_view"] == "shelf"
+    assert client.get(f"/api/series/{sid}").json()["book_view"] is None
     # and saved searches
     other.post("/api/plugins/saved-searches/api/searches", json={"name": "Mine", "query": "fav=1"})
     assert [x["name"] for x in other.get("/api/plugins/saved-searches/api/searches").json()] == ["Mine"]

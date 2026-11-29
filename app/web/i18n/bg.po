@@ -1952,6 +1952,10 @@ msgid "Just for you, on wide screens. Cards are at least this wide and grow a li
 msgstr "Само за вас, на широки екрани. Картите са поне толкова широки и се разширяват малко, за да запълнят реда"
 
 #: app/web/static/js/app.js
+msgid "Just for you. A series shows its books this way unless you pick another view on its page"
+msgstr "Само за вас. Поредицата показва томовете си така, освен ако не изберете друг изглед на страницата ѝ"
+
+#: app/web/static/js/app.js
 msgid "Just for you. Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"
 msgstr "Само за вас. Автоматично събира толкова карти, колкото има място; на тесни екрани се показват по-малко от избраните"
 
@@ -3943,6 +3947,10 @@ msgstr "Отделни библиотеки (Манга, Комикси...) с �
 msgid "Series"
 msgstr "Поредици"
 
+#: app/web/static/js/app.js
+msgid "Series books view"
+msgstr "Изглед на томовете в поредица"
+
 #: app/contracts/__init__.py app/plugins/builtin/cards/__init__.py
 msgid "Series cards"
 msgstr "Карти на поредиците"
@@ -4059,7 +4067,7 @@ msgstr "Настройки: Четец"
 msgid "Settings: Updates"
 msgstr "Настройки: Обновления"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Shelf"
 msgstr "Рафт"
 
@@ -4812,6 +4820,10 @@ msgstr "Неизвестно"
 #: app/api/series.py
 msgid "Unknown action"
 msgstr "Непознато действие"
+
+#: app/api/series.py app/api/system.py
+msgid "Unknown books view"
+msgstr "Непознат изглед на томовете"
 
 #: app/api/series.py
 msgid "Unknown reader mode"

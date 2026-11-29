@@ -1917,8 +1917,8 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
 
 ### The shelf layout (step 2)
 
-- **A third button next to Grid and List**, kept per browser like them (`series-book-view` = `shelf`).
-  Grid and List are unchanged.
+- **A third button next to Grid and List**, kept per browser like them (`series-book-view` = `shelf`;
+  per series on the server since Plugin API 45, below). Grid and List are unchanged.
 - **The wood is painted once and repeated**: series_page.js paints, pixel by pixel (planks with seams
   and joints, knots the grain bends around, pores, spots, stains), a strip of three rows (back planks,
   the board under them) and the frame's strips, once per wood, row height and screen density, and CSS
@@ -1942,3 +1942,14 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   white, and whether to show missing volumes. The owner said some options may still move.
 - **Extras** stand after their volume, or at the end; files without numbers at the very end; a single
   unnumbered file of a one-volume series is volume 1 (as collection() counts it).
+
+### The books view per series (Plugin API 45)
+
+- **Each series keeps its own view**: one series on the shelf, another as a grid or a list. The owner
+  asked for it kept on the server, so every device shows a series the same way: `series_state.book_view`
+  (migration 22), each person's own like favorites, `null` when not picked.
+- **A default in Settings → Display** (`series_book_view`, personal, Grid at first) for the series
+  without a pick. Picking the default view on a series page clears that series' own, so it follows the
+  setting again; changing the setting moves every series that has none.
+- **The old per-browser choice (`series-book-view`) is no longer read**: a browser's single choice can't
+  say which series it was for. The shelf's wood and missing-volume options stay per browser.

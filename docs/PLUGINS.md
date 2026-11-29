@@ -1115,6 +1115,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `back()`, `backLabel` | back to where it was opened from, and what to call it ("Back" / "Library") |
 | `setStatus(v)`, `statusLabels` | the reading status picked by hand (`""`: automatic) |
 | `toggleFavorite()` | |
+| `bookView`, `setBookView(v)` | how the books show, `"grid"`, `"list"` or `"shelf"` (Plugin API 45): each person's own per series (`s.book_view`, `null` when not picked), else their Settings → Display → Series books view (`s.book_view_default`). Picking the default clears the series' own. Over the API: `PATCH /api/series/<id>` with `book_view` (`"default"` clears it) |
 | `setReadingMode(v)`, `readerModes`, `readerModeLabel`, `autoHint` | `"paged"`, `"vertical"`, `""` (automatic) |
 | `setChoice(choice, value)`, `choiceBusy` | a plugin's dropdown (`s.choices`) |
 | `runAction(action)`, `actionBusy` | a plugin's button (`s.actions`) |

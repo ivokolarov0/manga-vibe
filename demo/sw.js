@@ -200,7 +200,9 @@ async function handle(request, url) {
     }
     if ((m = path.match(/^\/api\/series\/(\d+)$/)) && S.series[m[1]]) {
       const r = await recordedJson(keyOf("GET", url));
-      return json({ ...r, ...S.series[m[1]] });
+      // the books view's default as Settings has it now (the recording has the one of its day)
+      const dflt = S.settings.series_book_view ? { book_view_default: S.settings.series_book_view } : {};
+      return json({ ...r, ...dflt, ...S.series[m[1]] });
     }
     const hit = await recorded(keyOf("GET", url));
     if (hit) return hit;
@@ -229,6 +231,7 @@ async function handle(request, url) {
     if (b.reading_status) patch.manual_reading_status = b.reading_status;
     if (b.clear_reading_status) patch.manual_reading_status = null;
     if (b.reader_mode) patch.reader_mode = b.reader_mode === "default" ? null : b.reader_mode;
+    if (b.book_view) patch.book_view = b.book_view === "default" ? null : b.book_view;
     return json({ ok: true });
   }
   // the libraries plugin locks every library when a tab opens: nothing to lock here
