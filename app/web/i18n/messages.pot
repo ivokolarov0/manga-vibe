@@ -699,6 +699,10 @@ msgstr ""
 msgid "Choose a date"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Choose another"
+msgstr ""
+
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr ""
@@ -1191,6 +1195,10 @@ msgstr ""
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Each volume’s cover"
+msgstr ""
+
 #: app/web/templates/settings/plugin.html
 msgid "Earlier versions"
 msgstr ""
@@ -1505,6 +1513,10 @@ msgstr ""
 
 #: app/api/system.py
 msgid "Folder {path} does not exist inside the container. Mount it as a volume first."
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Follow the series"
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -2779,6 +2791,10 @@ msgstr ""
 msgid "No series yet. The first scan may still be running; see Settings."
 msgstr ""
 
+#: app/api/books.py
+msgid "No spine picture"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "No such account"
 msgstr ""
@@ -3167,6 +3183,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Overlay text outline"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Own picture…"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -3621,7 +3641,7 @@ msgstr ""
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -4009,6 +4029,10 @@ msgstr ""
 msgid "Series cards"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Series cover"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Series gone"
 msgstr ""
@@ -4292,6 +4316,14 @@ msgid "Sources & setup"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Spine picture"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Spines show"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Start"
 msgstr ""
 
@@ -4419,6 +4451,10 @@ msgstr ""
 msgid "That book is not in this series"
 msgstr ""
 
+#: app/spines.py
+msgid "That doesn't look like a spine: use a tall, narrow picture of the book's back"
+msgstr ""
+
 #: app/api/system.py
 msgid "That is MangaVibe's own data folder, not a manga folder"
 msgstr ""
@@ -4539,6 +4575,10 @@ msgstr ""
 msgid "The page reloads by itself when the new version is running."
 msgstr ""
 
+#: app/spines.py
+msgid "The picture couldn't be saved on the server"
+msgstr ""
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr ""
@@ -4569,6 +4609,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "The series cover"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4681,6 +4725,10 @@ msgstr ""
 
 #: app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Thin"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "This book doesn’t follow the series’ choice."
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
@@ -5159,6 +5207,10 @@ msgstr ""
 msgid "Volume buttons turn pages"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Volume cover"
+msgstr ""
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Volume {n}"
 msgstr ""
@@ -5359,6 +5411,10 @@ msgstr[1] ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Your library, progress and settings are kept. The app restarts by itself."
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Your own picture shows on the shelf as it is: a tall, narrow photo or scan of the book’s spine."
 msgstr ""
 
 #: app/web/templates/shell/banners.html

@@ -134,6 +134,68 @@ def test_the_series_page_has_the_shelf_next_to_grid_and_list():
     assert '@import url("bookcase.css");' in (root / "web/static/css/main.css").read_text(encoding="utf-8")
 
 
+def test_spine_of_picks_the_books_choice_then_the_series():
+    from app.bookcase import spine_of
+    s = SimpleNamespace(id=7, spine_from=None)
+    b = SimpleNamespace(id=3, mtime=12.5, spine_from=None, spine_picture=None)
+    assert spine_of(s, b, 99) == {"from": "volume", "chosen": None, "cover": "/api/books/3/thumbnail?v=12",
+                                  "picture": None, "ratio": None}
+    s.spine_from = "series"
+    assert spine_of(s, b, 99)["cover"] == "/api/series/7/poster?size=sm&v=99"
+    b.spine_from = "volume"                                    # the book says otherwise
+    assert spine_of(s, b, 99)["from"] == "volume" and spine_of(s, b, 99)["chosen"] == "volume"
+    b.spine_picture = {"ratio": 0.12, "v": 5}
+    assert spine_of(s, b)["picture"] == "/api/books/3/spine?v=5" and spine_of(s, b)["ratio"] == 0.12
+
+
+def test_spine_pictures_api(client):
+    from tests.conftest import png
+    sid = next(s["id"] for s in client.get("/api/series", params={"limit": 200}).json()["items"]
+               if s["title"] == "Hana to Akuma")
+    case = lambda: client.get(f"/api/series/{sid}/bookcase").json()   # noqa: E731
+    first = case()["items"][0]
+    book = first["books"][0]
+    assert case()["spine_from"] == "volume" and first["spine"]["from"] == "volume"
+    assert first["spine"]["cover"].startswith(f"/api/books/{book}/thumbnail")
+    try:
+        # the series' spines from its poster, then one book back to its own cover
+        assert client.patch(f"/api/series/{sid}/bookcase", json={"spine_from": "series"}).status_code == 200
+        assert case()["spine_from"] == "series"
+        assert case()["items"][0]["spine"]["cover"].startswith(f"/api/series/{sid}/poster")
+        assert client.patch(f"/api/books/{book}/spine", json={"spine_from": "volume"}).status_code == 200
+        assert case()["items"][0]["spine"] | {"cover": ""} == \
+            {"from": "volume", "chosen": "volume", "cover": "", "picture": None, "ratio": None}
+        assert client.patch(f"/api/series/{sid}/bookcase", json={"spine_from": "sideways"}).status_code == 422
+
+        # its own picture: tall and narrow, re-encoded; a cover-shaped one is refused
+        assert client.get(f"/api/books/{book}/spine").status_code == 404
+        r = client.post(f"/api/books/{book}/spine", files={"file": ("s.png", png((200, 30, 30), (60, 600)), "image/png")})
+        assert r.status_code == 200, r.text
+        spine = case()["items"][0]["spine"]
+        assert spine["ratio"] == 0.1 and spine["picture"].startswith(f"/api/books/{book}/spine?v=")
+        got = client.get(spine["picture"])
+        assert got.status_code == 200 and got.headers["content-type"] == "image/webp"
+        # another one at once gets another version (the picture is cached for a year), leaves no temp file
+        again = client.post(f"/api/books/{book}/spine", files={"file": ("s.png", png((9, 9, 9), (60, 600)), "image/png")})
+        assert again.json()["spine_picture"]["v"] > int(spine["picture"].rsplit("=", 1)[1])
+        from app import config
+        assert not list(config.COVERS_DIR.glob("spine-*.tmp"))
+        wide = client.post(f"/api/books/{book}/spine", files={"file": ("c.png", png((1, 2, 3)), "image/png")})
+        assert wide.status_code == 400 and "spine" in wide.json()["detail"]
+        # wider than the shelf draws a spine (70 px on 196): refused, not squashed
+        squat = client.post(f"/api/books/{book}/spine", files={"file": ("q.png", png((1, 2, 3), (90, 200)), "image/png")})
+        assert squat.status_code == 400
+        junk = client.post(f"/api/books/{book}/spine", files={"file": ("x.png", b"not an image", "image/png")})
+        assert junk.status_code == 400
+        assert client.delete(f"/api/books/{book}/spine").status_code == 200
+        assert client.get(f"/api/books/{book}/spine").status_code == 404
+        assert case()["items"][0]["spine"]["picture"] is None
+    finally:
+        client.patch(f"/api/series/{sid}/bookcase", json={"spine_from": "volume"})
+        client.patch(f"/api/books/{book}/spine", json={"spine_from": None})
+        client.delete(f"/api/books/{book}/spine")
+
+
 def test_api(client):
     sid = next(s["id"] for s in client.get("/api/series", params={"limit": 200}).json()["items"]
                if s["title"] == "Hana to Akuma")

@@ -97,6 +97,9 @@ class Series(Base):
     # the owner's pick of edition (its volume count); None: worked out from the pages per file
     edition_volumes: Mapped[int | None] = mapped_column(Integer)
     has_duplicates: Mapped[bool] = mapped_column(Boolean, default=False)
+    # the shelf's spines show each volume's cover ("volume", the default when None) or the series'
+    # poster ("series"), e.g. when the files start with credits pages (#337); a book can say otherwise
+    spine_from: Mapped[str | None] = mapped_column(String)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     # when a scan last found a new book in it after it was added (not the books it came with, nor books
@@ -306,6 +309,10 @@ class Book(Base):
     sort_index: Mapped[int] = mapped_column(Integer, default=0)
     thumbnail_path: Mapped[str | None] = mapped_column(String)
     missing_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # its spine on the shelf (#337): "volume" or "series" cover against the series' choice (None: the
+    # series'), and its own uploaded picture {"ratio": width / height, "v": version} (app/spines.py)
+    spine_from: Mapped[str | None] = mapped_column(String)
+    spine_picture: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
 
     series: Mapped[Series] = relationship(back_populates="books")
 

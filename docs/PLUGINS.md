@@ -1109,7 +1109,8 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `MangaVibe.series.` | |
 |---|---|
 | `s`, `books`, `tab`, `error` | the series (`GET /api/series/<id>`), its books in reading order (on the Files tab every file), `""` or `"files"`, and why the page can't show (e.g. a locked library) |
-| `shelf` | the books as a shelf holds them, one spine per volume (Plugin API 44, issue #337): `{ total, items }`, `null` until loaded or on the Files tab. Each item has a `kind`: `"volume"` (`number`, `books`, `pages`, `source` `"file"` or `"chapters"`, `chapters` `[first, last]` or `null`, `also`: chapter files the volume's file already holds, left off the shelf), `"missing"` (`number`: out, but not in the library), `"extra"`, `"loose"` (chapters in no volume yet, `chapters`) or `"book"` (a file without numbers). `books` and `also` are the book objects from `books`, so their progress is live. Built from `GET /api/series/<id>/bookcase` (book ids), see `app/bookcase.py` |
+| `shelf` | the books as a shelf holds them, one spine per volume (Plugin API 44, issue #337): `{ total, items }`, `null` until loaded or on the Files tab. Each item has a `kind`: `"volume"` (`number`, `books`, `pages`, `source` `"file"` or `"chapters"`, `chapters` `[first, last]` or `null`, `also`: chapter files the volume's file already holds, left off the shelf), `"missing"` (`number`: out, but not in the library), `"extra"`, `"loose"` (chapters in no volume yet, `chapters`) or `"book"` (a file without numbers). `books` and `also` are the book objects from `books`, so their progress is live. Built from `GET /api/series/<id>/bookcase` (book ids), see `app/bookcase.py`. Since Plugin API 46 a volume, extra or book also has `spine`, from its first file: `{ from: "volume" \| "series", chosen: the book's own choice or null, cover: the picture it's cut from, picture: the book's own spine picture or null, ratio: that picture's width / height }`, and `shelf.spine_from` is the series' choice |
+| `setSpineFrom(v)`, `setBookSpine(book, v)`, `uploadSpine(book, file)`, `removeSpine(book)` | admins (Plugin API 46): the series' spines from each volume's cover (`"volume"`) or the poster (`"series"`); one book's choice (`null`: as the series); a book's own spine picture (a tall, narrow image; `true` when taken) and removing it. Each reloads the series |
 | `loads` | +1 after each load: watch it to do something with the new series (e.g. measure its text) |
 | `alt`, `facts`, `details`, `genres`, `tagList`, `matchLabel` | ready to show: other titles, `[year, "★ 92%", status, kind]`, `[[label, value]]` (the plugins' `series-info` rows and fields included), the genres and the other tags (`spoiler`), the metadata state |
 | `back()`, `backLabel` | back to where it was opened from, and what to call it ("Back" / "Library") |
@@ -1124,7 +1125,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `bookcaseError` | `true` when the bookcase (`shelf`) couldn't be loaded: say so instead of "Loading…" |
 | `setTab(t)` | `""` or `"files"` |
 | `numbersForm(book)`, `saveNumbers(book, form)`, `resetNumbers(book)` | a file's own volume and chapter numbers (Files tab): the form's values, save them (`true` when saved), back to the file name's |
-| `saveMany(ids, change)` | the same change to several files at once (Files tab, Plugin API 46, issue #340): `change` is `{ volume }` (a number, or `null`: the file names' again), `{ extra }` (`true`, `false`, or `null`: the file names'), `{ hidden }` or `{ reset: true }`; one toast, then the series reloads. `true` when saved. `PATCH /api/series/<id>/books` with `{ ids, ... }` (admins), one activity entry `books.changed` |
+| `saveMany(ids, change)` | the same change to several files at once (Files tab, Plugin API 47, issue #340): `change` is `{ volume }` (a number, or `null`: the file names' again), `{ extra }` (`true`, `false`, or `null`: the file names'), `{ hidden }` or `{ reset: true }`; one toast, then the series reloads. `true` when saved. `PATCH /api/series/<id>/books` with `{ ids, ... }` (admins), one activity entry `books.changed` |
 | `path`, `copyPath()` | the folder (on the NAS when known), copied to the clipboard (`true` when copied) |
 | `rescan()`, `rescanning` | read the folder again |
 | `deleteInfo()`, `delete()` | what deleting would remove (`{ folder, files, size, can_delete, reason }`), then delete the series and its folder: show the first and ask before the second |
@@ -1409,7 +1410,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   Anything else in `app` is the app's inside and may change in any version.
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 46 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 47 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

@@ -300,11 +300,16 @@ MangaVibe.onStart(() => {
         return st === "read" ? MV.t("{book}, read", { book: name })
           : st === "reading" ? MV.t("{book}, {pct}% read", { book: name, pct: this.volPct(it) }) : name;
       },
-      // thickness follows the pages: a 200-page volume is about 26 px, kept between 15 and 46
+      // A spine: its own picture (step 3), as wide as the picture's shape says and nothing drawn over
+      // it; else the cover it's cut from (the volume's, or the series' poster), its thickness following
+      // the pages: a 200-page volume is about 26 px, kept between 15 and 46
+      spineClass(it) { return { "bc-extra": it.kind === "extra", "bc-pic": !!it.spine?.picture }; },
       spineStyle(it) {
-        const w = Math.max(15, Math.min(46, Math.round(this.volPages(it) / 7.6)));
-        const url = it.books[0]?.thumbnail || "";
-        const col = this.colourOf(url);
+        const pic = it.spine?.picture, h = this.narrow ? 156 : 196;
+        const w = pic ? Math.max(10, Math.min(70, Math.round(h * it.spine.ratio)))
+          : Math.max(15, Math.min(46, Math.round(this.volPages(it) / 7.6)));
+        const url = pic || it.spine?.cover || it.books[0]?.thumbnail || "";
+        const col = this.colourOf(it.spine?.cover || url);
         return `--w:${w};--fs:${Math.max(9, Math.min(14, Math.round(w * 0.46)))}px;--img:url("${url}");` +
           `--c:${css(col.main)};--c2:${css(col.second)};--ink2:${ink(col.second)}`;
       },
@@ -357,6 +362,34 @@ MangaVibe.onStart(() => {
       get volReadLabel() {
         const st = this.vol ? this.volState(this.vol) : "unread";
         return st === "read" ? MV.t("Read again") : st === "reading" ? MV.t("Continue") : MV.t("Read");
+      },
+      // the spine's picture, from the volume dialog (admins): its own, or which cover it's cut from.
+      // Picking the cover the series uses means "as the series says" (null), so it follows later changes
+      get seriesSpine() { return c().shelf?.spine_from || "volume"; },
+      async setSeriesSpine(v) { this.shelfMenu = false; await c().setSpineFrom(v); },
+      spineBusy: false,
+      async spineJob(job) {
+        if (this.spineBusy) return;
+        this.spineBusy = true;
+        try { await job(); } finally { this.spineBusy = false; }
+      },
+      setVolSpine(v) {
+        const it = this.vol, b = it?.books[0];
+        if (!b) return;
+        // the choice first: the picture goes (for good, the original isn't kept) only once it's saved
+        this.spineJob(async () => {
+          if (await c().setBookSpine(b, v === this.seriesSpine ? null : v) && it.spine?.picture) await c().removeSpine(b);
+        });
+      },
+      pickSpine() { if (!this.vol?.spine?.picture) this.$refs.spineFile?.click(); },
+      spineFileChosen(e) {
+        const file = e.target.files[0], b = this.vol?.books[0];
+        e.target.value = "";
+        if (file && b) this.spineJob(() => c().uploadSpine(b, file));
+      },
+      removeVolSpine() {
+        const b = this.vol?.books[0];
+        if (b) this.spineJob(() => c().removeSpine(b));
       },
       marking: false,
       // the volume read or unread: its files, and the chapter files its volume file already holds
