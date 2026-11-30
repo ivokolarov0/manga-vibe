@@ -14,7 +14,7 @@
           <template x-for="c in (a.changes || []).slice(0, 5)"><li x-text="c"></li></template>
           <li x-show="a.changes?.length > 5" x-text="tn('and {n} more', 'and {n} more', a.changes.length - 5)"></li>
         </ul>
-        <small x-show="a.url"><a :href="a.url" target="_blank" rel="noopener">{{ t("Full release notes") }}<svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a></small>
+        <small x-show="a.url"><a :href="a.url" target="_blank" rel="noopener"><span x-text="a.channel === 'main' ? t('All changes on GitHub') : t('Full release notes')"></span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a></small>
         <small x-show="a.needs_image">{{ t("See {url}", url="github.com/ivokolarov0/manga-vibe#updating") }}</small>
         <div class="btn-row">
           <button class="btn small primary" x-show="!a.needs_image" @click="install()">{{ t("Update now") }}</button>
