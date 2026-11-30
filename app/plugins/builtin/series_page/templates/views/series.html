@@ -339,9 +339,12 @@
                       </li>
                     </template>
                   </ul>
-                  <!-- the shelf (#337): one spine per volume on a painted wooden bookcase. A spine is the
-                       middle of its volume's cover; a ribbon marks the one being read, a check under it a read
-                       one; dashed slots are volumes that aren't here, the pile chapters in no volume yet -->
+                  <!-- the shelf (#337): one book per volume on a painted wooden bookcase. A book (#351) is a
+                       box turned on the board: the volume's cover on the front, the spine on the right (the
+                       middle of the cover, or its own picture), the paper on top, the fore-edge on the left.
+                       A ribbon marks the one being read, a check under it a read one; dashed slots are
+                       volumes that aren't here, the pile chapters in no volume yet. Each book sits over the
+                       one after it -->
                   <div class="bookcase-view" x-show="bookView === 'shelf'">
                     <p class="muted" x-show="!shelf && !bookcaseError">{{ t("Loading…") }}</p>
                     <p class="err" x-show="!shelf && bookcaseError">{{ t("The shelf couldn’t be loaded.") }}
@@ -349,7 +352,7 @@
                     <div class="bookcase" x-show="shelf" :style="caseStyle">
                       <div class="bc-shelf">
                         <template x-for="(it, i) in shelfItems" :key="i + '|' + it.kind + '|' + (it.number ?? '')">
-                          <div class="bc-cell" :class="{ 'bc-after-gap': it.kind === 'loose' }">
+                          <div class="bc-cell" :class="{ 'bc-after-gap': it.kind === 'loose' }" :style="{ zIndex: shelfItems.length - i }">
                             <template x-if="it.kind === 'missing'">
                               <div class="bc-missing" :title="t('Volume {n} isn’t in the library', { n: n(it.number) })" x-text="n(it.number)"></div>
                             </template>
@@ -361,16 +364,25 @@
                             </template>
                             <template x-if="it.kind !== 'missing' && it.kind !== 'loose'">
                               <button class="bc-book" :class="spineClass(it)" :style="spineStyle(it)"
-                                      @click="openVol(it)" :aria-label="spineLabel(it)">
-                                <span class="bc-spine">
-                                  <span class="bc-title"><span x-text="spineTitle(it)"></span></span>
-                                  <span class="bc-num" x-show="spineNum(it) !== ''" x-text="spineNum(it)"></span>
+                                      @pointerdown="shelfPointer = $event.pointerType" @click="bookClick(it)"
+                                      :aria-label="spineLabel(it)">
+                                <span class="bc-box">
+                                  <span class="bc-face bc-top"></span>
+                                  <span class="bc-face bc-edge"></span>
+                                  <span class="bc-face bc-side">
+                                    <span class="bc-spine">
+                                      <span class="bc-title"><span x-text="spineTitle(it)"></span></span>
+                                      <span class="bc-num" x-show="spineNum(it) !== ''" x-text="spineNum(it)"></span>
+                                    </span>
+                                    <span class="bc-ribbon" x-show="volState(it) === 'reading'"></span>
+                                  </span>
+                                  <span class="bc-face bc-front">
+                                    <span class="bc-ribbon" x-show="volState(it) === 'reading'"></span>
+                                  </span>
                                 </span>
-                                <span class="bc-ribbon" x-show="volState(it) === 'reading'"></span>
+                                <span class="bc-done" x-show="volState(it) === 'read'" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
                               </button>
                             </template>
-                            <span class="bc-done" x-show="it.kind !== 'missing' && it.kind !== 'loose' && volState(it) === 'read'"
-                                  aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
                           </div>
                         </template>
                       </div>
