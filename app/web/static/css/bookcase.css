@@ -623,6 +623,215 @@
     }
   }
 
+  /* Settings → Display → Bookshelf (#351, settings/bookshelf.html): the row's name, the summary that opens
+     it, and across the row the panel: the preview bookcase, the controls, Save / Undo changes / Defaults */
+  .setting-row.bookshelf-row {
+    flex-wrap: wrap;
+
+    & > .label {
+      flex: 1 1 220px;
+    }
+
+    /* open: the row is a panel, not something to click */
+    &:has(.bs-toggle[aria-expanded="true"]):hover {
+      background: none;
+    }
+  }
+
+  .bookshelf-setting {
+    display: contents;
+  }
+
+  .bs-toggle {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+    padding: 4px 0;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+
+  .bs-chev {
+    width: 20px;
+    height: 20px;
+    flex: none;
+    transition: transform 0.26s var(--ease);
+
+    [aria-expanded="true"] > & {
+      transform: rotate(180deg);
+    }
+  }
+
+  /* the tiny books: as turned as the saved look (not quite flat: they'd vanish) */
+  .bs-thumbs {
+    display: flex;
+    align-items: flex-end;
+    padding-left: 6px;
+
+    & i {
+      display: block;
+      width: 15px;
+      height: 22px;
+      margin-left: -6px;
+      background: linear-gradient(hsl(var(--hue) 62% 64%), hsl(var(--hue) 52% 30%));
+      border-radius: 1px;
+      box-shadow: 1px 0 2px rgb(0 0 0 / 0.5);
+      transform: perspective(60px) rotateY(var(--ta));
+    }
+  }
+
+  .bs-panel {
+    display: grid;
+    /* the row of books is as wide as it is; the panel is the row's width (the books past it are cut) */
+    grid-template-columns: minmax(0, 1fr);
+    flex-basis: 100%;
+    gap: 16px;
+    min-width: 0;
+    padding: 6px 0 4px;
+  }
+
+  /* one row; the books past its end are cut off sideways (outside their 3D, which a clip would flatten) */
+  .bs-preview {
+    position: relative;
+    overflow-x: clip;
+
+    & .bc-shelf {
+      flex-wrap: nowrap;
+    }
+  }
+
+  .bs-tip {
+    position: absolute;
+    top: calc(var(--bc-frame) + 8px);
+    right: calc(var(--bc-side) + 10px);
+    z-index: 2;
+    padding: 3px 9px;
+    color: rgb(255 240 220 / 0.85);
+    background: rgb(0 0 0 / 0.35);
+    border-radius: 999px;
+    font-size: 12px;
+    pointer-events: none;
+  }
+
+  .bs-knobs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+    gap: 18px 24px;
+  }
+
+  .bs-knob {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+
+    &.off {
+      opacity: 0.45;
+    }
+
+    & small {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    & input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+  }
+
+  .bs-k {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    font-weight: 600;
+
+    & output {
+      color: var(--muted);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* the marks under a slider, where their values sit along it */
+  .bs-ticks {
+    position: relative;
+    height: 16px;
+    margin: -4px 8px 0;
+    color: var(--muted);
+    font-size: 11px;
+
+    & button {
+      position: absolute;
+      top: 0;
+      left: calc(var(--at) * 100%);
+      padding: 0;
+      color: inherit;
+      background: none;
+      border: 0;
+      font: inherit;
+      white-space: nowrap;
+      cursor: pointer;
+      transform: translateX(-50%);
+
+      &:first-child {
+        transform: none;
+      }
+
+      /* a mark near the first one (Leaning, 18°): mostly to the right of its place, clear of it */
+      &.near-start {
+        transform: translateX(-15%);
+      }
+
+      &:last-child {
+        transform: translateX(-100%);
+      }
+
+      &:hover {
+        color: var(--text);
+      }
+    }
+  }
+
+  .bs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    align-items: center;
+    justify-content: flex-end;
+
+    & .link-btn {
+      margin-right: 6px;
+    }
+  }
+
+  .bs-state {
+    margin-right: auto;
+    color: var(--muted);
+    font-size: 13px;
+
+    &.dirty {
+      color: var(--accent);
+    }
+
+    &.saved {
+      color: var(--ok, var(--muted));
+    }
+  }
+
   /* no movement: the book stays where it is, only lit up */
   @media (prefers-reduced-motion: reduce) {
     .bc-box,

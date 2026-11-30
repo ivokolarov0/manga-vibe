@@ -1,0 +1,92 @@
+{#- Settings → Display → Bookshelf (#351), bookshelfSetting() in app.js: in its row of setting_rows()
+    (ui/macros.html), after the row's name. Its parts sit in the row itself (display: contents): the summary
+    that opens it, then the panel across the row: a one-row bookcase of sample books, drawn as the Shelf view
+    draws (bookcase.css), the controls, and Save / Undo changes / Defaults. -#}
+<div class="bookshelf-setting" x-data="bookshelfSetting()">
+  <button type="button" class="bs-toggle" @click="toggle()" :aria-expanded="String(open)" aria-controls="bookshelf-panel"
+          :aria-label="t('Bookshelf') + ': ' + summary">
+    <span class="bs-thumbs" aria-hidden="true" :style="{ '--ta': Math.min(70, saved.turn) + 'deg' }">
+      <template x-for="hue in thumbs" :key="hue"><i :style="{ '--hue': hue }"></i></template>
+    </span>
+    <span class="bs-summary" x-text="summary"></span>
+    <svg class="ic bs-chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+  </button>
+  <div class="bs-panel" id="bookshelf-panel" x-show="open" x-cloak data-own-fields>
+    <div class="bs-preview">
+      <div class="bookcase" :style="caseStyle">
+        <span class="bs-tip">{{ t("Sample books · hover one") }}</span>
+        <div class="bc-shelf" @click.outside="out = null">
+          <template x-for="(b, i) in books" :key="b.n">
+            <div class="bc-cell" :style="{ zIndex: books.length - i }">
+              <button type="button" class="bc-book" :class="{ 'bc-pic': b.own, 'bc-out': out === b.n }" :style="bookStyle(b)"
+                      @pointerdown="pointer = $event.pointerType" @click="tap(b, $event)"
+                      :aria-label="t('Sample volume {n}', { n: fmtNum(b.n) })">
+                <span class="bc-box">
+                  <span class="bc-face bc-top"></span>
+                  <span class="bc-face bc-edge"></span>
+                  <span class="bc-face bc-side">
+                    <span class="bc-spine">
+                      <span class="bc-title"><span x-text="sampleTitle"></span></span>
+                      <span class="bc-num" x-text="fmtNum(b.n)"></span>
+                    </span>
+                    <span class="bc-ribbon" x-show="b.reading"></span>
+                  </span>
+                  <span class="bc-face bc-front"><span class="bc-ribbon" x-show="b.reading"></span></span>
+                </span>
+                <span class="bc-done" x-show="b.read" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+    <div class="bs-knobs">
+      <div class="bs-knob">
+        <label class="bs-k" for="bs-turn">{{ t("Turn") }} <output x-text="turnText"></output></label>
+        <input id="bs-turn" type="range" :min="limits.turn[0]" :max="limits.turn[1]" step="1"
+               :value="draft.turn" @input="set('turn', +$event.target.value)">
+        <div class="bs-ticks">
+          <button type="button" :style="{ '--at': at('turn', 0) }" @click="set('turn', 0)">{{ t("Covers") }}</button>
+          <button type="button" class="near-start" :style="{ '--at': at('turn', 18) }" @click="set('turn', 18)">{{ t("Leaning") }}</button>
+          <button type="button" :style="{ '--at': at('turn', 90) }" @click="set('turn', 90)">{{ t("Spines") }}</button>
+        </div>
+        <small>{{ t("0° shows the covers, 90° the spines, as on a real shelf") }}</small>
+      </div>
+      <div class="bs-knob">
+        <label class="bs-k" for="bs-height">{{ t("Book height") }} <output x-text="heightText"></output></label>
+        <input id="bs-height" type="range" :min="limits.height[0]" :max="limits.height[1]" step="4"
+               :value="draft.height" @input="set('height', +$event.target.value)">
+        <div class="bs-ticks">
+          <button type="button" :style="{ '--at': at('height', 196) }" @click="set('height', 196)">{{ t("Small") }}</button>
+          <button type="button" :style="{ '--at': at('height', 368) }" @click="set('height', 368)">{{ t("Medium") }}</button>
+          <button type="button" :style="{ '--at': at('height', 490) }" @click="set('height', 490)">{{ t("Large") }}</button>
+        </div>
+        <small>{{ t("Bigger books are easier to read, smaller ones fit more on a row") }}</small>
+      </div>
+      <div class="bs-knob" :class="{ off: noCovers }">
+        <label class="bs-k" for="bs-overlap">{{ t("Overlap") }} <output x-text="fmtNum(draft.overlap) + '%'"></output></label>
+        <input id="bs-overlap" type="range" :min="limits.overlap[0]" :max="limits.overlap[1]" step="1"
+               :value="draft.overlap" @input="set('overlap', +$event.target.value)">
+        <small x-text="noCovers ? t('Only when covers show (Turn under 85°)') : t('How much of a cover the book before it hides')"></small>
+      </div>
+      <div class="bs-knob">
+        <label class="bs-k" for="bs-eye">{{ t("View from above") }} <output x-text="t('{n} px', { n: fmtNum(draft.eye) })"></output></label>
+        <input id="bs-eye" type="range" :min="limits.eye[0]" :max="limits.eye[1]" step="10"
+               :value="draft.eye" @input="set('eye', +$event.target.value)">
+        <small>{{ t("Higher shows more of the paper on top") }}</small>
+      </div>
+      <div class="bs-knob">
+        <label class="bs-k" for="bs-wood">{{ t("Wood") }}</label>
+        <select id="bs-wood" @change="set('wood', $event.target.value)">
+          <template x-for="[k, label] in woods" :key="k"><option :value="k" :selected="draft.wood === k" x-text="label"></option></template>
+        </select>
+      </div>
+    </div>
+    <div class="bs-bar">
+      <span class="bs-state" :class="{ dirty: dirty, saved: !dirty && justSaved }" aria-live="polite" x-text="state"></span>
+      <button type="button" class="link-btn" :disabled="isDefault" @click="defaults()">{{ t("Defaults") }}</button>
+      <button type="button" class="btn" :disabled="!dirty" @click="undo()">{{ t("Undo changes") }}</button>
+      <button type="button" class="btn primary" :disabled="!dirty || saving" @click="save()">{{ t("Save") }}</button>
+    </div>
+  </div>
+</div>

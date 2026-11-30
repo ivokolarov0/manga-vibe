@@ -2035,3 +2035,48 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
   the browser's own menu on a checkbox.
 - **The bar** sticks under the top bar while the list scrolls: Set volume in it (the main case), the rest
   (clear volume, extra or not, hide or show, file names again) in its ⋯ menu.
+
+## The Shelf view as 3D books, turned from covers to spines (issue #351)
+
+The owner first wanted a separate Covers view (leaning books), then merged it into the Shelf view after a
+few mockups: Grid, List and Shelf stay the three views, and one **Turn** angle stands the shelf's books
+anywhere from covers out (0°) to spines out (90°, the Shelf view as it was).
+
+### The 3D books (step 1, no API change)
+
+- **A box drawn in the page**, no image files: the cover on the front, the spine on the right (as manga are
+  bound), the paper on top with uneven sheet lines, the fore-edge on the left. Width = height × 0.7, the
+  thickness the spine's width as before. `bookcase.css`: `.bc-book` is the slot (its own `perspective`,
+  the eye above the row, so the paper on top shows), `.bc-box` the box, `.bc-face`s its sides.
+- **Turned around its middle** (`rotateY(-turn)`: the spine side comes forward) and set back by half its
+  depth, so its front-most corner is at the board's edge; closer, the perspective made it bigger and sank
+  it below the board. The slot is `d·sin + w·cos·(1 − overlap)` wide, CSS `sin()` / `cos()` (fine in
+  Firefox); each book sits over the one after it (a falling z-index).
+- **Hover, focus or a first tap** pulls a book out and turns it partly towards you (`turn × 0.4`), so a
+  spines-out shelf shows the cover too; the second tap opens it, a key opens it at once. Reduced motion:
+  only a highlight.
+- **Nothing between the bookcase and the books may clip** or set a filter or opacity: that flattens the 3D.
+  A book pulled out at a row's end would scroll the page sideways, so `.bookcase-view` clips sideways,
+  outside the 3D.
+
+### The Bookshelf settings (Plugin API 50, step 2)
+
+- **Set once, for every series**, each person's own on the server: `shelf_turn` (0–90°), `shelf_height`
+  (160–520 px), `shelf_overlap` (0–55 %, only while covers show), `shelf_eye` (view from above, 0–420 px)
+  and `shelf_wood`. Defaults are the Shelf view as it was: 90°, 368 px, 30 %, 140 px, walnut.
+- **`shelf_height` replaces `shelf_spine_size`** (#346): a saved Small / Medium / Large reads as 196 / 368
+  / 490 until a height is saved (`_shelf_height()` in app/api/system.py; nothing is rewritten). The
+  sizes of the room above, the board and the frame go through those three on straight lines.
+- **One Bookshelf row in Settings → Display**, closed at first with a summary; open, a one-row bookcase
+  of 16 made-up sample books (drawn on canvases, nothing from the library, an uploaded-spine and an
+  uploaded-cover example and the marks) and the controls. Everything shows live; nothing is stored until
+  Save; Undo changes and Defaults; closing keeps the changes. The owner disliked a preview that switched
+  between two views; with one merged view, one preview.
+- **The wood moved from the series page's Shelf options to the setting** (one wood for every series); the
+  old per-browser `series-shelf-wood` is no longer read. Shelf options keeps the missing volumes and the
+  spines' pictures, and links to the setting.
+- **The bookcase's drawing is the core's** (`js/bookcase.js`, `MangaVibe.bookcase`): the sizes, the wood
+  painter and its cache, the custom properties, the sample books. The Shelf view and the preview share
+  it, so a wood painted in one is there for the other; `MangaVibe.series.bookshelf` is the person's look.
+- **The kit's x-field** leaves fields inside `[data-own-fields]` alone, so the row's panel keeps its own
+  labels.

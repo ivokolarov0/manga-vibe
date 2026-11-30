@@ -1107,6 +1107,9 @@ window.MangaVibe = {
   // the UI kit's pieces (Plugin API 31, docs/UI-KIT.md): get(name), define(pluginId, name, piece),
   // extend(pluginId, name, fn), names() (js/kit.js)
   kit,
+  // the bookcase the Shelf view draws (Plugin API 50, #351, js/bookcase.js): look(settings), sizes(height,
+  // narrow), woodTextures(wood, sizes), caseStyle(look, sizes, textures), thickness(), WOODS, DEFAULTS...
+  bookcase: Bookcase,
   // our own confirm and prompt dialogs (Plugin API 39, docs/UI-KIT.md "Confirm and prompt"), Promises:
   // await confirm({ title, text, list, note, confirm, cancel, danger }) -> true / false;
   // await prompt({ title, text, label, value, placeholder, type, confirm, required, check }) -> the text / null;
@@ -1435,7 +1438,9 @@ function seriesController() {
     tab: "",        // "" (books) or "files"
     error: "",      // shown instead of the page, e.g. when its library is locked
     loads: 0,       // +1 after each load: a view can watch it (e.g. to measure the description)
-    shelfSize: "medium",  // the shelf's spines: "small" | "medium" | "large" (Settings → Display, #346)
+    // how the Shelf view stands its books (Settings → Display → Bookshelf, #351): { turn, height, overlap,
+    // eye, wood }, MangaVibe.bookcase.look() of the person's settings
+    bookshelf: { ...Bookcase.DEFAULTS },
     loadedFor: null, badgeTimer: null, badgeSame: 0,
     init() {
       // load what the route shows: a series, its tab; again after the reader closed (progressDirty)
@@ -1449,8 +1454,9 @@ function seriesController() {
     show(id, tab) {
       // the default books view may have changed in Settings since (the same series isn't loaded again)
       if (this.s && settings.series_book_view) this.s.book_view_default = settings.series_book_view;
-      // …and the shelf's spine size: the shelf redraws (and paints its wood) for the new size
-      if (settings.shelf_spine_size && settings.shelf_spine_size !== this.shelfSize) this.shelfSize = settings.shelf_spine_size;
+      // …and the bookshelf's look: the shelf redraws (and paints its wood) for a new height or wood
+      const look = Bookcase.look(settings);
+      if (JSON.stringify(look) !== JSON.stringify(this.bookshelf)) this.bookshelf = look;
       if (`${id}|${tab}` !== this.loadedFor) this.load(id, tab);
       else if (!this.badgeTimer) this.watchBadges(true);  // back on the same series: labels may have moved on
     },
@@ -2052,10 +2058,10 @@ const SETTING_ROWS = {
     { key: "series_book_view", label: t("Series books view"),
       hint: t("Just for you. A series shows its books this way unless you pick another view on its page"),
       personal: true, inline: true, options: [["grid", t("Grid")], ["list", t("List")], ["shelf", t("Shelf")]] },
-    // how tall the spines on a series' shelf are (#346): MangaVibe.series.shelfSize, SHELF_SIZES in series_page.js
-    { key: "shelf_spine_size", label: t("Shelf spine size"),
-      hint: t("Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"),
-      personal: true, inline: true, options: [["small", t("Small")], ["medium", t("Medium")], ["large", t("Large")]] },
+    // how the Shelf view stands its books (#351): a row that opens into a preview and its controls,
+    // bookshelfSetting() below (shelf_turn, shelf_height, shelf_overlap, shelf_eye, shelf_wood)
+    { key: "bookshelf", label: t("Bookshelf"), personal: true, bookshelf: true,
+      hint: t("Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview") },
     { key: "title_language", label: t("Title language"), hint: t("Falls back to the next one if missing"),
       inline: true, options: [["english", t("English")], ["romaji", t("Romaji")], ["native", t("Native")]] },
   ],
@@ -2193,6 +2199,113 @@ function homeSettings() {
       if (!s) return;
       this.saveLayout(t("Moved: {row} is number {n} now", { row: s.title, n: fmtNum(this.sections.indexOf(s) + 1) }));
     },
+  };
+}
+
+/* Settings → Display → Bookshelf (#351): how the Shelf view stands its books, each person's own
+   (shelf_turn, shelf_height, shelf_overlap, shelf_eye, shelf_wood). Closed, the row shows a summary;
+   open, a one-row bookcase of sample books (js/bookcase.js, nothing from the library) and the controls.
+   Everything shows live, nothing is stored until Save; Undo changes goes back to what's saved, Defaults
+   to the app's look. Closing the row keeps the changes. Inside Settings' component (st). */
+function bookshelfSetting() {
+  let paintTimer = 0;
+  const same = (a, b) => Object.keys(Bookcase.DEFAULTS).every((k) => a[k] === b[k]);
+  return {
+    open: false,
+    built: false,      // the sample books are made the first time the row opens
+    saved: Bookcase.look(settings),
+    draft: Bookcase.look(settings),
+    justSaved: false,
+    saving: false,
+    narrow: matchMedia("(max-width: 560px)").matches,
+    woodTex: {},       // the painted wood's pictures, by Bookcase.woodKey(), once they're ready
+    out: null,         // the sample book a tap pulled out
+    pointer: "mouse",
+    limits: Bookcase.LIMITS,
+    woods: Bookcase.woodNames(),
+    thumbs: [352, 24, 205, 158, 276, 44],  // the summary's tiny books: the sample covers' colours
+    sampleTitle: "Kitsune Cafe",  // the made-up series on the sample spines (a name: not translated)
+    init() {
+      // the settings as Settings loaded them (st), unless the person is in the middle of changing them
+      this.$watch("st", () => {
+        const now = Bookcase.look(settings);
+        if (same(this.draft, this.saved)) this.draft = { ...now };
+        this.saved = now;
+      });
+      const mq = matchMedia("(max-width: 560px)");
+      mq.addEventListener("change", (e) => { this.narrow = e.matches; });
+    },
+    toggle() {
+      this.open = !this.open;
+      if (this.open) this.built = true;
+    },
+    get dirty() { return !same(this.draft, this.saved); },
+    get isDefault() { return same(this.draft, Bookcase.DEFAULTS); },
+    turnName(a) {
+      return a === 0 ? t("covers out") : a === 90 ? t("spines out") : a < 45 ? t("covers leaning") : t("spines turned");
+    },
+    heightName(h) {
+      return { [Bookcase.MARKS.small]: t("Small"), [Bookcase.MARKS.medium]: t("Medium"), [Bookcase.MARKS.large]: t("Large") }[h] || "";
+    },
+    woodName(k) { return (this.woods.find((w) => w[0] === k) || this.woods[0])[1]; },
+    get summary() {
+      const s = this.saved;
+      const text = t("Turn {deg}° ({name}) · {px} px · {wood}", { deg: fmtNum(s.turn), name: this.turnName(s.turn),
+        px: fmtNum(s.height), wood: this.woodName(s.wood) });
+      return this.dirty ? t("{summary} · edited", { summary: text }) : text;
+    },
+    get turnText() { return `${fmtNum(this.draft.turn)}° · ${this.turnName(this.draft.turn)}`; },
+    get heightText() {
+      const name = this.heightName(this.draft.height);
+      return t("{n} px", { n: fmtNum(this.draft.height) }) + (name ? ` · ${name}` : "");
+    },
+    get noCovers() { return this.draft.turn >= 85; },  // overlap only matters while covers show
+    get state() {
+      return this.dirty ? t("Unsaved changes") : this.justSaved ? t("Saved") : t("Matches what’s saved");
+    },
+    // a mark under a slider: where it sits along it, 0-1
+    at(k, v) { const [lo, hi] = this.limits[k]; return (v - lo) / (hi - lo); },
+    set(k, v) { this.draft[k] = v; this.justSaved = false; },
+
+    // the preview bookcase: the same sizes and custom properties as the Shelf view. The wood for a new
+    // height is painted once the slider rests (it's cached per wood and size, the Shelf view's too);
+    // until then the plain boards show
+    get sizes() { return Bookcase.sizes(this.draft.height, this.narrow); },
+    get caseStyle() {
+      const z = this.sizes, key = Bookcase.woodKey(this.draft.wood, z), tex = this.woodTex[key];
+      if (!tex && this.open) {
+        clearTimeout(paintTimer);
+        const wood = this.draft.wood;
+        paintTimer = setTimeout(() => Bookcase.woodTextures(wood, z).then((pics) => { this.woodTex[key] = pics; }), 250);
+      }
+      return Bookcase.caseStyle(this.draft, z, tex);
+    },
+    get books() { return this.built ? Bookcase.samples() : []; },
+    bookStyle(b) {
+      const z = this.sizes, d = Bookcase.thickness(b.pages, z, b.own ? b.ratio : 0);
+      return `--d:${d};--fs:${Bookcase.titleSize(d, z.s)}px;--img:url("${b.img}");--cover:url("${b.cover}");` +
+        `--sheets:${Bookcase.sheets(b.n)};--c:${b.c};--c2:${b.c2};--ink2:#fbf6ef;--cc:${b.cc}`;
+    },
+    // on touch the first tap pulls a book out (as hovering does), the next puts it back
+    tap(b, e) {
+      if (this.pointer === "mouse" || e.detail === 0) return;
+      this.out = this.out === b.n ? null : b.n;
+    },
+
+    async save() {
+      const body = Object.fromEntries(Object.entries(Bookcase.KEYS).map(([k, key]) => [key, this.draft[k]]));
+      this.saving = true;
+      try {
+        await api("/api/settings", { method: "PUT", body });
+        await loadSettings();
+        this.saved = Bookcase.look(settings);
+        this.draft = { ...this.saved };
+        this.justSaved = true;
+        toast(t("Saved"));
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.saving = false; }
+    },
+    undo() { this.draft = { ...this.saved }; this.justSaved = false; },
+    defaults() { this.draft = { ...Bookcase.DEFAULTS }; this.justSaved = false; },
   };
 }
 
