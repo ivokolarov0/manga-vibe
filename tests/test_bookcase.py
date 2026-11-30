@@ -148,6 +148,76 @@ def test_spine_of_picks_the_books_choice_then_the_series():
     assert spine_of(s, b)["picture"] == "/api/books/3/spine?v=5" and spine_of(s, b)["ratio"] == 0.12
 
 
+def test_front_of_is_chosen_apart_from_the_spine():
+    """The book's front (#351 step 3): its own choices, whatever the spine's are."""
+    from app.bookcase import front_of
+    s = SimpleNamespace(id=7, spine_from="series", cover_from=None)
+    b = SimpleNamespace(id=3, mtime=12.5, spine_from="series", spine_picture={"ratio": 0.1, "v": 1},
+                        cover_from=None, cover_picture=None)
+    assert front_of(s, b, 99) == {"from": "volume", "chosen": None, "cover": "/api/books/3/thumbnail?v=12",
+                                  "picture": None}
+    s.cover_from = "series"
+    assert front_of(s, b, 99)["cover"] == "/api/series/7/poster?size=sm&v=99"
+    b.cover_from = "volume"                                    # the book says otherwise
+    assert front_of(s, b, 99)["from"] == "volume" and front_of(s, b, 99)["chosen"] == "volume"
+    b.cover_picture = {"ratio": 0.7, "v": 5}
+    assert front_of(s, b)["picture"] == "/api/books/3/cover?v=5"
+
+
+def test_cover_pictures_api(client):
+    from tests.conftest import png
+    sid = next(s["id"] for s in client.get("/api/series", params={"limit": 200}).json()["items"]
+               if s["title"] == "Hana to Akuma")
+    case = lambda: client.get(f"/api/series/{sid}/bookcase").json()   # noqa: E731
+    first = case()["items"][0]
+    book = first["books"][0]
+    assert case()["cover_from"] == "volume" and first["front"]["from"] == "volume"
+    assert first["front"]["cover"].startswith(f"/api/books/{book}/thumbnail")
+    try:
+        # the series' fronts from its poster, the spines untouched; then one book back to its own cover
+        assert client.patch(f"/api/series/{sid}/bookcase", json={"cover_from": "series"}).status_code == 200
+        assert case()["cover_from"] == "series" and case()["spine_from"] == "volume"
+        assert case()["items"][0]["front"]["cover"].startswith(f"/api/series/{sid}/poster")
+        assert case()["items"][0]["spine"]["from"] == "volume"
+        assert client.patch(f"/api/books/{book}/cover", json={"cover_from": "volume"}).status_code == 200
+        assert case()["items"][0]["front"] | {"cover": ""} == {"from": "volume", "chosen": "volume", "cover": "",
+                                                              "picture": None}
+        assert client.patch(f"/api/series/{sid}/bookcase", json={"cover_from": "sideways"}).status_code == 422
+
+        # its own picture: upright, re-encoded, kept apart from a spine picture; a strip is refused
+        assert client.get(f"/api/books/{book}/cover").status_code == 404
+        r = client.post(f"/api/books/{book}/cover", files={"file": ("c.png", png((30, 200, 30), (420, 600)), "image/png")})
+        assert r.status_code == 200, r.text
+        front = case()["items"][0]["front"]
+        assert front["picture"].startswith(f"/api/books/{book}/cover?v=")
+        got = client.get(front["picture"])
+        assert got.status_code == 200 and got.headers["content-type"] == "image/webp"
+        assert case()["items"][0]["spine"]["picture"] is None
+        from app import config
+        assert (config.COVERS_DIR / f"cover-{book}.webp").is_file() and not list(config.COVERS_DIR.glob("cover-*.tmp"))
+        strip = client.post(f"/api/books/{book}/cover", files={"file": ("s.png", png((1, 2, 3), (60, 600)), "image/png")})
+        assert strip.status_code == 400 and "cover" in strip.json()["detail"]
+        wide = client.post(f"/api/books/{book}/cover", files={"file": ("w.png", png((1, 2, 3), (900, 300)), "image/png")})
+        assert wide.status_code == 400
+        assert client.delete(f"/api/books/{book}/cover").status_code == 200
+        assert client.get(f"/api/books/{book}/cover").status_code == 404
+        assert case()["items"][0]["front"]["picture"] is None
+    finally:
+        client.patch(f"/api/series/{sid}/bookcase", json={"cover_from": "volume"})
+        client.patch(f"/api/books/{book}/cover", json={"cover_from": None})
+        client.delete(f"/api/books/{book}/cover")
+
+
+def test_a_books_pictures_go_with_it(tmp_path, monkeypatch):
+    """Both of a book's own pictures, spine and cover, go when the book does."""
+    from app import config, spines
+    monkeypatch.setattr(config, "COVERS_DIR", tmp_path)
+    for kind in ("spine", "cover"):
+        spines.path_of(5, kind).write_bytes(b"x")
+    spines.remove_spine_files([5])
+    assert not list(tmp_path.iterdir())
+
+
 def test_spine_pictures_api(client):
     from tests.conftest import png
     sid = next(s["id"] for s in client.get("/api/series", params={"limit": 200}).json()["items"]

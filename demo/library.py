@@ -376,9 +376,22 @@ def make_library(root: Path) -> dict[str, Path]:
                 path = spine_path(root, i, name)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 spine_image(title, s["palette"], int(m.group(1)), width).save(path, "WEBP", quality=80)
+        # a cover of its own for one volume (the Shelf view's fronts, #351), as an owner would upload for a
+        # special edition: the first series' volume 3, in the series' colours turned round
+        for name in s["books"] if i == 0 else []:
+            if (m := VOLUME_FILE.search(name)) and int(m.group(1)) == 3:
+                path = cover_path(root, i, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                turned = s["palette"][2:] + s["palette"][:2]
+                cover_image(title, turned, subtitle="Special edition 3").save(path, "WEBP", quality=75)
     return folders
 
 
 def spine_path(root: Path, i, file_name) -> Path:
     """Where make_library() drew the spine of SERIES[i]'s volume file `file_name`."""
     return root / "_spines" / str(i) / f"{Path(file_name).stem}.webp"
+
+
+def cover_path(root: Path, i, file_name) -> Path:
+    """Where make_library() drew a cover of its own for SERIES[i]'s volume file `file_name`, if it did."""
+    return root / "_covers" / str(i) / f"{Path(file_name).stem}.webp"

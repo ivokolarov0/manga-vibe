@@ -205,6 +205,54 @@ def set_spine_from(book_id: int, body: SpineFrom, db=Depends(get_db)):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------- the book's front on the shelf (#351, step 3)
+# the same as its spine, a choice of its own: an upright picture of the front, or which cover it shows
+
+@router.get("/{book_id}/cover")
+def cover_picture(book_id: int, db=Depends(get_db, scope="function")):
+    """The book's own cover picture for the shelf (app/spines.py); 404 when it has none. Not the
+    thumbnail: that's the first page."""
+    b = get_or_404(db, Book, book_id)
+    path = spines.path_of(b.id, "cover")
+    if not b.cover_picture or not path.is_file():
+        raise HTTPException(404, "No cover picture")
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": IMMUTABLE})
+
+
+@router.post("/{book_id}/cover", dependencies=[manage])
+def upload_cover(book_id: int, file: UploadFile = File(...), db=Depends(get_db)):
+    """A picture of the book's front, for the shelf: checked and re-encoded, the original isn't kept."""
+    b = get_or_404(db, Book, book_id)
+    data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
+    try:
+        spines.save_spine_bytes(b, data, "cover")
+    except spines.SpineError as e:
+        raise HTTPException(400, str(e))
+    db.commit()
+    return {"ok": True, "cover_picture": b.cover_picture}
+
+
+@router.delete("/{book_id}/cover", dependencies=[manage])
+def delete_cover(book_id: int, db=Depends(get_db)):
+    b = get_or_404(db, Book, book_id)
+    spines.remove_spine(b, "cover")
+    db.commit()
+    return {"ok": True}
+
+
+class CoverFrom(BaseModel):
+    cover_from: Literal["volume", "series"] | None  # None: as the series says
+
+
+@router.patch("/{book_id}/cover", dependencies=[manage])
+def set_cover_from(book_id: int, body: CoverFrom, db=Depends(get_db)):
+    """Which cover the book's front shows when it has no picture of its own."""
+    b = get_or_404(db, Book, book_id)
+    b.cover_from = body.cover_from
+    db.commit()
+    return {"ok": True}
+
+
 # Pages are read and resized by at most this many threads at once. A request waiting for one of them
 # waits in the event loop, not on one of the web server's 40 worker threads: a long vertical strip
 # asks for dozens of pages at once, and those used to take every thread (and before that every

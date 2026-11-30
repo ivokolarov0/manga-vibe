@@ -951,6 +951,10 @@ msgstr "コピーできませんでした。パスを選択して手動でコピ
 msgid "Cover from {source}"
 msgstr "{source} の表紙"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Cover picture"
+msgstr "表紙"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py app/web/templates/settings/bookshelf.html
 msgid "Covers"
 msgstr "表紙"
@@ -962,6 +966,10 @@ msgstr "表紙を傾けて"
 #: app/web/static/js/app.js
 msgid "covers out"
 msgstr "表紙を前に"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Covers show"
+msgstr "表紙に使う画像"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -2782,6 +2790,10 @@ msgstr "確実な一致が見つかりませんでした。正しいものを選
 msgid "No cover"
 msgstr "表紙がありません"
 
+#: app/api/books.py
+msgid "No cover picture"
+msgstr "表紙の画像がありません"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "No description."
 msgstr "あらすじはありません。"
@@ -4535,6 +4547,10 @@ msgid "That book is not in this series"
 msgstr "その本はこのシリーズのものではありません"
 
 #: app/spines.py
+msgid "That doesn't look like a cover: use an upright picture of the book's front"
+msgstr "表紙には見えません。本の表側を縦長に写した画像を使ってください"
+
+#: app/spines.py
 msgid "That doesn't look like a spine: use a tall, narrow picture of the book's back"
 msgstr "背表紙には見えません。本の背の縦長の画像を使ってください"
 
@@ -5562,6 +5578,10 @@ msgstr[0] "ファイルはそのままです。{n} シリーズとその読書�
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Your library, progress and settings are kept. The app restarts by itself."
 msgstr "ライブラリ、進み具合、設定はそのままです。アプリは自動で再起動します。"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Your own picture shows on the book’s front: an upright photo or scan of its cover, cropped to fit."
+msgstr "自分の画像が本の表側に表示されます。表紙を縦長に撮った写真やスキャンを、合わせて切り抜きます。"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Your own picture shows on the shelf as it is: a tall, narrow photo or scan of the book’s spine."

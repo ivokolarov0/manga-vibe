@@ -281,6 +281,19 @@
                         <button role="menuitemcheckbox" @click="toggleMissing()" :aria-checked="String(shelfMissing)">
                           <svg class="ic" aria-hidden="true" :style="{ visibility: shelfMissing ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
                           {{ t("Show missing volumes") }}</button>
+                        <!-- the books' fronts (#351), chosen apart from the spines: each volume's cover or the
+                             poster (admins; a book can say otherwise, or have its own, in its dialog) -->
+                        <template x-if="$store.app.admin && shelf">
+                          <div class="menu-group" role="group" aria-label="{{ t('Covers show') }}">
+                            <small class="menu-label">{{ t("Covers show") }}</small>
+                            <button role="menuitemradio" @click="setSeriesCover('volume')" :aria-checked="String(seriesCover === 'volume')">
+                              <svg class="ic" aria-hidden="true" :style="{ visibility: seriesCover === 'volume' ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
+                              {{ t("Each volume’s cover") }}</button>
+                            <button role="menuitemradio" @click="setSeriesCover('series')" :aria-checked="String(seriesCover === 'series')">
+                              <svg class="ic" aria-hidden="true" :style="{ visibility: seriesCover === 'series' ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
+                              {{ t("The series cover") }}</button>
+                          </div>
+                        </template>
                         <!-- the series' spines: each volume's cover, or the poster when the files start with
                              credits pages or placeholders (admins; a book can say otherwise in its dialog) -->
                         <template x-if="$store.app.admin && shelf">
@@ -397,7 +410,7 @@
                       <div class="sheet-head"><b x-text="volTitle"></b>
                         <button class="btn small" @click="volKey = null">{{ t("Close") }}</button></div>
                       <div class="vol-body">
-                        <img :src="vol.books[0]?.thumbnail" alt="">
+                        <img :src="frontOf(vol)" alt="">
                         <div>
                           <div class="muted" x-text="volFacts"></div>
                           <p class="muted" x-show="vol.kind === 'loose'">{{ t("These chapters aren’t in a volume yet.") }}</p>
@@ -421,6 +434,27 @@
                           </li>
                         </template>
                       </ul>
+                      <!-- the front's picture (admins, #351): the volume's cover, the series' poster, or one of
+                           its own; chosen apart from the spine's below -->
+                      <div class="vol-spine" x-show="$store.app.admin && vol.front">
+                        <span class="vol-spine-label">{{ t("Cover picture") }}</span>
+                        <div class="segmented" x-choice aria-label="{{ t('Cover picture') }}" :class="{ busy: spineBusy }">
+                          <button :class="{ on: !vol.front?.picture && vol.front?.from === 'volume' }" :disabled="spineBusy"
+                                  @click="setVolCover('volume')">{{ t("Volume cover") }}</button>
+                          <button :class="{ on: !vol.front?.picture && vol.front?.from === 'series' }" :disabled="spineBusy"
+                                  @click="setVolCover('series')">{{ t("Series cover") }}</button>
+                          <button :class="{ on: !!vol.front?.picture }" :disabled="spineBusy"
+                                  @click="pickCover()">{{ t("Own picture…") }}</button>
+                        </div>
+                        <input type="file" accept="image/*" hidden x-ref="coverFile" @change="coverFileChosen($event)">
+                        <div class="btn-row" x-show="vol.front?.picture">
+                          <button class="link-btn" :disabled="spineBusy" @click="$refs.coverFile.click()">{{ t("Choose another") }}</button>
+                          <button class="link-btn" :disabled="spineBusy" @click="removeVolCover()">{{ t("Remove") }}</button>
+                        </div>
+                        <p class="muted" x-show="!vol.front?.picture && vol.front?.chosen && vol.front.chosen !== seriesCover">{{ t("This book doesn’t follow the series’ choice.") }}
+                          <button class="link-btn" :disabled="spineBusy" @click="setVolCover(seriesCover)">{{ t("Follow the series") }}</button></p>
+                        <p class="muted" x-show="!vol.front?.picture">{{ t("Your own picture shows on the book’s front: an upright photo or scan of its cover, cropped to fit.") }}</p>
+                      </div>
                       <!-- the spine's picture (admins): the volume's cover, the series' poster, or one of its own -->
                       <div class="vol-spine" x-show="$store.app.admin && vol.spine">
                         <span class="vol-spine-label">{{ t("Spine picture") }}</span>

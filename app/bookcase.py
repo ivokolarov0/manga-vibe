@@ -229,9 +229,24 @@ def spine_of(series, book, poster_version=0):
             "ratio": own["ratio"] if own else None}
 
 
+def front_of(series, book, poster_version=0):
+    """What the front of the item that `book` opens shows (#351, step 3), chosen apart from its spine:
+    its own cover picture when it has one, else the book's choice or the series' ("volume": the book's
+    first page, the default; "series": the series' poster). {"from", "chosen", "cover" (the picture it
+    shows when it has none of its own), "picture" (its own or None)}."""
+    own = book.cover_picture or None
+    chosen = book.cover_from
+    picked = chosen or series.cover_from or "volume"
+    cover = (f"/api/series/{series.id}/poster?size=sm&v={poster_version}" if picked == "series"
+             else f"/api/books/{book.id}/thumbnail?v={int(book.mtime or 0)}")
+    return {"from": picked, "chosen": chosen, "cover": cover,
+            "picture": f"/api/books/{book.id}/cover?v={own['v']}" if own else None}
+
+
 def as_json(case, series=None, poster_version=0, vmap=None, pending=False):
     """bookcase() with the books as their ids, for the API; with the series, each spine's picture
-    (spine_of(), from the item's first file), the series' own choice, `spine_from`, and `volumes`: the
+    (spine_of(), from the item's first file) and each front's (front_of()), the series' own choices,
+    `spine_from` and `cover_from`, and `volumes`: the
     volume list in use ({"source", "list": [[volume, first, last]], "split": the owner's,
     "pending": MangaDex is being asked})."""
     def ids(item):
@@ -241,10 +256,12 @@ def as_json(case, series=None, poster_version=0, vmap=None, pending=False):
                 out[key] = [b.id for b in out[key]]
         if series is not None and item["kind"] in ("volume", "extra", "book") and item["books"]:
             out["spine"] = spine_of(series, item["books"][0], poster_version)
+            out["front"] = front_of(series, item["books"][0], poster_version)
         return out
     out = {"total": case["total"], "items": [ids(i) for i in case["items"]]}
     if series is not None:
         out["spine_from"] = series.spine_from or "volume"
+        out["cover_from"] = series.cover_from or "volume"
         out["volumes"] = {"source": vmap["source"] if vmap else None,
                           "list": [[e["number"], e["first"], e["last"]] for e in (vmap or {}).get("volumes") or []],
                           "split": series.volume_split or None, "pending": bool(pending)}

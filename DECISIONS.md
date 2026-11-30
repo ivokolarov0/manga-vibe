@@ -2081,3 +2081,18 @@ anywhere from covers out (0°) to spines out (90°, the Shelf view as it was).
   it, so a wood painted in one is there for the other; `MangaVibe.series.bookshelf` is the person's look.
 - **The kit's x-field** leaves fields inside `[data-own-fields]` alone, so the row's panel keeps its own
   labels.
+
+### Cover pictures (Plugin API 51, migration 25, step 3)
+
+- **The front has its own picture choice, apart from the spine's**: the series' `cover_from` (each
+  volume's cover or the poster), a book's `cover_from` (`null`: as the series) and a book's own uploaded
+  `cover_picture`; `spine_from` and the spine picture stay as they were. The owner wanted both: a spine
+  cut from the poster can sit on a book whose front shows its own volume's cover.
+- **The same machinery as the spines** (app/spines.py, now for both kinds): checked as the posters are,
+  re-encoded to WebP at most 900 px tall, the original not kept, `covers/cover-<book>.webp` (so a backup
+  carries it), a new version per upload. An upright picture only (width / height 0.4–1.1): it fills the
+  front, cropped to fit, so a spine strip or a landscape photo is refused rather than cut to nothing.
+- **Set where the spines are**: Shelf options gets "Covers show" next to "Spines show", the volume dialog
+  a Cover picture row above the Spine picture one (and shows the front it chose).
+- **Demo**: Starlight Courier's volume 3 has an uploaded "special edition" cover; the build records
+  `/api/books/<id>/cover` for the books that have one.

@@ -100,6 +100,8 @@ class Series(Base):
     # the shelf's spines show each volume's cover ("volume", the default when None) or the series'
     # poster ("series"), e.g. when the files start with credits pages (#337); a book can say otherwise
     spine_from: Mapped[str | None] = mapped_column(String)
+    # …and the books' fronts the same, a choice of its own (#351): each volume's cover or the poster
+    cover_from: Mapped[str | None] = mapped_column(String)
     # which chapters make up each volume, for chapter files without a volume number (app/volume_lists.py):
     # the owner's own split [[first, last], ...] in volume order, and MangaDex's list
     # {"source": "mangadex", "id", "at", "volumes": [[volume, [chapters]], ...]}, asked in the background
@@ -318,6 +320,9 @@ class Book(Base):
     # series'), and its own uploaded picture {"ratio": width / height, "v": version} (app/spines.py)
     spine_from: Mapped[str | None] = mapped_column(String)
     spine_picture: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
+    # its front on the shelf (#351, step 3), the same apart from the spine: which cover, its own picture
+    cover_from: Mapped[str | None] = mapped_column(String)
+    cover_picture: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
 
     series: Mapped[Series] = relationship(back_populates="books")
 

@@ -49,7 +49,7 @@ msgstr "+ още {n}"
 
 #: app/web/templates/settings/bookshelf.html
 msgid "0° shows the covers, 90° the spines, as on a real shelf"
-msgstr "0° показва кориците, 90° – гърбовете, като на истински рафт"
+msgstr "0° показва кориците, 90° – гръбчетата, като на истински рафт"
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "1 year"
@@ -955,6 +955,10 @@ msgstr "Копирането не успя. Маркирайте пътя и г�
 msgid "Cover from {source}"
 msgstr "Корица от {source}"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Cover picture"
+msgstr "Корица"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py app/web/templates/settings/bookshelf.html
 msgid "Covers"
 msgstr "Корици"
@@ -966,6 +970,10 @@ msgstr "наклонени корици"
 #: app/web/static/js/app.js
 msgid "covers out"
 msgstr "кориците напред"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Covers show"
+msgstr "Кориците показват"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -2059,7 +2067,7 @@ msgstr "Само за вас. При цяла ширина Библиотека�
 
 #: app/web/static/js/app.js
 msgid "Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
-msgstr "Само за вас. Как изгледът „Рафт“ нарежда книгите: с гърбовете напред, с кориците напред или нещо между тях. С преглед"
+msgstr "Само за вас. Как изгледът „Рафт“ нарежда книгите: с гръбчетата напред, с кориците напред или нещо между тях. С преглед"
 
 #: app/web/static/js/app.js
 msgid "Just for you. Missing words are shown in English"
@@ -2796,6 +2804,10 @@ msgstr "Не е намерено сигурно съвпадение онлай�
 #: app/plugins/builtin/anilist_recommendations/api.py
 msgid "No cover"
 msgstr "Няма корица"
+
+#: app/api/books.py
+msgid "No cover picture"
+msgstr "Няма снимка на корицата"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "No description."
@@ -4419,11 +4431,11 @@ msgstr "Гръбче"
 
 #: app/web/templates/settings/bookshelf.html
 msgid "Spines"
-msgstr "Гърбове"
+msgstr "Гръбчета"
 
 #: app/web/static/js/app.js
 msgid "spines out"
-msgstr "гърбовете напред"
+msgstr "гръбчетата напред"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Spines show"
@@ -4431,7 +4443,7 @@ msgstr "Гръбчетата показват"
 
 #: app/web/static/js/app.js
 msgid "spines turned"
-msgstr "завъртени гърбове"
+msgstr "завъртени гръбчета"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Start"
@@ -4560,6 +4572,10 @@ msgstr "Контур на текста"
 #: app/api/edit.py
 msgid "That book is not in this series"
 msgstr "Тази книга не е от тази поредица"
+
+#: app/spines.py
+msgid "That doesn't look like a cover: use an upright picture of the book's front"
+msgstr "Това не прилича на корица: използвайте изправена снимка на предната страна на книгата"
 
 #: app/spines.py
 msgid "That doesn't look like a spine: use a tall, narrow picture of the book's back"
@@ -5590,6 +5606,10 @@ msgstr[1] "Файловете ви не се пипат. Нейните {n} по
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Your library, progress and settings are kept. The app restarts by itself."
 msgstr "Библиотеката, напредъкът и настройките се запазват. Приложението се рестартира само."
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Your own picture shows on the book’s front: an upright photo or scan of its cover, cropped to fit."
+msgstr "Вашата снимка се показва отпред на книгата: изправена снимка или сканиране на корицата, изрязана да пасне."
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Your own picture shows on the shelf as it is: a tall, narrow photo or scan of the book’s spine."

@@ -44,7 +44,7 @@ os.environ.update({
     "AUTO_UPDATE": "0",     # no update checks against GitHub
 })
 
-from library import SERIES, make_library, spine_path  # noqa: E402
+from library import SERIES, cover_path, make_library, spine_path  # noqa: E402
 from website import write_site  # noqa: E402
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -184,6 +184,11 @@ def set_up(c: TestClient):
             if path.is_file():
                 with path.open("rb") as f:
                     ok(c.post(f"/api/books/{b['id']}/spine", files={"file": ("spine.webp", f, "image/webp")}))
+            # …and the fronts (#351): a cover of its own where library.py drew one
+            path = cover_path(TMP / "library", i, b["file_name"])
+            if path.is_file():
+                with path.open("rb") as f:
+                    ok(c.post(f"/api/books/{b['id']}/cover", files={"file": ("cover.webp", f, "image/webp")}))
         if s.get("split"):  # chapters only: the owner's own split puts them into volumes on the shelf
             ok(c.patch(f"/api/series/{sid}/bookcase", json={"volume_split": s["split"]}))
         for n, state in s["progress"].items():
@@ -331,8 +336,9 @@ def record(rec: Recorder):
             rec.get(url, must=True)
         books = c.get(f"/api/series/{sid}/books?all=1").json()
         for b in books["books"] if isinstance(books, dict) else books:
-            if c.get(f"/api/books/{b['id']}/spine").status_code == 200:  # only the books given one
-                rec.get(f"/api/books/{b['id']}/spine")
+            for picture in ("spine", "cover"):  # the shelf's own pictures: only the books given one
+                if c.get(f"/api/books/{b['id']}/{picture}").status_code == 200:
+                    rec.get(f"/api/books/{b['id']}/{picture}")
             rec.get(f"/api/books/{b['id']}")
             rec.get(f"/api/books/{b['id']}/progress")
             rec.get(f"/api/books/{b['id']}/thumbnail")

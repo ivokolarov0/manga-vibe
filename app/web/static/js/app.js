@@ -1496,6 +1496,7 @@ function seriesController() {
       const byId = new Map(this.books.map((b) => [b.id, b]));
       const pick = (ids) => (ids || []).map((id) => byId.get(id)).filter(Boolean);
       const shelf = { total: this.bookcase.total, spine_from: this.bookcase.spine_from || "volume",
+                      cover_from: this.bookcase.cover_from || "volume",
                       volumes: this.bookcase.volumes || null,
                       items: this.bookcase.items.map((it) => ({ ...it, books: pick(it.books), also: pick(it.also) })) };
       Object.assign(shelfMemo, { bookcase: this.bookcase, books: this.books, shelf });
@@ -1720,11 +1721,14 @@ function seriesController() {
     setBookSpine(b, v) {  // "volume", "series", or null: as the series says
       return this.spineCall(`/api/books/${b.id}/spine`, { method: "PATCH", body: { spine_from: v } });
     },
-    async uploadSpine(b, file) {  // a picture of the book's spine; true when it was taken
+    uploadSpine(b, file) {  // a picture of the book's spine; true when it was taken
+      return this.uploadPicture(`/api/books/${b.id}/spine`, file);
+    },
+    async uploadPicture(url, file) {
       const form = new FormData();
       form.append("file", file);
       try {
-        const res = await fetch(`/api/books/${b.id}/spine`, { method: "POST", body: form });
+        const res = await fetch(url, { method: "POST", body: form });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
       } catch (e) { toast(e.message, 7000, "error"); return false; }
       await this.reload();
@@ -1732,6 +1736,19 @@ function seriesController() {
     },
     removeSpine(b) {
       return this.spineCall(`/api/books/${b.id}/spine`, { method: "DELETE" });
+    },
+    /* ---- the books' fronts on the shelf (#351, step 3): the same, chosen apart from the spines ---- */
+    setCoverFrom(v) {  // "volume" or "series": the series' books show each volume's cover or the poster
+      return this.spineCall(`/api/series/${this.s.id}/bookcase`, { method: "PATCH", body: { cover_from: v } });
+    },
+    setBookCover(b, v) {  // "volume", "series", or null: as the series says
+      return this.spineCall(`/api/books/${b.id}/cover`, { method: "PATCH", body: { cover_from: v } });
+    },
+    uploadCover(b, file) {  // a picture of the book's front (upright); true when it was taken
+      return this.uploadPicture(`/api/books/${b.id}/cover`, file);
+    },
+    removeCover(b) {
+      return this.spineCall(`/api/books/${b.id}/cover`, { method: "DELETE" });
     },
     async toggleBook(b) {  // one book read, or unread again
       await api(`/api/books/${b.id}/progress`, { method: "PUT",
