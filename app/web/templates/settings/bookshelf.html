@@ -15,7 +15,8 @@
     <div class="bs-preview">
       <div class="bookcase" :style="caseStyle">
         <span class="bs-tip">{{ t("Sample books · hover one") }}</span>
-        <div class="bc-shelf" @click.outside="out = null">
+        <div class="bc-shelf" @click.outside="out = null"
+             @pointerover="MangaVibe.bookcase.keepIn($event)" @focusin="MangaVibe.bookcase.keepIn($event)">
           <template x-for="(b, i) in books" :key="b.n">
             <div class="bc-cell" :style="{ zIndex: books.length - i }">
               <button type="button" class="bc-book" :class="{ 'bc-pic': b.own, 'bc-out': out === b.n }" :style="bookStyle(b)"

@@ -164,13 +164,14 @@
      the pointer stays on it while over its cover, instead of reaching the next slot and pulling that book
      out. --pk: how much nearer makes it bigger (the perspective is 3 heights); the rest is measured in
      Chromium and Firefox for heights 196…490 and eyes 0…400 (the eye above and to the side shifts it) */
-  .bc-book:is(:hover, :focus-visible, .bc-out)::after {
+  .bc-book:is(:hover, :focus-visible, .bc-out, .bc-fit)::after {
     --phi: calc(var(--turn) * 0.4);
     --pk: calc(3 / (2.755 + 0.35 * var(--sin)));
     --pw: calc((var(--bw) * cos(var(--phi)) + var(--dd) * sin(var(--phi))) * var(--pk));
     --eye: var(--bc-eye, 140px);
     bottom: calc(-1 * var(--cos) * (var(--bc-h) * 0.045 + var(--eye) * 0.07));
-    left: calc(var(--ext) / 2 - var(--pw) / 2 + var(--bc-h) * 0.015 * var(--sin) * var(--sin));
+    left: calc(var(--ext) / 2 - var(--pw) / 2 + var(--bc-h) * 0.015 * var(--sin) * var(--sin)
+      + var(--bc-nudge, 0px));
     width: var(--pw);
     height: calc(var(--bc-h) * (1.06 + 0.045 * var(--cos)) + 4px
       + var(--eye) * (-0.045 + 0.14 * var(--sin) + 0.07 * var(--cos)));
@@ -193,16 +194,17 @@
     pointer-events: none;
   }
 
-  /* hover: out of the row and turned partly towards you, so a spines-out shelf shows the cover too */
+  /* hover: out of the row and turned partly towards you, so a spines-out shelf shows the cover too; at a
+     row's end slid sideways to stay inside the bookcase (--bc-nudge, keepIn() in js/bookcase.js) */
   .bc-book:is(:hover, :focus-visible, .bc-out) {
     & .bc-box {
-      transform: translate3d(0, calc(var(--bc-h) * -0.06 - 4px), calc(var(--back) + var(--bc-h) * 0.245))
+      transform: translate3d(var(--bc-nudge, 0px), calc(var(--bc-h) * -0.06 - 4px), calc(var(--back) + var(--bc-h) * 0.245))
         rotateY(calc(-0.4 * var(--turn)));
     }
 
     &::before {
       opacity: 0.5;
-      transform: translateY(6px) scaleX(1.08);
+      transform: translate(var(--bc-nudge, 0px), 6px) scaleX(1.08);
     }
   }
 
