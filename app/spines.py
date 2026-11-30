@@ -76,9 +76,11 @@ def save_spine_bytes(book, data: bytes, kind="spine"):
             Path(tmp).unlink(missing_ok=True)
         log.warning("Couldn't save the %s picture of book %s: %s", kind, book.id, e)
         raise SpineError(N_("The picture couldn't be saved on the server"))
-    # a new version every time, also for two uploads within a second (the picture is cached for a year)
+    # a new version every time, also for two uploads within a second (the picture is cached for a year).
+    # In milliseconds: a picture removed and uploaded again has no old version to count on
     old = (getattr(book, k["attr"]) or {}).get("v") or 0
-    setattr(book, k["attr"], {"ratio": round(im.width / im.height, 4), "v": max(int(time.time()), int(old) + 1)})
+    setattr(book, k["attr"], {"ratio": round(im.width / im.height, 4),
+                              "v": max(int(time.time() * 1000), int(old) + 1)})
 
 
 def remove_spine(book, kind="spine"):
