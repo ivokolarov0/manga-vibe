@@ -41,7 +41,7 @@ DEFAULT_SETTINGS = {
     "library_view": "grid",        # grid (poster cards) | list (one series per row)
     "series_book_view": "grid",    # grid | list | shelf: a series page's books, unless picked for that series
     # the Shelf view's books (Settings -> Display -> Bookshelf, #351; SHELF_LIMITS): spines out, 368 px
-    # tall (shelf_spine_size Medium before), walnut
+    # tall (shelf_spine_size Medium before), walnut (the owner's pick; the old per-browser default was oak)
     "shelf_turn": 90,
     "shelf_height": 368,
     "shelf_overlap": 30,
@@ -304,7 +304,9 @@ def _check_shelf(known):
     for k, (lo, hi) in SHELF_LIMITS.items():
         if k in known:
             v = known[k]
-            if isinstance(v, bool) or not isinstance(v, (int, float)) or v != int(v) or not lo <= v <= hi:
+            # a float only when whole: NaN and Infinity (which JSON bodies may carry) are not
+            whole = isinstance(v, int) or (isinstance(v, float) and v.is_integer())
+            if isinstance(v, bool) or not whole or not lo <= v <= hi:
                 raise HTTPException(400, f"{k}: a whole number from {lo} to {hi}")
             known[k] = int(v)
     if "shelf_wood" in known and known["shelf_wood"] not in SHELF_WOODS:

@@ -46,15 +46,15 @@
         <input id="bs-turn" type="range" :min="limits.turn[0]" :max="limits.turn[1]" step="1"
                :value="draft.turn" @input="set('turn', +$event.target.value)">
         <div class="bs-ticks">
-          <button type="button" :style="{ '--at': at('turn', 0) }" @click="set('turn', 0)">{{ t("Covers") }}</button>
+          <button type="button" class="at-start" :style="{ '--at': at('turn', 0) }" @click="set('turn', 0)">{{ t("Covers") }}</button>
           <button type="button" class="near-start" :style="{ '--at': at('turn', 18) }" @click="set('turn', 18)">{{ t("Leaning") }}</button>
-          <button type="button" :style="{ '--at': at('turn', 90) }" @click="set('turn', 90)">{{ t("Spines") }}</button>
+          <button type="button" class="at-end" :style="{ '--at': at('turn', 90) }" @click="set('turn', 90)">{{ t("Spines") }}</button>
         </div>
         <small>{{ t("0° shows the covers, 90° the spines, as on a real shelf") }}</small>
       </div>
       <div class="bs-knob">
         <label class="bs-k" for="bs-height">{{ t("Book height") }} <output x-text="heightText"></output></label>
-        <input id="bs-height" type="range" :min="limits.height[0]" :max="limits.height[1]" step="4"
+        <input id="bs-height" type="range" :min="limits.height[0]" :max="limits.height[1]" step="2"
                :value="draft.height" @input="set('height', +$event.target.value)">
         <div class="bs-ticks">
           <button type="button" :style="{ '--at': at('height', 196) }" @click="set('height', 196)">{{ t("Small") }}</button>

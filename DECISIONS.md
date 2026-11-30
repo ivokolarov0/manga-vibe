@@ -2063,7 +2063,8 @@ anywhere from covers out (0°) to spines out (90°, the Shelf view as it was).
 
 - **Set once, for every series**, each person's own on the server: `shelf_turn` (0–90°), `shelf_height`
   (160–520 px), `shelf_overlap` (0–55 %, only while covers show), `shelf_eye` (view from above, 0–420 px)
-  and `shelf_wood`. Defaults are the Shelf view as it was: 90°, 368 px, 30 %, 140 px, walnut.
+  and `shelf_wood`. Defaults are the Shelf view as it was (90°, 368 px, 30 %, 140 px), in walnut: the
+  owner's pick for the default wood in the issue (the old per-browser default was oak).
 - **`shelf_height` replaces `shelf_spine_size`** (#346): a saved Small / Medium / Large reads as 196 / 368
   / 490 until a height is saved (`_shelf_height()` in app/api/system.py; nothing is rewritten). The
   sizes of the room above, the board and the frame go through those three on straight lines.

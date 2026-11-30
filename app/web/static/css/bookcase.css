@@ -787,7 +787,9 @@
       cursor: pointer;
       transform: translateX(-50%);
 
-      &:first-child {
+      /* a mark at the slider's very start or end (Covers, Spines) stays inside it; the others are
+         centred on their place (Small at 196 px isn't at the start) */
+      &.at-start {
         transform: none;
       }
 
@@ -796,7 +798,7 @@
         transform: translateX(-15%);
       }
 
-      &:last-child {
+      &.at-end {
         transform: translateX(-100%);
       }
 

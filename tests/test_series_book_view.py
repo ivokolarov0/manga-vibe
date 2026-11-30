@@ -67,6 +67,10 @@ def test_the_bookshelf_settings(client):
         for bad in ({"shelf_turn": 91}, {"shelf_turn": -1}, {"shelf_height": 100}, {"shelf_overlap": 12.5},
                     {"shelf_eye": "high"}, {"shelf_turn": True}, {"shelf_wood": "pine"}):
             assert client.put("/api/settings", json=bad).status_code == 400, bad
+        # NaN and Infinity, which Python's JSON reader takes: a 400 too, not a 500
+        for raw in ('{"shelf_turn": NaN}', '{"shelf_eye": Infinity}'):
+            r = client.put("/api/settings", content=raw, headers={"Content-Type": "application/json"})
+            assert r.status_code == 400, raw
     finally:
         client.put("/api/settings", json=SHELF_DEFAULTS)
     # the server's limits and woods are the page's (js/bookcase.js)

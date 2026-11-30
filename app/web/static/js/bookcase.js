@@ -19,7 +19,7 @@ const Bookcase = (() => {
     const out = {};
     for (const [k, key] of Object.entries(KEYS)) {
       const v = settings[key];
-      if (k === "wood") out.wood = v in WOODS ? v : DEFAULTS.wood;
+      if (k === "wood") out.wood = typeof v === "string" && Object.hasOwn(WOODS, v) ? v : DEFAULTS.wood;
       else {
         const n = Math.round(Number(v));
         out[k] = Number.isFinite(n) && v !== "" && v !== null && v !== undefined
@@ -244,7 +244,7 @@ const Bookcase = (() => {
   function woodTextures(wood, z) {
     const key = woodKey(wood, z);
     if (!woodJobs.has(key)) {
-      const wd = WOODS[wood] || WOODS.oak, row = z.h + z.clear + z.board, d = dpr();
+      const wd = WOODS[wood] || WOODS[DEFAULTS.wood], row = z.h + z.clear + z.board, d = dpr();
       woodJobs.set(key, (async () => ({ back: await rowStrip(wd, row, z.board, d), ...await frameStrips(wd, z.frame, d) }))());
     }
     return woodJobs.get(key);
@@ -253,7 +253,7 @@ const Bookcase = (() => {
   // the custom properties bookcase.css draws a bookcase with: the sizes, the wood (its pictures once
   // they're painted, `tex`), and the books' turn, overlap and the eye's height
   function caseStyle(lk, z, tex) {
-    const wd = WOODS[lk.wood] || WOODS.oak;
+    const wd = WOODS[lk.wood] || WOODS[DEFAULTS.wood];
     return `--bc-h:${z.h}px;--bc-clear:${z.clear}px;--bc-board:${z.board}px;--bc-side:${z.side}px;--bc-frame:${z.frame}px;--bc-s:${z.s};` +
       `--bc-tile:${TILE_W}px;--bc-wood:${css(wd.wood)};--bc-wall:${css(wd.wall)};--bc-mark:${wd.mark};` +
       `--bc-turn:${lk.turn}deg;--bc-ov:${lk.overlap / 100};--bc-eye:${lk.eye}px;` +
