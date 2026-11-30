@@ -9,7 +9,7 @@
 <meta name="description" content="MangaVibe is a free, self-hosted manga server: point it at your manga folder and read on your phone, tablet or computer. Runs in Docker, built to be changed with plugins.">
 <meta property="og:title" content="MangaVibe: your manga, on your own server">
 <meta property="og:description" content="A free, self-hosted manga server and reader. Runs in Docker, built to be changed with plugins.">
-<meta property="og:image" content="%BASE%media/desktop.webp">
+<meta property="og:image" content="%BASE%media/desktop-still.webp">
 <meta name="google-site-verification" content="wmlU_zUE3eLMdNi9ZPLB2qbu1qHEtq7sST4EDJmi8Z8" />
 <link rel="icon" type="image/svg+xml" href="%BASE%assets/icon.svg">
 <link rel="stylesheet" href="%BASE%assets/site.css">
@@ -62,7 +62,7 @@
   /* the screenshots (the pictures have their own frames) */
   .shots { display: grid; grid-template-columns: minmax(0, 2.9fr) minmax(0, 1fr); gap: clamp(10px, 2vw, 26px);
            align-items: end; max-width: 1080px; margin: 52px auto 0; perspective: 1400px; }
-  .shots figure { margin: 0; }
+  .shots figure, .shots picture { display: block; margin: 0; }
   .shots img { display: block; width: 100%; height: auto; filter: drop-shadow(0 24px 40px rgb(0 0 0 / 0.28)); }
   .shots-note { margin: 14px 0 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
 
@@ -367,13 +367,21 @@
       </ul>
 
       <div class="shots">
+        <!-- The animated pictures are megabytes: only wide screens that don't ask for less motion get them,
+             phones get their first frame (*-still.webp, ~20 KB) so the page shows up fast on mobile data. -->
         <figure class="hero-shot">
-          <img src="%BASE%media/desktop.webp" width="1280" height="840" fetchpriority="high"
-               alt="MangaVibe on a computer: the library grid and list view, a genre filter, a series page with its books in order and the files behind them, the Needs attention lists, and the light theme">
+          <picture>
+            <source media="(min-width: 900px) and (prefers-reduced-motion: no-preference)" srcset="%BASE%media/desktop.webp">
+            <img src="%BASE%media/desktop-still.webp" width="1100" height="688" fetchpriority="high"
+                 alt="MangaVibe on a computer: Home with the series you're reading big at the top, the library grid and list view, a series page, Settings and the light theme">
+          </picture>
         </figure>
         <figure class="hero-phone">
-          <img src="%BASE%media/mobile.webp" width="440" height="920"
-               alt="MangaVibe on a phone: opening a series and reading it with swipes, taps, pinch zoom, the page slider and vertical mode">
+          <picture>
+            <source media="(min-width: 900px) and (prefers-reduced-motion: no-preference)" srcset="%BASE%media/mobile.webp">
+            <img src="%BASE%media/mobile-still.webp" width="390" height="844"
+                 alt="MangaVibe on a phone: Home, a series page with its cover behind it, reading a webtoon in vertical mode, and the floating bar at the bottom">
+          </picture>
         </figure>
       </div>
       <p class="shots-note">The series and art are made up for the demo. <a href="%BASE%">Try it yourself</a>, nothing is saved.</p>
