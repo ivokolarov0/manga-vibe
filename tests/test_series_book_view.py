@@ -50,17 +50,59 @@ def test_the_page_uses_the_series_view():
     assert 'key: "series_book_view"' in app
 
 
-def test_the_shelf_spine_size_setting(client):
-    """Settings → Display → Shelf spine size (#346): each person's own, Medium at first."""
-    assert client.get("/api/settings").json()["shelf_spine_size"] == "medium"
+SHELF_DEFAULTS = {"shelf_turn": 90, "shelf_height": 368, "shelf_overlap": 30, "shelf_eye": 140, "shelf_wood": "walnut"}
+
+
+def test_the_bookshelf_settings(client):
+    """Settings → Display → Bookshelf (#351): each person's own, the Shelf view as before at first, whole
+    numbers within their limits and a known wood."""
+    got = client.get("/api/settings").json()
+    assert {k: got[k] for k in SHELF_DEFAULTS} == SHELF_DEFAULTS
+    assert "shelf_spine_size" not in got
     try:
-        assert client.put("/api/settings", json={"shelf_spine_size": "large"}).status_code == 200
-        assert client.get("/api/settings").json()["shelf_spine_size"] == "large"
-        assert client.put("/api/settings", json={"shelf_spine_size": "huge"}).status_code == 400
+        new = {"shelf_turn": 18, "shelf_height": 200, "shelf_overlap": 0, "shelf_eye": 420, "shelf_wood": "birch"}
+        assert client.put("/api/settings", json=new).status_code == 200
+        got = client.get("/api/settings").json()
+        assert {k: got[k] for k in new} == new
+        for bad in ({"shelf_turn": 91}, {"shelf_turn": -1}, {"shelf_height": 100}, {"shelf_overlap": 12.5},
+                    {"shelf_eye": "high"}, {"shelf_turn": True}, {"shelf_wood": "pine"}):
+            assert client.put("/api/settings", json=bad).status_code == 400, bad
+        # NaN and Infinity, which Python's JSON reader takes: a 400 too, not a 500
+        for raw in ('{"shelf_turn": NaN}', '{"shelf_eye": Infinity}'):
+            r = client.put("/api/settings", content=raw, headers={"Content-Type": "application/json"})
+            assert r.status_code == 400, raw
     finally:
-        client.put("/api/settings", json={"shelf_spine_size": "medium"})
-    root = Path(__file__).resolve().parents[1] / "app"
-    page = (root / "plugins/builtin/series_page/series_page.js").read_text(encoding="utf-8")
-    for size in ("small", "medium", "large"):
-        assert f"{size}:" in page  # SHELF_SIZES has every size the server takes
-    assert 'key: "shelf_spine_size"' in (root / "web/static/js/app.js").read_text(encoding="utf-8")
+        client.put("/api/settings", json=SHELF_DEFAULTS)
+    # the server's limits and woods are the page's (js/bookcase.js)
+    from app.api.system import SHELF_LIMITS, SHELF_WOODS
+    js = (Path(__file__).resolve().parents[1] / "app/web/static/js/bookcase.js").read_text(encoding="utf-8")
+    for key, (lo, hi) in SHELF_LIMITS.items():
+        name = {"shelf_turn": "turn", "shelf_height": "height", "shelf_overlap": "overlap", "shelf_eye": "eye"}[key]
+        assert f"{name}: [{lo}, {hi}]" in js
+    for wood in SHELF_WOODS:
+        assert f"{wood}:" in js
+    app = (Path(__file__).resolve().parents[1] / "app/web/static/js/app.js").read_text(encoding="utf-8")
+    assert 'key: "bookshelf"' in app and 'key: "shelf_spine_size"' not in app
+
+
+def test_an_old_spine_size_becomes_a_book_height(client):
+    """A Small / Medium / Large spine size saved before (#346) is that height now, until a height is saved."""
+    from app.db import SessionLocal, set_setting
+    from app.models import Setting
+
+    def stored(value):
+        with SessionLocal() as db:
+            set_setting(db, "shelf_spine_size", value)
+            db.query(Setting).filter(Setting.key == "shelf_height").delete()
+            db.commit()
+    try:
+        for size, height in (("small", 196), ("medium", 368), ("large", 490)):
+            stored(size)
+            assert client.get("/api/settings").json()["shelf_height"] == height
+        assert client.put("/api/settings", json={"shelf_height": 300}).status_code == 200
+        assert client.get("/api/settings").json()["shelf_height"] == 300  # a saved height wins
+    finally:
+        with SessionLocal() as db:
+            db.query(Setting).filter(Setting.key.in_(["shelf_spine_size", "shelf_height"])).delete()
+            db.commit()
+    assert client.get("/api/settings").json()["shelf_height"] == 368

@@ -51,210 +51,10 @@ MangaVibe.onStart(() => {
     return { main, second: two ? fit(pick(sorted[1]), 0.18, 0.5) : shade(main, 0.55) };
   }
 
-  /* ---- the bookcase's wood ----
-     Painted once per wood, row height and screen density, then repeated by CSS: a strip of three rows
-     (back planks and the board under them; three so neighbouring rows differ) and the frame's strips.
-     Every piece repeats sideways without a seam: the noise, the knots and the joints wrap around at the
-     tile's width. Painted in short slices, so the page never freezes; cached for the whole visit. */
-  const TILE_W = 1040;  // CSS px; the wood's sideways period
-  // the bookcase's sizes in CSS px, per Settings → Display → Shelf spine size (shelf_spine_size, #346):
-  // a spine's height, the room above it, the board, the frame's sides and its painted strips (top,
-  // bottom, and turned upright the sides); smaller on a phone. Large is 2.5 times the first size (big
-  // enough to read spine pictures), Small that first size, Medium (the default) in between. The boards
-  // and the frame change less than the spines, so they stay boards, not beams. Everything else on the
-  // shelf (widths, titles, the ribbon, the marks, the slots, the pile) follows --bc-s: h / 490
-  const SHELF_SIZES = {
-    small:  { wide: { h: 196, clear: 34, board: 24, side: 18 }, narrow: { h: 156, clear: 28, board: 20, side: 12 }, frame: 24 },
-    medium: { wide: { h: 368, clear: 50, board: 32, side: 24 }, narrow: { h: 293, clear: 42, board: 26, side: 16 }, frame: 28 },
-    large:  { wide: { h: 490, clear: 60, board: 36, side: 28 }, narrow: { h: 390, clear: 50, board: 30, side: 18 }, frame: 32 },
-  };
-  const LARGE_H = SHELF_SIZES.large.wide.h;
-  const WOODS = {
-    oak:    { wood: [154, 106, 60],  wall: [104, 70, 40],   grain: 1,   seed: 11, mark: "rgb(255 240 220)" },
-    walnut: { wood: [92, 59, 37],    wall: [62, 40, 25],    grain: 1,   seed: 23, mark: "rgb(255 240 220)" },
-    birch:  { wood: [214, 186, 145], wall: [160, 132, 98],  grain: 0.8, seed: 37, mark: "rgb(40 26 14)" },
-    white:  { wood: [234, 229, 220], wall: [176, 169, 158], grain: 0.3, seed: 41, mark: "rgb(40 30 22)" },
-  };
-  function rng(seed) {
-    let a = seed >>> 0;
-    return () => {
-      a = (a + 0x6D2B79F5) >>> 0;
-      let x = a;
-      x = Math.imul(x ^ (x >>> 15), x | 1);
-      x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
-      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  // the uneven lines between the sheets on a book's top, the same for a book every time (#351)
-  function sheets(seed) {
-    const r = rng(seed * 131 + 1), p = [];
-    for (let i = 0; i < 7; i++) {
-      const q = (6 + r() * 88).toFixed(1), a = (0.18 + r() * 0.3).toFixed(2);
-      p.push(`linear-gradient(to bottom,transparent ${q}%,rgb(110 88 55/${a}) ${q}%,rgb(110 88 55/${a}) calc(${q}% + 1px),transparent calc(${q}% + 1px))`);
-    }
-    return p.join(",");
-  }
-  // smooth value noise that repeats every `period` lattice cells along x; f() adds octaves
-  function makeNoise(seed) {
-    const R = rng(seed), p = new Uint8Array(512), a = Array.from({ length: 256 }, (_, i) => i);
-    for (let i = 255; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    for (let i = 0; i < 512; i++) p[i] = a[i & 255];
-    const mod = (i, m) => ((i % m) + m) % m;
-    const v = (i, j, period) => p[(p[mod(i, period) & 255] + j) & 255] / 255;
-    function n(x, y, period) {
-      const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
-      const u = xf * xf * (3 - 2 * xf), w = yf * yf * (3 - 2 * yf);
-      const A = v(xi, yi, period), B = v(xi + 1, yi, period), C = v(xi, yi + 1, period), D = v(xi + 1, yi + 1, period);
-      return A + (B - A) * u + (C - A) * w + (A - B - C + D) * u * w;
-    }
-    function f(x, y, period, oct) {
-      let s = 0, amp = 0.5, fr = 1, norm = 0;
-      for (let k = 0; k < oct; k++) { s += amp * n(x * fr, y * fr, period * fr); norm += amp; amp *= 0.5; fr *= 2; }
-      return s / norm;
-    }
-    return { n, f };
-  }
-  const pause = () => new Promise((done) => setTimeout(done));
+  // the bookcase: its sizes, the painted wood, the custom properties (js/bookcase.js, Plugin API 50)
+  const BC = MV.bookcase;
 
-  /* One band of wood with its grain along x, into ctx at y0 (CSS px; the canvas is `dpr` times bigger):
-     growth rings bent by noise, grain flowing around knots, pores, fibres, spots and stains, and with
-     `planks` separate boards with their own tone, seams and joints. u = x / TILE_W, so a noise scale
-     "k" means k cells per tile and everything wraps around at the tile's width. */
-  async function paintBand(ctx, dpr, y0, H, base, o) {
-    const W = TILE_W, R = rng(o.seed), N = makeNoise(o.seed * 31 + 7), st = o.strength;
-    const planks = [];
-    if (o.planks) {
-      for (let y = 0; y < H;) {
-        const ph = Math.round(o.plankMin + R() * (o.plankMax - o.plankMin));
-        planks.push({ y0: y, y1: Math.min(H, y + ph), oy: R() * 9000, tone: (R() - 0.5) * 0.16, ring: 4 + R() * 8,
-          joint: R() < 0.45 ? 0.15 + R() * 0.7 : -1 });
-        y += ph;
-      }
-    } else {
-      planks.push({ y0: 0, y1: H, oy: R() * 9000, tone: 0, ring: o.ring || 7, joint: -1 });
-    }
-    const knots = [];
-    const nk = Math.round((W * H) / (o.knotEvery || 90000) * (0.4 + R() * 0.9));
-    for (let k = 0; k < nk; k++) knots.push({ x: R() * W, y: R() * H, r: 2.5 + R() * (o.knotMax || 7) });
-    const light = base.map((x) => Math.min(255, x * 1.17 + 8)), dark = base.map((x) => x * 0.5);
-    const PW = Math.round(W * dpr), PH = Math.round(H * dpr);
-    const img = ctx.createImageData(PW, PH), d = img.data;
-    let started = performance.now();
-    for (let py = 0; py < PH; py++) {
-      const y = py / dpr, p = planks.find((q) => y < q.y1) || planks[planks.length - 1];
-      const near = knots.filter((k) => Math.abs(y - k.y) < k.r * 4);
-      for (let px = 0; px < PW; px++) {
-        const x = px / dpr, u = x / W;
-        const second = p.joint >= 0 && u > p.joint;  // the other length of board, after its joint
-        const gy = y + p.oy + (second ? 413 : 0), us = u + (second ? 0.37 : 0);
-        let yy = gy + (N.f(us * 4, gy / 42, 4, 3) - 0.5) * 16;
-        let kv = 0, kr = 0;
-        for (const k of near) {
-          let dx = x - k.x;
-          if (dx > W / 2) dx -= W; else if (dx < -W / 2) dx += W;  // knots wrap around too
-          const ex = dx / (k.r * 2.6), ey = (y - k.y) / k.r, dd = ex * ex + ey * ey;
-          if (dd < 12) {
-            yy += (y >= k.y ? 1 : -1) * k.r * 1.7 * Math.exp(-dd * 0.55);
-            if (dd < 1.4) { kv = Math.max(kv, 1 - dd / 1.4); kr = dd; }
-          }
-        }
-        const rings = yy / p.ring + N.n(us * 12, gy / 7, 12) * 0.7;
-        const late = Math.pow(0.5 + 0.5 * Math.cos(rings * 6.2832), 7);
-        const tone = N.f(us * 7, gy / 60, 7, 2) - 0.5;
-        const fiber = N.n(us * 37, gy / 1.2, 37) - 0.5;
-        let pore = N.n(us * 495, gy / 0.85, 495); pore = pore > 0.8 ? (pore - 0.8) * 5 : 0;
-        let spot = N.n(us * 149 + 3, gy / 5.5 + 97, 149); spot = spot > 0.83 ? (spot - 0.83) * 5 : 0;
-        let stain = N.f(us * 17 + 5, gy / 35 + 19, 17, 2); stain = stain > 0.62 ? (stain - 0.62) * 2.2 : 0;
-        let val = 0.62 + p.tone + tone * 0.32 * st - late * 0.3 * st - fiber * 0.12 * st
-          - pore * 0.32 * st - spot * 0.38 * st - stain * 0.4 * st;
-        if (kv > 0) val -= (0.32 + 0.18 * Math.cos(kr * 22)) * kv * st + kv * kv * 0.25 * st;
-        val = val < 0 ? 0 : val > 1 ? 1 : val;
-        const i = (py * PW + px) * 4;
-        d[i] = dark[0] + (light[0] - dark[0]) * val;
-        d[i + 1] = dark[1] + (light[1] - dark[1]) * val;
-        d[i + 2] = dark[2] + (light[2] - dark[2]) * val;
-        d[i + 3] = 255;
-      }
-      if (performance.now() - started > 12) { await pause(); started = performance.now(); }
-    }
-    ctx.putImageData(img, 0, Math.round(y0 * dpr));
-    // seams between planks; a joint shows at its place and where the tile starts again
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    for (const p of planks) {
-      if (p.y0 > 0) {
-        ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(0, y0 + p.y0 - 1, W, 2);
-        ctx.fillStyle = "rgba(255,240,220,0.09)"; ctx.fillRect(0, y0 + p.y0 + 1, W, 1);
-        ctx.fillStyle = gradient(ctx, 0, y0 + p.y0 + 1, 0, y0 + p.y0 + 6, [[0, "rgba(0,0,0,0.25)"], [1, "rgba(0,0,0,0)"]]);
-        ctx.fillRect(0, y0 + p.y0 + 1, W, 5);
-      }
-      if (p.joint >= 0) {
-        for (const jx of [p.joint * W, 0]) {
-          ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(jx, y0 + p.y0, 1.5, p.y1 - p.y0);
-          ctx.fillStyle = "rgba(255,240,220,0.07)"; ctx.fillRect(jx + 1.5, y0 + p.y0, 1, p.y1 - p.y0);
-        }
-      }
-    }
-    ctx.restore();
-  }
-  const rgba = (rgb, a) => `rgba(${rgb.map((v) => Math.round(Math.max(0, Math.min(255, v)))).join(",")},${a})`;
-  function gradient(ctx, x0, y0, x1, y1, stops) {
-    const g = ctx.createLinearGradient(x0, y0, x1, y1);
-    for (const [at, colour] of stops) g.addColorStop(at, colour);
-    return g;
-  }
-  const toUrl = (cv) => new Promise((done) => cv.toBlob((blob) => done(URL.createObjectURL(blob))));
 
-  // the three-row strip behind the books: per row the back planks, the shadow the board above throws,
-  // and the board itself (its top seen from a little above, then its front edge)
-  async function rowStrip(wd, row, board, dpr) {
-    const cv = document.createElement("canvas");
-    cv.width = Math.round(TILE_W * dpr); cv.height = Math.round(row * 3 * dpr);
-    const ctx = cv.getContext("2d");
-    const light = wd.wood.map((v) => v * 1.18 + 10), dark = shade(wd.wood, 0.7), topH = Math.round(board * 0.26);
-    for (let r = 0; r < 3; r++) {
-      const top = r * row, by = top + row - board;
-      await paintBand(ctx, dpr, top, row - board, wd.wall, { seed: wd.seed * 101 + 9 + r, strength: wd.grain,
-        planks: true, plankMin: 54, plankMax: 104, knotEvery: 38000, knotMax: 8 });
-      await paintBand(ctx, dpr, by + topH, board - topH, wd.wood, { seed: wd.seed * 101 + 20 + r, strength: wd.grain,
-        ring: 6, knotEvery: 140000, knotMax: 5 });
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      // the board above's shadow, as deep as the row is tall (90 px on the Large size)
-      const fall = Math.round((row - board) * 0.165);
-      ctx.fillStyle = gradient(ctx, 0, top, 0, top + fall, [[0, "rgba(0,0,0,0.6)"], [1, "rgba(0,0,0,0)"]]);
-      ctx.fillRect(0, top, TILE_W, fall);
-      ctx.fillStyle = gradient(ctx, 0, by, 0, by + topH, [[0, rgba(shade(wd.wood, 0.85), 1)], [1, rgba(light, 1)]]);
-      ctx.fillRect(0, by, TILE_W, topH);
-      ctx.fillStyle = rgba(light, 0.75); ctx.fillRect(0, by + topH, TILE_W, 1);
-      ctx.fillStyle = gradient(ctx, 0, by + topH, 0, by + board, [[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0.28)"]]);
-      ctx.fillRect(0, by + topH, TILE_W, board - topH);
-      ctx.fillStyle = rgba(dark, 0.9); ctx.fillRect(0, by + board - 1, TILE_W, 1);
-      ctx.restore();
-    }
-    return toUrl(cv);
-  }
-  // the frame: a strip with the grain across (top and bottom) and the same turned upright (the sides)
-  async function frameStrips(wd, H, dpr) {
-    const cv = document.createElement("canvas");
-    cv.width = Math.round(TILE_W * dpr); cv.height = Math.round(H * dpr);
-    await paintBand(cv.getContext("2d"), dpr, 0, H, wd.wood, { seed: wd.seed * 101 + 1, strength: wd.grain,
-      ring: 6, knotEvery: 140000, knotMax: 5 });
-    const side = document.createElement("canvas");
-    side.width = cv.height; side.height = cv.width;
-    const sctx = side.getContext("2d");
-    sctx.translate(side.width, 0); sctx.rotate(Math.PI / 2); sctx.drawImage(cv, 0, 0);
-    return { frame: await toUrl(cv), side: await toUrl(side) };
-  }
-  const woodJobs = new Map();  // key -> promise of { back, frame, side } (object URLs), kept for the visit
-  function woodTextures(kind, row, board, frame, dpr) {
-    const key = `${kind}|${row}|${board}|${frame}|${dpr}`;
-    if (!woodJobs.has(key)) {
-      const wd = WOODS[kind] || WOODS.oak;
-      woodJobs.set(key, (async () => ({ back: await rowStrip(wd, row, board, dpr), ...await frameStrips(wd, frame, dpr) }))());
-    }
-    return woodJobs.get(key);
-  }
 
   Alpine.data("seriesPage", () => {
     const page = {
@@ -270,37 +70,27 @@ MangaVibe.onStart(() => {
 
       // ---- the shelf (#337): MangaVibe.series.shelf drawn as a wooden bookcase ----
       shelfMenu: false,
-      shelfWood: store.get("series-shelf-wood", "oak"),
       shelfMissing: store.get("series-shelf-missing", "1") === "1",
-      woods: [["oak", MV.t("Oak")], ["walnut", MV.t("Walnut")], ["birch", MV.t("Birch")], ["white", MV.t("Painted white")]],
-      setWood(k) { this.shelfWood = k; store.set("series-shelf-wood", k); this.shelfMenu = false; },
       toggleMissing() { this.shelfMissing = !this.shelfMissing; store.set("series-shelf-missing", this.shelfMissing ? "1" : "0"); },
       volKey: null,      // which shelf item the volume dialog shows (it follows the item through reloads)
       colours: {},       // picture url -> its spine colours, worked out from the picture
       narrow: matchMedia("(max-width: 560px)").matches,
-      woodTex: {},       // the painted wood's pictures, by woodTextures() key, once they're ready
+      woodTex: {},       // the painted wood's pictures, by MV.bookcase.woodKey(), once they're ready
 
       get shelfItems() {
         const sh = c().shelf;
         return sh ? sh.items.filter((it) => this.shelfMissing || it.kind !== "missing") : [];
       },
-      // the chosen size (MangaVibe.series.shelfSize): its wide and phone sizes, and the scale of the rest
-      get shelfSize() {
-        const z = SHELF_SIZES[c().shelfSize] || SHELF_SIZES.medium;
-        return { ...(this.narrow ? z.narrow : z.wide), frame: z.frame, s: z.wide.h / LARGE_H };
-      },
-      // the bookcase's sizes and wood, as custom properties for bookcase.css; another size or wood is
-      // painted (and cached) for its own row height
+      // the person's look (MangaVibe.series.bookshelf: Settings → Display → Bookshelf, #351) and the
+      // bookcase's sizes for its book height, on this screen
+      get shelfSize() { return BC.sizes(c().bookshelf.height, this.narrow); },
+      // the sizes, the wood, the turn, overlap and view from above, as custom properties for
+      // bookcase.css; another height or wood is painted (and cached) for its own row height
       get caseStyle() {
-        const d = this.shelfSize;
-        const wd = WOODS[this.shelfWood] || WOODS.oak, row = d.h + d.clear + d.board;
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const key = `${this.shelfWood}|${row}|${d.board}|${d.frame}|${dpr}`;
+        const look = c().bookshelf, z = this.shelfSize, key = BC.woodKey(look.wood, z);
         const tex = this.woodTex[key];
-        if (!tex) woodTextures(this.shelfWood, row, d.board, d.frame, dpr).then((pics) => { this.woodTex[key] = pics; });
-        return `--bc-h:${d.h}px;--bc-clear:${d.clear}px;--bc-board:${d.board}px;--bc-side:${d.side}px;--bc-frame:${d.frame}px;--bc-s:${d.s};` +
-          `--bc-tile:${TILE_W}px;--bc-wood:${css(wd.wood)};--bc-wall:${css(wd.wall)};--bc-mark:${wd.mark};` +
-          (tex ? `--bc-back-img:url("${tex.back}");--bc-frame-img:url("${tex.frame}");--bc-side-img:url("${tex.side}");` : "");
+        if (!tex) BC.woodTextures(look.wood, z).then((pics) => { this.woodTex[key] = pics; });
+        return BC.caseStyle(look, z, tex);
       },
       // read, reading (some of it) or unread, over the item's files on the shelf
       volState(it) {
@@ -335,24 +125,21 @@ MangaVibe.onStart(() => {
       // A book (#351): a box with the volume's cover on the front, the spine on the right, the paper on
       // top and the fore-edge on the left (bookcase.css). The spine is its own picture (#337 step 3), as
       // wide as the picture's shape says and nothing drawn over it; else the cover it's cut from (the
-      // volume's, or the series' poster). The book's thickness (the spine's width) follows the pages: a
-      // 200-page volume is about 67 px, kept between 38 and 115 (a picture of its own: 25-175) at the
-      // Large size, and as much smaller as the chosen size is (the titles too, not below 9 px). A volume
-      // only partly here is striped, one whose chapters were grouped by a guess has a dotted line
+      // volume's, or the series' poster). The book's thickness (the spine's width) follows the pages, or
+      // the shape of the spine's own picture (MV.bookcase.thickness()). A volume only partly here is
+      // striped, one whose chapters were grouped by a guess has a dotted line
       spineClass(it) {
         return { "bc-extra": it.kind === "extra", "bc-pic": !!it.spine?.picture,
                  "bc-partial": !!it.partial, "bc-estimate": it.source === "estimate",
                  "bc-out": this.shelfOut === this.itemKey(it) };
       },
       spineStyle(it) {
-        const pic = it.spine?.picture, { h, s } = this.shelfSize;
-        const clamp = (v, lo, hi) => Math.max(Math.round(lo * s), Math.min(Math.round(hi * s), Math.round(v)));
-        const d = pic ? clamp(h * it.spine.ratio, 25, 175) : clamp(this.volPages(it) / 3 * s, 38, 115);
-        const fs = Math.max(9, Math.max(Math.round(15 * s), Math.min(Math.round(32 * s), Math.round(d * 0.42))));
+        const pic = it.spine?.picture, z = this.shelfSize;
+        const d = BC.thickness(this.volPages(it), z, pic ? it.spine.ratio : 0), fs = BC.titleSize(d, z.s);
         const cover = it.books[0]?.thumbnail || it.spine?.cover || "";
         const url = pic || it.spine?.cover || cover;
         const col = this.colourOf(it.spine?.cover || url), front = this.colourOf(cover);
-        return `--d:${d};--fs:${fs}px;--img:url("${url}");--cover:url("${cover}");--sheets:${sheets(it.books[0]?.id || 0)};` +
+        return `--d:${d};--fs:${fs}px;--img:url("${url}");--cover:url("${cover}");--sheets:${BC.sheets(it.books[0]?.id || 0)};` +
           `--c:${css(col.main)};--c2:${css(col.second)};--ink2:${ink(col.second)};--cc:${css(front.main)}`;
       },
       colourOf(url) {

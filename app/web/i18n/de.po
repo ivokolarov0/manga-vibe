@@ -47,6 +47,10 @@ msgstr "({n} ohne Metadaten übersprungen)"
 msgid "+{n} more"
 msgstr "+{n} weitere"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "0° shows the covers, 90° the spines, as on a real shelf"
+msgstr "0° zeigt die Cover, 90° die Buchrücken, wie in einem echten Regal"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "1 year"
 msgstr "1 Jahr"
@@ -479,9 +483,17 @@ msgstr "Sicherung"
 msgid "Before"
 msgstr "Vorher"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/templates/settings/bookshelf.html
+msgid "Bigger books are easier to read, smaller ones fit more on a row"
+msgstr "Größere Bücher sind leichter zu lesen, in eine Reihe passen mehr kleinere"
+
+#: app/web/static/js/bookcase.js
 msgid "Birch"
 msgstr "Birke"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Book height"
+msgstr "Buchhöhe"
 
 #: app/contracts/__init__.py app/plugins/builtin/book_labels/__init__.py
 msgid "Book labels"
@@ -502,6 +514,10 @@ msgstr "Bücher"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Books gone"
 msgstr "Verschwundene Bücher"
+
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
+msgid "Bookshelf"
+msgstr "Bücherregal"
 
 #: app/web/static/js/app.js
 msgid "Bottom"
@@ -947,9 +963,17 @@ msgstr "Kopieren fehlgeschlagen. Markiere den Pfad und kopiere ihn von Hand."
 msgid "Cover from {source}"
 msgstr "Cover von {source}"
 
-#: app/plugins/builtin/anilist_recommendations/__init__.py
+#: app/plugins/builtin/anilist_recommendations/__init__.py app/web/templates/settings/bookshelf.html
 msgid "Covers"
 msgstr "Cover"
+
+#: app/web/static/js/app.js
+msgid "covers leaning"
+msgstr "Cover angelehnt"
+
+#: app/web/static/js/app.js
+msgid "covers out"
+msgstr "Cover vorn"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -974,6 +998,10 @@ msgstr "Entscheidet, welche Serien die Bibliothek in welcher Reihenfolge zeigt; 
 #: app/web/static/js/app.js
 msgid "Default reading mode"
 msgstr "Standard-Lesemodus"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Defaults"
+msgstr "Standard"
 
 #: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
 msgid "Delete"
@@ -1821,6 +1849,10 @@ msgstr "Diese ausblenden"
 msgid "Hide with the controls"
 msgstr "Mit der Steuerung ausblenden"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Higher shows more of the paper on top"
+msgstr "Höher zeigt mehr vom Papier oben"
+
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Highest first"
 msgstr "Höchste zuerst"
@@ -1848,6 +1880,10 @@ msgstr "Wie eine Serie im Bibliotheksraster, in der Listenansicht und bei Weiter
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "How many"
 msgstr "Wie viele"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "How much of a cover the book before it hides"
+msgstr "Wie viel eines Covers das Buch davor verdeckt"
 
 #: app/web/static/js/app.js
 msgid "Idle. New series are matched automatically after each scan."
@@ -2042,12 +2078,12 @@ msgid "Just for you. Auto fits as many cards as the screen has room for; narrow 
 msgstr "Nur für dich. Automatisch zeigt so viele Karten, wie Platz haben; schmale Bildschirme zeigen weniger als gewählt"
 
 #: app/web/static/js/app.js
-msgid "Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"
-msgstr "Nur für dich. Größere Buchrücken sind leichter zu lesen, auf kleinere passen mehr Bände pro Reihe"
-
-#: app/web/static/js/app.js
 msgid "Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr "Nur für dich. Mit voller Breite nutzen Bibliothek und Weiterlesen den ganzen Bildschirm, egal wie breit"
+
+#: app/web/static/js/app.js
+msgid "Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
+msgstr "Nur für dich. Wie die Regalansicht ihre Bücher aufstellt: Rücken vorn, Cover vorn oder alles dazwischen. Mit Vorschau"
 
 #: app/web/static/js/app.js
 msgid "Just for you. Missing words are shown in English"
@@ -2109,7 +2145,7 @@ msgstr "Art"
 msgid "Language"
 msgstr "Sprache"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Large"
 msgstr "Groß"
 
@@ -2144,6 +2180,10 @@ msgstr "Neuestes: {book}"
 #: app/web/static/js/app.js
 msgid "Lazy load"
 msgstr "Beim Scrollen nachladen"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Leaning"
+msgstr "Angelehnt"
 
 #: app/web/templates/shell/banners.html
 msgid "Leave"
@@ -2493,6 +2533,10 @@ msgstr "Hat {name} zugeordnet"
 msgid "Matched: {title}"
 msgstr "Zugeordnet: {title}"
 
+#: app/web/static/js/app.js
+msgid "Matches what’s saved"
+msgstr "Wie gespeichert"
+
 #: app/web/templates/ui/macros.html
 msgid "Matching metadata: {done} of {n} series"
 msgid_plural "Matching metadata: {done} of {n} series"
@@ -2507,7 +2551,7 @@ msgstr "Wird zugeordnet…"
 msgid "Max"
 msgstr "Max."
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Medium"
 msgstr "Mittel"
 
@@ -3021,7 +3065,7 @@ msgstr "Nummern von dir gesetzt"
 msgid "Numbers, symbols and other scripts"
 msgstr "Zahlen, Symbole und andere Schriften"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Oak"
 msgstr "Eiche"
 
@@ -3120,6 +3164,10 @@ msgstr "Nur für diese Serie. „Automatisch“ folgt ihrer Bibliothek (Einstell
 #: app/web/templates/settings/plugins.html
 msgid "Only needed when a plugin updates from a private repo. A fine-grained token with read-only Contents access is enough."
 msgstr "Nur nötig, wenn ein Plugin aus einem privaten Repo aktualisiert wird. Ein Fine-grained-Token mit Nur-Lese-Zugriff auf Contents reicht."
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Only when covers show (Turn under 85°)"
+msgstr "Nur wenn Cover zu sehen sind (Drehung unter 85°)"
 
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Only where they show: their files stay in their folders, and a rescan keeps them there."
@@ -3235,6 +3283,10 @@ msgstr "Weitere Titel ({n})"
 msgid "Other versions…"
 msgstr "Andere Versionen…"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Overlap"
+msgstr "Überlappung"
+
 #: app/web/static/js/app.js
 msgid "Overlay box background"
 msgstr "Hintergrund der Overlay-Boxen"
@@ -3311,7 +3363,7 @@ msgstr "Seiten: eine nach der anderen, die nächste rechts (→, Tippen rechts, 
 msgid "Paginated"
 msgstr "Seitenweise"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Painted white"
 msgstr "Weiß lackiert"
 
@@ -3887,7 +3939,15 @@ msgstr "Gleiche Zuordnung"
 msgid "Same {ids}"
 msgstr "Gleiche {ids}"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/plugins.html
+#: app/web/templates/settings/bookshelf.html
+msgid "Sample books · hover one"
+msgstr "Beispielbücher · zeig auf eins"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Sample volume {n}"
+msgstr "Beispielband {n}"
+
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
 msgid "Save"
 msgstr "Speichern"
 
@@ -4231,10 +4291,6 @@ msgstr "Regal"
 msgid "Shelf options"
 msgstr "Regal-Optionen"
 
-#: app/web/static/js/app.js
-msgid "Shelf spine size"
-msgstr "Größe der Buchrücken im Regal"
-
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr "Paare um eine Seite verschieben"
@@ -4341,7 +4397,7 @@ msgstr "Größe"
 msgid "Skip this version"
 msgstr "Diese Version überspringen"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Small"
 msgstr "Klein"
 
@@ -4397,9 +4453,21 @@ msgstr "Quellen & Einrichtung"
 msgid "Spine picture"
 msgstr "Buchrücken"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Spines"
+msgstr "Rücken"
+
+#: app/web/static/js/app.js
+msgid "spines out"
+msgstr "Rücken vorn"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Spines show"
 msgstr "Buchrücken zeigen"
+
+#: app/web/static/js/app.js
+msgid "spines turned"
+msgstr "Rücken gedreht"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -5013,9 +5081,21 @@ msgstr "Erneut versuchen"
 msgid "Try automatic match again"
 msgstr "Automatische Zuordnung erneut versuchen"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Turn"
+msgstr "Drehung"
+
 #: app/web/static/js/reader.js
 msgid "Turn pages by itself"
 msgstr "Von selbst umblättern"
+
+#: app/web/static/js/app.js
+msgid "Turn {deg}° ({name}) · {px} px · {wood}"
+msgstr "Drehung {deg}° ({name}) · {px} px · {wood}"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Turn, size and wood…"
+msgstr "Drehung, Größe und Holz…"
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "Two or more files with the same chapter number. Both are kept."
@@ -5040,6 +5120,10 @@ msgstr "Gib das neue Passwort ein"
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Undo a move: each follows its folder again"
 msgstr "Verschieben rückgängig: jede folgt wieder ihrem Ordner"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Undo changes"
+msgstr "Änderungen verwerfen"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Unknown"
@@ -5069,13 +5153,13 @@ msgstr "Unbekannter Lesestatus"
 msgid "Unknown row"
 msgstr "Unbekannte Zeile"
 
-#: app/api/system.py
-msgid "Unknown spine size"
-msgstr "Unbekannte Größe der Buchrücken"
-
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"
 msgstr "Status unbekannt"
+
+#: app/api/system.py
+msgid "Unknown wood"
+msgstr "Unbekanntes Holz"
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Unlock"
@@ -5120,6 +5204,10 @@ msgstr "Ungelesen"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Unread count"
 msgstr "Anzahl ungelesen"
+
+#: app/web/static/js/app.js
+msgid "Unsaved changes"
+msgstr "Ungespeicherte Änderungen"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "Until then a series shows the recommendations it got last time."
@@ -5301,6 +5389,10 @@ msgstr "Vertikal (Webtoons)"
 msgid "View"
 msgstr "Ansicht"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "View from above"
+msgstr "Blick von oben"
+
 #: app/web/static/js/reader.js
 msgid "Voice"
 msgstr "Stimme"
@@ -5361,7 +5453,7 @@ msgstr "Band, Kapitel und Revision aus dem Dateinamen eines Buchs"
 msgid "Volumes"
 msgstr "Bände"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Walnut"
 msgstr "Nussbaum"
 
@@ -5480,6 +5572,10 @@ msgstr "Mit den Tokens"
 #: app/web/templates/settings/plugins.html
 msgid "Without {job}"
 msgstr "Ohne {job}"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Wood"
+msgstr "Holz"
 
 #: app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/shell/toasts.html
 msgid "Working…"
@@ -5767,7 +5863,7 @@ msgid_plural "{n} plugins failed to load"
 msgstr[0] "{n} Plugin konnte nicht geladen werden"
 msgstr[1] "{n} Plugins konnten nicht geladen werden"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "{n} px"
 msgstr "{n} px"
 
@@ -5862,6 +5958,10 @@ msgstr "{row} wird auf der Startseite gezeigt"
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{started}. Left out: {blocked}"
 msgstr "{started}. Ausgelassen: {blocked}"
+
+#: app/web/static/js/app.js
+msgid "{summary} · edited"
+msgstr "{summary} · geändert"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "{value} (default)"

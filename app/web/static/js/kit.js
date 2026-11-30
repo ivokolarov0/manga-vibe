@@ -453,11 +453,14 @@ own.set("tabs", {
    - makes a checkbox that looks like a switch (.switch, or right in a setting row) role="switch".
    A setting row's name is the .label's first element: wrap a bare text in a <span>.
    It looks again when something in it changes (an error appears, x-if adds the control).
+   Fields inside a [data-own-fields] part of it (e.g. a panel the row opens, with labels of their own) are
+   left alone.
    control(), name(), hint(), error() and wire() are methods, so a plugin can change one of them alone. */
 own.set("field", {
   options: {},
   // a .segmented (choices right in a setting row) is named and described like a field
-  control: (el) => el.querySelector("input:not([type='hidden']), select, textarea, .segmented"),
+  control: (el) => [...el.querySelectorAll("input:not([type='hidden']), select, textarea, .segmented")]
+    .find((c) => !c.closest("[data-own-fields]")) || null,
   name: (el) => el.querySelector(":scope > label, :scope > :is(.label, .lib-option-text) > :first-child:not(small)"),
   hint: (el) => el.querySelector(":scope > .hint, :scope > :is(.label, .lib-option-text) > small"),
   error: (el) => el.querySelector(":scope > .error"),

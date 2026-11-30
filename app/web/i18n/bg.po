@@ -47,6 +47,10 @@ msgstr "({n} без метаданни са пропуснати)"
 msgid "+{n} more"
 msgstr "+ още {n}"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "0° shows the covers, 90° the spines, as on a real shelf"
+msgstr "0° показва кориците, 90° – гърбовете, като на истински рафт"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "1 year"
 msgstr "1 година"
@@ -479,9 +483,17 @@ msgstr "Резервно копие"
 msgid "Before"
 msgstr "Преди"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/templates/settings/bookshelf.html
+msgid "Bigger books are easier to read, smaller ones fit more on a row"
+msgstr "По-големите книги се четат по-лесно, по-малките събират повече на ред"
+
+#: app/web/static/js/bookcase.js
 msgid "Birch"
 msgstr "Бреза"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Book height"
+msgstr "Височина на книгите"
 
 #: app/contracts/__init__.py app/plugins/builtin/book_labels/__init__.py
 msgid "Book labels"
@@ -502,6 +514,10 @@ msgstr "Книги"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Books gone"
 msgstr "Изчезнали книги"
+
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
+msgid "Bookshelf"
+msgstr "Етажерка"
 
 #: app/web/static/js/app.js
 msgid "Bottom"
@@ -947,9 +963,17 @@ msgstr "Копирането не успя. Маркирайте пътя и г�
 msgid "Cover from {source}"
 msgstr "Корица от {source}"
 
-#: app/plugins/builtin/anilist_recommendations/__init__.py
+#: app/plugins/builtin/anilist_recommendations/__init__.py app/web/templates/settings/bookshelf.html
 msgid "Covers"
 msgstr "Корици"
+
+#: app/web/static/js/app.js
+msgid "covers leaning"
+msgstr "наклонени корици"
+
+#: app/web/static/js/app.js
+msgid "covers out"
+msgstr "кориците напред"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -974,6 +998,10 @@ msgstr "Решава кои поредици показва библиотека
 #: app/web/static/js/app.js
 msgid "Default reading mode"
 msgstr "Режим на четене по подразбиране"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Defaults"
+msgstr "По подразбиране"
 
 #: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
 msgid "Delete"
@@ -1821,6 +1849,10 @@ msgstr "Скрий този"
 msgid "Hide with the controls"
 msgstr "Скривай с контролите"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Higher shows more of the paper on top"
+msgstr "По-високо показва повече от страниците отгоре"
+
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Highest first"
 msgstr "Първо най-високите"
@@ -1848,6 +1880,10 @@ msgstr "Как изглежда поредица в решетката на би
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "How many"
 msgstr "Колко"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "How much of a cover the book before it hides"
+msgstr "Колко от корицата скрива книгата преди нея"
 
 #: app/web/static/js/app.js
 msgid "Idle. New series are matched automatically after each scan."
@@ -2042,12 +2078,12 @@ msgid "Just for you. Auto fits as many cards as the screen has room for; narrow 
 msgstr "Само за вас. Автоматично събира толкова карти, колкото има място; на тесни екрани се показват по-малко от избраните"
 
 #: app/web/static/js/app.js
-msgid "Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"
-msgstr "Само за теб. По-големите гръбчета се четат по-лесно, а на по-малките се побират повече томове на ред"
-
-#: app/web/static/js/app.js
 msgid "Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr "Само за вас. При цяла ширина Библиотеката и Продължи заемат целия екран, колкото и широк да е"
+
+#: app/web/static/js/app.js
+msgid "Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
+msgstr "Само за вас. Как изгледът „Рафт“ нарежда книгите: с гърбовете напред, с кориците напред или нещо между тях. С преглед"
 
 #: app/web/static/js/app.js
 msgid "Just for you. Missing words are shown in English"
@@ -2109,7 +2145,7 @@ msgstr "Вид"
 msgid "Language"
 msgstr "Език"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Large"
 msgstr "Големи"
 
@@ -2144,6 +2180,10 @@ msgstr "Последна: {book}"
 #: app/web/static/js/app.js
 msgid "Lazy load"
 msgstr "Зареждане при превъртане"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Leaning"
+msgstr "Наклонени"
 
 #: app/web/templates/shell/banners.html
 msgid "Leave"
@@ -2493,6 +2533,10 @@ msgstr "Свърза {name}"
 msgid "Matched: {title}"
 msgstr "Съвпадение: {title}"
 
+#: app/web/static/js/app.js
+msgid "Matches what’s saved"
+msgstr "Както е запазено"
+
 #: app/web/templates/ui/macros.html
 msgid "Matching metadata: {done} of {n} series"
 msgid_plural "Matching metadata: {done} of {n} series"
@@ -2507,7 +2551,7 @@ msgstr "Свързване…"
 msgid "Max"
 msgstr "Макс."
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Medium"
 msgstr "Средни"
 
@@ -3021,7 +3065,7 @@ msgstr "Номерата са зададени от вас"
 msgid "Numbers, symbols and other scripts"
 msgstr "Цифри, символи и други писмености"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Oak"
 msgstr "Дъб"
 
@@ -3120,6 +3164,10 @@ msgstr "Само за тази поредица. „Автоматично“ с
 #: app/web/templates/settings/plugins.html
 msgid "Only needed when a plugin updates from a private repo. A fine-grained token with read-only Contents access is enough."
 msgstr "Нужен е само ако добавка се обновява от частно хранилище. Стига fine-grained токен с достъп само за четене до Contents."
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Only when covers show (Turn under 85°)"
+msgstr "Само когато се виждат корици (завъртане под 85°)"
 
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Only where they show: their files stay in their folders, and a rescan keeps them there."
@@ -3235,6 +3283,10 @@ msgstr "Други заглавия ({n})"
 msgid "Other versions…"
 msgstr "Други версии…"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Overlap"
+msgstr "Застъпване"
+
 #: app/web/static/js/app.js
 msgid "Overlay box background"
 msgstr "Фон на изскачащите полета"
@@ -3311,7 +3363,7 @@ msgstr "Страници: по една, следващата е вдясно (�
 msgid "Paginated"
 msgstr "По страници"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Painted white"
 msgstr "Боядисано в бяло"
 
@@ -3887,7 +3939,15 @@ msgstr "Едно и също съвпадение"
 msgid "Same {ids}"
 msgstr "Едно и също {ids}"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/plugins.html
+#: app/web/templates/settings/bookshelf.html
+msgid "Sample books · hover one"
+msgstr "Примерни книги · посочете една"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Sample volume {n}"
+msgstr "Примерен том {n}"
+
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
 msgid "Save"
 msgstr "Запази"
 
@@ -4231,10 +4291,6 @@ msgstr "Рафт"
 msgid "Shelf options"
 msgstr "Настройки на рафта"
 
-#: app/web/static/js/app.js
-msgid "Shelf spine size"
-msgstr "Размер на гръбчетата на рафта"
-
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr "Измести двойките с една страница"
@@ -4341,7 +4397,7 @@ msgstr "Размер"
 msgid "Skip this version"
 msgstr "Пропусни тази версия"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Small"
 msgstr "Малки"
 
@@ -4397,9 +4453,21 @@ msgstr "Източници и настройка"
 msgid "Spine picture"
 msgstr "Гръбче"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Spines"
+msgstr "Гърбове"
+
+#: app/web/static/js/app.js
+msgid "spines out"
+msgstr "гърбовете напред"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Spines show"
 msgstr "Гръбчетата показват"
+
+#: app/web/static/js/app.js
+msgid "spines turned"
+msgstr "завъртени гърбове"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -5013,9 +5081,21 @@ msgstr "Опитай отново"
 msgid "Try automatic match again"
 msgstr "Опитай пак автоматично"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Turn"
+msgstr "Завъртане"
+
 #: app/web/static/js/reader.js
 msgid "Turn pages by itself"
 msgstr "Обръщай страниците само"
+
+#: app/web/static/js/app.js
+msgid "Turn {deg}° ({name}) · {px} px · {wood}"
+msgstr "Завъртане {deg}° ({name}) · {px} px · {wood}"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Turn, size and wood…"
+msgstr "Завъртане, размер и дърво…"
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "Two or more files with the same chapter number. Both are kept."
@@ -5040,6 +5120,10 @@ msgstr "Въведете новата парола"
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Undo a move: each follows its folder again"
 msgstr "Отмяна на преместване: всяка отново следва папката си"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Undo changes"
+msgstr "Отмени промените"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Unknown"
@@ -5069,13 +5153,13 @@ msgstr "Непознато състояние на четене"
 msgid "Unknown row"
 msgstr "Непознат ред"
 
-#: app/api/system.py
-msgid "Unknown spine size"
-msgstr "Непознат размер на гръбчетата"
-
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"
 msgstr "Неизвестно състояние"
+
+#: app/api/system.py
+msgid "Unknown wood"
+msgstr "Непознато дърво"
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Unlock"
@@ -5120,6 +5204,10 @@ msgstr "Непрочетена"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Unread count"
 msgstr "Брой непрочетени"
+
+#: app/web/static/js/app.js
+msgid "Unsaved changes"
+msgstr "Незапазени промени"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "Until then a series shows the recommendations it got last time."
@@ -5301,6 +5389,10 @@ msgstr "Вертикално (уебтуни)"
 msgid "View"
 msgstr "Изглед"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "View from above"
+msgstr "Поглед отгоре"
+
 #: app/web/static/js/reader.js
 msgid "Voice"
 msgstr "Глас"
@@ -5361,7 +5453,7 @@ msgstr "Том, глава и редакция от името на файла �
 msgid "Volumes"
 msgstr "Томове"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Walnut"
 msgstr "Орех"
 
@@ -5480,6 +5572,10 @@ msgstr "С токените"
 #: app/web/templates/settings/plugins.html
 msgid "Without {job}"
 msgstr "Без {job}"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Wood"
+msgstr "Дърво"
 
 #: app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/shell/toasts.html
 msgid "Working…"
@@ -5767,7 +5863,7 @@ msgid_plural "{n} plugins failed to load"
 msgstr[0] "{n} добавка не се зареди"
 msgstr[1] "{n} добавки не се заредиха"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "{n} px"
 msgstr "{n} px"
 
@@ -5862,6 +5958,10 @@ msgstr "{row} се показва на началната страница"
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{started}. Left out: {blocked}"
 msgstr "{started}. Пропуснати: {blocked}"
+
+#: app/web/static/js/app.js
+msgid "{summary} · edited"
+msgstr "{summary} · променено"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "{value} (default)"

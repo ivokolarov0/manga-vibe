@@ -5,13 +5,15 @@
     side in the row (r.inline: a .segmented, for two or three short ones). `rows` is the Alpine expression
     of the list, e.g. "rows.reader": its entries come from SETTING_ROWS (app.js). The row is a <div>, not a
     <label> (a click on a label would press the first of the inline choices); a click on the name does what
-    a label's would: it flips the switch or opens the dropdown's focus. -#}
+    a label's would: it flips the switch or opens the dropdown's focus. r.bookshelf: the Bookshelf row
+    (#351, settings/bookshelf.html), which opens into a preview; a click on its name opens or closes it. -#}
 {% macro setting_rows(rows) -%}
-<template x-for="r in {{ rows }}" :key="r.key"><div x-field class="setting-row" :class="{ sub: r.sub }" x-show="!r.show || r.show(st)"
-    @click="$event.target.closest('input, select, button, a') || (r.check ? $el.querySelector('input')?.click() : $el.querySelector('select')?.focus())"><span class="label"><span x-text="r.label"></span><small x-show="r.hint" x-text="r.hint"></small></span>
+<template x-for="r in {{ rows }}" :key="r.key"><div x-field class="setting-row" :class="{ sub: r.sub, 'bookshelf-row': r.bookshelf }" x-show="!r.show || r.show(st)"
+    @click="$event.target.closest('input, select, button, a, .bs-panel') || (r.bookshelf ? $el.querySelector('.bs-toggle')?.click() : r.check ? $el.querySelector('input')?.click() : $el.querySelector('select')?.focus())"><span class="label"><span x-text="r.label"></span><small x-show="r.hint" x-text="r.hint"></small></span>
+  <template x-if="r.bookshelf">{% include "settings/bookshelf.html" %}</template>
   <template x-if="r.check"><input type="checkbox" :checked="st[r.key] === 'true'" @change="st[r.key] = String($event.target.checked); save(r.key)"></template>
   <template x-if="r.inline"><div class="segmented" x-choice><template x-for="[v, text] in r.options" :key="v"><button type="button" :class="{ on: st[r.key] === v }" @click="st[r.key] = v; save(r.key)" x-text="text"></button></template></div></template>
-  <template x-if="!r.check && !r.inline"><select x-model="st[r.key]" @change="save(r.key)"><template x-for="[v, text] in (r.choices ? r.choices(st[r.key]) : r.options)" :key="v"><option :value="v" :selected="st[r.key] === v" x-text="text"></option></template></select></template></div></template>
+  <template x-if="!r.check && !r.inline && !r.bookshelf"><select x-model="st[r.key]" @change="save(r.key)"><template x-for="[v, text] in (r.choices ? r.choices(st[r.key]) : r.options)" :key="v"><option :value="v" :selected="st[r.key] === v" x-text="text"></option></template></select></template></div></template>
 {%- endmacro %}
 
 {#- The same rows in titled cards (the redesign, #303): a row with a `group` starts a card with that title

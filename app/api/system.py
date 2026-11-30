@@ -40,7 +40,13 @@ DEFAULT_SETTINGS = {
     "library_page_size": 80,       # series per page in paged mode: 40 | 80 | 120 (see PAGE_SIZES)
     "library_view": "grid",        # grid (poster cards) | list (one series per row)
     "series_book_view": "grid",    # grid | list | shelf: a series page's books, unless picked for that series
-    "shelf_spine_size": "medium",  # small | medium | large: how tall the shelf's spines are (#346, SPINE_SIZES)
+    # the Shelf view's books (Settings -> Display -> Bookshelf, #351; SHELF_LIMITS): spines out, 368 px
+    # tall (shelf_spine_size Medium before), walnut (the owner's pick; the old per-browser default was oak)
+    "shelf_turn": 90,
+    "shelf_height": 368,
+    "shelf_overlap": 30,
+    "shelf_eye": 140,
+    "shelf_wood": "walnut",
     "home_layout": {},             # Home's rows: {"order": [row ids], "hidden": [row ids]} (app/api/home.py)
     "reader_mode": "paged",        # paged | vertical
     "reader_fit": "screen",        # width | height | screen | original
@@ -224,7 +230,7 @@ PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_s
                      # the library page's own "per page" picker and grid/list switch, there for everyone
                      "library_page_size", "library_view",
                      # how a series page shows its books when not picked for that series (SeriesState.book_view)
-                     "series_book_view", "shelf_spine_size",
+                     "series_book_view", "shelf_turn", "shelf_height", "shelf_overlap", "shelf_eye", "shelf_wood",
                      # what suits depends on the person's screen
                      "grid_columns", "card_width", "page_width", "page_width_series",
                      # the Home page's rows (#291)
@@ -270,9 +276,41 @@ def _autohide(v):
     return min(max(n, AUTOHIDE_MIN), AUTOHIDE_MAX)
 
 
-BOOK_VIEWS = ("grid", "list", "shelf")  # a series page's books: covers, rows, spines on a bookcase (#337)
-# the shelf's spines: 196, 368 or 490 px tall on a wide screen (SHELF_SIZES in series_page.js, #346)
-SPINE_SIZES = ("small", "medium", "large")
+BOOK_VIEWS = ("grid", "list", "shelf")  # a series page's books: covers, rows, books on a bookcase (#337)
+# Settings -> Display -> Bookshelf (#351): how the Shelf view stands its books, whole numbers within these
+# (js/bookcase.js has the same): the turn in degrees (0 covers out ... 90 spines out), a book's height in
+# px, how much of a cover the book before it hides in %, how high the eye is above the row in px; and
+# the wood
+SHELF_LIMITS = {"shelf_turn": (0, 90), "shelf_height": (160, 520), "shelf_overlap": (0, 55), "shelf_eye": (0, 420)}
+SHELF_WOODS = ("oak", "walnut", "birch", "white")
+# the spine sizes before (shelf_spine_size, #346) and the heights they were
+OLD_SPINE_SIZES = {"small": 196, "medium": 368, "large": 490}
+
+
+def _shelf_height(db):
+    """The person's book height: theirs, else the spine size they picked before, else the same from the
+    shared settings (the owner's), else the default."""
+    for prefix in dict.fromkeys((users.personal_key(""), "")):  # theirs, then the shared ones (once for the owner)
+        v = get_setting(db, prefix + "shelf_height")
+        if v is not None:
+            return v
+        old = get_setting(db, prefix + "shelf_spine_size")
+        if old in OLD_SPINE_SIZES:
+            return OLD_SPINE_SIZES[old]
+    return DEFAULT_SETTINGS["shelf_height"]
+
+
+def _check_shelf(known):
+    for k, (lo, hi) in SHELF_LIMITS.items():
+        if k in known:
+            v = known[k]
+            # a float only when whole: NaN and Infinity (which JSON bodies may carry) are not
+            whole = isinstance(v, int) or (isinstance(v, float) and v.is_integer())
+            if isinstance(v, bool) or not whole or not lo <= v <= hi:
+                raise HTTPException(400, f"{k}: a whole number from {lo} to {hi}")
+            known[k] = int(v)
+    if "shelf_wood" in known and known["shelf_wood"] not in SHELF_WOODS:
+        raise HTTPException(400, "Unknown wood")
 
 
 def personal_setting(db, key):
@@ -281,6 +319,8 @@ def personal_setting(db, key):
     v = get_setting(db, users.personal_key(key), shared)
     if key == "reader_autohide":
         return _autohide(v)
+    if key == "shelf_height":
+        return _shelf_height(db)
     return _page_size(v) if key == "library_page_size" else v
 
 
@@ -308,8 +348,7 @@ def put_settings(body: dict, db=Depends(get_db)):
         known["reader_autohide"] = n
     if "series_book_view" in known and known["series_book_view"] not in BOOK_VIEWS:
         raise HTTPException(400, "Unknown books view")
-    if "shelf_spine_size" in known and known["shelf_spine_size"] not in SPINE_SIZES:
-        raise HTTPException(400, "Unknown spine size")
+    _check_shelf(known)
     if "home_layout" in known:
         from app.api.home import clean_layout
         known["home_layout"] = clean_layout(known["home_layout"])
