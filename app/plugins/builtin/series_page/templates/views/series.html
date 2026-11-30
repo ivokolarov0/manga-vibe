@@ -350,7 +350,8 @@
                     <p class="err" x-show="!shelf && bookcaseError">{{ t("The shelf couldn’t be loaded.") }}
                       <button class="link-btn" @click="reload()">{{ t("Try again") }}</button></p>
                     <div class="bookcase" x-show="shelf" :style="caseStyle">
-                      <div class="bc-shelf">
+                      <div class="bc-shelf" @click.outside="shelfOut = null"
+                           @click="$event.target.closest('.bc-book') || (shelfOut = null)">
                         <template x-for="(it, i) in shelfItems" :key="i + '|' + it.kind + '|' + (it.number ?? '')">
                           <div class="bc-cell" :class="{ 'bc-after-gap': it.kind === 'loose' }" :style="{ zIndex: shelfItems.length - i }">
                             <template x-if="it.kind === 'missing'">
@@ -364,7 +365,7 @@
                             </template>
                             <template x-if="it.kind !== 'missing' && it.kind !== 'loose'">
                               <button class="bc-book" :class="spineClass(it)" :style="spineStyle(it)"
-                                      @pointerdown="shelfPointer = $event.pointerType" @click="bookClick(it)"
+                                      @pointerdown="shelfPointer = $event.pointerType" @click="bookClick(it, $event)"
                                       :aria-label="spineLabel(it)">
                                 <span class="bc-box">
                                   <span class="bc-face bc-top"></span>

@@ -375,13 +375,14 @@ MangaVibe.onStart(() => {
       // books' new state (marked read, progress) without being opened again
       itemKey(it) { return `${it.kind}|${it.number ?? ""}|${it.books[0]?.id ?? ""}`; },
       openVol(it) { this.volKey = this.itemKey(it); },
-      // a book on the shelf: on touch the first tap pulls it out of the row (as hovering does with a
-      // mouse), the second opens it
+      // a book on the shelf: on touch (a finger or a pen) the first tap pulls it out of the row (as
+      // hovering does with a mouse), the second opens it. A click from the keyboard (detail 0) opens it
+      // at once, whatever pointer was used last. A tap anywhere else puts it back
       shelfOut: null,    // the item key of the book pulled out by a tap
       shelfPointer: "mouse",
-      bookClick(it) {
-        const key = this.itemKey(it);
-        if (this.shelfPointer === "touch" && this.shelfOut !== key) { this.shelfOut = key; return; }
+      bookClick(it, e) {
+        const key = this.itemKey(it), tap = this.shelfPointer !== "mouse" && e?.detail !== 0;
+        if (tap && this.shelfOut !== key) { this.shelfOut = key; return; }
         this.shelfOut = null;
         this.openVol(it);
       },
@@ -520,7 +521,7 @@ MangaVibe.onStart(() => {
           if (!s) return;
           if (this.seen !== s.id) {
             this.seen = s.id;
-            Object.assign(this, { showAllTags: false, showSpoilers: false, descOpen: false, menuOpen: false, volKey: null });
+            Object.assign(this, { showAllTags: false, showSpoilers: false, descOpen: false, menuOpen: false, volKey: null, shelfOut: null });
             this.clearPicked();
           }
           await this.$nextTick();

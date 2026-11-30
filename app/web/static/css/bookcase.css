@@ -7,6 +7,10 @@
 @layer pages {
   .bookcase-view {
     margin-top: 14px;
+    /* a book pulled out at the end of a row turns and comes forward past the bookcase's side; it mustn't
+       push the page sideways. Clipped here, outside the books' 3D (a clip inside it flattens them), and
+       only sideways, so the books in the top row may still rise */
+    overflow-x: clip;
   }
 
   .bookcase {
@@ -298,8 +302,20 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .bc-extra .bc-spine {
+  /* the faded and striped looks below are on the cover too, which shows when a book turns */
+  .bc-extra :is(.bc-spine, .bc-front) {
     filter: saturate(0.7);
+  }
+
+  .bc-partial .bc-front {
+    filter: saturate(0.5) brightness(0.88);
+
+    &::after {
+      background:
+        repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 calc(14 * var(--bc-px)),
+          rgb(0 0 0 / 0.38) calc(14 * var(--bc-px)) calc(21 * var(--bc-px))),
+        linear-gradient(90deg, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0) 6%, rgb(0 0 0 / 0) 92%, rgb(0 0 0 / 0.3));
+    }
   }
 
   /* a volume only partly here: striped and faded (the stripes over the spine's usual shading) */
