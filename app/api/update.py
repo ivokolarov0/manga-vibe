@@ -12,11 +12,37 @@ router = APIRouter(prefix="/api/update", dependencies=[manage])  # admins only
 
 
 def _info(db):
-    return updater.info(skipped=get_setting(db, "update_skipped"))
+    chan = get_setting(db, "update_channel", "stable")
+    return updater.info(skipped=get_setting(db, "update_skipped"),
+                        chan=chan if chan in updater.CHANNELS else "stable")
 
 
 @router.get("")
 def update_info(db=Depends(get_db)):
+    return _info(db)
+
+
+class ChannelBody(BaseModel):
+    channel: Literal["stable", "prerelease", "main"]
+
+
+@router.put("/channel")
+def set_channel(body: ChannelBody, db=Depends(get_db)):
+    """Which versions are offered (issue #354): releases, also pre-releases, or main's newest commit.
+    Stored on the server for all devices; asks GitHub again right away."""
+    old = get_setting(db, "update_channel", "stable")
+    if body.channel != old:
+        if updater.status["state"] in ("installing", "restarting"):
+            raise HTTPException(409, "An update is running. Change the channel when it's done.")
+        set_setting(db, "update_channel", body.channel)
+        set_setting(db, "update_latest", None)  # the old channel's offer must not come back after a restart
+        db.commit()
+        activity.log("setting.changed", "update_channel",
+                     details={"setting": "update_channel", "old": old, "new": body.channel})
+        updater.latest = None  # what the other channel offered
+        if updater.supported():
+            updater.check(force=True)
+        db.expire_all()
     return _info(db)
 
 
@@ -44,6 +70,8 @@ def install(body: InstallBody):
     latest = updater.latest or {}
     if latest.get("sha") != body.sha:
         raise HTTPException(409, "A newer version came out meanwhile. Reload the page.")
+    if latest.get("behind"):
+        raise HTTPException(409, "This version is older than the running one. To go back to it, use Go back to an earlier version.")
     if latest.get("needs_image"):
         raise HTTPException(409, "This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating")
     try:
