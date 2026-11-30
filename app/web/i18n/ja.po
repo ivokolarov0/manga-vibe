@@ -47,6 +47,10 @@ msgstr "（メタデータのない {n} 件はスキップ）"
 msgid "+{n} more"
 msgstr "+{n} 件"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "0° shows the covers, 90° the spines, as on a real shelf"
+msgstr "0° で表紙、90° で背表紙。本物の本棚のように"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "1 year"
 msgstr "1年"
@@ -469,9 +473,17 @@ msgstr "バックアップ"
 msgid "Before"
 msgstr "変更前"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/templates/settings/bookshelf.html
+msgid "Bigger books are easier to read, smaller ones fit more on a row"
+msgstr "大きい本は読みやすく、小さい本は一段に多く並びます"
+
+#: app/web/static/js/bookcase.js
 msgid "Birch"
 msgstr "バーチ"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Book height"
+msgstr "本の高さ"
 
 #: app/contracts/__init__.py app/plugins/builtin/book_labels/__init__.py
 msgid "Book labels"
@@ -492,6 +504,10 @@ msgstr "本"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Books gone"
 msgstr "なくなった本"
+
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
+msgid "Bookshelf"
+msgstr "本棚"
 
 #: app/web/static/js/app.js
 msgid "Bottom"
@@ -935,9 +951,17 @@ msgstr "コピーできませんでした。パスを選択して手動でコピ
 msgid "Cover from {source}"
 msgstr "{source} の表紙"
 
-#: app/plugins/builtin/anilist_recommendations/__init__.py
+#: app/plugins/builtin/anilist_recommendations/__init__.py app/web/templates/settings/bookshelf.html
 msgid "Covers"
 msgstr "表紙"
+
+#: app/web/static/js/app.js
+msgid "covers leaning"
+msgstr "表紙を傾けて"
+
+#: app/web/static/js/app.js
+msgid "covers out"
+msgstr "表紙を前に"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -962,6 +986,10 @@ msgstr "ライブラリにどのシリーズをどの順に並べるかを決め
 #: app/web/static/js/app.js
 msgid "Default reading mode"
 msgstr "標準の読み方"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Defaults"
+msgstr "初期設定"
 
 #: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
 msgid "Delete"
@@ -1790,6 +1818,10 @@ msgstr "これを隠す"
 msgid "Hide with the controls"
 msgstr "操作ボタンと一緒に隠す"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Higher shows more of the paper on top"
+msgstr "高いほど上の紙の部分が多く見えます"
+
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Highest first"
 msgstr "高い順"
@@ -1817,6 +1849,10 @@ msgstr "ライブラリのグリッド、リスト表示、続きを読むでの
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "How many"
 msgstr "件数"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "How much of a cover the book before it hides"
+msgstr "前の本が表紙をどれだけ隠すか"
 
 #: app/web/static/js/app.js
 msgid "Idle. New series are matched automatically after each scan."
@@ -2011,12 +2047,12 @@ msgid "Just for you. Auto fits as many cards as the screen has room for; narrow 
 msgstr "あなただけの設定。自動では画面に入るだけのカードを並べます。狭い画面では選んだ数より少なくなります"
 
 #: app/web/static/js/app.js
-msgid "Just for you. Bigger spines are easier to read, smaller ones fit more volumes on a row"
-msgstr "あなただけの設定です。背表紙が大きいほど読みやすく、小さいほど一段に多くの巻が並びます"
-
-#: app/web/static/js/app.js
 msgid "Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr "あなただけの設定。全幅にすると、ライブラリと続きを読むが画面の幅いっぱいに広がります"
+
+#: app/web/static/js/app.js
+msgid "Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
+msgstr "あなただけの設定。本棚表示での本の並べ方：背表紙を前に、表紙を前に、またはその間。プレビュー付き"
 
 #: app/web/static/js/app.js
 msgid "Just for you. Missing words are shown in English"
@@ -2078,7 +2114,7 @@ msgstr "種類"
 msgid "Language"
 msgstr "言語"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Large"
 msgstr "大"
 
@@ -2113,6 +2149,10 @@ msgstr "最新：{book}"
 #: app/web/static/js/app.js
 msgid "Lazy load"
 msgstr "スクロールで読み込む"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Leaning"
+msgstr "傾けて"
 
 #: app/web/templates/shell/banners.html
 msgid "Leave"
@@ -2460,6 +2500,10 @@ msgstr "{name} をマッチさせました"
 msgid "Matched: {title}"
 msgstr "照合しました：{title}"
 
+#: app/web/static/js/app.js
+msgid "Matches what’s saved"
+msgstr "保存済みのとおり"
+
 #: app/web/templates/ui/macros.html
 msgid "Matching metadata: {done} of {n} series"
 msgid_plural "Matching metadata: {done} of {n} series"
@@ -2473,7 +2517,7 @@ msgstr "照合中…"
 msgid "Max"
 msgstr "最大"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Medium"
 msgstr "中"
 
@@ -2982,7 +3026,7 @@ msgstr "番号は手動設定"
 msgid "Numbers, symbols and other scripts"
 msgstr "数字・記号・その他の文字"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Oak"
 msgstr "オーク"
 
@@ -3081,6 +3125,10 @@ msgstr "このシリーズだけの設定です。「自動」はライブラリ
 #: app/web/templates/settings/plugins.html
 msgid "Only needed when a plugin updates from a private repo. A fine-grained token with read-only Contents access is enough."
 msgstr "非公開リポジトリから更新するプラグインがある場合のみ必要です。Contents の読み取り専用権限を持つ fine-grained トークンで十分です。"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Only when covers show (Turn under 85°)"
+msgstr "表紙が見えるときだけ（回転 85° 未満）"
 
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Only where they show: their files stay in their folders, and a rescan keeps them there."
@@ -3195,6 +3243,10 @@ msgstr "別タイトル（{n}）"
 msgid "Other versions…"
 msgstr "ほかのバージョン…"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Overlap"
+msgstr "重なり"
+
 #: app/web/static/js/app.js
 msgid "Overlay box background"
 msgstr "オーバーレイの背景"
@@ -3271,7 +3323,7 @@ msgstr "ページ：1 ページずつ、次のページは右（→、右側を�
 msgid "Paginated"
 msgstr "ページ番号"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Painted white"
 msgstr "白塗り"
 
@@ -3831,7 +3883,15 @@ msgstr "同じ照合先"
 msgid "Same {ids}"
 msgstr "同じ {ids}"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/plugins.html
+#: app/web/templates/settings/bookshelf.html
+msgid "Sample books · hover one"
+msgstr "見本の本 · ポインターを合わせてみて"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Sample volume {n}"
+msgstr "見本 第{n}巻"
+
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
 msgid "Save"
 msgstr "保存"
 
@@ -4171,10 +4231,6 @@ msgstr "本棚"
 msgid "Shelf options"
 msgstr "本棚の設定"
 
-#: app/web/static/js/app.js
-msgid "Shelf spine size"
-msgstr "本棚の背表紙のサイズ"
-
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr "組み合わせを 1 ページずらす"
@@ -4278,7 +4334,7 @@ msgstr "サイズ"
 msgid "Skip this version"
 msgstr "このバージョンをスキップ"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Small"
 msgstr "小"
 
@@ -4334,9 +4390,21 @@ msgstr "ソースと設定"
 msgid "Spine picture"
 msgstr "背表紙"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Spines"
+msgstr "背表紙"
+
+#: app/web/static/js/app.js
+msgid "spines out"
+msgstr "背表紙を前に"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Spines show"
 msgstr "背表紙に使う画像"
+
+#: app/web/static/js/app.js
+msgid "spines turned"
+msgstr "背表紙を回して"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Start"
@@ -4938,9 +5006,21 @@ msgstr "再試行"
 msgid "Try automatic match again"
 msgstr "もう一度自動照合する"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Turn"
+msgstr "回転"
+
 #: app/web/static/js/reader.js
 msgid "Turn pages by itself"
 msgstr "自動でページをめくる"
+
+#: app/web/static/js/app.js
+msgid "Turn {deg}° ({name}) · {px} px · {wood}"
+msgstr "回転 {deg}°（{name}） · {px} px · {wood}"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Turn, size and wood…"
+msgstr "回転・サイズ・木材…"
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "Two or more files with the same chapter number. Both are kept."
@@ -4965,6 +5045,10 @@ msgstr "新しいパスワードを入力してください"
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Undo a move: each follows its folder again"
 msgstr "移動を取り消し：それぞれフォルダのライブラリに戻ります"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Undo changes"
+msgstr "変更を取り消す"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Unknown"
@@ -4994,13 +5078,13 @@ msgstr "不明な読書状況"
 msgid "Unknown row"
 msgstr "不明な項目"
 
-#: app/api/system.py
-msgid "Unknown spine size"
-msgstr "不明な背表紙のサイズ"
-
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"
 msgstr "状況不明"
+
+#: app/api/system.py
+msgid "Unknown wood"
+msgstr "不明な木材"
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Unlock"
@@ -5045,6 +5129,10 @@ msgstr "未読"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Unread count"
 msgstr "未読の数"
+
+#: app/web/static/js/app.js
+msgid "Unsaved changes"
+msgstr "未保存の変更"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "Until then a series shows the recommendations it got last time."
@@ -5222,6 +5310,10 @@ msgstr "縦スクロール（ウェブトゥーン）"
 msgid "View"
 msgstr "表示"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "View from above"
+msgstr "上からの視点"
+
 #: app/web/static/js/reader.js
 msgid "Voice"
 msgstr "声"
@@ -5282,7 +5374,7 @@ msgstr "本のファイル名から巻・章・版を読み取ります"
 msgid "Volumes"
 msgstr "巻数"
 
-#: app/plugins/builtin/series_page/series_page.js
+#: app/web/static/js/bookcase.js
 msgid "Walnut"
 msgstr "ウォールナット"
 
@@ -5401,6 +5493,10 @@ msgstr "トークンを含む"
 #: app/web/templates/settings/plugins.html
 msgid "Without {job}"
 msgstr "{job} なし"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "Wood"
+msgstr "木材"
 
 #: app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/shell/toasts.html
 msgid "Working…"
@@ -5671,7 +5767,7 @@ msgid "{n} plugin failed to load"
 msgid_plural "{n} plugins failed to load"
 msgstr[0] "{n} 個のプラグインを読み込めませんでした"
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "{n} px"
 msgstr "{n} px"
 
@@ -5758,6 +5854,10 @@ msgstr "{row}をホームに表示します"
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{started}. Left out: {blocked}"
 msgstr "{started}。除外：{blocked}"
+
+#: app/web/static/js/app.js
+msgid "{summary} · edited"
+msgstr "{summary} · 変更あり"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "{value} (default)"

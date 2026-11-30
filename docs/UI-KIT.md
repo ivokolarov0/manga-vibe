@@ -154,7 +154,9 @@ stops what the piece was about to do (a dialog stays open).
   - gives the error `role="alert"`, so it's read out when it appears, and the control
     `aria-invalid="true"` (a red border) while it shows;
   - makes a switch checkbox `role="switch"`;
-  - looks again when something inside changes (an error appears, an `x-if` adds the control).
+  - looks again when something inside changes (an error appears, an `x-if` adds the control);
+  - leaves alone the fields inside a `[data-own-fields]` part of it (Plugin API 50), e.g. a panel a
+    setting row opens, whose controls have labels of their own.
 - A field without a `.field` still needs a name: a `<label>` around it or `aria-label`. A form-wide error
   (not one field's): `<p class="err" role="alert">`.
 - A plugin can change one part only: the methods are `control(el)`, `name(el)`, `hint(el)`, `error(el)`

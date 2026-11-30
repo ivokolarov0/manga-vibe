@@ -269,16 +269,15 @@
                       <button :class="{ on: bookView === 'shelf' }" @click="setBookView('shelf')"
                               aria-label="{{ t('Shelf') }}" title="{{ t('Shelf') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></button>
                     </div>
-                    <!-- the shelf's wood and whether it shows the volumes that aren't here -->
+                    <!-- whether the shelf shows the volumes that aren't here, and the spines' pictures; how it
+                         stands its books and its wood are Settings → Display → Bookshelf (#351) -->
                     <div class="menu shelf-menu" x-show="bookView === 'shelf'" x-menu="shelfMenu">
                       <button class="icon-btn" aria-label="{{ t('Shelf options') }}" title="{{ t('Shelf options') }}" x-tooltip>
                         <svg class="ic" aria-hidden="true"><use href="#i-palette"/></svg></button>
                       <div class="menu-pop" x-show="shelfMenu" x-transition.opacity x-cloak>
-                        <template x-for="[k, label] in woods" :key="k">
-                          <button role="menuitemradio" @click="setWood(k)" :aria-checked="String(shelfWood === k)">
-                            <svg class="ic" aria-hidden="true" :style="{ visibility: shelfWood === k ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
-                            <span x-text="label"></span></button>
-                        </template>
+                        <button role="menuitem" @click="shelfMenu = false; location.hash = '#/settings/display'">
+                          <svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>
+                          {{ t("Turn, size and wood…") }}</button>
                         <button role="menuitemcheckbox" @click="toggleMissing()" :aria-checked="String(shelfMissing)">
                           <svg class="ic" aria-hidden="true" :style="{ visibility: shelfMissing ? 'visible' : 'hidden' }"><use href="#i-check"/></svg>
                           {{ t("Show missing volumes") }}</button>
