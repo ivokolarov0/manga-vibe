@@ -963,6 +963,10 @@ msgstr "Kopieren fehlgeschlagen. Markiere den Pfad und kopiere ihn von Hand."
 msgid "Cover from {source}"
 msgstr "Cover von {source}"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Cover picture"
+msgstr "Cover"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py app/web/templates/settings/bookshelf.html
 msgid "Covers"
 msgstr "Cover"
@@ -974,6 +978,10 @@ msgstr "Cover angelehnt"
 #: app/web/static/js/app.js
 msgid "covers out"
 msgstr "Cover vorn"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Covers show"
+msgstr "Cover zeigen"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -2083,7 +2091,7 @@ msgstr "Nur für dich. Mit voller Breite nutzen Bibliothek und Weiterlesen den g
 
 #: app/web/static/js/app.js
 msgid "Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
-msgstr "Nur für dich. Wie die Regalansicht ihre Bücher aufstellt: Rücken vorn, Cover vorn oder alles dazwischen. Mit Vorschau"
+msgstr "Nur für dich. Wie die Regalansicht ihre Bücher aufstellt: Buchrücken vorn, Cover vorn oder alles dazwischen. Mit Vorschau"
 
 #: app/web/static/js/app.js
 msgid "Just for you. Missing words are shown in English"
@@ -2820,6 +2828,10 @@ msgstr "Online wurde kein sicherer Treffer gefunden. Wähle den richtigen oder �
 #: app/plugins/builtin/anilist_recommendations/api.py
 msgid "No cover"
 msgstr "Kein Cover"
+
+#: app/api/books.py
+msgid "No cover picture"
+msgstr "Kein Cover-Bild"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "No description."
@@ -4455,11 +4467,11 @@ msgstr "Buchrücken"
 
 #: app/web/templates/settings/bookshelf.html
 msgid "Spines"
-msgstr "Rücken"
+msgstr "Buchrücken"
 
 #: app/web/static/js/app.js
 msgid "spines out"
-msgstr "Rücken vorn"
+msgstr "Buchrücken vorn"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Spines show"
@@ -4467,7 +4479,7 @@ msgstr "Buchrücken zeigen"
 
 #: app/web/static/js/app.js
 msgid "spines turned"
-msgstr "Rücken gedreht"
+msgstr "Buchrücken gedreht"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -4600,6 +4612,10 @@ msgstr "Textumriss"
 #: app/api/edit.py
 msgid "That book is not in this series"
 msgstr "Dieses Buch gehört nicht zu dieser Serie"
+
+#: app/spines.py
+msgid "That doesn't look like a cover: use an upright picture of the book's front"
+msgstr "Das sieht nicht nach einem Cover aus: nimm ein hochkantes Bild der Vorderseite des Buchs"
 
 #: app/spines.py
 msgid "That doesn't look like a spine: use a tall, narrow picture of the book's back"
@@ -5646,6 +5662,10 @@ msgstr[1] "Deine Dateien bleiben unberührt. Seine {n} Serien und ihr Lesefortsc
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Your library, progress and settings are kept. The app restarts by itself."
 msgstr "Bibliothek, Fortschritt und Einstellungen bleiben erhalten. Die App startet von selbst neu."
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Your own picture shows on the book’s front: an upright photo or scan of its cover, cropped to fit."
+msgstr "Dein eigenes Bild erscheint auf der Vorderseite des Buchs: ein hochkantes Foto oder ein Scan des Covers, passend zugeschnitten."
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Your own picture shows on the shelf as it is: a tall, narrow photo or scan of the book’s spine."

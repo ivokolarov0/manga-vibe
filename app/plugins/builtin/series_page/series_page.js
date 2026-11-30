@@ -133,10 +133,12 @@ MangaVibe.onStart(() => {
                  "bc-partial": !!it.partial, "bc-estimate": it.source === "estimate",
                  "bc-out": this.shelfOut === this.itemKey(it) };
       },
+      frontOf(it) { return it.front?.picture || it.front?.cover || it.books[0]?.thumbnail || it.spine?.cover || ""; },
       spineStyle(it) {
         const pic = it.spine?.picture, z = this.shelfSize;
         const d = BC.thickness(this.volPages(it), z, pic ? it.spine.ratio : 0), fs = BC.titleSize(d, z.s);
-        const cover = it.books[0]?.thumbnail || it.spine?.cover || "";
+        // the front (#351 step 3): its own cover picture, else the cover the book or the series chose
+        const cover = this.frontOf(it);
         const url = pic || it.spine?.cover || cover;
         const col = this.colourOf(it.spine?.cover || url), front = this.colourOf(cover);
         return `--d:${d};--fs:${fs}px;--img:url("${url}");--cover:url("${cover}");--sheets:${BC.sheets(it.books[0]?.id || 0)};` +
@@ -289,6 +291,26 @@ MangaVibe.onStart(() => {
       removeVolSpine() {
         const b = this.vol?.books[0];
         if (b) this.spineJob(() => c().removeSpine(b));
+      },
+      // the front's picture (#351 step 3), the same way, apart from the spine's
+      get seriesCover() { return c().shelf?.cover_from || "volume"; },
+      async setSeriesCover(v) { this.shelfMenu = false; await c().setCoverFrom(v); },
+      setVolCover(v) {
+        const it = this.vol, b = it?.books[0];
+        if (!b) return;
+        this.spineJob(async () => {
+          if (await c().setBookCover(b, v === this.seriesCover ? null : v) && it.front?.picture) await c().removeCover(b);
+        });
+      },
+      pickCover() { if (!this.vol?.front?.picture) this.$refs.coverFile?.click(); },
+      coverFileChosen(e) {
+        const file = e.target.files[0], b = this.vol?.books[0];
+        e.target.value = "";
+        if (file && b) this.spineJob(() => c().uploadCover(b, file));
+      },
+      removeVolCover() {
+        const b = this.vol?.books[0];
+        if (b) this.spineJob(() => c().removeCover(b));
       },
       marking: false,
       // the volume read or unread: its files, and the chapter files its volume file already holds

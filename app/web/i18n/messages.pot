@@ -961,6 +961,10 @@ msgstr ""
 msgid "Cover from {source}"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Cover picture"
+msgstr ""
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py app/web/templates/settings/bookshelf.html
 msgid "Covers"
 msgstr ""
@@ -971,6 +975,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "covers out"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Covers show"
 msgstr ""
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
@@ -2819,6 +2827,10 @@ msgstr ""
 msgid "No cover"
 msgstr ""
 
+#: app/api/books.py
+msgid "No cover picture"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "No description."
 msgstr ""
@@ -4600,6 +4612,10 @@ msgid "That book is not in this series"
 msgstr ""
 
 #: app/spines.py
+msgid "That doesn't look like a cover: use an upright picture of the book's front"
+msgstr ""
+
+#: app/spines.py
 msgid "That doesn't look like a spine: use a tall, narrow picture of the book's back"
 msgstr ""
 
@@ -5643,6 +5659,10 @@ msgstr[1] ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Your library, progress and settings are kept. The app restarts by itself."
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Your own picture shows on the book’s front: an upright photo or scan of its cover, cropped to fit."
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html

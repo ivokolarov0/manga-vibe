@@ -357,18 +357,22 @@ def series_bookcase(series_id: int, db=Depends(get_db)):
 
 class BookcasePatch(BaseModel):
     spine_from: Literal["volume", "series"] | None = None
+    cover_from: Literal["volume", "series"] | None = None  # the books' fronts (#351)
     # the owner's own volumes: [[first chapter, last chapter], ...] in volume order; null: none
     volume_split: list[list[float]] | None = None
 
 
 @router.patch("/series/{series_id}/bookcase", dependencies=[manage])
 def patch_bookcase(series_id: int, body: BookcasePatch, db=Depends(get_db)):
-    """The series' spines show each volume's cover or the series' poster (#337, step 3), and the
-    owner's own split of chapters into volumes (step 4), each only when sent."""
+    """The series' spines show each volume's cover or the series' poster (#337, step 3), so do its
+    books' fronts (`cover_from`, #351), and the owner's own split of chapters into volumes (step 4),
+    each only when sent."""
     s = get_or_404(db, Series, series_id)
     sent = body.model_fields_set
     if "spine_from" in sent and body.spine_from:
         s.spine_from = None if body.spine_from == "volume" else body.spine_from
+    if "cover_from" in sent and body.cover_from:
+        s.cover_from = None if body.cover_from == "volume" else body.cover_from
     if "volume_split" in sent:
         try:
             s.volume_split = volume_lists.check_split(body.volume_split) if body.volume_split else None
