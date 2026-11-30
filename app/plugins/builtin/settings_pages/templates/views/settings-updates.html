@@ -9,6 +9,17 @@
           </div>
           <label x-field class="setting-row"><span class="label"><span>{{ t("Check for updates every day") }}</span><small x-text="t('Asks GitHub ({repo}) for its newest release and shows a message when one is out', { repo: upd?.repo || '' })"></small></span>
             <select x-model="st.auto_update" @change="save('auto_update')"><option value="true">{{ t("On") }}</option><option value="false">{{ t("Off") }}</option></select></label>
+          <!-- which versions are offered (PUT /api/update/channel, issue #354) -->
+          <label x-field class="setting-row"><span class="label"><span>{{ t("Update channel") }}</span>
+              <small x-show="upd?.channel === 'stable'">{{ t("Published releases only.") }}</small>
+              <small x-show="upd?.channel === 'prerelease'">{{ t("Releases and pre-releases, whichever is newer. Pre-releases are tested less.") }}</small>
+              <small x-show="upd?.channel === 'main'">{{ t("The newest code on main, before it is released. It may be broken, and its database changes stay: a later release has to accept them.") }}</small>
+              <small x-show="upd?.channel !== 'stable'">{{ t("Going back to Stable offers nothing until a release newer than the running version is out. To leave sooner, go back to an earlier version below.") }}</small></span>
+            <select :value="upd?.channel || 'stable'" :disabled="checking || !upd?.supported" @change="setChannel($event.target.value)">
+              <option value="stable">{{ t("Stable") }}</option>
+              <option value="prerelease">{{ t("Pre-release") }}</option>
+              <option value="main">{{ t("Development") }}</option>
+            </select></label>
           <div x-field class="setting-row">
             <div class="label">
               <span x-text="upd?.available ? t('New version: {version}', { version: upd.available.short }) : t('You have the newest version')"></span>
@@ -17,7 +28,7 @@
               <ul class="release-changes" x-show="upd?.available?.changes?.length">
                 <template x-for="c in upd?.available?.changes || []"><li x-text="c"></li></template>
               </ul>
-              <small x-show="upd?.available?.url"><a :href="upd?.available?.url" target="_blank" rel="noopener">{{ t("Full release notes") }}<svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a></small>
+              <small x-show="upd?.available?.url"><a :href="upd?.available?.url" target="_blank" rel="noopener"><span x-text="upd?.available?.channel === 'main' ? t('All changes on GitHub') : t('Full release notes')"></span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a></small>
               <small x-text="checkedText"></small>
             </div>
             <button class="btn small" :disabled="checking || !upd?.supported" @click="checkUpdate()"

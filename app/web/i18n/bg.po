@@ -285,6 +285,10 @@ msgstr "След"
 msgid "All"
 msgstr "Всички"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+msgid "All changes on GitHub"
+msgstr "Всички промени в GitHub"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "All read"
 msgstr "Всичко е прочетено"
@@ -336,6 +340,10 @@ msgstr "предишно обновяване"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "An update failed"
 msgstr "Обновяване не успя"
+
+#: app/api/update.py
+msgid "An update is running. Change the channel when it's done."
+msgstr "Тече обновление. Сменете канала, когато приключи."
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/shell/toasts.html
 msgid "and {n} more"
@@ -1113,6 +1121,10 @@ msgstr "Описание"
 msgid "Details"
 msgstr "Подробности"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Development"
+msgstr "Разработка"
+
 #: app/web/static/js/reader.js
 msgid "Device default"
 msgstr "По подразбиране на устройството"
@@ -1577,6 +1589,14 @@ msgstr "Папката е премахната"
 msgid "Folder {path} does not exist inside the container. Mount it as a volume first."
 msgstr "Папката {path} не съществува в контейнера. Първо я монтирайте като том."
 
+#: app/web/static/js/app.js
+msgid "Follow main"
+msgstr "Следвай main"
+
+#: app/web/static/js/app.js
+msgid "Follow the development version?"
+msgstr "Да следвате ли версията в разработка?"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Follow the series"
 msgstr "Както поредицата"
@@ -1768,6 +1788,10 @@ msgstr "Връщането не успя"
 #: app/web/templates/shell/toasts.html
 msgid "Going back to an earlier version…"
 msgstr "Връщане към по-стара версия…"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Going back to Stable offers nothing until a release newer than the running version is out. To leave sooner, go back to an earlier version below."
+msgstr "При връщане към „Стабилни“ нищо не се предлага, докато не излезе издание, по-ново от работещата версия. За да излезете по-рано, върнете се към по-стара версия по-долу."
 
 #: app/plugins/builtin/libraries/libraries.js
 msgid "gone"
@@ -3503,6 +3527,10 @@ msgstr "Корица"
 msgid "Poster changed"
 msgstr "Корицата е сменена"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Pre-release"
+msgstr "Предварителни издания"
+
 #: app/web/templates/settings/backup.html
 msgid "Preparing…"
 msgstr "Подготвя се…"
@@ -3538,6 +3566,10 @@ msgstr "Източникът е недостъпен: {error}"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Publication"
 msgstr "Издаване"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Published releases only."
+msgstr "Само публикувани издания."
 
 #: app/web/static/js/app.js
 msgid "Put back the copy"
@@ -3726,6 +3758,10 @@ msgstr "стандартно"
 #: app/web/templates/settings/plugin.html
 msgid "Release to install"
 msgstr "Версия за инсталиране"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Releases and pre-releases, whichever is newer. Pre-releases are tested less."
+msgstr "Издания и предварителни издания, което е по-ново. Предварителните издания са по-малко тествани."
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Releasing"
@@ -4445,6 +4481,10 @@ msgstr "Гръбчетата показват"
 msgid "spines turned"
 msgstr "завъртени гръбчета"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Stable"
+msgstr "Стабилни"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Start"
 msgstr "Започни"
@@ -4680,6 +4720,10 @@ msgstr "режимът на {library}"
 #: app/web/static/js/app.js
 msgid "The new version did not start. MangaVibe went back to the previous one; see the container log."
 msgstr "Новата версия не тръгна. MangaVibe се върна към предишната; вижте лога на контейнера."
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "The newest code on main, before it is released. It may be broken, and its database changes stay: a later release has to accept them."
+msgstr "Най-новият код в main, преди да бъде издаден. Може да не работи, а промените му в базата данни остават: по-късно издание трябва да ги приеме."
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
@@ -4949,6 +4993,10 @@ msgstr "Тази версия"
 msgid "This version did not start, so MangaVibe went back"
 msgstr "Тази версия не тръгна, затова MangaVibe се върна"
 
+#: app/api/update.py
+msgid "This version is older than the running one. To go back to it, use Go back to an earlier version."
+msgstr "Тази версия е по-стара от работещата. За да се върнете към нея, използвайте „Връщане към по-стара версия“."
+
 #: app/web/static/js/app.js
 msgid "This version is skipped. You'll be told about the next one."
 msgstr "Тази версия е пропусната. Ще разберете за следващата."
@@ -5216,6 +5264,10 @@ msgstr "До {n} тома"
 #: app/web/templates/settings/plugins.html
 msgid "Update"
 msgstr "Обновление"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Update channel"
+msgstr "Канал за обновления"
 
 #: app/web/templates/settings/plugins.html
 msgid "Update check failed"
@@ -5588,6 +5640,10 @@ msgstr "Пропуснахте тази версия"
 #: app/web/static/js/app.js
 msgid "You skipped version {version}. A newer one will show here"
 msgstr "Пропуснахте версия {version}. По-новата ще се появи тук"
+
+#: app/web/static/js/app.js
+msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
+msgstr "Ще ви се предлага най-новият код в main, преди да бъде издаден. Може да не работи, а промените, които прави в базата данни, остават: по-късно издание трябва да ги приеме. Ако нещо се счупи, върнете се към по-стара версия."
 
 #: app/web/static/js/kit.js
 msgid "Your answer"

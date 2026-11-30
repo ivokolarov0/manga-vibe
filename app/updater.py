@@ -3,8 +3,12 @@
 How it works (see DECISIONS.md, "Auto-update"):
 - The Docker image is the base: Python, 7zip and the pip packages from its requirements.txt.
   It keeps a copy of its Dockerfile, entrypoint and requirements in /opt/mangavibe/image.
-- The newest published release (not a draft or pre-release) is the version on offer. It is
-  stored by the commit its tag points to; the tag (e.g. v1.4.0) is what the user sees.
+- What is on offer depends on the update channel the owner picked (Settings -> Updates, issue #354):
+  stable: the newest published release (not a draft or pre-release); prerelease: the newest
+  release or pre-release; main: the newest commit on main, no release needed. A release is stored
+  by the commit its tag points to; the tag (e.g. v1.4.0) is what the user sees, and a commit from
+  main is shown as "main @ <short commit>". A version that is not newer than the running one (e.g.
+  after going back from main to stable) is not offered.
 - A new version is downloaded into DATA_DIR/code/<sha>/. New or changed pip packages go into
   DATA_DIR/code/<sha>/deps. If `import app.main` works there, DATA_DIR/code/current is pointed at it
   and the app restarts. docker/entrypoint.sh starts the app from that folder.
@@ -50,8 +54,14 @@ KEEP_FILES = ("app/", "examples/", "requirements.txt", "Dockerfile", "docker/ent
 DB_BACKUPS = ".db-backups"  # in code/: copies of the database from before migrations ran
 KEEP_DB_BACKUPS = 3
 
+CHANNELS = ("stable", "prerelease", "main")  # what is offered: releases, also pre-releases, or main
+BRANCH = "main"
+
 lock = threading.Lock()
-latest = None   # last check result: {sha, version, date, message, url, needs_image, checked_at} or None
+# last check result: {sha, version, date, message, url, notes, changes, channel, base, behind,
+# needs_image, checked_at} or None. base: the running commit it was compared with; behind: the
+# version is older than that one, so it isn't offered
+latest = None
 # state: idle|checking|installing|restarting|error; needs_db: see NeedsDbChoice
 status = {"state": "idle", "message": "", "error": None, "checked_at": None, "needs_db": None}
 offered = {}    # sha -> version, from the last versions() list: what a rollback may switch to
@@ -138,16 +148,39 @@ def _client():
                         headers={"User-Agent": "MangaVibe-updater", "Accept": "application/vnd.github+json"})
 
 
-def fetch_latest():
-    """Newest published release (its tag's commit), and whether it needs a new Docker image."""
+def channel():
+    """The update channel the owner picked (stored on the server): stable, prerelease or main."""
+    from app import db as database
+    with database.SessionLocal() as s:
+        c = database.get_setting(s, "update_channel", "stable")
+    return c if c in CHANNELS else "stable"
+
+
+def fetch_latest(chan="stable"):
+    """The newest version on the channel (a release's tag commit, or main's newest commit), whether
+    it is newer than the running one, and whether it needs a new Docker image."""
     api = f"https://api.github.com/repos/{config.UPDATE_REPO}"
     with _client() as c:
-        r = c.get(f"{api}/releases/latest")  # GitHub leaves out drafts and pre-releases
-        r.raise_for_status()
-        rel = r.json()
-        r = c.get(f"{api}/commits/{quote(rel['tag_name'], safe='')}")
-        r.raise_for_status()
-        info = release_info(rel, r.json()["sha"])
+        if chan == "main":
+            r = c.get(f"{api}/commits/{BRANCH}")
+            r.raise_for_status()
+            info = commit_info(r.json())
+        else:
+            rel = None
+            if chan == "prerelease":
+                r = c.get(f"{api}/releases", params={"per_page": 30})
+                r.raise_for_status()
+                rels = [x for x in r.json() if not x.get("draft")]
+                rel = max(rels, key=lambda x: x.get("published_at") or "") if rels else None
+            if rel is None:  # stable, or only drafts among the newest: the newest published release
+                r = c.get(f"{api}/releases/latest")  # GitHub leaves out drafts and pre-releases
+                r.raise_for_status()
+                rel = r.json()
+            r = c.get(f"{api}/commits/{quote(rel['tag_name'], safe='')}")
+            r.raise_for_status()
+            info = release_info(rel, r.json()["sha"])
+        info["channel"] = chan
+        _compare(c, api, info)
         sha = info["sha"]
         info["image"] = image_sha()
         if latest and latest.get("sha") == sha and latest.get("image") == info["image"]:
@@ -170,14 +203,71 @@ def release_info(rel, sha):
             **release_notes(rel.get("body") or "")}
 
 
-def fetch_releases():
-    """The newest published releases (no drafts or pre-releases), newest first, with their commits.
-    Two requests: the releases, and the tags (which name each tag's commit)."""
+_MERGE = re.compile(r"^Merge pull request #(\d+) from \S+$")
+
+
+def commit_title(message):
+    """A commit's first line; for a PR's merge commit, the PR's title as "Title (#12)"."""
+    lines = [line.strip() for line in (message or "").replace("\r", "").split("\n") if line.strip()]
+    if not lines:
+        return ""
+    m = _MERGE.match(lines[0])
+    if m and len(lines) > 1:
+        return f"{lines[1]} (#{m.group(1)})"[:200]
+    return lines[0][:200]
+
+
+def commit_info(commit):
+    """What the app keeps of a commit on main (GET /commits/main). The change list comes from _compare."""
+    sha, c = commit["sha"], commit.get("commit") or {}
+    return {"sha": sha, "version": f"{BRANCH} @ {sha[:7]}", "date": (c.get("committer") or {}).get("date"),
+            "message": commit_title(c.get("message")) or None, "url": commit.get("html_url"),
+            "notes": None, "changes": []}
+
+
+def main_changes(commits, head):
+    """The change list between the running version and `head`, newest first: main's own commits
+    (first parents), so a merged PR is one line (its title) and its branch's commits are left out."""
+    by_sha = {c["sha"]: c for c in commits}
+    out, sha = [], head
+    while sha in by_sha and len(out) < 30:
+        c = by_sha.pop(sha)
+        out.append(commit_title((c.get("commit") or {}).get("message")))
+        sha = (c.get("parents") or [{}])[0].get("sha")
+    return [x for x in out if x]
+
+
+def _compare(c, api, info):
+    """Compare the offered version with the running one (one request): `behind` when it is older,
+    e.g. the newest release after going back from main to stable. For main it also gives the
+    commits since the running version (the change list) and the compare page (the link)."""
+    base = current()["sha"]
+    info["base"] = base
+    if not base or base == info["sha"]:
+        return
+    r = c.get(f"{api}/compare/{base}...{info['sha']}")
+    if r.status_code in (404, 422):  # a local build's commit that GitHub doesn't know: offer it
+        log.info("Could not compare %s with %s: GitHub answered %s", base[:7], info["sha"][:7], r.status_code)
+        return
+    r.raise_for_status()  # rate limit, GitHub down: the check fails rather than offer what may be older
+    try:
+        cmp = r.json()
+    except ValueError:
+        raise RuntimeError("GitHub's answer to the version comparison was not readable") from None
+    info["behind"] = cmp.get("status") == "behind"
+    if info["channel"] == "main" and not info["behind"]:
+        info["changes"] = main_changes(cmp.get("commits") or [], info["sha"])
+        info["url"] = cmp.get("html_url") or info["url"]
+
+
+def fetch_releases(prereleases=False):
+    """The newest published releases (no drafts; pre-releases only when asked), newest first, with
+    their commits. Two requests: the releases, and the tags (which name each tag's commit)."""
     api = f"https://api.github.com/repos/{config.UPDATE_REPO}"
     with _client() as c:
         r = c.get(f"{api}/releases", params={"per_page": 30})
         r.raise_for_status()
-        rels = [x for x in r.json() if not x.get("draft") and not x.get("prerelease")]
+        rels = [x for x in r.json() if not x.get("draft") and (prereleases or not x.get("prerelease"))]
         r = c.get(f"{api}/tags", params={"per_page": 100})
         r.raise_for_status()
         shas = {t["name"]: t["commit"]["sha"] for t in r.json()}
@@ -217,19 +307,28 @@ def _norm(text):
     return "\n".join(line.rstrip() for line in text.replace("\r", "").strip().split("\n"))
 
 
+check_lock = threading.Lock()  # one check at a time: a slow one can't overwrite a newer channel's
+
+
 def check(force=False):
     """Ask GitHub for the newest version (at most once a day unless forced). Never raises."""
+    with check_lock:
+        return _check(force)
+
+
+def _check(force):
     global latest
     from app import db as database
     with database.SessionLocal() as s:
         last = database.get_setting(s, "update_checked_at")
-    if not force and last and time.time() - last < CHECK_EVERY and latest:
+    chan = channel()
+    if not force and last and time.time() - last < CHECK_EVERY and latest and latest.get("channel", "stable") == chan:
         return latest
     if status["state"] in ("installing", "restarting"):
         return latest
     status.update(state="checking", error=None, needs_db=None)
     try:
-        latest = fetch_latest()
+        latest = fetch_latest(chan)
         status.update(state="idle", message="")
     except Exception as e:  # offline, GitHub down, rate limit: try again later
         log.warning("Could not check for updates: %s", e)
@@ -254,6 +353,12 @@ def load_cached():
         status["checked_at"] = database.get_setting(s, "update_checked_at")
     if latest and latest.get("image") != image_sha():
         latest = None  # checked with another image: "needs a new image" may no longer be true
+    if latest and latest.get("channel", "stable") != channel():
+        latest = None  # the other channel's offer (the check after a switch failed): ask again
+    if latest and "base" in latest:
+        running = current()["sha"]
+        if latest["sha"] != running and latest["base"] != running:
+            latest = None  # compared with another version (e.g. before going back): ask again
 
 
 def _short(v):
@@ -261,14 +366,16 @@ def _short(v):
     return v.get("version") or (v.get("sha") or "")[:7]
 
 
-def info(skipped=None):
+def info(skipped=None, chan="stable"):
+    """What Settings -> Updates and the toast show. `available` is None when the newest version on
+    the channel is the running one or older than it."""
     cur = current()
     avail = None
-    if latest and latest["sha"] != cur["sha"]:
+    if latest and latest["sha"] != cur["sha"] and not latest.get("behind"):
         avail = {**latest, "short": _short(latest), "skipped": latest["sha"] == skipped,
                  "failed": latest["sha"] == failed_sha()}
     return {"supported": supported(), "current": {**cur, "short": _short(cur)},
-            "available": avail, "status": status, "repo": config.UPDATE_REPO}
+            "available": avail, "status": status, "repo": config.UPDATE_REPO, "channel": chan}
 
 
 def daily_loop():
@@ -605,7 +712,7 @@ def versions():
     cur = current()
     found, error = {}, None
     try:
-        for v in fetch_releases():
+        for v in fetch_releases(prereleases=channel() != "stable"):
             found[v["sha"]] = {**v, "on_disk": False, "builtin": False}
     except Exception as e:
         log.warning("Could not list the releases: %s", e)

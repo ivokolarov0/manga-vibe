@@ -207,13 +207,161 @@ def test_fetch_latest_release(image, monkeypatch):
     seen = github(monkeypatch, RELEASE)
     info = updater.fetch_latest()
     assert info == {"sha": SHA2, "version": "v1.4.0", "date": "2026-10-20T08:00:00Z", "message": None,
-                    "url": RELEASE["html_url"], "notes": "notes", "changes": [], "image": "", "needs_image": False}
+                    "url": RELEASE["html_url"], "notes": "notes", "changes": [], "image": "", "needs_image": False,
+                    "channel": "stable", "base": None}  # no running commit (a local build): nothing to compare
     assert seen[1].endswith("/commits/v1.4.0")  # the tag's commit is what gets installed
     assert f"/{SHA2}/Dockerfile" in seen[2]
 
     github(monkeypatch, {**RELEASE, "name": "Reader tap zones"}, dockerfile="FROM node\n")
     info = updater.fetch_latest()
     assert info["message"] == "Reader tap zones" and info["needs_image"]
+
+
+def merge(sha, parent, branch_tip, pr, title):
+    return {"sha": sha, "parents": [{"sha": parent}, {"sha": branch_tip}],
+            "commit": {"message": f"Merge pull request #{pr} from someone/branch\n\n{title}"}}
+
+
+def plain(sha, parent, message):
+    return {"sha": sha, "parents": [{"sha": parent}], "commit": {"message": message}}
+
+
+def github_channels(monkeypatch, compare_status="ahead", releases=None, compare_code=200):
+    """GitHub for the update channels: releases, main's newest commit (SHA4) and the compare view.
+    The running version is SHA1 (the image's). Returns the requested URLs."""
+    (config.IMAGE_DIR / "sha").write_text(SHA1)
+    seen = []
+    rels = releases if releases is not None else [
+        {**RELEASE, "tag_name": "v1.5.0-rc.1", "prerelease": True, "published_at": "2026-10-25T08:00:00Z"},
+        {**RELEASE, "tag_name": "v1.6.0", "draft": True, "published_at": None}, RELEASE]
+    tags = {"v1.4.0": SHA2, "v1.5.0-rc.1": SHA3}
+    commits = [plain("a" * 40, SHA1, "Branch work"), merge("b" * 40, SHA1, "a" * 40, 352, "Shelf books"),
+               plain("c" * 40, "b" * 40, "Fix a typo\n\nlonger text"),
+               merge(SHA4, "c" * 40, "d" * 40, 353, "Channel picker")]
+
+    def handler(req):
+        url, path = str(req.url), req.url.path
+        seen.append(url)
+        if path.endswith("/releases/latest"):
+            return httpx.Response(200, json=RELEASE)
+        if path.endswith("/releases"):
+            return httpx.Response(200, json=rels)
+        if path.endswith("/commits/main"):
+            return httpx.Response(200, json={**commits[-1], "html_url": "https://github.com/r/commit/4",
+                                             "commit": {**commits[-1]["commit"],
+                                                        "committer": {"date": "2026-11-30T10:00:00Z"}}})
+        if "/commits/" in path:
+            return httpx.Response(200, json={"sha": tags[path.rsplit("/", 1)[1]]})
+        if "/compare/" in path and compare_code != 200:
+            return httpx.Response(compare_code, json={})
+        if "/compare/" in path:
+            return httpx.Response(200, json={"status": compare_status, "commits": commits,
+                                             "html_url": "https://github.com/r/compare/x...y"})
+        if path.endswith("/Dockerfile"):
+            return httpx.Response(200, text="FROM python\nRUN x\n")
+        if path.endswith("/docker/entrypoint.sh"):
+            return httpx.Response(200, text="#!/bin/sh\nexec app\n")
+        return httpx.Response(404)
+
+    monkeypatch.setattr(updater, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    return seen
+
+
+def test_fetch_latest_prerelease(image, monkeypatch):
+    seen = github_channels(monkeypatch)
+    info = updater.fetch_latest("prerelease")
+    assert (info["version"], info["sha"], info["channel"], info["base"]) == ("v1.5.0-rc.1", SHA3, "prerelease", SHA1)
+    assert not info["behind"] and info["changes"] == []  # a release's own notes, not the compare's commits
+    assert any(f"/compare/{SHA1}...{SHA3}" in u for u in seen)
+    # a plain release newer than the pre-release wins
+    github_channels(monkeypatch, releases=[{**RELEASE, "published_at": "2026-11-01T00:00:00Z"},
+                                           {**RELEASE, "tag_name": "v1.5.0-rc.1", "prerelease": True}])
+    assert updater.fetch_latest("prerelease")["version"] == "v1.4.0"
+
+
+def test_fetch_latest_main(image, monkeypatch):
+    github_channels(monkeypatch)
+    info = updater.fetch_latest("main")
+    assert info["sha"] == SHA4 and info["version"] == "main @ 4444444" and info["date"] =="2026-11-30T10:00:00Z"
+    assert info["message"] == "Channel picker (#353)"
+    # main's own commits, newest first: a merged PR is its title, its branch's commits are left out
+    assert info["changes"] == ["Channel picker (#353)", "Fix a typo", "Shelf books (#352)"]
+    assert info["url"] == "https://github.com/r/compare/x...y" and not info["needs_image"]
+
+
+def test_older_version_is_not_offered(image, monkeypatch, client):
+    """Back on Stable after following main: the newest release is older than the running commit."""
+    github_channels(monkeypatch, compare_status="behind")
+    updater.check(force=True)
+    assert updater.latest["behind"]
+    info = client.get("/api/update").json()
+    assert info["available"] is None and info["channel"] == "stable"
+    assert client.post("/api/update/install", json={"sha": SHA2}).status_code == 409
+
+
+def test_update_channel_api(image, monkeypatch, client):
+    seen = github_channels(monkeypatch)
+    assert client.get("/api/update").json()["channel"] == "stable"
+    info = client.put("/api/update/channel", json={"channel": "main"}).json()
+    assert info["channel"] == "main" and info["available"]["short"] == "main @ 4444444"  # checked right away
+    assert any(u.endswith("/commits/main") for u in seen)
+    assert updater.channel() == "main"
+    n = len(seen)
+    assert client.put("/api/update/channel", json={"channel": "main"}).json()["channel"] == "main"
+    assert len(seen) == n  # unchanged: GitHub isn't asked again
+    assert client.put("/api/update/channel", json={"channel": "nightly"}).status_code == 422
+    info = client.put("/api/update/channel", json={"channel": "stable"}).json()
+    assert info["available"]["short"] == "v1.4.0"
+
+
+def test_cached_check_from_another_version_is_dropped(image, monkeypatch, client):
+    github_channels(monkeypatch, compare_status="behind")
+    updater.check(force=True)
+    updater.load_cached()
+    assert updater.latest is not None  # compared with the running version: kept
+    monkeypatch.setattr(updater, "current", lambda: {"sha": SHA3})  # now another version runs (same image)
+    updater.load_cached()
+    assert updater.latest is None  # the daily loop asks again
+
+
+def test_failed_compare(image, monkeypatch, client):
+    """A commit GitHub doesn't know (404) is offered anyway; a rate limit fails the check instead of
+    offering a version that may be older than the running one."""
+    github_channels(monkeypatch, compare_code=404)
+    assert "behind" not in updater.fetch_latest()
+    github_channels(monkeypatch, compare_code=403)
+    updater.check(force=True)
+    assert updater.latest is None and "request limit" in updater.status["error"]
+    assert client.get("/api/update").json()["available"] is None
+
+
+def test_prerelease_with_only_drafts_falls_back(image, monkeypatch):
+    github_channels(monkeypatch, releases=[{**RELEASE, "tag_name": "v1.6.0", "draft": True}])
+    assert updater.fetch_latest("prerelease")["version"] == "v1.4.0"  # /releases/latest
+
+
+def test_channel_change_and_the_cached_check(image, monkeypatch, client):
+    github_channels(monkeypatch)
+    client.put("/api/update/channel", json={"channel": "main"})
+    assert updater.latest["channel"] == "main"
+    github_channels(monkeypatch, compare_code=403)  # the check after switching back fails
+    client.put("/api/update/channel", json={"channel": "stable"})
+    updater.load_cached()  # a restart: main's offer doesn't come back on Stable
+    assert updater.latest is None
+    updater.latest = {"sha": SHA4, "channel": "main", "image": SHA1}
+    monkeypatch.setattr(updater, "channel", lambda: "stable")
+    from app import db as database
+    with database.SessionLocal() as s:
+        database.set_setting(s, "update_latest", updater.latest)
+        s.commit()
+    updater.load_cached()
+    assert updater.latest is None
+
+
+def test_no_channel_change_while_updating(image, monkeypatch, client):
+    monkeypatch.setitem(updater.status, "state", "installing")
+    assert client.put("/api/update/channel", json={"channel": "main"}).status_code == 409
+    assert client.get("/api/update").json()["channel"] == "stable"
 
 
 def test_release_notes():
@@ -237,7 +385,7 @@ def test_no_release_yet(image, monkeypatch):
 def test_update_api(client, image, monkeypatch):
     info = client.get("/api/update").json()
     assert info["supported"] and info["available"] is None
-    monkeypatch.setattr(updater, "fetch_latest", lambda: {"sha": SHA2, "date": "2026-10-02T00:00:00Z",
+    monkeypatch.setattr(updater, "fetch_latest", lambda chan="stable": {"sha": SHA2, "date": "2026-10-02T00:00:00Z",
                                                            "message": "Two", "needs_image": False})
     info = client.post("/api/update/check").json()
     assert info["available"]["short"] == "2222222" and not info["available"]["skipped"]  # no tag: commit
@@ -294,7 +442,7 @@ def sql(f, query):
         conn.close()
 
 
-def offline():
+def offline(**_):
     raise httpx.ConnectError("offline")
 
 
@@ -369,7 +517,7 @@ def test_versions_list_and_going_back_to_a_release(image, dbfile, monkeypatch, t
     updater.install(SHA2, downloader=downloader(version_files(migrations=3)),
                     meta={"version": "v1.1.0", "date": "2026-10-02T00:00:00Z"})
     running(monkeypatch, SHA2)
-    monkeypatch.setattr(updater, "fetch_releases", lambda: [
+    monkeypatch.setattr(updater, "fetch_releases", lambda **_: [
         release(SHA4, "v1.2.0", "2026-10-03T00:00:00Z"), release(SHA2, "v1.1.0", "2026-10-02T00:00:00Z"),
         release(SHA3, "v1.0.5", "2026-10-01T12:00:00Z"), release(SHA1, "v1.0.0", "2026-10-01T00:00:00Z")])
 
@@ -419,6 +567,8 @@ def test_fetch_releases(image, monkeypatch):
     # no drafts or pre-releases, and none whose tag isn't in the tags list
     assert [(v["version"], v["sha"], v["message"]) for v in updater.fetch_releases()] == [
         ("v1.4.0", SHA2, None), ("v1.3.0", SHA1, "Older")]
+    # on the Pre-release and Development channels, going back lists pre-releases too
+    assert [v["version"] for v in updater.fetch_releases(prereleases=True)] == ["v1.4.0", "v1.5.0-rc", "v1.3.0"]
 
 
 def test_rollback_api(client, image, dbfile, monkeypatch):

@@ -200,7 +200,8 @@ Choices made where the spec was open. Newest at the bottom.
   `AUTO_UPDATE=0` turns it all off.
 - **GitHub releases, not a `releases` branch.** Releasing used to be a PR from `main` into
   `releases`; now it is one `gh release create`. The tag (e.g. `v1.4.0`) is what users see, the
-  release page is the "What's new" link, and pre-releases are not offered. Versions are still
+  release page is the "What's new" link, and pre-releases are not offered (unless the owner picks
+  the Pre-release channel, below). Versions are still
   stored by commit (`/data/code/<commit>/`), so the entrypoint and older installs work unchanged.
   The `releases` branch is kept, frozen at the first version that reads releases: installs from
   before that still poll the branch, update to that version, and from then on follow releases.
@@ -235,6 +236,19 @@ Choices made where the spec was open. Newest at the bottom.
   migrations don't run again because `schema_version` is higher, but data a newer migration rewrote may
   confuse it). Without a copy, only "keep" is offered. The copy is put back right before the restart,
   after the switch, and a failed restore undoes the switch.
+- **Update channel** (issue #354): Settings → Updates, admins only, stored on the server
+  (`update_channel`). **Stable** (default) offers `/releases/latest`; **Pre-release** the newest
+  non-draft entry of `/releases`; **Development** the newest commit on `main` (`/commits/main`), shown
+  as `main @ abc1234`, with main's own commits since the running version as the change list (a merged
+  PR is its title) and GitHub's compare page as the link. Only *which commit* is offered changes: the
+  install, the image check, the three-failed-starts fallback and the database copy work as before.
+  Each check also asks GitHub's compare (`running...offered`, one request, only when they differ): an
+  offered version that is *behind* the running one isn't offered, so going back to Stable from a newer
+  main offers nothing until a newer release is out (or the owner goes back on purpose). The check
+  result remembers the commit it was compared with; after a switch it's asked again. Changing the
+  channel checks right away. With Pre-release or Development, Go back also lists pre-releases.
+  Not done: an image for `main` (a changed Dockerfile still needs the next release's image), and
+  waiting for CI on the commit (the repo has no test workflow to wait for).
 
 
 ## Library filters: A–Z and filter panel (issue #48)

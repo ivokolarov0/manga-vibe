@@ -2571,12 +2571,32 @@ function settingsView() {
         const u = this.$store.app.update;
         if (u.status.error) toast(u.status.error, 6000, "error");
         else toast(u.available ? t("A new version is available") : t("You have the newest version"));
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.checking = false; }
+      } catch (e) {
+        toast(e.message, 6000, "error");
+        this.$store.app.update = { ...this.upd };  // not saved: the select shows the saved channel again
+      } finally { this.checking = false; }
     },
     async skipUpdate() {
       this.$store.app.update = await api("/api/update/skip", { method: "POST", body: { sha: this.upd.available.sha } });
     },
     async unskipUpdate() { this.$store.app.update = await api("/api/update/skip", { method: "DELETE" }); },
+    // the update channel (issue #354): the server saves it and asks GitHub again right away
+    async setChannel(channel) {
+      if (channel === "main" && !await kit.confirm({ title: t("Follow the development version?"),
+          confirm: t("Follow main"), danger: true,
+          text: t("You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks.") })) {
+        this.$store.app.update = { ...this.upd };  // the select shows the saved channel again
+        return;
+      }
+      this.checking = true;
+      try {
+        this.$store.app.update = await api("/api/update/channel", { method: "PUT", body: { channel } });
+        this.older = null;  // pre-releases are listed or not with the channel
+        const u = this.$store.app.update;
+        if (u.status.error) toast(u.status.error, 6000, "error");
+        else toast(u.available ? t("A new version is available") : t("You have the newest version"));
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.checking = false; }
+    },
     installUpdate() { installUpdate(this.upd.available.sha); },
     // ---- going back to an earlier version (GET /api/update/versions, only when asked: it asks GitHub)
     older: null, olderError: "", loadingOlder: false,
