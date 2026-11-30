@@ -85,6 +85,15 @@ MangaVibe.onStart(() => {
       return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     };
   }
+  // the uneven lines between the sheets on a book's top, the same for a book every time (#351)
+  function sheets(seed) {
+    const r = rng(seed * 131 + 1), p = [];
+    for (let i = 0; i < 7; i++) {
+      const q = (6 + r() * 88).toFixed(1), a = (0.18 + r() * 0.3).toFixed(2);
+      p.push(`linear-gradient(to bottom,transparent ${q}%,rgb(110 88 55/${a}) ${q}%,rgb(110 88 55/${a}) calc(${q}% + 1px),transparent calc(${q}% + 1px))`);
+    }
+    return p.join(",");
+  }
   // smooth value noise that repeats every `period` lattice cells along x; f() adds octaves
   function makeNoise(seed) {
     const R = rng(seed), p = new Uint8Array(512), a = Array.from({ length: 256 }, (_, i) => i);
@@ -323,24 +332,28 @@ MangaVibe.onStart(() => {
         return st === "read" ? MV.t("{book}, read", { book: name })
           : st === "reading" ? MV.t("{book}, {pct}% read", { book: name, pct: this.volPct(it) }) : name;
       },
-      // A spine: its own picture (step 3), as wide as the picture's shape says and nothing drawn over
-      // it; else the cover it's cut from (the volume's, or the series' poster), its thickness following
-      // the pages: a 200-page volume is about 67 px, kept between 38 and 115 (a picture of its own: 25-175)
-      // at the Large size, and as much smaller as the chosen size is (the titles too, not below 9 px).
-      // A volume only partly here is striped, one whose chapters were grouped by a guess has a dotted line
+      // A book (#351): a box with the volume's cover on the front, the spine on the right, the paper on
+      // top and the fore-edge on the left (bookcase.css). The spine is its own picture (#337 step 3), as
+      // wide as the picture's shape says and nothing drawn over it; else the cover it's cut from (the
+      // volume's, or the series' poster). The book's thickness (the spine's width) follows the pages: a
+      // 200-page volume is about 67 px, kept between 38 and 115 (a picture of its own: 25-175) at the
+      // Large size, and as much smaller as the chosen size is (the titles too, not below 9 px). A volume
+      // only partly here is striped, one whose chapters were grouped by a guess has a dotted line
       spineClass(it) {
         return { "bc-extra": it.kind === "extra", "bc-pic": !!it.spine?.picture,
-                 "bc-partial": !!it.partial, "bc-estimate": it.source === "estimate" };
+                 "bc-partial": !!it.partial, "bc-estimate": it.source === "estimate",
+                 "bc-out": this.shelfOut === this.itemKey(it) };
       },
       spineStyle(it) {
         const pic = it.spine?.picture, { h, s } = this.shelfSize;
         const clamp = (v, lo, hi) => Math.max(Math.round(lo * s), Math.min(Math.round(hi * s), Math.round(v)));
-        const w = pic ? clamp(h * it.spine.ratio, 25, 175) : clamp(this.volPages(it) / 3 * s, 38, 115);
-        const fs = Math.max(9, Math.max(Math.round(15 * s), Math.min(Math.round(32 * s), Math.round(w * 0.42))));
-        const url = pic || it.spine?.cover || it.books[0]?.thumbnail || "";
-        const col = this.colourOf(it.spine?.cover || url);
-        return `--w:${w};--fs:${fs}px;--img:url("${url}");` +
-          `--c:${css(col.main)};--c2:${css(col.second)};--ink2:${ink(col.second)}`;
+        const d = pic ? clamp(h * it.spine.ratio, 25, 175) : clamp(this.volPages(it) / 3 * s, 38, 115);
+        const fs = Math.max(9, Math.max(Math.round(15 * s), Math.min(Math.round(32 * s), Math.round(d * 0.42))));
+        const cover = it.books[0]?.thumbnail || it.spine?.cover || "";
+        const url = pic || it.spine?.cover || cover;
+        const col = this.colourOf(it.spine?.cover || url), front = this.colourOf(cover);
+        return `--d:${d};--fs:${fs}px;--img:url("${url}");--cover:url("${cover}");--sheets:${sheets(it.books[0]?.id || 0)};` +
+          `--c:${css(col.main)};--c2:${css(col.second)};--ink2:${ink(col.second)};--cc:${css(front.main)}`;
       },
       colourOf(url) {
         if (this.colours[url]) return this.colours[url];
@@ -362,6 +375,17 @@ MangaVibe.onStart(() => {
       // books' new state (marked read, progress) without being opened again
       itemKey(it) { return `${it.kind}|${it.number ?? ""}|${it.books[0]?.id ?? ""}`; },
       openVol(it) { this.volKey = this.itemKey(it); },
+      // a book on the shelf: on touch (a finger or a pen) the first tap pulls it out of the row (as
+      // hovering does with a mouse), the second opens it. A click from the keyboard (detail 0) opens it
+      // at once, whatever pointer was used last. A tap anywhere else puts it back
+      shelfOut: null,    // the item key of the book pulled out by a tap
+      shelfPointer: "mouse",
+      bookClick(it, e) {
+        const key = this.itemKey(it), tap = this.shelfPointer !== "mouse" && e?.detail !== 0;
+        if (tap && this.shelfOut !== key) { this.shelfOut = key; return; }
+        this.shelfOut = null;
+        this.openVol(it);
+      },
       get vol() {
         return this.volKey ? this.shelfItems.find((it) => this.itemKey(it) === this.volKey) || null : null;
       },
@@ -497,7 +521,7 @@ MangaVibe.onStart(() => {
           if (!s) return;
           if (this.seen !== s.id) {
             this.seen = s.id;
-            Object.assign(this, { showAllTags: false, showSpoilers: false, descOpen: false, menuOpen: false, volKey: null });
+            Object.assign(this, { showAllTags: false, showSpoilers: false, descOpen: false, menuOpen: false, volKey: null, shelfOut: null });
             this.clearPicked();
           }
           await this.$nextTick();

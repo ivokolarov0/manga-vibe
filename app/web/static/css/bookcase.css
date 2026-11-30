@@ -1,4 +1,5 @@
-/* The series page's shelf (#337): a wooden bookcase with one spine per volume. The wood is pictures
+/* The series page's shelf (#337): a wooden bookcase with one book per volume, each a 3D box (#351).
+   The wood is pictures
    series_page.js paints once per wood and size (woodTextures()) and hands over as custom properties
    (caseStyle): a strip of three rows (back planks, the board under them) that repeats down and across,
    and the frame's strips. Every thing on the shelf is a cell one row tall, so it stands on a board,
@@ -6,6 +7,10 @@
 @layer pages {
   .bookcase-view {
     margin-top: 14px;
+    /* a book pulled out at the end of a row turns and comes forward past the bookcase's side; it mustn't
+       push the page sideways. Clipped here, outside the books' 3D (a clip inside it flattens them), and
+       only sideways, so the books in the top row may still rise */
+    overflow-x: clip;
   }
 
   .bookcase {
@@ -85,36 +90,151 @@
     margin-left: calc(28 * var(--bc-px));
   }
 
-  /* a spine: the middle of the volume's cover, cropped to fit, the title and the number on top */
+  /* A book (#351): a box, cover on the front, spine on the right (as manga are bound), paper on top,
+     fore-edge on the left. --bc-turn turns it around its middle (rotateY(-turn): the spine side comes
+     forward), from covers out (0°) to spines out (90°, the default). Turned, it is set back by half its
+     depth, so its front-most corner is at the board's front edge (closer, the perspective would make it
+     bigger and sink it below the board). What it covers on the board is w·cos + d·sin; the next book
+     starts after the spine and the part of the cover the overlap (--bc-ov) leaves showing. Seen from a
+     little above (--bc-eye), so the paper on top shows. Nothing between the bookcase and the box may
+     clip or set a filter or opacity: that flattens the 3D. */
   .bc-book {
+    --turn: var(--bc-turn, 90deg);
+    --dd: calc(var(--d) * 1px);          /* the book's thickness: the spine's width */
+    --bw: calc(var(--bc-h) * 0.7);       /* its width: the cover's */
+    --cos: cos(var(--turn));
+    --sin: sin(var(--turn));
+    --ext: calc(var(--bw) * var(--cos) + var(--dd) * var(--sin));
+    --back: calc(-0.5 * (var(--bw) * var(--sin) + var(--dd) * var(--cos)));
     position: relative;
-    width: calc(var(--w) * 1px);
+    flex: none;
+    width: calc(var(--dd) * var(--sin) + var(--bw) * var(--cos) * (1 - var(--bc-ov, 0.3)));
     height: var(--bc-h);
     margin: 0 1px;
     padding: 0;
     background: none;
     border: 0;
     cursor: pointer;
-    transition: transform 0.22s var(--ease);
+    perspective: calc(var(--bc-h) * 3);
+    perspective-origin: calc(var(--ext) / 2) calc(-1 * var(--bc-eye, 140px));
 
-    /* a bit thinner on a phone; a picture of its own keeps the width its shape gives (--w) */
+    /* a bit thinner on a phone; a picture of its own keeps the width its shape gives (--d) */
     @media (max-width: 560px) {
       &:not(.bc-pic) {
-        width: calc(var(--w) * 0.85px);
+        --dd: calc(var(--d) * 0.85px);
       }
-    }
-
-    &:hover,
-    &:focus-visible {
-      z-index: 2;
-      transform: translateY(calc(-24 * var(--bc-px)));
     }
 
     &:focus-visible {
       outline-offset: 1px;
     }
+
+    /* its shadow on the board */
+    &::before {
+      content: "";
+      position: absolute;
+      bottom: calc(-4 * var(--bc-px) - 6px);
+      left: calc(var(--ext) * -0.02);
+      width: calc(var(--ext) * 1.04);
+      height: 16px;
+      background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0));
+      transition: opacity 0.35s, transform 0.35s;
+      pointer-events: none;
+    }
   }
 
+  /* the pulled-out book (hover, focus, a first tap) comes over every other one */
+  .bc-cell:has(.bc-book:hover, .bc-book:focus-visible, .bc-out) {
+    z-index: 100000 !important;
+  }
+
+  .bc-box {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--ext) / 2 - var(--bw) / 2);
+    width: var(--bw);
+    height: var(--bc-h);
+    transform-style: preserve-3d;
+    transform: translateZ(var(--back)) rotateY(calc(-1 * var(--turn)));
+    transition: transform 0.42s cubic-bezier(0.2, 0.75, 0.25, 1);
+    pointer-events: none;
+  }
+
+  /* hover: out of the row and turned partly towards you, so a spines-out shelf shows the cover too */
+  .bc-book:is(:hover, :focus-visible, .bc-out) {
+    & .bc-box {
+      transform: translate3d(0, calc(var(--bc-h) * -0.06 - 4px), calc(var(--back) + var(--bc-h) * 0.245))
+        rotateY(calc(-0.4 * var(--turn)));
+    }
+
+    &::before {
+      opacity: 0.5;
+      transform: translateY(6px) scaleX(1.08);
+    }
+  }
+
+  .bc-face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    backface-visibility: hidden;
+  }
+
+  .bc-front {
+    inset: 0;
+    transform: translateZ(calc(var(--dd) / 2));
+    background: var(--cover) 50% 50% / cover no-repeat, var(--cc, var(--c));
+    border-radius: 3px 1px 1px 3px;
+
+    /* a gloss across it, darker at the hinge and the edge */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(100deg, rgb(255 255 255 / 0) 30%, rgb(255 255 255 / 0.16) 42%, rgb(255 255 255 / 0) 54%),
+        linear-gradient(90deg, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0) 6%, rgb(0 0 0 / 0) 92%, rgb(0 0 0 / 0.3));
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
+    }
+  }
+
+  /* the paper on top, between the two covers' edges: y 0 is the back cover, the bottom edge the front */
+  .bc-top {
+    width: var(--bw);
+    height: var(--dd);
+    transform-origin: top;
+    transform: translateZ(calc(var(--dd) / -2)) rotateX(90deg);
+    background:
+      linear-gradient(to bottom, var(--cc, var(--c)) 0 1.5px, transparent 1.5px calc(100% - 1.5px), var(--cc, var(--c)) 0),
+      linear-gradient(90deg, rgb(70 50 20 / 0.3), rgb(70 50 20 / 0) 12%, rgb(70 50 20 / 0) 90%, var(--c) 90%),
+      var(--sheets),
+      repeating-linear-gradient(to bottom, #f6efe0 0 0.9px, #d8ccb4 0.9px 1.3px, #efe6d2 1.3px 2.1px),
+      #eee5d2;
+  }
+
+  /* the fore-edge, on the left; it faces away while the book is turned */
+  .bc-edge {
+    width: var(--dd);
+    height: var(--bc-h);
+    transform-origin: left;
+    transform: translateZ(calc(var(--dd) / -2)) rotateY(-90deg);
+    background:
+      linear-gradient(to right, var(--cc, var(--c)) 0 1.5px, transparent 1.5px calc(100% - 1.5px), var(--cc, var(--c)) 0),
+      repeating-linear-gradient(to right, #f3ead8 0 0.9px, #cfc2a8 0.9px 1.3px, #ece2cd 1.3px 2.1px),
+      #e9dfca;
+  }
+
+  /* the spine, on the right */
+  .bc-side {
+    left: var(--bw);
+    width: var(--dd);
+    height: var(--bc-h);
+    transform-origin: left;
+    transform: translateZ(calc(var(--dd) / 2)) rotateY(90deg);
+  }
+
+  /* the spine's face: the middle of the volume's cover, cropped to fit, the title and the number on top */
   .bc-spine {
     position: absolute;
     inset: 0;
@@ -182,8 +302,20 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .bc-extra .bc-spine {
+  /* the faded and striped looks below are on the cover too, which shows when a book turns */
+  .bc-extra :is(.bc-spine, .bc-front) {
     filter: saturate(0.7);
+  }
+
+  .bc-partial .bc-front {
+    filter: saturate(0.5) brightness(0.88);
+
+    &::after {
+      background:
+        repeating-linear-gradient(135deg, rgb(0 0 0 / 0) 0 calc(14 * var(--bc-px)),
+          rgb(0 0 0 / 0.38) calc(14 * var(--bc-px)) calc(21 * var(--bc-px))),
+        linear-gradient(90deg, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0) 6%, rgb(0 0 0 / 0) 92%, rgb(0 0 0 / 0.3));
+    }
   }
 
   /* a volume only partly here: striped and faded (the stripes over the spine's usual shading) */
@@ -266,27 +398,34 @@
     }
   }
 
-  /* read: a check on the board's front edge, under the volume */
+  /* one on each face: each shows while its face does */
+  .bc-front .bc-ribbon {
+    left: 70%;
+  }
+
+  /* read: a check on the board's front edge, under the volume (under the part of it that shows) */
   .bc-done {
     position: absolute;
     /* not smaller than the first, small one (14 px) */
-    --d: max(14px, 24 * var(--bc-px));
-    bottom: calc((var(--bc-board) - 8 * var(--bc-px)) / 2 - var(--d) / 2);
-    left: 50%;
+    --dot: max(14px, 24 * var(--bc-px));
+    bottom: calc((var(--bc-board) - 8 * var(--bc-px)) / -2 - var(--dot) / 2);
+    /* the book stands on 0…ext; the one before it hides its left part, so the middle of what shows is
+       half a slot from its right end (at 90° just the middle) */
+    left: calc(var(--ext) - 50%);
     z-index: 1;
     display: grid;
     place-items: center;
-    width: var(--d);
-    height: var(--d);
-    margin-left: calc(var(--d) / -2);
+    width: var(--dot);
+    height: var(--dot);
+    margin-left: calc(var(--dot) / -2);
     background: #2f9e62;
     border-radius: 50%;
     box-shadow: 0 2px 3px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.3);
     pointer-events: none;
 
     & .ic {
-      width: calc(var(--d) * 2 / 3);
-      height: calc(var(--d) * 2 / 3);
+      width: calc(var(--dot) * 2 / 3);
+      height: calc(var(--dot) * 2 / 3);
       color: #fff;
       stroke-width: 3;
     }
@@ -484,10 +623,25 @@
     }
   }
 
+  /* no movement: the book stays where it is, only lit up */
   @media (prefers-reduced-motion: reduce) {
-    .bc-book,
+    .bc-box,
+    .bc-book::before,
     .bc-pile {
       transition: none;
+    }
+
+    .bc-book:is(:hover, :focus-visible, .bc-out) {
+      outline: 3px solid #ffd27a;
+
+      & .bc-box {
+        transform: translateZ(var(--back)) rotateY(calc(-1 * var(--turn)));
+      }
+
+      &::before {
+        opacity: 1;
+        transform: none;
+      }
     }
   }
 }
