@@ -433,8 +433,15 @@
     }
   }
 
-  /* one on each face: each shows while its face does */
+  /* one on each face, but only one shows: the person's pick (Bookshelf → Ribbon; caseStyle() in
+     js/bookcase.js sets which). Both at once looked bad on a turned book. x-show still hides it on a
+     volume that isn't being read (its inline display: none wins). */
+  .bc-side .bc-ribbon {
+    display: var(--bc-rib-spine, block);
+  }
+
   .bc-front .bc-ribbon {
+    display: var(--bc-rib-front, none);
     left: 70%;
   }
 

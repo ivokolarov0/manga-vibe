@@ -144,7 +144,7 @@ MCP_SORTS = ["title", "added", "updated", "read", "score", "year", "unread"]
 MCP_SETTINGS = [
     "language", "title_language", "theme", "card_size", "grid_columns", "page_width", "page_width_series", "card_width",
     "nav_position", "library_listing", "library_page_size", "library_view", "series_book_view", "shelf_turn", "shelf_height",
-    "shelf_overlap", "shelf_eye", "shelf_wood", "home_layout",
+    "shelf_overlap", "shelf_eye", "shelf_wood", "shelf_ribbon", "home_layout",
     "reader_mode", "reader_fit",
     "reader_spread", "auto_fullscreen", "preload", "reader_autohide", "reader_top_bar", "reader_drawer_side", "reader_tap_layout",
     "reader_volume_keys", "overlay_opacity", "overlay_outline", "reader_brightness", "reader_contrast",

@@ -2110,3 +2110,13 @@ anywhere from covers out (0°) to spines out (90°, the Shelf view as it was).
   a Cover picture row above the Spine picture one (and shows the front it chose).
 - **Demo**: Starlight Courier's volume 3 has an uploaded "special edition" cover; the build records
   `/api/books/<id>/cover` for the books that have one.
+
+### Where the ribbon shows (Plugin API 53)
+
+- **One ribbon, not one per face**: the volume being read had a ribbon on the spine and one on the cover,
+  each showing while its face did, so a turned book showed two; the owner found that looked bad.
+- **The person picks** in Settings → Display → Bookshelf (`shelf_ribbon`): "Where it shows more" (the
+  default: the spine from a 45° turn, else the cover), "On the spine" or "On the cover". Decided by the
+  saved turn, not the hover's extra turn, so a ribbon doesn't jump faces when a book is pulled out.
+- **Done in CSS**: both ribbons stay in the markup; `caseStyle()` sets `--bc-rib-spine` / `--bc-rib-front`
+  to `block` or `none`, so plugins drawing the bookcase get it without changing their markup.

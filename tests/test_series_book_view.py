@@ -50,22 +50,25 @@ def test_the_page_uses_the_series_view():
     assert 'key: "series_book_view"' in app
 
 
-SHELF_DEFAULTS = {"shelf_turn": 90, "shelf_height": 368, "shelf_overlap": 30, "shelf_eye": 140, "shelf_wood": "walnut"}
+SHELF_DEFAULTS = {"shelf_turn": 90, "shelf_height": 368, "shelf_overlap": 30, "shelf_eye": 140, "shelf_wood": "walnut",
+                  "shelf_ribbon": "auto"}
 
 
 def test_the_bookshelf_settings(client):
     """Settings → Display → Bookshelf (#351): each person's own, the Shelf view as before at first, whole
-    numbers within their limits and a known wood."""
+    numbers within their limits, a known wood and a known place for the ribbon."""
     got = client.get("/api/settings").json()
     assert {k: got[k] for k in SHELF_DEFAULTS} == SHELF_DEFAULTS
     assert "shelf_spine_size" not in got
     try:
-        new = {"shelf_turn": 18, "shelf_height": 200, "shelf_overlap": 0, "shelf_eye": 420, "shelf_wood": "birch"}
+        new = {"shelf_turn": 18, "shelf_height": 200, "shelf_overlap": 0, "shelf_eye": 420, "shelf_wood": "birch",
+               "shelf_ribbon": "cover"}
         assert client.put("/api/settings", json=new).status_code == 200
         got = client.get("/api/settings").json()
         assert {k: got[k] for k in new} == new
         for bad in ({"shelf_turn": 91}, {"shelf_turn": -1}, {"shelf_height": 100}, {"shelf_overlap": 12.5},
-                    {"shelf_eye": "high"}, {"shelf_turn": True}, {"shelf_wood": "pine"}):
+                    {"shelf_eye": "high"}, {"shelf_turn": True}, {"shelf_wood": "pine"},
+                    {"shelf_ribbon": "both"}, {"shelf_ribbon": None}):
             assert client.put("/api/settings", json=bad).status_code == 400, bad
         # NaN and Infinity, which Python's JSON reader takes: a 400 too, not a 500
         for raw in ('{"shelf_turn": NaN}', '{"shelf_eye": Infinity}'):
@@ -74,13 +77,14 @@ def test_the_bookshelf_settings(client):
     finally:
         client.put("/api/settings", json=SHELF_DEFAULTS)
     # the server's limits and woods are the page's (js/bookcase.js)
-    from app.api.system import SHELF_LIMITS, SHELF_WOODS
+    from app.api.system import SHELF_LIMITS, SHELF_RIBBONS, SHELF_WOODS
     js = (Path(__file__).resolve().parents[1] / "app/web/static/js/bookcase.js").read_text(encoding="utf-8")
     for key, (lo, hi) in SHELF_LIMITS.items():
         name = {"shelf_turn": "turn", "shelf_height": "height", "shelf_overlap": "overlap", "shelf_eye": "eye"}[key]
         assert f"{name}: [{lo}, {hi}]" in js
     for wood in SHELF_WOODS:
         assert f"{wood}:" in js
+    assert "const RIBBONS = [" + ", ".join(f'"{r}"' for r in SHELF_RIBBONS) + "];" in js
     app = (Path(__file__).resolve().parents[1] / "app/web/static/js/app.js").read_text(encoding="utf-8")
     assert 'key: "bookshelf"' in app and 'key: "shelf_spine_size"' not in app
 

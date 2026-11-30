@@ -505,6 +505,10 @@ msgstr "本が見つかりません"
 msgid "Book not in this series"
 msgstr "この本はこのシリーズのものではありません"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Bookmark ribbon"
+msgstr "しおりひも"
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Books"
 msgstr "本"
@@ -3094,6 +3098,18 @@ msgstr "オン"
 msgid "On hold"
 msgstr "保留"
 
+#: app/web/static/js/bookcase.js
+msgid "On the cover"
+msgstr "表紙に"
+
+#: app/web/static/js/bookcase.js
+msgid "On the spine"
+msgstr "背表紙に"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "On the volume you’re reading. Where it shows more: the spine from 45°, else the cover"
+msgstr "読んでいる巻に表示します。よく見える方：45° 以上なら背表紙、それ以外は表紙"
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "On wide screens"
 msgstr "横長の画面で"
@@ -5138,6 +5154,10 @@ msgstr "不明な読み方"
 msgid "Unknown reading status"
 msgstr "不明な読書状況"
 
+#: app/api/system.py
+msgid "Unknown ribbon place"
+msgstr "しおりひもの位置が不明です"
+
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr "不明な項目"
@@ -5493,6 +5513,10 @@ msgstr "何も操作しないとき。ページをめくるか中央をタップ
 #: app/web/static/js/common.js
 msgid "When there's room"
 msgstr "余白があるとき"
+
+#: app/web/static/js/bookcase.js
+msgid "Where it shows more"
+msgstr "よく見える方"
 
 #: app/web/static/js/app.js
 msgid "Where Library and Continue sit (with the Sidebar plugin: on phones only)"
