@@ -99,3 +99,14 @@ def test_old_addresses_still_work(tmp_path):
         assert (tmp_path / page / "index.html").is_file(), target
         if anchor:
             assert f'id="{anchor}"' in (tmp_path / page / "index.html").read_text(encoding="utf-8"), target
+
+
+def test_the_sitemap_lists_the_pages_under_docs(tmp_path):
+    """docs/sitemap.xml has the homepage and each developer page under docs/, each of them written."""
+    from pages import SITE
+    write_site(tmp_path)
+    locs = re.findall(r"<loc>([^<]+)</loc>", (tmp_path / HOME / "sitemap.xml").read_text(encoding="utf-8"))
+    expected = [HOME] + [path for _, path, _ in DEV_PAGES if path.startswith(HOME)]
+    assert locs == [SITE + path for path in expected]
+    for path in expected:
+        assert (tmp_path / path / "index.html").is_file(), path

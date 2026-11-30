@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
-from pages import DEV_PAGES, HOME, ON_HOME, REDIRECTS, links  # noqa: E402
+from pages import DEV_PAGES, HOME, ON_HOME, REDIRECTS, SITE, links  # noqa: E402
 
 # The line each page has that write_site() fills in (home.html, docs.html)
 SITE_CONFIG = re.compile(r"/\*MV_SITE\*/\{[^}]*\}")
@@ -105,6 +105,16 @@ def write_kit(folder: Path):
         shutil.copy2(web / "static" / part, static / part)
 
 
+def sitemap() -> str:
+    """docs/sitemap.xml for search engines: the homepage and the developer pages under docs/. A sitemap
+    only counts for addresses under its own folder (and the Search Console property is docs/), so pages
+    elsewhere on the site (plugins/) and the redirects aren't in it."""
+    paths = [HOME] + [path for _, path, _ in DEV_PAGES if path.startswith(HOME)]
+    urls = "".join(f"  <url><loc>{escape(SITE + path)}</loc></url>\n" for path in paths)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
+
+
 def write_site(out: Path):
     out.mkdir(parents=True, exist_ok=True)
     (out / "assets").mkdir(exist_ok=True)
@@ -117,6 +127,7 @@ def write_site(out: Path):
 
     (out / HOME).mkdir(parents=True, exist_ok=True)
     (out / HOME / "index.html").write_text(home_page(), encoding="utf-8")
+    (out / HOME / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
 
     viewer = (HERE / "docs.html").read_text(encoding="utf-8")
     pages = [{"src": src, "path": path, "title": title} for src, path, title in DEV_PAGES]

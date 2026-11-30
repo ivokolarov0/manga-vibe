@@ -10,6 +10,7 @@ the repo opens on GitHub. The pages the site used to have redirect to where thei
 (REDIRECTS), so old links keep working."""
 
 REPO = "https://github.com/ivokolarov0/manga-vibe/blob/main/"
+SITE = "https://ivokolarov0.github.io/manga-vibe/"  # where GitHub Pages serves the site (for the sitemap)
 HOME = "docs/"
 
 # Markdown drawn into the homepage: (file in the repo, its id on the homepage)
