@@ -341,6 +341,27 @@ const Bookcase = (() => {
     return sampled;
   }
 
+  // A book pulled out (hover, focus, a tap) turns and grows past its slot; at either end of a row it would
+  // reach past the bookcase, where the view cuts it off (it mustn't scroll the page). keepIn(event), on the
+  // shelf's pointerover and focusin, slides the book that's coming out sideways (--bc-nudge) so it stays
+  // inside the bookcase. Where it will be drawn is its pointer zone pulled out (.bc-fit, bookcase.css).
+  function keepIn(e) {
+    const book = e.target.closest?.(".bc-book"), bookcase = book?.closest(".bookcase");
+    if (!bookcase) return;
+    book.style.removeProperty("--bc-nudge");
+    book.classList.add("bc-fit");
+    const zone = getComputedStyle(book, "::after"), at = book.getBoundingClientRect();
+    const left = at.left + parseFloat(zone.left), right = left + parseFloat(zone.width);
+    book.classList.remove("bc-fit");
+    // inside the frame's sides, and inside what's shown of it (the Settings preview cuts its row off)
+    const side = parseFloat(getComputedStyle(bookcase).getPropertyValue("--bc-side")) || 0;
+    const box = bookcase.getBoundingClientRect(), view = (bookcase.parentElement || bookcase).getBoundingClientRect();
+    const min = Math.max(box.left, view.left) + side, max = Math.min(box.right, view.right) - side;
+    if (right - left > max - min) return;   // wider than the bookcase: leave it where it is
+    const nudge = left < min ? min - left : right > max ? max - right : 0;
+    if (nudge) book.style.setProperty("--bc-nudge", `${Math.round(nudge)}px`);
+  }
+
   return { DEFAULTS, LIMITS, KEYS, MARKS, WOODS, TILE_W, look, sizes, woodNames, woodKey, woodTextures, caseStyle,
-           thickness, titleSize, sheets, samples };
+           thickness, titleSize, sheets, samples, keepIn };
 })();

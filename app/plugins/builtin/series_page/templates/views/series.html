@@ -363,6 +363,7 @@
                       <button class="link-btn" @click="reload()">{{ t("Try again") }}</button></p>
                     <div class="bookcase" x-show="shelf" :style="caseStyle">
                       <div class="bc-shelf" @click.outside="shelfOut = null"
+                           @pointerover="MangaVibe.bookcase.keepIn($event)" @focusin="MangaVibe.bookcase.keepIn($event)"
                            @click="$event.target.closest('.bc-book') || (shelfOut = null)">
                         <template x-for="(it, i) in shelfItems" :key="i + '|' + it.kind + '|' + (it.number ?? '')">
                           <div class="bc-cell" :class="{ 'bc-after-gap': it.kind === 'loose' }" :style="{ zIndex: shelfItems.length - i }">
