@@ -141,6 +141,39 @@
       transition: opacity 0.35s, transform 0.35s;
       pointer-events: none;
     }
+
+    /* Where the pointer hovers and taps it: where it's drawn, not its slot. A book is drawn over 0…ext and
+       its spine side over the next book's slot, so the slot alone gave that strip to the next book. The
+       zones overlap the way the books do: the earlier book's cell is on top (z-index), and the pulled-out
+       one over all. Only this zone takes the pointer, not the button's slot. Seen from above (--bc-eye), the
+       paper on top shows over the slot's top: the zone goes up as far (measured, for any height). */
+    pointer-events: none;
+
+    &::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: var(--ext);
+      height: calc(var(--bc-h) + var(--bc-eye, 140px) * (0.06 + 0.13 * var(--sin)));
+      pointer-events: auto;
+    }
+  }
+
+  /* pulled out it's turned less, nearer (bigger) and higher: the zone is the book as it's drawn then, so
+     the pointer stays on it while over its cover, instead of reaching the next slot and pulling that book
+     out. --pk: how much nearer makes it bigger (the perspective is 3 heights); the rest is measured in
+     Chromium and Firefox for heights 196…490 and eyes 0…400 (the eye above and to the side shifts it) */
+  .bc-book:is(:hover, :focus-visible, .bc-out)::after {
+    --phi: calc(var(--turn) * 0.4);
+    --pk: calc(3 / (2.755 + 0.35 * var(--sin)));
+    --pw: calc((var(--bw) * cos(var(--phi)) + var(--dd) * sin(var(--phi))) * var(--pk));
+    --eye: var(--bc-eye, 140px);
+    bottom: calc(-1 * var(--cos) * (var(--bc-h) * 0.045 + var(--eye) * 0.07));
+    left: calc(var(--ext) / 2 - var(--pw) / 2 + var(--bc-h) * 0.015 * var(--sin) * var(--sin));
+    width: var(--pw);
+    height: calc(var(--bc-h) * (1.06 + 0.045 * var(--cos)) + 4px
+      + var(--eye) * (-0.045 + 0.14 * var(--sin) + 0.07 * var(--cos)));
   }
 
   /* the pulled-out book (hover, focus, a first tap) comes over every other one */
@@ -852,6 +885,14 @@
       &::before {
         opacity: 1;
         transform: none;
+      }
+
+      /* …so its zone stays where it is too */
+      &::after {
+        bottom: 0;
+        left: 0;
+        width: var(--ext);
+        height: calc(var(--bc-h) + var(--bc-eye, 140px) * (0.06 + 0.13 * var(--sin)));
       }
     }
   }
