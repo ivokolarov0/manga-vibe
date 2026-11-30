@@ -505,6 +505,10 @@ msgstr ""
 msgid "Book not in this series"
 msgstr ""
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Bookmark ribbon"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Books"
 msgstr ""
@@ -3107,6 +3111,18 @@ msgstr ""
 msgid "On hold"
 msgstr ""
 
+#: app/web/static/js/bookcase.js
+msgid "On the cover"
+msgstr ""
+
+#: app/web/static/js/bookcase.js
+msgid "On the spine"
+msgstr ""
+
+#: app/web/templates/settings/bookshelf.html
+msgid "On the volume you’re reading. Where it shows more: the spine from 45°, else the cover"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "On wide screens"
 msgstr ""
@@ -5163,6 +5179,10 @@ msgstr ""
 msgid "Unknown reading status"
 msgstr ""
 
+#: app/api/system.py
+msgid "Unknown ribbon place"
+msgstr ""
+
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr ""
@@ -5517,6 +5537,10 @@ msgstr ""
 
 #: app/web/static/js/common.js
 msgid "When there's room"
+msgstr ""
+
+#: app/web/static/js/bookcase.js
+msgid "Where it shows more"
 msgstr ""
 
 #: app/web/static/js/app.js

@@ -82,6 +82,13 @@
           <template x-for="[k, label] in woods" :key="k"><option :value="k" :selected="draft.wood === k" x-text="label"></option></template>
         </select>
       </div>
+      <div class="bs-knob">
+        <label class="bs-k" for="bs-ribbon">{{ t("Bookmark ribbon") }}</label>
+        <select id="bs-ribbon" @change="set('ribbon', $event.target.value)">
+          <template x-for="[k, label] in ribbons" :key="k"><option :value="k" :selected="draft.ribbon === k" x-text="label"></option></template>
+        </select>
+        <small>{{ t("On the volume you’re reading. Where it shows more: the spine from 45°, else the cover") }}</small>
+      </div>
     </div>
     <div class="bs-bar">
       <span class="bs-state" :class="{ dirty: dirty, saved: !dirty && justSaved }" aria-live="polite" x-text="state"></span>

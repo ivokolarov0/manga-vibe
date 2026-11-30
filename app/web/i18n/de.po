@@ -507,6 +507,10 @@ msgstr "Buch nicht gefunden"
 msgid "Book not in this series"
 msgstr "Das Buch gehört nicht zu dieser Serie"
 
+#: app/web/templates/settings/bookshelf.html
+msgid "Bookmark ribbon"
+msgstr "Lesebändchen"
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Books"
 msgstr "Bücher"
@@ -3109,6 +3113,18 @@ msgstr "An"
 msgid "On hold"
 msgstr "Pausiert"
 
+#: app/web/static/js/bookcase.js
+msgid "On the cover"
+msgstr "Auf dem Cover"
+
+#: app/web/static/js/bookcase.js
+msgid "On the spine"
+msgstr "Auf dem Buchrücken"
+
+#: app/web/templates/settings/bookshelf.html
+msgid "On the volume you’re reading. Where it shows more: the spine from 45°, else the cover"
+msgstr "Am Band, den du gerade liest. Wo mehr zu sehen ist: ab 45° der Buchrücken, sonst das Cover"
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "On wide screens"
 msgstr "Auf breiten Bildschirmen"
@@ -5165,6 +5181,10 @@ msgstr "Unbekannter Lesemodus"
 msgid "Unknown reading status"
 msgstr "Unbekannter Lesestatus"
 
+#: app/api/system.py
+msgid "Unknown ribbon place"
+msgstr "Unbekannte Stelle für das Lesebändchen"
+
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr "Unbekannte Zeile"
@@ -5520,6 +5540,10 @@ msgstr "Wenn nichts berührt wird. Umblättern oder Tippen in die Mitte blendet 
 #: app/web/static/js/common.js
 msgid "When there's room"
 msgstr "Wenn Platz ist"
+
+#: app/web/static/js/bookcase.js
+msgid "Where it shows more"
+msgstr "Wo mehr zu sehen ist"
 
 #: app/web/static/js/app.js
 msgid "Where Library and Continue sit (with the Sidebar plugin: on phones only)"

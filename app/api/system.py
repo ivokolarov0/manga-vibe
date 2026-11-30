@@ -47,6 +47,7 @@ DEFAULT_SETTINGS = {
     "shelf_overlap": 30,
     "shelf_eye": 140,
     "shelf_wood": "walnut",
+    "shelf_ribbon": "auto",        # the reading ribbon: auto (the face that shows more) | spine | cover
     "home_layout": {},             # Home's rows: {"order": [row ids], "hidden": [row ids]} (app/api/home.py)
     "reader_mode": "paged",        # paged | vertical
     "reader_fit": "screen",        # width | height | screen | original
@@ -231,6 +232,7 @@ PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_s
                      "library_page_size", "library_view",
                      # how a series page shows its books when not picked for that series (SeriesState.book_view)
                      "series_book_view", "shelf_turn", "shelf_height", "shelf_overlap", "shelf_eye", "shelf_wood",
+                     "shelf_ribbon",
                      # what suits depends on the person's screen
                      "grid_columns", "card_width", "page_width", "page_width_series",
                      # the Home page's rows (#291)
@@ -283,6 +285,9 @@ BOOK_VIEWS = ("grid", "list", "shelf")  # a series page's books: covers, rows, b
 # the wood
 SHELF_LIMITS = {"shelf_turn": (0, 90), "shelf_height": (160, 520), "shelf_overlap": (0, 55), "shelf_eye": (0, 420)}
 SHELF_WOODS = ("oak", "walnut", "birch", "white")
+# where the ribbon of the volume being read shows: on the face that shows more at the turn, or always the
+# spine, or always the cover (both at once looked bad on a turned book)
+SHELF_RIBBONS = ("auto", "spine", "cover")
 # the spine sizes before (shelf_spine_size, #346) and the heights they were
 OLD_SPINE_SIZES = {"small": 196, "medium": 368, "large": 490}
 
@@ -311,6 +316,8 @@ def _check_shelf(known):
             known[k] = int(v)
     if "shelf_wood" in known and known["shelf_wood"] not in SHELF_WOODS:
         raise HTTPException(400, "Unknown wood")
+    if "shelf_ribbon" in known and known["shelf_ribbon"] not in SHELF_RIBBONS:
+        raise HTTPException(400, "Unknown ribbon place")
 
 
 def personal_setting(db, key):

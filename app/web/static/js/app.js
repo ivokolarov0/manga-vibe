@@ -2076,7 +2076,7 @@ const SETTING_ROWS = {
       hint: t("Just for you. A series shows its books this way unless you pick another view on its page"),
       personal: true, inline: true, options: [["grid", t("Grid")], ["list", t("List")], ["shelf", t("Shelf")]] },
     // how the Shelf view stands its books (#351): a row that opens into a preview and its controls,
-    // bookshelfSetting() below (shelf_turn, shelf_height, shelf_overlap, shelf_eye, shelf_wood)
+    // bookshelfSetting() below (shelf_turn, shelf_height, shelf_overlap, shelf_eye, shelf_wood, shelf_ribbon)
     { key: "bookshelf", label: t("Bookshelf"), personal: true, bookshelf: true,
       hint: t("Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview") },
     { key: "title_language", label: t("Title language"), hint: t("Falls back to the next one if missing"),
@@ -2220,7 +2220,7 @@ function homeSettings() {
 }
 
 /* Settings → Display → Bookshelf (#351): how the Shelf view stands its books, each person's own
-   (shelf_turn, shelf_height, shelf_overlap, shelf_eye, shelf_wood). Closed, the row shows a summary;
+   (shelf_turn, shelf_height, shelf_overlap, shelf_eye, shelf_wood, shelf_ribbon). Closed, the row shows a summary;
    open, a one-row bookcase of sample books (js/bookcase.js, nothing from the library) and the controls.
    Everything shows live, nothing is stored until Save; Undo changes goes back to what's saved, Defaults
    to the app's look. Closing the row keeps the changes. Inside Settings' component (st). */
@@ -2240,6 +2240,7 @@ function bookshelfSetting() {
     pointer: "mouse",
     limits: Bookcase.LIMITS,
     woods: Bookcase.woodNames(),
+    ribbons: Bookcase.ribbonNames(),
     thumbs: [352, 24, 205, 158, 276, 44],  // the summary's tiny books: the sample covers' colours
     sampleTitle: "Kitsune Cafe",  // the made-up series on the sample spines (a name: not translated)
     init() {

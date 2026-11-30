@@ -6,10 +6,15 @@
 const Bookcase = (() => {
   // the look: the server's defaults and limits (app/api/system.py, SHELF_LIMITS) — the Shelf view as it
   // was before the setting: spines out, a Medium spine's height, walnut
-  const DEFAULTS = { turn: 90, height: 368, overlap: 30, eye: 140, wood: "walnut" };
+  const DEFAULTS = { turn: 90, height: 368, overlap: 30, eye: 140, wood: "walnut", ribbon: "auto" };
   const LIMITS = { turn: [0, 90], height: [160, 520], overlap: [0, 55], eye: [0, 420] };
   // the setting keys of each part of the look (GET / PUT /api/settings)
-  const KEYS = { turn: "shelf_turn", height: "shelf_height", overlap: "shelf_overlap", eye: "shelf_eye", wood: "shelf_wood" };
+  const KEYS = { turn: "shelf_turn", height: "shelf_height", overlap: "shelf_overlap", eye: "shelf_eye", wood: "shelf_wood",
+                 ribbon: "shelf_ribbon" };
+  // where the ribbon of the volume being read shows (Plugin API 53; app/api/system.py, SHELF_RIBBONS): on
+  // the face that shows more at the turn (the spine from 45°), always the spine, or always the cover
+  const RIBBONS = ["auto", "spine", "cover"];
+  const ribbonNames = () => [["auto", t("Where it shows more")], ["spine", t("On the spine")], ["cover", t("On the cover")]];
   // the old spine sizes (#346), now marks on the height's slider
   const MARKS = { small: 196, medium: 368, large: 490 };
   const LARGE_H = MARKS.large;
@@ -20,6 +25,7 @@ const Bookcase = (() => {
     for (const [k, key] of Object.entries(KEYS)) {
       const v = settings[key];
       if (k === "wood") out.wood = typeof v === "string" && Object.hasOwn(WOODS, v) ? v : DEFAULTS.wood;
+      else if (k === "ribbon") out.ribbon = RIBBONS.includes(v) ? v : DEFAULTS.ribbon;
       else {
         const n = Math.round(Number(v));
         out[k] = Number.isFinite(n) && v !== "" && v !== null && v !== undefined
@@ -251,12 +257,15 @@ const Bookcase = (() => {
   }
 
   // the custom properties bookcase.css draws a bookcase with: the sizes, the wood (its pictures once
-  // they're painted, `tex`), and the books' turn, overlap and the eye's height
+  // they're painted, `tex`), the books' turn, overlap and the eye's height, and which face has the ribbon
+  // (--bc-rib-spine / --bc-rib-front: block or none)
   function caseStyle(lk, z, tex) {
     const wd = WOODS[lk.wood] || WOODS[DEFAULTS.wood];
+    const rib = lk.ribbon === "spine" || lk.ribbon === "cover" ? lk.ribbon : lk.turn >= 45 ? "spine" : "cover";
     return `--bc-h:${z.h}px;--bc-clear:${z.clear}px;--bc-board:${z.board}px;--bc-side:${z.side}px;--bc-frame:${z.frame}px;--bc-s:${z.s};` +
       `--bc-tile:${TILE_W}px;--bc-wood:${css(wd.wood)};--bc-wall:${css(wd.wall)};--bc-mark:${wd.mark};` +
       `--bc-turn:${lk.turn}deg;--bc-ov:${lk.overlap / 100};--bc-eye:${lk.eye}px;` +
+      `--bc-rib-spine:${rib === "spine" ? "block" : "none"};--bc-rib-front:${rib === "cover" ? "block" : "none"};` +
       (tex ? `--bc-back-img:url("${tex.back}");--bc-frame-img:url("${tex.frame}");--bc-side-img:url("${tex.side}");` : "");
   }
   // a book's thickness (its spine's width) in the sizes() z: from its pages, a 200-page volume is about
@@ -362,6 +371,6 @@ const Bookcase = (() => {
     if (nudge) book.style.setProperty("--bc-nudge", `${Math.round(nudge)}px`);
   }
 
-  return { DEFAULTS, LIMITS, KEYS, MARKS, WOODS, TILE_W, look, sizes, woodNames, woodKey, woodTextures, caseStyle,
-           thickness, titleSize, sheets, samples, keepIn };
+  return { DEFAULTS, LIMITS, KEYS, MARKS, WOODS, RIBBONS, TILE_W, look, sizes, woodNames, ribbonNames, woodKey, woodTextures,
+           caseStyle, thickness, titleSize, sheets, samples, keepIn };
 })();
