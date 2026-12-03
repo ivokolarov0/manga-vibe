@@ -1166,7 +1166,7 @@ card plugin.
 
 `MangaVibe.continue.items` is what's in progress (`null` until loaded), each with `continue`: the book and
 page to go on with. A series marked Dropped is left out (its progress is kept, so it's back once its
-status changes).
+status changes; turning a page in it in the reader sets it to Reading again).
 
 The library page **must keep** the slots `library-tools`, `library-filters`, `select-menu` and
 `library-end`, which can use `selCount`, `selMenu` and `bulk()` as names (bind gives them), and the cards'
