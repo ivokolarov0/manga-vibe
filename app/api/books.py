@@ -335,6 +335,10 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
             emit_reading_events(db, series, old_status)
         return {"page": 0, "completed": False}
     started, was_completed = p is None, bool(p and p.completed)
+    if body.completed is None and page != (p.page if p else 0) and series.reading_status == "dropped":
+        # reading on in a dropped series (the reader turning a page; not opening it, not marking books
+        # read) picks it back up: Reading again, so it's on Continue reading again
+        series.reading_status = "reading"
     if p is None:
         p = Progress(book_id=book_id, user_id=users.current_id())
         db.add(p)

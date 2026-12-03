@@ -400,6 +400,28 @@ def test_dropped_series_leaves_continue_but_keeps_progress(client):
         client.post(f"/api/series/{sid}/mark-unread")
 
 
+def test_reading_a_dropped_series_makes_it_reading_again(client):
+    sid = series_by_name(client)["Hana to Akuma"]["id"]
+    books = client.get(f"/api/series/{sid}/books").json()
+    status = lambda: client.get(f"/api/series/{sid}").json()["manual_reading_status"]  # noqa: E731
+    try:
+        client.put(f"/api/books/{books[0]['id']}/progress", json={"page": 3})
+        client.patch(f"/api/series/{sid}", json={"reading_status": "dropped"})
+        client.put(f"/api/books/{books[0]['id']}/progress", json={"page": 3})  # opened, no page turned
+        client.put(f"/api/books/{books[1]['id']}/progress", json={"page": 0})  # another book opened
+        last = books[1]["page_count"] - 1
+        client.put(f"/api/books/{books[1]['id']}/progress", json={"page": last, "completed": True})  # marked read
+        assert status() == "dropped"
+        assert sid not in [c["id"] for c in client.get("/api/continue-reading").json()]
+
+        client.put(f"/api/books/{books[0]['id']}/progress", json={"page": 4})  # reading on
+        assert status() == "reading"
+        assert sid in [c["id"] for c in client.get("/api/continue-reading").json()]
+    finally:
+        client.patch(f"/api/series/{sid}", json={"clear_reading_status": True})
+        client.post(f"/api/series/{sid}/mark-unread")
+
+
 def test_old_mangashelf_database_is_adopted(tmp_path, monkeypatch):
     import sqlite3
 
