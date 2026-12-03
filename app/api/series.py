@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
-from sqlalchemy import and_, func
+from sqlalchemy import and_, func, or_
 
 from app.api import filters
 from app.i18n import t
@@ -540,11 +540,13 @@ def continue_reading(request: Request, limit: int = 30, db=Depends(get_db)):
 
 def continue_cards(db, request, limit):
     """Continue reading's cards (also the Home page's row, app/api/home.py), each with the book and page
-    to go on with."""
+    to go on with. A series the user marked Dropped is left out; its progress is kept, so it comes back
+    when the status is changed."""
     # from the user's own rows (index user_id, last_read_at), not a look at every series
     rows = (db.query(Series)
             .join(SeriesState, and_(SeriesState.series_id == Series.id, SeriesState.user_id == users.current_id()))
             .filter(SeriesState.last_read_at.is_not(None), Series.missing_since.is_(None),
+                    or_(SeriesState.reading_status.is_(None), SeriesState.reading_status != "dropped"),
                     *visible_series(db, request))
             .order_by(SeriesState.last_read_at.desc()).limit(limit * 2).all())
     load_states(db, rows)

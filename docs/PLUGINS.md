@@ -1165,7 +1165,8 @@ card plugin.
 | `bulk(action, msg, extra, url)`, `deleteSelected()` | an action for the selected series (`read`, `unread`, `favorite`, `unfavorite`, `refresh`, or a plugin's at its `url`); delete them and their folders |
 
 `MangaVibe.continue.items` is what's in progress (`null` until loaded), each with `continue`: the book and
-page to go on with.
+page to go on with. A series marked Dropped is left out (its progress is kept, so it's back once its
+status changes).
 
 The library page **must keep** the slots `library-tools`, `library-filters`, `select-menu` and
 `library-end`, which can use `selCount`, `selMenu` and `bulk()` as names (bind gives them), and the cards'

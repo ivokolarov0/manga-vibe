@@ -381,6 +381,25 @@ def test_mark_unread_removes_from_continue(client):
     assert sid not in [c["id"] for c in client.get("/api/continue-reading").json()]
 
 
+def test_dropped_series_leaves_continue_but_keeps_progress(client):
+    sid = series_by_name(client)["Hana to Akuma"]["id"]
+    books = client.get(f"/api/series/{sid}/books").json()
+    in_continue = lambda: sid in [c["id"] for c in client.get("/api/continue-reading").json()]  # noqa: E731
+    try:
+        client.put(f"/api/books/{books[0]['id']}/progress", json={"page": 3})
+        assert in_continue()
+        client.patch(f"/api/series/{sid}", json={"reading_status": "dropped"})
+        assert not in_continue()
+        cont = client.get(f"/api/series/{sid}").json()["continue"]
+        assert cont["book_id"] == books[0]["id"] and cont["page"] == 3  # the progress is still there
+
+        client.patch(f"/api/series/{sid}", json={"reading_status": "reading"})  # picked up again
+        assert in_continue()
+    finally:
+        client.patch(f"/api/series/{sid}", json={"clear_reading_status": True})
+        client.post(f"/api/series/{sid}/mark-unread")
+
+
 def test_old_mangashelf_database_is_adopted(tmp_path, monkeypatch):
     import sqlite3
 
