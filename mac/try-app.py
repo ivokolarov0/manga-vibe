@@ -62,11 +62,22 @@ def app_child(launcher):
     return int(out[0]) if out else None
 
 
-def restart_app(launcher):
+UP_LINE = "[launcher] MangaVibe answers at "  # desktop/launcher.py supervise(), once it has seen the app answer
+
+
+def times_up(data):
+    """How often the launcher has seen the app answer, from its log."""
+    try:
+        return (data / "logs" / "mangavibe.log").read_text(errors="replace").count(UP_LINE)
+    except OSError:
+        return 0
+
+
+def restart_app(launcher, data):
     """Kill the app; the launcher starts it again. Returns once the old one is gone."""
-    # the launcher checks every half second whether the app answers; one killed before the
-    # launcher saw it answer counts as a failed start (and the launcher stops), not a crash
-    time.sleep(3)
+    # only an app the launcher has seen answer counts as crashed (started again); killed before
+    # that, it counts as a failed start and the launcher stops
+    wait_until("the launcher to see the app answer", lambda: times_up(data) >= 1, 30)
     pid = app_child(launcher)
     if pid is None:
         raise SystemExit("FAILED: the launcher has no app process")
@@ -124,7 +135,7 @@ def main():
 
         good = a_version(code, res, SHA_GOOD, base_sha)
         (code / "current").write_text(SHA_GOOD + "\n")
-        restart_app(launcher)  # while it runs, as after an update
+        restart_app(launcher, data)  # while it runs, as after an update
         wait_until("the downloaded version to run", lambda: get(port, "/api/update")["current"]["sha"] == SHA_GOOD)
         wait_until("the downloaded version to mark itself started", lambda: (good / ".ok").exists(), 30)
         print("2. Updated: the downloaded version runs and is marked as started")
@@ -151,9 +162,19 @@ def main():
         print("5. Quit with SIGTERM")
         ok = True
     finally:
-        for launcher in running:
+        for launcher in running:  # SIGTERM: the launcher stops its app (a kill -9 would leave it running)
             if launcher.poll() is None:
-                launcher.kill()
+                child = app_child(launcher)
+                launcher.send_signal(signal.SIGTERM)
+                try:
+                    launcher.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    for pid in (child, launcher.pid):
+                        if pid:
+                            try:
+                                os.kill(pid, signal.SIGKILL)
+                            except OSError:
+                                pass
         output.close()
         if not ok:
             for name in ("launcher-output.txt", "logs/mangavibe.log"):

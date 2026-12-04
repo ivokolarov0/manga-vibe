@@ -6,7 +6,7 @@ in the default browser and runs until it is ended (Activity Monitor, `kill`, log
 adds the pywebview (WKWebView) window and the menu bar icon.
 """
 
-NO_WINDOW = "The Mac app has no window yet"  # launcher.py's log line when window_available() is False
+NO_TRAY = "The Mac app has no window or menu bar icon yet"  # launcher.py logs it when tray_available() is False
 
 
 def tray_available():

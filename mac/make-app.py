@@ -31,11 +31,13 @@ import io
 import os
 import platform
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -65,15 +67,15 @@ UV = {
 BUNDLE_ID = "io.github.ivokolarov0.mangavibe"
 MIN_MACOS = "11.0"  # what python-build-standalone's arm64 build needs (Big Sur)
 INSTALL_FILES = ("launcher.py", "mac.py")  # from desktop/ into Resources
-# what Resources holds; only these are removed when the app is built again
-PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, "MangaVibe.icns")
 
 # MacOS/MangaVibe. Finder may add -psn_... (an old process serial number) to the arguments: dropped.
-# Bytecode goes to ~/Library/Caches: Python must never write into the signed app.
+# Bytecode goes to ~/Library/Caches: Python must never write into the signed app. A PYTHONHOME or
+# PYTHONPATH from a terminal (conda, pyenv) would make the app's Python look for another's library.
 LAUNCH_SCRIPT = """#!/bin/sh
 # MangaVibe.app's program (issue #375): the launcher (desktop/launcher.py) on the app's own Python.
 res="$(cd "$(dirname "$0")/../Resources" && pwd)"
 for a; do shift; case "$a" in -psn_*) ;; *) set -- "$@" "$a" ;; esac; done
+unset PYTHONHOME PYTHONPATH
 export PYTHONPYCACHEPREFIX="${PYTHONPYCACHEPREFIX:-$HOME/Library/Caches/MangaVibe/pycache}"
 exec "$res/python/bin/python3" -s "$res/launcher.py" "$@"
 """
@@ -85,8 +87,14 @@ def fetch(url, sha256):
     if cache.is_file() and hashlib.sha256(cache.read_bytes()).hexdigest() == sha256:
         return cache.read_bytes()
     print(f"Downloading {url}")
-    with urllib.request.urlopen(url, timeout=300) as r:
-        data = r.read()
+    try:
+        with urllib.request.urlopen(url, timeout=300) as r:
+            data = r.read()
+    except urllib.error.URLError as e:
+        if "CERTIFICATE_VERIFY_FAILED" in str(e):  # python.org's Python brings no certificates
+            sys.exit("This Python can't check https certificates. Run 'Install Certificates.command' in "
+                     "its Applications folder (python.org's Python), or use Homebrew's python3.")
+        raise
     if hashlib.sha256(data).hexdigest() != sha256:
         sys.exit(f"{cache.name}: wrong checksum")
     cache.parent.mkdir(parents=True, exist_ok=True)
@@ -114,8 +122,10 @@ def clear(app):
 
 def info_plist(version):
     """Contents/Info.plist. The version is the release's (3.20.0) or git describe's (3.19.0-4-gabc1234),
-    of which macOS wants only the numbers for CFBundleVersion."""
+    of which macOS wants only the numbers for CFBundleVersion (0.0.0 for a checkout without tags)."""
     numbers = version.split("-", 1)[0]
+    if not re.fullmatch(r"\d+(\.\d+){0,2}", numbers):
+        numbers = "0.0.0"
     return {
         "CFBundleName": "MangaVibe",
         "CFBundleDisplayName": "MangaVibe",
@@ -135,9 +145,17 @@ def info_plist(version):
 
 
 def arch_name(machine=None):
-    """arm64 (Apple Silicon) or x86_64 (Intel), as `uname -m` says."""
-    m = (machine or platform.machine()).lower()
-    return "arm64" if m in ("arm64", "aarch64") else "x86_64"
+    """arm64 (Apple Silicon) or x86_64 (Intel): this Mac's processor. An Intel Python under Rosetta
+    says x86_64 (platform.machine()), so the hardware is asked too (hw.optional.arm64)."""
+    if machine is None:
+        try:
+            out = subprocess.run(["sysctl", "-n", "hw.optional.arm64"], capture_output=True, text=True)
+            if out.stdout.strip() == "1":
+                return "arm64"
+        except OSError:
+            pass
+        machine = platform.machine()
+    return "arm64" if machine.lower() in ("arm64", "aarch64") else "x86_64"
 
 
 def add_python(res, arch):

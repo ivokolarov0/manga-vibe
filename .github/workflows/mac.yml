@@ -12,6 +12,9 @@ on:
       - "desktop/launcher.py"
       - "desktop/mac.py"
       - "requirements.txt"
+      - "app/updater.py"   # what try-app.py goes through: install kind, code folders, .ok
+      - "app/config.py"
+      - "app/main.py"
       - ".github/workflows/mac.yml"
   workflow_dispatch:
 
@@ -50,6 +53,8 @@ jobs:
           plutil -lint mac/build/MangaVibe.app/Contents/Info.plist
       - name: Start, update, go back, roll back, quit
         run: python mac/try-app.py mac/build/MangaVibe.app
+      - name: Running it wrote nothing into the app (the signature still holds)
+        run: codesign --verify --deep --strict mac/build/MangaVibe.app
       - name: Zip the app
         run: ditto -c -k --keepParent mac/build/MangaVibe.app mac/build/MangaVibe-mac-${{ matrix.arch }}.zip
       - uses: actions/upload-artifact@v4

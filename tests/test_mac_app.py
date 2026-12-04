@@ -37,6 +37,8 @@ def test_info_plist():
     assert p["CFBundleExecutable"] == "MangaVibe" and p["CFBundleIconFile"] == "MangaVibe"
     assert p["CFBundleIdentifier"] == make_app.BUNDLE_ID and p["CFBundlePackageType"] == "APPL"
     assert plistlib.loads(plistlib.dumps(p)) == p  # writes as a real plist
+    assert make_app.info_plist("abc1234")["CFBundleVersion"] == "0.0.0"  # a checkout without tags
+    assert make_app.info_plist("3.20.0")["CFBundleVersion"] == "3.20.0"
 
 
 @pytest.mark.parametrize("machine, arch", [("arm64", "arm64"), ("aarch64", "arm64"), ("x86_64", "x86_64"),
@@ -58,6 +60,7 @@ def test_launch_script():
     assert s.startswith("#!/bin/sh\n") and "\r" not in s
     assert '"$res/python/bin/python3" -s "$res/launcher.py" "$@"' in s
     assert "-psn_*" in s and "PYTHONPYCACHEPREFIX" in s and "Library/Caches/MangaVibe" in s
+    assert "unset PYTHONHOME PYTHONPATH" in s  # a terminal's conda/pyenv settings don't reach the app's Python
 
 
 def test_clear_refuses_other_folders(tmp_path):
@@ -92,6 +95,21 @@ def test_is_macho(tmp_path):
     assert not make_app.is_macho(tmp_path / "missing")
 
 
-def test_mac_opens_the_browser_for_now():
-    """Step 2: no window or menu bar icon yet, so the launcher opens the browser."""
+def test_mac_opens_the_browser_for_now(tmp_path, monkeypatch):
+    """Step 2: no window or menu bar icon yet, so the launcher opens the browser and says why."""
     assert mac.tray_available() is False and mac.window_available() is False
+    launcher = _load("mv_launcher_mac", "desktop/launcher.py")
+    said = []
+    monkeypatch.setattr(launcher, "log", said.append)
+    monkeypatch.setattr(launcher, "INSTALL", ROOT / "desktop")
+    assert launcher._desktop("darwin") is None
+    assert said and said[-1].startswith(mac.NO_TRAY)
+    import sys
+    sys.modules.pop("mac", None)
+
+
+def test_try_app_waits_for_the_launchers_line():
+    """mac/try-app.py waits for the line the launcher logs once it has seen the app answer."""
+    try_app = _load("mv_try_app", "mac/try-app.py")
+    message = try_app.UP_LINE.removeprefix("[launcher] ")  # log() puts "[launcher] " before each message
+    assert f'log(f"{message}' in (ROOT / "desktop" / "launcher.py").read_text()
