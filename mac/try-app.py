@@ -218,8 +218,8 @@ for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz
 
 
 def launcher_pids(app):
-    """The launchers running from this app (the program execs Python, which keeps the pid)."""
-    out = subprocess.run(["pgrep", "-f", f"{app}/Contents/Resources/launcher.py"], capture_output=True, text=True)
+    """The launchers running from this app: its program runs the launcher in its own process."""
+    out = subprocess.run(["pgrep", "-f", f"{app}/Contents/MacOS/MangaVibe"], capture_output=True, text=True)
     return [int(p) for p in out.stdout.split()]
 
 

@@ -28,8 +28,9 @@ def test_app_files_are_what_the_updater_compares():
     files = updater.INSTALLER_FILES["mac"]
     for name in make_app.INSTALL_FILES:
         assert files[f"desktop/{name}"] == name and (ROOT / "desktop" / name).is_file()
-    assert files["mac/make-app.py"] == "make-app.py"
-    assert set(files.values()) == {*make_app.INSTALL_FILES, "make-app.py"}
+    assert files["mac/make-app.py"] == "make-app.py" and files["mac/stub.c"] == "stub.c"
+    assert set(files.values()) == {*make_app.INSTALL_FILES, "make-app.py", "stub.c"}
+    assert (ROOT / "mac" / "stub.c") == make_app.STUB
 
 
 def test_info_plist():
@@ -54,14 +55,29 @@ def test_downloads_are_pinned():
         assert url.startswith("https://github.com/") and len(sha) == 64
 
 
-def test_launch_script():
-    """MacOS/MangaVibe runs the launcher on the app's Python, drops Finder's -psn_ argument and keeps
-    bytecode out of the signed app."""
-    s = make_app.LAUNCH_SCRIPT
-    assert s.startswith("#!/bin/sh\n") and "\r" not in s
-    assert '"$res/python/bin/python3" -s "$res/launcher.py" "$@"' in s
-    assert "-psn_*" in s and "PYTHONPYCACHEPREFIX" in s and "Library/Caches/MangaVibe" in s
-    assert "unset PYTHONHOME PYTHONPATH" in s  # a terminal's conda/pyenv settings don't reach the app's Python
+def test_the_apps_program():
+    """MacOS/MangaVibe (mac/stub.c) runs the launcher on the app's Python in its own process, drops
+    Finder's -psn_ argument, keeps bytecode out of the signed app and a terminal's PYTHONPATH out."""
+    s = make_app.STUB.read_text()
+    assert '"%s/python/lib/libpython3.12.dylib"' in s and "Py_BytesMain" in s
+    assert '"%s/launcher.py"' in s and 'args[n++] = "-s"' in s
+    assert '"-psn_", 5' in s and "PYTHONPYCACHEPREFIX" in s and "Library/Caches/MangaVibe" in s
+    assert 'setenv("PYTHONHOME"' in s and 'unsetenv("PYTHONPATH")' in s
+    cmd = make_app.stub_command("out", "arm64")
+    assert cmd[0] == "clang" and ["-arch", "arm64"] == cmd[cmd.index("-arch"):cmd.index("-arch") + 2]
+    assert f"-mmacosx-version-min={make_app.MIN_MACOS}" in cmd and "-Werror" in cmd
+
+
+def test_the_app_runs_on_its_own_python(tmp_path, monkeypatch):
+    """Inside the Mac app's program sys.executable is that program: the app itself runs on python3."""
+    launcher = _load("mv_launcher_exe", "desktop/launcher.py")
+    (tmp_path / "python" / "bin").mkdir(parents=True)
+    (tmp_path / "python" / "bin" / "python3").write_text("")
+    monkeypatch.setattr(launcher.sys, "platform", "darwin")
+    monkeypatch.setattr(launcher.sys, "executable", str(tmp_path / "MacOS" / "MangaVibe"))
+    assert launcher.python_exe(tmp_path) == str(tmp_path / "python" / "bin" / "python3")
+    monkeypatch.setattr(launcher.sys, "executable", str(tmp_path / "python" / "bin" / "python3.12"))
+    assert launcher.python_exe(tmp_path) == str(tmp_path / "python" / "bin" / "python3.12")  # already Python
 
 
 def test_clear_refuses_other_folders(tmp_path):

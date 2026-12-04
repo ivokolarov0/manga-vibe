@@ -61,7 +61,8 @@ IMAGE_FILES = {"Dockerfile": "Dockerfile", "docker/entrypoint.sh": "entrypoint.s
 INSTALLER_FILES = {
     "windows": {"desktop/launcher.py": "launcher.py", "desktop/windows.py": "windows.py",
                 "windows/make-folder.py": "make-folder.py"},
-    "mac": {"desktop/launcher.py": "launcher.py", "desktop/mac.py": "mac.py", "mac/make-app.py": "make-app.py"},
+    "mac": {"desktop/launcher.py": "launcher.py", "desktop/mac.py": "mac.py", "mac/make-app.py": "make-app.py",
+            "mac/stub.c": "stub.c"},  # the app's program
     "linux": {"desktop/launcher.py": "launcher.py", "desktop/linux.py": "linux.py",
               "linux/make-app.py": "make-app.py"},
 }
