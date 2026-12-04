@@ -43,11 +43,11 @@ def test_info_plist():
                                            ("AMD64", "x86_64")])
 def test_arch(machine, arch):
     assert make_app.arch_name(machine) == arch
-    assert arch in make_app.PYTHON and arch in make_app.UV
+    assert arch in make_app.PYTHON and arch in make_app.UV and arch in make_app.SEVENZIP
 
 
 def test_downloads_are_pinned():
-    for url, sha in (*make_app.PYTHON.values(), *make_app.UV.values(), make_app.SEVENZIP):
+    for url, sha in (*make_app.PYTHON.values(), *make_app.UV.values(), *make_app.SEVENZIP.values()):
         assert url.startswith("https://github.com/") and len(sha) == 64
 
 

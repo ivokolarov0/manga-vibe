@@ -49,8 +49,12 @@ PYTHON = {
     "x86_64": (_PBS + "cpython-3.12.16+20261110-x86_64-apple-darwin-install_only_stripped.tar.gz",
                "b78a4c479f1964ec484880bee567568266f68da102269fb93a05fe8716b45f91"),
 }
-SEVENZIP = ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-mac.tar.xz",  # arm64 + Intel in one
-            "b6f17920b4240940461dac8ef4009891881ac44d2a5ead625ede2ec8472185dd")
+SEVENZIP = {  # 7-Zip's "mac" build is arm64 only; Intel has its own
+    "arm64": ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-mac.tar.xz",
+              "b6f17920b4240940461dac8ef4009891881ac44d2a5ead625ede2ec8472185dd"),
+    "x86_64": ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-mac-x64.tar.xz",
+               "3af68b124052da7fc2a246c96b0bea6a68bfee389baa788f4cead1a133445586"),
+}
 UV = {
     "arm64": ("https://github.com/astral-sh/uv/releases/download/0.13.5/uv-aarch64-apple-darwin.tar.gz",
               "743f85035a1996ecb350659e01cd9faea9709829be09b1b4b03c73eaf3c9cd73"),
@@ -147,7 +151,7 @@ def add_tools(res, arch):
     tools = res / "tools"
     tools.mkdir()
     for (url, sha256), want in ((UV[arch], {"uv": "uv"}),
-                                (SEVENZIP, {"7zz": "7zz", "License.txt": "7-Zip-License.txt"})):
+                                (SEVENZIP[arch], {"7zz": "7zz", "License.txt": "7-Zip-License.txt"})):
         with tarfile.open(fileobj=io.BytesIO(fetch(url, sha256))) as tar:
             for m in tar.getmembers():  # by file name, wherever the archive keeps it
                 name = m.name.rsplit("/", 1)[-1]
