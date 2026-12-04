@@ -64,6 +64,9 @@ def app_child(launcher):
 
 def restart_app(launcher):
     """Kill the app; the launcher starts it again. Returns once the old one is gone."""
+    # the launcher checks every half second whether the app answers; one killed before the
+    # launcher saw it answer counts as a failed start (and the launcher stops), not a crash
+    time.sleep(3)
     pid = app_child(launcher)
     if pid is None:
         raise SystemExit("FAILED: the launcher has no app process")
