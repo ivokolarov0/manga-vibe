@@ -242,6 +242,26 @@ def test_supervise_stops_on_quit(fake_app, tmp_path):
     assert launcher.supervise(tmp_path, OPTS, on_up, control) == 0
 
 
+def test_headless_runs_only_the_server(tmp_path, monkeypatch):
+    """--headless (the release workflow's check): no window, tray or browser, just supervise()."""
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(launcher, "_desktop", lambda: pytest.fail("no window or tray when headless"))
+    monkeypatch.setattr(launcher, "answers", lambda host, port, timeout=2: False)
+    monkeypatch.setattr(launcher, "port_taken", lambda host, port: False)
+    monkeypatch.setattr(launcher.webbrowser, "open", lambda url: pytest.fail("no browser when headless"))
+    ran = []
+
+    def supervise(data, opts, on_up, control=None):
+        on_up("http://localhost:8090/")
+        ran.append(data)
+        return 0
+
+    monkeypatch.setattr(launcher, "supervise", supervise)
+    monkeypatch.setattr(launcher, "_log", None)
+    assert launcher.run(["--headless"]) == 0 and ran == [tmp_path]
+    launcher._log.f.close()
+
+
 # ---------------- the installer (windows/mangavibe.iss) ----------------
 
 def test_installer_asks_the_running_app_to_quit(tmp_path):
@@ -292,6 +312,19 @@ def test_installer_start_with_windows_matches_the_tray():
     assert f"RunKey = '{desktop.RUN_KEY}';" in ISS
     assert "RegWriteStringValue(HKCU, RunKey, 'MangaVibe'" in ISS and "'\" --tray')" in ISS
     assert "RegDeleteValue(HKCU, RunKey, 'MangaVibe')" in ISS  # unticked, and on uninstall
+
+
+def test_silent_install_never_waits_for_an_answer():
+    """Inno runs the page checks in a silent install too, and a plain MsgBox there waits forever for a
+    click nobody makes (/SUPPRESSMSGBOXES only covers SuppressibleMsgBox). Plain ones may only come
+    after NextButtonClick's `if WizardSilent() then Exit;`."""
+    import re
+    iss = ISS.replace("\r\n", "\n")
+    start = iss.index("function NextButtonClick")
+    silent_exit = iss.index("if WizardSilent() then\n    Exit;", start)
+    end = iss.index("\nend;", silent_exit)
+    plain = [m.start() for m in re.finditer(r"(?<!Suppressible)MsgBox\(", iss)]
+    assert plain and all(silent_exit < at < end for at in plain), "a plain MsgBox a silent install could reach"
 
 
 def test_uninstall_removes_only_mangavibes_parts():

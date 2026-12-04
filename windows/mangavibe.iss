@@ -247,13 +247,17 @@ function NextButtonClick(CurPageID: Integer): Boolean;
 var
   Port: Integer;
 begin
+  { Inno runs these checks in a silent install too, where nobody can answer: only SuppressibleMsgBox
+    (its answer then is the last argument), and the questions about a person's choices are skipped }
   Result := True;
   if (CurPageID = wpSelectDir) and FolderHasOtherFiles(WizardDirValue()) then
   begin
-    MsgBox('This folder already holds other files. Choose a new folder for MangaVibe, for example ' +
-           AddBackslash(WizardDirValue()) + 'MangaVibe.', mbError, MB_OK);
-    Result := False;
+    SuppressibleMsgBox('This folder already holds other files. Choose a new folder for MangaVibe, for example ' +
+                       AddBackslash(WizardDirValue()) + 'MangaVibe.', mbError, MB_OK, IDOK);
+    Result := False;  { a silent install into such a folder stops here }
   end;
+  if WizardSilent() then
+    Exit;
   if (FoldersPage <> nil) and (CurPageID = FoldersPage.ID) and (FolderList.Items.Count = 0) then
     Result := MsgBox('No folder chosen. MangaVibe then starts with an empty library, and you add your ' +
                      'folders in Settings > Library folders.' + #13#10#13#10 + 'Go on without a folder?',

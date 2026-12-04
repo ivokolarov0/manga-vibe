@@ -25,7 +25,8 @@ launcher works even when the packages are broken.
 What the person sees (desktop.py): the MangaVibe window, and a tray icon that keeps the app running
 after the window is closed. Without WebView2 the tray opens the browser; without the tray packages
 the launcher opens the browser and runs until it's ended. Arguments: --tray starts in the tray only
-(Start with Windows), --browser opens the browser instead of the window.
+(Start with Windows), --browser opens the browser instead of the window, --headless runs only the
+server (no window, tray or browser), --quit asks a running MangaVibe to quit (the installer).
 """
 import argparse
 import json
@@ -511,6 +512,8 @@ def run(argv=None):
     args.add_argument("--tray", action="store_true", help="start in the tray, without a window (Start with Windows)")
     args.add_argument("--browser", action="store_true", help="open the browser instead of the MangaVibe window")
     args.add_argument("--quit", action="store_true", help="ask a running MangaVibe to quit, and wait (the installer)")
+    args.add_argument("--headless", action="store_true",
+                      help="only the server: no window, tray or browser (the release workflow's check)")
     args = args.parse_args(argv)
     data = data_dir()
     if args.quit:  # before the log: --quit mustn't make a data folder where there is none
@@ -521,10 +524,10 @@ def run(argv=None):
         sys.stderr = _StderrToLog()
     opts = settings(data)
     host, port = opts["host"], opts["port"]
-    desktop = _desktop()
+    desktop = None if args.headless else _desktop()
     if answers(host, port):
         log(f"MangaVibe is already running on port {port}")
-        if args.tray:
+        if args.tray or args.headless:
             return 0
         if desktop is None or not desktop.ask_running_to_show(data):  # its window comes to the front
             open_browser(host, port)
@@ -534,7 +537,7 @@ def run(argv=None):
              f"Choose another port in {data / 'launcher.json'}.")
         return 1
     log(f"Starting MangaVibe from {INSTALL}, data in {data}, {host} port {port}")
-    hidden = args.tray or not opts["open_browser"]
+    hidden = args.tray or args.headless or not opts["open_browser"]
     if desktop is not None:
         window = not args.browser and desktop.window_available()
         if not window and not args.browser:
