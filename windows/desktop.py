@@ -101,25 +101,30 @@ def set_autostart(on, install):
 
 # ---------------- "show the window" from a second start ----------------
 
-def ask_running_to_show(data):
-    """A second start while MangaVibe runs: ask the running launcher to show its window. False when
-    nothing answers (an older launcher, or one without a window)."""
+def ask_running(data, command="show"):
+    """Ask the running launcher to "show" its window (a second start) or to "quit" (the installer
+    and uninstaller). False when nothing answers (no window or tray, or nothing runs)."""
     try:
         port = int(json.loads((data / "launcher.port").read_text())["port"])
         with socket.create_connection(("127.0.0.1", port), timeout=2) as s:
-            s.sendall(b"show\n")
+            s.sendall(command.encode() + b"\n")
             return s.recv(16).startswith(b"ok")
     except (OSError, ValueError, KeyError, TypeError):
         return False
 
 
-class _ShowListener(threading.Thread):
-    """Listens on 127.0.0.1 (a random port, written to DATA_DIR\\launcher.port) for "show"."""
+def ask_running_to_show(data):
+    return ask_running(data, "show")
 
-    def __init__(self, data, on_show):
+
+class _ShowListener(threading.Thread):
+    """Listens on 127.0.0.1 (a random port, written to DATA_DIR\\launcher.port) for "show" and "quit"."""
+
+    def __init__(self, data, on_show, on_quit=None):
         super().__init__(daemon=True, name="show-listener")
         self.file = data / "launcher.port"
         self.on_show = on_show
+        self.on_quit = on_quit
         self.sock = socket.socket()
         self.sock.bind(("127.0.0.1", 0))
         self.sock.listen(4)
@@ -134,9 +139,13 @@ class _ShowListener(threading.Thread):
             with conn:
                 try:
                     conn.settimeout(2)
-                    if conn.recv(16).startswith(b"show"):
+                    asked = conn.recv(16)
+                    if asked.startswith(b"show"):
                         self.on_show()
                         conn.sendall(b"ok\n")
+                    elif asked.startswith(b"quit") and self.on_quit is not None:
+                        conn.sendall(b"ok\n")
+                        threading.Thread(target=self.on_quit, daemon=True).start()
                 except OSError:
                     pass
 
@@ -243,9 +252,18 @@ class Desktop:
         self.log("Quitting MangaVibe")
         self._remember_place()
         self.control["stopping"] = True
+        if self.window is not None:  # gone at once; the app may take a few seconds to finish
+            try:
+                self.window.hide()
+            except Exception:
+                pass
         proc = self.control.get("proc")
         if proc is not None and proc.poll() is None:
-            proc.terminate()
+            stop = self.control.get("stop_app")  # launcher.stop_app: asks first, kills only if it must
+            if stop is not None:
+                stop(proc)
+            else:
+                proc.terminate()
         if self.window is not None:
             try:
                 self.window.destroy()
@@ -381,7 +399,7 @@ class Desktop:
     def run(self, supervise):
         _set_app_id()
         result = {"rc": 0}
-        listener = _ShowListener(self.data, self.show)
+        listener = _ShowListener(self.data, self.show, self.quit)
         listener.start()
         self.icon = self._tray()
 

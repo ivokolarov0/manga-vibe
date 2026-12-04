@@ -6,6 +6,10 @@ it out, so MangaVibe can be tried on Windows before there is a setup.exe:
 
 Then start it with  <folder>\\python\\pythonw.exe <folder>\\launcher.py  (python.exe shows the log).
 
+    python windows\\make-folder.py --installer           -> also windows\\build\\MangaVibe-<version>-setup.exe
+
+The installer (windows\\mangavibe.iss) needs Inno Setup 6.
+
 Downloads (cached in windows\\build\\downloads, each checked against the sha256 pinned below):
 a standalone Python from python-build-standalone, 7-Zip (7z.exe + 7z.dll: the full build reads RAR)
 and uv. The pip packages from requirements.txt go into that Python with uv, as in the Dockerfile.
@@ -69,7 +73,7 @@ def clear(dest):
         sys.exit(f"{dest} is not empty and isn't a MangaVibe install folder. Choose another --dest.")
     if others:
         print(f"Keeping what else is in {dest}: {', '.join(sorted(others))}")
-    for name in PARTS:
+    for name in (*PARTS, "__pycache__"):  # __pycache__: from trying launcher.py/desktop.py there
         p = dest / name
         if p.is_dir():
             shutil.rmtree(p)
@@ -139,7 +143,14 @@ def main():
     sys.stdout.reconfigure(line_buffering=True)  # in order with uv's output
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dest", type=Path, default=BUILD / "MangaVibe", help="the install folder to build")
-    dest = ap.parse_args().dest.resolve()
+    ap.add_argument("--installer", action="store_true",
+                    help="then make windows\\build\\MangaVibe-<version>-setup.exe with Inno Setup 6")
+    ap.add_argument("--version", help="the installer's version (default: from git describe, e.g. 3.18.0-4-gabc1234)")
+    args = ap.parse_args()
+    dest = args.dest.resolve()
+    iscc = find_iscc() if args.installer else None
+    if args.installer and iscc is None:
+        sys.exit("Inno Setup 6 isn't installed (ISCC.exe). Get it from https://jrsoftware.org/isdl.php")
     clear(dest)
     dest.mkdir(parents=True, exist_ok=True)
     add_python(dest)
@@ -150,10 +161,32 @@ def main():
         check = subprocess.run([str(dest / "python" / "python.exe"), "-s", "-c", "import app.main"],
                                cwd=dest, capture_output=True, text=True,
                                env={"PATH": str(dest / "tools"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
-                                    "DATA_DIR": data, "START_WORKERS": "0"})
+                                    "DATA_DIR": data, "START_WORKERS": "0", "PYTHONDONTWRITEBYTECODE": "1"})
     if check.returncode != 0:
         sys.exit(f"The built folder can't import the app:\n{check.stderr}")
     print(f"\nDone: {dest}\nStart it with:\n  \"{dest / 'python' / 'pythonw.exe'}\" \"{dest / 'launcher.py'}\"")
+    if iscc is not None:
+        version = args.version or app_version()
+        subprocess.run([str(iscc), "/Q", f"/DAppVersion={version}", f"/DSourceDir={dest}", f"/O{BUILD}",
+                        str(ROOT / "windows" / "mangavibe.iss")], check=True)
+        setup = BUILD / f"MangaVibe-{version}-setup.exe"
+        print(f"\nInstaller: {setup} ({setup.stat().st_size / 1e6:.0f} MB)")
+
+
+def find_iscc():
+    """ISCC.exe of Inno Setup 6: on PATH, or where its installer puts it (for this user or for all)."""
+    found = shutil.which("iscc")
+    places = [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
+              Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Inno Setup 6" / "ISCC.exe",
+              Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Inno Setup 6" / "ISCC.exe"]
+    return Path(found) if found else next((p for p in places if p.is_file()), None)
+
+
+def app_version():
+    """The version for the installer's name: the newest tag without its v, plus how far past it."""
+    out = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True, text=True)
+    v = out.stdout.strip() or "0.0.0-dev"
+    return v[1:] if v.startswith("v") else v
 
 
 if __name__ == "__main__":

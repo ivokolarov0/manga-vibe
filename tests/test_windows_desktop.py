@@ -240,3 +240,120 @@ def test_supervise_stops_on_quit(fake_app, tmp_path):
         control["proc"].terminate()
 
     assert launcher.supervise(tmp_path, OPTS, on_up, control) == 0
+
+
+# ---------------- the installer (windows/mangavibe.iss) ----------------
+
+def test_installer_asks_the_running_app_to_quit(tmp_path):
+    """launcher.py --quit: the running launcher gets "quit", as from its tray's Quit."""
+    quit_ = threading.Event()
+    listener = desktop._ShowListener(tmp_path, lambda: None, quit_.set)
+    listener.start()
+    try:
+        assert desktop.ask_running(tmp_path, "quit")
+        assert quit_.wait(2)
+    finally:
+        listener.close()
+
+
+def test_quit_when_nothing_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(launcher, "answers", lambda host, port, timeout=2: False)
+    assert launcher.quit_running(tmp_path, "127.0.0.1", 8090, desktop) == 0
+
+
+def test_quit_waits_until_the_app_is_gone(tmp_path, monkeypatch):
+    (tmp_path / "launcher.port").write_text("{}")
+    taken = iter([True, True, False])
+    monkeypatch.setattr(launcher, "answers", lambda host, port, timeout=2: True)
+    monkeypatch.setattr(launcher, "port_taken", lambda host, port: next(taken, False))
+    monkeypatch.setattr(launcher.time, "sleep", lambda s: (tmp_path / "launcher.port").unlink(missing_ok=True))
+
+    class Asked:
+        @staticmethod
+        def ask_running(data, command):
+            return command == "quit"
+
+    assert launcher.quit_running(tmp_path, "127.0.0.1", 8090, Asked) == 0
+    assert launcher.quit_running(tmp_path, "127.0.0.1", 8090, None) == 1  # no tray to ask: the installer ends it
+
+
+ISS = (ROOT / "windows" / "mangavibe.iss").read_text(encoding="utf-8")
+
+
+def test_installer_shortcuts_group_with_the_window():
+    """The Start menu and desktop shortcuts carry the window's AppUserModelID, so a pinned taskbar
+    icon is MangaVibe's, not Python's."""
+    assert f'#define AppUserModelId "{desktop.APP_ID}"' in ISS
+    assert ISS.count('AppUserModelID: "{#AppUserModelId}"') == 2
+
+
+def test_installer_start_with_windows_matches_the_tray():
+    """The installer's "Start with Windows" writes what the tray's tick writes (and finds)."""
+    assert f"RunKey = '{desktop.RUN_KEY}';" in ISS
+    assert "RegWriteStringValue(HKCU, RunKey, 'MangaVibe'" in ISS and "'\" --tray')" in ISS
+    assert "RegDeleteValue(HKCU, RunKey, 'MangaVibe')" in ISS  # unticked, and on uninstall
+
+
+def test_uninstall_removes_only_mangavibes_parts():
+    """A folder someone picked that also holds other things keeps them: only MangaVibe's parts go."""
+    section = ISS.split("[UninstallDelete]")[1].split("[Code]")[0]
+    assert 'Name: "{app}"' not in section.replace('Type: dirifempty; Name: "{app}"', "")
+    assert "FolderHasOtherFiles(WizardDirValue())" in ISS  # and such a folder isn't accepted anyway
+
+
+def test_stop_app_asks_before_it_kills():
+    class Proc(FakeProc):
+        def __init__(self, stops):
+            super().__init__()
+            self.stops, self.written = stops, b""
+            outer = self
+
+            class In:
+                def write(self, b):
+                    outer.written += b
+
+                def flush(self):
+                    if outer.stops:
+                        outer.terminated = True  # it ended by itself, cleanly
+
+            self.stdin = In()
+
+        def wait(self, timeout=None):
+            if not self.terminated:
+                raise launcher.subprocess.TimeoutExpired("app", timeout)
+            return 0
+
+    clean = Proc(stops=True)
+    launcher.stop_app(clean, wait=0)
+    assert clean.written == b"stop\n" and clean.terminated
+    stuck = Proc(stops=False)
+    stuck.terminate = lambda: setattr(stuck, "terminated", True)
+    launcher.stop_app(stuck, wait=0)
+    assert stuck.written == b"stop\n" and stuck.terminated  # killed only after asking
+
+
+def test_quit_stops_the_app_with_stop_app(app):
+    proc, used = FakeProc(), []
+    app.control.update(proc=proc, stop_app=lambda p: used.append(p))
+    app.quit()
+    assert used == [proc] and not proc.terminated and ("hide",) in app.window.calls
+
+
+def test_app_stops_when_the_launcher_asks(monkeypatch):
+    """app/main.py: "stop" on stdin shuts the app down as Ctrl+C does."""
+    import io
+    import signal
+    from app import main
+    raised = []
+    monkeypatch.setattr(sys, "stdin", io.StringIO("hello\nstop\n"))
+    monkeypatch.setattr(signal, "raise_signal", raised.append)
+    main._stop_when_asked()
+    assert raised == [signal.SIGINT]
+
+
+def test_installer_ships_the_whole_folder():
+    """Everything make-folder.py builds goes in, and an upgrade replaces the code parts completely."""
+    mf = _load("mv_make_folder_iss", "make-folder.py")
+    assert 'Source: "{#SourceDir}\\*"' in ISS and "recursesubdirs" in ISS
+    for part in ("python", "app", "examples", "base", "tools"):
+        assert part in mf.PARTS and f'Name: "{{app}}\\{part}"' in ISS

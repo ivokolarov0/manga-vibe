@@ -69,14 +69,14 @@ def settings(data):
         log(f"launcher.json could not be read, so the defaults are used: {e}")
     if not isinstance(saved, dict):
         saved = {}
-    paths = saved.get("library_paths")
+    # no "library_paths" at all: %USERPROFILE%\Manga as before; [] (what the installer writes when no
+    # folder was chosen) means none, and folders are added in Settings
+    paths = saved.get("library_paths", [str(Path.home() / "Manga")])
     if isinstance(paths, str):
         paths = [paths]
     paths = [str(p).strip() for p in paths or [] if str(p).strip()]
     if os.environ.get("LIBRARY_PATHS", "").strip():
         paths = [p.strip() for p in os.environ["LIBRARY_PATHS"].split(",") if p.strip()]
-    if not paths:
-        paths = [str(Path.home() / "Manga")]
     raw = os.environ.get("PORT", "").strip() or saved.get("port") or DEFAULT_PORT
     try:
         port = int(raw)
@@ -252,7 +252,9 @@ def app_env(data, opts, app_dir, install=INSTALL):
     env.update({
         "DATA_DIR": str(data),
         "PORT": str(opts["port"]),
-        "LIBRARY_PATHS": ",".join(opts["library_paths"]),
+        # no folders chosen: "," is an empty list to the app (an empty value would mean its /manga),
+        # and the person adds folders in Settings > Library folders
+        "LIBRARY_PATHS": ",".join(opts["library_paths"]) or ",",
         "MANGAVIBE_INSTALL": str(install),  # app/config.py: base\ and app\ take the Docker image's place
         "PYTHONUNBUFFERED": "1",
         "PYTHONUTF8": "1",
@@ -329,7 +331,7 @@ def _kill_with_launcher(proc):
 def start_app(app_dir, data, opts):
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     proc = subprocess.Popen(app_command(app_dir, opts), cwd=str(app_dir), env=app_env(data, opts, app_dir),
-                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             creationflags=flags)
     _kill_with_launcher(proc)
 
@@ -410,11 +412,33 @@ def open_browser(host, port):
     webbrowser.open(url.replace("127.0.0.1", "localhost", 1))
 
 
+def stop_app(proc, wait=15):
+    """Stop the app the clean way: "stop" on its stdin makes it shut down as on Ctrl+C (see
+    _stop_when_asked in app/main.py), so a scan or backup isn't cut off mid-write. Only when it
+    hasn't ended after `wait` seconds (an older version without that, a stuck app) is it killed."""
+    if proc is None or proc.poll() is not None:
+        return
+    try:
+        proc.stdin.write(b"stop\n")
+        proc.stdin.flush()
+        proc.wait(timeout=wait)
+        return
+    except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
+        pass
+    log("The app didn't stop by itself, so it is ended")
+    proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+
+
 def supervise(data, opts, on_up, control=None):
     """Start the app and start it again after an update or a crash, until it stops for good.
     on_up(url) is called each time it answers. control: {"proc": the running app, "stopping": set by
-    Quit in the tray, which then ends the app}. Returns the exit code."""
+    Quit in the tray, which then stops the app with stop_app()}. Returns the exit code."""
     control = control if control is not None else {"stopping": False, "proc": None}
+    control["stop_app"] = stop_app
     host, port = opts["host"], opts["port"]
     url = _url(host, port, "/").replace("127.0.0.1", "localhost", 1)
     auto_update = os.environ.get("AUTO_UPDATE", "1").strip() != "0"
@@ -433,12 +457,7 @@ def supervise(data, opts, on_up, control=None):
             rc = proc.wait()
         except KeyboardInterrupt:
             log("Stopping MangaVibe")
-            if proc is not None and proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=30)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
+            stop_app(proc)
             return 0
         if control["stopping"]:
             log("MangaVibe stopped")
@@ -468,13 +487,35 @@ def _desktop():
             sys.path.pop(0)
 
 
+def quit_running(data, host, port, desktop, wait=30):
+    """--quit: ask the running MangaVibe to quit (as its tray's Quit does) and wait until the port
+    is free. 0 when nothing runs any more; 1 when it couldn't be asked or didn't stop in time
+    (the installer then ends the processes itself)."""
+    if not answers(host, port) and not (data / "launcher.port").exists():
+        return 0
+    if desktop is None or not desktop.ask_running(data, "quit"):
+        log("Asked to quit, but the running MangaVibe has no tray to ask")
+        return 1
+    log("Asked to quit by the installer")
+    end = time.monotonic() + wait
+    while time.monotonic() < end:
+        if not port_taken(host, port) and not (data / "launcher.port").exists():
+            return 0
+        time.sleep(0.5)
+    return 1
+
+
 def run(argv=None):
     global _log
     args = argparse.ArgumentParser(prog="launcher.py")
     args.add_argument("--tray", action="store_true", help="start in the tray, without a window (Start with Windows)")
     args.add_argument("--browser", action="store_true", help="open the browser instead of the MangaVibe window")
+    args.add_argument("--quit", action="store_true", help="ask a running MangaVibe to quit, and wait (the installer)")
     args = args.parse_args(argv)
     data = data_dir()
+    if args.quit:  # before the log: --quit mustn't make a data folder where there is none
+        opts = settings(data)
+        return quit_running(data, opts["host"], opts["port"], _desktop())
     _log = LogFile(data / "logs")
     if sys.stderr is None:  # pythonw.exe: tracebacks (e.g. of the window's threads) go into the log
         sys.stderr = _StderrToLog()
