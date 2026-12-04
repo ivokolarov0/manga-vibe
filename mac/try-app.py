@@ -229,8 +229,9 @@ def windows_of(res, pid):
 
 
 def menu_bar_icons(res):
-    """The menu bar icons' windows: up to macOS 15 the app's own, since macOS 26 Control Center's."""
-    return {w["number"]: w for w in all_windows(res) if w["layer"] == MENU_BAR_LAYER}
+    """The menu bar icons' windows on the screen: up to macOS 15 the app's own, since macOS 26 Control
+    Center's (which keeps an icon's window, off the screen, after the app has quit)."""
+    return {w["number"]: w for w in all_windows(res) if w["layer"] == MENU_BAR_LAYER and w["onscreen"]}
 
 
 def window_round(app, res):
