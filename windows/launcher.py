@@ -5,7 +5,9 @@ everything goes to DATA_DIR\\logs\\mangavibe.log.
 
 The install folder (%LOCALAPPDATA%\\Programs\\MangaVibe, built by windows/make-folder.py):
   launcher.py      this file
-  python\\          standalone Python with the packages from requirements.txt
+  desktop.py       the MangaVibe window and tray icon (pywebview, pystray)
+  mangavibe.ico    their icon
+  python\\         standalone Python with the packages from requirements.txt
   tools\\           7z.exe, 7z.dll, uv.exe (put on PATH for the app)
   app\\, examples\\  the code that came with this install ("built-in", like /app in the image)
   base\\            what this install was built with: requirements.txt, launcher.py, make-folder.py, sha
@@ -19,7 +21,13 @@ settings a container gets from environment variables: {"port": 8090, "library_pa
 The app runs as a child process. When it exits with RESTART_EXIT (an update or going back), it is
 started again from the newly chosen code folder. Only the standard library is used here, so the
 launcher works even when the packages are broken.
+
+What the person sees (desktop.py): the MangaVibe window, and a tray icon that keeps the app running
+after the window is closed. Without WebView2 the tray opens the browser; without the tray packages
+the launcher opens the browser and runs until it's ended. Arguments: --tray starts in the tray only
+(Start with Windows), --browser opens the browser instead of the window.
 """
+import argparse
 import json
 import os
 import subprocess
@@ -211,10 +219,28 @@ def log(message):
         print(line, flush=True)
 
 
+class _StderrToLog:
+    """sys.stderr for pythonw.exe, which has none: lines go into the log."""
+
+    def __init__(self):
+        self.buf = ""
+
+    def write(self, text):
+        self.buf += text
+        while "\n" in self.buf:
+            line, self.buf = self.buf.split("\n", 1)
+            if line.strip() and _log is not None:
+                _log.write(line)
+        return len(text)
+
+    def flush(self):
+        pass
+
+
 def tell(message):
     """Log it, and show it in a window when there is no console to read it in (pythonw.exe)."""
     log(message)
-    if sys.stderr is None and sys.platform == "win32":
+    if sys.stdout is None and sys.platform == "win32":  # pythonw.exe (stderr may be _StderrToLog)
         import ctypes
         ctypes.windll.user32.MessageBoxW(None, message, "MangaVibe", 0x30)  # MB_ICONWARNING
 
@@ -384,33 +410,26 @@ def open_browser(host, port):
     webbrowser.open(url.replace("127.0.0.1", "localhost", 1))
 
 
-def run():
-    global _log
-    data = data_dir()
-    _log = LogFile(data / "logs")
-    opts = settings(data)
+def supervise(data, opts, on_up, control=None):
+    """Start the app and start it again after an update or a crash, until it stops for good.
+    on_up(url) is called each time it answers. control: {"proc": the running app, "stopping": set by
+    Quit in the tray, which then ends the app}. Returns the exit code."""
+    control = control if control is not None else {"stopping": False, "proc": None}
     host, port = opts["host"], opts["port"]
-    if answers(host, port):
-        log(f"MangaVibe is already running on port {port}")
-        if opts["open_browser"]:
-            open_browser(host, port)
-        return 0
-    if port_taken(host, port):
-        tell(f"Port {port} is used by another program, so MangaVibe can't start. "
-             f"Choose another port in {data / 'launcher.json'}.")
-        return 1
-    log(f"Starting MangaVibe from {INSTALL}, data in {data}, {host} port {port}")
+    url = _url(host, port, "/").replace("127.0.0.1", "localhost", 1)
     auto_update = os.environ.get("AUTO_UPDATE", "1").strip() != "0"
-    opened, crashes, proc = False, [], None
+    crashes, proc = [], None
     while True:
         try:
             (data / "code").mkdir(parents=True, exist_ok=True)
             download = pick_code(data / "code", install_sha(), auto_update)
             proc = start_app(download or INSTALL, data, opts)
+            control["proc"] = proc
+            if control["stopping"]:  # Quit came while it was starting
+                proc.terminate()
             up = wait_until_up(proc, host, port)
-            if up and not opened and opts["open_browser"]:
-                open_browser(host, port)
-            opened = opened or up
+            if up:
+                on_up(url)
             rc = proc.wait()
         except KeyboardInterrupt:
             log("Stopping MangaVibe")
@@ -421,6 +440,9 @@ def run():
                 except subprocess.TimeoutExpired:
                     proc.kill()
             return 0
+        if control["stopping"]:
+            log("MangaVibe stopped")
+            return 0
         now = time.monotonic()
         step = after_exit(rc, download, up, crashes, now)
         if rc not in (0, RESTART_EXIT) and up:
@@ -430,6 +452,63 @@ def run():
                 tell(f"MangaVibe stopped with an error (exit code {rc}). The log is in {data / 'logs'}.")
             return rc
         log("MangaVibe exited to be restarted" if rc == RESTART_EXIT else f"MangaVibe exited with code {rc}, starting it again")
+
+
+def _desktop():
+    """windows/desktop.py (window and tray), or None when its packages can't be loaded."""
+    try:
+        sys.path.insert(0, str(INSTALL))
+        import desktop
+        return desktop if desktop.tray_available() else None
+    except Exception as e:
+        log(f"No tray icon or window ({e}); MangaVibe opens in the browser")
+        return None
+    finally:
+        if sys.path and sys.path[0] == str(INSTALL):
+            sys.path.pop(0)
+
+
+def run(argv=None):
+    global _log
+    args = argparse.ArgumentParser(prog="launcher.py")
+    args.add_argument("--tray", action="store_true", help="start in the tray, without a window (Start with Windows)")
+    args.add_argument("--browser", action="store_true", help="open the browser instead of the MangaVibe window")
+    args = args.parse_args(argv)
+    data = data_dir()
+    _log = LogFile(data / "logs")
+    if sys.stderr is None:  # pythonw.exe: tracebacks (e.g. of the window's threads) go into the log
+        sys.stderr = _StderrToLog()
+    opts = settings(data)
+    host, port = opts["host"], opts["port"]
+    desktop = _desktop()
+    if answers(host, port):
+        log(f"MangaVibe is already running on port {port}")
+        if args.tray:
+            return 0
+        if desktop is None or not desktop.ask_running_to_show(data):  # its window comes to the front
+            open_browser(host, port)
+        return 0
+    if port_taken(host, port):
+        tell(f"Port {port} is used by another program, so MangaVibe can't start. "
+             f"Choose another port in {data / 'launcher.json'}.")
+        return 1
+    log(f"Starting MangaVibe from {INSTALL}, data in {data}, {host} port {port}")
+    hidden = args.tray or not opts["open_browser"]
+    if desktop is not None:
+        window = not args.browser and desktop.window_available()
+        if not window and not args.browser:
+            log("WebView2 isn't installed, so MangaVibe opens in the browser")
+        url = _url(host, port, "/").replace("127.0.0.1", "localhost", 1)
+        app = desktop.Desktop(INSTALL, data, url, log, start_hidden=hidden, with_window=window)
+        return app.run(lambda on_up, control: supervise(data, opts, on_up, control))
+    opened = []
+
+    def first_up(url):
+        if not opened and not hidden:
+            opened.append(url)
+            webbrowser.open(url)
+
+    return supervise(data, opts, first_up)
 
 
 if __name__ == "__main__":

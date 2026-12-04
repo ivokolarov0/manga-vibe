@@ -17,7 +17,8 @@ How it works (see DECISIONS.md, "Auto-update"):
 - A version that fails to start three times is put back by the entrypoint (DATA_DIR/code/failed).
 - The Windows app (issue #365, windows/launcher.py) works the same way: the base/ folder of
   its install holds the image's copies, its app/ is the built-in code and launcher.py the entrypoint. A changed
-  launcher.py or make-folder.py (which picks the Python and 7-Zip) needs a new installer, and
+  launcher.py, desktop.py (window and tray) or make-folder.py (which picks the Python and 7-Zip)
+  needs a new installer, and
   restart() exits with RESTART_EXIT for the launcher to start the app again.
 
 Going back (Settings -> Updates, "Go back to an earlier version"): any earlier release, the
@@ -55,7 +56,8 @@ log = logging.getLogger("mangavibe.update")
 CHECK_EVERY = 24 * 3600
 # repo path -> its copy in the base (IMAGE_DIR): a version that changes one of them needs a new image/installer
 IMAGE_FILES = {"Dockerfile": "Dockerfile", "docker/entrypoint.sh": "entrypoint.sh"}
-INSTALLER_FILES = {"windows/launcher.py": "launcher.py", "windows/make-folder.py": "make-folder.py"}
+INSTALLER_FILES = {"windows/launcher.py": "launcher.py", "windows/desktop.py": "desktop.py",
+                   "windows/make-folder.py": "make-folder.py"}
 KEEP_FILES = ("app/", "examples/", "requirements.txt", "Dockerfile", "docker/entrypoint.sh", "windows/")
 RESTART_EXIT = 75  # windows/launcher.py starts the app again when it exits with this
 
@@ -325,7 +327,7 @@ def release_notes(body):
 
 def needs_new_image(files):
     """True when the Dockerfile or entrypoint of a version differs from the ones this image was built
-    with (in the Windows app: its launcher.py or make-folder.py, see base_files())."""
+    with (in the Windows app: its windows/ files, see base_files())."""
     for path, name in base_files().items():
         mine = config.IMAGE_DIR / name
         if not mine.exists() or _norm(mine.read_bytes().decode("utf-8", "replace")) != _norm(files.get(path, "")):
