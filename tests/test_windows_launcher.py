@@ -135,7 +135,7 @@ def test_settings(tmp_path, monkeypatch):
     for name in ("PORT", "LIBRARY_PATHS", "HOST"):
         monkeypatch.delenv(name, raising=False)
     opts = launcher.settings(tmp_path)
-    assert opts["port"] == 8090 and opts["host"] == "0.0.0.0" and opts["open_browser"]
+    assert opts["port"] == 8090 and opts["host"] == "127.0.0.1" and opts["open_browser"]  # only this PC
     assert opts["library_paths"] == [str(Path.home() / "Manga")]
     (tmp_path / "launcher.json").write_text('{"port": 9000, "library_paths": ["D:\\\\Manga", " "], '
                                             '"open_browser": false}', encoding="utf-8")
@@ -166,7 +166,42 @@ def test_app_env(tmp_path):
     assert env["PATH"].split(launcher.os.pathsep)[0] == str(install / "tools")  # 7-Zip is found first
     assert env["PYTHONPATH"] == str(app_dir / "deps")
     cmd = launcher.app_command(app_dir, opts)
-    assert cmd[1:4] == ["-m", "uvicorn", "app.main:app"] and str(app_dir) in cmd
+    assert cmd[1:5] == ["-s", "-m", "uvicorn", "app.main:app"] and str(app_dir) in cmd
+    assert env["PYTHONNOUSERSITE"] == "1"  # packages from `pip install --user` stay out
+
+
+@pytest.mark.parametrize("port", ["80900", "0", "-1", "abc"])
+def test_bad_port_uses_the_default(tmp_path, monkeypatch, port):
+    monkeypatch.setenv("PORT", port)
+    assert launcher.settings(tmp_path)["port"] == 8090
+
+
+@pytest.mark.parametrize("host, reach", [("0.0.0.0", "127.0.0.1"), ("127.0.0.1", "127.0.0.1"),
+                                         ("localhost", "127.0.0.1"), ("::", "::1"),
+                                         ("192.168.1.10", "192.168.1.10")])
+def test_the_app_is_checked_where_it_listens(host, reach):
+    assert launcher.reach_at(host) == reach
+
+
+def test_url_brackets_ipv6():
+    assert launcher._url("::", 8090, "/api/health") == "http://[::1]:8090/api/health"
+    assert launcher._url("0.0.0.0", 8090) == "http://127.0.0.1:8090"
+
+
+def test_log_keeps_writing_when_it_cant_be_moved(tmp_path, monkeypatch):
+    """Another program has the full log open, so Windows won't rename it: lines still go into it."""
+    monkeypatch.setattr(launcher, "LOG_MAX", 100)
+    monkeypatch.setattr(sys, "stdout", None)
+
+    def refuse(*a):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(launcher.os, "replace", refuse)
+    f = launcher.LogFile(tmp_path / "logs")
+    for i in range(40):
+        f.write(f"line {i:02d} with some text")
+    f.f.close()
+    assert "line 39" in (tmp_path / "logs" / "mangavibe.log").read_text(encoding="utf-8")
 
 
 def test_log_file_starts_again_when_full(tmp_path, monkeypatch):
@@ -178,3 +213,27 @@ def test_log_file_starts_again_when_full(tmp_path, monkeypatch):
     f.f.close()
     assert (tmp_path / "logs" / "mangavibe.1.log").exists()
     assert (tmp_path / "logs" / "mangavibe.log").stat().st_size <= 200
+
+
+def _make_folder():
+    spec = importlib.util.spec_from_file_location("mv_make_folder", ROOT / "windows" / "make-folder.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_make_folder_runs_again_after_a_failed_build(tmp_path):
+    """A build that stopped half way (no base/sha yet) is cleared, not refused."""
+    mf = _make_folder()
+    dest = tmp_path / "MangaVibe"
+    (dest / "python").mkdir(parents=True)
+    (dest / "tools").mkdir()
+    mf.clear(dest)
+    assert list(dest.iterdir()) == []
+
+
+def test_make_folder_refuses_another_folder(tmp_path):
+    mf = _make_folder()
+    (tmp_path / "Documents").mkdir()
+    with pytest.raises(SystemExit):
+        mf.clear(tmp_path)

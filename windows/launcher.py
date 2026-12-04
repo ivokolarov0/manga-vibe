@@ -13,7 +13,8 @@ The install folder (%LOCALAPPDATA%\\Programs\\MangaVibe, built by windows/make-f
 
 DATA_DIR (default %LOCALAPPDATA%\\MangaVibe) is like the /data volume. Its launcher.json holds the
 settings a container gets from environment variables: {"port": 8090, "library_paths": ["D:\\\\Manga"],
-"host": "0.0.0.0"}. Environment variables of the same name (PORT, LIBRARY_PATHS, HOST) win.
+"host": "127.0.0.1"} (0.0.0.0 for phones on the network). Environment variables of the same name
+(PORT, LIBRARY_PATHS, HOST) win.
 
 The app runs as a child process. When it exits with RESTART_EXIT (an update or going back), it is
 started again from the newly chosen code folder. Only the standard library is used here, so the
@@ -68,11 +69,17 @@ def settings(data):
         paths = [p.strip() for p in os.environ["LIBRARY_PATHS"].split(",") if p.strip()]
     if not paths:
         paths = [str(Path.home() / "Manga")]
+    raw = os.environ.get("PORT", "").strip() or saved.get("port") or DEFAULT_PORT
     try:
-        port = int(os.environ.get("PORT", "").strip() or saved.get("port") or DEFAULT_PORT)
+        port = int(raw)
     except (TypeError, ValueError):
+        port = 0
+    if not 1 <= port <= 65535:
+        log(f"Port {raw!r} isn't a port number (1-65535), so {DEFAULT_PORT} is used")
         port = DEFAULT_PORT
-    host = os.environ.get("HOST", "").strip() or str(saved.get("host") or "0.0.0.0")
+    # Only this PC by default: a laptop on a café's Wi-Fi doesn't show its library to the room.
+    # "host": "0.0.0.0" lets phones and tablets on the network read too (Windows asks about the firewall).
+    host = os.environ.get("HOST", "").strip() or str(saved.get("host") or "127.0.0.1")
     return {"port": port, "host": host, "library_paths": paths,
             "open_browser": saved.get("open_browser", True) is not False}
 
@@ -151,16 +158,27 @@ class LogFile:
         self.path = folder / "mangavibe.log"
         self.lock = threading.Lock()
         self.f = None
+        self.limit = LOG_MAX
         try:
             folder.mkdir(parents=True, exist_ok=True)
-            self._open()
         except OSError:
-            self.f = None
+            return
+        self._open()
 
     def _open(self):
-        if self.path.exists() and self.path.stat().st_size > LOG_MAX:
-            os.replace(self.path, self.path.with_name("mangavibe.1.log"))
-        self.f = open(self.path, "a", encoding="utf-8", errors="replace")
+        """Open the log, moving a full one to mangavibe.1.log first. When that can't be done (another
+        program has the file open), it keeps writing to the full one and tries again a bit later."""
+        self.f = None
+        try:
+            if self.path.exists() and self.path.stat().st_size > LOG_MAX:
+                os.replace(self.path, self.path.with_name("mangavibe.1.log"))
+        except OSError:
+            pass
+        try:
+            self.f = open(self.path, "a", encoding="utf-8", errors="replace")
+            self.limit = max(LOG_MAX, self.f.tell() + LOG_MAX // 5)
+        except OSError:
+            self.f = None
 
     def write(self, line):
         line = line.rstrip("\r\n")
@@ -175,7 +193,7 @@ class LogFile:
             try:
                 self.f.write(line + "\n")
                 self.f.flush()
-                if self.f.tell() > LOG_MAX:
+                if self.f.tell() > self.limit:
                     self.f.close()
                     self._open()
             except (OSError, ValueError):
@@ -212,7 +230,11 @@ def app_env(data, opts, app_dir, install=INSTALL):
         "MANGAVIBE_INSTALL": str(install),  # app/config.py: base\ and app\ take the Docker image's place
         "PYTHONUNBUFFERED": "1",
         "PYTHONUTF8": "1",
+        # packages someone once put in %APPDATA%\Python with `pip install --user` must not replace
+        # the install's own (also for what the app starts itself: the updater's test run, uv)
+        "PYTHONNOUSERSITE": "1",
     })
+    env.pop("PYTHONHOME", None)
     tools = install / "tools"
     if tools.is_dir():  # app/scanner/archives.py looks for 7z on PATH
         env["PATH"] = str(tools) + os.pathsep + env.get("PATH", "")
@@ -233,7 +255,7 @@ def python_exe():
 
 
 def app_command(app_dir, opts):
-    return [python_exe(), "-m", "uvicorn", "app.main:app", "--app-dir", str(app_dir),
+    return [python_exe(), "-s", "-m", "uvicorn", "app.main:app", "--app-dir", str(app_dir),  # -s: no user site
             "--host", opts["host"], "--port", str(opts["port"]), "--proxy-headers", "--no-access-log"]
 
 
@@ -297,29 +319,46 @@ def start_app(app_dir, data, opts):
     return proc
 
 
-def answers(port, timeout=2):
-    """True when MangaVibe answers /api/health on the port."""
+def reach_at(host):
+    """The address to reach an app listening on `host`: this PC's own for "all addresses"."""
+    host = host.strip("[]")
+    if host in ("", "0.0.0.0", "localhost") or host.startswith("127."):
+        return "127.0.0.1"
+    if host == "::":
+        return "::1"
+    return host
+
+
+def _url(host, port, path=""):
+    host = reach_at(host)
+    return f"http://{'[' + host + ']' if ':' in host else host}:{port}{path}"
+
+
+def answers(host, port, timeout=2):
+    """True when MangaVibe answers /api/health there."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=timeout) as r:
+        with urllib.request.urlopen(_url(host, port, "/api/health"), timeout=timeout) as r:
             return json.loads(r.read() or b"{}").get("ok") is True
     except Exception:
         return False
 
 
-def port_taken(port):
+def port_taken(host, port):
     import socket
-    with socket.socket() as s:
-        s.settimeout(1)
-        return s.connect_ex(("127.0.0.1", port)) == 0
+    try:
+        with socket.create_connection((reach_at(host), port), timeout=1):
+            return True
+    except OSError:
+        return False
 
 
-def wait_until_up(proc, port, limit=180):
+def wait_until_up(proc, host, port, limit=180):
     """True once the app answers; False when it exits first or takes longer than `limit` seconds."""
     end = time.monotonic() + limit
     while time.monotonic() < end:
         if proc.poll() is not None:
             return False
-        if answers(port, timeout=1):
+        if answers(host, port, timeout=1):
             return True
         time.sleep(0.5)
     return False
@@ -340,8 +379,9 @@ def after_exit(rc, app_dir, was_up, crashes, now):
     return "stop"
 
 
-def open_browser(port):
-    webbrowser.open(f"http://localhost:{port}/")
+def open_browser(host, port):
+    url = _url(host, port, "/")
+    webbrowser.open(url.replace("127.0.0.1", "localhost", 1))
 
 
 def run():
@@ -349,33 +389,37 @@ def run():
     data = data_dir()
     _log = LogFile(data / "logs")
     opts = settings(data)
-    if answers(opts["port"]):
-        log(f"MangaVibe is already running on port {opts['port']}")
+    host, port = opts["host"], opts["port"]
+    if answers(host, port):
+        log(f"MangaVibe is already running on port {port}")
         if opts["open_browser"]:
-            open_browser(opts["port"])
+            open_browser(host, port)
         return 0
-    if port_taken(opts["port"]):
-        tell(f"Port {opts['port']} is used by another program, so MangaVibe can't start. "
+    if port_taken(host, port):
+        tell(f"Port {port} is used by another program, so MangaVibe can't start. "
              f"Choose another port in {data / 'launcher.json'}.")
         return 1
-    log(f"Starting MangaVibe from {INSTALL}, data in {data}, port {opts['port']}")
+    log(f"Starting MangaVibe from {INSTALL}, data in {data}, {host} port {port}")
     auto_update = os.environ.get("AUTO_UPDATE", "1").strip() != "0"
-    opened, crashes = False, []
+    opened, crashes, proc = False, [], None
     while True:
-        (data / "code").mkdir(parents=True, exist_ok=True)
-        download = pick_code(data / "code", install_sha(), auto_update)
-        app_dir = download or INSTALL
-        proc = start_app(app_dir, data, opts)
         try:
-            up = wait_until_up(proc, opts["port"])
+            (data / "code").mkdir(parents=True, exist_ok=True)
+            download = pick_code(data / "code", install_sha(), auto_update)
+            proc = start_app(download or INSTALL, data, opts)
+            up = wait_until_up(proc, host, port)
             if up and not opened and opts["open_browser"]:
-                open_browser(opts["port"])
+                open_browser(host, port)
             opened = opened or up
             rc = proc.wait()
         except KeyboardInterrupt:
             log("Stopping MangaVibe")
-            proc.terminate()
-            proc.wait(timeout=30)
+            if proc is not None and proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
             return 0
         now = time.monotonic()
         step = after_exit(rc, download, up, crashes, now)
