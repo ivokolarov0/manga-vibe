@@ -125,7 +125,11 @@ for (const type of ["scroll", "load", "transitionend", "pointerup", "pointermove
     topBarUpdate();
   }, { passive: true, capture: true });
 }
-addEventListener("resize", () => { if (R.book && !R.own) topBarUpdate(); });
+addEventListener("resize", () => {
+  if (!R.book || R.own) return;
+  topBarUpdate();
+  scrollbarSpace();  // the page zoom changes the scrollbar's width
+});
 
 /* the hand the reader is held in (Settings → Reader): back, fullscreen and the options button sit on
    that side, and the options drawer slides in from it */
@@ -134,6 +138,14 @@ function drawerSide() { return settings.reader_drawer_side === "left" ? "left" :
 /* where the thin progress line goes (Settings → Reader → Progress line, #363): rp-<place> on #reader */
 const PROGRESS_PLACES = ["bottom", "top", "left", "right", "hidden"];
 function progressPlace() { return PROGRESS_PLACES.includes(settings.reader_progress) ? settings.reader_progress : "bottom"; }
+
+/* the vertical mode's scrollbar on the right (a desktop's classic one; overlay scrollbars take no room):
+   --r-scrollbar on #reader, so the progress line and the bottom edge strip stop short of it and don't
+   cover it. reader.css keeps its gutter (scrollbar-gutter), so it's there before the pages load. */
+function scrollbarSpace() {
+  const box = $("#r-pages .vertical"), el = $("#reader");
+  el?.style.setProperty("--r-scrollbar", `${box ? box.offsetWidth - box.clientWidth : 0}px`);
+}
 
 /* the ☰ button by the slider opens the drawer and folds into × to close it again */
 function menuButton() {
@@ -526,6 +538,7 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   saySetup();
   if (opened) imgCall("bindDrawer", el);
   topBarUpdate();
+  scrollbarSpace();
   watchPointer();
   requestWakeLock();
   androidApp?.readerState(true, settings.reader_volume_keys !== false);  // keeps the screen on, takes the volume keys

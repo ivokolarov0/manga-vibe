@@ -113,6 +113,8 @@
       inset: 0;
       overflow-x: hidden;
       overflow-y: auto;
+      /* the scrollbar's room from the start, so reader.js can measure it for --r-scrollbar */
+      scrollbar-gutter: stable;
 
       /* one box per page, holding the image and its plugin overlay */
       & .vpage {
@@ -260,7 +262,8 @@
        left to right or top to bottom (Settings → Reader → Progress line: rp-<place> on #reader, #363).
        Above the title's fade, so it stays seen with the controls up; the bottom card and the side
        buttons keep 12px from the edges. Bottom sits on the very edge, as it always has (#33); the
-       others keep clear of the notch and the rounded corners. */
+       others keep clear of the notch and the rounded corners. None covers the vertical mode's scrollbar
+       (--r-scrollbar, its width, from reader.js). */
     & .read-progress {
       position: absolute;
       z-index: 1;
@@ -270,7 +273,7 @@
 
     &.rp-bottom .read-progress,
     &.rp-top .read-progress {
-      right: 0;
+      right: var(--r-scrollbar, 0px);
       left: 0;
     }
 
@@ -293,7 +296,7 @@
     }
 
     &.rp-right .read-progress {
-      right: env(safe-area-inset-right, 0px);
+      right: max(env(safe-area-inset-right, 0px), var(--r-scrollbar, 0px));
     }
 
     &.rp-hidden .read-progress {
@@ -325,7 +328,7 @@
     }
 
     /* desktop: an invisible strip along the bottom edge catches the mouse and shows the controls,
-       wherever the line is, or with none (reader.js) */
+       wherever the line is, or with none (reader.js); it leaves the scrollbar's arrow free */
     & .edge-strip {
       display: none;
     }
@@ -333,7 +336,7 @@
     @media (hover: hover) and (pointer: fine) {
       &.ui-hidden .edge-strip {
         position: absolute;
-        right: 0;
+        right: var(--r-scrollbar, 0px);
         bottom: 0;
         left: 0;
         z-index: 1;
