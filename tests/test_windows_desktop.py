@@ -240,3 +240,62 @@ def test_supervise_stops_on_quit(fake_app, tmp_path):
         control["proc"].terminate()
 
     assert launcher.supervise(tmp_path, OPTS, on_up, control) == 0
+
+
+# ---------------- the installer (windows/mangavibe.iss) ----------------
+
+def test_installer_asks_the_running_app_to_quit(tmp_path):
+    """launcher.py --quit: the running launcher gets "quit", as from its tray's Quit."""
+    quit_ = threading.Event()
+    listener = desktop._ShowListener(tmp_path, lambda: None, quit_.set)
+    listener.start()
+    try:
+        assert desktop.ask_running(tmp_path, "quit")
+        assert quit_.wait(2)
+    finally:
+        listener.close()
+
+
+def test_quit_when_nothing_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(launcher, "answers", lambda host, port, timeout=2: False)
+    assert launcher.quit_running(tmp_path, "127.0.0.1", 8090, desktop) == 0
+
+
+def test_quit_waits_until_the_app_is_gone(tmp_path, monkeypatch):
+    (tmp_path / "launcher.port").write_text("{}")
+    taken = iter([True, True, False])
+    monkeypatch.setattr(launcher, "answers", lambda host, port, timeout=2: True)
+    monkeypatch.setattr(launcher, "port_taken", lambda host, port: next(taken, False))
+    monkeypatch.setattr(launcher.time, "sleep", lambda s: (tmp_path / "launcher.port").unlink(missing_ok=True))
+
+    class Asked:
+        @staticmethod
+        def ask_running(data, command):
+            return command == "quit"
+
+    assert launcher.quit_running(tmp_path, "127.0.0.1", 8090, Asked) == 0
+    assert launcher.quit_running(tmp_path, "127.0.0.1", 8090, None) == 1  # no tray to ask: the installer ends it
+
+
+ISS = (ROOT / "windows" / "mangavibe.iss").read_text(encoding="utf-8")
+
+
+def test_installer_shortcuts_group_with_the_window():
+    """The Start menu and desktop shortcuts carry the window's AppUserModelID, so a pinned taskbar
+    icon is MangaVibe's, not Python's."""
+    assert f'#define AppUserModelId "{desktop.APP_ID}"' in ISS
+    assert ISS.count('AppUserModelID: "{#AppUserModelId}"') == 2
+
+
+def test_installer_start_with_windows_matches_the_tray():
+    """The installer's "Start with Windows" writes what the tray's tick writes (and finds)."""
+    assert 'ValueName: "MangaVibe"' in ISS and f'Subkey: "{desktop.RUN_KEY}"' in ISS
+    assert '"""{app}\\python\\pythonw.exe"" ""{app}\\launcher.py"" --tray"' in ISS
+
+
+def test_installer_ships_the_whole_folder():
+    """Everything make-folder.py builds goes in, and an upgrade replaces the code parts completely."""
+    mf = _load("mv_make_folder_iss", "make-folder.py")
+    assert 'Source: "{#SourceDir}\\*"' in ISS and "recursesubdirs" in ISS
+    for part in ("python", "app", "examples", "base", "tools"):
+        assert part in mf.PARTS and f'Name: "{{app}}\\{part}"' in ISS

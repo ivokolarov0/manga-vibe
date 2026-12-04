@@ -75,8 +75,6 @@ def settings(data):
     paths = [str(p).strip() for p in paths or [] if str(p).strip()]
     if os.environ.get("LIBRARY_PATHS", "").strip():
         paths = [p.strip() for p in os.environ["LIBRARY_PATHS"].split(",") if p.strip()]
-    if not paths:
-        paths = [str(Path.home() / "Manga")]
     raw = os.environ.get("PORT", "").strip() or saved.get("port") or DEFAULT_PORT
     try:
         port = int(raw)
@@ -252,7 +250,9 @@ def app_env(data, opts, app_dir, install=INSTALL):
     env.update({
         "DATA_DIR": str(data),
         "PORT": str(opts["port"]),
-        "LIBRARY_PATHS": ",".join(opts["library_paths"]),
+        # no folders chosen: "," is an empty list to the app (an empty value would mean its /manga),
+        # and the person adds folders in Settings > Library folders
+        "LIBRARY_PATHS": ",".join(opts["library_paths"]) or ",",
         "MANGAVIBE_INSTALL": str(install),  # app/config.py: base\ and app\ take the Docker image's place
         "PYTHONUNBUFFERED": "1",
         "PYTHONUTF8": "1",
@@ -468,11 +468,30 @@ def _desktop():
             sys.path.pop(0)
 
 
+def quit_running(data, host, port, desktop, wait=30):
+    """--quit: ask the running MangaVibe to quit (as its tray's Quit does) and wait until the port
+    is free. 0 when nothing runs any more; 1 when it couldn't be asked or didn't stop in time
+    (the installer then ends the processes itself)."""
+    if not answers(host, port) and not (data / "launcher.port").exists():
+        return 0
+    if desktop is None or not desktop.ask_running(data, "quit"):
+        log("Asked to quit, but the running MangaVibe has no tray to ask")
+        return 1
+    log("Asked to quit by the installer")
+    end = time.monotonic() + wait
+    while time.monotonic() < end:
+        if not port_taken(host, port) and not (data / "launcher.port").exists():
+            return 0
+        time.sleep(0.5)
+    return 1
+
+
 def run(argv=None):
     global _log
     args = argparse.ArgumentParser(prog="launcher.py")
     args.add_argument("--tray", action="store_true", help="start in the tray, without a window (Start with Windows)")
     args.add_argument("--browser", action="store_true", help="open the browser instead of the MangaVibe window")
+    args.add_argument("--quit", action="store_true", help="ask a running MangaVibe to quit, and wait (the installer)")
     args = args.parse_args(argv)
     data = data_dir()
     _log = LogFile(data / "logs")
@@ -481,6 +500,8 @@ def run(argv=None):
     opts = settings(data)
     host, port = opts["host"], opts["port"]
     desktop = _desktop()
+    if args.quit:
+        return quit_running(data, host, port, desktop)
     if answers(host, port):
         log(f"MangaVibe is already running on port {port}")
         if args.tray:
