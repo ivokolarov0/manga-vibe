@@ -1821,7 +1821,7 @@ msgstr "Mit Metadaten"
 msgid "Hiatus"
 msgstr "Pausiert"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
 msgid "Hidden"
 msgstr "Ausgeblendet"
 
@@ -3363,7 +3363,7 @@ msgstr "Seitenreihenfolge"
 msgid "Page width"
 msgstr "Seitenbreite"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/reader.js
+#: app/plugins/builtin/image_reader/image_reader.js
 msgid "Page {n}"
 msgstr "Seite {n}"
 
@@ -3570,6 +3570,10 @@ msgstr "Voriger Monat"
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
 msgid "Previous page"
 msgstr "Vorherige Seite"
+
+#: app/web/static/js/app.js
+msgid "Progress line"
+msgstr "Fortschrittslinie"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Provider"
@@ -4853,6 +4857,10 @@ msgstr "Das Regal nutzt deine eigene Aufteilung."
 msgid "The sources list no plugins yet."
 msgstr "Die Quellen bieten noch keine Plugins an."
 
+#: app/web/static/js/app.js
+msgid "The thin line that fills as you read, one piece per page. Hidden: the page number still shows with the controls"
+msgstr "Die dünne Linie, die sich beim Lesen füllt, ein Stück pro Seite. Ausgeblendet: Die Seitenzahl zeigt sich weiter mit den Bedienelementen"
+
 #: app/contracts/__init__.py
 msgid "The top bar and Library / Continue (a bar, or a sidebar); it must keep the Settings button"
 msgstr "Die obere Leiste und Bibliothek / Weiterlesen (eine Leiste oder Seitenleiste); sie muss den Einstellungen-Button behalten"
@@ -5168,6 +5176,10 @@ msgstr "Unbekannte Aktion"
 #: app/api/series.py app/api/system.py
 msgid "Unknown books view"
 msgstr "Unbekannte Ansicht der Bände"
+
+#: app/api/system.py
+msgid "Unknown progress line place"
+msgstr "Unbekannte Stelle für die Fortschrittslinie"
 
 #: app/api/series.py
 msgid "Unknown reader mode"

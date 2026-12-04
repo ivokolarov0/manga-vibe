@@ -131,6 +131,10 @@ addEventListener("resize", () => { if (R.book && !R.own) topBarUpdate(); });
    that side, and the options drawer slides in from it */
 function drawerSide() { return settings.reader_drawer_side === "left" ? "left" : "right"; }
 
+/* where the thin progress line goes (Settings → Reader → Progress line, #363): rp-<place> on #reader */
+const PROGRESS_PLACES = ["bottom", "top", "left", "right", "hidden"];
+function progressPlace() { return PROGRESS_PLACES.includes(settings.reader_progress) ? settings.reader_progress : "bottom"; }
+
 /* the ☰ button by the slider opens the drawer and folds into × to close it again */
 function menuButton() {
   const b = $("#r-menu");
@@ -371,7 +375,7 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   history.replaceState(history.state, "", `#/read/${book.id}`);
   document.title = `${book.label} · ${book.series_title}`;
   clearTimeout(R.hideTimer);
-  el.className = `ui-hidden drawer-${drawerSide()}` + (R.drawer ? " drawer-open" : "") +
+  el.className = `ui-hidden drawer-${drawerSide()} rp-${progressPlace()}` + (R.drawer ? " drawer-open" : "") +
     (topBarMode() === "always" ? " top-stay" : "");  // "room" is measured once the page is there
   ovReset(book);
   R.panel = null;
@@ -384,12 +388,12 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
     <div class="ov-status" id="r-ov-status" hidden></div>
     <!-- for screen readers (TalkBack, NVDA, VoiceOver): the plugin's text of the page being read -->
     <div class="sr-only" id="r-live" aria-live="polite"></div>
-    <div class="read-progress" id="r-progress">
-      <span id="rp-cur"></span>
-      <div class="rp-track">${Array.from({ length: book.page_count },
-        (_, i) => `<i data-p="${i}" title="${esc(t("Page {n}", { n: i + 1 }))}"></i>`).join("")}</div>
-      <span>${book.page_count}</span>
+    <!-- the thin progress line along one edge (or none), and apart from it the desktop's invisible strip
+         on the bottom edge that brings up the controls, wherever the line is -->
+    <div class="read-progress" id="r-progress" aria-hidden="true">
+      <div class="rp-track">${"<i></i>".repeat(book.page_count)}</div>
     </div>
+    <div class="edge-strip" id="r-edge"></div>
     <div class="chrome top">
       <div class="title"><b>${esc(book.series_title)}</b><span>${esc(book.label)}</span>
         <span class="ov-note" id="r-ov-note" hidden></span></div>
@@ -474,11 +478,10 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   $("#r-topbar").onclick = () => setTopBar(cycle(TOP_BAR, topBarMode()));
   topBarButton();
   $("#r-slider").oninput = (e) => imgCall("goTo", +e.target.value - 1);
-  $("#r-progress").onclick = (e) => { if (e.target.dataset.p) imgCall("goTo", +e.target.dataset.p); };
   // desktop: the mouse on the bottom edge brings up the full controls
-  $("#r-progress").onpointerenter = (e) => { if (e.pointerType === "mouse" && !uiShown()) showUi(); };
+  $("#r-edge").onpointerenter = (e) => { if (e.pointerType === "mouse" && !uiShown()) showUi(); };
   // the wheel over the bottom strip still scrolls the pages (and turns them, in paged mode)
-  $("#r-progress").addEventListener("wheel", (e) => {
+  $("#r-edge").addEventListener("wheel", (e) => {
     e.preventDefault();
     imgCall("wheel", e);
   }, { passive: false });
@@ -587,12 +590,10 @@ function updatePageUi() {
   $("#r-slider").value = R.page + 1;
   $("#r-page").value = R.page;
   $("#r-page-label").textContent = `${num} / ${R.book.page_count}`;
-  // thin bar at the very bottom: how far into this book you are
-  for (const seg of $("#r-progress .rp-track").children) {
-    const i = +seg.dataset.p;
+  // the thin line along an edge: how far into this book you are
+  Array.from($("#r-progress .rp-track").children).forEach((seg, i) => {
     seg.className = i < R.from ? "read" : i <= R.page ? "read cur" : "";
-  }
-  $("#rp-cur").textContent = num;
+  });
 }
 
 function showEndCard() {
