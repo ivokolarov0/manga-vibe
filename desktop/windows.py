@@ -1,4 +1,5 @@
-"""The MangaVibe window and tray icon of the Windows app (issue #365 step 3), used by launcher.py.
+"""The MangaVibe window and tray icon of the Windows app (issue #365 step 3). launcher.py loads it
+on Windows (its DESKTOP_MODULES); the Mac and Linux apps have their own module next to it.
 
 The window is pywebview on WebView2, the Chromium engine that comes with Windows 10/11, so no
 browser is shipped. The tray icon is pystray. Closing the window only hides it: the server keeps
@@ -23,6 +24,7 @@ from pathlib import Path
 APP_ID = "MangaVibe.App"  # the taskbar groups the window under this, with its own icon (not Python's)
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 WEBVIEW2_ID = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"  # the WebView2 Runtime in EdgeUpdate's list
+NO_WINDOW = "WebView2 isn't installed"  # launcher.py's log line when window_available() is False
 MIN_SIZE = (480, 360)
 DEFAULT_SIZE = (1280, 860)
 
@@ -492,6 +494,6 @@ def ico_from_png(png, ico):
     Image.open(png).save(ico, sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 
 
-if __name__ == "__main__":  # make-folder.py: python desktop.py --ico <png> <ico>
+if __name__ == "__main__":  # make-folder.py: python windows.py --ico <png> <ico>
     if len(sys.argv) == 4 and sys.argv[1] == "--ico":
         ico_from_png(Path(sys.argv[2]), Path(sys.argv[3]))

@@ -42,8 +42,9 @@ UV = ("https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-pc-win
       "a38b8d1902b7cfbc76b423ba1bb456f623f42064cdc72628b6075b89afd1019a")
 
 # what the folder holds; only these are removed when it is built again
-INSTALL_FILES = ("launcher.py", "desktop.py")  # from windows/ into the folder
-PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, "mangavibe.ico")
+INSTALL_FILES = ("launcher.py", "windows.py")  # from desktop/ into the folder
+OLD_FILES = ("desktop.py",)  # what 3.19.0 installs had instead of windows.py
+PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, *OLD_FILES, "mangavibe.ico")
 
 
 def fetch(url, sha256):
@@ -73,7 +74,7 @@ def clear(dest):
         sys.exit(f"{dest} is not empty and isn't a MangaVibe install folder. Choose another --dest.")
     if others:
         print(f"Keeping what else is in {dest}: {', '.join(sorted(others))}")
-    for name in (*PARTS, "__pycache__"):  # __pycache__: from trying launcher.py/desktop.py there
+    for name in (*PARTS, "__pycache__"):  # __pycache__: from trying launcher.py/windows.py there
         p = dest / name
         if p.is_dir():
             shutil.rmtree(p)
@@ -118,18 +119,20 @@ def add_code(dest):
     shutil.copytree(ROOT / "app", dest / "app", ignore=skip)
     shutil.copytree(ROOT / "examples", dest / "examples", ignore=skip)
     for name in INSTALL_FILES:
-        shutil.copy2(ROOT / "windows" / name, dest / name)
+        shutil.copy2(ROOT / "desktop" / name, dest / name)
     # the window, taskbar and tray icon, made with the folder's own Pillow
-    subprocess.run([str(dest / "python" / "python.exe"), "-s", str(dest / "desktop.py"), "--ico",
+    subprocess.run([str(dest / "python" / "python.exe"), "-s", str(dest / "windows.py"), "--ico",
                     str(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png"), str(dest / "mangavibe.ico")],
                    check=True)
     base = dest / "base"
     base.mkdir()
     shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
-    # app/updater.py compares a new version's windows/ files with these copies: a changed one needs a
-    # new installer, new pip packages don't
-    for name in (*INSTALL_FILES, "make-folder.py"):
-        shutil.copy2(ROOT / "windows" / name, base / name)
+    # app/updater.py compares a new version's desktop/launcher.py, desktop/windows.py and
+    # windows/make-folder.py with these copies (INSTALLER_FILES): a changed one needs a new
+    # installer, new pip packages don't
+    for name in INSTALL_FILES:
+        shutil.copy2(ROOT / "desktop" / name, base / name)
+    shutil.copy2(ROOT / "windows" / "make-folder.py", base / "make-folder.py")
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     if dirty:

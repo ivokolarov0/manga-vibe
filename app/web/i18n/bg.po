@@ -96,6 +96,10 @@ msgid "A new MangaVibe version needs a new Docker image"
 msgstr "Новата версия на MangaVibe изисква нов Docker образ"
 
 #: app/web/templates/shell/toasts.html
+msgid "A new MangaVibe version needs a new download of the app"
+msgstr "Нова версия на MangaVibe изисква ново изтегляне на приложението"
+
+#: app/web/templates/shell/toasts.html
 msgid "A new MangaVibe version needs a new installer"
 msgstr "Новата версия на MangaVibe изисква нов инсталатор"
 
@@ -1205,7 +1209,15 @@ msgstr "недостъпен"
 msgid "Download"
 msgstr "Изтегли"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/web/static/js/app.js
+msgid "Download for Linux"
+msgstr "Изтегляне за Linux"
+
+#: app/web/static/js/app.js
+msgid "Download for Mac"
+msgstr "Изтегляне за Mac"
+
+#: app/web/static/js/app.js
 msgid "Download for Windows"
 msgstr "Изтегляне за Windows"
 
@@ -1516,6 +1528,10 @@ msgstr "Файлове"
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept."
 msgstr "Само файловете не стигат. Изтеглете новия инсталатор и го пуснете: библиотеката, напредъкът и настройките се запазват."
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Files alone are not enough for it. Download the new version of the app and replace the old one: your library, progress and settings are kept."
+msgstr "Само файловете не стигат за нея. Изтеглете новата версия на приложението и заменете старата: библиотеката, напредъкът и настройките ви се запазват."
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Files alone are not enough for it. See {url}"
@@ -4582,6 +4598,10 @@ msgid "Still on the server, no download"
 msgstr "Още е на сървъра, без изтегляне"
 
 #: app/web/static/js/app.js
+msgid "Still on this computer, no download"
+msgstr "Още е на този компютър, без изтегляне"
+
+#: app/web/static/js/app.js
 msgid "Still on this PC, no download"
 msgstr "Още е на този компютър, без изтегляне"
 
@@ -5053,6 +5073,10 @@ msgstr "Тази версия не тръгна, затова MangaVibe се в�
 msgid "This version is older than the running one. To go back to it, use Go back to an earlier version."
 msgstr "Тази версия е по-стара от работещата. За да се върнете към нея, използвайте „Връщане към по-стара версия“."
 
+#: app/updater.py
+msgid "This version is older than this app and can't run in it. Go back to the version that came with the installer instead."
+msgstr "Тази версия е по-стара от приложението и не може да работи в него. Върнете се вместо това към версията, дошла с инсталатора."
+
 #: app/web/static/js/app.js
 msgid "This version is skipped. You'll be told about the next one."
 msgstr "Тази версия е пропусната. Ще разберете за следващата."
@@ -5064,6 +5088,14 @@ msgstr "Тази версия изисква нов Docker образ"
 #: app/updater.py
 msgid "This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating"
 msgstr "Тази версия изисква нов Docker образ. Вижте github.com/ivokolarov0/manga-vibe#updating"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "This version needs a new download of the app"
+msgstr "Тази версия изисква ново изтегляне на приложението"
+
+#: app/updater.py
+msgid "This version needs a new download of the app. Get it from github.com/ivokolarov0/manga-vibe/releases"
+msgstr "Тази версия изисква ново изтегляне на приложението. Вземете го от github.com/ivokolarov0/manga-vibe/releases"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "This version needs a new installer"

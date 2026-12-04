@@ -35,13 +35,14 @@ STATIC_DIR = WEB_DIR / "static"   # css/, js/, icons/, manifest.json
 # auto-update (app/updater.py): the code comes from this repo's newest GitHub release; AUTO_UPDATE=0 turns it off
 UPDATE_REPO = _env("UPDATE_REPO", "ivokolarov0/manga-vibe")
 AUTO_UPDATE = _env("AUTO_UPDATE", "1") != "0"
-# The Windows app (issue #365): windows/launcher.py sets MANGAVIBE_INSTALL to its install folder, which
-# takes the image's place: base\ holds the copies, launcher.py picks the code, app\ is the built-in code.
-WINDOWS_INSTALL = Path(_env("MANGAVIBE_INSTALL", "")) if _env("MANGAVIBE_INSTALL", "") else None
-if WINDOWS_INSTALL is not None:
-    IMAGE_DIR = Path(_env("IMAGE_DIR", str(WINDOWS_INSTALL / "base")))
-    ENTRYPOINT = WINDOWS_INSTALL / "launcher.py"
-    BUILTIN_DIR = WINDOWS_INSTALL
+# The desktop apps (Windows #365, Mac #375, Linux #376): desktop/launcher.py sets MANGAVIBE_INSTALL to
+# its install folder, which takes the image's place: base/ holds the copies, launcher.py picks the
+# code, app/ is the built-in code. Which platform's app it is comes from sys.platform (app/updater.py).
+DESKTOP_INSTALL = Path(_env("MANGAVIBE_INSTALL", "")) if _env("MANGAVIBE_INSTALL", "") else None
+if DESKTOP_INSTALL is not None:
+    IMAGE_DIR = Path(_env("IMAGE_DIR", str(DESKTOP_INSTALL / "base")))
+    ENTRYPOINT = DESKTOP_INSTALL / "launcher.py"
+    BUILTIN_DIR = DESKTOP_INSTALL
 else:
     IMAGE_DIR = Path(_env("IMAGE_DIR", "/opt/mangavibe/image"))  # copies of the files the image was built from
     ENTRYPOINT = Path(_env("ENTRYPOINT", "/entrypoint.sh"))

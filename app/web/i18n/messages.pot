@@ -94,6 +94,10 @@ msgid "A new MangaVibe version needs a new Docker image"
 msgstr ""
 
 #: app/web/templates/shell/toasts.html
+msgid "A new MangaVibe version needs a new download of the app"
+msgstr ""
+
+#: app/web/templates/shell/toasts.html
 msgid "A new MangaVibe version needs a new installer"
 msgstr ""
 
@@ -1203,7 +1207,15 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/web/static/js/app.js
+msgid "Download for Linux"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Download for Mac"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Download for Windows"
 msgstr ""
 
@@ -1513,6 +1525,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept."
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Files alone are not enough for it. Download the new version of the app and replace the old one: your library, progress and settings are kept."
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
@@ -4580,6 +4596,10 @@ msgid "Still on the server, no download"
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Still on this computer, no download"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Still on this PC, no download"
 msgstr ""
 
@@ -5051,6 +5071,10 @@ msgstr ""
 msgid "This version is older than the running one. To go back to it, use Go back to an earlier version."
 msgstr ""
 
+#: app/updater.py
+msgid "This version is older than this app and can't run in it. Go back to the version that came with the installer instead."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "This version is skipped. You'll be told about the next one."
 msgstr ""
@@ -5061,6 +5085,14 @@ msgstr ""
 
 #: app/updater.py
 msgid "This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "This version needs a new download of the app"
+msgstr ""
+
+#: app/updater.py
+msgid "This version needs a new download of the app. Get it from github.com/ivokolarov0/manga-vibe/releases"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html

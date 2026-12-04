@@ -472,11 +472,20 @@ async function installUpdate(sha, how = {}) {
 
 const DISMISS_KEY = "update_dismissed";  // "sha|time": "Later" hides the toast for a day
 
+// GET /api/update's "install": "docker", or the desktop app's platform ("windows", "mac", "linux").
+// A version that needs more than files needs a new image, or the app's new download from its release.
+const isDesktop = (kind) => !!kind && kind !== "docker";
+function downloadFor(kind) {
+  return kind === "mac" ? t("Download for Mac") : kind === "linux" ? t("Download for Linux") : t("Download for Windows");
+}
+
 function updateToast() {
   return {
     dismissed: (() => { try { return localStorage.getItem(DISMISS_KEY) || ""; } catch { return ""; } })(),
     get a() { return this.$store.app.update?.available; },
-    get windows() { return this.$store.app.update?.install === "windows"; },  // the Windows app: a new installer, not an image
+    get kind() { return this.$store.app.update?.install; },
+    get desktop() { return isDesktop(this.kind); },  // a desktop app: a new installer, not an image
+    get downloadText() { return downloadFor(this.kind); },
     get busy() { return this.$store.app.updating; },
     get show() {
       if (this.busy) return true;
@@ -2561,8 +2570,9 @@ function settingsView() {
     },
     checking: false,
     get upd() { return this.$store.app.update; },
+    get downloadText() { return downloadFor(this.upd?.install); },
     versionText(v) {
-      const win = this.upd?.install === "windows";
+      const win = isDesktop(this.upd?.install);  // a desktop app: its code came with the installer
       if (!v?.sha) return win ? t("Built-in version (from the installer)") : t("Built-in version (from the Docker image)");
       return v.short + (v.date ? ` · ${fmtDate(v.date)}` : "") + (v.message ? ` · ${v.message}` : "")
         + (v.builtin ? " " + (win ? t("(came with the installer)") : t("(built into the image)")) : "");
@@ -2616,9 +2626,10 @@ function settingsView() {
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.loadingOlder = false; }
     },
     olderText(v) {
-      const win = this.upd?.install === "windows";
+      const kind = this.upd?.install, win = isDesktop(kind);
+      const here = kind === "windows" ? t("Still on this PC, no download") : t("Still on this computer, no download");
       const where = v.builtin ? (win ? t("Came with the installer, no download") : t("Built into the Docker image, no download"))
-        : v.on_disk ? (win ? t("Still on this PC, no download") : t("Still on the server, no download")) : t("Downloaded from GitHub");
+        : v.on_disk ? (win ? here : t("Still on the server, no download")) : t("Downloaded from GitHub");
       return [v.date && fmtDate(v.date), v.message, where].filter(Boolean).join(" · ");
     },
     async goBack(v) {

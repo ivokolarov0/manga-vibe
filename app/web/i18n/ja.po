@@ -96,6 +96,10 @@ msgid "A new MangaVibe version needs a new Docker image"
 msgstr "新しいバージョンの MangaVibe には新しい Docker イメージが必要です"
 
 #: app/web/templates/shell/toasts.html
+msgid "A new MangaVibe version needs a new download of the app"
+msgstr "新しい MangaVibe のバージョンにはアプリの再ダウンロードが必要です"
+
+#: app/web/templates/shell/toasts.html
 msgid "A new MangaVibe version needs a new installer"
 msgstr "MangaVibe の新しいバージョンには新しいインストーラーが必要です"
 
@@ -1198,7 +1202,15 @@ msgstr "停止中"
 msgid "Download"
 msgstr "ダウンロード"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/web/static/js/app.js
+msgid "Download for Linux"
+msgstr "Linux 版をダウンロード"
+
+#: app/web/static/js/app.js
+msgid "Download for Mac"
+msgstr "Mac 版をダウンロード"
+
+#: app/web/static/js/app.js
 msgid "Download for Windows"
 msgstr "Windows 版をダウンロード"
 
@@ -1509,6 +1521,10 @@ msgstr "ファイル"
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept."
 msgstr "ファイルだけでは足りません。新しいインストーラーをダウンロードして実行してください。ライブラリ、進み具合、設定はそのままです。"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Files alone are not enough for it. Download the new version of the app and replace the old one: your library, progress and settings are kept."
+msgstr "ファイルだけでは足りません。新しいバージョンのアプリをダウンロードして古いものと置き換えてください。ライブラリ、進行状況、設定はそのまま残ります。"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Files alone are not enough for it. See {url}"
@@ -4555,6 +4571,10 @@ msgid "Still on the server, no download"
 msgstr "サーバーに残っています、ダウンロード不要"
 
 #: app/web/static/js/app.js
+msgid "Still on this computer, no download"
+msgstr "このコンピューターに残っています、ダウンロード不要"
+
+#: app/web/static/js/app.js
 msgid "Still on this PC, no download"
 msgstr "この PC に残っています、ダウンロード不要"
 
@@ -5026,6 +5046,10 @@ msgstr "このバージョンが起動しなかったため、MangaVibe は元�
 msgid "This version is older than the running one. To go back to it, use Go back to an earlier version."
 msgstr "このバージョンは実行中のものより古いです。戻すには「以前のバージョンに戻す」を使ってください。"
 
+#: app/updater.py
+msgid "This version is older than this app and can't run in it. Go back to the version that came with the installer instead."
+msgstr "このバージョンはこのアプリより古いため、このアプリでは動きません。代わりにインストーラーに付属していたバージョンに戻してください。"
+
 #: app/web/static/js/app.js
 msgid "This version is skipped. You'll be told about the next one."
 msgstr "このバージョンをスキップしました。次のバージョンが出たらお知らせします。"
@@ -5037,6 +5061,14 @@ msgstr "このバージョンには新しい Docker イメージが必要です"
 #: app/updater.py
 msgid "This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating"
 msgstr "このバージョンには新しい Docker イメージが必要です。github.com/ivokolarov0/manga-vibe#updating を参照してください"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "This version needs a new download of the app"
+msgstr "このバージョンにはアプリの再ダウンロードが必要です"
+
+#: app/updater.py
+msgid "This version needs a new download of the app. Get it from github.com/ivokolarov0/manga-vibe/releases"
+msgstr "このバージョンにはアプリの再ダウンロードが必要です。github.com/ivokolarov0/manga-vibe/releases から入手してください"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "This version needs a new installer"

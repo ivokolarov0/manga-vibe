@@ -613,84 +613,120 @@ def test_rollback_in_background_asks_about_the_database(image, dbfile, monkeypat
     assert restarts == [1] and (code / "current").read_text() == SHA1
 
 
-# ---------------- the Windows app (issue #365) ----------------
+# ---------------- the desktop apps (Windows #365, Mac #375, Linux #376) ----------------
 
 LAUNCHER = "import sys\nRESTART_EXIT = 75\n"
-MAKE_FOLDER = "PYTHON = 'cpython-3.12'\n"
-DESKTOP = "import webview\n"
+BUILD = "PYTHON = 'cpython-3.12'\n"
+WINDOW = "import webview\n"
+PLATFORMS = ("windows", "mac", "linux")
 
 
-@pytest.fixture
-def windows(image, monkeypatch, tmp_path):
-    """The install folder of the Windows app instead of the Docker image: base\\ has the launcher's copies."""
+@pytest.fixture(params=PLATFORMS)
+def desktop(request, image, monkeypatch, tmp_path):
+    """The install folder of a desktop app instead of the Docker image: base/ has the copies of
+    that platform's INSTALLER_FILES. Runs each test for Windows, Mac and Linux."""
+    platform = request.param
     install = tmp_path / "install"
     base = install / "base"
     base.mkdir(parents=True)
-    (base / "launcher.py").write_text(LAUNCHER)
-    (base / "make-folder.py").write_text(MAKE_FOLDER)
-    (base / "desktop.py").write_text(DESKTOP)
+    for name in updater.INSTALLER_FILES[platform].values():
+        (base / name).write_text(LAUNCHER if name == "launcher.py" else BUILD if name.startswith("make-") else WINDOW)
     (base / "requirements.txt").write_text(BASE_REQ)
     (install / "launcher.py").write_text(LAUNCHER)
     (install / "app").mkdir()
     (install / "app" / "main.py").write_text("")
-    monkeypatch.setattr(config, "WINDOWS_INSTALL", install)
+    monkeypatch.setattr(updater, "PLATFORM", platform)
+    monkeypatch.setattr(config, "DESKTOP_INSTALL", install)
     monkeypatch.setattr(config, "IMAGE_DIR", base)
     monkeypatch.setattr(config, "ENTRYPOINT", install / "launcher.py")
     monkeypatch.setattr(config, "BUILTIN_DIR", install)
-    return image
+    return platform
 
 
-def windows_files(launcher=LAUNCHER, **kw):
-    return {**version_files(dockerfile="FROM something else\n", **kw),  # the Dockerfile doesn't matter here
-            "windows/launcher.py": launcher, "windows/make-folder.py": MAKE_FOLDER, "windows/desktop.py": DESKTOP}
+def desktop_files(platform, launcher=LAUNCHER, **kw):
+    """A version's files with the same launcher, window module and build script as the install."""
+    files = {**version_files(dockerfile="FROM something else\n", **kw)}  # the Dockerfile doesn't matter here
+    for path, name in updater.INSTALLER_FILES[platform].items():
+        files[path] = launcher if name == "launcher.py" else BUILD if name.startswith("make-") else WINDOW
+    return files
 
 
-def test_windows_app_is_supported(windows):
-    assert updater.supported() and updater.install_kind() == "windows"
-    assert updater.info()["install"] == "windows"
+def test_desktop_app_is_supported(desktop):
+    assert updater.supported() and updater.install_kind() == desktop
+    assert updater.info()["install"] == desktop
 
 
 def test_docker_is_the_default(image):
     assert updater.install_kind() == "docker" and updater.info()["install"] == "docker"
 
 
-def test_windows_needs_new_installer(windows):
-    same = {"windows/launcher.py": LAUNCHER.replace("\n", "\r\n"), "windows/make-folder.py": MAKE_FOLDER,
-            "windows/desktop.py": DESKTOP}
+def test_each_platform_has_its_installer_files():
+    """The shared launcher, the platform's window module and its build script; the Windows ones exist."""
+    assert set(updater.INSTALLER_FILES) == set(PLATFORMS)
+    for platform, files in updater.INSTALLER_FILES.items():
+        assert files["desktop/launcher.py"] == "launcher.py"
+        assert f"desktop/{platform}.py" in files
+        assert all(path.startswith(updater.KEEP_FILES) for path in files)  # downloads keep them to compare
+    for path in updater.INSTALLER_FILES["windows"]:
+        assert (ROOT / path).is_file(), path
+
+
+def test_desktop_needs_new_installer(desktop):
+    same = {p: t.replace("\n", "\r\n") for p, t in desktop_files(desktop).items()
+            if p in updater.INSTALLER_FILES[desktop]}
     assert not updater.needs_new_image(same)
-    assert updater.needs_new_image({**same, "windows/desktop.py": DESKTOP + "TRAY = 1\n"})  # window and tray
-    assert updater.needs_new_image({**same, "windows/launcher.py": LAUNCHER + "X = 1\n"})
-    assert updater.needs_new_image({**same, "windows/make-folder.py": "PYTHON = 'cpython-3.13'\n"})
-    assert updater.needs_new_image({})  # an older version without windows/ can't run in the app
+    for path in same:  # the launcher, the window and tray, the build script: each one counts
+        assert updater.needs_new_image({**same, path: same[path] + "X = 1\n"}), path
+    assert updater.needs_new_image({})  # an older version without desktop/ can't run in the app
 
 
-def test_windows_install(windows):
-    d = updater.install(SHA1, downloader=downloader(windows_files()))
-    assert (d / "windows" / "launcher.py").read_text() == LAUNCHER  # kept from the download
+def test_other_platforms_files_dont_count(desktop):
+    """A change to only the Mac app's files doesn't make Windows (or Linux) need a new installer."""
+    same = desktop_files(desktop)
+    for other in PLATFORMS:
+        if other != desktop:
+            changed = {p: "changed\n" for p in updater.INSTALLER_FILES[other] if p != "desktop/launcher.py"}
+            assert not updater.needs_new_image({**same, **changed}), other
+
+
+def test_desktop_needs_new_text(desktop):
+    assert updater.needs_new_text() == (updater.NEEDS_INSTALLER if desktop == "windows" else updater.NEEDS_APP)
+
+
+def test_desktop_install(desktop):
+    d = updater.install(SHA1, downloader=downloader(desktop_files(desktop)))
+    assert (d / "desktop" / "launcher.py").read_text() == LAUNCHER  # kept from the download
     assert (config.DATA_DIR / "code" / "current").read_text() == SHA1
-    with pytest.raises(RuntimeError, match="new installer"):
-        updater.install(SHA2, downloader=downloader(windows_files(launcher=LAUNCHER + "X = 1\n")))
+    with pytest.raises(RuntimeError, match="new installer|new download"):
+        updater.install(SHA2, downloader=downloader(desktop_files(desktop, launcher=LAUNCHER + "X = 1\n")))
 
 
-def test_windows_rollback_to_the_installers_code(windows):
+def test_desktop_cant_go_back_past_the_move(desktop):
+    """3.19.0 and older have no desktop/: going back to one says so, not "get a new installer"."""
+    old = {**version_files(dockerfile="FROM x\n"), "windows/launcher.py": LAUNCHER}
+    with pytest.raises(RuntimeError, match="older than this app"):
+        updater.install(SHA1, downloader=downloader(old))
+
+
+def test_desktop_rollback_to_the_installers_code(desktop):
     (config.IMAGE_DIR / "sha").write_text(SHA3)
-    updater.install(SHA1, downloader=downloader(windows_files()))
+    updater.install(SHA1, downloader=downloader(desktop_files(desktop)))
     updater.offered = {SHA3: {"sha": SHA3, "builtin": True, "on_disk": True}}
-    assert updater._target(SHA3) == (None, config.WINDOWS_INSTALL)
+    assert updater._target(SHA3) == (None, config.DESKTOP_INSTALL)
 
 
-def test_windows_restart_exits_for_the_launcher(windows, monkeypatch):
+def test_desktop_restart_exits_for_the_launcher(desktop, monkeypatch):
     def exit_(code):
         raise SystemExit(code)
 
     monkeypatch.setattr(updater.os, "_exit", exit_)
-    monkeypatch.setattr(updater.os, "execv", lambda *a: pytest.fail("execv on Windows"))
+    monkeypatch.setattr(updater.os, "execv", lambda *a: pytest.fail("execv in a desktop app"))
     with pytest.raises(SystemExit) as e:
         updater.restart()
     assert e.value.code == updater.RESTART_EXIT == 75
 
 
-def test_windows_fetch_latest_checks_the_launcher(windows, monkeypatch):
+def test_desktop_fetch_latest_checks_the_launcher(desktop, monkeypatch):
     seen = []
 
     def handler(req):
@@ -700,18 +736,19 @@ def test_windows_fetch_latest_checks_the_launcher(windows, monkeypatch):
             return httpx.Response(200, json=RELEASE)
         if "/commits/" in url:
             return httpx.Response(200, json={"sha": SHA2})
-        return httpx.Response(404)  # a version from before the Windows app: no windows/ files
+        return httpx.Response(404)  # a version from before the desktop apps: no desktop/ files
 
     monkeypatch.setattr(updater, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
     assert updater.fetch_latest()["needs_image"] is True
-    assert any(u.endswith(f"/{SHA2}/windows/launcher.py") for u in seen)
+    assert any(u.endswith(f"/{SHA2}/desktop/launcher.py") for u in seen)
+    assert any(u.endswith(f"/{SHA2}/desktop/{desktop}.py") for u in seen)
     assert not any(u.endswith("/Dockerfile") for u in seen)
 
 
 def test_launcher_restart_code_matches():
-    """windows/launcher.py starts the app again on the code updater.restart() exits with."""
+    """desktop/launcher.py starts the app again on the code updater.restart() exits with."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("mv_launcher", ROOT / "windows" / "launcher.py")
+    spec = importlib.util.spec_from_file_location("mv_launcher", ROOT / "desktop" / "launcher.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.RESTART_EXIT == updater.RESTART_EXIT
