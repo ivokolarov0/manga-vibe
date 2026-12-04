@@ -2120,3 +2120,41 @@ anywhere from covers out (0°) to spines out (90°, the Shelf view as it was).
   saved turn, not the hover's extra turn, so a ribbon doesn't jump faces when a book is pulled out.
 - **Done in CSS**: both ribbons stay in the markup; `caseStyle()` sets `--bc-rib-spine` / `--bc-rib-front`
   to `block` or `none`, so plugins drawing the bookcase get it without changing their markup.
+
+## Windows installer (issue #365)
+
+MangaVibe on Windows without Docker Desktop: `MangaVibe-<version>-setup.exe` (#366 #368 #369 #370 #371).
+Docker stays the main way to run it on servers and NASes.
+
+- **Not frozen.** No PyInstaller or Nuitka `.exe`: a single frozen file can't swap its own code, so
+  auto-update and plugins with their own packages would stop working. The installer brings a
+  standalone Python, 7-Zip, uv and the app as plain `.py` files, and the updater works as in the
+  container: `code\<sha>`, `current`, `previous`, `failed`, going back, the database copies.
+- **python-build-standalone**, the build uv installs: full and relocatable, pip and venv included.
+  Not the official "embeddable" zip, which is cut down and needs `._pth` tweaks. Pinned by checksum in
+  `windows/make-folder.py`, like the Dockerfile's 7-Zip.
+- **Per user, no admin:** `%LOCALAPPDATA%\Programs\MangaVibe`, data in `%LOCALAPPDATA%\MangaVibe`
+  (the `/data` volume). The updater, `uv pip install` into `code\<sha>\deps` and plugins can all write
+  there, with no UAC prompt.
+- **The install folder takes the image's place.** `windows/launcher.py` is the entrypoint: same rules
+  for `code\current` and failed starts, and it tells the app `MANGAVIBE_INSTALL`, so `base\` is the
+  image's copies and `app\` the built-in code. A version that changes `launcher.py`, `desktop.py` or
+  `make-folder.py` "needs a new installer", as a changed Dockerfile needs a new image.
+- **The app runs as the launcher's child**; `updater.restart()` exits with 75 there instead of
+  `execv`, and the launcher starts the newly chosen code. Quit asks it to stop on stdin, so it shuts
+  down as on Ctrl+C. A job object ends it with the launcher. The launcher itself is standard library
+  only, so it works even when the packages are broken.
+- **An app, not a browser tab** (owner's choice): pywebview on WebView2, the Chromium that comes with
+  Windows, so no browser is shipped (Electron would add ~150 MB). Closing the window keeps the server
+  in the tray for phones (owner's choice); Quit in the tray stops it. Without WebView2 the tray opens
+  the browser.
+- **Only this PC by default** (`host` 127.0.0.1): a laptop on a café's Wi-Fi doesn't show its library
+  to the room. "Let phones and tablets on my network connect" in the setup sets 0.0.0.0.
+- **Inno Setup, unsigned for now.** SmartScreen warns ("More info → Run anyway") until code signing
+  seems worth paying for; the docs say so, and each release has the installer's `.sha256`.
+- **Built and tried with every release** (`.github/workflows/windows.yml`): silent install, the app
+  started through `launcher.py --headless`, silent uninstall. That try found that Inno runs the page
+  checks in a silent install too, where a plain `MsgBox` waits forever: only `SuppressibleMsgBox` may
+  be reachable then.
+- **Not done:** Mac and Linux installers (Docker covers Linux), the Microsoft Store or winget (maybe
+  after signing), running as a Windows service (it runs while you're signed in).
