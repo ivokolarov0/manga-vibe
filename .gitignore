@@ -15,3 +15,6 @@ demo/site/
 # third-party agent skills installed with the skills CLI (not part of MangaVibe)
 .claude/skills/modern-web-guidance/
 skills-lock.json
+
+# the Windows install folder built by windows/make-folder.py, and its downloads
+windows/build/

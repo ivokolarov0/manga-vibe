@@ -1,4 +1,5 @@
 fastapi==0.156.8          # web framework / API
+opentelemetry-api==1.45.3 # FastAPI's telemetry needs it; with 1.46 every request fails (TypeError in get_logger)
 uvicorn==0.54.0           # web server
 # uvicorn uses these when they're there: a faster event loop and HTTP parser (many small requests:
 # posters, thumbnails, pages). uvloop doesn't run on Windows; there uvicorn keeps Python's own loop.

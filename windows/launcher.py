@@ -1,0 +1,392 @@
+"""Start MangaVibe on Windows without Docker (issue #365). Does what docker/entrypoint.sh does in the
+container: picks the code to run, gives up on a downloaded version that fails to start 3 times, and
+starts uvicorn. The Start menu runs it as `python\\pythonw.exe launcher.py`, so there is no console:
+everything goes to DATA_DIR\\logs\\mangavibe.log.
+
+The install folder (%LOCALAPPDATA%\\Programs\\MangaVibe, built by windows/make-folder.py):
+  launcher.py      this file
+  python\\          standalone Python with the packages from requirements.txt
+  tools\\           7z.exe, 7z.dll, uv.exe (put on PATH for the app)
+  app\\, examples\\  the code that came with this install ("built-in", like /app in the image)
+  base\\            what this install was built with: requirements.txt, launcher.py, sha
+                   (like /opt/mangavibe/image in the image)
+
+DATA_DIR (default %LOCALAPPDATA%\\MangaVibe) is like the /data volume. Its launcher.json holds the
+settings a container gets from environment variables: {"port": 8090, "library_paths": ["D:\\\\Manga"],
+"host": "0.0.0.0"}. Environment variables of the same name (PORT, LIBRARY_PATHS, HOST) win.
+
+The app runs as a child process. When it exits with RESTART_EXIT (an update or going back), it is
+started again from the newly chosen code folder. Only the standard library is used here, so the
+launcher works even when the packages are broken.
+"""
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+import webbrowser
+from datetime import datetime
+from pathlib import Path
+
+INSTALL = Path(__file__).resolve().parent
+RESTART_EXIT = 75   # the app exits with this to be started again (app/updater.py restart())
+MAX_TRIES = 3       # failed starts before a downloaded version is given up (as in docker/entrypoint.sh)
+LOG_MAX = 5 * 1024 * 1024
+CRASH_WINDOW = 600  # seconds: 3 crashes of a running app within this time and the launcher gives up
+DEFAULT_PORT = 8090
+
+
+# ---------------- settings ----------------
+
+def data_dir():
+    """DATA_DIR from the environment, else %LOCALAPPDATA%\\MangaVibe."""
+    env = os.environ.get("DATA_DIR", "").strip()
+    if env:
+        return Path(env)
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    return Path(base) / "MangaVibe"
+
+
+def settings(data):
+    """{port, host, library_paths, open_browser} from DATA_DIR\\launcher.json; environment variables win."""
+    saved = {}
+    try:
+        saved = json.loads((data / "launcher.json").read_text(encoding="utf-8-sig"))
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError) as e:
+        log(f"launcher.json could not be read, so the defaults are used: {e}")
+    if not isinstance(saved, dict):
+        saved = {}
+    paths = saved.get("library_paths")
+    if isinstance(paths, str):
+        paths = [paths]
+    paths = [str(p).strip() for p in paths or [] if str(p).strip()]
+    if os.environ.get("LIBRARY_PATHS", "").strip():
+        paths = [p.strip() for p in os.environ["LIBRARY_PATHS"].split(",") if p.strip()]
+    if not paths:
+        paths = [str(Path.home() / "Manga")]
+    try:
+        port = int(os.environ.get("PORT", "").strip() or saved.get("port") or DEFAULT_PORT)
+    except (TypeError, ValueError):
+        port = DEFAULT_PORT
+    host = os.environ.get("HOST", "").strip() or str(saved.get("host") or "0.0.0.0")
+    return {"port": port, "host": host, "library_paths": paths,
+            "open_browser": saved.get("open_browser", True) is not False}
+
+
+def install_sha(install=INSTALL):
+    """The commit this install was built from ("" when unknown), like /opt/mangavibe/image/sha."""
+    return _read(install / "base" / "sha") or ""
+
+
+# ---------------- which code runs (docker/entrypoint.sh) ----------------
+
+def _read(path):
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _write(path, text):
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def _plain_name(name):
+    return bool(name) and name not in (".", "..") and Path(name).name == name and "/" not in name
+
+
+def pick_code(code, base_sha, auto_update=True, say=None):
+    """The folder to run, DATA_DIR\\code\\<sha>, or None for the install's own code. Applies
+    docker/entrypoint.sh's rules to code\\current, code\\previous and code\\failed:
+    - a download made for another install (its .image isn't this install's sha) is dropped: a newer
+      installer's own code is at least as new;
+    - a version without .ok (it never got as far as a working start) counts its tries in .tries, and
+      after MAX_TRIES it is written to code\\failed and code\\previous (if it once started) runs instead."""
+    say = say or log
+    current = code / "current"
+    if base_sha and current.is_file():
+        sha = _read(current) or ""
+        if (_read(code / sha / ".image") if _plain_name(sha) else None) != base_sha:
+            say(f"New installer, so its own code is used instead of downloaded version {sha}")
+            current.unlink(missing_ok=True)
+    if not auto_update or not current.is_file():
+        return None
+    sha = _read(current) or ""
+    if not _plain_name(sha):
+        return None
+    folder = code / sha
+    if (folder / "app" / "main.py").is_file() and not (folder / ".ok").exists():
+        try:
+            tries = int(_read(folder / ".tries") or 0)
+        except ValueError:
+            tries = 0
+        if tries >= MAX_TRIES:
+            say(f"Version {sha} did not start {MAX_TRIES} times, so it is not used. See the log above for the error.")
+            _write(code / "failed", sha)
+            prev = _read(code / "previous") or ""
+            if _plain_name(prev) and prev != sha and (code / prev / ".ok").exists():
+                _write(current, prev)
+                folder = code / prev
+            else:
+                current.unlink(missing_ok=True)
+                folder = None
+        else:
+            _write(folder / ".tries", str(tries + 1))
+    if folder is not None and (folder / "app" / "main.py").is_file():
+        say(f"Running version {folder.name}")
+        return folder
+    return None
+
+
+# ---------------- log ----------------
+
+class LogFile:
+    """DATA_DIR\\logs\\mangavibe.log; at LOG_MAX it moves to mangavibe.1.log and starts again."""
+
+    def __init__(self, folder):
+        self.path = folder / "mangavibe.log"
+        self.lock = threading.Lock()
+        self.f = None
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            self._open()
+        except OSError:
+            self.f = None
+
+    def _open(self):
+        if self.path.exists() and self.path.stat().st_size > LOG_MAX:
+            os.replace(self.path, self.path.with_name("mangavibe.1.log"))
+        self.f = open(self.path, "a", encoding="utf-8", errors="replace")
+
+    def write(self, line):
+        line = line.rstrip("\r\n")
+        with self.lock:
+            if sys.stdout is not None:  # python.exe from a console: show it there too
+                try:
+                    print(line, flush=True)
+                except (OSError, ValueError):
+                    pass
+            if self.f is None:
+                return
+            try:
+                self.f.write(line + "\n")
+                self.f.flush()
+                if self.f.tell() > LOG_MAX:
+                    self.f.close()
+                    self._open()
+            except (OSError, ValueError):
+                pass
+
+
+_log = None
+
+
+def log(message):
+    line = f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} [launcher] {message}"
+    if _log is not None:
+        _log.write(line)
+    elif sys.stdout is not None:
+        print(line, flush=True)
+
+
+def tell(message):
+    """Log it, and show it in a window when there is no console to read it in (pythonw.exe)."""
+    log(message)
+    if sys.stderr is None and sys.platform == "win32":
+        import ctypes
+        ctypes.windll.user32.MessageBoxW(None, message, "MangaVibe", 0x30)  # MB_ICONWARNING
+
+
+# ---------------- the app process ----------------
+
+def app_env(data, opts, app_dir, install=INSTALL):
+    env = dict(os.environ)
+    env.update({
+        "DATA_DIR": str(data),
+        "PORT": str(opts["port"]),
+        "LIBRARY_PATHS": ",".join(opts["library_paths"]),
+        "IMAGE_DIR": str(install / "base"),
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONUTF8": "1",
+    })
+    tools = install / "tools"
+    if tools.is_dir():  # app/scanner/archives.py looks for 7z on PATH
+        env["PATH"] = str(tools) + os.pathsep + env.get("PATH", "")
+    deps = app_dir / "deps"
+    if deps.is_dir():
+        env["PYTHONPATH"] = str(deps)
+    else:
+        env.pop("PYTHONPATH", None)
+    return env
+
+
+def python_exe():
+    """python.exe next to pythonw.exe: the app gets a console-less process of its own with output
+    the launcher can read."""
+    exe = Path(sys.executable)
+    console = exe.with_name("python.exe")
+    return str(console if exe.name.lower() == "pythonw.exe" and console.is_file() else exe)
+
+
+def app_command(app_dir, opts):
+    return [python_exe(), "-m", "uvicorn", "app.main:app", "--app-dir", str(app_dir),
+            "--host", opts["host"], "--port", str(opts["port"]), "--proxy-headers", "--no-access-log"]
+
+
+def _kill_with_launcher(proc):
+    """Put the app in a job object that Windows closes with the launcher: ending the launcher in Task
+    Manager then ends the app (and the 7-Zip/uv it runs) too, instead of leaving the port taken."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    from ctypes import wintypes
+
+    class Basic(ctypes.Structure):
+        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                    ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                    ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                    ("SchedulingClass", wintypes.DWORD)]
+
+    class Io(ctypes.Structure):
+        _fields_ = [(n, ctypes.c_uint64) for n in ("ReadOperationCount", "WriteOperationCount",
+                                                    "OtherOperationCount", "ReadTransferCount",
+                                                    "WriteTransferCount", "OtherTransferCount")]
+
+    class Extended(ctypes.Structure):
+        _fields_ = [("BasicLimitInformation", Basic), ("IoInfo", Io),
+                    ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                    ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateJobObjectW.restype = wintypes.HANDLE
+    k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+    k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+    job = k32.CreateJobObjectW(None, None)
+    info = Extended()
+    info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    ok = (job and k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))  # extended info
+          and k32.AssignProcessToJobObject(job, int(proc._handle)))
+    if not ok:
+        log(f"Could not tie the app to the launcher (error {ctypes.get_last_error()}); "
+            "ending the launcher may leave the app running")
+    proc._mangavibe_job = job  # the handle stays open as long as the launcher runs
+
+
+def start_app(app_dir, data, opts):
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    proc = subprocess.Popen(app_command(app_dir, opts), cwd=str(app_dir), env=app_env(data, opts, app_dir),
+                            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            creationflags=flags)
+    _kill_with_launcher(proc)
+
+    def copy():
+        for raw in proc.stdout:
+            line = raw.decode("utf-8", "replace")
+            if _log is not None:
+                _log.write(line)
+            elif sys.stdout is not None:
+                print(line, end="", flush=True)
+
+    threading.Thread(target=copy, daemon=True, name="app-output").start()
+    return proc
+
+
+def answers(port, timeout=2):
+    """True when MangaVibe answers /api/health on the port."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=timeout) as r:
+            return json.loads(r.read() or b"{}").get("ok") is True
+    except Exception:
+        return False
+
+
+def port_taken(port):
+    import socket
+    with socket.socket() as s:
+        s.settimeout(1)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def wait_until_up(proc, port, limit=180):
+    """True once the app answers; False when it exits first or takes longer than `limit` seconds."""
+    end = time.monotonic() + limit
+    while time.monotonic() < end:
+        if proc.poll() is not None:
+            return False
+        if answers(port, timeout=1):
+            return True
+        time.sleep(0.5)
+    return False
+
+
+def after_exit(rc, app_dir, was_up, crashes, now):
+    """What to do once the app has exited: "restart" or "stop". app_dir: the downloaded version it
+    ran (None for the install's own code); crashes: times of earlier crashes after a good start."""
+    if rc == RESTART_EXIT:
+        return "restart"
+    if rc == 0:
+        return "stop"  # stopped on purpose (Ctrl+C, Quit)
+    if app_dir is not None and not (app_dir / ".ok").exists():
+        return "restart"  # a new version that didn't start: try again, pick_code() rolls it back after 3 tries
+    if was_up:
+        recent = [t for t in crashes if now - t < CRASH_WINDOW]
+        return "restart" if len(recent) < 2 else "stop"
+    return "stop"
+
+
+def open_browser(port):
+    webbrowser.open(f"http://localhost:{port}/")
+
+
+def run():
+    global _log
+    data = data_dir()
+    _log = LogFile(data / "logs")
+    opts = settings(data)
+    if answers(opts["port"]):
+        log(f"MangaVibe is already running on port {opts['port']}")
+        if opts["open_browser"]:
+            open_browser(opts["port"])
+        return 0
+    if port_taken(opts["port"]):
+        tell(f"Port {opts['port']} is used by another program, so MangaVibe can't start. "
+             f"Choose another port in {data / 'launcher.json'}.")
+        return 1
+    log(f"Starting MangaVibe from {INSTALL}, data in {data}, port {opts['port']}")
+    auto_update = os.environ.get("AUTO_UPDATE", "1").strip() != "0"
+    opened, crashes = False, []
+    while True:
+        (data / "code").mkdir(parents=True, exist_ok=True)
+        download = pick_code(data / "code", install_sha(), auto_update)
+        app_dir = download or INSTALL
+        proc = start_app(app_dir, data, opts)
+        try:
+            up = wait_until_up(proc, opts["port"])
+            if up and not opened and opts["open_browser"]:
+                open_browser(opts["port"])
+            opened = opened or up
+            rc = proc.wait()
+        except KeyboardInterrupt:
+            log("Stopping MangaVibe")
+            proc.terminate()
+            proc.wait(timeout=30)
+            return 0
+        now = time.monotonic()
+        step = after_exit(rc, download, up, crashes, now)
+        if rc not in (0, RESTART_EXIT) and up:
+            crashes.append(now)
+        if step == "stop":
+            if rc != 0:
+                tell(f"MangaVibe stopped with an error (exit code {rc}). The log is in {data / 'logs'}.")
+            return rc
+        log("MangaVibe exited to be restarted" if rc == RESTART_EXIT else f"MangaVibe exited with code {rc}, starting it again")
+
+
+if __name__ == "__main__":
+    sys.exit(run())
