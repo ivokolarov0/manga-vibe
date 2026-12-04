@@ -55,7 +55,7 @@ jobs:
       - name: Start, update, go back, roll back, quit
         run: python mac/try-app.py mac/build/MangaVibe.app
       - name: Running it wrote nothing into the app (the signature still holds)
-        run: codesign --verify --deep --strict mac/build/MangaVibe.app
+        run: codesign --verify --deep --strict --verbose=4 mac/build/MangaVibe.app
       - uses: actions/upload-artifact@v4
         if: always()
         with:

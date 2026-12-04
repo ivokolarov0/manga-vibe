@@ -198,22 +198,15 @@ def main():
 # ---------------- the window and the menu bar icon (step 3) ----------------
 
 BUNDLE_ID = "io.github.ivokolarov0.mangavibe"
-# run with the app's own Python (it has PyObjC): the windows a process has, as JSON
-WINDOWS = """import json, sys, Quartz
-pid = int(sys.argv[1])
+MENU_BAR_LAYER = 25  # kCGStatusWindowLevel: menu bar icons
+# run with the app's own Python (it has PyObjC): every window on the screen, as JSON
+WINDOWS = """import json, Quartz
 found = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz.kCGNullWindowID)
-print(json.dumps([{"layer": int(w["kCGWindowLayer"]), "onscreen": bool(w.get("kCGWindowIsOnscreen", 0)),
+print(json.dumps([{"owner": w.get("kCGWindowOwnerName"), "pid": int(w["kCGWindowOwnerPID"]),
+                   "number": int(w["kCGWindowNumber"]), "layer": int(w["kCGWindowLayer"]),
+                   "onscreen": bool(w.get("kCGWindowIsOnscreen", 0)),
                    "width": int(w["kCGWindowBounds"]["Width"]), "height": int(w["kCGWindowBounds"]["Height"])}
-                  for w in found if int(w["kCGWindowOwnerPID"]) == pid]))
-"""
-
-
-MENU_BAR = """import Quartz
-for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz.kCGNullWindowID):
-    if int(w["kCGWindowLayer"]) >= 20:
-        b = w["kCGWindowBounds"]
-        print(w.get("kCGWindowOwnerName"), w["kCGWindowOwnerPID"], w["kCGWindowNumber"], int(w["kCGWindowLayer"]),
-              int(b["X"]), int(b["Y"]), int(b["Width"]), int(b["Height"]), bool(w.get("kCGWindowIsOnscreen", 0)))
+                  for w in found]))
 """
 
 
@@ -223,10 +216,21 @@ def launcher_pids(app):
     return [int(p) for p in out.stdout.split()]
 
 
-def windows_of(res, pid):
-    out = subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-c", WINDOWS, str(pid)],
-                         capture_output=True, text=True, check=True)
+def all_windows(res):
+    """Every window, asked with the app's Python, which must not write bytecode into the signed app."""
+    out = subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-B", "-c", WINDOWS],
+                         capture_output=True, text=True, check=True,
+                         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
     return json.loads(out.stdout)
+
+
+def windows_of(res, pid):
+    return [w for w in all_windows(res) if w["pid"] == pid]
+
+
+def menu_bar_icons(res):
+    """The menu bar icons' windows: up to macOS 15 the app's own, since macOS 26 Control Center's."""
+    return {w["number"]: w for w in all_windows(res) if w["layer"] == MENU_BAR_LAYER}
 
 
 def window_round(app, res):
@@ -241,6 +245,7 @@ def window_round(app, res):
     opened = ["open", "-a", str(app), *[a for k, v in env.items() for a in ("--env", f"{k}={v}")]]
     ok = False
     pid = None
+    icons_before = set(menu_bar_icons(res))
     try:
         subprocess.run(opened, check=True)
         wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
@@ -252,15 +257,12 @@ def window_round(app, res):
                               capture_output=True, text=True).stdout
         print("LaunchServices:", " ".join(info.split()))
         assert "MangaVibe" in info, info
-        time.sleep(2)
         print("macOS", subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True).stdout.strip())
-        print("Its windows:", windows_of(res, pid))
-        print("Menu bar windows:", subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-c", MENU_BAR],
-                                                  capture_output=True, text=True).stdout.strip())
-        subprocess.run(["screencapture", "-x", str(shots / "opened.png")], check=False)
-        wait_until("the window and the menu bar icon", lambda: (
-            any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480 for w in windows_of(res, pid))
-            and any(w["layer"] == 25 for w in windows_of(res, pid))), 30)
+        wait_until("the window", lambda: any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480
+                                             for w in windows_of(res, pid)), 30)
+        wait_until("the menu bar icon", lambda: set(menu_bar_icons(res)) - icons_before, 30)
+        icons = menu_bar_icons(res)
+        print("   its menu bar icon:", [(icons[n]["owner"], icons[n]["width"]) for n in set(icons) - icons_before])
         print("6. Opened as MangaVibe: a window and a menu bar icon")
         time.sleep(4)  # the library page draws its covers
         subprocess.run(["screencapture", "-x", str(shots / "window.png")], check=False)
@@ -276,6 +278,7 @@ def window_round(app, res):
         wait_until("the port to be free", lambda: socket.socket().connect_ex(("127.0.0.1", port)) != 0, 20)
         log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
         assert "MangaVibe stopped" in log, "the app wasn't stopped the clean way"
+        wait_until("the menu bar icon to go", lambda: not set(menu_bar_icons(res)) - icons_before, 20)
         print("8. Quit: the app was stopped first, then the window and the menu bar icon went")
         ok = True
     finally:
