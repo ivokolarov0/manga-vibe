@@ -121,7 +121,8 @@ Choices made where the spec was open. Newest at the bottom.
 - **A series of light novels matches the novel.** The matcher's penalty for `NOVEL` results turns
   around when most of a series' books are text books: then manga adaptations score lower.
 - **PDF:** rendered page by page with PyMuPDF at 1600 px wide (JPEG). PyMuPDF is AGPL-licensed, which
-  is fine for a personal, self-hosted app.
+  is fine for a personal, self-hosted app. It stays on 1.27 (#373): PyMuPDF 2.x adds a layout model
+  and onnxruntime, numpy and pymupdf4llm (~150 MB installed) for text extraction, which we don't use.
 - **7z/cb7** were already handled by the 7-Zip program in the image.
 
 ## Reader gestures, manual chapter numbers, per-series rescan

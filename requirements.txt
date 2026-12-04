@@ -15,7 +15,10 @@ httpx==0.28.1             # HTTP client for metadata providers (phase 2)
 python-multipart==0.0.32  # file uploads (poster upload, phase 4)
 rapidfuzz==3.14.6         # fuzzy title matching for metadata
 watchdog==7.0.0           # notices new and changed files in the library folders
-pymupdf==2.0              # renders PDF pages to images (AGPL; fine for personal use)
+# PyMuPDF renders PDF pages to images (AGPL; fine for personal use). Kept on 1.27: 2.x bundles a
+# 51 MB layout model and requires onnxruntime, numpy and pymupdf4llm, about half the Windows
+# installer, for text extraction we don't do (#373). 1.27 has no dependencies.
+pymupdf==1.27.2.3
 tzdata==2025.2            # time zones for zoneinfo where the system has none (Windows): the library's Added filter
 # the Windows app's window (on Windows' own WebView2) and tray icon: windows/desktop.py
 pywebview==6.2.1; sys_platform == "win32"
