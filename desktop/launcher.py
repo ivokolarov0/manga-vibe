@@ -347,12 +347,18 @@ def app_env(data, opts, app_dir, install=INSTALL):
     return env
 
 
-def python_exe():
-    """python.exe next to pythonw.exe: the app gets a console-less process of its own with output
-    the launcher can read."""
+def python_exe(install=None):
+    """The Python the app runs on. Windows: python.exe next to pythonw.exe, so the app gets a
+    console-less process of its own with output the launcher can read. Mac: the launcher runs inside
+    MangaVibe.app's own program (mac/stub.c, sys.executable), the app on Resources/python/bin/python3."""
     exe = Path(sys.executable)
     console = exe.with_name("python.exe")
-    return str(console if exe.name.lower() == "pythonw.exe" and console.is_file() else exe)
+    if exe.name.lower() == "pythonw.exe" and console.is_file():
+        return str(console)
+    bundled = Path(install or INSTALL) / "python" / "bin" / "python3"
+    if sys.platform == "darwin" and not exe.name.startswith("python") and bundled.is_file():
+        return str(bundled)
+    return str(exe)
 
 
 def app_command(app_dir, opts):
@@ -629,7 +635,9 @@ def run(argv=None):
         opts = settings(data)
         return quit_running(data, opts["host"], opts["port"], _desktop())
     _log = LogFile(log_dir(data))
-    if sys.stderr is None:  # pythonw.exe: tracebacks (e.g. of the window's threads) go into the log
+    # pythonw.exe (no stderr), a Mac app opened from Finder (stderr is /dev/null): tracebacks, e.g.
+    # of the window's threads, go into the log
+    if sys.stderr is None or _no_console():
         sys.stderr = _StderrToLog()
     opts = settings(data)
     host, port = opts["host"], opts["port"]

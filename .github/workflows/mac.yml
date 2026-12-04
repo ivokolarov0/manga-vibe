@@ -1,6 +1,7 @@
 # Builds MangaVibe.app for Apple Silicon and Intel (issue #375) with mac/make-app.py, and tries it
 # with mac/try-app.py: it starts, runs a downloaded version, goes back, gives up on a broken version
-# after 3 starts, and stops on SIGTERM. Each app is kept as a workflow artifact (a .zip).
+# after 3 starts, and stops on SIGTERM; then, opened as Finder opens it, its window and menu bar icon
+# (screenshots kept). Each app is kept as a workflow artifact (a .zip).
 #
 # Runs on pull requests that change the Mac app or the launcher, and by hand (workflow_dispatch).
 name: Mac app
@@ -54,7 +55,14 @@ jobs:
       - name: Start, update, go back, roll back, quit
         run: python mac/try-app.py mac/build/MangaVibe.app
       - name: Running it wrote nothing into the app (the signature still holds)
-        run: codesign --verify --deep --strict mac/build/MangaVibe.app
+        run: codesign --verify --deep --strict --verbose=4 mac/build/MangaVibe.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-mac-${{ matrix.arch }}
+          path: mac/build/screens/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Zip the app
         run: ditto -c -k --keepParent mac/build/MangaVibe.app mac/build/MangaVibe-mac-${{ matrix.arch }}.zip
       - uses: actions/upload-artifact@v4

@@ -16,7 +16,8 @@ release file).
 
 Inside MangaVibe.app/Contents (the layout desktop/launcher.py describes, in Resources/):
   Info.plist
-  MacOS/MangaVibe        a small shell script: Resources/python/bin/python3 Resources/launcher.py
+  MacOS/MangaVibe        a small program (mac/stub.c) that runs Resources/launcher.py on the app's
+                         Python in its own process (so macOS sees MangaVibe.app, not a python3)
   Resources/launcher.py, mac.py      from desktop/
   Resources/MangaVibe.icns
   Resources/python/, tools/7zz, tools/uv, app/, examples/, base/
@@ -24,6 +25,7 @@ Inside MangaVibe.app/Contents (the layout desktop/launcher.py describes, in Reso
 Code updates never go into the app: they are in DATA_DIR/code (~/Library/Application Support/
 MangaVibe), so its signature stays valid. It is ad-hoc signed (`codesign -s -`): Apple Silicon
 doesn't run unsigned code, and without a Developer ID Gatekeeper asks once (Open Anyway).
+Building needs clang (Apple's command line tools: xcode-select --install) for the app's program.
 """
 import argparse
 import hashlib
@@ -67,18 +69,7 @@ UV = {
 BUNDLE_ID = "io.github.ivokolarov0.mangavibe"
 MIN_MACOS = "11.0"  # what python-build-standalone's arm64 build needs (Big Sur)
 INSTALL_FILES = ("launcher.py", "mac.py")  # from desktop/ into Resources
-
-# MacOS/MangaVibe. Finder may add -psn_... (an old process serial number) to the arguments: dropped.
-# Bytecode goes to ~/Library/Caches: Python must never write into the signed app. A PYTHONHOME or
-# PYTHONPATH from a terminal (conda, pyenv) would make the app's Python look for another's library.
-LAUNCH_SCRIPT = """#!/bin/sh
-# MangaVibe.app's program (issue #375): the launcher (desktop/launcher.py) on the app's own Python.
-res="$(cd "$(dirname "$0")/../Resources" && pwd)"
-for a; do shift; case "$a" in -psn_*) ;; *) set -- "$@" "$a" ;; esac; done
-unset PYTHONHOME PYTHONPATH
-export PYTHONPYCACHEPREFIX="${PYTHONPYCACHEPREFIX:-$HOME/Library/Caches/MangaVibe/pycache}"
-exec "$res/python/bin/python3" -s "$res/launcher.py" "$@"
-"""
+STUB = ROOT / "mac" / "stub.c"  # Contents/MacOS/MangaVibe, compiled with clang (see the file)
 
 
 def fetch(url, sha256):
@@ -209,17 +200,34 @@ def add_code(res, contents, version):
     for name in INSTALL_FILES:
         shutil.copy2(ROOT / "desktop" / name, base / name)
     shutil.copy2(ROOT / "mac" / "make-app.py", base / "make-app.py")
+    shutil.copy2(STUB, base / "stub.c")
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     if dirty:
         print("Note: the checkout has uncommitted changes; base/sha is still the last commit.")
     (base / "sha").write_text(sha + "\n", encoding="utf-8")
-    (contents / "MacOS").mkdir()
-    script = contents / "MacOS" / "MangaVibe"
-    script.write_text(LAUNCH_SCRIPT, encoding="utf-8")
-    script.chmod(0o755)
     (contents / "Info.plist").write_bytes(plistlib.dumps(info_plist(version)))
     (contents / "PkgInfo").write_text("APPL????", encoding="ascii")
+
+
+def stub_command(out, arch):
+    """clang's arguments for Contents/MacOS/MangaVibe."""
+    return ["clang", "-O2", "-Wall", "-Werror", "-arch", arch, f"-mmacosx-version-min={MIN_MACOS}",
+            "-o", str(out), str(STUB)]
+
+
+def add_program(res, contents, arch):
+    """Contents/MacOS/MangaVibe: the small program that runs the launcher on the app's Python in its
+    own process (mac/stub.c), so macOS sees MangaVibe.app, its name and its menu bar icon."""
+    if not (res / "python" / "lib" / "libpython3.12.dylib").is_file():
+        sys.exit("The Python archive has no lib/libpython3.12.dylib for the app's program to load")
+    (contents / "MacOS").mkdir()
+    program = contents / "MacOS" / "MangaVibe"
+    try:
+        subprocess.run(stub_command(program, arch), check=True)
+    except FileNotFoundError:
+        sys.exit("clang isn't there. Install Apple's command line tools: xcode-select --install")
+    program.chmod(0o755)
 
 
 def is_macho(path):
@@ -272,12 +280,18 @@ def main():
     add_tools(res, args.arch)
     add_packages(res)
     add_code(res, contents, version)
+    add_program(res, contents, args.arch)
     with tempfile.TemporaryDirectory() as data:  # the app's own Python, nothing from this Mac
         check = subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-c", "import app.main"],
                                cwd=res, capture_output=True, text=True,
                                env=_clean_env(PATH=f"{res / 'tools'}:/usr/bin:/bin", DATA_DIR=data, START_WORKERS="0"))
     if check.returncode != 0:
         sys.exit(f"The built app can't import MangaVibe:\n{check.stderr}")
+    # the program runs the launcher on the app's Python (--help: it stops before starting anything)
+    check = subprocess.run([str(contents / "MacOS" / "MangaVibe"), "--help"], capture_output=True, text=True,
+                           env=_clean_env())
+    if check.returncode != 0 or "--headless" not in check.stdout:
+        sys.exit(f"The app's program doesn't run the launcher:\n{check.stdout}{check.stderr}")
     sign(app)
     size = sum(p.stat().st_size for p in app.rglob("*") if p.is_file() and not p.is_symlink())
     print(f"\nDone: {app} ({args.arch}, {version}, {size / 1e6:.0f} MB)\nOpen it with:\n  open \"{app}\"\n"
