@@ -58,12 +58,13 @@ def fetch(url, sha256):
 
 def clear(dest):
     """Remove an earlier build's parts. Anything else in the folder stays; a folder that doesn't
-    look like an install is refused."""
+    look like an install is refused. A build that stopped half way (only some of PARTS, no base\\sha
+    yet) is an install too, so it can simply be run again."""
     if not dest.exists():
         return
     known = set(PARTS) | {"__pycache__"}
     others = [p.name for p in dest.iterdir() if p.name not in known]
-    if not (dest / "base" / "sha").is_file() and any(dest.iterdir()):
+    if others and not (dest / "base" / "sha").is_file():
         sys.exit(f"{dest} is not empty and isn't a MangaVibe install folder. Choose another --dest.")
     if others:
         print(f"Keeping what else is in {dest}: {', '.join(sorted(others))}")
@@ -137,7 +138,7 @@ def main():
     add_packages(dest)
     add_code(dest)
     with tempfile.TemporaryDirectory() as data:  # the folder's own Python, no PYTHONPATH from this PC
-        check = subprocess.run([str(dest / "python" / "python.exe"), "-c", "import app.main"],
+        check = subprocess.run([str(dest / "python" / "python.exe"), "-s", "-c", "import app.main"],
                                cwd=dest, capture_output=True, text=True,
                                env={"PATH": str(dest / "tools"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
                                     "DATA_DIR": data, "START_WORKERS": "0"})
