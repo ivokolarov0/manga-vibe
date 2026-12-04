@@ -476,6 +476,7 @@ function updateToast() {
   return {
     dismissed: (() => { try { return localStorage.getItem(DISMISS_KEY) || ""; } catch { return ""; } })(),
     get a() { return this.$store.app.update?.available; },
+    get windows() { return this.$store.app.update?.install === "windows"; },  // the Windows app: a new installer, not an image
     get busy() { return this.$store.app.updating; },
     get show() {
       if (this.busy) return true;
@@ -2561,9 +2562,10 @@ function settingsView() {
     checking: false,
     get upd() { return this.$store.app.update; },
     versionText(v) {
-      if (!v?.sha) return t("Built-in version (from the Docker image)");
-      return v.short + (v.date ? ` · ${fmtDate(v.date)}` : "")
-        + (v.message ? ` · ${v.message}` : "") + (v.builtin ? " " + t("(built into the image)") : "");
+      const win = this.upd?.install === "windows";
+      if (!v?.sha) return win ? t("Built-in version (from the installer)") : t("Built-in version (from the Docker image)");
+      return v.short + (v.date ? ` · ${fmtDate(v.date)}` : "") + (v.message ? ` · ${v.message}` : "")
+        + (v.builtin ? " " + (win ? t("(came with the installer)") : t("(built into the image)")) : "");
     },
     get checkedText() {
       const at = this.upd?.status?.checked_at;
@@ -2614,8 +2616,9 @@ function settingsView() {
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.loadingOlder = false; }
     },
     olderText(v) {
-      const where = v.builtin ? t("Built into the Docker image, no download")
-        : v.on_disk ? t("Still on the server, no download") : t("Downloaded from GitHub");
+      const win = this.upd?.install === "windows";
+      const where = v.builtin ? (win ? t("Came with the installer, no download") : t("Built into the Docker image, no download"))
+        : v.on_disk ? (win ? t("Still on this PC, no download") : t("Still on the server, no download")) : t("Downloaded from GitHub");
       return [v.date && fmtDate(v.date), v.message, where].filter(Boolean).join(" · ");
     },
     async goBack(v) {

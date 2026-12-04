@@ -23,6 +23,10 @@ msgstr "(AniList ще се опита отново, когато е достъп
 msgid "(built into the image)"
 msgstr "(вградена в образа)"
 
+#: app/web/static/js/app.js
+msgid "(came with the installer)"
+msgstr "(дошла с инсталатора)"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "(in Docker: {path})"
 msgstr "(в Docker: {path})"
@@ -90,6 +94,10 @@ msgstr "Име, поредица, адрес…"
 #: app/web/templates/shell/toasts.html
 msgid "A new MangaVibe version needs a new Docker image"
 msgstr "Новата версия на MangaVibe изисква нов Docker образ"
+
+#: app/web/templates/shell/toasts.html
+msgid "A new MangaVibe version needs a new installer"
+msgstr "Новата версия на MangaVibe изисква нов инсталатор"
 
 #: app/web/static/js/app.js
 msgid "A new version is available"
@@ -571,6 +579,10 @@ msgstr "Вграден източник на метаданни: заглави�
 msgid "Built-in version (from the Docker image)"
 msgstr "Вградена версия (от Docker образа)"
 
+#: app/web/static/js/app.js
+msgid "Built-in version (from the installer)"
+msgstr "Вградена версия (от инсталатора)"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "by {names}"
 msgstr "от {names}"
@@ -578,6 +590,10 @@ msgstr "от {names}"
 #: app/plugins/builtin/book_labels/__init__.py
 msgid "Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. Built in."
 msgstr "Нарича книгите по номерата им (Том 3, Гл. 12-14, Екстра 2) вместо по имената на файловете. Вградена."
+
+#: app/web/static/js/app.js
+msgid "Came with the installer, no download"
+msgstr "Дошла с инсталатора, без изтегляне"
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Can hide a library's series behind a password; connects to nothing"
@@ -1129,6 +1145,10 @@ msgstr "Подробности"
 msgid "Development"
 msgstr "Разработка"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+msgid "Development versions have no installer. It comes with the next release or pre-release."
+msgstr "Версиите в разработка нямат инсталатор. Той идва със следващото издание или предварително издание."
+
 #: app/web/static/js/reader.js
 msgid "Device default"
 msgstr "По подразбиране на устройството"
@@ -1184,6 +1204,10 @@ msgstr "недостъпен"
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Download"
 msgstr "Изтегли"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+msgid "Download for Windows"
+msgstr "Изтегляне за Windows"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Download newest"
@@ -1488,6 +1512,10 @@ msgstr "Файлът се показва отново"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Files"
 msgstr "Файлове"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept."
+msgstr "Само файловете не стигат. Изтеглете новия инсталатор и го пуснете: библиотеката, напредъкът и настройките се запазват."
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Files alone are not enough for it. See {url}"
@@ -4553,6 +4581,10 @@ msgstr "Състояние: {status} (авто)"
 msgid "Still on the server, no download"
 msgstr "Още е на сървъра, без изтегляне"
 
+#: app/web/static/js/app.js
+msgid "Still on this PC, no download"
+msgstr "Още е на този компютър, без изтегляне"
+
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Stop"
 msgstr "Спри"
@@ -5029,9 +5061,17 @@ msgstr "Тази версия е пропусната. Ще разберете �
 msgid "This version needs a new Docker image"
 msgstr "Тази версия изисква нов Docker образ"
 
-#: app/api/update.py
+#: app/updater.py
 msgid "This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating"
 msgstr "Тази версия изисква нов Docker образ. Вижте github.com/ivokolarov0/manga-vibe#updating"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "This version needs a new installer"
+msgstr "Тази версия изисква нов инсталатор"
+
+#: app/updater.py
+msgid "This version needs a new installer. Download it from github.com/ivokolarov0/manga-vibe/releases"
+msgstr "Тази версия изисква нов инсталатор. Изтеглете го от github.com/ivokolarov0/manga-vibe/releases"
 
 #: app/web/static/js/reader.js
 msgid "This was the last book in the series."
@@ -5338,8 +5378,8 @@ msgid "Updates only work in the MangaVibe Docker image"
 msgstr "Обновленията работят само в Docker образа на MangaVibe"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
-msgid "Updates work only in the MangaVibe Docker image. Here, update with git."
-msgstr "Обновленията работят само в Docker образа на MangaVibe. Тук обновявайте с git."
+msgid "Updates work only in the MangaVibe Docker image and the Windows app. Here, update with git."
+msgstr "Обновяванията работят само в Docker образа на MangaVibe и в приложението за Windows. Тук обновявайте с git."
 
 #: app/web/templates/shell/toasts.html
 msgid "Updating MangaVibe…"

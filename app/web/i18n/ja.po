@@ -23,6 +23,10 @@ msgstr "（AniList が復旧したら再試行します）"
 msgid "(built into the image)"
 msgstr "（イメージに内蔵）"
 
+#: app/web/static/js/app.js
+msgid "(came with the installer)"
+msgstr "（インストーラーに同梱）"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "(in Docker: {path})"
 msgstr "（Docker 内：{path}）"
@@ -90,6 +94,10 @@ msgstr "名前、シリーズ、アドレス…"
 #: app/web/templates/shell/toasts.html
 msgid "A new MangaVibe version needs a new Docker image"
 msgstr "新しいバージョンの MangaVibe には新しい Docker イメージが必要です"
+
+#: app/web/templates/shell/toasts.html
+msgid "A new MangaVibe version needs a new installer"
+msgstr "MangaVibe の新しいバージョンには新しいインストーラーが必要です"
 
 #: app/web/static/js/app.js
 msgid "A new version is available"
@@ -569,6 +577,10 @@ msgstr "組み込みのメタデータのソース：タイトル、あらすじ
 msgid "Built-in version (from the Docker image)"
 msgstr "組み込みバージョン（Docker イメージ）"
 
+#: app/web/static/js/app.js
+msgid "Built-in version (from the installer)"
+msgstr "内蔵バージョン（インストーラーから）"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "by {names}"
 msgstr "作：{names}"
@@ -576,6 +588,10 @@ msgstr "作：{names}"
 #: app/plugins/builtin/book_labels/__init__.py
 msgid "Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. Built in."
 msgstr "本をファイル名ではなく番号（3 巻、12-14 話、番外編 2）で呼びます。組み込み。"
+
+#: app/web/static/js/app.js
+msgid "Came with the installer, no download"
+msgstr "インストーラーに同梱、ダウンロード不要"
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Can hide a library's series behind a password; connects to nothing"
@@ -1122,6 +1138,10 @@ msgstr "詳細"
 msgid "Development"
 msgstr "開発版"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+msgid "Development versions have no installer. It comes with the next release or pre-release."
+msgstr "開発版にはインストーラーがありません。次のリリースまたはプレリリースで提供されます。"
+
 #: app/web/static/js/reader.js
 msgid "Device default"
 msgstr "端末の既定"
@@ -1177,6 +1197,10 @@ msgstr "停止中"
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Download"
 msgstr "ダウンロード"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+msgid "Download for Windows"
+msgstr "Windows 版をダウンロード"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Download newest"
@@ -1481,6 +1505,10 @@ msgstr "ファイルを再表示しました"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Files"
 msgstr "ファイル"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept."
+msgstr "ファイルだけでは足りません。新しいインストーラーをダウンロードして実行してください。ライブラリ、進み具合、設定はそのままです。"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Files alone are not enough for it. See {url}"
@@ -4526,6 +4554,10 @@ msgstr "状況：{status}（自動）"
 msgid "Still on the server, no download"
 msgstr "サーバーに残っています、ダウンロード不要"
 
+#: app/web/static/js/app.js
+msgid "Still on this PC, no download"
+msgstr "この PC に残っています、ダウンロード不要"
+
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Stop"
 msgstr "停止"
@@ -5002,9 +5034,17 @@ msgstr "このバージョンをスキップしました。次のバージョン
 msgid "This version needs a new Docker image"
 msgstr "このバージョンには新しい Docker イメージが必要です"
 
-#: app/api/update.py
+#: app/updater.py
 msgid "This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating"
 msgstr "このバージョンには新しい Docker イメージが必要です。github.com/ivokolarov0/manga-vibe#updating を参照してください"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
+msgid "This version needs a new installer"
+msgstr "このバージョンには新しいインストーラーが必要です"
+
+#: app/updater.py
+msgid "This version needs a new installer. Download it from github.com/ivokolarov0/manga-vibe/releases"
+msgstr "このバージョンには新しいインストーラーが必要です。github.com/ivokolarov0/manga-vibe/releases からダウンロードしてください"
 
 #: app/web/static/js/reader.js
 msgid "This was the last book in the series."
@@ -5311,8 +5351,8 @@ msgid "Updates only work in the MangaVibe Docker image"
 msgstr "更新は MangaVibe の Docker イメージでのみ使えます"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
-msgid "Updates work only in the MangaVibe Docker image. Here, update with git."
-msgstr "更新は MangaVibe の Docker イメージでのみ使えます。ここでは git で更新してください。"
+msgid "Updates work only in the MangaVibe Docker image and the Windows app. Here, update with git."
+msgstr "アップデートは MangaVibe の Docker イメージと Windows アプリでのみ使えます。ここでは git で更新してください。"
 
 #: app/web/templates/shell/toasts.html
 msgid "Updating MangaVibe…"

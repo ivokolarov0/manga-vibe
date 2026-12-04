@@ -8,14 +8,18 @@
   <div id="update-toast" x-data="updateToast()" x-show="show" x-cloak role="alert">
     <template x-if="!busy && a">
       <div>
-        <strong x-text="a.needs_image ? t('A new MangaVibe version needs a new Docker image') : t('A new version of MangaVibe is available')"></strong>
+        <strong x-text="!a.needs_image ? t('A new version of MangaVibe is available')
+                        : windows ? t('A new MangaVibe version needs a new installer') : t('A new MangaVibe version needs a new Docker image')"></strong>
         <small x-text="[a.short, when, a.message].filter(Boolean).join(' · ')"></small>
         <ul class="release-changes" x-show="a.changes?.length">
           <template x-for="c in (a.changes || []).slice(0, 5)"><li x-text="c"></li></template>
           <li x-show="a.changes?.length > 5" x-text="tn('and {n} more', 'and {n} more', a.changes.length - 5)"></li>
         </ul>
         <small x-show="a.url"><a :href="a.url" target="_blank" rel="noopener"><span x-text="a.channel === 'main' ? t('All changes on GitHub') : t('Full release notes')"></span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a></small>
-        <small x-show="a.needs_image">{{ t("See {url}", url="github.com/ivokolarov0/manga-vibe#updating") }}</small>
+        <small x-show="a.needs_image && !windows">{{ t("See {url}", url="github.com/ivokolarov0/manga-vibe#updating") }}</small>
+        <!-- the installer is attached to that version's own release; a commit on main has none -->
+        <small x-show="a.needs_image && windows && a.channel !== 'main' && a.url"><a :href="a.url" target="_blank" rel="noopener"><span>{{ t("Download for Windows") }}</span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a></small>
+        <small x-show="a.needs_image && windows && a.channel === 'main'">{{ t("Development versions have no installer. It comes with the next release or pre-release.") }}</small>
         <div class="btn-row">
           <button class="btn small primary" x-show="!a.needs_image" @click="install()">{{ t("Update now") }}</button>
           <button class="btn small" @click="skip()">{{ t("Skip this version") }}</button>

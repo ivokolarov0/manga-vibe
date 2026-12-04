@@ -73,7 +73,7 @@ def install(body: InstallBody):
     if latest.get("behind"):
         raise HTTPException(409, "This version is older than the running one. To go back to it, use Go back to an earlier version.")
     if latest.get("needs_image"):
-        raise HTTPException(409, "This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating")
+        raise HTTPException(409, updater.needs_new_text())
     try:
         updater.install_in_background(body.sha, body.db)
     except RuntimeError as e:

@@ -116,7 +116,10 @@ def add_code(dest):
     base = dest / "base"
     base.mkdir()
     shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
+    # app/updater.py compares a new version's launcher.py and make-folder.py with these copies:
+    # a changed one needs a new installer, new pip packages don't
     shutil.copy2(ROOT / "windows" / "launcher.py", base / "launcher.py")
+    shutil.copy2(ROOT / "windows" / "make-folder.py", base / "make-folder.py")
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     if dirty:
