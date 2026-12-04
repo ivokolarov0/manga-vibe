@@ -69,21 +69,34 @@ On Windows, with any Python 3.12+ (why it's built this way: DECISIONS.md, "Windo
 
 ## Mac app
 
-On a Mac, with any Python 3.12+ (issue #375; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
+On a Mac, with any Python 3.12+ and Apple's command line tools (`xcode-select --install`, for clang;
+issue #375; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
 
 - `python3 mac/make-app.py` builds `mac/build/MangaVibe.app` for this Mac's processor (`--arch arm64`
   or `x86_64` for the other one): a standalone Python, 7-Zip (`7zz`) and uv (checksums pinned in the
-  script), the packages from `requirements.txt`, this checkout's code, `Info.plist` and the icon, then
-  ad-hoc signs it. `open mac/build/MangaVibe.app`, or run `mac/build/MangaVibe.app/Contents/MacOS/MangaVibe`
-  to see the log (`--headless` only runs the server). Set `DATA_DIR` to keep its data apart.
+  script), the packages from `requirements.txt`, this checkout's code, `Info.plist`, the icon and the
+  app's program, then ad-hoc signs it. `open mac/build/MangaVibe.app`, or run
+  `mac/build/MangaVibe.app/Contents/MacOS/MangaVibe` to see the log (`--headless` only runs the
+  server, `--browser` uses the browser instead of the window). Set `DATA_DIR` to keep its data apart.
 - `python3 mac/try-app.py` starts the built app with a data folder of its own and goes through an
-  update, going back, a broken version given up after 3 starts, and quitting. The **Mac app** workflow
-  (`.github/workflows/mac.yml`) does both on Apple Silicon and Intel runners for pull requests that
-  touch the Mac app, and keeps each app as a `.zip` artifact.
+  update, going back, a broken version given up after 3 starts and quitting; then it opens the app as
+  Finder does and checks its window, menu bar icon and a second open (screenshots in
+  `mac/build/screens`). The **Mac app** workflow (`.github/workflows/mac.yml`) does both on Apple
+  Silicon (macOS 26) and Intel (macOS 15) runners for pull requests that touch the Mac app, and keeps
+  each app as a `.zip` artifact and the screenshots.
 - The parts: `desktop/launcher.py` (shared), `desktop/mac.py` (the window and menu bar icon),
-  `mac/make-app.py`. A change to one of them means Mac users need the new app (`INSTALLER_FILES["mac"]`).
-- Nothing may write into the app: it would break the signature. Code updates go to `DATA_DIR/code`,
-  bytecode to `~/Library/Caches/MangaVibe` (`PYTHONPYCACHEPREFIX` in `Contents/MacOS/MangaVibe`).
+  `mac/make-app.py`, `mac/stub.c` (the app's program). A change to one of them means Mac users need the
+  new app (`INSTALLER_FILES["mac"]`).
+- `Contents/MacOS/MangaVibe` is a small C program (`mac/stub.c`) that loads the app's `libpython` and
+  runs the launcher in its own process, as py2app does. A shell script that ran `python3` would work
+  for the window, but macOS wouldn't see MangaVibe.app in that process, and on macOS 26 it gets no
+  menu bar icon. The launcher starts the app itself on `Resources/python/bin/python3`.
+- Nothing may write into the app: it would break the signature (the workflow checks it after running
+  the app). Code updates go to `DATA_DIR/code`, bytecode to `~/Library/Caches/MangaVibe`
+  (`PYTHONPYCACHEPREFIX`, set by the program). Running the app's `python3` by hand: add `-B`.
+- The window is pywebview on WKWebView; the menu bar icon is an `NSStatusItem` on the same AppKit
+  loop. Every Quit (the icon's menu, Cmd+Q, the Dock, logging out, SIGTERM) goes through
+  `applicationShouldTerminate:`, which stops the app the clean way before the process ends.
 
 ## Layout
 
