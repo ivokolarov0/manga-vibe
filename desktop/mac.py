@@ -342,8 +342,10 @@ class Desktop:
                 0.5, self._delegate, "tick:", None, True)
             self.status_item = _status_item(self)
             item = self.status_item
-            self.log(f"Menu bar icon: visible {bool(item.isVisible())}, length {item.length()}, "
-                     f"in a window {item.button().window() is not None}")
+            win = item.button().window()
+            self.log(f"Menu bar icon: visible {bool(item.isVisible())}, window "
+                     f"{win.windowNumber() if win is not None else None}, "
+                     f"frame {tuple(win.frame()) if win is not None else None}")
         except Exception:
             import traceback
             self.log("The menu bar icon could not be made:\n" + traceback.format_exc().rstrip())

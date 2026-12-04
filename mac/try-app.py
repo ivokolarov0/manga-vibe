@@ -208,6 +208,15 @@ print(json.dumps([{"layer": int(w["kCGWindowLayer"]), "onscreen": bool(w.get("kC
 """
 
 
+MENU_BAR = """import Quartz
+for w in Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz.kCGNullWindowID):
+    if int(w["kCGWindowLayer"]) >= 20:
+        b = w["kCGWindowBounds"]
+        print(w.get("kCGWindowOwnerName"), w["kCGWindowOwnerPID"], w["kCGWindowNumber"], int(w["kCGWindowLayer"]),
+              int(b["X"]), int(b["Y"]), int(b["Width"]), int(b["Height"]), bool(w.get("kCGWindowIsOnscreen", 0)))
+"""
+
+
 def launcher_pids(app):
     """The launchers running from this app (the program execs Python, which keeps the pid)."""
     out = subprocess.run(["pgrep", "-f", f"{app}/Contents/Resources/launcher.py"], capture_output=True, text=True)
@@ -244,7 +253,11 @@ def window_round(app, res):
         print("LaunchServices:", " ".join(info.split()))
         assert "MangaVibe" in info, info
         time.sleep(2)
+        print("macOS", subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True).stdout.strip())
         print("Its windows:", windows_of(res, pid))
+        print("Menu bar windows:", subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-c", MENU_BAR],
+                                                  capture_output=True, text=True).stdout.strip())
+        subprocess.run(["screencapture", "-x", str(shots / "opened.png")], check=False)
         wait_until("the window and the menu bar icon", lambda: (
             any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480 for w in windows_of(res, pid))
             and any(w["layer"] == 25 for w in windows_of(res, pid))), 30)
