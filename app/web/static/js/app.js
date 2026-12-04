@@ -2111,6 +2111,10 @@ const SETTING_ROWS = {
     { key: "reader_tap_layout", label: t("Tap zones"),
       hint: t("One-handed: most of the page turns forward, a narrow edge goes back, the middle opens the menu"),
       options: [["default", t("Left back, right forward")], ["one-handed", t("One-handed")], ["off", t("Off (swipe only)")]] },
+    // reader.js: rp-<place> on #reader
+    { key: "reader_progress", label: t("Progress line"),
+      hint: t("The thin line that fills as you read, one piece per page. Hidden: the page number still shows with the controls"),
+      options: [["bottom", t("Bottom")], ["top", t("Top")], ["left", t("Left")], ["right", t("Right")], ["hidden", t("Hidden")]] },
     { key: "overlay_opacity", label: t("Overlay box background"), group: t("Page look"),
       hint: t("Plugin boxes over the page, e.g. translations. Lower shows the art underneath"),
       options: [["100", t("Solid")], ["75", pct(75)], ["50", pct(50)], ["25", pct(25)], ["0", t("See-through")]] },

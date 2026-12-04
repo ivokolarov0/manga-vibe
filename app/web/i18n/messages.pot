@@ -1819,7 +1819,7 @@ msgstr ""
 msgid "Hiatus"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
 msgid "Hidden"
 msgstr ""
 
@@ -3361,7 +3361,7 @@ msgstr ""
 msgid "Page width"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/reader.js
+#: app/plugins/builtin/image_reader/image_reader.js
 msgid "Page {n}"
 msgstr ""
 
@@ -3567,6 +3567,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
 msgid "Previous page"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Progress line"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -4851,6 +4855,10 @@ msgstr ""
 msgid "The sources list no plugins yet."
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "The thin line that fills as you read, one piece per page. Hidden: the page number still shows with the controls"
+msgstr ""
+
 #: app/contracts/__init__.py
 msgid "The top bar and Library / Continue (a bar, or a sidebar); it must keep the Settings button"
 msgstr ""
@@ -5165,6 +5173,10 @@ msgstr ""
 
 #: app/api/series.py app/api/system.py
 msgid "Unknown books view"
+msgstr ""
+
+#: app/api/system.py
+msgid "Unknown progress line place"
 msgstr ""
 
 #: app/api/series.py

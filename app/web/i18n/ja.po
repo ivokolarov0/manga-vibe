@@ -1814,7 +1814,7 @@ msgstr "メタデータあり"
 msgid "Hiatus"
 msgstr "休載中"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
 msgid "Hidden"
 msgstr "非表示"
 
@@ -3347,7 +3347,7 @@ msgstr "ページの順番"
 msgid "Page width"
 msgstr "ページの幅"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/reader.js
+#: app/plugins/builtin/image_reader/image_reader.js
 msgid "Page {n}"
 msgstr "{n} ページ"
 
@@ -3554,6 +3554,10 @@ msgstr "前の月"
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
 msgid "Previous page"
 msgstr "前のページ"
+
+#: app/web/static/js/app.js
+msgid "Progress line"
+msgstr "進行状況ライン"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Provider"
@@ -4826,6 +4830,10 @@ msgstr "本棚は自分で決めた区切りを使っています。"
 msgid "The sources list no plugins yet."
 msgstr "ソースにはまだプラグインがありません。"
 
+#: app/web/static/js/app.js
+msgid "The thin line that fills as you read, one piece per page. Hidden: the page number still shows with the controls"
+msgstr "読み進めると伸びる細いラインで、1ページごとに1区切りです。非表示: ページ番号は操作ボタンと一緒に表示されます"
+
 #: app/contracts/__init__.py
 msgid "The top bar and Library / Continue (a bar, or a sidebar); it must keep the Settings button"
 msgstr "上部バーとライブラリ／続きを読む（バーまたはサイドバー）。設定ボタンは必須です"
@@ -5141,6 +5149,10 @@ msgstr "不明な操作"
 #: app/api/series.py app/api/system.py
 msgid "Unknown books view"
 msgstr "不明な巻の表示"
+
+#: app/api/system.py
+msgid "Unknown progress line place"
+msgstr "進行状況ラインの位置が不明です"
 
 #: app/api/series.py
 msgid "Unknown reader mode"

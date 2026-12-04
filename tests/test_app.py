@@ -311,6 +311,14 @@ def test_settings(client):
     client.put("/api/settings", json={"reader_tap_layout": "one-handed"})
     s = client.get("/api/settings").json()
     assert s["reader_tap_layout"] == "one-handed"
+    # the progress line (#363): bottom at first, any edge or hidden; anything else is refused
+    assert s["reader_progress"] == "bottom"
+    for where in ("top", "left", "right", "hidden"):
+        assert client.put("/api/settings", json={"reader_progress": where}).status_code == 200
+        assert client.get("/api/settings").json()["reader_progress"] == where
+    for bad in ("middle", "", None, 1):
+        assert client.put("/api/settings", json={"reader_progress": bad}).status_code == 400
+    assert client.get("/api/settings").json()["reader_progress"] == "hidden"
     assert s["reader_volume_keys"] is True
     client.put("/api/settings", json={"reader_volume_keys": False})
     assert client.get("/api/settings").json()["reader_volume_keys"] is False

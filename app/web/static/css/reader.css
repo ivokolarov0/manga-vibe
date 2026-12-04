@@ -256,28 +256,48 @@
       }
     }
 
-    /* always-visible reading progress: a thin line on the bottom edge, one segment per page.
-       On desktop, the mouse on the bottom edge brings up the full controls (reader.js). */
+    /* always-visible reading progress: a thin line along one edge, one segment per page, filling
+       left to right or top to bottom (Settings → Reader → Progress line: rp-<place> on #reader, #363).
+       Above the title's fade, so it stays seen with the controls up; the bottom card and the side
+       buttons keep 12px from the edges. Bottom sits on the very edge, as it always has (#33); the
+       others keep clear of the notch and the rounded corners. */
     & .read-progress {
       position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
       z-index: 1;
       display: flex;
-      gap: 10px;
-      align-items: flex-end;
-      padding: 0;
       pointer-events: none;
-      transition: padding 0.15s, background 0.15s;
+    }
 
-      & > span {
-        display: none;
-        min-width: 2ch;
-        font-size: 12px;
-        line-height: 14px;
-        text-align: center;
-      }
+    &.rp-bottom .read-progress,
+    &.rp-top .read-progress {
+      right: 0;
+      left: 0;
+    }
+
+    &.rp-bottom .read-progress {
+      bottom: 0;
+    }
+
+    &.rp-top .read-progress {
+      top: env(safe-area-inset-top, 0px);
+    }
+
+    &.rp-left .read-progress,
+    &.rp-right .read-progress {
+      top: env(safe-area-inset-top, 0px);
+      bottom: var(--safe-bottom);
+    }
+
+    &.rp-left .read-progress {
+      left: env(safe-area-inset-left, 0px);
+    }
+
+    &.rp-right .read-progress {
+      right: env(safe-area-inset-right, 0px);
+    }
+
+    &.rp-hidden .read-progress {
+      display: none;
     }
 
     & .rp-track {
@@ -285,12 +305,11 @@
       flex: 1;
       height: 3px;
       overflow: hidden;
-      transition: height 0.15s, border-radius 0.15s;
 
       & i {
         flex: 1;
         min-width: 0;
-        height: 100%;
+        min-height: 0;
       }
 
       & i.read {
@@ -298,11 +317,28 @@
       }
     }
 
+    &.rp-left .rp-track,
+    &.rp-right .rp-track {
+      flex-direction: column;
+      width: 3px;
+      height: auto;
+    }
+
+    /* desktop: an invisible strip along the bottom edge catches the mouse and shows the controls,
+       wherever the line is, or with none (reader.js) */
+    & .edge-strip {
+      display: none;
+    }
+
     @media (hover: hover) and (pointer: fine) {
-      /* an invisible strip along the bottom edge catches the mouse and shows the controls */
-      &.ui-hidden .read-progress {
-        min-height: 36px;
-        pointer-events: auto;
+      &.ui-hidden .edge-strip {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1;
+        display: block;
+        height: 36px;
       }
     }
 

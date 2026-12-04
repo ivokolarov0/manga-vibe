@@ -58,6 +58,7 @@ DEFAULT_SETTINGS = {
     "reader_top_bar": "hide",      # hide (with the controls) | always | room (while the page leaves room above it)
     "reader_drawer_side": "right", # right | left: which side the reader options slide in from
     "reader_tap_layout": "default",  # default | one-handed | off: what tapping the page does
+    "reader_progress": "bottom",   # bottom | top | left | right | hidden: the thin progress line (#363)
     "reader_volume_keys": True,    # Android app: the volume keys turn pages in the reader
     "overlay_opacity": 100,        # plugin overlay boxes: background opacity in %, 0 = see-through
     "overlay_outline": "off",      # off | thin | thick: a white outline around overlay text
@@ -227,7 +228,7 @@ def scan_status():
 # owner's). The rest is the app's, changed by admins only.
 PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_spread", "auto_fullscreen", "preload", "reader_autohide",
                      "reader_top_bar", "reader_drawer_side", "reader_tap_layout", "reader_volume_keys", "overlay_opacity",
-                     "overlay_outline", "reader_brightness", "reader_contrast", "reader_colors",
+                     "reader_progress", "overlay_outline", "reader_brightness", "reader_contrast", "reader_colors",
                      # the library page's own "per page" picker and grid/list switch, there for everyone
                      "library_page_size", "library_view",
                      # how a series page shows its books when not picked for that series (SeriesState.book_view)
@@ -279,6 +280,8 @@ def _autohide(v):
 
 
 BOOK_VIEWS = ("grid", "list", "shelf")  # a series page's books: covers, rows, books on a bookcase (#337)
+# where the reader's thin progress line goes (#363): along that edge of the screen, or nowhere
+READER_PROGRESS = ("bottom", "top", "left", "right", "hidden")
 # Settings -> Display -> Bookshelf (#351): how the Shelf view stands its books, whole numbers within these
 # (js/bookcase.js has the same): the turn in degrees (0 covers out ... 90 spines out), a book's height in
 # px, how much of a cover the book before it hides in %, how high the eye is above the row in px; and
@@ -355,6 +358,8 @@ def put_settings(body: dict, db=Depends(get_db)):
         known["reader_autohide"] = n
     if "series_book_view" in known and known["series_book_view"] not in BOOK_VIEWS:
         raise HTTPException(400, "Unknown books view")
+    if "reader_progress" in known and known["reader_progress"] not in READER_PROGRESS:
+        raise HTTPException(400, "Unknown progress line place")
     _check_shelf(known)
     if "home_layout" in known:
         from app.api.home import clean_layout

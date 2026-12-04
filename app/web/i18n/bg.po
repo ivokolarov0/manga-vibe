@@ -1821,7 +1821,7 @@ msgstr "С метаданни"
 msgid "Hiatus"
 msgstr "В пауза"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
 msgid "Hidden"
 msgstr "Скрит"
 
@@ -3363,7 +3363,7 @@ msgstr "Ред на страниците"
 msgid "Page width"
 msgstr "Ширина на страницата"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/reader.js
+#: app/plugins/builtin/image_reader/image_reader.js
 msgid "Page {n}"
 msgstr "Страница {n}"
 
@@ -3570,6 +3570,10 @@ msgstr "Предишен месец"
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
 msgid "Previous page"
 msgstr "Предишна страница"
+
+#: app/web/static/js/app.js
+msgid "Progress line"
+msgstr "Линия на напредъка"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Provider"
@@ -4853,6 +4857,10 @@ msgstr "Рафтът използва вашето разделяне."
 msgid "The sources list no plugins yet."
 msgstr "Източниците още нямат добавки."
 
+#: app/web/static/js/app.js
+msgid "The thin line that fills as you read, one piece per page. Hidden: the page number still shows with the controls"
+msgstr "Тънката линия, която се запълва, докато четеш, по едно парче за всяка страница. Скрита: номерът на страницата пак се вижда с контролите"
+
 #: app/contracts/__init__.py
 msgid "The top bar and Library / Continue (a bar, or a sidebar); it must keep the Settings button"
 msgstr "Горната лента и Библиотека / Продължи (лента или странична лента); трябва да запази бутона Настройки"
@@ -5168,6 +5176,10 @@ msgstr "Непознато действие"
 #: app/api/series.py app/api/system.py
 msgid "Unknown books view"
 msgstr "Непознат изглед на томовете"
+
+#: app/api/system.py
+msgid "Unknown progress line place"
+msgstr "Непознато място за линията на напредъка"
 
 #: app/api/series.py
 msgid "Unknown reader mode"
