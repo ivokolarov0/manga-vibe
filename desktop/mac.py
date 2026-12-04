@@ -62,33 +62,30 @@ def window_available():
 
 # ---------------- start at login ----------------
 
-def app_bundle(install):
-    """MangaVibe.app, from its Contents/Resources (where launcher.py and this file are)."""
-    return Path(install).resolve().parent.parent
-
-
 def login_agent():
     return Path.home() / "Library" / "LaunchAgents" / f"{LOGIN_LABEL}.plist"
 
 
-def login_plist(install):
-    """What launchd runs at login: `open` starts the app through LaunchServices (so it is MangaVibe in
-    the Dock, not a bare Python), in the background, with only the menu bar icon."""
+def login_plist():
+    """What launchd runs at login: `open` starts the app through LaunchServices, in the background,
+    with only the menu bar icon. By its bundle id, not its path: the app may have been ticked while it
+    ran from the .dmg or a Gatekeeper copy (AppTranslocation), or be moved to Applications later."""
     return {"Label": LOGIN_LABEL, "RunAtLoad": True, "LimitLoadToSessionType": "Aqua",
             "ProcessType": "Interactive",
-            "ProgramArguments": ["/usr/bin/open", "-g", "-a", str(app_bundle(install)), "--args", "--tray"]}
+            "ProgramArguments": ["/usr/bin/open", "-g", "-b", LOGIN_LABEL, "--args", "--tray"]}
 
 
 def autostart_on():
     return login_agent().is_file()
 
 
-def set_autostart(on, install):
-    """Write or remove the LaunchAgent; launchd reads it at the next login."""
+def set_autostart(on, install=None):
+    """Write or remove the LaunchAgent; launchd reads it at the next login. (`install` as in the
+    Windows module, which writes its path into the Run key; the Mac one needs no path.)"""
     agent = login_agent()
     if on:
         agent.parent.mkdir(parents=True, exist_ok=True)
-        agent.write_bytes(plistlib.dumps(login_plist(install)))
+        agent.write_bytes(plistlib.dumps(login_plist()))
     else:
         agent.unlink(missing_ok=True)
 
@@ -171,6 +168,9 @@ class Desktop:
         self.loaded = False
         self.up_url = None  # set once the app answers
         self.quitting = False  # Quit has begun: the app is being stopped
+        self.supervisor = None  # the thread running launcher.supervise()
+        self.rc = 0  # what supervise() returned: the process's exit code
+        self.screen_sizes = []  # (width, height) of each screen, read on the main thread
         self.prefs_file = self.data / "window.json"
         self.prefs = self._read_prefs()
 
@@ -190,7 +190,10 @@ class Desktop:
 
     def _on_resized(self, width, height):
         """pywebview's resized event. The size is kept as it changes: asking the window for it while
-        quitting would need the main thread, which may be the one waiting."""
+        quitting would need the main thread, which may be the one waiting. A screen-sized one is
+        full screen (the green button, Ctrl+Cmd+F): not kept, or the next window would cover it all."""
+        if any(width >= w and height >= h for w, h in self.screen_sizes):
+            return
         if width >= MIN_SIZE[0] and height >= MIN_SIZE[1]:
             self.prefs.update(width=int(width), height=int(height))
 
@@ -246,11 +249,23 @@ class Desktop:
         Safe from any thread (and from a signal handler)."""
         from PyObjCTools import AppHelper
         import AppKit
-        AppHelper.callAfter(AppKit.NSApp().terminate_, None)
+        # NSApp is only there once AppKit has started: looked up on the main thread, when it runs
+        AppHelper.callAfter(lambda: AppKit.NSApplication.sharedApplication().terminate_(None))
 
-    def stop_everything(self):
+    def _stop_proc(self):
+        proc = self.control.get("proc")
+        if proc is not None and proc.poll() is None:
+            stop = self.control.get("stop_app")  # launcher.stop_app: asks first, kills only if it must
+            if stop is not None:
+                stop(proc)
+            else:
+                proc.terminate()
+
+    def stop_everything(self, wait=30):
         """Stop the app the clean way and tidy up; then AppKit may end the process. Runs in a thread
-        of its own (the main thread keeps the window responsive meanwhile)."""
+        of its own (the main thread keeps the window responsive meanwhile). The process ends right
+        after (no job object here to take the app along), so supervise() must be done first: a Quit
+        while it was starting the app again would otherwise leave that app running, holding the port."""
         if self.quitting:
             return
         self.quitting = True
@@ -262,16 +277,17 @@ class Desktop:
                 self.window.hide()
             except Exception:
                 pass
-        proc = self.control.get("proc")
-        if proc is not None and proc.poll() is None:
-            stop = self.control.get("stop_app")  # launcher.stop_app: asks first, kills only if it must
-            if stop is not None:
-                stop(proc)
-            else:
-                proc.terminate()
+        self._stop_proc()
+        if self.supervisor is not None and self.supervisor is not threading.current_thread():
+            self.supervisor.join(wait)  # it ends an app that started after "stopping" was set
+        self._stop_proc()  # still running after all that: stop it now
         if self.listener is not None:
             self.listener.close()
-        self.log("MangaVibe stopped")
+        proc = self.control.get("proc")
+        if proc is None or proc.poll() is not None:
+            self.log("MangaVibe stopped")
+        else:
+            self.log("The app didn't stop; it may still be running")
 
     # ---- the window ----
     def _make_window(self, hidden):
@@ -332,6 +348,7 @@ class Desktop:
         """On the main thread, once AppKit runs: the menu bar icon, the app's delegate (Quit, Dock
         clicks), and a timer that lets Python's signal handlers (SIGTERM) run."""
         import AppKit
+        self.screen_sizes = [(w, h) for _, _, w, h in screens()]
         try:
             app = AppKit.NSApp()
             self._delegate = _AppDelegate.alloc().initWithDesktop_(self)
@@ -352,14 +369,17 @@ class Desktop:
         self.listener = _ShowListener(self.data, self.show, self.quit)
         self.listener.start()
         signal.signal(signal.SIGTERM, lambda signum, frame: self.quit())  # logging out, kill
-        result = {"rc": 0}
 
         def work():
             try:
-                result["rc"] = supervise(self.on_up, self.control)
+                self.rc = supervise(self.on_up, self.control)
             finally:
                 if not self.quitting:  # the app ended by itself (an error): close everything
                     self.quit()
+
+        def start_supervising():
+            self.supervisor = threading.Thread(target=work, daemon=True, name="supervise")
+            self.supervisor.start()
 
         icon = self.install / "MangaVibe.icns"
         try:
@@ -367,9 +387,9 @@ class Desktop:
                 app = AppKit.NSApplication.sharedApplication()
                 app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)
                 self._setup_app()
-                threading.Thread(target=work, daemon=True, name="supervise").start()
+                start_supervising()
                 AppHelper.runEventLoop(installInterrupt=True)
-                return result["rc"]
+                return self.rc
             import webview
             webview.settings["ALLOW_DOWNLOADS"] = True  # Settings -> Backup downloads a file
             webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # AniList, MangaBaka, GitHub
@@ -378,13 +398,13 @@ class Desktop:
 
             def started():
                 AppHelper.callAfter(self._setup_app)  # after pywebview has set up the app
-                threading.Thread(target=work, daemon=True, name="supervise").start()
+                start_supervising()
 
             webview.start(started, gui="cocoa", private_mode=False,
                           icon=str(icon) if icon.is_file() else None)
             if not self.quitting:  # the window loop ended some other way
                 self.stop_everything()
-            return result["rc"]
+            return self.rc
         finally:
             self.listener.close()
 
@@ -392,8 +412,9 @@ class Desktop:
 # ---------------- AppKit parts (made only on a Mac) ----------------
 
 def _name_the_app():
-    """The app's Python runs from MangaVibe.app/Contents/Resources/python, outside Contents/MacOS, so
-    its own bundle has no name: menus would say "Python". Set before AppKit reads it."""
+    """MangaVibe.app's own program (mac/stub.c) makes the app's bundle the process's, with its name.
+    Started any other way (python3 desktop/launcher.py from a checkout) the process has no bundle and
+    the menus would say "Python": the name is set before AppKit reads it."""
     try:
         from Foundation import NSBundle
         info = NSBundle.mainBundle().infoDictionary()
@@ -531,7 +552,8 @@ def _app_delegate_class():
 
         def applicationShouldTerminate_(self, app):
             """Cmd+Q, Quit in the Dock or the menu bar icon, logging out: stop the app first (in a
-            thread), then tell AppKit it may end the process."""
+            thread), then tell AppKit it may end the process. AppKit then exits with 0, so when the
+            app ended with an error (supervise() gave up) the process ends with that code itself."""
             if self.desktop.quitting and getattr(self.desktop, "_stopped", False):
                 return AppKit.NSTerminateNow
 
@@ -540,6 +562,8 @@ def _app_delegate_class():
                     self.desktop.stop_everything()
                 finally:
                     self.desktop._stopped = True
+                    if self.desktop.rc:
+                        os._exit(self.desktop.rc)
                     from PyObjCTools import AppHelper
                     AppHelper.callAfter(app.replyToApplicationShouldTerminate_, True)
 

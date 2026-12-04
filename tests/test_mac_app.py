@@ -187,6 +187,33 @@ def test_stop_everything_stops_the_app_the_clean_way(app):
     assert asked == [proc]
 
 
+def test_quit_while_the_app_restarts_leaves_nothing_running(app):
+    """Quit while supervise() is starting the app again (after an update): the process ends right
+    after, so stop_everything() waits for supervise() and stops the app it started."""
+    import threading
+    old, new, stopped = FakeProc(), FakeProc(), []
+    old.stopped = True  # exited with 75 for the update
+    app.control.update(proc=old, stop_app=lambda p: (stopped.append(p), setattr(p, "stopped", True)))
+    started = threading.Event()
+
+    def supervise():  # starts the new app just after Quit came, as launcher.supervise() would
+        started.wait(5)
+        app.control["proc"] = new
+
+    app.supervisor = threading.Thread(target=supervise)
+    app.supervisor.start()
+    threading.Timer(0.1, started.set).start()
+    app.stop_everything(wait=5)
+    assert stopped == [new] and new.stopped
+
+
+def test_full_screen_size_isnt_kept(app):
+    app.screen_sizes = [(1728, 1117)]
+    app._on_resized(1200, 800)
+    app._on_resized(1728, 1117)  # the green button: full screen
+    assert (app.prefs["width"], app.prefs["height"]) == (1200, 800)
+
+
 def test_size_and_place_are_remembered(app, monkeypatch):
     monkeypatch.setattr(mac, "screens", lambda: [(0, 0, 1920, 1080)])
     app._on_resized(1000, 700)
@@ -214,8 +241,8 @@ def test_start_at_login(tmp_path, monkeypatch):
     agent = tmp_path / "Library" / "LaunchAgents" / f"{mac.LOGIN_LABEL}.plist"
     p = plistlib.loads(agent.read_bytes())
     assert p["Label"] == mac.LOGIN_LABEL == make_app.BUNDLE_ID and p["RunAtLoad"]
-    assert p["ProgramArguments"] == ["/usr/bin/open", "-g", "-a", str(tmp_path / "Applications" / "MangaVibe.app"),
-                                     "--args", "--tray"]
+    # by bundle id: the app may have run from the .dmg or a Gatekeeper copy when it was ticked
+    assert p["ProgramArguments"] == ["/usr/bin/open", "-g", "-b", make_app.BUNDLE_ID, "--args", "--tray"]
     assert mac.autostart_on()
     mac.set_autostart(False, res)
     assert not mac.autostart_on() and not agent.exists()

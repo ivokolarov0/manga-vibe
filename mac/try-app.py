@@ -218,9 +218,9 @@ def launcher_pids(app):
 
 def all_windows(res):
     """Every window, asked with the app's Python, which must not write bytecode into the signed app."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}  # no conda/pyenv PYTHONHOME
     out = subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-B", "-c", WINDOWS],
-                         capture_output=True, text=True, check=True,
-                         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+                         capture_output=True, text=True, check=True, env={**env, "PYTHONDONTWRITEBYTECODE": "1"})
     return json.loads(out.stdout)
 
 
@@ -257,7 +257,7 @@ def window_round(app, res):
         info = subprocess.run(["lsappinfo", "info", "-only", "name", "-only", "bundlepath", "-app", BUNDLE_ID],
                               capture_output=True, text=True).stdout
         print("LaunchServices:", " ".join(info.split()))
-        assert "MangaVibe" in info, info
+        assert '"LSDisplayName"="MangaVibe"' in info, info  # not "Python"
         print("macOS", subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True).stdout.strip())
         wait_until("the window", lambda: any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480
                                              for w in windows_of(res, pid)), 30)
@@ -274,11 +274,14 @@ def window_round(app, res):
         assert any(w["layer"] == 0 and w["onscreen"] for w in windows_of(res, pid))
         print("7. Opened again: no second MangaVibe, its window comes forward")
 
+        child = int(subprocess.run(["pgrep", "-P", str(pid)], capture_output=True, text=True).stdout.split()[0])
         os.kill(pid, signal.SIGTERM)  # logging out sends the same Quit (applicationShouldTerminate)
         wait_until("MangaVibe to quit", lambda: not launcher_pids(app), 60)
         wait_until("the port to be free", lambda: socket.socket().connect_ex(("127.0.0.1", port)) != 0, 20)
         log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
-        assert "MangaVibe stopped" in log, "the app wasn't stopped the clean way"
+        assert "MangaVibe stopped" in log and "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], \
+            "the app wasn't stopped the clean way"
+        assert subprocess.run(["kill", "-0", str(child)], capture_output=True).returncode != 0, "the app still runs"
         wait_until("the menu bar icon to go", lambda: not set(menu_bar_icons(res)) - icons_before, 20)
         print("8. Quit: the app was stopped first, then the window and the menu bar icon went")
         ok = True

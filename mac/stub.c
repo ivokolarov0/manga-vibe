@@ -27,7 +27,9 @@ int main(int argc, char **argv) {
     char exe[PATH_MAX], real[PATH_MAX], res[PATH_MAX + 32], home[PATH_MAX + 64], lib[PATH_MAX + 96];
     char launcher[PATH_MAX + 64], cache[PATH_MAX];
     uint32_t size = sizeof exe;
-    if (_NSGetExecutablePath(exe, &size) != 0 || realpath(exe, real) == NULL)
+    if (_NSGetExecutablePath(exe, &size) != 0)
+        return fail("can't find its own program", "its path is too long");
+    if (realpath(exe, real) == NULL)
         return fail("can't find its own program", exe);
     char *slash = strrchr(real, '/');  /* .../MangaVibe.app/Contents/MacOS/MangaVibe */
     if (slash == NULL)
