@@ -67,6 +67,24 @@ On Windows, with any Python 3.12+ (why it's built this way: DECISIONS.md, "Windo
 - In the installer's `[Code]`, a question to the person must come after `NextButtonClick`'s
   `if WizardSilent() then Exit;`: a silent install runs those checks too and would wait forever.
 
+## Mac app
+
+On a Mac, with any Python 3.12+ (issue #375; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
+
+- `python3 mac/make-app.py` builds `mac/build/MangaVibe.app` for this Mac's processor (`--arch arm64`
+  or `x86_64` for the other one): a standalone Python, 7-Zip (`7zz`) and uv (checksums pinned in the
+  script), the packages from `requirements.txt`, this checkout's code, `Info.plist` and the icon, then
+  ad-hoc signs it. `open mac/build/MangaVibe.app`, or run `mac/build/MangaVibe.app/Contents/MacOS/MangaVibe`
+  to see the log (`--headless` only runs the server). Set `DATA_DIR` to keep its data apart.
+- `python3 mac/try-app.py` starts the built app with a data folder of its own and goes through an
+  update, going back, a broken version given up after 3 starts, and quitting. The **Mac app** workflow
+  (`.github/workflows/mac.yml`) does both on Apple Silicon and Intel runners for pull requests that
+  touch the Mac app, and keeps each app as a `.zip` artifact.
+- The parts: `desktop/launcher.py` (shared), `desktop/mac.py` (the window and menu bar icon),
+  `mac/make-app.py`. A change to one of them means Mac users need the new app (`INSTALLER_FILES["mac"]`).
+- Nothing may write into the app: it would break the signature. Code updates go to `DATA_DIR/code`,
+  bytecode to `~/Library/Caches/MangaVibe` (`PYTHONPYCACHEPREFIX` in `Contents/MacOS/MangaVibe`).
+
 ## Layout
 
 ```
