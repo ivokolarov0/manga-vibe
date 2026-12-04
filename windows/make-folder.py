@@ -38,7 +38,8 @@ UV = ("https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-pc-win
       "a38b8d1902b7cfbc76b423ba1bb456f623f42064cdc72628b6075b89afd1019a")
 
 # what the folder holds; only these are removed when it is built again
-PARTS = ("python", "tools", "app", "examples", "base", "launcher.py")
+INSTALL_FILES = ("launcher.py", "desktop.py")  # from windows/ into the folder
+PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, "mangavibe.ico")
 
 
 def fetch(url, sha256):
@@ -112,14 +113,19 @@ def add_code(dest):
     skip = shutil.ignore_patterns("__pycache__", "*.pyc")
     shutil.copytree(ROOT / "app", dest / "app", ignore=skip)
     shutil.copytree(ROOT / "examples", dest / "examples", ignore=skip)
-    shutil.copy2(ROOT / "windows" / "launcher.py", dest / "launcher.py")
+    for name in INSTALL_FILES:
+        shutil.copy2(ROOT / "windows" / name, dest / name)
+    # the window, taskbar and tray icon, made with the folder's own Pillow
+    subprocess.run([str(dest / "python" / "python.exe"), "-s", str(dest / "desktop.py"), "--ico",
+                    str(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png"), str(dest / "mangavibe.ico")],
+                   check=True)
     base = dest / "base"
     base.mkdir()
     shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
-    # app/updater.py compares a new version's launcher.py and make-folder.py with these copies:
-    # a changed one needs a new installer, new pip packages don't
-    shutil.copy2(ROOT / "windows" / "launcher.py", base / "launcher.py")
-    shutil.copy2(ROOT / "windows" / "make-folder.py", base / "make-folder.py")
+    # app/updater.py compares a new version's windows/ files with these copies: a changed one needs a
+    # new installer, new pip packages don't
+    for name in (*INSTALL_FILES, "make-folder.py"):
+        shutil.copy2(ROOT / "windows" / name, base / name)
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     if dirty:

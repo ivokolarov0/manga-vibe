@@ -17,3 +17,7 @@ rapidfuzz==3.14.6         # fuzzy title matching for metadata
 watchdog==7.0.0           # notices new and changed files in the library folders
 pymupdf==2.0              # renders PDF pages to images (AGPL; fine for personal use)
 tzdata==2025.2            # time zones for zoneinfo where the system has none (Windows): the library's Added filter
+# the Windows app's window (on Windows' own WebView2) and tray icon: windows/desktop.py
+pywebview==6.2.1; sys_platform == "win32"
+pythonnet==3.2.1; sys_platform == "win32"
+pystray==0.19.5; sys_platform == "win32"

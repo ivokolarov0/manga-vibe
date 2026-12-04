@@ -617,6 +617,7 @@ def test_rollback_in_background_asks_about_the_database(image, dbfile, monkeypat
 
 LAUNCHER = "import sys\nRESTART_EXIT = 75\n"
 MAKE_FOLDER = "PYTHON = 'cpython-3.12'\n"
+DESKTOP = "import webview\n"
 
 
 @pytest.fixture
@@ -627,6 +628,7 @@ def windows(image, monkeypatch, tmp_path):
     base.mkdir(parents=True)
     (base / "launcher.py").write_text(LAUNCHER)
     (base / "make-folder.py").write_text(MAKE_FOLDER)
+    (base / "desktop.py").write_text(DESKTOP)
     (base / "requirements.txt").write_text(BASE_REQ)
     (install / "launcher.py").write_text(LAUNCHER)
     (install / "app").mkdir()
@@ -640,7 +642,7 @@ def windows(image, monkeypatch, tmp_path):
 
 def windows_files(launcher=LAUNCHER, **kw):
     return {**version_files(dockerfile="FROM something else\n", **kw),  # the Dockerfile doesn't matter here
-            "windows/launcher.py": launcher, "windows/make-folder.py": MAKE_FOLDER}
+            "windows/launcher.py": launcher, "windows/make-folder.py": MAKE_FOLDER, "windows/desktop.py": DESKTOP}
 
 
 def test_windows_app_is_supported(windows):
@@ -653,8 +655,10 @@ def test_docker_is_the_default(image):
 
 
 def test_windows_needs_new_installer(windows):
-    same = {"windows/launcher.py": LAUNCHER.replace("\n", "\r\n"), "windows/make-folder.py": MAKE_FOLDER}
+    same = {"windows/launcher.py": LAUNCHER.replace("\n", "\r\n"), "windows/make-folder.py": MAKE_FOLDER,
+            "windows/desktop.py": DESKTOP}
     assert not updater.needs_new_image(same)
+    assert updater.needs_new_image({**same, "windows/desktop.py": DESKTOP + "TRAY = 1\n"})  # window and tray
     assert updater.needs_new_image({**same, "windows/launcher.py": LAUNCHER + "X = 1\n"})
     assert updater.needs_new_image({**same, "windows/make-folder.py": "PYTHON = 'cpython-3.13'\n"})
     assert updater.needs_new_image({})  # an older version without windows/ can't run in the app

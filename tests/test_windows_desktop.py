@@ -1,0 +1,242 @@
+"""windows/desktop.py and launcher.supervise() (issue #365 step 3): the window and tray, without a screen."""
+import importlib.util
+import json
+import sys
+import threading
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load(name, file):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "windows" / file)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+desktop = _load("mv_desktop", "desktop.py")
+launcher = _load("mv_launcher_s3", "launcher.py")
+
+
+class FakeWindow:
+    def __init__(self):
+        self.calls = []
+        self.width, self.height, self.x, self.y = 1000, 700, 50, 60
+
+    def __getattr__(self, name):  # show, hide, restore, maximize, destroy, load_url
+        return lambda *a: self.calls.append((name, *a))
+
+
+class FakeProc:
+    def __init__(self, codes=()):
+        self.codes = list(codes)
+        self.terminated = False
+
+    def poll(self):
+        return 1 if self.terminated else None
+
+    def terminate(self):
+        self.terminated = True
+
+    def wait(self, timeout=None):
+        return self.codes.pop(0) if self.codes else (1 if self.terminated else 0)
+
+
+class FakeIcon:
+    def __init__(self):
+        self.notes, self.stopped = [], False
+
+    def notify(self, message, title=None):
+        self.notes.append(message)
+
+    def stop(self):
+        self.stopped = True
+
+
+@pytest.fixture
+def app(tmp_path):
+    d = desktop.Desktop(tmp_path / "install", tmp_path, "http://localhost:8090/", lambda m: None)
+    d.window, d.icon = FakeWindow(), FakeIcon()
+    return d
+
+
+def test_closing_hides_the_window(app):
+    assert app._on_closing() is False  # the close is cancelled: MangaVibe keeps running in the tray
+    for t in threading.enumerate():
+        if t is not threading.current_thread() and t.daemon:
+            t.join(timeout=1)
+    assert ("hide",) in app.window.calls
+    assert len(app.icon.notes) == 1  # said once where it went
+    app._on_closing()
+    assert len(app.icon.notes) == 1
+    assert json.loads((app.data / "window.json").read_text())["width"] == 1000  # size remembered
+
+
+def test_quit_ends_the_app_and_lets_the_window_close(app):
+    proc = FakeProc()
+    app.control["proc"] = proc
+    app.quit()
+    assert app.control["stopping"] and proc.terminated
+    assert ("destroy",) in app.window.calls and app.icon.stopped
+    assert app._on_closing() is True  # closing for real now
+
+
+def test_page_is_loaded_once(app):
+    app.on_up("http://localhost:8090/")
+    app.on_up("http://localhost:8090/")  # after an update's restart the page reloads by itself
+    assert app.window.calls.count(("load_url", "http://localhost:8090/")) == 1
+
+
+def test_show_brings_back_a_maximized_window(app):
+    app._on_maximized()
+    app.show()
+    assert app.window.calls[-2:] == [("show",), ("maximize",)]
+    app._on_restored()
+    app.show()
+    assert app.window.calls[-1] == ("restore",)
+
+
+def test_without_a_window_the_tray_uses_the_browser(app, monkeypatch):
+    opened = []
+    monkeypatch.setattr(desktop.webbrowser, "open", opened.append)
+    app.window = None
+    app.on_up("http://localhost:8090/")
+    app.show()
+    assert opened == ["http://localhost:8090/"] * 2
+
+
+def test_started_with_windows_opens_nothing(app, monkeypatch):
+    opened = []
+    monkeypatch.setattr(desktop.webbrowser, "open", opened.append)
+    app.window, app.start_hidden = None, True
+    app.on_up("http://localhost:8090/")
+    assert opened == []
+
+
+def test_place_is_remembered(tmp_path):
+    (tmp_path / "window.json").write_text('{"width": 900, "height": 640, "x": 10, "y": 20}')
+    d = desktop.Desktop(tmp_path, tmp_path, "u", print)
+    w, h, _, _ = d._place()
+    assert (w, h) == (900, 640)
+    (tmp_path / "window.json").write_text("{broken")
+    assert desktop.Desktop(tmp_path, tmp_path, "u", print)._place()[:2] == desktop.DEFAULT_SIZE
+
+
+def test_second_start_shows_the_window(tmp_path):
+    shown = threading.Event()
+    listener = desktop._ShowListener(tmp_path, shown.set)
+    listener.start()
+    try:
+        assert desktop.ask_running_to_show(tmp_path)
+        assert shown.wait(2)
+    finally:
+        listener.close()
+    assert not (tmp_path / "launcher.port").exists()
+    assert not desktop.ask_running_to_show(tmp_path)  # nothing runs: the caller opens the browser
+
+
+def test_autostart_command(tmp_path):
+    cmd = desktop.autostart_command(tmp_path)
+    assert cmd == f'"{tmp_path / "python" / "pythonw.exe"}" "{tmp_path / "launcher.py"}" --tray'
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="the Run key is Windows'")
+def test_autostart_in_the_run_key(tmp_path, monkeypatch):
+    import winreg
+    monkeypatch.setattr(desktop, "RUN_KEY", r"Software\MangaVibeTest\Run")
+    try:
+        assert not desktop.autostart_on()
+        desktop.set_autostart(True, tmp_path)
+        assert desktop.autostart_on()
+        desktop.set_autostart(False, tmp_path)
+        assert not desktop.autostart_on()
+    finally:
+        try:
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\MangaVibeTest\Run")
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\MangaVibeTest")
+        except OSError:
+            pass
+
+
+def test_failed_webview2_gets_a_new_window_then_the_browser(app, monkeypatch):
+    """WebView2 can't start (e.g. the last MangaVibe's WebView2 still holds the folder): a new
+    window is made, and after 3 failures MangaVibe opens in the browser."""
+    opened, made = [], []
+    monkeypatch.setattr(desktop.webbrowser, "open", opened.append)
+
+    def make(hidden):
+        made.append(FakeWindow())
+        return made[-1]
+
+    monkeypatch.setattr(app, "_make_window", make)
+    app.up_url = "http://localhost:8090/"
+    first = app.window
+    failed = threading.Event()
+    watcher = threading.Thread(target=app._retry_failed_window, args=(failed, 3, 0), daemon=True)
+    watcher.start()
+    for n in range(1, 4):
+        failed.set()
+        for _ in range(100):
+            if len(made) == n:
+                break
+            threading.Event().wait(0.05)
+        assert len(made) == n and app.window is made[-1]
+        assert ("load_url", "http://localhost:8090/") in made[-1].calls  # the app shows in the new one
+    assert ("destroy",) in first.calls and app._on_closing(first) is True  # the old one may close
+    failed.set()
+    watcher.join(timeout=5)
+    assert app.window is None and opened == ["http://localhost:8090/"]  # the 4th failure: the browser
+
+
+def test_webview_log_spots_the_failure():
+    lines = []
+    h = desktop._WebViewLog(lines.append)
+    import logging
+    rec = logging.LogRecord("pywebview", logging.ERROR, "", 0,
+                            "WebView2 initialization failed with exception:\n  (0x800700AA) in use", None, None)
+    h.emit(rec)
+    assert h.failed.is_set() and lines == ["pywebview: WebView2 initialization failed with exception:"]
+
+
+# ---------------- launcher.supervise() ----------------
+
+@pytest.fixture
+def fake_app(monkeypatch, tmp_path):
+    """supervise() with app processes that exit with the given codes, each answering first."""
+    started = []
+
+    def start(codes):
+        def start_app(app_dir, data, opts):
+            proc = FakeProc([codes[len(started)]])
+            started.append(proc)
+            return proc
+        monkeypatch.setattr(launcher, "start_app", start_app)
+        monkeypatch.setattr(launcher, "wait_until_up", lambda proc, host, port, limit=180: True)
+        monkeypatch.setattr(launcher, "tell", lambda m: None)
+        return started
+
+    return start
+
+
+OPTS = {"host": "127.0.0.1", "port": 8090, "library_paths": [], "open_browser": True}
+
+
+def test_supervise_restarts_after_an_update(fake_app, tmp_path):
+    started = fake_app([launcher.RESTART_EXIT, 0])
+    ups = []
+    assert launcher.supervise(tmp_path, OPTS, ups.append) == 0
+    assert len(started) == 2 and ups == ["http://localhost:8090/"] * 2
+
+
+def test_supervise_stops_on_quit(fake_app, tmp_path):
+    fake_app([1])
+    control = {"stopping": False, "proc": None}
+
+    def on_up(url):
+        control["stopping"] = True  # Quit in the tray: the app then ends with an error code
+        control["proc"].terminate()
+
+    assert launcher.supervise(tmp_path, OPTS, on_up, control) == 0
