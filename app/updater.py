@@ -15,11 +15,12 @@ How it works (see DECISIONS.md, "Auto-update"):
 - If the new version changes the Dockerfile or the entrypoint, files alone are not enough: the
   update is refused and the user is told to get a new image.
 - A version that fails to start three times is put back by the entrypoint (DATA_DIR/code/failed).
-- The Windows app (issue #365, windows/launcher.py) works the same way: the base/ folder of
-  its install holds the image's copies, its app/ is the built-in code and launcher.py the entrypoint. A changed
-  launcher.py, desktop.py (window and tray) or make-folder.py (which picks the Python and 7-Zip)
-  needs a new installer, and
-  restart() exits with RESTART_EXIT for the launcher to start the app again.
+- The desktop apps (Windows #365, Mac #375, Linux #376; desktop/launcher.py) work the same way:
+  the base/ folder of the install holds the image's copies, its app/ is the built-in code and
+  launcher.py the entrypoint. A changed launcher.py, the platform's window and tray module or its
+  build script (which picks the Python and 7-Zip) needs a new installer (INSTALLER_FILES: only that
+  platform's files count, so a Mac-only change doesn't stop Windows updating), and restart() exits
+  with RESTART_EXIT for the launcher to start the app again.
 
 Going back (Settings -> Updates, "Go back to an earlier version"): any earlier release, the
 versions still on disk (no download) or the code built into the image. The version that was left
@@ -56,13 +57,23 @@ log = logging.getLogger("mangavibe.update")
 CHECK_EVERY = 24 * 3600
 # repo path -> its copy in the base (IMAGE_DIR): a version that changes one of them needs a new image/installer
 IMAGE_FILES = {"Dockerfile": "Dockerfile", "docker/entrypoint.sh": "entrypoint.sh"}
-INSTALLER_FILES = {"windows/launcher.py": "launcher.py", "windows/desktop.py": "desktop.py",
-                   "windows/make-folder.py": "make-folder.py"}
-KEEP_FILES = ("app/", "examples/", "requirements.txt", "Dockerfile", "docker/entrypoint.sh", "windows/")
-RESTART_EXIT = 75  # windows/launcher.py starts the app again when it exits with this
+# the same for each desktop app (install_kind()): the launcher, the platform's window and tray, its build
+INSTALLER_FILES = {
+    "windows": {"desktop/launcher.py": "launcher.py", "desktop/windows.py": "windows.py",
+                "windows/make-folder.py": "make-folder.py"},
+    "mac": {"desktop/launcher.py": "launcher.py", "desktop/mac.py": "mac.py", "mac/make-app.py": "make-app.py"},
+    "linux": {"desktop/launcher.py": "launcher.py", "desktop/linux.py": "linux.py",
+              "linux/make-app.py": "make-app.py"},
+}
+# the desktop app this would be (install_kind()): from sys.platform, anything but Windows and Mac is linux
+PLATFORM = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
+KEEP_FILES = ("app/", "examples/", "requirements.txt", "Dockerfile", "docker/entrypoint.sh",
+              "desktop/", "windows/", "mac/", "linux/")
+RESTART_EXIT = 75  # desktop/launcher.py starts the app again when it exits with this
 
 NEEDS_IMAGE = N_("This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating")
 NEEDS_INSTALLER = N_("This version needs a new installer. Download it from github.com/ivokolarov0/manga-vibe/releases")
+NEEDS_APP = N_("This version needs a new download of the app. Get it from github.com/ivokolarov0/manga-vibe/releases")
 
 DB_BACKUPS = ".db-backups"  # in code/: copies of the database from before migrations ran
 KEEP_DB_BACKUPS = 3
@@ -95,23 +106,23 @@ def code_dir():
 
 
 def supported():
-    """Updates only work inside the Docker image or the Windows app (the entrypoint or launcher picks
+    """Updates only work inside the Docker image or a desktop app (the entrypoint or launcher picks
     the code folder)."""
     return config.IMAGE_DIR.is_dir() and config.ENTRYPOINT.is_file() and config.AUTO_UPDATE
 
 
 def install_kind():
-    """"windows" for the Windows app, else "docker"."""
-    return "windows" if config.WINDOWS_INSTALL is not None else "docker"
+    """"docker", or the desktop app's platform: "windows", "mac" or "linux"."""
+    return "docker" if config.DESKTOP_INSTALL is None else PLATFORM
 
 
 def base_files():
     """{repo path: copy in IMAGE_DIR} that decide whether a version needs a new image or installer."""
-    return INSTALLER_FILES if install_kind() == "windows" else IMAGE_FILES
+    return INSTALLER_FILES.get(install_kind(), IMAGE_FILES)
 
 
 def needs_new_text():
-    return NEEDS_INSTALLER if install_kind() == "windows" else NEEDS_IMAGE
+    return {"docker": NEEDS_IMAGE, "windows": NEEDS_INSTALLER}.get(install_kind(), NEEDS_APP)
 
 
 def image_sha():
@@ -217,7 +228,7 @@ def fetch_latest(chan="stable"):
             files = {}
             for path in base_files():
                 f = c.get(f"https://raw.githubusercontent.com/{config.UPDATE_REPO}/{sha}/{path}")
-                if f.status_code == 404:  # e.g. an older version without windows/: it needs another base
+                if f.status_code == 404:  # e.g. an older version without desktop/: it needs another base
                     files[path] = ""
                     continue
                 f.raise_for_status()
@@ -327,7 +338,7 @@ def release_notes(body):
 
 def needs_new_image(files):
     """True when the Dockerfile or entrypoint of a version differs from the ones this image was built
-    with (in the Windows app: its windows/ files, see base_files())."""
+    with (in a desktop app: its launcher, window and build files, see base_files())."""
     for path, name in base_files().items():
         mine = config.IMAGE_DIR / name
         if not mine.exists() or _norm(mine.read_bytes().decode("utf-8", "replace")) != _norm(files.get(path, "")):
@@ -408,7 +419,7 @@ def info(skipped=None, chan="stable"):
                  "failed": latest["sha"] == failed_sha()}
     return {"supported": supported(), "current": {**cur, "short": _short(cur)},
             "available": avail, "status": status, "repo": config.UPDATE_REPO, "channel": chan,
-            "install": install_kind()}  # docker or windows: what a version that needs more than files needs
+            "install": install_kind()}  # docker, windows, mac or linux: what a version that needs more than files needs
 
 
 def daily_loop():
@@ -839,11 +850,11 @@ def _finish(old_current):
 
 def restart():
     """Start the entrypoint again in this same process (it picks DATA_DIR/code/current).
-    Works without Docker's auto-restart, and the container keeps its PID. In the Windows app the
-    process exits with RESTART_EXIT instead, and windows/launcher.py starts the chosen version."""
+    Works without Docker's auto-restart, and the container keeps its PID. In a desktop app the
+    process exits with RESTART_EXIT instead, and desktop/launcher.py starts the chosen version."""
     log.info("Restarting MangaVibe with the new version")
     logging.shutdown()
-    if install_kind() == "windows":
+    if install_kind() != "docker":
         os._exit(RESTART_EXIT)
     os.execv("/bin/sh", ["/bin/sh", str(config.ENTRYPOINT)])
 

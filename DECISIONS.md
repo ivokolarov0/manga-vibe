@@ -2158,4 +2158,28 @@ Docker stays the main way to run it on servers and NASes.
   checks in a silent install too, where a plain `MsgBox` waits forever: only `SuppressibleMsgBox` may
   be reachable then.
 - **Not done:** Mac and Linux installers (Docker covers Linux), the Microsoft Store or winget (maybe
-  after signing), running as a Windows service (it runs while you're signed in).
+  after signing), running as a Windows service (it runs while you're signed in). Mac and Linux came
+  later, see "Desktop apps for Mac and Linux".
+
+## Desktop apps for Mac and Linux (issues #375, #376)
+
+The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the code as plain
+`.py`, updates in the data folder.
+
+- **One launcher, one window module per platform** (#375 step 1). `windows/launcher.py` moved to
+  `desktop/launcher.py`; the few things that differ (data and log folder, the "can't start" dialog,
+  tying the app to the launcher) are behind `sys.platform` there. The window and tray, which share
+  almost nothing between WebView2/pystray, Cocoa and GTK, are `desktop/windows.py`, `desktop/mac.py`
+  and `desktop/linux.py`; the launcher loads the one for its platform, and without one opens the browser.
+- **Only the platform's own files ask for a new installer.** `INSTALLER_FILES` has a list per
+  platform: the shared launcher, that platform's window module and its build script. A Mac-only fix
+  doesn't stop Windows updating by itself. `"install"` in `GET /api/update` is `docker`, `windows`,
+  `mac` or `linux`, so the "needs a new installer" texts link to the right download.
+- **3.19.0 Windows installs need the new installer once** (owner's choice): the move changes the
+  files they compare. Keeping frozen copies of the old `windows/` files in the repo forever would
+  have avoided it, for ~1,250 lines of dead code. The installer removes the old `desktop.py`.
+- **Folders:** Mac data in `~/Library/Application Support/MangaVibe`, the log in
+  `~/Library/Logs/MangaVibe` (Console.app shows it); Linux data in `$XDG_DATA_HOME/mangavibe`
+  (`~/.local/share/mangavibe`). `DATA_DIR` wins everywhere, and then the log stays with the data.
+- **SIGTERM on Mac and Linux** (logging out, systemd) stops the app the clean way, like Ctrl+C; on
+  Windows the job object still does that.

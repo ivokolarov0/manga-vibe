@@ -57,10 +57,13 @@ On Windows, with any Python 3.12+ (why it's built this way: DECISIONS.md, "Windo
   data apart from an installed MangaVibe's.
 - `--installer` then makes `windows\build\MangaVibe-<version>-setup.exe` with
   [Inno Setup 6](https://jrsoftware.org/isdl.php) (`windows\mangavibe.iss`).
-- The parts: `windows/launcher.py` (picks the code, starts and restarts the app, as
-  `docker/entrypoint.sh` does), `windows/desktop.py` (the window and tray), `windows/stop-mangavibe.ps1`
-  (the installer stops a running MangaVibe with it). A change to `launcher.py`, `desktop.py` or
-  `make-folder.py` means Windows users need the new installer (`app/updater.py` `INSTALLER_FILES`).
+- The parts: `desktop/launcher.py` (picks the code, starts and restarts the app, as
+  `docker/entrypoint.sh` does; the same file in the Windows, Mac and Linux apps), `desktop/windows.py`
+  (the window and tray; Mac and Linux get `desktop/mac.py` and `desktop/linux.py`),
+  `windows/stop-mangavibe.ps1` (the installer stops a running MangaVibe with it). A change to
+  `desktop/launcher.py`, `desktop/windows.py` or `windows/make-folder.py` means Windows users need the
+  new installer (`app/updater.py` `INSTALLER_FILES`, one list per platform: a change to only
+  `desktop/mac.py` leaves Windows updating by itself).
 - In the installer's `[Code]`, a question to the person must come after `NextButtonClick`'s
   `if WizardSilent() then Exit;`: a silent install runs those checks too and would wait forever.
 

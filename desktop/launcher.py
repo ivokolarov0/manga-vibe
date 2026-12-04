@@ -1,36 +1,42 @@
-"""Start MangaVibe on Windows without Docker (issue #365). Does what docker/entrypoint.sh does in the
-container: picks the code to run, gives up on a downloaded version that fails to start 3 times, and
-starts uvicorn. The Start menu runs it as `python\\pythonw.exe launcher.py`, so there is no console:
-everything goes to DATA_DIR\\logs\\mangavibe.log.
+"""Start MangaVibe without Docker: the desktop apps for Windows (issue #365), Mac (#375) and Linux
+(#376). Does what docker/entrypoint.sh does in the container: picks the code to run, gives up on a
+downloaded version that fails to start 3 times, and starts uvicorn. The Start menu runs it as
+`python\\pythonw.exe launcher.py` (MangaVibe.app as `python/bin/python3 launcher.py`), so there is
+no console: everything goes to mangavibe.log in log_dir().
 
-The install folder (%LOCALAPPDATA%\\Programs\\MangaVibe, built by windows/make-folder.py):
-  launcher.py      this file
-  desktop.py       the MangaVibe window and tray icon (pywebview, pystray)
+The install folder (built by windows/make-folder.py; on a Mac it is MangaVibe.app/Contents/Resources):
+  launcher.py      this file (desktop/launcher.py in the repo), the same on every platform
+  windows.py       the window and tray icon on Windows (desktop/windows.py; mac.py, linux.py elsewhere)
   mangavibe.ico    their icon
   python\\         standalone Python with the packages from requirements.txt
-  tools\\           7z.exe, 7z.dll, uv.exe (put on PATH for the app)
+  tools\\           7-Zip and uv (put on PATH for the app)
   app\\, examples\\  the code that came with this install ("built-in", like /app in the image)
-  base\\            what this install was built with: requirements.txt, launcher.py, make-folder.py, sha
-                   (like /opt/mangavibe/image in the image)
+  base\\            what this install was built with: requirements.txt, launcher.py, windows.py,
+                   make-folder.py, sha (like /opt/mangavibe/image in the image; app/updater.py
+                   INSTALLER_FILES says which ones a new version must not change)
 
-DATA_DIR (default %LOCALAPPDATA%\\MangaVibe) is like the /data volume. Its launcher.json holds the
-settings a container gets from environment variables: {"port": 8090, "library_paths": ["D:\\\\Manga"],
-"host": "127.0.0.1"} (0.0.0.0 for phones on the network). Environment variables of the same name
-(PORT, LIBRARY_PATHS, HOST) win.
+DATA_DIR (see data_dir()) is like the /data volume. Its launcher.json holds the settings a container
+gets from environment variables: {"port": 8090, "library_paths": ["D:\\\\Manga"], "host": "127.0.0.1"}
+(0.0.0.0 for phones on the network). Environment variables of the same name (PORT, LIBRARY_PATHS,
+HOST) win.
 
 The app runs as a child process. When it exits with RESTART_EXIT (an update or going back), it is
 started again from the newly chosen code folder. Only the standard library is used here, so the
-launcher works even when the packages are broken.
+launcher works even when the packages are broken. What differs between Windows, Mac and Linux is
+behind sys.platform here (folders, dialogs, tying the app to the launcher); the window and tray are
+in the platform's own module (see _desktop()).
 
-What the person sees (desktop.py): the MangaVibe window, and a tray icon that keeps the app running
+What the person sees (windows.py): the MangaVibe window, and a tray icon that keeps the app running
 after the window is closed. Without WebView2 the tray opens the browser; without the tray packages
-the launcher opens the browser and runs until it's ended. Arguments: --tray starts in the tray only
-(Start with Windows), --browser opens the browser instead of the window, --headless runs only the
-server (no window, tray or browser), --quit asks a running MangaVibe to quit (the installer).
+(or a module for this platform) the launcher opens the browser and runs until it's ended.
+Arguments: --tray starts in the tray only (start at sign-in), --browser opens the browser instead of
+the window, --headless runs only the server (no window, tray or browser), --quit asks a running
+MangaVibe to quit (the installer).
 """
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -41,6 +47,8 @@ from datetime import datetime
 from pathlib import Path
 
 INSTALL = Path(__file__).resolve().parent
+# the module with the window and tray (or menu bar icon) for each platform, next to this file
+DESKTOP_MODULES = {"win32": "windows", "darwin": "mac", "linux": "linux"}
 RESTART_EXIT = 75   # the app exits with this to be started again (app/updater.py restart())
 MAX_TRIES = 3       # failed starts before a downloaded version is given up (as in docker/entrypoint.sh)
 LOG_MAX = 5 * 1024 * 1024
@@ -50,13 +58,29 @@ DEFAULT_PORT = 8090
 
 # ---------------- settings ----------------
 
-def data_dir():
-    """DATA_DIR from the environment, else %LOCALAPPDATA%\\MangaVibe."""
+def data_dir(platform=None):
+    """DATA_DIR from the environment, else where each platform keeps an app's data:
+    %LOCALAPPDATA%\\MangaVibe, ~/Library/Application Support/MangaVibe, $XDG_DATA_HOME/mangavibe."""
     env = os.environ.get("DATA_DIR", "").strip()
     if env:
         return Path(env)
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(base) / "MangaVibe"
+    platform = platform or sys.platform
+    if platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        return Path(base) / "MangaVibe"
+    if platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "MangaVibe"
+    base = os.environ.get("XDG_DATA_HOME", "").strip()
+    return (Path(base) if base else Path.home() / ".local" / "share") / "mangavibe"
+
+
+def log_dir(data, platform=None):
+    """The log's folder: DATA_DIR/logs, but ~/Library/Logs/MangaVibe on a Mac (where Console.app
+    looks) unless DATA_DIR was given (a second MangaVibe, a test: its log stays with its data)."""
+    platform = platform or sys.platform
+    if platform == "darwin" and not os.environ.get("DATA_DIR", "").strip():
+        return Path.home() / "Library" / "Logs" / "MangaVibe"
+    return data / "logs"
 
 
 def settings(data):
@@ -238,12 +262,34 @@ class _StderrToLog:
         pass
 
 
+def _no_console():
+    """True when nobody sees what is printed: pythonw.exe on Windows (no stdout), or a Mac app
+    started from Finder or the Dock (output isn't a terminal)."""
+    if sys.platform == "win32":
+        return sys.stdout is None
+    if sys.platform == "darwin":
+        try:
+            return not os.isatty(2)
+        except OSError:
+            return True
+    return False  # Linux: started from a terminal or by systemd, which keeps the output
+
+
 def tell(message):
-    """Log it, and show it in a window when there is no console to read it in (pythonw.exe)."""
+    """Log it, and show it in a window when there is no console to read it in."""
     log(message)
-    if sys.stdout is None and sys.platform == "win32":  # pythonw.exe (stderr may be _StderrToLog)
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(None, message, "MangaVibe", 0x30)  # MB_ICONWARNING
+    if not _no_console():
+        return
+    try:
+        if sys.platform == "win32":  # pythonw.exe (stderr may be _StderrToLog)
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, message, "MangaVibe", 0x30)  # MB_ICONWARNING
+        elif sys.platform == "darwin":  # the text goes in as an argument, so quotes in it can't break the script
+            subprocess.run(["osascript", "-e", "on run argv", "-e",
+                            'display alert "MangaVibe" message (item 1 of argv) as warning', "-e", "end run",
+                            message], timeout=600, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 # ---------------- the app process ----------------
@@ -290,7 +336,9 @@ def app_command(app_dir, opts):
 
 def _kill_with_launcher(proc):
     """Put the app in a job object that Windows closes with the launcher: ending the launcher in Task
-    Manager then ends the app (and the 7-Zip/uv it runs) too, instead of leaving the port taken."""
+    Manager then ends the app (and the 7-Zip/uv it runs) too, instead of leaving the port taken.
+    On a Mac or Linux the launcher stops the app itself when it is asked to end (SIGTERM, see run());
+    only a kill -9 of the launcher leaves the app running."""
     if sys.platform != "win32":
         return
     import ctypes
@@ -469,16 +517,22 @@ def supervise(data, opts, on_up, control=None):
             crashes.append(now)
         if step == "stop":
             if rc != 0:
-                tell(f"MangaVibe stopped with an error (exit code {rc}). The log is in {data / 'logs'}.")
+                tell(f"MangaVibe stopped with an error (exit code {rc}). The log is in {log_dir(data)}.")
             return rc
         log("MangaVibe exited to be restarted" if rc == RESTART_EXIT else f"MangaVibe exited with code {rc}, starting it again")
 
 
-def _desktop():
-    """windows/desktop.py (window and tray), or None when its packages can't be loaded."""
+def _desktop(platform=None):
+    """This platform's window and tray module next to the launcher (windows.py, mac.py, linux.py),
+    or None when there is none or its packages can't be loaded."""
+    name = DESKTOP_MODULES.get(platform or sys.platform)
+    if name is None or not (INSTALL / f"{name}.py").is_file():
+        log("No app window or tray icon on this system; MangaVibe opens in the browser")
+        return None
     try:
         sys.path.insert(0, str(INSTALL))
-        import desktop
+        import importlib
+        desktop = importlib.import_module(name)
         return desktop if desktop.tray_available() else None
     except Exception as e:
         log(f"No tray icon or window ({e}); MangaVibe opens in the browser")
@@ -486,6 +540,19 @@ def _desktop():
     finally:
         if sys.path and sys.path[0] == str(INSTALL):
             sys.path.pop(0)
+
+
+def _stop_on_sigterm():
+    """Mac and Linux: logging out, `kill` or systemd send SIGTERM. It is turned into the Ctrl+C that
+    supervise() handles, so the app is stopped the clean way instead of being left running.
+    Only for supervise() on the main thread: with a window, the platform module handles it."""
+    if sys.platform == "win32" or threading.current_thread() is not threading.main_thread():
+        return
+
+    def stop(signum, frame):
+        raise KeyboardInterrupt
+
+    signal.signal(signal.SIGTERM, stop)
 
 
 def quit_running(data, host, port, desktop, wait=30):
@@ -509,7 +576,7 @@ def quit_running(data, host, port, desktop, wait=30):
 def run(argv=None):
     global _log
     args = argparse.ArgumentParser(prog="launcher.py")
-    args.add_argument("--tray", action="store_true", help="start in the tray, without a window (Start with Windows)")
+    args.add_argument("--tray", action="store_true", help="start in the tray, without a window (start at sign-in)")
     args.add_argument("--browser", action="store_true", help="open the browser instead of the MangaVibe window")
     args.add_argument("--quit", action="store_true", help="ask a running MangaVibe to quit, and wait (the installer)")
     args.add_argument("--headless", action="store_true",
@@ -519,7 +586,7 @@ def run(argv=None):
     if args.quit:  # before the log: --quit mustn't make a data folder where there is none
         opts = settings(data)
         return quit_running(data, opts["host"], opts["port"], _desktop())
-    _log = LogFile(data / "logs")
+    _log = LogFile(log_dir(data))
     if sys.stderr is None:  # pythonw.exe: tracebacks (e.g. of the window's threads) go into the log
         sys.stderr = _StderrToLog()
     opts = settings(data)
@@ -541,7 +608,8 @@ def run(argv=None):
     if desktop is not None:
         window = not args.browser and desktop.window_available()
         if not window and not args.browser:
-            log("WebView2 isn't installed, so MangaVibe opens in the browser")
+            log(getattr(desktop, "NO_WINDOW", "The app window can't be shown here")
+                + ", so MangaVibe opens in the browser")
         url = _url(host, port, "/").replace("127.0.0.1", "localhost", 1)
         app = desktop.Desktop(INSTALL, data, url, log, start_hidden=hidden, with_window=window)
         return app.run(lambda on_up, control: supervise(data, opts, on_up, control))
@@ -552,6 +620,7 @@ def run(argv=None):
             opened.append(url)
             webbrowser.open(url)
 
+    _stop_on_sigterm()  # supervise() runs on the main thread here (a window's loop handles its own)
     return supervise(data, opts, first_up)
 
 

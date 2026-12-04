@@ -1,4 +1,5 @@
-"""windows/launcher.py (issue #365): which code it runs, the same rules as docker/entrypoint.sh."""
+"""desktop/launcher.py (issues #365, #375, #376): which code it runs, the same rules as
+docker/entrypoint.sh, on Windows, Mac and Linux."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -6,7 +7,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-_spec = importlib.util.spec_from_file_location("mangavibe_launcher", ROOT / "windows" / "launcher.py")
+_spec = importlib.util.spec_from_file_location("mangavibe_launcher", ROOT / "desktop" / "launcher.py")
 launcher = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(launcher)
 
@@ -242,3 +243,75 @@ def test_make_folder_refuses_another_folder(tmp_path):
     (tmp_path / "Documents").mkdir()
     with pytest.raises(SystemExit):
         mf.clear(tmp_path)
+
+
+# ---------------- Windows, Mac and Linux (issue #375 step 1) ----------------
+
+@pytest.fixture
+def home(tmp_path, monkeypatch):
+    for name in ("DATA_DIR", "LOCALAPPDATA", "XDG_DATA_HOME"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(launcher.Path, "home", classmethod(lambda cls: tmp_path))
+    return tmp_path
+
+
+def test_data_dir_per_platform(home, monkeypatch):
+    assert launcher.data_dir("win32") == home / "AppData" / "Local" / "MangaVibe"
+    assert launcher.data_dir("darwin") == home / "Library" / "Application Support" / "MangaVibe"
+    assert launcher.data_dir("linux") == home / ".local" / "share" / "mangavibe"
+    monkeypatch.setenv("LOCALAPPDATA", str(home / "local"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(home / "xdg"))
+    assert launcher.data_dir("win32") == home / "local" / "MangaVibe"
+    assert launcher.data_dir("linux") == home / "xdg" / "mangavibe"
+    monkeypatch.setenv("DATA_DIR", str(home / "mine"))  # always wins
+    for platform in ("win32", "darwin", "linux"):
+        assert launcher.data_dir(platform) == home / "mine"
+
+
+def test_log_dir_per_platform(home, monkeypatch):
+    data = launcher.data_dir("darwin")
+    assert launcher.log_dir(data, "darwin") == home / "Library" / "Logs" / "MangaVibe"  # Console.app finds it
+    assert launcher.log_dir(data, "win32") == data / "logs"
+    assert launcher.log_dir(data, "linux") == data / "logs"
+    monkeypatch.setenv("DATA_DIR", str(home / "mine"))  # a second MangaVibe's log stays with its data
+    assert launcher.log_dir(home / "mine", "darwin") == home / "mine" / "logs"
+
+
+def test_desktop_module_per_platform(monkeypatch, tmp_path):
+    """Each platform loads its own window module next to the launcher; without one, the browser."""
+    from app import updater
+    assert launcher.DESKTOP_MODULES == {"win32": "windows", "darwin": "mac", "linux": "linux"}
+    for name in launcher.DESKTOP_MODULES.values():  # a changed window module needs that platform's new installer
+        assert f"desktop/{name}.py" in updater.INSTALLER_FILES[name]
+    monkeypatch.setattr(launcher, "INSTALL", tmp_path)
+    (tmp_path / "mac.py").write_text("def tray_available():\n    return True\n")
+    assert launcher._desktop("darwin").__file__ == str(tmp_path / "mac.py")
+    assert launcher._desktop("linux") is None  # no linux.py
+    assert launcher._desktop("sunos5") is None
+    (tmp_path / "linux.py").write_text("import not_a_package_here\n")
+    assert launcher._desktop("linux") is None  # its packages are missing: the browser
+    sys.modules.pop("mac", None)
+
+
+def test_sigterm_stops_the_app_the_clean_way(monkeypatch):
+    """Mac and Linux: SIGTERM (logging out, systemd) becomes the Ctrl+C supervise() handles."""
+    if sys.platform == "win32":
+        pytest.skip("no SIGTERM handler on Windows: the job object ends the app")
+    handlers = {}
+    monkeypatch.setattr(launcher.signal, "signal", lambda sig, fn: handlers.__setitem__(sig, fn))
+    launcher._stop_on_sigterm()
+    with pytest.raises(KeyboardInterrupt):
+        handlers[launcher.signal.SIGTERM](launcher.signal.SIGTERM, None)
+
+
+def test_tell_only_shows_a_dialog_without_a_console(monkeypatch):
+    shown = []
+    monkeypatch.setattr(launcher, "log", lambda m: None)
+    monkeypatch.setattr(launcher.subprocess, "run", lambda cmd, **kw: shown.append(cmd))
+    monkeypatch.setattr(launcher.sys, "platform", "darwin")
+    monkeypatch.setattr(launcher, "_no_console", lambda: False)
+    launcher.tell("Port 8090 is used")
+    assert shown == []
+    monkeypatch.setattr(launcher, "_no_console", lambda: True)
+    launcher.tell('Port "8090" is used')
+    assert shown and shown[0][0] == "osascript" and shown[0][-1] == 'Port "8090" is used'  # an argument, not script

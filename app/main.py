@@ -40,7 +40,7 @@ def _periodic_rescan():
 
 
 def _stop_when_asked():
-    """The Windows app: windows/launcher.py writes "stop" to stdin for Quit (the tray, the installer).
+    """The desktop apps: desktop/launcher.py writes "stop" to stdin for Quit (the tray, the installer).
     Then the app stops as on Ctrl+C (uvicorn finishes what it's sending and runs the end of the
     lifespan) instead of being killed in the middle of a write."""
     import signal
@@ -48,7 +48,7 @@ def _stop_when_asked():
     try:
         for line in sys.stdin or ():
             if line.strip() == "stop":
-                log.info("Stopping MangaVibe, as the Windows launcher asked")
+                log.info("Stopping MangaVibe, as the launcher asked")
                 signal.raise_signal(signal.SIGINT)
                 return
     except (OSError, ValueError):
@@ -80,7 +80,7 @@ async def lifespan(app):
     if config.AUTO_UPDATE and config.START_WORKERS:  # AUTO_UPDATE=0 turns off all update checks
         threading.Thread(target=plugin_updates.daily_loop, daemon=True, name="plugin-updates").start()
     updater.mark_started()
-    if config.WINDOWS_INSTALL is not None:
+    if config.DESKTOP_INSTALL is not None:
         threading.Thread(target=_stop_when_asked, daemon=True, name="stop-listener").start()
     yield
 

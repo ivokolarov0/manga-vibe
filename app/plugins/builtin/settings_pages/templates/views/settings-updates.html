@@ -37,15 +37,19 @@
           <template x-if="upd?.available">
             <div x-field class="setting-row">
               <div class="label">
-                <span x-show="upd.available.needs_image && upd.install !== 'windows'">{{ t("This version needs a new Docker image") }}</span>
+                <!-- upd.install: docker, or the desktop app's platform (windows, mac, linux) -->
+                <span x-show="upd.available.needs_image && (upd.install || 'docker') === 'docker'">{{ t("This version needs a new Docker image") }}</span>
                 <span x-show="upd.available.needs_image && upd.install === 'windows'">{{ t("This version needs a new installer") }}</span>
+                <span x-show="upd.available.needs_image && ['mac', 'linux'].includes(upd.install)">{{ t("This version needs a new download of the app") }}</span>
                 <span x-show="!upd.available.needs_image && upd.available.failed">{{ t("This version did not start, so MangaVibe went back") }}</span>
                 <span x-show="!upd.available.needs_image && !upd.available.failed && upd.available.skipped">{{ t("You skipped this version") }}</span>
                 <span x-show="!upd.available.needs_image && !upd.available.failed && !upd.available.skipped">{{ t("Ready to install") }}</span>
-                <small x-show="upd.available.needs_image && upd.install !== 'windows'">{{ t("Files alone are not enough for it. See {url}", url="github.com/ivokolarov0/manga-vibe#updating") }}</small>
-                <small x-show="upd.available.needs_image && upd.install === 'windows'">{{ t("Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept.") }}
-                  <!-- the installer is attached to that version's own release; a commit on main has none -->
-                  <a x-show="upd.available.channel !== 'main' && upd.available.url" :href="upd.available.url" target="_blank" rel="noopener"><span>{{ t("Download for Windows") }}</span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
+                <small x-show="upd.available.needs_image && (upd.install || 'docker') === 'docker'">{{ t("Files alone are not enough for it. See {url}", url="github.com/ivokolarov0/manga-vibe#updating") }}</small>
+                <small x-show="upd.available.needs_image && (upd.install || 'docker') !== 'docker'">
+                  <span x-show="upd.install === 'windows'">{{ t("Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept.") }}</span>
+                  <span x-show="upd.install !== 'windows'">{{ t("Files alone are not enough for it. Download the new version of the app and replace the old one: your library, progress and settings are kept.") }}</span>
+                  <!-- the installer (.dmg, AppImage) is attached to that version's own release; a commit on main has none -->
+                  <a x-show="upd.available.channel !== 'main' && upd.available.url" :href="upd.available.url" target="_blank" rel="noopener"><span x-text="downloadText"></span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
                   <span x-show="upd.available.channel === 'main'">{{ t("Development versions have no installer. It comes with the next release or pre-release.") }}</span></small>
                 <small x-show="!upd.available.needs_image">{{ t("Your library, progress and settings are kept. The app restarts by itself.") }}</small>
               </div>

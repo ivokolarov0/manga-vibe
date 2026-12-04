@@ -62,6 +62,9 @@ Type: filesandordirs; Name: "{app}\app"
 Type: filesandordirs; Name: "{app}\examples"
 Type: filesandordirs; Name: "{app}\base"
 Type: filesandordirs; Name: "{app}\tools"
+Type: filesandordirs; Name: "{app}\__pycache__"
+; in 3.19.0 the window and tray were desktop.py (now windows.py, from the repo's desktop/ folder)
+Type: files; Name: "{app}\desktop.py"
 
 [Files]
 ; stops a running MangaVibe: from the setup's temp folder before installing, from {app} when uninstalling
@@ -70,7 +73,7 @@ Source: "stop-mangavibe.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-; AppUserModelID: the same as the window's (windows/desktop.py), so a pinned taskbar icon is MangaVibe's
+; AppUserModelID: the same as the window's (desktop/windows.py), so a pinned taskbar icon is MangaVibe's
 Name: "{autoprograms}\MangaVibe"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\mangavibe.ico"; AppUserModelID: "{#AppUserModelId}"; Comment: "Your manga library and reader"
 Name: "{autodesktop}\MangaVibe"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\mangavibe.ico"; AppUserModelID: "{#AppUserModelId}"; Comment: "Your manga library and reader"; Tasks: desktopicon
 
@@ -337,7 +340,7 @@ end;
 
 procedure SetAutostart();
 begin
-  { as the tray's tick writes it (windows/desktop.py autostart_command). Unticked removes it; a silent
+  { as the tray's tick writes it (desktop/windows.py autostart_command). Unticked removes it; a silent
     install without the task leaves it as it is (it may have been set in the tray). }
   if WizardIsTaskSelected('autostart') then
     RegWriteStringValue(HKCU, RunKey, 'MangaVibe', '"' + ExpandConstant('{app}\python\pythonw.exe') +

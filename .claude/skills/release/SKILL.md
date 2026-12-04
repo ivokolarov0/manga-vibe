@@ -49,12 +49,18 @@ users have to pull the image):
 git diff --stat <last tag> origin/main -- Dockerfile docker/entrypoint.sh
 ```
 
-The same for the Windows app: a changed `windows/launcher.py`, `windows/desktop.py` or
-`windows/make-folder.py` means it can't update by itself, and Windows users run the new installer:
+The same for the desktop apps (`app/updater.py` `INSTALLER_FILES`): a changed `desktop/launcher.py`
+means none of them can update by itself; a changed `desktop/windows.py` or `windows/make-folder.py`
+only the Windows app (`desktop/mac.py` and `mac/make-app.py`: the Mac app). Its users run the new
+installer, so say which apps in the release notes:
 
 ```
-git diff --stat <last tag> origin/main -- windows/launcher.py windows/desktop.py windows/make-folder.py
+git diff --stat <last tag> origin/main -- desktop/ windows/make-folder.py mac/make-app.py linux/make-app.py
 ```
+
+Note: going from 3.19.0 (the first Windows installer) to anything later always needs the new
+installer, because the launcher moved from `windows/` to `desktop/` (#375). Say so in the release
+notes of the first release after 3.19.0.
 
 ## 3. Pick the version
 

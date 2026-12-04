@@ -1,4 +1,4 @@
-"""windows/desktop.py and launcher.supervise() (issue #365 step 3): the window and tray, without a screen."""
+"""desktop/windows.py and launcher.supervise() (issue #365 step 3): the window and tray, without a screen."""
 import importlib.util
 import json
 import sys
@@ -10,14 +10,14 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _load(name, file):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "windows" / file)
+def _load(name, file, folder="desktop"):
+    spec = importlib.util.spec_from_file_location(name, ROOT / folder / file)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-desktop = _load("mv_desktop", "desktop.py")
+desktop = _load("mv_desktop", "windows.py")
 launcher = _load("mv_launcher_s3", "launcher.py")
 
 
@@ -386,7 +386,19 @@ def test_app_stops_when_the_launcher_asks(monkeypatch):
 
 def test_installer_ships_the_whole_folder():
     """Everything make-folder.py builds goes in, and an upgrade replaces the code parts completely."""
-    mf = _load("mv_make_folder_iss", "make-folder.py")
+    mf = _load("mv_make_folder_iss", "make-folder.py", "windows")
     assert 'Source: "{#SourceDir}\\*"' in ISS and "recursesubdirs" in ISS
     for part in ("python", "app", "examples", "base", "tools"):
         assert part in mf.PARTS and f'Name: "{{app}}\\{part}"' in ISS
+    for old in mf.OLD_FILES:  # what an older install had in their place goes (desktop.py: now windows.py)
+        assert f'Type: files; Name: "{{app}}\\{old}"' in ISS
+
+
+def test_folder_files_come_from_desktop():
+    """make-folder.py copies the launcher and window module from desktop/, as INSTALLER_FILES compares them."""
+    from app import updater
+    mf = _load("mv_make_folder_files", "make-folder.py", "windows")
+    for name in mf.INSTALL_FILES:
+        assert (ROOT / "desktop" / name).is_file()
+        assert updater.INSTALLER_FILES["windows"][f"desktop/{name}"] == name
+    assert updater.INSTALLER_FILES["windows"]["windows/make-folder.py"] == "make-folder.py"
