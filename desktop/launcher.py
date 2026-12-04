@@ -528,6 +528,7 @@ def supervise(data, opts, on_up, control=None):
                 proc.terminate()
             up = wait_until_up(proc, host, port)
             if up:
+                log(f"MangaVibe answers at {url}")  # from here on, an exit is a crash (after_exit)
                 on_up(url)
             rc = proc.wait()
         except KeyboardInterrupt:
@@ -559,7 +560,10 @@ def _desktop(platform=None):
         sys.path.insert(0, str(INSTALL))
         import importlib
         desktop = importlib.import_module(name)
-        return desktop if desktop.tray_available() else None
+        if not desktop.tray_available():
+            log(getattr(desktop, "NO_TRAY", "No tray icon on this system") + "; MangaVibe opens in the browser")
+            return None
+        return desktop
     except Exception as e:
         log(f"No tray icon or window ({e}); MangaVibe opens in the browser")
         return None

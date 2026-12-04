@@ -1,0 +1,64 @@
+# Builds MangaVibe.app for Apple Silicon and Intel (issue #375) with mac/make-app.py, and tries it
+# with mac/try-app.py: it starts, runs a downloaded version, goes back, gives up on a broken version
+# after 3 starts, and stops on SIGTERM. Each app is kept as a workflow artifact (a .zip).
+#
+# Runs on pull requests that change the Mac app or the launcher, and by hand (workflow_dispatch).
+name: Mac app
+
+on:
+  pull_request:
+    paths:
+      - "mac/**"
+      - "desktop/launcher.py"
+      - "desktop/mac.py"
+      - "requirements.txt"
+      - "app/updater.py"   # what try-app.py goes through: install kind, code folders, .ok
+      - "app/config.py"
+      - "app/main.py"
+      - ".github/workflows/mac.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest       # Apple Silicon
+            arch: arm64
+          - runner: macos-15-intel     # Intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # git describe: the app's version
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # only runs make-app.py; the app brings its own Python
+      # make-app.py's pinned downloads: Python, 7-Zip and uv (the pip packages come from PyPI each time)
+      - uses: actions/cache@v4
+        with:
+          path: mac/build/downloads
+          key: mac-downloads-${{ matrix.arch }}-${{ hashFiles('mac/make-app.py') }}
+      - name: Build MangaVibe.app
+        run: python mac/make-app.py --arch ${{ matrix.arch }}
+      - name: Check it's for ${{ matrix.arch }} and signed
+        run: |
+          file mac/build/MangaVibe.app/Contents/Resources/python/bin/python3.12 | tee /dev/stderr | grep -q ${{ matrix.arch }}
+          codesign --verify --deep --strict --verbose=2 mac/build/MangaVibe.app
+          plutil -lint mac/build/MangaVibe.app/Contents/Info.plist
+      - name: Start, update, go back, roll back, quit
+        run: python mac/try-app.py mac/build/MangaVibe.app
+      - name: Running it wrote nothing into the app (the signature still holds)
+        run: codesign --verify --deep --strict mac/build/MangaVibe.app
+      - name: Zip the app
+        run: ditto -c -k --keepParent mac/build/MangaVibe.app mac/build/MangaVibe-mac-${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MangaVibe-mac-${{ matrix.arch }}
+          path: mac/build/MangaVibe-mac-${{ matrix.arch }}.zip
+          retention-days: 14
