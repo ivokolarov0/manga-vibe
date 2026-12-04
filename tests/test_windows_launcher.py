@@ -162,7 +162,7 @@ def test_app_env(tmp_path):
     env = launcher.app_env(tmp_path / "data", opts, app_dir, install=install)
     assert env["DATA_DIR"] == str(tmp_path / "data") and env["PORT"] == "9000"
     assert env["LIBRARY_PATHS"] == "D:\\A,D:\\B"
-    assert env["IMAGE_DIR"] == str(install / "base")
+    assert env["MANGAVIBE_INSTALL"] == str(install)
     assert env["PATH"].split(launcher.os.pathsep)[0] == str(install / "tools")  # 7-Zip is found first
     assert env["PYTHONPATH"] == str(app_dir / "deps")
     cmd = launcher.app_command(app_dir, opts)

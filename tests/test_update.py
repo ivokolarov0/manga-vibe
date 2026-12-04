@@ -611,3 +611,103 @@ def test_rollback_in_background_asks_about_the_database(image, dbfile, monkeypat
     updater.rollback_in_background(SHA1, "keep")
     wait()
     assert restarts == [1] and (code / "current").read_text() == SHA1
+
+
+# ---------------- the Windows app (issue #365) ----------------
+
+LAUNCHER = "import sys\nRESTART_EXIT = 75\n"
+MAKE_FOLDER = "PYTHON = 'cpython-3.12'\n"
+
+
+@pytest.fixture
+def windows(image, monkeypatch, tmp_path):
+    """The install folder of the Windows app instead of the Docker image: base\\ has the launcher's copies."""
+    install = tmp_path / "install"
+    base = install / "base"
+    base.mkdir(parents=True)
+    (base / "launcher.py").write_text(LAUNCHER)
+    (base / "make-folder.py").write_text(MAKE_FOLDER)
+    (base / "requirements.txt").write_text(BASE_REQ)
+    (install / "launcher.py").write_text(LAUNCHER)
+    (install / "app").mkdir()
+    (install / "app" / "main.py").write_text("")
+    monkeypatch.setattr(config, "WINDOWS_INSTALL", install)
+    monkeypatch.setattr(config, "IMAGE_DIR", base)
+    monkeypatch.setattr(config, "ENTRYPOINT", install / "launcher.py")
+    monkeypatch.setattr(config, "BUILTIN_DIR", install)
+    return image
+
+
+def windows_files(launcher=LAUNCHER, **kw):
+    return {**version_files(dockerfile="FROM something else\n", **kw),  # the Dockerfile doesn't matter here
+            "windows/launcher.py": launcher, "windows/make-folder.py": MAKE_FOLDER}
+
+
+def test_windows_app_is_supported(windows):
+    assert updater.supported() and updater.install_kind() == "windows"
+    assert updater.info()["install"] == "windows"
+
+
+def test_docker_is_the_default(image):
+    assert updater.install_kind() == "docker" and updater.info()["install"] == "docker"
+
+
+def test_windows_needs_new_installer(windows):
+    same = {"windows/launcher.py": LAUNCHER.replace("\n", "\r\n"), "windows/make-folder.py": MAKE_FOLDER}
+    assert not updater.needs_new_image(same)
+    assert updater.needs_new_image({**same, "windows/launcher.py": LAUNCHER + "X = 1\n"})
+    assert updater.needs_new_image({**same, "windows/make-folder.py": "PYTHON = 'cpython-3.13'\n"})
+    assert updater.needs_new_image({})  # an older version without windows/ can't run in the app
+
+
+def test_windows_install(windows):
+    d = updater.install(SHA1, downloader=downloader(windows_files()))
+    assert (d / "windows" / "launcher.py").read_text() == LAUNCHER  # kept from the download
+    assert (config.DATA_DIR / "code" / "current").read_text() == SHA1
+    with pytest.raises(RuntimeError, match="new installer"):
+        updater.install(SHA2, downloader=downloader(windows_files(launcher=LAUNCHER + "X = 1\n")))
+
+
+def test_windows_rollback_to_the_installers_code(windows):
+    (config.IMAGE_DIR / "sha").write_text(SHA3)
+    updater.install(SHA1, downloader=downloader(windows_files()))
+    updater.offered = {SHA3: {"sha": SHA3, "builtin": True, "on_disk": True}}
+    assert updater._target(SHA3) == (None, config.WINDOWS_INSTALL)
+
+
+def test_windows_restart_exits_for_the_launcher(windows, monkeypatch):
+    def exit_(code):
+        raise SystemExit(code)
+
+    monkeypatch.setattr(updater.os, "_exit", exit_)
+    monkeypatch.setattr(updater.os, "execv", lambda *a: pytest.fail("execv on Windows"))
+    with pytest.raises(SystemExit) as e:
+        updater.restart()
+    assert e.value.code == updater.RESTART_EXIT == 75
+
+
+def test_windows_fetch_latest_checks_the_launcher(windows, monkeypatch):
+    seen = []
+
+    def handler(req):
+        url = str(req.url)
+        seen.append(url)
+        if url.endswith("/releases/latest"):
+            return httpx.Response(200, json=RELEASE)
+        if "/commits/" in url:
+            return httpx.Response(200, json={"sha": SHA2})
+        return httpx.Response(404)  # a version from before the Windows app: no windows/ files
+
+    monkeypatch.setattr(updater, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
+    assert updater.fetch_latest()["needs_image"] is True
+    assert any(u.endswith(f"/{SHA2}/windows/launcher.py") for u in seen)
+    assert not any(u.endswith("/Dockerfile") for u in seen)
+
+
+def test_launcher_restart_code_matches():
+    """windows/launcher.py starts the app again on the code updater.restart() exits with."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("mv_launcher", ROOT / "windows" / "launcher.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.RESTART_EXIT == updater.RESTART_EXIT

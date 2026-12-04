@@ -8,7 +8,7 @@ The install folder (%LOCALAPPDATA%\\Programs\\MangaVibe, built by windows/make-f
   python\\          standalone Python with the packages from requirements.txt
   tools\\           7z.exe, 7z.dll, uv.exe (put on PATH for the app)
   app\\, examples\\  the code that came with this install ("built-in", like /app in the image)
-  base\\            what this install was built with: requirements.txt, launcher.py, sha
+  base\\            what this install was built with: requirements.txt, launcher.py, make-folder.py, sha
                    (like /opt/mangavibe/image in the image)
 
 DATA_DIR (default %LOCALAPPDATA%\\MangaVibe) is like the /data volume. Its launcher.json holds the
@@ -209,7 +209,7 @@ def app_env(data, opts, app_dir, install=INSTALL):
         "DATA_DIR": str(data),
         "PORT": str(opts["port"]),
         "LIBRARY_PATHS": ",".join(opts["library_paths"]),
-        "IMAGE_DIR": str(install / "base"),
+        "MANGAVIBE_INSTALL": str(install),  # app/config.py: base\ and app\ take the Docker image's place
         "PYTHONUNBUFFERED": "1",
         "PYTHONUTF8": "1",
     })

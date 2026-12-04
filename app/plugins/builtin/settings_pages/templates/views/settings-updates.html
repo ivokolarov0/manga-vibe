@@ -2,7 +2,7 @@
         <section x-show="section === 'updates'">
           <h2>{{ t("Updates") }}</h2>
           <template x-if="upd && !upd.supported">
-            <p class="muted">{{ t("Updates work only in the MangaVibe Docker image. Here, update with git.") }}</p>
+            <p class="muted">{{ t("Updates work only in the MangaVibe Docker image and the Windows app. Here, update with git.") }}</p>
           </template>
           <div x-field class="setting-row">
             <div class="label"><span>{{ t("Running version") }}</span><small x-text="versionText(upd?.current)"></small></div>
@@ -37,11 +37,14 @@
           <template x-if="upd?.available">
             <div x-field class="setting-row">
               <div class="label">
-                <span x-show="upd.available.needs_image">{{ t("This version needs a new Docker image") }}</span>
+                <span x-show="upd.available.needs_image && upd.install !== 'windows'">{{ t("This version needs a new Docker image") }}</span>
+                <span x-show="upd.available.needs_image && upd.install === 'windows'">{{ t("This version needs a new installer") }}</span>
                 <span x-show="!upd.available.needs_image && upd.available.failed">{{ t("This version did not start, so MangaVibe went back") }}</span>
                 <span x-show="!upd.available.needs_image && !upd.available.failed && upd.available.skipped">{{ t("You skipped this version") }}</span>
                 <span x-show="!upd.available.needs_image && !upd.available.failed && !upd.available.skipped">{{ t("Ready to install") }}</span>
-                <small x-show="upd.available.needs_image">{{ t("Files alone are not enough for it. See {url}", url="github.com/ivokolarov0/manga-vibe#updating") }}</small>
+                <small x-show="upd.available.needs_image && upd.install !== 'windows'">{{ t("Files alone are not enough for it. See {url}", url="github.com/ivokolarov0/manga-vibe#updating") }}</small>
+                <small x-show="upd.available.needs_image && upd.install === 'windows'">{{ t("Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept.") }}
+                  <a :href="`https://github.com/${upd.repo}/releases/latest`" target="_blank" rel="noopener">{{ t("Download for Windows") }}<svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a></small>
                 <small x-show="!upd.available.needs_image">{{ t("Your library, progress and settings are kept. The app restarts by itself.") }}</small>
               </div>
               <div class="btn-row">

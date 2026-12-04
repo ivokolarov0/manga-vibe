@@ -15,6 +15,10 @@ How it works (see DECISIONS.md, "Auto-update"):
 - If the new version changes the Dockerfile or the entrypoint, files alone are not enough: the
   update is refused and the user is told to get a new image.
 - A version that fails to start three times is put back by the entrypoint (DATA_DIR/code/failed).
+- The Windows app (issue #365, windows/launcher.py) works the same way: the base/ folder of
+  its install holds the image's copies, its app/ is the built-in code and launcher.py the entrypoint. A changed
+  launcher.py or make-folder.py (which picks the Python and 7-Zip) needs a new installer, and
+  restart() exits with RESTART_EXIT for the launcher to start the app again.
 
 Going back (Settings -> Updates, "Go back to an earlier version"): any earlier release, the
 versions still on disk (no download) or the code built into the image. The version that was left
@@ -44,12 +48,19 @@ from urllib.parse import quote
 import httpx
 
 from app import config
+from app.i18n import N_
 
 log = logging.getLogger("mangavibe.update")
 
 CHECK_EVERY = 24 * 3600
-IMAGE_FILES = {"Dockerfile": "Dockerfile", "docker/entrypoint.sh": "entrypoint.sh"}  # repo path -> copy in image
-KEEP_FILES = ("app/", "examples/", "requirements.txt", "Dockerfile", "docker/entrypoint.sh")
+# repo path -> its copy in the base (IMAGE_DIR): a version that changes one of them needs a new image/installer
+IMAGE_FILES = {"Dockerfile": "Dockerfile", "docker/entrypoint.sh": "entrypoint.sh"}
+INSTALLER_FILES = {"windows/launcher.py": "launcher.py", "windows/make-folder.py": "make-folder.py"}
+KEEP_FILES = ("app/", "examples/", "requirements.txt", "Dockerfile", "docker/entrypoint.sh", "windows/")
+RESTART_EXIT = 75  # windows/launcher.py starts the app again when it exits with this
+
+NEEDS_IMAGE = N_("This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating")
+NEEDS_INSTALLER = N_("This version needs a new installer. Download it from github.com/ivokolarov0/manga-vibe/releases")
 
 DB_BACKUPS = ".db-backups"  # in code/: copies of the database from before migrations ran
 KEEP_DB_BACKUPS = 3
@@ -82,8 +93,23 @@ def code_dir():
 
 
 def supported():
-    """Updates only work inside the Docker image (the entrypoint picks the code folder)."""
+    """Updates only work inside the Docker image or the Windows app (the entrypoint or launcher picks
+    the code folder)."""
     return config.IMAGE_DIR.is_dir() and config.ENTRYPOINT.is_file() and config.AUTO_UPDATE
+
+
+def install_kind():
+    """"windows" for the Windows app, else "docker"."""
+    return "windows" if config.WINDOWS_INSTALL is not None else "docker"
+
+
+def base_files():
+    """{repo path: copy in IMAGE_DIR} that decide whether a version needs a new image or installer."""
+    return INSTALLER_FILES if install_kind() == "windows" else IMAGE_FILES
+
+
+def needs_new_text():
+    return NEEDS_INSTALLER if install_kind() == "windows" else NEEDS_IMAGE
 
 
 def image_sha():
@@ -158,7 +184,7 @@ def channel():
 
 def fetch_latest(chan="stable"):
     """The newest version on the channel (a release's tag commit, or main's newest commit), whether
-    it is newer than the running one, and whether it needs a new Docker image."""
+    it is newer than the running one, and whether it needs a new Docker image (or installer)."""
     api = f"https://api.github.com/repos/{config.UPDATE_REPO}"
     with _client() as c:
         if chan == "main":
@@ -187,8 +213,11 @@ def fetch_latest(chan="stable"):
             info["needs_image"] = latest["needs_image"]
         else:
             files = {}
-            for path in IMAGE_FILES:
+            for path in base_files():
                 f = c.get(f"https://raw.githubusercontent.com/{config.UPDATE_REPO}/{sha}/{path}")
+                if f.status_code == 404:  # e.g. an older version without windows/: it needs another base
+                    files[path] = ""
+                    continue
                 f.raise_for_status()
                 files[path] = f.text
             info["needs_image"] = needs_new_image(files)
@@ -295,8 +324,9 @@ def release_notes(body):
 
 
 def needs_new_image(files):
-    """True when the Dockerfile or entrypoint of a version differs from the ones this image was built with."""
-    for path, name in IMAGE_FILES.items():
+    """True when the Dockerfile or entrypoint of a version differs from the ones this image was built
+    with (in the Windows app: its launcher.py or make-folder.py, see base_files())."""
+    for path, name in base_files().items():
         mine = config.IMAGE_DIR / name
         if not mine.exists() or _norm(mine.read_bytes().decode("utf-8", "replace")) != _norm(files.get(path, "")):
             return True
@@ -375,7 +405,8 @@ def info(skipped=None, chan="stable"):
         avail = {**latest, "short": _short(latest), "skipped": latest["sha"] == skipped,
                  "failed": latest["sha"] == failed_sha()}
     return {"supported": supported(), "current": {**cur, "short": _short(cur)},
-            "available": avail, "status": status, "repo": config.UPDATE_REPO, "channel": chan}
+            "available": avail, "status": status, "repo": config.UPDATE_REPO, "channel": chan,
+            "install": install_kind()}  # docker or windows: what a version that needs more than files needs
 
 
 def daily_loop():
@@ -495,7 +526,7 @@ def install(sha=None, downloader=_download, meta=None, db_choice=None):
     if not sha or not re.fullmatch(r"[0-9a-f]{40}", sha):
         raise RuntimeError("No version to install. Check for updates first.")
     if latest and latest.get("sha") == sha and latest.get("needs_image"):
-        raise RuntimeError("This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating")
+        raise RuntimeError(needs_new_text())
     final = _prepare(sha, downloader, meta)
     _go(sha, _read_json(final / ".info.json").get("migrations"), db_choice)
     log.info("Installed version %s", sha[:7])
@@ -511,9 +542,9 @@ def _prepare(sha, downloader, meta=None):
         status["message"] = "Downloading…"
         downloader(sha, staging)
         files = {p: (staging / p).read_bytes().decode("utf-8", "replace") if (staging / p).exists() else ""
-                 for p in IMAGE_FILES}
+                 for p in base_files()}
         if needs_new_image(files):
-            raise RuntimeError("This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating")
+            raise RuntimeError(needs_new_text())
         req = staging / "requirements.txt"
         extra = new_requirements(req.read_text(encoding="utf-8")) if req.exists() else []
         deps = staging / "deps"
@@ -805,9 +836,12 @@ def _finish(old_current):
 
 def restart():
     """Start the entrypoint again in this same process (it picks DATA_DIR/code/current).
-    Works without Docker's auto-restart, and the container keeps its PID."""
+    Works without Docker's auto-restart, and the container keeps its PID. In the Windows app the
+    process exits with RESTART_EXIT instead, and windows/launcher.py starts the chosen version."""
     log.info("Restarting MangaVibe with the new version")
     logging.shutdown()
+    if install_kind() == "windows":
+        os._exit(RESTART_EXIT)
     os.execv("/bin/sh", ["/bin/sh", str(config.ENTRYPOINT)])
 
 
