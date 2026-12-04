@@ -5071,6 +5071,10 @@ msgstr ""
 msgid "This version is older than the running one. To go back to it, use Go back to an earlier version."
 msgstr ""
 
+#: app/updater.py
+msgid "This version is older than this app and can't run in it. Go back to the version that came with the installer instead."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "This version is skipped. You'll be told about the next one."
 msgstr ""

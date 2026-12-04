@@ -5073,6 +5073,10 @@ msgstr "Тази версия не тръгна, затова MangaVibe се в�
 msgid "This version is older than the running one. To go back to it, use Go back to an earlier version."
 msgstr "Тази версия е по-стара от работещата. За да се върнете към нея, използвайте „Връщане към по-стара версия“."
 
+#: app/updater.py
+msgid "This version is older than this app and can't run in it. Go back to the version that came with the installer instead."
+msgstr "Тази версия е по-стара от приложението и не може да работи в него. Върнете се вместо това към версията, дошла с инсталатора."
+
 #: app/web/static/js/app.js
 msgid "This version is skipped. You'll be told about the next one."
 msgstr "Тази версия е пропусната. Ще разберете за следващата."

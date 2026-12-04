@@ -65,7 +65,8 @@ INSTALLER_FILES = {
     "linux": {"desktop/launcher.py": "launcher.py", "desktop/linux.py": "linux.py",
               "linux/make-app.py": "make-app.py"},
 }
-# the desktop app this would be (install_kind()): from sys.platform, anything but Windows and Mac is linux
+# the desktop app this would be (install_kind()): from sys.platform, anything but Windows and Mac is
+# linux, as desktop/launcher.py's desktop_module() decides too
 PLATFORM = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
 KEEP_FILES = ("app/", "examples/", "requirements.txt", "Dockerfile", "docker/entrypoint.sh",
               "desktop/", "windows/", "mac/", "linux/")
@@ -74,6 +75,8 @@ RESTART_EXIT = 75  # desktop/launcher.py starts the app again when it exits with
 NEEDS_IMAGE = N_("This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating")
 NEEDS_INSTALLER = N_("This version needs a new installer. Download it from github.com/ivokolarov0/manga-vibe/releases")
 NEEDS_APP = N_("This version needs a new download of the app. Get it from github.com/ivokolarov0/manga-vibe/releases")
+# going back to a version from before desktop/ (3.19.0 and older): its code doesn't know this launcher
+TOO_OLD_FOR_APP = N_("This version is older than this app and can't run in it. Go back to the version that came with the installer instead.")
 
 DB_BACKUPS = ".db-backups"  # in code/: copies of the database from before migrations ran
 KEEP_DB_BACKUPS = 3
@@ -558,6 +561,8 @@ def _prepare(sha, downloader, meta=None):
         files = {p: (staging / p).read_bytes().decode("utf-8", "replace") if (staging / p).exists() else ""
                  for p in base_files()}
         if needs_new_image(files):
+            if install_kind() != "docker" and not files.get("desktop/launcher.py"):
+                raise RuntimeError(TOO_OLD_FOR_APP)  # a new installer wouldn't help: it's an older version
             raise RuntimeError(needs_new_text())
         req = staging / "requirements.txt"
         extra = new_requirements(req.read_text(encoding="utf-8")) if req.exists() else []

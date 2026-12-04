@@ -48,7 +48,13 @@ from pathlib import Path
 
 INSTALL = Path(__file__).resolve().parent
 # the module with the window and tray (or menu bar icon) for each platform, next to this file
-DESKTOP_MODULES = {"win32": "windows", "darwin": "mac", "linux": "linux"}
+DESKTOP_MODULES = {"win32": "windows", "darwin": "mac"}  # anything else: linux.py (the BSDs too)
+
+
+def desktop_module(platform=None):
+    """windows, mac or linux: this platform's window module, and the app/updater.py PLATFORM whose
+    installer files a version is compared with."""
+    return DESKTOP_MODULES.get(platform or sys.platform, "linux")
 RESTART_EXIT = 75   # the app exits with this to be started again (app/updater.py restart())
 MAX_TRIES = 3       # failed starts before a downloaded version is given up (as in docker/entrypoint.sh)
 LOG_MAX = 5 * 1024 * 1024
@@ -70,8 +76,8 @@ def data_dir(platform=None):
         return Path(base) / "MangaVibe"
     if platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "MangaVibe"
-    base = os.environ.get("XDG_DATA_HOME", "").strip()
-    return (Path(base) if base else Path.home() / ".local" / "share") / "mangavibe"
+    base = os.environ.get("XDG_DATA_HOME", "").strip()  # a relative one is invalid (XDG spec): ignored
+    return (Path(base) if base and Path(base).is_absolute() else Path.home() / ".local" / "share") / "mangavibe"
 
 
 def log_dir(data, platform=None):
@@ -263,16 +269,36 @@ class _StderrToLog:
 
 
 def _no_console():
-    """True when nobody sees what is printed: pythonw.exe on Windows (no stdout), or a Mac app
-    started from Finder or the Dock (output isn't a terminal)."""
+    """True when nobody sees what is printed: pythonw.exe on Windows (no stdout), or an app started
+    from Finder, the Dock or a desktop menu (output isn't a terminal). systemd keeps the output in
+    its journal, so a service (INVOCATION_ID) has a console of sorts and no one to click a dialog."""
     if sys.platform == "win32":
         return sys.stdout is None
-    if sys.platform == "darwin":
-        try:
-            return not os.isatty(2)
-        except OSError:
-            return True
-    return False  # Linux: started from a terminal or by systemd, which keeps the output
+    if os.environ.get("INVOCATION_ID"):
+        return False
+    try:
+        return not os.isatty(2)
+    except OSError:
+        return True
+
+
+def _dialog_command(message, platform=None, which=None):
+    """The command that shows `message` on a Mac or Linux desktop, or None when there is none. The
+    text goes in as an argument, never into a script, so quotes in it can't break anything."""
+    import shutil
+    platform, which = platform or sys.platform, which or shutil.which
+    if platform == "darwin":
+        return ["osascript", "-e", "on run argv", "-e",
+                'display alert "MangaVibe" message (item 1 of argv) as warning', "-e", "end run", message]
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return None  # no desktop to show it on
+    if which("zenity"):
+        return ["zenity", "--warning", "--title=MangaVibe", "--no-markup", "--text", message]
+    if which("kdialog"):
+        return ["kdialog", "--title", "MangaVibe", "--sorry", message]
+    if which("notify-send"):
+        return ["notify-send", "--", "MangaVibe", message]
+    return None
 
 
 def tell(message):
@@ -284,10 +310,10 @@ def tell(message):
         if sys.platform == "win32":  # pythonw.exe (stderr may be _StderrToLog)
             import ctypes
             ctypes.windll.user32.MessageBoxW(None, message, "MangaVibe", 0x30)  # MB_ICONWARNING
-        elif sys.platform == "darwin":  # the text goes in as an argument, so quotes in it can't break the script
-            subprocess.run(["osascript", "-e", "on run argv", "-e",
-                            'display alert "MangaVibe" message (item 1 of argv) as warning', "-e", "end run",
-                            message], timeout=600, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        cmd = _dialog_command(message)
+        if cmd:
+            subprocess.run(cmd, timeout=600, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         pass
 
@@ -525,8 +551,8 @@ def supervise(data, opts, on_up, control=None):
 def _desktop(platform=None):
     """This platform's window and tray module next to the launcher (windows.py, mac.py, linux.py),
     or None when there is none or its packages can't be loaded."""
-    name = DESKTOP_MODULES.get(platform or sys.platform)
-    if name is None or not (INSTALL / f"{name}.py").is_file():
+    name = desktop_module(platform)
+    if not (INSTALL / f"{name}.py").is_file():
         log("No app window or tray icon on this system; MangaVibe opens in the browser")
         return None
     try:
@@ -542,17 +568,29 @@ def _desktop(platform=None):
             sys.path.pop(0)
 
 
-def _stop_on_sigterm():
-    """Mac and Linux: logging out, `kill` or systemd send SIGTERM. It is turned into the Ctrl+C that
-    supervise() handles, so the app is stopped the clean way instead of being left running.
+def stop_when_asked(control):
+    """Quit as the tray's Quit does: supervise() returns once the app has ended, the app stopped the
+    clean way (stop_app) in a thread of its own. Safe to call from a signal handler: it only sets a
+    flag and starts a thread (the log is written from that thread, never under the handler)."""
+    if control.get("stopping"):
+        return
+    control["stopping"] = True
+
+    def work():
+        log("Stopping MangaVibe, as the system asked")
+        stop_app(control.get("proc"))
+
+    threading.Thread(target=work, daemon=True, name="stop").start()
+
+
+def _stop_on_sigterm(control):
+    """Mac and Linux: logging out, `kill` or systemd send SIGTERM; the app is then stopped the clean
+    way (stop_when_asked) instead of being left running. A SIGTERM while the app is starting is
+    handled too: supervise() ends an app that starts after "stopping" was set.
     Only for supervise() on the main thread: with a window, the platform module handles it."""
     if sys.platform == "win32" or threading.current_thread() is not threading.main_thread():
         return
-
-    def stop(signum, frame):
-        raise KeyboardInterrupt
-
-    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGTERM, lambda signum, frame: stop_when_asked(control))
 
 
 def quit_running(data, host, port, desktop, wait=30):
@@ -620,8 +658,9 @@ def run(argv=None):
             opened.append(url)
             webbrowser.open(url)
 
-    _stop_on_sigterm()  # supervise() runs on the main thread here (a window's loop handles its own)
-    return supervise(data, opts, first_up)
+    control = {"stopping": False, "proc": None}
+    _stop_on_sigterm(control)  # supervise() runs on the main thread here (a window's loop handles its own)
+    return supervise(data, opts, first_up, control)
 
 
 if __name__ == "__main__":

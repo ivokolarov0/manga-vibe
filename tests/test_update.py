@@ -701,6 +701,13 @@ def test_desktop_install(desktop):
         updater.install(SHA2, downloader=downloader(desktop_files(desktop, launcher=LAUNCHER + "X = 1\n")))
 
 
+def test_desktop_cant_go_back_past_the_move(desktop):
+    """3.19.0 and older have no desktop/: going back to one says so, not "get a new installer"."""
+    old = {**version_files(dockerfile="FROM x\n"), "windows/launcher.py": LAUNCHER}
+    with pytest.raises(RuntimeError, match="older than this app"):
+        updater.install(SHA1, downloader=downloader(old))
+
+
 def test_desktop_rollback_to_the_installers_code(desktop):
     (config.IMAGE_DIR / "sha").write_text(SHA3)
     updater.install(SHA1, downloader=downloader(desktop_files(desktop)))
