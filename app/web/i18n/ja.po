@@ -1138,6 +1138,10 @@ msgstr "詳細"
 msgid "Development"
 msgstr "開発版"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+msgid "Development versions have no installer. It comes with the next release or pre-release."
+msgstr "開発版にはインストーラーがありません。次のリリースまたはプレリリースで提供されます。"
+
 #: app/web/static/js/reader.js
 msgid "Device default"
 msgstr "端末の既定"

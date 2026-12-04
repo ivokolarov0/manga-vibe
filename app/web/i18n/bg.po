@@ -1145,6 +1145,10 @@ msgstr "Подробности"
 msgid "Development"
 msgstr "Разработка"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+msgid "Development versions have no installer. It comes with the next release or pre-release."
+msgstr "Версиите в разработка нямат инсталатор. Той идва със следващото издание или предварително издание."
+
 #: app/web/static/js/reader.js
 msgid "Device default"
 msgstr "По подразбиране на устройството"

@@ -513,7 +513,8 @@ def _test(folder, import_main=True):
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "DATA_DIR": tmp, "START_WORKERS": "0",
                "PYTHONPATH": os.pathsep.join([str(folder / "deps"), str(folder)])}
-        out = _run([sys.executable, "-c", script], cwd=folder, env=env, timeout=120) or ""
+        # -s: packages from `pip install --user` must not stand in for the version's own
+        out = _run([sys.executable, "-s", "-c", script], cwd=folder, env=env, timeout=120) or ""
     m = re.search(r"^MIGRATIONS (-?\d+)$", out, re.M)
     return int(m.group(1)) if m and int(m.group(1)) >= 0 else None
 

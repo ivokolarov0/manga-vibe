@@ -44,7 +44,9 @@
                 <span x-show="!upd.available.needs_image && !upd.available.failed && !upd.available.skipped">{{ t("Ready to install") }}</span>
                 <small x-show="upd.available.needs_image && upd.install !== 'windows'">{{ t("Files alone are not enough for it. See {url}", url="github.com/ivokolarov0/manga-vibe#updating") }}</small>
                 <small x-show="upd.available.needs_image && upd.install === 'windows'">{{ t("Files alone are not enough for it. Download the new installer and run it: your library, progress and settings are kept.") }}
-                  <a :href="`https://github.com/${upd.repo}/releases/latest`" target="_blank" rel="noopener"><span>{{ t("Download for Windows") }}</span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a></small>
+                  <!-- the installer is attached to that version's own release; a commit on main has none -->
+                  <a x-show="upd.available.channel !== 'main' && upd.available.url" :href="upd.available.url" target="_blank" rel="noopener"><span>{{ t("Download for Windows") }}</span><svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
+                  <span x-show="upd.available.channel === 'main'">{{ t("Development versions have no installer. It comes with the next release or pre-release.") }}</span></small>
                 <small x-show="!upd.available.needs_image">{{ t("Your library, progress and settings are kept. The app restarts by itself.") }}</small>
               </div>
               <div class="btn-row">

@@ -1143,6 +1143,10 @@ msgstr ""
 msgid "Development"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+msgid "Development versions have no installer. It comes with the next release or pre-release."
+msgstr ""
+
 #: app/web/static/js/reader.js
 msgid "Device default"
 msgstr ""
