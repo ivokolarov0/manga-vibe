@@ -1,6 +1,7 @@
 """mac/make-app.py and desktop/mac.py (issue #375 step 2), the parts that run anywhere. The app itself
 is built and tried on macOS runners (.github/workflows/mac.yml, mac/try-app.py)."""
 import importlib.util
+import json
 import plistlib
 from pathlib import Path
 
@@ -95,8 +96,11 @@ def test_is_macho(tmp_path):
     assert not make_app.is_macho(tmp_path / "missing")
 
 
-def test_mac_opens_the_browser_for_now(tmp_path, monkeypatch):
-    """Step 2: no window or menu bar icon yet, so the launcher opens the browser and says why."""
+def test_without_pyobjc_the_browser_opens(monkeypatch):
+    """Anywhere but a Mac with PyObjC (here: this test's system), the launcher opens the browser and says why."""
+    import sys
+    if sys.platform == "darwin":
+        pytest.skip("a Mac may have PyObjC")
     assert mac.tray_available() is False and mac.window_available() is False
     launcher = _load("mv_launcher_mac", "desktop/launcher.py")
     said = []
@@ -104,8 +108,115 @@ def test_mac_opens_the_browser_for_now(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher, "INSTALL", ROOT / "desktop")
     assert launcher._desktop("darwin") is None
     assert said and said[-1].startswith(mac.NO_TRAY)
-    import sys
     sys.modules.pop("mac", None)
+
+
+# ---------------- desktop/mac.py: the window and menu bar icon (step 3), without a screen ----------------
+
+class FakeWindow:
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):  # show, hide, load_url, destroy
+        return lambda *a: self.calls.append((name, *a))
+
+
+class FakeProc:
+    def __init__(self):
+        self.stopped = False
+
+    def poll(self):
+        return 0 if self.stopped else None
+
+
+@pytest.fixture
+def app(tmp_path):
+    d = mac.Desktop(tmp_path / "MangaVibe.app" / "Contents" / "Resources", tmp_path, "http://localhost:8090/",
+                    lambda m: None)
+    d.window = FakeWindow()
+    return d
+
+
+def test_closing_only_hides_the_window(app):
+    assert app._on_closing() is False  # the close is cancelled
+    import time
+    for _ in range(50):
+        if ("hide",) in app.window.calls:
+            break
+        time.sleep(0.02)
+    assert ("hide",) in app.window.calls
+    app.quitting = True
+    assert app._on_closing() is True  # Quit: it may close
+
+
+def test_page_is_loaded_once(app):
+    app.on_up("http://localhost:8090/")
+    app.on_up("http://localhost:8090/")  # after an update's restart: the page reconnects by itself
+    assert app.window.calls == [("load_url", "http://localhost:8090/")]
+
+
+def test_stop_everything_stops_the_app_the_clean_way(app):
+    proc, asked = FakeProc(), []
+
+    def stop_app(p):
+        asked.append(p)
+        p.stopped = True
+
+    app.control.update(proc=proc, stop_app=stop_app)
+    app._on_resized(1000, 700)
+    app.stop_everything()
+    assert asked == [proc] and app.control["stopping"] and app.quitting
+    assert json.loads((app.data / "window.json").read_text())["width"] == 1000  # the size is kept
+    app.stop_everything()  # a second Quit does nothing more
+    assert asked == [proc]
+
+
+def test_size_and_place_are_remembered(app, monkeypatch):
+    monkeypatch.setattr(mac, "screens", lambda: [(0, 0, 1920, 1080)])
+    app._on_resized(1000, 700)
+    app._on_moved(40, 50)
+    app._on_resized(200, 100)  # smaller than the window may be: not kept
+    assert app._place() == (1000, 700, 40, 50)
+    app._on_moved(5000, 50)  # on a display that is gone
+    assert app._place() == (1000, 700, None, None)
+
+
+def test_on_a_screen():
+    rects = [(0, 0, 1440, 900), (1440, -200, 2560, 1440)]  # a second display, higher up
+    assert mac.on_a_screen(100, 100, 1000, rects)
+    assert mac.on_a_screen(2000, -150, 1000, rects)
+    assert not mac.on_a_screen(5000, 100, 1000, rects)
+    assert mac.on_a_screen(5000, 100, 1000, [])  # no screens known: where it was
+
+
+def test_start_at_login(tmp_path, monkeypatch):
+    """A LaunchAgent that opens the app through LaunchServices, in the menu bar only."""
+    monkeypatch.setattr(mac.Path, "home", classmethod(lambda cls: tmp_path))
+    res = tmp_path / "Applications" / "MangaVibe.app" / "Contents" / "Resources"
+    assert not mac.autostart_on()
+    mac.set_autostart(True, res)
+    agent = tmp_path / "Library" / "LaunchAgents" / f"{mac.LOGIN_LABEL}.plist"
+    p = plistlib.loads(agent.read_bytes())
+    assert p["Label"] == mac.LOGIN_LABEL == make_app.BUNDLE_ID and p["RunAtLoad"]
+    assert p["ProgramArguments"] == ["/usr/bin/open", "-g", "-a", str(tmp_path / "Applications" / "MangaVibe.app"),
+                                     "--args", "--tray"]
+    assert mac.autostart_on()
+    mac.set_autostart(False, res)
+    assert not mac.autostart_on() and not agent.exists()
+    mac.set_autostart(False, res)  # already off
+
+
+def test_second_start_shows_the_window(tmp_path):
+    shown, quit_ = [], []
+    listener = mac._ShowListener(tmp_path, lambda: shown.append(1), lambda: quit_.append(1))
+    listener.start()
+    try:
+        assert mac.ask_running_to_show(tmp_path) and shown == [1]
+        assert mac.ask_running(tmp_path, "quit") and quit_ == [1]
+    finally:
+        listener.close()
+    assert not (tmp_path / "launcher.port").exists()
+    assert not mac.ask_running_to_show(tmp_path)  # nothing runs
 
 
 def test_try_app_waits_for_the_launchers_line():

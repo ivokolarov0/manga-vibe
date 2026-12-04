@@ -12,6 +12,12 @@ folder of its own (your MangaVibe's data isn't touched):
    code/current, it runs the code that came with the app (going back).
 4. A broken version: it fails to start 3 times, then the launcher goes back to the one before it
    (code/failed, code/current).
+5. Quit with SIGTERM.
+6. Opened as Finder opens it (`open`, LaunchServices): MangaVibe in the Dock, its window and the menu
+   bar icon (screenshots in mac/build/screens).
+7. Opened again: no second MangaVibe starts, the window comes forward.
+8. Quit (SIGTERM, as logging out): the app is stopped first, then everything closes.
+--no-window leaves out 6-8.
 
 In step 2 the app is restarted the hard way (its process is killed), which the launcher treats like
 a crash and starts it again; a real update exits with 75 instead, and the result is the same.
@@ -98,7 +104,8 @@ def a_version(code, res, sha, base_sha, broken=False):
 
 
 def main():
-    app = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "mac" / "build" / "MangaVibe.app").resolve()
+    given = [a for a in sys.argv[1:] if not a.startswith("--")]
+    app = Path(given[0] if given else ROOT / "mac" / "build" / "MangaVibe.app").resolve()
     res = app / "Contents" / "Resources"
     program = app / "Contents" / "MacOS" / "MangaVibe"
     if not program.is_file():
@@ -182,7 +189,91 @@ def main():
                 if f.is_file():
                     print(f"\n----- {name} (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-80:]))
     shutil.rmtree(data, ignore_errors=True)
+    if "--no-window" not in sys.argv:
+        window_round(app, res)
     print("All good")
+
+
+# ---------------- the window and the menu bar icon (step 3) ----------------
+
+BUNDLE_ID = "io.github.ivokolarov0.mangavibe"
+# run with the app's own Python (it has PyObjC): the windows a process has, as JSON
+WINDOWS = """import json, sys, Quartz
+pid = int(sys.argv[1])
+found = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionAll, Quartz.kCGNullWindowID)
+print(json.dumps([{"layer": int(w["kCGWindowLayer"]), "onscreen": bool(w.get("kCGWindowIsOnscreen", 0)),
+                   "width": int(w["kCGWindowBounds"]["Width"]), "height": int(w["kCGWindowBounds"]["Height"])}
+                  for w in found if int(w["kCGWindowOwnerPID"]) == pid]))
+"""
+
+
+def launcher_pids(app):
+    """The launchers running from this app (the program execs Python, which keeps the pid)."""
+    out = subprocess.run(["pgrep", "-f", f"{app}/Contents/Resources/launcher.py"], capture_output=True, text=True)
+    return [int(p) for p in out.stdout.split()]
+
+
+def windows_of(res, pid):
+    out = subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-c", WINDOWS, str(pid)],
+                         capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)
+
+
+def window_round(app, res):
+    """Open the app as Finder does (LaunchServices), with a data folder of its own; check the Dock
+    name, the window, the menu bar icon and a second open; quit with SIGTERM. Screenshots go to
+    mac/build/screens (the workflow keeps them)."""
+    shots = ROOT / "mac" / "build" / "screens"
+    shots.mkdir(parents=True, exist_ok=True)
+    data = Path(tempfile.mkdtemp(prefix="mangavibe-window-")).resolve()
+    port = free_port()
+    env = {"DATA_DIR": str(data), "PORT": str(port), "LIBRARY_PATHS": str(res / "examples")}
+    opened = ["open", "-a", str(app), *[a for k, v in env.items() for a in ("--env", f"{k}={v}")]]
+    ok = False
+    pid = None
+    try:
+        subprocess.run(opened, check=True)
+        wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
+        wait_until("the launcher to load the page", lambda: times_up(data) >= 1, 30)
+        pids = launcher_pids(app)
+        assert len(pids) == 1, pids
+        pid = pids[0]
+        info = subprocess.run(["lsappinfo", "info", "-only", "name", "-only", "bundlepath", "-app", BUNDLE_ID],
+                              capture_output=True, text=True).stdout
+        print("LaunchServices:", " ".join(info.split()))
+        assert "MangaVibe" in info, info
+        wait_until("the window and the menu bar icon", lambda: (
+            any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480 for w in windows_of(res, pid))
+            and any(w["layer"] == 25 for w in windows_of(res, pid))), 30)
+        print("6. Opened as MangaVibe: a window and a menu bar icon")
+        time.sleep(4)  # the library page draws its covers
+        subprocess.run(["screencapture", "-x", str(shots / "window.png")], check=False)
+
+        subprocess.run(["open", "-a", str(app)], check=True)  # opened again: the same MangaVibe comes forward
+        time.sleep(3)
+        assert launcher_pids(app) == [pid], launcher_pids(app)
+        assert any(w["layer"] == 0 and w["onscreen"] for w in windows_of(res, pid))
+        print("7. Opened again: no second MangaVibe, its window comes forward")
+
+        os.kill(pid, signal.SIGTERM)  # logging out sends the same Quit (applicationShouldTerminate)
+        wait_until("MangaVibe to quit", lambda: not launcher_pids(app), 60)
+        wait_until("the port to be free", lambda: socket.socket().connect_ex(("127.0.0.1", port)) != 0, 20)
+        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
+        assert "MangaVibe stopped" in log, "the app wasn't stopped the clean way"
+        print("8. Quit: the app was stopped first, then the window and the menu bar icon went")
+        ok = True
+    finally:
+        for p in launcher_pids(app):
+            try:
+                os.kill(p, signal.SIGTERM)
+            except OSError:
+                pass
+        if not ok:
+            subprocess.run(["screencapture", "-x", str(shots / "failed.png")], check=False)
+            f = data / "logs" / "mangavibe.log"
+            if f.is_file():
+                print("\n----- logs/mangavibe.log (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-80:]))
+    shutil.rmtree(data, ignore_errors=True)
 
 
 if __name__ == "__main__":
