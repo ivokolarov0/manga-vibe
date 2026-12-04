@@ -629,7 +629,9 @@ def run(argv=None):
         opts = settings(data)
         return quit_running(data, opts["host"], opts["port"], _desktop())
     _log = LogFile(log_dir(data))
-    if sys.stderr is None:  # pythonw.exe: tracebacks (e.g. of the window's threads) go into the log
+    # pythonw.exe (no stderr), a Mac app opened from Finder (stderr is /dev/null): tracebacks, e.g.
+    # of the window's threads, go into the log
+    if sys.stderr is None or _no_console():
         sys.stderr = _StderrToLog()
     opts = settings(data)
     host, port = opts["host"], opts["port"]

@@ -52,14 +52,15 @@ def get(port, path, timeout=2):
 
 def wait_until(what, test, limit=120):
     end = time.monotonic() + limit
+    error = None
     while time.monotonic() < end:
         try:
             if test():
                 return
-        except Exception:
-            pass
+        except Exception as e:
+            error = e
         time.sleep(0.5)
-    raise SystemExit(f"FAILED: {what} (waited {limit} s)")
+    raise SystemExit(f"FAILED: {what} (waited {limit} s)" + (f"; last error: {error!r}" if error else ""))
 
 
 def app_child(launcher):
@@ -242,6 +243,8 @@ def window_round(app, res):
                               capture_output=True, text=True).stdout
         print("LaunchServices:", " ".join(info.split()))
         assert "MangaVibe" in info, info
+        time.sleep(2)
+        print("Its windows:", windows_of(res, pid))
         wait_until("the window and the menu bar icon", lambda: (
             any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480 for w in windows_of(res, pid))
             and any(w["layer"] == 25 for w in windows_of(res, pid))), 30)

@@ -332,14 +332,18 @@ class Desktop:
         """On the main thread, once AppKit runs: the menu bar icon, the app's delegate (Quit, Dock
         clicks), and a timer that lets Python's signal handlers (SIGTERM) run."""
         import AppKit
-        app = AppKit.NSApp()
-        self._delegate = _AppDelegate.alloc().initWithDesktop_(self)
-        app.setDelegate_(self._delegate)
-        self.status_item = _status_item(self)
-        # AppKit's loop runs no Python code by itself, and Python only runs signal handlers between
-        # its own lines: a tick every half second lets a SIGTERM get through
-        self._tick = AppKit.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
-            0.5, self._delegate, "tick:", None, True)
+        try:
+            app = AppKit.NSApp()
+            self._delegate = _AppDelegate.alloc().initWithDesktop_(self)
+            app.setDelegate_(self._delegate)
+            # AppKit's loop runs no Python code by itself, and Python only runs signal handlers
+            # between its own lines: a tick every half second lets a SIGTERM get through
+            self._tick = AppKit.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
+                0.5, self._delegate, "tick:", None, True)
+            self.status_item = _status_item(self)
+        except Exception:
+            import traceback
+            self.log("The menu bar icon could not be made:\n" + traceback.format_exc().rstrip())
 
     def run(self, supervise):
         _name_the_app()
