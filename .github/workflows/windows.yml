@@ -1,0 +1,139 @@
+# Attaches the Windows installer to every published GitHub release (pre-releases too) as
+# MangaVibe-<version>-setup.exe, with its sha256 (issue #365). The app's "Download for Windows" link
+# opens the release of the version it offers, so every release needs one. The Development channel
+# (commits on main) has no installer.
+#
+# The installer is windows/mangavibe.iss over the folder windows/make-folder.py builds (standalone
+# Python, 7-Zip, uv, the pip packages, the app), with Inno Setup 6. Before attaching it, it is tried:
+# a silent install, the installed app answering /api/health, and a silent uninstall.
+#
+# Run by hand (workflow_dispatch), it builds the chosen branch and keeps the installer as a workflow
+# artifact; with a release tag (e.g. v1.10.0) it builds that tag and attaches it to that release
+# instead (to redo a failed one).
+name: Windows installer
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release to build and attach the installer to (e.g. v1.10.0); empty builds the branch as a workflow artifact"
+        required: false
+
+permissions:
+  contents: write
+
+env:
+  # Inno Setup, pinned like the downloads in make-folder.py. To update: the version, its file name
+  # and the sha256 GitHub shows for innosetup-<version>.exe on github.com/jrsoftware/issrc/releases.
+  INNO_URL: https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe
+  INNO_SHA256: 9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # only runs make-folder.py; the installer brings its own Python
+
+      # make-folder.py's pinned downloads: Python, 7-Zip and uv (the pip packages come from PyPI each time)
+      - uses: actions/cache@v4
+        with:
+          path: windows/build/downloads
+          key: windows-downloads-${{ hashFiles('windows/make-folder.py') }}
+
+      - name: Inno Setup
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP innosetup.exe
+          Invoke-WebRequest $env:INNO_URL -OutFile $setup
+          if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $env:INNO_SHA256) { throw "Inno Setup: wrong checksum" }
+          Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER' -Wait
+          if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")) { throw "Inno Setup didn't install" }
+
+      - name: Build the installer
+        run: |
+          # the release's version without its v; a build by hand is named after its commit
+          $version = if ($env:TAG) { $env:TAG -replace '^v', '' } else { "dev-$($env:GITHUB_SHA.Substring(0, 7))" }
+          python windows/make-folder.py --installer --version $version
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = Get-Item "windows/build/MangaVibe-$version-setup.exe"
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($exe.Name)" | Set-Content -Encoding ascii -NoNewline "$($exe.FullName).sha256"
+          "EXE=$($exe.FullName)" >> $env:GITHUB_ENV
+          "Built $($exe.Name), $([math]::Round($exe.Length / 1MB)) MB, sha256 $hash"
+
+      # what a person does: install, open it (through launcher.py, as the shortcut does, but --headless:
+      # no window or tray on the runner), uninstall
+      - name: Try it
+        timeout-minutes: 15
+        run: |
+          # Runs the installer or uninstaller silently and waits for it alone (Start-Process -Wait would
+          # wait for every process it ever started). A silent install must never wait for an answer:
+          # if one hangs or fails, its log (the last thing it did, e.g. a question shown) shows why.
+          function Run($exe, $log) {
+            $t = Get-Date
+            $p = Start-Process $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$log" -PassThru
+            $null = $p.Handle  # keeps the process open, so ExitCode is there after it ends
+            $done = $p.WaitForExit(240000)
+            Write-Host "$(Split-Path $exe -Leaf): $([math]::Round(((Get-Date) - $t).TotalSeconds)) s, exit code $(if ($done) { $p.ExitCode } else { '-' })"
+            if (-not $done -or $p.ExitCode) {
+              if (Test-Path $log) { Get-Content $log -Tail 25 | Write-Host }
+              Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'MangaVibe|\.tmp|powershell|python|unins' } |
+                ForEach-Object { Write-Host "$($_.ProcessId) parent=$($_.ParentProcessId) $($_.CommandLine)" }
+              Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'MangaVibe|\.tmp|unins' } |
+                ForEach-Object { Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }
+              throw "$(Split-Path $exe -Leaf) $(if ($done) { "failed (exit code $($p.ExitCode))" } else { "didn't finish in 4 minutes" })"
+            }
+          }
+          Run $env:EXE "$env:RUNNER_TEMP\install.log"
+          $app = "$env:LOCALAPPDATA\Programs\MangaVibe"
+          $data = "$env:LOCALAPPDATA\MangaVibe"
+          foreach ($f in "$app\launcher.py", "$app\python\pythonw.exe", "$app\tools\7z.exe", "$app\mangavibe.ico",
+                         "$app\base\sha", "$data\launcher.json") {
+            if (-not (Test-Path $f)) { throw "Not installed: $f" }
+          }
+          Get-Content "$data\launcher.json"
+          $port = (Get-Content "$data\launcher.json" -Raw | ConvertFrom-Json).port
+          $p = Start-Process "$app\python\python.exe" -ArgumentList '-s', "`"$app\launcher.py`"", '--headless' `
+               -WorkingDirectory $app -PassThru -RedirectStandardOutput "$env:RUNNER_TEMP\launcher.out" -RedirectStandardError "$env:RUNNER_TEMP\launcher.err"
+          $ok = $false
+          foreach ($i in 1..90) {
+            try { if ((Invoke-RestMethod "http://127.0.0.1:$port/api/health" -TimeoutSec 2).ok) { $ok = $true; break } } catch {}
+            if ($p.HasExited) { break }
+            Start-Sleep 1
+          }
+          if (-not $ok) {  # why: the launcher's own output and MangaVibe's log
+            Get-Content "$env:RUNNER_TEMP\launcher.out", "$env:RUNNER_TEMP\launcher.err" -EA SilentlyContinue | Select-Object -Last 40
+            Get-Content "$data\logs\mangavibe.log" -Tail 40 -EA SilentlyContinue
+          }
+          if (-not $p.HasExited) { & taskkill.exe /F /T /PID $p.Id | Out-Null }  # the launcher and the app it runs
+          if (-not $ok) { throw "The installed app didn't answer /api/health on port $port" }
+          "The installed app answered /api/health on port $port, started by launcher.py"
+          Run "$app\unins000.exe" "$env:RUNNER_TEMP\uninstall.log"  # it hands over to a copy in Temp and ends
+          foreach ($i in 1..120) { if (-not (Test-Path "$app\launcher.py")) { break }; Start-Sleep 1 }
+          if (Test-Path "$app\launcher.py") { throw "The uninstaller left the app behind" }
+          "Uninstalled"
+
+      - name: Attach to the release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload $env:TAG $env:EXE "$env:EXE.sha256" --clobber
+
+      - uses: actions/upload-artifact@v4
+        if: env.TAG == ''
+        with:
+          name: MangaVibe-windows-installer
+          path: windows/build/MangaVibe-*-setup.exe*

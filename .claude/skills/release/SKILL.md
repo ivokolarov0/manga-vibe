@@ -6,11 +6,17 @@ description: Publish a new MangaVibe version as a GitHub release. Finds the last
 # Release a new version
 
 A GitHub release is what running apps update to (`app/updater.py`), and publishing it builds the
-Docker image (`.github/workflows/image.yml`) and attaches the Android app as `MangaVibe.apk`
-(`.github/workflows/android.yml`). The app is only rebuilt when `android/` changed since the last
-release with an APK; otherwise that release's APK is copied over in seconds. A build fails if the
-`ANDROID_KEYSTORE_*` secrets are missing. The `releases` branch is no longer used: never push or
-merge into it.
+Docker image (`.github/workflows/image.yml`), attaches the Android app as `MangaVibe.apk`
+(`.github/workflows/android.yml`) and the Windows installer as `MangaVibe-<version>-setup.exe` with
+its `.sha256` (`.github/workflows/windows.yml`).
+
+- The Android app is only rebuilt when `android/` changed since the last release with an APK;
+  otherwise that release's APK is copied over in seconds. A build fails if the `ANDROID_KEYSTORE_*`
+  secrets are missing.
+- The Windows installer is built for every release, pre-releases too (about 3 minutes; it installs,
+  starts and uninstalls the app once before attaching it).
+
+The `releases` branch is no longer used: never push or merge into it.
 
 ## 1. Check where we are
 
@@ -43,6 +49,13 @@ users have to pull the image):
 git diff --stat <last tag> origin/main -- Dockerfile docker/entrypoint.sh
 ```
 
+The same for the Windows app: a changed `windows/launcher.py`, `windows/desktop.py` or
+`windows/make-folder.py` means it can't update by itself, and Windows users run the new installer:
+
+```
+git diff --stat <last tag> origin/main -- windows/launcher.py windows/desktop.py windows/make-folder.py
+```
+
 ## 3. Pick the version
 
 Versions are `vMAJOR.MINOR.PATCH`. Bump one part from the last release and reset the ones after it.
@@ -56,15 +69,15 @@ Take the biggest bump that any change needs:
 - **Patch**: only fixes, speed, security updates of packages, and changes users don't see (tests,
   docs, CI, refactors).
 
-A new Docker image alone doesn't make it major (the app says so and the user pulls it), but it must
-be written in the release notes (step 5).
+A new Docker image or Windows installer alone doesn't make it major (the app says so and links the
+download), but it must be written in the release notes (step 5).
 
 ## 4. Ask the user
 
 Show, short:
 - last version and date, and the proposed version
 - one line per change (the PR title in plain words), and which change decided the bump
-- whether it needs a new Docker image
+- whether it needs a new Docker image, and whether it needs a new Windows installer
 - whether the Android app gets rebuilt (`android/` changed) or the last APK is reused
 
 Then ask with AskUserQuestion: the proposed version first, marked (Recommended), and the other two
@@ -83,6 +96,11 @@ gh release create vX.Y.Z --target <origin/main sha> --title "vX.Y.Z" --generate-
 - `--notes` is added above the generated list of PRs. Use it when the version needs a new Docker
   image: "This version needs a new Docker image: pull `ivokolarov/mangavibe:latest` and recreate the
   container. Your library, progress and settings are kept." Leave it out otherwise.
+  Likewise when it needs a new Windows installer: "On Windows, this version needs the new
+  installer: download `MangaVibe-X.Y.Z-setup.exe` below and run it. Your library, progress and
+  settings are kept."
+- The Windows installer is attached by its own workflow; to redo it for a release (a failed run):
+  `gh workflow run windows.yml --ref main -f tag=vX.Y.Z`.
 - Pre-release (to test it first, e.g. "release it as a test"): add `--prerelease` and use a version
   like `v1.2.0-rc.1`. It builds an image tagged `1.2.0-rc.1` but not `latest`, and running apps
   don't get it. Later the real release is `v1.2.0`.
