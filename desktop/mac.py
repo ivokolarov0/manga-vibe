@@ -341,6 +341,9 @@ class Desktop:
             self._tick = AppKit.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
                 0.5, self._delegate, "tick:", None, True)
             self.status_item = _status_item(self)
+            item = self.status_item
+            self.log(f"Menu bar icon: visible {bool(item.isVisible())}, length {item.length()}, "
+                     f"in a window {item.button().window() is not None}")
         except Exception:
             import traceback
             self.log("The menu bar icon could not be made:\n" + traceback.format_exc().rstrip())
@@ -429,14 +432,15 @@ def on_a_screen(x, y, width, rects):
 def _menu_bar_image():
     """The book from the app's icon as a template image: macOS colors it for the light or dark menu bar."""
     import AppKit
-    size = 18.0
-    image = AppKit.NSImage.alloc().initWithSize_((size, size))
-    image.lockFocus()
-    AppKit.NSColor.blackColor().set()
-    for x in (3.5, 9.4):  # two pages with the spine between them
-        AppKit.NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
-            AppKit.NSMakeRect(x, 2.5, 5.1, 13.0), 1.2, 1.2).fill()
-    image.unlockFocus()
+
+    def draw(rect):
+        AppKit.NSColor.blackColor().set()
+        for x in (3.5, 9.4):  # two pages with the spine between them
+            AppKit.NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
+                AppKit.NSMakeRect(x, 2.5, 5.1, 13.0), 1.2, 1.2).fill()
+        return True
+
+    image = AppKit.NSImage.imageWithSize_flipped_drawingHandler_((18.0, 18.0), False, draw)
     image.setTemplate_(True)
     return image
 
@@ -485,9 +489,15 @@ def _menu_target_class():
 def _status_item(desktop):
     """The menu bar icon and its menu. On the main thread."""
     import AppKit
-    item = AppKit.NSStatusBar.systemStatusBar().statusItemWithLength_(AppKit.NSVariableStatusItemLength)
-    item.button().setImage_(_menu_bar_image())
-    item.button().setToolTip_("MangaVibe")
+    item = AppKit.NSStatusBar.systemStatusBar().statusItemWithLength_(AppKit.NSSquareStatusItemLength)
+    item.setBehavior_(0)  # the person can't drag it out of the menu bar by accident
+    button = item.button()
+    try:
+        button.setImage_(_menu_bar_image())
+    except Exception as e:
+        desktop.log(f"The menu bar icon has no picture ({e}), so it says MV")
+        button.setTitle_("MV")
+    button.setToolTip_("MangaVibe")
     target = _menu_target_class().alloc().initWithDesktop_(desktop)
     menu = AppKit.NSMenu.alloc().init()
     menu.setAutoenablesItems_(False)
