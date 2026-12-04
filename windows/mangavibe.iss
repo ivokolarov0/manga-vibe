@@ -64,6 +64,9 @@ Type: filesandordirs; Name: "{app}\base"
 Type: filesandordirs; Name: "{app}\tools"
 
 [Files]
+; stops a running MangaVibe: from the setup's temp folder before installing, from {app} when uninstalling
+Source: "stop-mangavibe.ps1"; Flags: dontcopy
+Source: "stop-mangavibe.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
@@ -71,23 +74,33 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdi
 Name: "{autoprograms}\MangaVibe"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\mangavibe.ico"; AppUserModelID: "{#AppUserModelId}"; Comment: "Your manga library and reader"
 Name: "{autodesktop}\MangaVibe"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; IconFilename: "{app}\mangavibe.ico"; AppUserModelID: "{#AppUserModelId}"; Comment: "Your manga library and reader"; Tasks: desktopicon
 
-[Registry]
-; Start with Windows, as the tray's tick writes it (windows/desktop.py autostart_command)
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "MangaVibe"; ValueData: """{app}\python\pythonw.exe"" ""{app}\launcher.py"" --tray"; Tasks: autostart
+; Start with Windows is written (or removed) in [Code], SetAutostart: the tick shows what is set now,
+; also when it was set from the tray
 
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\launcher.py"""; WorkingDir: "{app}"; Description: "Open MangaVibe"; Flags: postinstall nowait skipifsilent
 
 [UninstallDelete]
-; what Python wrote while it ran (__pycache__), so the folder goes completely
-Type: filesandordirs; Name: "{app}"
+; what Python wrote while it ran (__pycache__ in these), and the folder itself once it's empty. Only
+; MangaVibe's own parts: whatever else someone keeps in the folder stays.
+Type: filesandordirs; Name: "{app}\python"
+Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\examples"
+Type: filesandordirs; Name: "{app}\base"
+Type: filesandordirs; Name: "{app}\tools"
+Type: filesandordirs; Name: "{app}\__pycache__"
+Type: dirifempty; Name: "{app}"
 
 [Code]
+const
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+
 var
   FoldersPage: TWizardPage;
   FolderList: TNewListBox;
   NetworkPage: TInputQueryWizardPage;
   PhonesBox: TNewCheckBox;
+  WasRunning: Boolean;
 
 function DataDir(): String;
 begin
@@ -102,29 +115,47 @@ end;
 
 { ---------------- a running MangaVibe ---------------- }
 
-procedure StopMangaVibe(Dir: String);
+{ stop-mangavibe.ps1 (in Script): the launcher in DATA_DIR\launcher.port gets "quit" wherever it runs
+  from, then whatever still runs from Dir ends. True when something was running. }
+function StopMangaVibe(Script, Dir: String): Boolean;
 var
   Code: Integer;
-  Quoted: String;
 begin
-  if FileExists(Dir + '\launcher.py') and FileExists(Dir + '\python\python.exe') then
-    Exec(Dir + '\python\python.exe', '-s "' + Dir + '\launcher.py" --quit', Dir, SW_HIDE,
-         ewWaitUntilTerminated, Code);
-  { whatever still runs from the folder (an older launcher without --quit, a stuck app). The folder
-    goes into a PowerShell '...' string: a ' in it (C:\Users\O'Brien) is doubled }
-  Quoted := Dir + '\';
-  StringChangeEx(Quoted, '''', '''''', True);
-  Exec('powershell.exe', '-NoProfile -NonInteractive -Command "Get-CimInstance Win32_Process | ' +
-       'Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith(''' + Quoted +
-       ''', [StringComparison]::OrdinalIgnoreCase) } | ' +
-       'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"',
-       '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Result := False;
+  if not FileExists(Script) then
+    Exit;
+  if Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script +
+          '" -Folder "' + Dir + '" -DataDir "' + DataDir() + '"', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    Result := Code = 10;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
-  StopMangaVibe(WizardDirValue());
+  ExtractTemporaryFile('stop-mangavibe.ps1');
+  WasRunning := StopMangaVibe(ExpandConstant('{tmp}\stop-mangavibe.ps1'), WizardDirValue());
   Result := '';
+end;
+
+{ ---------------- the install folder ---------------- }
+
+function FolderHasOtherFiles(Dir: String): Boolean;
+var
+  Found: TFindRec;
+begin
+  { a folder that already holds something that isn't MangaVibe: installing there would replace its
+    python\, app\, tools\... folders, and uninstalling would remove them }
+  Result := False;
+  if not DirExists(Dir) or FileExists(Dir + '\launcher.py') then
+    Exit;
+  if FindFirst(Dir + '\*', Found) then
+  try
+    repeat
+      if (Found.Name <> '.') and (Found.Name <> '..') then
+        Result := True;
+    until Result or not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
 end;
 
 { ---------------- the manga folders page ---------------- }
@@ -202,9 +233,13 @@ function PortInUse(Port: Integer): Boolean;
 var
   Code: Integer;
 begin
-  { exit code 1 when something listens on the port (works in every Windows language) }
-  Result := Exec('powershell.exe', '-NoProfile -NonInteractive -Command "if (Get-NetTCPConnection ' +
-                 '-State Listen -LocalPort ' + IntToStr(Port) + ' -ErrorAction SilentlyContinue) { exit 1 }"',
+  { exit code 1 when another program listens on the port (works in every Windows language). A
+    MangaVibe that runs now (it answers /api/health) doesn't count: it is stopped before installing. }
+  Result := Exec('powershell.exe', '-NoProfile -NonInteractive -Command "' +
+                 'if (-not (Get-NetTCPConnection -State Listen -LocalPort ' + IntToStr(Port) +
+                 ' -ErrorAction SilentlyContinue)) { exit 0 }; ' +
+                 'try { if ((Invoke-RestMethod -Uri http://127.0.0.1:' + IntToStr(Port) +
+                 '/api/health -TimeoutSec 3).ok) { exit 0 } } catch {}; exit 1"',
                  '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 1);
 end;
 
@@ -213,6 +248,12 @@ var
   Port: Integer;
 begin
   Result := True;
+  if (CurPageID = wpSelectDir) and FolderHasOtherFiles(WizardDirValue()) then
+  begin
+    MsgBox('This folder already holds other files. Choose a new folder for MangaVibe, for example ' +
+           AddBackslash(WizardDirValue()) + 'MangaVibe.', mbError, MB_OK);
+    Result := False;
+  end;
   if (FoldersPage <> nil) and (CurPageID = FoldersPage.ID) and (FolderList.Items.Count = 0) then
     Result := MsgBox('No folder chosen. MangaVibe then starts with an empty library, and you add your ' +
                      'folders in Settings > Library folders.' + #13#10#13#10 + 'Go on without a folder?',
@@ -278,10 +319,43 @@ begin
   SaveStringsToUTF8File(DataDir() + '\launcher.json', Lines, False);
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
+{ ---------------- Start with Windows ---------------- }
+
+procedure CurPageChanged(CurPageID: Integer);
 begin
-  if (CurStep = ssPostInstall) and not KeepSettings() then
-    WriteLauncherJson();
+  { the tick shows what is set now, also when it was changed in the tray since the last install }
+  if (CurPageID = wpSelectTasks) and not WizardSilent() then
+    if RegValueExists(HKCU, RunKey, 'MangaVibe') then
+      WizardSelectTasks('autostart')
+    else
+      WizardSelectTasks('!autostart');
+end;
+
+procedure SetAutostart();
+begin
+  { as the tray's tick writes it (windows/desktop.py autostart_command). Unticked removes it; a silent
+    install without the task leaves it as it is (it may have been set in the tray). }
+  if WizardIsTaskSelected('autostart') then
+    RegWriteStringValue(HKCU, RunKey, 'MangaVibe', '"' + ExpandConstant('{app}\python\pythonw.exe') +
+                        '" "' + ExpandConstant('{app}\launcher.py') + '" --tray')
+  else if not WizardSilent() then
+    RegDeleteValue(HKCU, RunKey, 'MangaVibe');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    if not KeepSettings() then
+      WriteLauncherJson();
+    SetAutostart();
+  end;
+  { a silent upgrade (no "Open MangaVibe" to tick) starts it again in the tray if it ran before }
+  if (CurStep = ssDone) and WizardSilent() and WasRunning then
+    Exec(ExpandConstant('{app}\python\pythonw.exe'), '"' + ExpandConstant('{app}\launcher.py') + '" --tray',
+         ExpandConstant('{app}'), SW_HIDE, ewNoWait, Code);
 end;
 
 { ---------------- uninstall ---------------- }
@@ -290,10 +364,12 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
-    StopMangaVibe(ExpandConstant('{app}'));
-    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'MangaVibe');
+    StopMangaVibe(ExpandConstant('{app}\stop-mangavibe.ps1'), ExpandConstant('{app}'));
+    RegDeleteValue(HKCU, RunKey, 'MangaVibe');
   end;
-  if (CurUninstallStep = usPostUninstall) and DirExists(DataDir()) then
+  { asked only when there is data: MangaVibe ran at least once }
+  if (CurUninstallStep = usPostUninstall) and
+     (FileExists(DataDir() + '\mangavibe.db') or FileExists(DataDir() + '\launcher.json')) then
     if SuppressibleMsgBox('Also delete your MangaVibe data?' + #13#10#13#10 +
          'That is the library database (reading progress, lists, settings), covers, plugins and ' +
          'downloaded updates in ' + DataDir() + '.' + #13#10#13#10 +

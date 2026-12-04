@@ -136,7 +136,10 @@ def test_settings(tmp_path, monkeypatch):
         monkeypatch.delenv(name, raising=False)
     opts = launcher.settings(tmp_path)
     assert opts["port"] == 8090 and opts["host"] == "127.0.0.1" and opts["open_browser"]  # only this PC
-    assert opts["library_paths"] == []  # none chosen: added later in Settings, no made-up folder
+    assert opts["library_paths"] == [str(Path.home() / "Manga")]  # nothing said about folders
+    (tmp_path / "launcher.json").write_text('{"port": 8090, "library_paths": []}', encoding="utf-8")
+    opts = launcher.settings(tmp_path)
+    assert opts["library_paths"] == []  # the installer: none chosen, added later in Settings
     env = launcher.app_env(tmp_path, opts, tmp_path)
     assert env["LIBRARY_PATHS"] == ","  # an empty list to the app (empty would mean its /manga)
     (tmp_path / "launcher.json").write_text('{"port": 9000, "library_paths": ["D:\\\\Manga", " "], '

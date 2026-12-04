@@ -252,9 +252,18 @@ class Desktop:
         self.log("Quitting MangaVibe")
         self._remember_place()
         self.control["stopping"] = True
+        if self.window is not None:  # gone at once; the app may take a few seconds to finish
+            try:
+                self.window.hide()
+            except Exception:
+                pass
         proc = self.control.get("proc")
         if proc is not None and proc.poll() is None:
-            proc.terminate()
+            stop = self.control.get("stop_app")  # launcher.stop_app: asks first, kills only if it must
+            if stop is not None:
+                stop(proc)
+            else:
+                proc.terminate()
         if self.window is not None:
             try:
                 self.window.destroy()

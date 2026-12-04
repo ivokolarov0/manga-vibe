@@ -289,8 +289,66 @@ def test_installer_shortcuts_group_with_the_window():
 
 def test_installer_start_with_windows_matches_the_tray():
     """The installer's "Start with Windows" writes what the tray's tick writes (and finds)."""
-    assert 'ValueName: "MangaVibe"' in ISS and f'Subkey: "{desktop.RUN_KEY}"' in ISS
-    assert '"""{app}\\python\\pythonw.exe"" ""{app}\\launcher.py"" --tray"' in ISS
+    assert f"RunKey = '{desktop.RUN_KEY}';" in ISS
+    assert "RegWriteStringValue(HKCU, RunKey, 'MangaVibe'" in ISS and "'\" --tray')" in ISS
+    assert "RegDeleteValue(HKCU, RunKey, 'MangaVibe')" in ISS  # unticked, and on uninstall
+
+
+def test_uninstall_removes_only_mangavibes_parts():
+    """A folder someone picked that also holds other things keeps them: only MangaVibe's parts go."""
+    section = ISS.split("[UninstallDelete]")[1].split("[Code]")[0]
+    assert 'Name: "{app}"' not in section.replace('Type: dirifempty; Name: "{app}"', "")
+    assert "FolderHasOtherFiles(WizardDirValue())" in ISS  # and such a folder isn't accepted anyway
+
+
+def test_stop_app_asks_before_it_kills():
+    class Proc(FakeProc):
+        def __init__(self, stops):
+            super().__init__()
+            self.stops, self.written = stops, b""
+            outer = self
+
+            class In:
+                def write(self, b):
+                    outer.written += b
+
+                def flush(self):
+                    if outer.stops:
+                        outer.terminated = True  # it ended by itself, cleanly
+
+            self.stdin = In()
+
+        def wait(self, timeout=None):
+            if not self.terminated:
+                raise launcher.subprocess.TimeoutExpired("app", timeout)
+            return 0
+
+    clean = Proc(stops=True)
+    launcher.stop_app(clean, wait=0)
+    assert clean.written == b"stop\n" and clean.terminated
+    stuck = Proc(stops=False)
+    stuck.terminate = lambda: setattr(stuck, "terminated", True)
+    launcher.stop_app(stuck, wait=0)
+    assert stuck.written == b"stop\n" and stuck.terminated  # killed only after asking
+
+
+def test_quit_stops_the_app_with_stop_app(app):
+    proc, used = FakeProc(), []
+    app.control.update(proc=proc, stop_app=lambda p: used.append(p))
+    app.quit()
+    assert used == [proc] and not proc.terminated and ("hide",) in app.window.calls
+
+
+def test_app_stops_when_the_launcher_asks(monkeypatch):
+    """app/main.py: "stop" on stdin shuts the app down as Ctrl+C does."""
+    import io
+    import signal
+    from app import main
+    raised = []
+    monkeypatch.setattr(sys, "stdin", io.StringIO("hello\nstop\n"))
+    monkeypatch.setattr(signal, "raise_signal", raised.append)
+    main._stop_when_asked()
+    assert raised == [signal.SIGINT]
 
 
 def test_installer_ships_the_whole_folder():
