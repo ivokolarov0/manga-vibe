@@ -23,6 +23,7 @@ stand-in for the desktop's tray (StatusNotifierWatcher); screenshots in linux/bu
 10. "Quit MangaVibe" in the tray menu stops the app the clean way, then everything closes.
 11. Without a tray (GNOME without the extension), closing the window quits MangaVibe.
 12. SIGTERM with the window open stops everything the clean way.
+13. So does Ctrl+C (SIGINT).
 These need  dbus-run-session -- xvfb-run -a python3 linux/try-app.py  (--no-window leaves them out).
 
 In step 2 the app is restarted the hard way (its process is killed), which the launcher treats like
@@ -376,7 +377,8 @@ def window_rounds(folder):
         helper(folder, MENU, item["service"], item["path"], "Start at login")
         entry = root / "config" / "autostart" / "mangavibe.desktop"
         wait_until("the autostart entry", entry.is_file, 10)
-        assert f"Exec={folder}/mangavibe --tray" in entry.read_text(), entry.read_text()
+        exec_line = next(line for line in entry.read_text().splitlines() if line.startswith("Exec="))
+        assert exec_line[5:].endswith(" --tray") and "/mangavibe" in exec_line, entry.read_text()
         wait_until("the tick", lambda: helper(folder, MENU, item["service"], item["path"])["Start at login"][1], 10)
         helper(folder, MENU, item["service"], item["path"], "Start at login")
         wait_until("the autostart entry to go", lambda: not entry.exists(), 10)
@@ -412,6 +414,16 @@ def window_rounds(folder):
         wait_until("the port to be free", lambda: port_free(port), 20)
         assert not helper(folder, X_WINDOWS)
         print("12. SIGTERM (logging out) with the window open: the app stopped, the window closed")
+
+        launcher = subprocess.Popen([str(folder / "mangavibe")], env=env, stdout=output, stderr=subprocess.STDOUT)
+        wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
+        wait_until("the launcher to see it", lambda: times_up(data) >= 4, 30)
+        launcher.send_signal(signal.SIGINT)  # Ctrl+C in the terminal it was started from
+        assert launcher.wait(timeout=60) == 0
+        wait_until("the port to be free", lambda: port_free(port), 20)
+        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
+        assert "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], "the app wasn't stopped the clean way"
+        print("13. Ctrl+C: the same clean stop")
         ok = True
     finally:
         for pid in launchers(folder):

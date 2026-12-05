@@ -49,11 +49,17 @@ def _has_display():
     return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
+_said = set()
+
+
 def _require(namespace, *versions):
     """The first of `versions` of a GObject library the system has, or None (nothing is loaded)."""
     try:
         import gi
-    except Exception:
+    except Exception as e:  # e.g. GLib older than 2.64 (RHEL 8): said once, in the log's stderr
+        if "gi" not in _said:
+            _said.add("gi")
+            print(f"PyGObject can't be loaded, so there is no window or tray icon: {e}", file=sys.stderr)
         return None
     for version in versions:
         try:
@@ -147,10 +153,13 @@ def autostart_entry(install):
 
 
 def _exec_quote(path):
-    """A path for a desktop entry's Exec= (the spec's quoting: double quotes, \\ " ` $ escaped)."""
+    """A path for a desktop entry's Exec=, as the spec has it: in double quotes with \\ " ` $
+    backslashed, then the value's own escaping on top (each backslash doubled, so a literal one
+    becomes four) and % doubled (it starts a field code)."""
     if all(c.isalnum() or c in "/._-+" for c in path):
         return path
-    return '"' + "".join("\\" + c if c in '\\"`$' else c for c in path) + '"'
+    quoted = '"' + "".join("\\" + c if c in '\\"`$' else c for c in path) + '"'
+    return quoted.replace("\\", "\\\\").replace("%", "%%")
 
 
 def autostart_on():
@@ -233,9 +242,12 @@ class Desktop:
 
     def __init__(self, install, data, url, log, start_hidden=False, with_window=True):
         self.install, self.data, self.url, self.log = Path(install), Path(data), url, log
-        self.start_hidden = start_hidden
         self.with_window = with_window
         self.with_tray = indicator_available()
+        # hidden (--tray, "open_browser": false) only with a tray icon to bring it back: without one
+        # MangaVibe would run with nothing to see or quit
+        self.start_hidden = start_hidden and (self.with_tray or not with_window)
+        self.maximize_on_show = False  # made hidden while it was maximized last time
         self.window = None
         self.icon = None
         self.listener = None
@@ -307,7 +319,11 @@ class Desktop:
             return
         try:
             self.window.show()
-            self.window.restore()  # from minimized, and to the front
+            if self.maximize_on_show:
+                self.maximize_on_show = False
+                self.window.maximize()
+            else:
+                self.window.restore()  # from minimized, and to the front
         except Exception as e:
             self.log(f"Could not show the window: {e}")
 
@@ -385,9 +401,11 @@ class Desktop:
     def _make_window(self, hidden):
         import webview
         width, height, x, y = self._place()
+        maximized = bool(self.prefs.get("maximized"))
+        self.maximize_on_show = maximized and hidden  # a hidden window can't be made maximized
         w = webview.create_window(
             "MangaVibe", html=LOADING, width=width, height=height, x=x, y=y, min_size=MIN_SIZE,
-            hidden=hidden, maximized=bool(self.prefs.get("maximized")) and not hidden,
+            hidden=hidden, maximized=maximized and not hidden,
             background_color="#141110", text_select=True, zoomable=True)
         w.events.closing += self._on_closing
         w.events.resized += self._on_resized
@@ -455,6 +473,9 @@ class Desktop:
             self.quit()
             return True  # keep it: a second SIGTERM while stopping changes nothing
 
+        # Python's own Ctrl+C handler first: while it is the default one, PyGObject's loops put a
+        # fallback of their own over GLib's, which raises KeyboardInterrupt and skips the clean stop
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
         for sig in (signal.SIGTERM, signal.SIGINT):
             GLib.unix_signal_add(GLib.PRIORITY_HIGH, sig, handler)
 
@@ -479,17 +500,27 @@ class Desktop:
             self.supervisor = threading.Thread(target=work, daemon=True, name="supervise")
             self.supervisor.start()
 
+        def main_loop(run):
+            """Run GTK's loop until Quit; if it ends any other way (the session ends, a Ctrl+C that
+            got past GLib), the app is still stopped the clean way."""
+            try:
+                run()
+            except KeyboardInterrupt:
+                pass
+            if not self.quitting:
+                self.quitting = True
+                self._stop_everything()
+            return self.rc
+
         try:
             if not self.with_window:
                 self.log("No window: MangaVibe opens in the browser"
                          + (", and its tray icon has the rest" if self.icon else ""))
                 if self.icon is not None:  # pystray's GLib loop owns the main thread until Quit
-                    self.icon.run(start_supervising)
-                else:  # --browser on a desktop without a tray: run until SIGTERM or Ctrl+C
-                    self.loop = GLib.MainLoop()
-                    start_supervising()
-                    self.loop.run()
-                return self.rc
+                    return main_loop(lambda: self.icon.run(start_supervising))
+                self.loop = GLib.MainLoop()  # --browser on a desktop without a tray: until SIGTERM or Ctrl+C
+                start_supervising()
+                return main_loop(self.loop.run)
             import webview
             webview.settings["ALLOW_DOWNLOADS"] = True  # Settings -> Backup downloads a file
             webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # AniList, MangaBaka, GitHub
@@ -501,12 +532,9 @@ class Desktop:
             if not self.with_tray:
                 self.log("No tray icon on this desktop: closing the window quits MangaVibe")
             icon = self.install / "mangavibe.png"
-            webview.start(start_supervising, gui="gtk", private_mode=False,
-                          storage_path=str(self.data / "webview"), icon=str(icon) if icon.is_file() else None)
-            if not self.quitting:  # GTK's loop ended some other way (the session ends)
-                self.quitting = True
-                self._stop_everything()
-            return self.rc
+            return main_loop(lambda: webview.start(
+                start_supervising, gui="gtk", private_mode=False, storage_path=str(self.data / "webview"),
+                icon=str(icon) if icon.is_file() else None))
         finally:
             self.listener.close()
             if self.icon is not None:

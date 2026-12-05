@@ -2241,6 +2241,14 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   last on girepository-1.0, what pywebview's `[gtk]` names) for the app's Python, against
   the build system's GLib, without pycairo. It loads the system's libraries at run time. The window
   packages are pinned in `make-app.py`, not `requirements.txt`, which the Docker image uses too.
+- **How old a system the window reaches:** built on Ubuntu 24.04, PyGObject would only load on
+  equally new systems. Two fixes: libffi is copied next to it (RUNPATH `$ORIGIN`, as manylinux
+  wheels do: Debian 11 has `.so.7`, newer ones `.so.8`), and GLib's headers are held to the 2.64 API
+  (`GLIB_VERSION_MIN_REQUIRED`), or they pick `g_assertion_message_cmpint` (2.78). What remains is
+  GObject introspection 1.72, which PyGObject picks at build time. So the window needs Ubuntu
+  22.04, Debian 12, Fedora 36 or newer (tried: 22.04, Debian 12, Fedora 41). Older systems (Debian
+  11, RHEL 8) can't load it, say so in the log, and get the browser. Building on an older system
+  would trade that for more build trouble, for distributions that are past or near their end.
 - **Whatever is missing is left out quietly:** no WebKitGTK → the browser (the tray has the rest);
   no tray (no AppIndicator library, or nothing on the desktop that shows tray icons: plain GNOME) →
   closing the window quits, as most Linux apps do; no desktop at all → the browser, or `--headless`.

@@ -77,10 +77,21 @@ six==1.17.0 --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be89
 """
 # PyGObject (GTK for Python) has no ready-made Linux packages: it is built here, against the system's
 # GLib and GObject introspection (the ones pywebview's [gtk] names: 3.50.0, the last on
-# girepository-1.0, which every distribution still has). It loads the system's GTK at run time.
+# girepository-1.0, which every distribution still has). It loads the system's GTK at run time and,
+# built on Ubuntu 24.04 as CI does, needs GLib 2.64 and GObject introspection 1.72 there: Ubuntu
+# 22.04, Debian 12, Fedora 36 and newer (tried: 22.04, Debian 12, Fedora 41). Older systems (Debian
+# 11, RHEL 8) can't load it and get the browser.
 PYGOBJECT = ("https://files.pythonhosted.org/packages/source/p/pygobject/pygobject-3.50.0.tar.gz",
              "4500ad3dbf331773d8dedf7212544c999a76fc96b63a91b3dcac1e5925a1d103")
-PYGOBJECT_BUILD = ("meson-python==0.22.1", "meson==1.12.1", "ninja==1.13.2")  # for this build only
+# Built on a new system, GLib's headers would make PyGObject call functions only new GLibs have
+# (g_assertion_message_cmpint: 2.78); this keeps it to what 2.64, PyGObject's own minimum, has
+GLIB_TARGET = "-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_64 -DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_64"
+PYGOBJECT_BUILD = ("meson-python==0.22.1", "meson==1.12.1", "ninja==1.13.2", "patchelf==0.19.2.0")  # for this build only
+# The libraries PyGObject may take from the system: GLib's own, which must be the ones the system's
+# GTK uses. Anything else it links (libffi: .so.8 on new systems, .so.7 on Debian 11) is copied
+# next to it, as manylinux wheels do.
+SYSTEM_LIBS = ("libglib-2.0.so", "libgobject-2.0.so", "libgio-2.0.so", "libgmodule-2.0.so",
+               "libgirepository-1.0.so", "libc.so", "libm.so", "libpthread.so", "libdl.so", "ld-linux")
 BUILD_NEEDS = ("gobject-introspection-1.0", "libffi")  # pkg-config names: the -dev packages
 BUILD_HELP = ("Building the window needs a C compiler and GObject introspection's development files:\n"
               "  Debian/Ubuntu: sudo apt install gcc pkg-config libgirepository1.0-dev\n"
@@ -203,13 +214,43 @@ def add_window_packages(dest):
         subprocess.run([python, "-s", "-m", "pip", "wheel", "--quiet", "--no-build-isolation", "--no-deps",
                         "--config-settings=setup-args=-Dpycairo=disabled",
                         "--config-settings=setup-args=-Dtests=false", "-w", str(wheels), str(sdist)],
-                       check=True, env=_clean_env(PYTHONPATH=str(tools),
+                       check=True, env=_clean_env(PYTHONPATH=str(tools), CFLAGS=GLIB_TARGET,
                                                   PATH=f"{tools / 'bin'}:{os.environ.get('PATH', '')}"))
         reqs.write_text(WINDOW_PACKAGES, encoding="utf-8")
         subprocess.run([uv, "pip", "install", "--no-cache", "--python", python, "--break-system-packages",
                         "--no-deps", "--require-hashes", "-r", str(reqs)], check=True, env=_clean_env())
         subprocess.run([uv, "pip", "install", "--no-cache", "--python", python, "--break-system-packages",
                         "--no-deps", *map(str, wheels.glob("*.whl"))], check=True, env=_clean_env())
+        bundle_libs(dest, tools / "bin" / "patchelf")
+
+
+def linked_libs(ext, needed, run=subprocess.run):
+    """{soname: path} of the libraries an extension links itself (`needed`, its NEEDED entries;
+    ldd also lists theirs), without the system's own (SYSTEM_LIBS)."""
+    out = run(["ldd", str(ext)], capture_output=True, text=True, check=True).stdout
+    found = {}
+    for line in out.splitlines():
+        name, _, rest = line.strip().partition(" => ")
+        if rest and name in needed and not any(name.startswith(s) for s in SYSTEM_LIBS):
+            path = rest.split(" (")[0].strip()
+            if path.startswith("/"):
+                found[name] = path
+    return found
+
+
+def bundle_libs(dest, patchelf):
+    """Copy what PyGObject links besides GLib (libffi) into its folder and make it look there first
+    ($ORIGIN): the build system's libffi.so.8 isn't on every distribution."""
+    gi = next((dest / "python" / "lib").glob("python3*/site-packages/gi"))
+    for ext in gi.glob("_gi*.so"):
+        needed = subprocess.run([str(patchelf), "--print-needed", str(ext)], capture_output=True, text=True,
+                                check=True).stdout.split()
+        libs = linked_libs(ext, needed)
+        for name, path in libs.items():
+            shutil.copy2(path, gi / name)
+            (gi / name).chmod(0o755)
+        subprocess.run([str(patchelf), "--set-rpath", "$ORIGIN", str(ext)], check=True)
+        print(f"{ext.name}: bundled {', '.join(libs) or 'nothing'}")
 
 
 def _lf(path):

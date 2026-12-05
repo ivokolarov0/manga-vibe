@@ -123,7 +123,9 @@ introspection's development files (`sudo apt install gcc pkg-config libgireposit
   a desktop that shows tray icons). PyGObject is built for the app's Python from its pinned source;
   pywebview and pystray are hash-pinned in `make-app.py` (`WINDOW_PACKAGES`), not in
   `requirements.txt`, which the Docker image uses too. Without WebKitGTK MangaVibe opens in the
-  browser; without a tray, closing the window quits it.
+  browser; without a tray, closing the window quits it. libffi is copied next to PyGObject and
+  GLib's API is held to 2.64 (`GLIB_TARGET`), so a build on Ubuntu 24.04 loads on Ubuntu 22.04,
+  Debian 12, Fedora 36 and newer; older systems get the browser.
 - `mangavibe` is `linux/mangavibe.sh`: it runs `launcher.py` on the folder's `python3` with a clean
   environment. On a system that can't run that Python (32-bit, or musl like Alpine) it says so and
   points to Docker.

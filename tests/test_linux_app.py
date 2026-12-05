@@ -304,8 +304,47 @@ def test_start_at_login_from_an_appimage(tmp_path, monkeypatch):
 
 
 def test_exec_quote():
+    """The desktop entry spec: quoting for the argument, then the string value's escaping on top
+    (a literal backslash in a quoted argument is four), and %% for a literal %."""
     assert linux._exec_quote("/opt/MangaVibe/mangavibe") == "/opt/MangaVibe/mangavibe"
-    assert linux._exec_quote('/a b/"x"$`\\') == '"/a b/\\"x\\"\\$\\`\\\\"'
+    assert linux._exec_quote("/opt/Manga Vibe/mangavibe") == '"/opt/Manga Vibe/mangavibe"'
+    assert linux._exec_quote("/opt/100%/m") == '"/opt/100%%/m"'
+    assert linux._exec_quote('/a"b') == '"/a\\\\"b"'
+    assert linux._exec_quote("/a\\b") == '"/a\\\\\\\\b"'
+    assert linux._exec_quote("/a$b`c") == '"/a\\\\$b\\\\`c"'
+
+
+def test_hidden_only_with_a_tray(tmp_path, monkeypatch):
+    """--tray (or "open_browser": false) on a desktop without a tray would leave MangaVibe running
+    with nothing to see or quit: the window shows."""
+    for tray, hidden in ((False, False), (True, True)):
+        monkeypatch.setattr(linux, "indicator_available", lambda: tray)
+        assert linux.Desktop(tmp_path, tmp_path, "u", print, start_hidden=True).start_hidden is hidden
+    monkeypatch.setattr(linux, "indicator_available", lambda: False)
+    assert linux.Desktop(tmp_path, tmp_path, "u", print, start_hidden=True, with_window=False).start_hidden
+
+
+def test_maximized_window_started_hidden_shows_maximized(app):
+    app.prefs["maximized"] = True
+    app.maximize_on_show = True  # what _make_window sets for a hidden one
+    app.show()
+    assert app.window.calls == [("show",), ("maximize",)]
+    app.show()
+    assert app.window.calls[-1] == ("restore",)
+
+
+def test_linked_libs():
+    """ldd's list without GLib's own (they must be the system GTK's): libffi is bundled."""
+    out = ("\tlinux-vdso.so.1 (0x00007ffd)\n"
+           "\tlibglib-2.0.so.0 => /lib/x86_64-linux-gnu/libglib-2.0.so.0 (0x1)\n"
+           "\tlibgirepository-1.0.so.1 => /lib/x86_64-linux-gnu/libgirepository-1.0.so.1 (0x2)\n"
+           "\tlibffi.so.8 => /lib/x86_64-linux-gnu/libffi.so.8 (0x3)\n"
+           "\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x4)\n"
+           "\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x6)\n"  # GLib's, not _gi's
+           "\t/lib64/ld-linux-x86-64.so.2 (0x5)\n")
+    run = lambda *a, **k: subprocess.CompletedProcess(a, 0, out, "")  # noqa: E731
+    needed = ["libglib-2.0.so.0", "libgirepository-1.0.so.1", "libffi.so.8", "libc.so.6"]
+    assert make_app.linked_libs("x.so", needed, run) == {"libffi.so.8": "/lib/x86_64-linux-gnu/libffi.so.8"}
 
 
 def test_second_start_shows_the_window(tmp_path):
