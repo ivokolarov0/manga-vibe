@@ -89,8 +89,8 @@ issue #375; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
   Finder does and checks its window, menu bar icon, a second open and the first-run page
   (screenshots in `mac/build/screens`). `python3 mac/try-app.py --dmg mac/build/MangaVibe-*.dmg`
   installs from the `.dmg` first and tries that copy. The **Mac app** workflow (`.github/workflows/mac.yml`) does both on Apple
-  Silicon (macOS 26) and Intel (macOS 15) runners for pull requests that touch the Mac app, and keeps
-  each app as a `.zip` artifact and the screenshots.
+  Silicon (macOS 26) and Intel (macOS 15) runners for pull requests that touch the Mac app, with the
+  app installed from its `.dmg`, and keeps each `.dmg` (with its `.sha256`) and the screenshots.
 - The parts: `desktop/launcher.py` (shared), `desktop/mac.py` (the window and menu bar icon),
   `mac/make-app.py`, `mac/stub.c` (the app's program). A change to one of them means Mac users need the
   new app (`INSTALLER_FILES["mac"]`).

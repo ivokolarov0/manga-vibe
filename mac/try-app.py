@@ -135,8 +135,12 @@ def from_dmg(dmg):
 
 def main():
     given = [a for a in sys.argv[1:] if not a.startswith("--")]
+    copied = None
     if "--dmg" in sys.argv:
-        app = from_dmg(Path(given[0]).resolve())
+        dmgs = [Path(given[0])] if given else sorted((ROOT / "mac" / "build").glob("MangaVibe-*.dmg"))
+        if not dmgs:
+            sys.exit("No .dmg given or in mac/build. Build one with: python3 mac/make-app.py --dmg")
+        app = copied = from_dmg(dmgs[-1].resolve())
     else:
         app = Path(given[0] if given else ROOT / "mac" / "build" / "MangaVibe.app").resolve()
     res = app / "Contents" / "Resources"
@@ -225,6 +229,10 @@ def main():
     if "--no-window" not in sys.argv:
         window_round(app, res)
         first_run_round(app, res)
+    # running it wrote nothing into the app: its signature still holds (Gatekeeper checks it)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+    if copied is not None:
+        shutil.rmtree(copied.parent, ignore_errors=True)
     print("All good")
 
 
@@ -337,7 +345,8 @@ def first_run_round(app, res):
     the first-run page (screenshot first-run.png) and nothing starts until it is saved; quitting from
     there leaves nothing behind. Saving it is tested in tests/test_mac_app.py."""
     shots = ROOT / "mac" / "build" / "screens"
-    data = Path(tempfile.mkdtemp(prefix="mangavibe-first-")).resolve()
+    root = Path(tempfile.mkdtemp(prefix="mangavibe-first-")).resolve()
+    data = root / "MangaVibe"  # not there yet, as on a new Mac
     ok = False
     try:
         subprocess.run(["open", "-a", str(app), "--env", f"DATA_DIR={data}"], check=True)
@@ -368,7 +377,7 @@ def first_run_round(app, res):
             f = data / "logs" / "mangavibe.log"
             if f.is_file():
                 print("\n----- logs/mangavibe.log (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-40:]))
-    shutil.rmtree(data, ignore_errors=True)
+    shutil.rmtree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -275,6 +275,13 @@ def test_dmg_layout_matches_its_background():
         assert Image.open(ROOT / "mac" / name).size == (bg.WIDTH * scale, bg.HEIGHT * scale)
 
 
+def test_dmg_tools_are_pinned_with_hashes():
+    lines = make_app.DMG_REQUIREMENTS.read_text().replace("\\\n", " ").splitlines()
+    pins = [line for line in lines if line.strip() and not line.startswith("#")]
+    assert {p.split("==")[0] for p in pins} == {"dmgbuild", "ds-store", "mac-alias"}
+    assert all("--hash=sha256:" in p for p in pins)
+
+
 def test_dmg_settings(tmp_path):
     s = make_app.dmg_settings(tmp_path / "MangaVibe.app")
     assert s["files"] == [str(tmp_path / "MangaVibe.app")] and s["symlinks"] == {"Applications": "/Applications"}
@@ -292,6 +299,9 @@ def test_first_run_is_asked_only_without_settings(tmp_path, monkeypatch):
     monkeypatch.setenv("PORT", "9000")  # a second MangaVibe, a test: the environment says it all
     assert not launcher.first_run_needed(tmp_path, mac)
     monkeypatch.delenv("PORT")
+    (tmp_path / "mangavibe.db").write_text("")  # ran before with the defaults (--headless): may run now
+    assert not launcher.first_run_needed(tmp_path, mac)
+    (tmp_path / "mangavibe.db").unlink()
     (tmp_path / "launcher.json").write_text("{}")
     assert not launcher.first_run_needed(tmp_path, mac)
     import types
@@ -312,10 +322,12 @@ def test_check_setup(tmp_path):
 def test_first_run_saves_once_then_starts(app, monkeypatch, tmp_path):
     app.first_run = True
     app.set_up.clear()
+    app.data = tmp_path / "Application Support" / "MangaVibe"  # a new Mac: not there yet
     monkeypatch.setattr(mac, "_port_free", lambda port: True)
     api = mac.SetupApi(app)
     assert api.save({"port": "nope"})["error"] and not app.set_up.is_set()
     assert api.save({"folders": [str(tmp_path)], "port": 9100, "lan": False}) == {"ok": True}
+    assert app.url == "http://localhost:9100/"  # Open in browser: the chosen port, before it answers
     saved = json.loads((app.data / "launcher.json").read_text())
     assert saved == {"port": 9100, "library_paths": [str(tmp_path)], "host": "127.0.0.1"}
     assert app.set_up.is_set() and ("load_html", mac.LOADING) in app.window.calls  # "Starting MangaVibe…"

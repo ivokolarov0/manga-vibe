@@ -74,7 +74,7 @@ INSTALL_FILES = ("launcher.py", "mac.py")  # from desktop/ into Resources
 STUB = ROOT / "mac" / "stub.c"  # Contents/MacOS/MangaVibe, compiled with clang (see the file)
 
 # the .dmg (--dmg): built with dmgbuild, which lays out the Finder window without Finder
-DMGBUILD = "dmgbuild==1.6.7"
+DMG_REQUIREMENTS = ROOT / "mac" / "dmg-requirements.txt"  # dmgbuild and its two parts, with their sha256
 DMG_NAMES = {"arm64": "arm64", "x86_64": "intel"}  # MangaVibe-<version>-mac-<this>.dmg
 # the window and where its icons go: as mac/dmg-background.py draws the background (centers, points)
 DMG_WINDOW = (640, 400)
@@ -289,12 +289,14 @@ def dmg_name(version, arch):
 def make_dmg(app, res, version, arch):
     """mac/build/MangaVibe-<version>-mac-<arm64|intel>.dmg. dmgbuild is installed for this build
     only (into a temporary folder, with the app's uv), not into this Mac's Python."""
+    if app.name != "MangaVibe.app":  # the .dmg's layout (DMG_ICONS) and its shortcut name the app so
+        sys.exit(f"--dmg needs the app to be called MangaVibe.app, not {app.name}")
     BUILD.mkdir(parents=True, exist_ok=True)
     dmg = BUILD / dmg_name(version, arch)
     dmg.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([str(res / "tools" / "uv"), "pip", "install", "--quiet", "--python", sys.executable,
-                        "--target", tmp, DMGBUILD], check=True)
+                        "--target", tmp, "--require-hashes", "--no-deps", "-r", str(DMG_REQUIREMENTS)], check=True)
         script = ("import json, sys, dmgbuild\n"
                   "dmgbuild.build_dmg(sys.argv[1], 'MangaVibe', settings=json.loads(sys.argv[2]))\n")
         subprocess.run([sys.executable, "-c", script, str(dmg), json.dumps(dmg_settings(app))],
@@ -324,6 +326,8 @@ def main():
     ap.add_argument("--dmg", action="store_true",
                     help="then make mac/build/MangaVibe-<version>-mac-<arm64|intel>.dmg (and its .sha256)")
     args = ap.parse_args()
+    if args.dmg and args.dest.name != "MangaVibe.app":
+        sys.exit(f"--dmg needs the app to be called MangaVibe.app, not {args.dest.name}")
     app = args.dest.resolve()
     version = args.version or app_version()
     clear(app)

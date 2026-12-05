@@ -139,12 +139,13 @@ class SetupApi:
         if "error" in result:
             return result
         try:
+            self._desktop.data.mkdir(parents=True, exist_ok=True)
             (self._desktop.data / "launcher.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         except OSError as e:
             return {"error": f"The settings couldn't be saved in {self._desktop.data}: {e}"}
         self._desktop.log(f"First run: {len(result['library_paths'])} folder(s), port {result['port']}, "
                           f"{'phones and tablets too' if result['host'] == '0.0.0.0' else 'only this Mac'}")
-        self._desktop.setup_done()
+        self._desktop.setup_done(result)
         return {"ok": True}
 
 
@@ -174,6 +175,7 @@ def _port_free(port):
     except OSError:
         pass
     with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # as uvicorn: old TIME_WAIT connections don't count
         try:
             s.bind(("0.0.0.0", port))
         except OSError:
@@ -441,8 +443,10 @@ class Desktop:
             self.log("The app didn't stop; it may still be running")
 
     # ---- the window ----
-    def setup_done(self):
-        """The first-run page saved launcher.json: MangaVibe starts (supervise() reads it)."""
+    def setup_done(self, saved):
+        """The first-run page saved launcher.json: MangaVibe starts (supervise() reads it). Until it
+        answers, "Open in browser" goes to the port just chosen, not the default one."""
+        self.url = f"http://localhost:{saved['port']}/"
         if self.window is not None:
             self.window.load_html(LOADING)
         self.set_up.set()

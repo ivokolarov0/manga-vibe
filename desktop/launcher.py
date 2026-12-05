@@ -126,8 +126,11 @@ def settings(data):
 def first_run_needed(data, desktop):
     """True when the window should ask for the settings first (the Mac app: there's no installer
     wizard to ask for them, issue #375). Not when launcher.json is there, nor when the environment
-    already gives the folders or the port (a second MangaVibe, a test)."""
+    already gives the folders or the port (a second MangaVibe, a test), nor when the data folder
+    was used already (a database: it ran with the defaults, e.g. --headless, and may still run)."""
     if not getattr(desktop, "HAS_FIRST_RUN", False) or (data / "launcher.json").exists():
+        return False
+    if (data / "mangavibe.db").exists():
         return False
     return not any(os.environ.get(name, "").strip() for name in ("LIBRARY_PATHS", "PORT"))
 
@@ -648,6 +651,10 @@ def run(argv=None):
     # of the window's threads, go into the log
     if sys.stderr is None or _no_console():
         sys.stderr = _StderrToLog()
+    try:  # a new Mac's ~/Library/Application Support/MangaVibe: the first-run page saves into it
+        data.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        log(f"The data folder {data} can't be made: {e}")
     opts = settings(data)
     host, port = opts["host"], opts["port"]
     desktop = None if args.headless else _desktop()
