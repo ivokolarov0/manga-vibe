@@ -14,6 +14,17 @@ own (your MangaVibe's data isn't touched):
    (code/failed, code/current).
 5. Quit with SIGTERM. Nothing was written into the app's folder (it may be a read-only AppImage).
 
+Then the window and the tray icon (step 2), on an X display and a D-Bus session of their own, with a
+stand-in for the desktop's tray (StatusNotifierWatcher); screenshots in linux/build/screens:
+6. It starts with its window and a tray icon whose menu has everything.
+7. Started again: no second MangaVibe.
+8. Closing the window hides it; starting MangaVibe again shows it.
+9. "Start at login" in the tray menu writes and removes the autostart entry.
+10. "Quit MangaVibe" in the tray menu stops the app the clean way, then everything closes.
+11. Without a tray (GNOME without the extension), closing the window quits MangaVibe.
+12. SIGTERM with the window open stops everything the clean way.
+These need  dbus-run-session -- xvfb-run -a python3 linux/try-app.py  (--no-window leaves them out).
+
 In step 2 the app is restarted the hard way (its process is killed), which the launcher treats like
 a crash and starts it again; a real update exits with 75 instead, and the result is the same.
 Exits non-zero at the first step that goes wrong.
@@ -199,7 +210,225 @@ def main():
                 if f.is_file():
                     print(f"\n----- {name} (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-80:]))
     shutil.rmtree(data, ignore_errors=True)
+    if "--no-window" not in sys.argv:
+        if not (os.environ.get("DISPLAY") and os.environ.get("DBUS_SESSION_BUS_ADDRESS")):
+            sys.exit("The window rounds need a desktop: run it as\n  dbus-run-session -- xvfb-run -a "
+                     "python3 linux/try-app.py\n(or add --no-window)")
+        window_rounds(folder)
     print("All good")
+
+
+# ---------------- the window and the tray icon (step 2) ----------------
+# Run under Xvfb (an X server without a screen) and a D-Bus session of their own. The helpers below
+# run on the app's own Python, which has PyGObject and python-xlib.
+
+# A stand-in for the desktop's StatusNotifierWatcher (what KDE's panel or GNOME's AppIndicator
+# extension provide): it notes each tray icon that registers, in the file it is given.
+WATCHER = r"""
+import json, sys
+from gi.repository import Gio, GLib
+XML = '''<node><interface name="org.kde.StatusNotifierWatcher">
+<method name="RegisterStatusNotifierItem"><arg type="s" direction="in"/></method>
+<method name="RegisterStatusNotifierHost"><arg type="s" direction="in"/></method>
+<property name="RegisteredStatusNotifierItems" type="as" access="read"/>
+<property name="IsStatusNotifierHostRegistered" type="b" access="read"/>
+<property name="ProtocolVersion" type="i" access="read"/>
+<signal name="StatusNotifierItemRegistered"><arg type="s"/></signal>
+<signal name="StatusNotifierItemUnregistered"><arg type="s"/></signal>
+<signal name="StatusNotifierHostRegistered"/>
+</interface></node>'''
+items, out = [], open(sys.argv[1], "a")
+def call(conn, sender, path, iface, name, params, inv):
+    if name == "RegisterStatusNotifierItem":
+        arg = params.unpack()[0]
+        service, obj = (sender, arg) if arg.startswith("/") else (arg, "/StatusNotifierItem")
+        items.append(service + obj)
+        out.write(json.dumps({"service": service, "path": obj}) + "\n"); out.flush()
+        conn.emit_signal(None, path, iface, "StatusNotifierItemRegistered", GLib.Variant("(s)", (service + obj,)))
+    inv.return_value(None)
+def prop(conn, sender, path, iface, name):
+    return {"RegisteredStatusNotifierItems": GLib.Variant("as", items),
+            "IsStatusNotifierHostRegistered": GLib.Variant("b", True), "ProtocolVersion": GLib.Variant("i", 0)}[name]
+node = Gio.DBusNodeInfo.new_for_xml(XML)
+def acquired(conn, name):
+    conn.register_object("/StatusNotifierWatcher", node.interfaces[0], call, prop, None)
+def owned(conn, name):
+    out.write('{"ready": true}\n'); out.flush()
+Gio.bus_own_name(Gio.BusType.SESSION, "org.kde.StatusNotifierWatcher", Gio.BusNameOwnerFlags.NONE,
+                 acquired, owned, None)
+GLib.MainLoop().run()
+"""
+
+# The tray icon's menu (com.canonical.dbusmenu): prints {label: [id, ticked]}; with a label, clicks it.
+MENU = r"""
+import json, sys
+from gi.repository import Gio, GLib
+service, path = sys.argv[1], sys.argv[2]
+bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+def call(obj, iface, name, args, out):
+    return bus.call_sync(service, obj, iface, name, args, GLib.VariantType(out), Gio.DBusCallFlags.NONE, 5000, None).unpack()
+menu = call(path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.kde.StatusNotifierItem", "Menu")), "(v)")[0]
+found = {}
+def walk(node):
+    ident, props, children = node
+    if props.get("label"):
+        found[props["label"].replace("_", "")] = [ident, props.get("toggle-state") == 1]
+    for child in children:
+        walk(child)
+walk(call(menu, "com.canonical.dbusmenu", "GetLayout", GLib.Variant("(iias)", (0, -1, [])), "(u(ia{sv}av))")[1])
+if len(sys.argv) > 3:
+    bus.call_sync(service, menu, "com.canonical.dbusmenu", "Event",
+                  GLib.Variant("(isvu)", (found[sys.argv[3]][0], "clicked", GLib.Variant("i", 0), 0)),
+                  None, Gio.DBusCallFlags.NONE, 5000, None)
+print(json.dumps(found))
+"""
+
+# MangaVibe's windows on the X screen: prints [{id, viewable, width, height}]; with "close", asks
+# each to close as a window's close button does (WM_DELETE_WINDOW).
+X_WINDOWS = r"""
+import json, sys
+from Xlib import X, display, protocol
+d = display.Display()
+found = []
+def walk(w):
+    for child in w.query_tree().children:
+        try:
+            cls = child.get_wm_class()
+        except Exception:
+            cls = None
+        if cls and cls[0] == "mangavibe" and child.get_wm_name() == "MangaVibe":
+            g = child.get_geometry()
+            if g.width > 50:
+                found.append((child, {"id": child.id, "viewable": child.get_attributes().map_state == X.IsViewable,
+                                      "width": g.width, "height": g.height, "class": list(cls)}))
+        walk(child)
+walk(d.screen().root)
+if sys.argv[1:] == ["close"]:
+    protocols, delete = d.intern_atom("WM_PROTOCOLS"), d.intern_atom("WM_DELETE_WINDOW")
+    for w, _ in found:
+        w.send_event(protocol.event.ClientMessage(window=w, client_type=protocols, data=(32, [delete, X.CurrentTime, 0, 0, 0])))
+    d.flush()
+print(json.dumps([info for _, info in found]))
+"""
+
+
+def helper(folder, script, *args):
+    """Run one of the helpers above on the app's Python; its JSON output."""
+    out = subprocess.run([str(folder / "python" / "bin" / "python3"), "-s", "-B", "-c", script, *map(str, args)],
+                         capture_output=True, text=True, timeout=30)
+    if out.returncode != 0:
+        raise RuntimeError(out.stderr.strip()[-500:])
+    return json.loads(out.stdout)
+
+
+def launchers(folder):
+    """The launchers running from this folder (the start script execs them)."""
+    out = subprocess.run(["pgrep", "-f", f"{folder}/launcher.py"], capture_output=True, text=True)
+    return [int(p) for p in out.stdout.split()]
+
+
+def screenshot(name):
+    shots = ROOT / "linux" / "build" / "screens"
+    shots.mkdir(parents=True, exist_ok=True)
+    if shutil.which("import"):  # ImageMagick
+        subprocess.run(["import", "-window", "root", str(shots / name)], capture_output=True)
+
+
+def window_rounds(folder):
+    """6-11: the window and the tray icon, as a person uses them."""
+    root = Path(tempfile.mkdtemp(prefix="mangavibe-window-")).resolve()
+    data = root / "data"
+    port = free_port()
+    env = {**os.environ, "DATA_DIR": str(data), "PORT": str(port), "LIBRARY_PATHS": str(folder / "examples"),
+           "XDG_CONFIG_HOME": str(root / "config"), "GDK_BACKEND": "x11", "START_WORKERS": "0"}
+    env.pop("WAYLAND_DISPLAY", None)  # the window must open on Xvfb, not on a real desktop
+    found = root / "tray.jsonl"
+    watcher = subprocess.Popen([str(folder / "python" / "bin" / "python3"), "-s", "-B", "-c", WATCHER, str(found)],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    output = open(root / "launcher-output.txt", "a")
+    ok = False
+    try:
+        wait_until("the stand-in tray", lambda: '"ready"' in found.read_text(), 20)
+        launcher = subprocess.Popen([str(folder / "mangavibe")], env=env, stdout=output, stderr=subprocess.STDOUT)
+        wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
+        wait_until("the launcher to load the page", lambda: times_up(data) >= 1, 30)
+        wait_until("the window", lambda: any(w["viewable"] and w["width"] >= 480 for w in helper(folder, X_WINDOWS)), 30)
+        print("   its window:", helper(folder, X_WINDOWS))
+        wait_until("the tray icon to register", lambda: '"service"' in found.read_text(), 30)
+        item = json.loads([line for line in found.read_text().splitlines() if '"service"' in line][-1])
+        menu = helper(folder, MENU, item["service"], item["path"])
+        assert {"Open MangaVibe", "Open in browser", "Start at login", "Open log folder", "Quit MangaVibe"} <= set(menu), menu
+        print("6. Started: a window with MangaVibe in it, and a tray icon with its menu")
+        time.sleep(3)  # the library page draws
+        screenshot("window.png")
+
+        subprocess.run([str(folder / "mangavibe")], env=env, stdout=output, stderr=subprocess.STDOUT, timeout=30)
+        assert launchers(folder) == [launcher.pid], launchers(folder)
+        print("7. Started again: no second MangaVibe")
+
+        helper(folder, X_WINDOWS, "close")
+        wait_until("the window to hide", lambda: not any(w["viewable"] for w in helper(folder, X_WINDOWS)), 15)
+        assert get(port, "/api/health")["ok"] and launcher.poll() is None
+        subprocess.run([str(folder / "mangavibe")], env=env, stdout=output, stderr=subprocess.STDOUT, timeout=30)
+        wait_until("the window to come back", lambda: any(w["viewable"] for w in helper(folder, X_WINDOWS)), 15)
+        print("8. Closing the window only hides it (the app keeps answering); starting MangaVibe shows it again")
+
+        helper(folder, MENU, item["service"], item["path"], "Start at login")
+        entry = root / "config" / "autostart" / "mangavibe.desktop"
+        wait_until("the autostart entry", entry.is_file, 10)
+        assert f"Exec={folder}/mangavibe --tray" in entry.read_text(), entry.read_text()
+        wait_until("the tick", lambda: helper(folder, MENU, item["service"], item["path"])["Start at login"][1], 10)
+        helper(folder, MENU, item["service"], item["path"], "Start at login")
+        wait_until("the autostart entry to go", lambda: not entry.exists(), 10)
+        print("9. Start at login writes and removes ~/.config/autostart/mangavibe.desktop")
+
+        child = app_child(launcher)
+        helper(folder, MENU, item["service"], item["path"], "Quit MangaVibe")
+        assert launcher.wait(timeout=60) == 0
+        wait_until("the port to be free", lambda: port_free(port), 20)
+        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
+        assert "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], "the app wasn't stopped the clean way"
+        assert child and subprocess.run(["kill", "-0", str(child)], capture_output=True).returncode != 0
+        print("10. Quit in the tray menu: the app was stopped first, then everything closed")
+
+        watcher.terminate()  # now a desktop without a tray (GNOME without the extension)
+        watcher.wait(10)
+        launcher = subprocess.Popen([str(folder / "mangavibe")], env=env, stdout=output, stderr=subprocess.STDOUT)
+        wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
+        wait_until("the window", lambda: any(w["viewable"] for w in helper(folder, X_WINDOWS)), 30)
+        assert "No tray icon on this desktop" in (data / "logs" / "mangavibe.log").read_text(errors="replace")
+        helper(folder, X_WINDOWS, "close")
+        assert launcher.wait(timeout=60) == 0
+        wait_until("the port to be free", lambda: port_free(port), 20)
+        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
+        assert "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], "the app wasn't stopped the clean way"
+        print("11. Without a tray, closing the window quits MangaVibe (the app stopped the clean way)")
+
+        launcher = subprocess.Popen([str(folder / "mangavibe")], env=env, stdout=output, stderr=subprocess.STDOUT)
+        wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
+        wait_until("the launcher to see it", lambda: times_up(data) >= 3, 30)
+        launcher.send_signal(signal.SIGTERM)
+        assert launcher.wait(timeout=60) == 0
+        wait_until("the port to be free", lambda: port_free(port), 20)
+        assert not helper(folder, X_WINDOWS)
+        print("12. SIGTERM (logging out) with the window open: the app stopped, the window closed")
+        ok = True
+    finally:
+        for pid in launchers(folder):
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except OSError:
+                pass
+        if watcher.poll() is None:
+            watcher.terminate()
+        output.close()
+        if not ok:
+            screenshot("failed.png")
+            for name in ("launcher-output.txt", "data/logs/mangavibe.log"):
+                f = root / name
+                if f.is_file():
+                    print(f"\n----- {name} (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-60:]))
+    shutil.rmtree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

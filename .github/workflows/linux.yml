@@ -1,6 +1,8 @@
 # The Linux app (issue #376): builds its folder for x86_64 and aarch64 with linux/make-app.py and
 # tries it with linux/try-app.py: it starts, runs a downloaded version, goes back, gives up on a
-# broken version after 3 starts, stops on SIGTERM, and writes nothing into its folder.
+# broken version after 3 starts, stops on SIGTERM, and writes nothing into its folder; then, on an
+# X display of its own (Xvfb) with a stand-in tray, its window, tray icon and menu, closing the
+# window with and without a tray, and quitting (screenshots kept).
 #
 # Pull requests that change the Linux app or the launcher run it, and so does a run by hand
 # (workflow_dispatch).
@@ -41,7 +43,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"  # only runs make-app.py; the app brings its own Python
-      # make-app.py's pinned downloads: Python, 7-Zip and uv (the pip packages come from PyPI each time)
+      # building PyGObject (the window's GTK bindings) needs GObject introspection's development
+      # files; trying the window needs GTK, WebKitGTK and AppIndicator as a desktop has them, an X
+      # server without a screen, and xvfb-run's helpers
+      - name: Build and desktop packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gcc pkg-config libgirepository1.0-dev \
+            gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gir1.2-ayatanaappindicator3-0.1 xvfb xauth dbus-x11 imagemagick
+      # make-app.py's pinned downloads: Python, 7-Zip, uv and PyGObject (the pip packages come from PyPI each time)
       - uses: actions/cache@v4
         with:
           path: linux/build/downloads
@@ -54,4 +64,11 @@ jobs:
           file linux/build/MangaVibe/tools/7zz | tee /dev/stderr | grep -q "statically linked"
       - name: Try it
         timeout-minutes: 15
-        run: python linux/try-app.py
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24" python linux/try-app.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-linux-${{ matrix.arch }}
+          path: linux/build/screens/
+          if-no-files-found: ignore
+          retention-days: 14

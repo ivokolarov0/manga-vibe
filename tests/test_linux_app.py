@@ -127,3 +127,195 @@ def test_start_script_says_when_python_cant_run(tmp_path):
     start.chmod(0o755)
     out = subprocess.run([str(start)], capture_output=True, text=True)
     assert out.returncode == 1 and "glibc" in out.stderr and "32-bit" in out.stderr and "Docker" in out.stderr
+
+
+def test_window_packages_are_pinned():
+    """pywebview and pystray come with hashes and without their dependencies; PyGObject from its
+    checked source. None of it is in requirements.txt (the Docker image is Linux too)."""
+    lines = [line for line in make_app.WINDOW_PACKAGES.splitlines() if line.strip()]
+    assert lines and all("==" in line and "--hash=sha256:" in line for line in lines)
+    names = {line.split("==")[0] for line in lines}
+    assert {"pywebview", "pystray"} <= names and "PyGObject" not in names and "pycairo" not in names
+    url, sha = make_app.PYGOBJECT
+    assert url.startswith("https://files.pythonhosted.org/") and "pygobject-3.50.0" in url and len(sha) == 64
+    reqs = (ROOT / "requirements.txt").read_text()
+    for name in ("pystray", "PyGObject"):
+        assert not any(line.startswith(name) and "linux" in line for line in reqs.splitlines())
+    assert "linux.py" in make_app.INSTALL_FILES
+
+
+def test_can_build_window():
+    have = {"cc", "pkg-config"}
+    which = lambda name: f"/usr/bin/{name}" if name in have else None  # noqa: E731
+    ok = lambda *a, **k: subprocess.CompletedProcess(a, 0)  # noqa: E731
+    assert make_app.can_build_window(which, ok) is None
+    missing = lambda args, **k: subprocess.CompletedProcess(args, 1 if args[-1] == "libffi" else 0)  # noqa: E731
+    assert "libffi" in make_app.can_build_window(which, missing)
+    have.discard("cc")
+    assert "C compiler" in make_app.can_build_window(which, ok)
+
+
+# ---------------- desktop/linux.py: the window and tray icon (step 2), without a screen ----------------
+
+linux = _load("mv_linux_desktop", "desktop/linux.py")
+
+
+class FakeWindow:
+    def __init__(self):
+        self.calls = []
+
+    def __getattr__(self, name):  # show, hide, load_url, destroy, restore
+        return lambda *a: self.calls.append((name, *a))
+
+
+class FakeProc:
+    def __init__(self):
+        self.stopped = False
+
+    def poll(self):
+        return 0 if self.stopped else None
+
+
+@pytest.fixture
+def app(tmp_path):
+    d = linux.Desktop(tmp_path / "MangaVibe", tmp_path, "http://localhost:8090/", lambda m: None)
+    d.window = FakeWindow()
+    return d
+
+
+def _wait_for(test):
+    import time
+    for _ in range(100):
+        if test():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def test_without_a_desktop_the_browser_opens(monkeypatch):
+    """No DISPLAY or WAYLAND_DISPLAY (a server, ssh): no window and no tray, the launcher opens the browser."""
+    monkeypatch.delenv("DISPLAY", raising=False)
+    monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
+    assert linux.tray_available() is False and linux.window_available() is False
+    assert linux.indicator_available() is False
+
+
+def test_closing_only_hides_the_window_with_a_tray(app):
+    app.with_tray = True
+    assert app._on_closing() is False  # the close is cancelled
+    assert _wait_for(lambda: ("hide",) in app.window.calls)
+    assert not app.quitting
+    app.quitting = True
+    assert app._on_closing() is True  # Quit: it may close
+
+
+def test_closing_the_window_quits_without_a_tray(app):
+    """GNOME without the AppIndicator extension: nothing would bring a hidden window back."""
+    proc, asked = FakeProc(), []
+    app.control.update(proc=proc, stop_app=lambda p: (asked.append(p), setattr(p, "stopped", True)))
+    app.with_tray = False
+    assert app._on_closing() is False  # closed once the app has stopped
+    assert app.quitting and _wait_for(lambda: ("destroy",) in app.window.calls)
+    assert asked == [proc] and app.control["stopping"]
+
+
+def test_quit_while_the_app_restarts_leaves_nothing_running(app):
+    """Quit while supervise() is starting the app again (after an update): the process ends right
+    after, so Quit waits for supervise() and stops the app it started."""
+    import threading
+    old, new, stopped = FakeProc(), FakeProc(), []
+    old.stopped = True  # exited with 75 for the update
+    app.control.update(proc=old, stop_app=lambda p: (stopped.append(p), setattr(p, "stopped", True)))
+    started = threading.Event()
+
+    def supervise():  # starts the new app just after Quit came, as launcher.supervise() would
+        started.wait(5)
+        app.control["proc"] = new
+
+    app.supervisor = threading.Thread(target=supervise)
+    app.supervisor.start()
+    threading.Timer(0.1, started.set).start()
+    app.quitting = True
+    app._stop_everything(wait=5)
+    assert stopped == [new] and new.stopped and ("destroy",) in app.window.calls
+
+
+def test_page_is_loaded_once(app):
+    app.on_up("http://localhost:8090/")
+    app.on_up("http://localhost:8090/")  # after an update's restart: the page reconnects by itself
+    assert app.window.calls == [("load_url", "http://localhost:8090/")]
+
+
+def test_size_and_place_are_remembered(app):
+    app.screen_rects = [(0, 0, 1920, 1080)]
+    app._on_resized(1000, 700)
+    app._on_moved(40, 50)
+    app._on_resized(200, 100)  # smaller than the window may be: not kept
+    app._on_resized(1920, 1080)  # fullscreen (the reader): not kept
+    assert app._place() == (1000, 700, 40, 50)
+    app._on_maximized()
+    app._on_resized(1900, 1000)  # maximized: not kept, the window opens maximized instead
+    assert app._place() == (1000, 700, 40, 50) and app.prefs["maximized"]
+    app._on_restored()
+    app._on_moved(5000, 50)  # on a monitor that is gone
+    assert app._place() == (1000, 700, None, None)
+    app.prefs.update(width="x")
+    assert app._place()[:2] == linux.DEFAULT_SIZE
+
+
+def test_on_a_screen():
+    rects = [(0, 0, 1920, 1080), (1920, -200, 2560, 1440)]
+    assert linux.on_a_screen(100, 100, 1000, rects) and linux.on_a_screen(2000, -150, 1000, rects)
+    assert not linux.on_a_screen(5000, 100, 1000, rects)
+    assert linux.on_a_screen(5000, 100, 1000, [])  # nothing known (Wayland): where it was
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux paths in the entry")
+def test_start_at_login(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+    monkeypatch.delenv("APPIMAGE", raising=False)
+    folder = tmp_path / "opt" / "Manga Vibe"
+    folder.mkdir(parents=True)
+    (folder / "mangavibe.png").write_bytes(b"png")
+    assert not linux.autostart_on()
+    linux.set_autostart(True, folder)
+    entry = tmp_path / "config" / "autostart" / "mangavibe.desktop"
+    text = entry.read_text()
+    assert f'Exec="{folder}/mangavibe" --tray\n' in text  # quoted: the folder has a space
+    assert f"Icon={folder}/mangavibe.png\n" in text and text.startswith("[Desktop Entry]\nType=Application\n")
+    assert linux.autostart_on()
+    linux.set_autostart(False, folder)
+    assert not entry.exists() and not linux.autostart_on()
+    linux.set_autostart(False, folder)  # already off
+    monkeypatch.setenv("XDG_CONFIG_HOME", "relative")  # invalid: ~/.config
+    monkeypatch.setattr(linux.Path, "home", classmethod(lambda cls: tmp_path))
+    assert linux.autostart_file() == tmp_path / ".config" / "autostart" / "mangavibe.desktop"
+
+
+def test_start_at_login_from_an_appimage(tmp_path, monkeypatch):
+    """An AppImage is mounted somewhere else each time: the entry runs the AppImage file itself."""
+    monkeypatch.setenv("APPIMAGE", "/home/me/Apps/MangaVibe-3.20.0-x86_64.AppImage")
+    mount = tmp_path / ".mount_abc"
+    mount.mkdir()
+    (mount / "mangavibe.png").write_bytes(b"png")
+    text = linux.autostart_entry(mount)
+    assert "Exec=/home/me/Apps/MangaVibe-3.20.0-x86_64.AppImage --tray\n" in text
+    assert "Icon=mangavibe\n" in text and str(mount) not in text
+
+
+def test_exec_quote():
+    assert linux._exec_quote("/opt/MangaVibe/mangavibe") == "/opt/MangaVibe/mangavibe"
+    assert linux._exec_quote('/a b/"x"$`\\') == '"/a b/\\"x\\"\\$\\`\\\\"'
+
+
+def test_second_start_shows_the_window(tmp_path):
+    shown, quit_ = [], []
+    listener = linux._ShowListener(tmp_path, lambda: shown.append(1), lambda: quit_.append(1))
+    listener.start()
+    try:
+        assert linux.ask_running_to_show(tmp_path) and shown == [1]
+        assert linux.ask_running(tmp_path, "quit") and quit_ == [1]
+    finally:
+        listener.close()
+    assert not (tmp_path / "launcher.port").exists()
+    assert not linux.ask_running_to_show(tmp_path)

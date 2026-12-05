@@ -107,14 +107,23 @@ issue #375; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
 
 ## Linux app
 
-On Linux (WSL works too), with any Python 3.12+ (issue #376; why: DECISIONS.md, "Desktop apps for
-Mac and Linux"):
+On Linux (WSL works too), with any Python 3.12+ and, for the window, a C compiler and GObject
+introspection's development files (`sudo apt install gcc pkg-config libgirepository1.0-dev`; issue
+#376; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
 
 - `python3 linux/make-app.py` builds `linux/build/MangaVibe` for this computer's processor (x86_64 or
   aarch64): a standalone Python, 7-Zip (the static `7zzs`, as in the Docker image) and uv (checksums
-  pinned in the script), the packages from `requirements.txt` and this checkout's code. Run
-  `linux/build/MangaVibe/mangavibe` (the log shows in the terminal; `--headless` only runs the
-  server). Set `DATA_DIR` to keep its data apart; otherwise it is `~/.local/share/mangavibe`.
+  pinned in the script), the packages from `requirements.txt`, the window's packages and this
+  checkout's code. Run `linux/build/MangaVibe/mangavibe` (the log shows in the terminal;
+  `--headless` only runs the server, `--browser` uses the browser instead of the window). Set
+  `DATA_DIR` to keep its data apart; otherwise it is `~/.local/share/mangavibe`. `--no-window`
+  builds without the window and tray (no compiler needed; MangaVibe then opens in the browser).
+- The window and tray (`desktop/linux.py`) use the system's GTK: pywebview on WebKitGTK
+  (`gir1.2-webkit2-4.1`) and pystray's AppIndicator backend (`gir1.2-ayatanaappindicator3-0.1`, plus
+  a desktop that shows tray icons). PyGObject is built for the app's Python from its pinned source;
+  pywebview and pystray are hash-pinned in `make-app.py` (`WINDOW_PACKAGES`), not in
+  `requirements.txt`, which the Docker image uses too. Without WebKitGTK MangaVibe opens in the
+  browser; without a tray, closing the window quits it.
 - `mangavibe` is `linux/mangavibe.sh`: it runs `launcher.py` on the folder's `python3` with a clean
   environment. On a system that can't run that Python (32-bit, or musl like Alpine) it says so and
   points to Docker.
@@ -123,12 +132,18 @@ Mac and Linux"):
   new `/tmp/.mount_…` path on every start. Downloaded versions keep their bytecode in `DATA_DIR/code`.
 - It only needs glibc 2.17 or newer from the system: python-build-standalone and the manylinux wheels
   are built for that. Tried on Debian 11, AlmaLinux 8, Fedora 41, Arch and Ubuntu 24.04.
-- `python3 linux/try-app.py` starts the built folder with a data folder of its own and goes through
-  an update, going back, a broken version given up after 3 starts and SIGTERM, then checks that
-  nothing was written into the folder. The **Linux app** workflow (`.github/workflows/linux.yml`)
-  builds and tries it on x86_64 and aarch64 runners for pull requests that touch the Linux app.
-- The parts: `desktop/launcher.py` (shared), `linux/make-app.py`, `linux/mangavibe.sh`. A change to
-  one of them means Linux users need the new app (`INSTALLER_FILES["linux"]`).
+- `dbus-run-session -- xvfb-run -a python3 linux/try-app.py` starts the built folder with a data
+  folder of its own and goes through an update, going back, a broken version given up after 3
+  starts and SIGTERM, then checks that nothing was written into the folder. Then, on the Xvfb
+  display with a stand-in tray (a small StatusNotifierWatcher on D-Bus), the window, the tray icon
+  and its menu (Start at login, Quit), a second start, closing the window with and without a tray,
+  and SIGTERM (screenshots in `linux/build/screens`; `--no-window` leaves these out). In WSL, set
+  nothing else: the script forces X11, or GTK would open the windows on WSLg's desktop. The **Linux
+  app** workflow (`.github/workflows/linux.yml`) builds and tries it on x86_64 and aarch64 runners
+  for pull requests that touch the Linux app, and keeps the screenshots.
+- The parts: `desktop/launcher.py` (shared), `desktop/linux.py`, `linux/make-app.py`,
+  `linux/mangavibe.sh`. A change to one of them means Linux users need the new app
+  (`INSTALLER_FILES["linux"]`).
 
 ## Layout
 

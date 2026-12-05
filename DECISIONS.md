@@ -2222,3 +2222,34 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   macOS 26 menu bar icons are Control Center's windows, not the app's.
 - **Not done:** notarization and a Developer ID, Homebrew, the Mac App Store, a frozen app, running with
   no one logged in (a LaunchDaemon).
+
+### The Linux app (#376)
+
+- **One folder for every distribution** (x86_64 and aarch64): python-build-standalone and manylinux
+  wheels only need glibc 2.17+, and 7-Zip is the static `7zzs` the image uses. Tried on Debian 11,
+  AlmaLinux 8, Fedora 41, Arch and Ubuntu 24.04. musl (Alpine) and 32-bit systems can't run it:
+  the start script says so and points to Docker.
+- **A shell script starts it** (`linux/mangavibe.sh`), not a compiled program as on the Mac: Linux
+  has no app bundle to be recognised as, and the window's class comes from GTK
+  (`GLib.set_prgname`).
+- **Bytecode is made at build time**, so nothing is written into the folder (the AppImage is
+  read-only). A cache in `~/.cache` (`PYTHONPYCACHEPREFIX`) was the first try: it fills up with a
+  copy per start, because each start mounts an AppImage at a new `/tmp/.mount_…` path.
+- **The window and tray use the system's GTK** (#376 step 2): pywebview on WebKitGTK, pystray's
+  AppIndicator backend. Shipping WebKitGTK would be huge and tied to one distribution's libraries.
+  PyGObject (GTK for Python) has no ready-made Linux wheels, so the build compiles 3.50.0 (the
+  last on girepository-1.0, what pywebview's `[gtk]` names) for the app's Python, against
+  the build system's GLib, without pycairo. It loads the system's libraries at run time. The window
+  packages are pinned in `make-app.py`, not `requirements.txt`, which the Docker image uses too.
+- **Whatever is missing is left out quietly:** no WebKitGTK → the browser (the tray has the rest);
+  no tray (no AppIndicator library, or nothing on the desktop that shows tray icons: plain GNOME) →
+  closing the window quits, as most Linux apps do; no desktop at all → the browser, or `--headless`.
+  The tray counts only when a StatusNotifierWatcher is on the session bus; otherwise its icon
+  would exist but be nowhere to be seen.
+- **Quit stops the app first and waits for the restart loop**, as on the Mac (no job object on
+  Linux). SIGTERM and Ctrl+C go through `GLib.unix_signal_add`: Python's own handlers don't run
+  while GTK's loop waits.
+- **Start at login is `~/.config/autostart/mangavibe.desktop`** (XDG autostart, which every desktop
+  reads). From an AppImage it runs the AppImage file (`$APPIMAGE`), since the mount path changes.
+- **Tried under Xvfb in CI**, with a stand-in StatusNotifierWatcher on D-Bus. That checks the tray
+  icon registers and its menu works (Start at login, Quit) without a real desktop.
