@@ -19,3 +19,4 @@ skills-lock.json
 # the Windows install folder built by windows/make-folder.py, and its downloads
 windows/build/
 mac/build/
+linux/build/

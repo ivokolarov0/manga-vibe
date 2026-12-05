@@ -1,2 +1,4 @@
+# shell scripts run on Linux and in the image: never with CRLF, even from a Windows checkout
+*.sh text eol=lf
 # README previews: kept out of the source archives that auto-update downloads
 docs/media/ export-ignore

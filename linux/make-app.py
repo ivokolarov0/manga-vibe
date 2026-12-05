@@ -1,0 +1,252 @@
+"""Build the Linux app's folder from this checkout (issue #376), on Linux:
+
+    python3 linux/make-app.py                        -> linux/build/MangaVibe
+    python3 linux/make-app.py --dest ~/.local/opt/MangaVibe
+
+Then run linux/build/MangaVibe/mangavibe (the log shows in the terminal; --headless: only the
+server, --browser: the browser instead of the window). linux/try-app.py goes through starting,
+updating and going back with it.
+
+The folder is for this computer's processor: x86_64 (PCs) or aarch64 (Raspberry Pi 4/5, ARM
+servers). Downloads (cached in linux/build/downloads, each checked against the sha256 pinned below):
+a standalone Python from python-build-standalone, 7-Zip (7zzs, the official static Linux build that
+the Docker image uses too, reads RAR) and uv. The pip packages from requirements.txt go into that
+Python with uv, as in the Dockerfile. To update one: change the version and its sha256 (GitHub shows
+the digest of every release file).
+
+Nothing in it comes from the distribution but the C library (glibc 2.17 or newer: every desktop
+distribution of the last ten years; not musl, so not Alpine): python-build-standalone and the
+manylinux wheels pip picks are built for exactly that. Run the build on the oldest system it is meant
+for, or on Ubuntu as CI does: uv picks wheels this system can run.
+
+The folder (the layout desktop/launcher.py describes):
+  mangavibe              linux/mangavibe.sh: runs launcher.py on python/bin/python3
+  launcher.py            from desktop/
+  mangavibe.png          the icon
+  python/, tools/7zz, tools/uv, app/, examples/, base/
+
+Code updates never go into the folder: they are in DATA_DIR/code (~/.local/share/mangavibe), so the
+folder can be read-only (the AppImage) or owned by someone else.
+"""
+import argparse
+import hashlib
+import io
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD = ROOT / "linux" / "build"
+
+_PBS = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/"
+PYTHON = {
+    "x86_64": (_PBS + "cpython-3.12.16+20261110-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+               "6a9e62dad033790aef722dbd370e0ce76ce17b73627ba3ae679f537049350b39"),
+    "aarch64": (_PBS + "cpython-3.12.16+20261110-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz",
+                "b6a41defec4975d94b4ff1950236e7383e5c02ba40ea48c9ec33c66087a35aab"),
+}
+SEVENZIP = {  # the archive has 7zz (needs the system's C++ library) and 7zzs (static): 7zzs is used
+    "x86_64": ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-x64.tar.xz",
+               "2b539cf067b2ad48e1baa5093dbaa8818b73542d1222a0ffde9dc5f2922ea62e"),
+    "aarch64": ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-linux-arm64.tar.xz",
+                "edcc408aacce77da5223728f2eceb5e9f6dc713b8a9df934ad21e2a7f7560627"),
+}
+UV = {
+    "x86_64": ("https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-unknown-linux-gnu.tar.gz",
+               "f68d291c75783122dad58ab77def0e13f3233f358731db5d6d7e8715603b928f"),
+    "aarch64": ("https://github.com/astral-sh/uv/releases/download/0.13.5/uv-aarch64-unknown-linux-gnu.tar.gz",
+                "4bb69cf95ed13f23713bb7bc09f241896ea0c75b7c557e615a20604b82f9c403"),
+}
+
+INSTALL_FILES = ("launcher.py",)  # from desktop/ into the folder
+START = ROOT / "linux" / "mangavibe.sh"  # the folder's "mangavibe"
+# app/updater.py INSTALLER_FILES["linux"]: a new version that changes one of these needs a new app, so
+# base/ keeps this build's copy of each (an empty one for a file this checkout doesn't have, which is
+# what the updater compares a version without it with)
+BASE_FILES = {"desktop/launcher.py": "launcher.py", "desktop/linux.py": "linux.py",
+              "linux/make-app.py": "make-app.py", "linux/mangavibe.sh": "mangavibe.sh"}
+# what the folder holds; only these are removed when it is built again
+PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, "mangavibe", "mangavibe.png")
+
+
+def fetch(url, sha256):
+    """The file's bytes, from the cache or downloaded; stops when the checksum is wrong."""
+    cache = BUILD / "downloads" / url.rsplit("/", 1)[1]
+    if cache.is_file() and hashlib.sha256(cache.read_bytes()).hexdigest() == sha256:
+        return cache.read_bytes()
+    print(f"Downloading {url}")
+    with urllib.request.urlopen(url, timeout=300) as r:
+        data = r.read()
+    if hashlib.sha256(data).hexdigest() != sha256:
+        sys.exit(f"{cache.name}: wrong checksum")
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_bytes(data)
+    return data
+
+
+def arch_name(machine=None):
+    """x86_64 or aarch64: this computer's processor; None for one there is no build for."""
+    machine = (machine or platform.machine()).lower()
+    return {"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}.get(machine)
+
+
+def clear(dest):
+    """Remove an earlier build's parts. Anything else in the folder stays; a folder that doesn't
+    look like a MangaVibe folder is refused. A build that stopped half way (only some of PARTS, no
+    base/sha yet) is one too, so it can simply be run again."""
+    if not dest.exists():
+        return
+    if not dest.is_dir():
+        sys.exit(f"{dest} is a file. Choose another --dest.")
+    known = set(PARTS) | {"__pycache__"}
+    names = [p.name for p in dest.iterdir()]
+    others = [n for n in names if n not in known]
+    # ours: a finished build (base/sha), or one that stopped after its first step (the Python)
+    ours = (dest / "base" / "sha").is_file() or (dest / "python" / "bin" / "python3").exists()
+    if names and not ours or others and not (dest / "base" / "sha").is_file():
+        sys.exit(f"{dest} is not empty and isn't a MangaVibe folder. Choose another --dest.")
+    if others:
+        print(f"Keeping what else is in {dest}: {', '.join(sorted(others))}")
+    for name in (*PARTS, "__pycache__"):
+        p = dest / name
+        if p.is_dir() and not p.is_symlink():
+            shutil.rmtree(p)
+        elif p.exists() or p.is_symlink():
+            p.unlink()
+
+
+def add_python(dest, arch):
+    with tarfile.open(fileobj=io.BytesIO(fetch(*PYTHON[arch]))) as tar:
+        tar.extractall(dest, filter="data")  # the archive's top folder is python/ (relative symlinks are kept)
+    if not (dest / "python" / "bin" / "python3").is_file():
+        sys.exit("The Python archive has no python/bin/python3")
+
+
+def add_tools(dest, arch):
+    tools = dest / "tools"
+    tools.mkdir()
+    for (url, sha256), want in ((UV[arch], {"uv": "uv"}),
+                                (SEVENZIP[arch], {"7zzs": "7zz", "License.txt": "7-Zip-License.txt"})):
+        with tarfile.open(fileobj=io.BytesIO(fetch(url, sha256))) as tar:
+            for m in tar.getmembers():  # by file name, wherever the archive keeps it
+                name = m.name.rsplit("/", 1)[-1]
+                if m.isfile() and name in want:
+                    (tools / want[name]).write_bytes(tar.extractfile(m).read())
+        if not (tools / next(iter(want.values()))).is_file():
+            sys.exit(f"{url.rsplit('/', 1)[1]} has no {next(iter(want))}")
+    for name in ("uv", "7zz"):
+        (tools / name).chmod(0o755)
+    info = subprocess.run([str(tools / "7zz"), "i"], capture_output=True, text=True, check=True).stdout
+    if "Rar5" not in info:
+        sys.exit("This 7-Zip can't read RAR files")
+
+
+def add_packages(dest):
+    subprocess.run([str(dest / "tools" / "uv"), "pip", "install", "--no-cache",
+                    "--python", str(dest / "python" / "bin" / "python3"), "--break-system-packages",
+                    "-r", str(ROOT / "requirements.txt")], check=True, env=_clean_env())
+
+
+def _lf(path):
+    """A file's text with Unix line ends (a checkout on Windows may have given it CRLF)."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
+def add_code(dest):
+    skip = shutil.ignore_patterns("__pycache__", "*.pyc")
+    shutil.copytree(ROOT / "app", dest / "app", ignore=skip)
+    shutil.copytree(ROOT / "examples", dest / "examples", ignore=skip)
+    for name in INSTALL_FILES:
+        shutil.copy2(ROOT / "desktop" / name, dest / name)
+    start = dest / "mangavibe"
+    start.write_bytes(_lf(START))  # a shell script with a \r in it doesn't run
+    start.chmod(0o755)
+    shutil.copy2(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png", dest / "mangavibe.png")
+    base = dest / "base"
+    base.mkdir()
+    shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
+    for path, name in BASE_FILES.items():  # a changed one needs a new app; new pip packages don't
+        source = ROOT / path
+        (base / name).write_bytes(source.read_bytes() if source.is_file() else b"")
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if dirty:
+        print("Note: the checkout has uncommitted changes; base/sha is still the last commit.")
+    (base / "sha").write_text(sha + "\n", encoding="utf-8")
+
+
+def compile_bytecode(dest):
+    """Bytecode for everything in the folder, made now: an AppImage is read-only, so Python couldn't
+    store it later and would compile everything again on every start. (A cache elsewhere, with
+    PYTHONPYCACHEPREFIX, would fill up: each start mounts the AppImage at another /tmp/.mount_ path.)
+    Downloaded versions get theirs in DATA_DIR/code, as in Docker."""
+    python = str(dest / "python" / "bin" / "python3")
+    # a few packages ship files that aren't meant to compile (other Pythons' syntax): those are skipped
+    subprocess.run([python, "-s", "-m", "compileall", "-q", "-j", "0", str(dest / "python" / "lib"),
+                    str(dest / "app"), str(dest / "examples")], env=_clean_env(), stdout=subprocess.DEVNULL)
+    subprocess.run([python, "-s", "-m", "compileall", "-q", "-l", str(dest)], check=True, env=_clean_env())
+
+
+def _clean_env(**extra):
+    """No PYTHONPATH or user site from this computer: only the folder's own Python and packages count."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    env.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", **extra)
+    return env
+
+
+def check(dest):
+    """The folder's Python imports MangaVibe with nothing from this computer, and its start script
+    runs the launcher (--help: it stops before starting anything)."""
+    with tempfile.TemporaryDirectory() as data:
+        out = subprocess.run([str(dest / "python" / "bin" / "python3"), "-s", "-c", "import app.main"],
+                             cwd=dest, capture_output=True, text=True,
+                             env=_clean_env(PATH=f"{dest / 'tools'}:/usr/bin:/bin", DATA_DIR=data, START_WORKERS="0"))
+    if out.returncode != 0:
+        sys.exit(f"The built folder can't import MangaVibe:\n{out.stderr}")
+    out = subprocess.run([str(dest / "mangavibe"), "--help"], capture_output=True, text=True, env=_clean_env())
+    if out.returncode != 0 or "--headless" not in out.stdout:
+        sys.exit(f"The folder's mangavibe doesn't run the launcher:\n{out.stdout}{out.stderr}")
+
+
+def app_version():
+    """The newest tag without its v, plus how far past it (git describe)."""
+    out = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True, text=True)
+    v = out.stdout.strip() or "0.0.0-dev"
+    return v[1:] if v.startswith("v") else v
+
+
+def main():
+    if not sys.platform.startswith("linux"):
+        sys.exit("This builds the Linux app; run it on Linux (WSL works too).")
+    sys.stdout.reconfigure(line_buffering=True)  # in order with uv's output
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--dest", type=Path, default=BUILD / "MangaVibe", help="the folder to build")
+    ap.add_argument("--version", help="the app's version (default: from git describe, e.g. 3.19.0-4-gabc1234)")
+    args = ap.parse_args()
+    arch = arch_name()
+    if arch is None:
+        sys.exit(f"There is no MangaVibe app for {platform.machine()} processors, only x86_64 and aarch64. "
+                 "Docker runs on more.")
+    dest = args.dest.expanduser().resolve()
+    version = args.version or app_version()
+    clear(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    add_python(dest, arch)
+    add_tools(dest, arch)
+    add_packages(dest)
+    add_code(dest)
+    check(dest)
+    compile_bytecode(dest)
+    size = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file() and not p.is_symlink())
+    print(f"\nDone: {dest} ({arch}, {version}, {size / 1e6:.0f} MB)\nStart it with:\n  {dest / 'mangavibe'}")
+    return dest, arch, version
+
+
+if __name__ == "__main__":
+    main()

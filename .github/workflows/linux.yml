@@ -1,0 +1,57 @@
+# The Linux app (issue #376): builds its folder for x86_64 and aarch64 with linux/make-app.py and
+# tries it with linux/try-app.py: it starts, runs a downloaded version, goes back, gives up on a
+# broken version after 3 starts, stops on SIGTERM, and writes nothing into its folder.
+#
+# Pull requests that change the Linux app or the launcher run it, and so does a run by hand
+# (workflow_dispatch).
+name: Linux app
+
+on:
+  pull_request:
+    paths:
+      - "linux/**"
+      - "desktop/launcher.py"
+      - "desktop/linux.py"
+      - "requirements.txt"
+      - "app/updater.py"   # what try-app.py goes through: install kind, code folders, .ok
+      - "app/config.py"
+      - "app/main.py"
+      - ".github/workflows/linux.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest      # x86_64
+            arch: x86_64
+          - runner: ubuntu-24.04-arm   # aarch64 (Raspberry Pi 4/5, ARM servers)
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # git describe: the version of a build that isn't a release
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # only runs make-app.py; the app brings its own Python
+      # make-app.py's pinned downloads: Python, 7-Zip and uv (the pip packages come from PyPI each time)
+      - uses: actions/cache@v4
+        with:
+          path: linux/build/downloads
+          key: linux-downloads-${{ matrix.arch }}-${{ hashFiles('linux/make-app.py') }}
+      - name: Build the folder
+        run: python linux/make-app.py
+      - name: Check it's for ${{ matrix.arch }}
+        run: |
+          file -L linux/build/MangaVibe/python/bin/python3 | tee /dev/stderr | grep -q "${{ matrix.arch == 'x86_64' && 'x86-64' || 'aarch64' }}"
+          file linux/build/MangaVibe/tools/7zz | tee /dev/stderr | grep -q "statically linked"
+      - name: Try it
+        timeout-minutes: 15
+        run: python linux/try-app.py

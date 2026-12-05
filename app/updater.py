@@ -64,7 +64,7 @@ INSTALLER_FILES = {
     "mac": {"desktop/launcher.py": "launcher.py", "desktop/mac.py": "mac.py", "mac/make-app.py": "make-app.py",
             "mac/stub.c": "stub.c"},  # the app's program
     "linux": {"desktop/launcher.py": "launcher.py", "desktop/linux.py": "linux.py",
-              "linux/make-app.py": "make-app.py"},
+              "linux/make-app.py": "make-app.py", "linux/mangavibe.sh": "mangavibe.sh"},  # the start script
 }
 # the desktop app this would be (install_kind()): from sys.platform, anything but Windows and Mac is
 # linux, as desktop/launcher.py's desktop_module() decides too
