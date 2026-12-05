@@ -95,21 +95,21 @@ def app_child(launcher):
 class Target:
     """What is tried: the built folder, an AppImage, or a tarball installed with its install.sh.
     cmd starts MangaVibe; folder has its files (an AppImage's unpacked to read them); program is
-    what menu and autostart entries run; pattern finds its launchers (pgrep -f)."""
+    what menu and autostart entries run. Everything runs with a home folder of its own, so a
+    MangaVibe of yours (its menu entry, a running one) is never touched."""
 
     def __init__(self, args, root):
-        self.kind, self.home = "folder", None
+        self.kind, self.home, self.token = "folder", root / "home", str(root)
+        self.home.mkdir()
         if "--appimage" in args:
             image = Path(args[args.index("--appimage") + 1]).resolve()
             unpacked = root / "unpacked"
             unpacked.mkdir()
             subprocess.run([str(image), "--appimage-extract"], cwd=unpacked, check=True, stdout=subprocess.DEVNULL)
             self.kind, self.cmd, self.folder, self.program = "appimage", [str(image)], unpacked / "squashfs-root", str(image)
-            self.pattern = r"/\.mount_[^/]+/launcher\.py"
             return
         if "--tarball" in args:
-            self.kind, self.home = "tarball", root / "home"
-            self.home.mkdir()
+            self.kind = "tarball"
             install_tarball(Path(args[args.index("--tarball") + 1]).resolve(), root, self.home)
             self.folder = self.home / ".local" / "opt" / "MangaVibe"
         else:
@@ -117,14 +117,13 @@ class Target:
             self.folder = Path(given[0] if given else ROOT / "linux" / "build" / "MangaVibe").expanduser().resolve()
         self.program = str(self.folder / "mangavibe")
         self.cmd = [self.program]
-        self.pattern = f"{self.folder}/launcher.py"
 
     def env(self, **extra):
-        env = {k: v for k, v in os.environ.items() if k not in ("APPIMAGE", "APPDIR", "WAYLAND_DISPLAY")}
-        if self.home is not None:
-            env.update(HOME=str(self.home))
-            for name in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"):
-                env.pop(name, None)
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("APPIMAGE", "APPDIR", "WAYLAND_DISPLAY") and not k.startswith("XDG_")}
+        env.update(HOME=str(self.home), MANGAVIBE_TRY=self.token)  # the token: launchers() finds ours
+        if os.environ.get("XDG_RUNTIME_DIR"):
+            env["XDG_RUNTIME_DIR"] = os.environ["XDG_RUNTIME_DIR"]  # D-Bus and FUSE live there
         env.update(extra)
         return env
 
@@ -152,7 +151,9 @@ def uninstall_tarball(t):
     data = t.home / ".local" / "share" / "mangavibe"
     data.mkdir(parents=True, exist_ok=True)
     (data / "keep.txt").write_text("the library's data stays")
-    out = subprocess.run([str(t.folder / "install.sh"), "--uninstall"], env=t.env(), capture_output=True, text=True)
+    # PORT: --quit looks there for a running MangaVibe (none here; not one of yours on 8090 either)
+    out = subprocess.run([str(t.folder / "install.sh"), "--uninstall"], env=t.env(PORT=str(free_port())),
+                         capture_output=True, text=True)
     assert out.returncode == 0, out.stdout + out.stderr
     left = [p for p in (t.folder, t.home / ".local" / "share" / "applications" / "mangavibe.desktop",
                         t.home / ".local" / "bin" / "mangavibe") if p.exists() or p.is_symlink()]
@@ -199,9 +200,11 @@ def snapshot(folder):
 
 
 def main():
+    global SCREENS
     args = sys.argv[1:]
     root = Path(tempfile.mkdtemp(prefix="mangavibe-target-")).resolve()
     t = Target(args, root)
+    SCREENS = SCREENS / t.kind
     folder = t.folder
     if not (folder / "mangavibe").is_file():
         sys.exit(f"No MangaVibe folder at {folder}. Build it with: python3 linux/make-app.py")
@@ -418,13 +421,24 @@ def helper(folder, script, *args):
 
 
 def launchers(t):
-    """The launchers running from what is tried (the start script execs them)."""
-    out = subprocess.run(["pgrep", "-f", t.pattern], capture_output=True, text=True)
-    return [int(p) for p in out.stdout.split()]
+    """The launchers this run started (the start script execs them): by the token in their
+    environment, so a MangaVibe of yours running at the same time doesn't count."""
+    out = subprocess.run(["pgrep", "-f", r"/launcher\.py"], capture_output=True, text=True)
+    found = []
+    for pid in map(int, out.stdout.split()):
+        try:
+            if f"MANGAVIBE_TRY={t.token}".encode() in Path(f"/proc/{pid}/environ").read_bytes().split(b"\0"):
+                found.append(pid)
+        except OSError:
+            pass
+    return found
+
+
+SCREENS = ROOT / "linux" / "build" / "screens"  # main() adds the kind: folder, appimage, tarball
 
 
 def screenshot(name):
-    shots = ROOT / "linux" / "build" / "screens"
+    shots = SCREENS
     shots.mkdir(parents=True, exist_ok=True)
     if shutil.which("import"):  # ImageMagick
         subprocess.run(["import", "-window", "root", str(shots / name)], capture_output=True)

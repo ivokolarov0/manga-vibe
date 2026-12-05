@@ -182,7 +182,8 @@ def check_setup(answers, port_free=None):
     if not 1 <= port <= 65535:
         return {"error": "The port is a number from 1 to 65535, for example 8090."}
     if not port_free(port):
-        return {"error": f"Port {port} is used by another program. Choose another one, for example {port + 1}."}
+        other = port + 1 if port < 65535 else port - 1
+        return {"error": f"Port {port} is used by another program. Choose another one, for example {other}."}
     folders = [str(f).strip() for f in answers.get("folders") or [] if str(f).strip()]
     missing = [f for f in folders if not Path(f).is_dir()]
     if missing:
@@ -370,28 +371,43 @@ def add_to_menu(install):
         pass
 
 
-def remove_from_menu():
-    for f in (menu_entry_file(), menu_icon_file(), autostart_file()):
-        f.unlink(missing_ok=True)
+def entry_program(f):
+    """What a menu or autostart entry MangaVibe wrote starts (its X-MangaVibe-Program= line), or
+    None: no such file, or an entry someone wrote by hand."""
+    try:
+        lines = f.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    return next((line.split("=", 1)[1] for line in lines if line.startswith("X-MangaVibe-Program=")), None)
+
+
+def remove_from_menu(install):
+    """install.sh --uninstall: the menu and autostart entries of this install (not an AppImage's, nor
+    ones written by hand), and the icon with the menu entry."""
+    mine = program(install)
+    if entry_program(menu_entry_file()) == mine:
+        menu_entry_file().unlink(missing_ok=True)
+        menu_icon_file().unlink(missing_ok=True)
+    if entry_program(autostart_file()) == mine:
+        autostart_file().unlink(missing_ok=True)
+
+
+def _moved_appimage(old, new):
+    """An entry that ran an AppImage which isn't there any more, or another AppImage: the one
+    running now takes it over. An entry of an installed folder that is still there is left alone."""
+    if not old or old == new:
+        return False
+    return old.lower().endswith(".appimage") or not Path(old).exists()
 
 
 def refresh_menu_entry(install):
     """An AppImage that was moved: its menu entry (and the autostart one) still name the old path.
-    Each start from an AppImage writes them again when they are MangaVibe's and point elsewhere."""
+    Each start from an AppImage writes them again, when they are MangaVibe's and ran an AppImage."""
     if not os.environ.get("APPIMAGE", "").strip():
         return False
     changed = False
     for f, make in ((menu_entry_file(), menu_entry), (autostart_file(), autostart_entry)):
-        try:
-            text = f.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        lines = text.splitlines()
-        if "Name=MangaVibe" not in lines or (f == menu_entry_file() and not any(
-                line.startswith("X-MangaVibe-Program=") for line in lines)):
-            continue  # not MangaVibe's, or an entry someone wrote by hand: left alone
-        wanted = next(line for line in make(install).splitlines() if line.startswith("Exec="))
-        if wanted not in lines:
+        if _moved_appimage(entry_program(f), program(install)):
             f.write_text(make(install), encoding="utf-8")
             changed = True
     return changed
@@ -420,7 +436,7 @@ def autostart_entry(install):
     icon = icon if icon.is_file() and not appimage and not menu_icon_file().is_file() else APP_ID
     return ("[Desktop Entry]\nType=Application\nName=MangaVibe\nComment=Your manga library\n"
             f"Exec={_exec_quote(program(install))} --tray\nIcon={icon}\n"
-            "Terminal=false\nX-GNOME-Autostart-enabled=true\n")
+            f"Terminal=false\nX-GNOME-Autostart-enabled=true\nX-MangaVibe-Program={program(install)}\n")
 
 
 def _exec_quote(path):

@@ -14,26 +14,35 @@ opt="${MANGAVIBE_OPT:-$HOME/.local/opt}"
 dest="$opt/MangaVibe"
 bin="$HOME/.local/bin"
 
+# the folder's own Python, without a terminal's Python settings (as the start script runs it)
+py() {  # py <folder> <arguments...>
+    folder=$1
+    shift
+    env -u PYTHONHOME -u PYTHONPATH -u PYTHONPYCACHEPREFIX PYTHONNOUSERSITE=1 "$folder/python/bin/python3" -s -B "$@"
+}
+
 # Python's word on the menu entry, the icon and the autostart entry (desktop/linux.py), so the
 # installed MangaVibe and this script write the same thing
 desktop() {  # desktop <folder> <python code using linux and folder>
-    "$1/python/bin/python3" -s -B -c "import sys; folder = sys.argv[1]; sys.path.insert(0, folder); import linux; $2" "$1"
+    py "$1" -c "import sys; folder = sys.argv[1]; sys.path.insert(0, folder); import linux; $2" "$1"
 }
 
 is_mangavibe() {  # an earlier install: never remove a folder that isn't one
     [ -f "$1/base/sha" ] && [ -f "$1/launcher.py" ] && [ -x "$1/mangavibe" ]
 }
 
-quit_running() {
-    if is_mangavibe "$dest"; then
-        "$dest/mangavibe" --quit >/dev/null 2>&1 || true
+quit_running() {  # stops here when a running MangaVibe can't be asked to quit (its folder must stay)
+    if is_mangavibe "$dest" && ! "$dest/mangavibe" --quit >/dev/null 2>&1; then
+        echo "MangaVibe is running and couldn't be asked to quit. Quit it first (the tray icon's menu," >&2
+        echo "or: systemctl --user stop mangavibe), then run this again." >&2
+        exit 1
     fi
 }
 
 if [ "${1:-}" = "--uninstall" ]; then
     quit_running
     if is_mangavibe "$dest"; then
-        desktop "$dest" "linux.remove_from_menu()" || true
+        desktop "$dest" "linux.remove_from_menu(folder)" || true
     fi
     if [ "$(readlink -f "$bin/mangavibe" 2>/dev/null || true)" = "$(readlink -f "$dest/mangavibe" 2>/dev/null || echo none)" ]; then
         rm -f "$bin/mangavibe"
@@ -54,7 +63,7 @@ if ! is_mangavibe "$here"; then
     echo "Run install.sh from the MangaVibe folder it came in." >&2
     exit 1
 fi
-if ! "$here/python/bin/python3" -c "" 2>/dev/null; then
+if ! py "$here" -c "" 2>/dev/null; then
     "$here/mangavibe" --help >/dev/null  # says why (32-bit, musl) and stops
     exit 1
 fi

@@ -33,11 +33,12 @@ def test_app_files_are_what_the_updater_compares():
     assert make_app.START == ROOT / "linux" / "mangavibe.sh"
 
 
-@pytest.mark.skipif(os.name == "nt", reason="the folder has symbolic links (AppRun)")
 def test_base_has_a_copy_of_every_installer_file(tmp_path, monkeypatch):
     """Even of one this checkout doesn't have yet: the updater compares a version without it with an
     empty copy, so a missing copy would make every update ask for a new app."""
     monkeypatch.setattr(make_app.subprocess, "run", lambda *a, **k: make_app.subprocess.CompletedProcess(a, 0, "", ""))
+    if os.name == "nt":  # symbolic links (AppRun, .DirIcon) need rights Windows rarely gives
+        monkeypatch.setattr(make_app.Path, "symlink_to", lambda self, target: self.write_text(str(target)))
     make_app.add_code(tmp_path)
     for path, name in make_app.BASE_FILES.items():
         source = ROOT / path
@@ -464,7 +465,9 @@ def test_menu_entry(tmp_path, xdg):
     assert (xdg / ".local/share/icons/hicolor/512x512/apps/mangavibe.png").read_bytes() == b"png"
     linux.set_autostart(True, folder)
     assert "Icon=mangavibe\n" in linux.autostart_file().read_text()  # the installed icon, by name
-    linux.remove_from_menu()
+    linux.remove_from_menu(tmp_path / "another")  # another install's uninstall: not its entries
+    assert entry.exists() and linux.autostart_file().exists()
+    linux.remove_from_menu(folder)
     assert not entry.exists() and not linux.menu_icon_file().exists() and not linux.autostart_file().exists()
 
 
@@ -485,6 +488,27 @@ def test_a_moved_appimage_fixes_its_entries(tmp_path, xdg, monkeypatch):
     assert not linux.refresh_menu_entry(mount)  # someone's own entry: left alone
     monkeypatch.delenv("APPIMAGE")
     assert not linux.refresh_menu_entry(mount)  # only from an AppImage
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux paths in the entries")
+def test_an_appimage_leaves_an_installed_folders_entries_alone(tmp_path, xdg, monkeypatch):
+    """Installed with install.sh, then an AppImage started once (to try it): the menu and Start at
+    login still start the installed MangaVibe. Once that folder is gone, the AppImage takes over."""
+    folder = tmp_path / "opt" / "MangaVibe"
+    folder.mkdir(parents=True)
+    (folder / "mangavibe").write_text("")
+    linux.add_to_menu(folder)
+    linux.set_autostart(True, folder)
+    monkeypatch.setenv("APPIMAGE", "/home/me/Downloads/MangaVibe.AppImage")
+    assert not linux.refresh_menu_entry(tmp_path / ".mount_x")
+    assert f"Exec={folder}/mangavibe\n" in linux.menu_entry_file().read_text()
+    (folder / "mangavibe").unlink()  # uninstalled by hand
+    assert linux.refresh_menu_entry(tmp_path / ".mount_x")
+    assert "Exec=/home/me/Downloads/MangaVibe.AppImage\n" in linux.menu_entry_file().read_text()
+
+
+def test_port_suggestion_stays_a_port():
+    assert "65534" in linux.check_setup({"port": 65535}, lambda port: False)["error"]
 
 
 def test_package_names_and_parts():
