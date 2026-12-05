@@ -84,15 +84,19 @@ On the **[releases page](https://github.com/ivokolarov0/manga-vibe/releases/late
 | **Tarball**: installs into your home folder | `MangaVibe-<version>-linux-x86_64.tar.gz` | `MangaVibe-<version>-linux-aarch64.tar.gz` |
 
 Each is about 110–125 MB. Not sure? Take the AppImage. To be sure a file is the one that was published,
-compare it with the `.sha256` file next to it: `sha256sum ~/Downloads/MangaVibe-*`.
+download its `.sha256` file too and check it: `cd ~/Downloads && sha256sum -c MangaVibe-*.sha256`
+(each line should end in **OK**).
 
 ### 2. Install
+
+In these commands, put the name of the file you downloaded, e.g. `MangaVibe-3.20.0-x86_64.AppImage`.
 
 **The AppImage:** put it where it should stay (e.g. `~/Applications`), make it runnable and start it:
 
 ```bash
-chmod +x ~/Applications/MangaVibe-*.AppImage
-~/Applications/MangaVibe-*.AppImage
+cd ~/Applications
+chmod +x MangaVibe-3.20.0-x86_64.AppImage
+./MangaVibe-3.20.0-x86_64.AppImage
 ```
 
 (Or in your file manager: right-click → **Properties** → **Permissions** → **Allow executing file as
@@ -101,8 +105,9 @@ program**, then double-click it.) The first start offers to add MangaVibe to you
 **The tarball:** unpack it and run its `install.sh`, as yourself (no `sudo`):
 
 ```bash
-tar -xzf ~/Downloads/MangaVibe-*-linux-*.tar.gz -C ~/Downloads
-~/Downloads/MangaVibe/install.sh
+cd ~/Downloads
+tar -xzf MangaVibe-3.20.0-linux-x86_64.tar.gz
+./MangaVibe/install.sh
 ```
 
 It copies MangaVibe to `~/.local/opt/MangaVibe`, adds it to the applications menu and makes the
@@ -123,6 +128,17 @@ MangaVibe asks a few things in its window:
 
 Click **Start MangaVibe**. The first scan starts by itself; covers and details fill in over the next
 minutes.
+
+**Without a window** (see below) nothing is asked: MangaVibe opens in the browser with the
+defaults, the `Manga` folder in your home folder, port 8090, this computer only. Add or change the
+folders in **Settings → Library folders**. For the port and phones, quit MangaVibe and create the file
+`~/.local/share/mangavibe/launcher.json` with, for example:
+
+```json
+{"port": 8090, "host": "0.0.0.0"}
+```
+
+(`"host": "0.0.0.0"` lets phones and tablets connect, `"127.0.0.1"` only this computer.)
 
 ### The window and the tray icon
 
@@ -166,7 +182,8 @@ Then see [Phone and Android app](../phone.md). The computer's address is shown b
 first one), e.g. `http://192.168.1.20:8090`.
 
 Didn't tick it? Quit MangaVibe, open `~/.local/share/mangavibe/launcher.json` in a text editor,
-change `"host": "127.0.0.1"` to `"host": "0.0.0.0"`, save, and start MangaVibe again.
+change `"host": "127.0.0.1"` to `"host": "0.0.0.0"`, save, and start MangaVibe again. No such file
+(MangaVibe started without a window)? Create it with `{"host": "0.0.0.0"}` in it.
 
 ### Updates
 
@@ -183,8 +200,8 @@ and links the release. Your library, progress, settings and folders are kept:
 - **The AppImage:** download the new one, quit MangaVibe, and put the new file where the old one was
   (delete the old one). Started from another place, MangaVibe moves its menu and Start at login
   entries there by itself.
-- **The tarball:** download and unpack the new one and run its `install.sh` again. It quits the running
-  MangaVibe first.
+- **The tarball:** download and unpack the new one and run its `install.sh` again. It stops the running
+  MangaVibe first; start it again afterwards.
 
 ### Where things are
 
@@ -230,7 +247,6 @@ app (the tarball) runs as a service of your own user that starts with the comput
    ```ini
    [Unit]
    Description=MangaVibe
-   After=network-online.target
 
    [Service]
    ExecStart=%h/.local/opt/MangaVibe/mangavibe --headless
@@ -246,7 +262,9 @@ app (the tarball) runs as a service of your own user that starts with the comput
    ```
 
    `LIBRARY_PATHS` takes several folders separated by commas; `HOST=0.0.0.0` lets other devices
-   connect (leave it out for this computer only); `PORT=8091` changes the port.
+   connect (leave it out for this computer only); `PORT=8091` changes the port. A folder on a NAS
+   share must be mounted by the system at boot (in `/etc/fstab`): a service of your user can't wait
+   for it.
 3. Start it, and keep it running when you're not logged in:
 
    ```bash
@@ -256,8 +274,8 @@ app (the tarball) runs as a service of your own user that starts with the comput
    ```
 
 `systemctl --user status mangavibe` shows whether it runs; its log is the same file as above (and
-`journalctl --user -u mangavibe`). Updates work as on a desktop: **Update now** in MangaVibe. Before
-running `install.sh` for a new download, `systemctl --user stop mangavibe`; afterwards `start` it.
+`journalctl --user -u mangavibe`). Updates work as on a desktop: **Update now** in MangaVibe. A new
+download's `install.sh` stops the service's MangaVibe; afterwards, `systemctl --user start mangavibe`.
 
 ## Problems?
 

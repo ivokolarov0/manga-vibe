@@ -2278,8 +2278,16 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **The tarball installs for one person, without sudo:** `install.sh` copies the folder to
   `~/.local/opt/MangaVibe` (first next to it, then swapped, so a full disk leaves the old one), asks
   a running MangaVibe to quit first, and adds the menu entry, its icon and `~/.local/bin/mangavibe`.
+  It asks through the window's listener (`--quit`); one without a window, a service, or a run over
+  SSH can't be asked, so it then sends that install's launcher SIGTERM, which stops the app just as
+  cleanly. It stops only when MangaVibe still runs 30 seconds later.
   It writes the entry through `desktop/linux.py`, so the app and the script write the same thing.
   It only ever removes a folder that has MangaVibe's `base/sha`, `launcher.py` and `mangavibe`.
+- **The first-run page is the Mac app's**, with "this computer". From an AppImage it also offers the
+  menu entry, since an AppImage has nothing that installs one. The entry and autostart run the
+  AppImage file (`$APPIMAGE`). After the AppImage is moved, its next start rewrites them, but only
+  entries MangaVibe wrote (`X-MangaVibe-Program=`) for an AppImage, or for an installed folder
+  that is gone. Trying an AppImage once doesn't take the menu away from an install.
 - **Built with every release** (#376 step 4), pre-releases too, like the Windows and Mac apps:
   four files (AppImage and tarball, x86_64 and aarch64) with their `.sha256`. They are attached only
   after both kinds were tried on their runner and the x86_64 ones on the newest Ubuntu too, so a
@@ -2293,7 +2301,3 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   distribution; a package can come if people ask), a system-wide service under its own user
   (Docker covers servers), 32-bit and musl builds, a frozen binary (it would stop updates and
   plugins, as on Windows).
-- **The first-run page is the Mac app's**, with "this computer". From an AppImage it also offers the
-  menu entry, since an AppImage has nothing that installs one. The entry and autostart run the
-  AppImage file (`$APPIMAGE`); after the AppImage is moved, its next start rewrites them, but only
-  entries MangaVibe wrote (`X-MangaVibe-Program=`).

@@ -151,19 +151,22 @@ is in `~/.local/share/mangavibe`.
   [The window and the tray icon](install/linux.md#the-window-and-the-tray-icon).
 - **"Port 8090 is used by another program":** another program has that port. On the first start,
   choose another port there. Later: quit MangaVibe, change `"port": 8090` to e.g. `8091` in
-  `~/.local/share/mangavibe/launcher.json`, start it again, and use `http://localhost:8091` (and that
-  port on your phone).
+  `~/.local/share/mangavibe/launcher.json` (no such file, because it started without a window? create
+  it with `{"port": 8091}` in it), start it again, and use `http://localhost:8091` (and that port on
+  your phone).
 - **It opens another MangaVibe in the browser** (e.g. the one in Docker, with a different library):
   that one already answers on the app's port, so the app takes it for itself and opens it. Stop the
   Docker container, or give the app another port as above.
 - **The phone can't connect:** MangaVibe only listens to this computer unless **Let phones and tablets
-  on my network connect** was ticked, and a firewall may block the port. See
-  [On your phone](install/linux.md#on-your-phone).
+  on my network connect** was ticked (or `"host": "0.0.0.0"` is in `launcher.json`), and a firewall
+  may block the port. See [On your phone](install/linux.md#on-your-phone).
 - **The menu entry or Start at login runs an old AppImage:** start the AppImage you keep once from
   its new place; MangaVibe moves both entries to it.
-- **`install.sh` says MangaVibe couldn't be asked to quit:** it runs without a window (as a service,
-  or with `--headless`). Stop it (`systemctl --user stop mangavibe`, or Ctrl+C where it runs) and run
-  `install.sh` again.
+- **`install.sh` says MangaVibe doesn't stop:** it asks the running MangaVibe to quit, and when that
+  can't be asked (no window or tray, a service, or `install.sh` runs over SSH) stops it as logging out
+  would. One that still runs after 30 seconds is stuck: quit it from its tray icon, or
+  `systemctl --user stop mangavibe` for a service, or end it (`pkill -f MangaVibe/launcher.py`), then
+  run `install.sh` again.
 - **"This version needs a new download of the app":** see
   [When a version needs a new download of the app](install/linux.md#when-a-version-needs-a-new-download-of-the-app).
 - **Going back to the code that came with the app:** quit MangaVibe, delete `code/current` in its data

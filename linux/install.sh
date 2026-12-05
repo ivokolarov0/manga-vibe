@@ -31,9 +31,25 @@ is_mangavibe() {  # an earlier install: never remove a folder that isn't one
     [ -f "$1/base/sha" ] && [ -f "$1/launcher.py" ] && [ -x "$1/mangavibe" ]
 }
 
-quit_running() {  # stops here when a running MangaVibe can't be asked to quit (its folder must stay)
-    if is_mangavibe "$dest" && ! "$dest/mangavibe" --quit >/dev/null 2>&1; then
-        echo "MangaVibe is running and couldn't be asked to quit. Quit it first (the tray icon's menu," >&2
+running() {  # the launchers running from the installed folder
+    pgrep -f "$dest/launcher.py" 2>/dev/null || true
+}
+
+quit_running() {  # stops here when a running MangaVibe doesn't quit (its folder must stay)
+    is_mangavibe "$dest" || return 0
+    "$dest/mangavibe" --quit >/dev/null 2>&1 && return 0
+    # it has no window or tray to be asked through (the browser only, --headless, a service), or
+    # this runs where there is no desktop (SSH): SIGTERM stops it the same clean way
+    pids=$(running)
+    [ -n "$pids" ] || return 0
+    kill -TERM $pids 2>/dev/null || true
+    tries=0
+    while [ -n "$(running)" ] && [ "$tries" -lt 60 ]; do
+        sleep 0.5
+        tries=$((tries + 1))
+    done
+    if [ -n "$(running)" ]; then
+        echo "MangaVibe is running from $dest and doesn't stop. Quit it first (the tray icon's menu," >&2
         echo "or: systemctl --user stop mangavibe), then run this again." >&2
         exit 1
     fi
