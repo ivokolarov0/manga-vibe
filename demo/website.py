@@ -105,12 +105,17 @@ def write_kit(folder: Path):
         shutil.copy2(web / "static" / part, static / part)
 
 
-def sitemap() -> str:
-    """docs/sitemap.xml for search engines: the homepage and the developer pages under docs/. A sitemap
-    only counts for addresses under its own folder (and the Search Console property is docs/), so pages
-    elsewhere on the site (plugins/) and the redirects aren't in it."""
-    paths = [HOME] + [path for _, path, _ in DEV_PAGES if path.startswith(HOME)]
-    urls = "".join(f"  <url><loc>{escape(SITE + path)}</loc></url>\n" for path in paths)
+def sitemap_paths(folder: str = "") -> list[str]:
+    """The site's pages for a sitemap in `folder` ("" is the site's root): the demo, the homepage and
+    the developer pages. A sitemap only counts for addresses under its own folder, so docs/sitemap.xml
+    (for the docs/ Search Console property) leaves out the demo and plugins/. Redirects are never in it."""
+    paths = ["", HOME] + [path for _, path, _ in DEV_PAGES]
+    return [path for path in paths if path.startswith(folder)]
+
+
+def sitemap(folder: str = HOME) -> str:
+    """sitemap.xml for search engines, for the sitemap in `folder` (see sitemap_paths)."""
+    urls = "".join(f"  <url><loc>{escape(SITE + path)}</loc></url>\n" for path in sitemap_paths(folder))
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
 
@@ -127,7 +132,8 @@ def write_site(out: Path):
 
     (out / HOME).mkdir(parents=True, exist_ok=True)
     (out / HOME / "index.html").write_text(home_page(), encoding="utf-8")
-    (out / HOME / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
+    (out / HOME / "sitemap.xml").write_text(sitemap(HOME), encoding="utf-8")
+    (out / "sitemap.xml").write_text(sitemap(""), encoding="utf-8")  # the whole site, demo included
 
     viewer = (HERE / "docs.html").read_text(encoding="utf-8")
     pages = [{"src": src, "path": path, "title": title} for src, path, title in DEV_PAGES]

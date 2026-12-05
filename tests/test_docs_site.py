@@ -110,3 +110,16 @@ def test_the_sitemap_lists_the_pages_under_docs(tmp_path):
     assert locs == [SITE + path for path in expected]
     for path in expected:
         assert (tmp_path / path / "index.html").is_file(), path
+
+
+def test_the_root_sitemap_lists_the_whole_site(tmp_path):
+    """sitemap.xml at the site's root has the demo, the homepage and every developer page (plugins/ too),
+    and no redirects. The demo's page is written by demo/build.py, the others by write_site."""
+    from pages import REDIRECTS, SITE
+    write_site(tmp_path)
+    locs = re.findall(r"<loc>([^<]+)</loc>", (tmp_path / "sitemap.xml").read_text(encoding="utf-8"))
+    expected = ["", HOME] + [path for _, path, _ in DEV_PAGES]
+    assert locs == [SITE + path for path in expected]
+    for path in expected[1:]:
+        assert (tmp_path / path / "index.html").is_file(), path
+    assert not any(SITE + old in locs for old in REDIRECTS)
