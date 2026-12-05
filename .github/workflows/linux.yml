@@ -30,7 +30,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-latest      # x86_64
+          # Built on 24.04, not the newest Ubuntu: PyGObject is compiled against the build system's
+          # GObject introspection, and a 24.04 build loads on Ubuntu 22.04, Debian 12, Fedora 36
+          # and newer (see linux/make-app.py). The "newer" job below tries the same folder on the
+          # newest Ubuntu.
+          - runner: ubuntu-24.04       # x86_64
             arch: x86_64
           - runner: ubuntu-24.04-arm   # aarch64 (Raspberry Pi 4/5, ARM servers)
             arch: aarch64
@@ -69,6 +73,48 @@ jobs:
         if: always()
         with:
           name: screens-linux-${{ matrix.arch }}
+          path: linux/build/screens/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Pack the folder for the next job
+        if: matrix.arch == 'x86_64'
+        run: tar -C linux/build -czf linux/build/folder.tar.gz MangaVibe  # keeps modes and links
+      - uses: actions/upload-artifact@v4
+        if: matrix.arch == 'x86_64'
+        with:
+          name: folder-linux-x86_64
+          path: linux/build/folder.tar.gz
+          retention-days: 3
+
+  # the folder built on 24.04, as a person on the newest Ubuntu runs it (its GLib moves things:
+  # 26.04's has unix_signal_add in GLibUnix)
+  newer:
+    needs: app
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4  # linux/try-app.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Desktop packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gir1.2-ayatanaappindicator3-0.1 xvfb xauth dbus-x11 imagemagick
+          grep PRETTY_NAME /etc/os-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: folder-linux-x86_64
+          path: linux/build
+      - run: tar -C linux/build -xzf linux/build/folder.tar.gz
+      - name: Try it
+        timeout-minutes: 15
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24" python linux/try-app.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-linux-newest-ubuntu
           path: linux/build/screens/
           if-no-files-found: ignore
           retention-days: 14

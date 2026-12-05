@@ -466,7 +466,8 @@ class Desktop:
 
     def _on_signals(self):
         """Logging out, `kill`, systemd (SIGTERM) and Ctrl+C in a terminal (SIGINT) quit the clean way.
-        Through GLib: Python's own handlers wouldn't run while GTK's loop waits."""
+        Through GLib's own signal source where there is one: Python's handlers don't run while GTK's
+        loop waits in C. Without it, Python's handlers and a tick that lets them run."""
         from gi.repository import GLib
 
         def handler(*_):
@@ -476,8 +477,17 @@ class Desktop:
         # Python's own Ctrl+C handler first: while it is the default one, PyGObject's loops put a
         # fallback of their own over GLib's, which raises KeyboardInterrupt and skips the clean stop
         signal.signal(signal.SIGINT, signal.SIG_IGN)
+        add = unix_signal_add()
+        if add is not None:
+            try:
+                for sig in (signal.SIGTERM, signal.SIGINT):
+                    add(GLib.PRIORITY_HIGH, sig, handler)
+                return
+            except Exception as e:  # a GLib whose signature differs: Python's handlers below
+                self.log(f"GLib's signal handling can't be used ({e}); Python's is")
         for sig in (signal.SIGTERM, signal.SIGINT):
-            GLib.unix_signal_add(GLib.PRIORITY_HIGH, sig, handler)
+            signal.signal(sig, lambda signum, frame: self.quit())
+        GLib.timeout_add(500, lambda: True)  # Python code runs twice a second, and with it the handlers
 
     def run(self, supervise):
         from gi.repository import GLib
@@ -557,6 +567,21 @@ class _WebViewLog(logging.Handler):
         except Exception:
             return
         self.log("pywebview: " + (text.splitlines()[0][:300] if text else "(empty)"))
+
+
+def unix_signal_add():
+    """GLib's g_unix_signal_add, or None: GLib.unix_signal_add until GLib 2.86 or so, since then in
+    the GLibUnix namespace (Ubuntu 26.04)."""
+    from gi.repository import GLib
+    if hasattr(GLib, "unix_signal_add"):
+        return GLib.unix_signal_add
+    if _require("GLibUnix", "2.0"):
+        try:
+            from gi.repository import GLibUnix
+            return getattr(GLibUnix, "signal_add", None) or getattr(GLibUnix, "signal_add_full", None)
+        except Exception:
+            return None
+    return None
 
 
 def screens():
