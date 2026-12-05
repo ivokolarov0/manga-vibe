@@ -37,12 +37,14 @@ the `.sha256` file next to it: in Terminal, `shasum -a 256 ~/Downloads/MangaVibe
 1. Open the `.dmg` and drag **MangaVibe** onto **Applications**. Then eject the disk (the ⏏ next to
    it in Finder's sidebar) and delete the `.dmg` if you like.
 2. Open MangaVibe from **Applications** (or Launchpad, or Spotlight).
-3. **The first time, macOS stops it**: "Apple could not verify 'MangaVibe' is free of malware". macOS
-   says this about apps that aren't notarized by Apple, which costs a yearly fee MangaVibe doesn't pay
-   (yet). Click **Done**, then open **System Settings → Privacy & Security**, scroll down to
-   *"MangaVibe" was blocked to protect your Mac*, click **Open Anyway** and confirm with your password
-   or Touch ID. macOS remembers it: you do this only once (and once more after downloading a new
-   version). On macOS 14 and older, **Control-click MangaVibe → Open → Open** does the same.
+3. **The first time, macOS stops it**: "Apple could not verify 'MangaVibe' is free of malware" (older
+   macOS: "can't be opened because Apple cannot check it for malicious software"). macOS says this
+   about apps that aren't notarized by Apple, which costs a yearly fee MangaVibe doesn't pay (yet).
+   Click **Done** (or **OK**), then open **System Settings → Privacy & Security** (macOS 11–12:
+   **System Preferences → Security & Privacy → General**), find *"MangaVibe" was blocked*, click
+   **Open Anyway** and confirm with your password or Touch ID. macOS remembers it: you do this only
+   once (and once more after downloading a new version). On macOS 14 and older, **Control-click
+   MangaVibe → Open → Open** does the same.
 4. **The first start asks a few things** in the MangaVibe window (there's no installer to ask them):
    - **Your manga folders**: add the folders your manga is in (**Add a folder…**). One folder per
      series inside, as on a NAS. A NAS works too, once it's mounted in Finder (`/Volumes/...`). You
@@ -58,7 +60,8 @@ the `.sha256` file next to it: in Terminal, `shasum -a 256 ~/Downloads/MangaVibe
 ### Using it
 
 - **The window** is MangaVibe; links to other sites (AniList, MangaBaka) open in your browser.
-  Fullscreen in the reader takes the whole screen; **Esc** leaves it.
+  Fullscreen in the reader takes the whole screen (macOS 12.3 or newer; before that it fills the
+  window); **Esc** leaves it.
 - **Closing the window keeps MangaVibe running**, so your phone can still read. The book icon in the
   menu bar (top right) has:
   - **Open MangaVibe**, **Open in browser** (`http://localhost:8090` works in any browser too)

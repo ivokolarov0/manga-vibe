@@ -91,17 +91,21 @@ For the [MangaVibe app](install/mac.md#the-mangavibe-app) (the `.dmg`). Its data
 - **The log:** menu bar icon → **Open log folder**, or `~/Library/Logs/MangaVibe/mangavibe.log` (Console.app
   lists it under **Log Reports**). It has what the app writes and what the launcher does (`[launcher]`
   lines: starts, restarts, going back to an earlier version). The one before it is `mangavibe.1.log`.
-- **"Apple could not verify 'MangaVibe' is free of malware":** the app isn't notarized by Apple yet.
-  **Done**, then **System Settings → Privacy & Security → Open Anyway**; see
+- **"Apple could not verify 'MangaVibe' is free of malware"** (older macOS: "can't be opened because
+  Apple cannot check it for malicious software"): the app isn't notarized by Apple yet. **Done** (or
+  **OK**), then **Open Anyway** in Privacy & Security; see
   [Install, step 3](install/mac.md#2-install). Check the `.dmg` against the `.sha256` on the releases page
   if you want to be sure it's the published one: `shasum -a 256 ~/Downloads/MangaVibe-*.dmg`.
 - **"MangaVibe is damaged and can't be opened":** macOS says this about some downloaded apps it can't
   check, though nothing is broken. Make sure the `.dmg` matches its `.sha256`, then in Terminal:
   `xattr -dr com.apple.quarantine /Applications/MangaVibe.app` and open it again.
-- **"Port 8090 is used by another program":** another program (perhaps MangaVibe in Docker) has that
-  port. On the first start, choose another port there. Later: quit MangaVibe, change `"port": 8090` to
-  e.g. `8091` in `~/Library/Application Support/MangaVibe/launcher.json`, open it again, and use
+- **"Port 8090 is used by another program":** another program has that port. On the first start,
+  choose another port there. Later: quit MangaVibe, change `"port": 8090` to e.g. `8091` in
+  `~/Library/Application Support/MangaVibe/launcher.json`, open it again, and use
   `http://localhost:8091` (and that port on your phone).
+- **It opens another MangaVibe in the browser** (e.g. the one in Docker, with a different library):
+  that one already answers on the app's port, so the app takes it for itself and opens it. Stop the
+  Docker container, or give the app another port as above.
 - **Nothing happens when I open it:** it may be running already with its window closed: click
   MangaVibe in the Dock, or the book icon in the menu bar. If there's neither, look at the end of the log.
 - **No book icon in the menu bar:** a full menu bar hides icons that don't fit (on a MacBook, behind the
@@ -109,7 +113,8 @@ For the [MangaVibe app](install/mac.md#the-mangavibe-app) (the `.dmg`). Its data
   **System Settings → Menu Bar** must allow MangaVibe. The Dock icon still opens the window.
 - **The phone can't connect:** MangaVibe only listens to the Mac itself unless **Let phones and tablets
   on my network connect** was ticked. See [On your phone](install/mac.md#on-your-phone). If it was
-  ticked and the firewall is on: **System Settings → Network → Firewall → Options** must allow incoming
+  ticked and the firewall is on: **System Settings → Network → Firewall → Options** (macOS 11–12:
+  **System Preferences → Security & Privacy → Firewall → Firewall Options**) must allow incoming
   connections for MangaVibe (it may be listed as **python3.12**).
 - **"This version needs a new download of the app":** download the new `.dmg` from the release and drag
   MangaVibe onto Applications again; see
@@ -118,4 +123,5 @@ For the [MangaVibe app](install/mac.md#the-mangavibe-app) (the `.dmg`). Its data
   folder, open it again. (Or **Settings → Updates → Go back to an earlier version** while it runs.)
 - **Changing what the first start asked:** the folders are in **Settings → Library folders**; the port
   and **phones and tablets** (`"host"`) in `launcher.json` in the data folder (quit MangaVibe first).
-  The first-run page itself shows only on the very first start (no `launcher.json` and no library yet).
+  The first-run page itself shows only on the very first start: no `launcher.json` and no database
+  (`mangavibe.db`) in the data folder yet.
