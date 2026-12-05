@@ -34,7 +34,7 @@ on:
         required: false
 
 permissions:
-  contents: write  # attaching to the release
+  contents: read  # building and trying (pull requests run their own make-app.py); only "attach" writes
 
 jobs:
   app:
@@ -51,6 +51,11 @@ jobs:
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
+      - name: The release is there
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName  # a mistyped tag stops here
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG || github.ref }}
@@ -88,16 +93,32 @@ jobs:
           path: mac/build/screens/
           if-no-files-found: ignore
           retention-days: 14
-      - name: Attach to the release
-        if: env.TAG != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" mac/build/MangaVibe-*.dmg mac/build/MangaVibe-*.dmg.sha256 --clobber
       - uses: actions/upload-artifact@v4
-        if: env.TAG == ''
         with:
           name: MangaVibe-mac-${{ matrix.arch }}
           path: |
             mac/build/MangaVibe-*.dmg
             mac/build/MangaVibe-*.dmg.sha256
           retention-days: 14
+
+  # a release (or a run by hand with its tag): both .dmg files, once both were built and tried
+  attach:
+    needs: app
+    if: github.event_name == 'release' || inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MangaVibe-mac-*
+          merge-multiple: true
+          path: dmg
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l dmg
+          gh release upload "$TAG" dmg/MangaVibe-*.dmg dmg/MangaVibe-*.dmg.sha256 --clobber --repo "$GITHUB_REPOSITORY"
