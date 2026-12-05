@@ -117,7 +117,8 @@ def from_dmg(dmg):
     try:
         assert (volume / "MangaVibe.app" / "Contents" / "MacOS" / "MangaVibe").is_file(), "no MangaVibe.app"
         assert os.readlink(volume / "Applications") == "/Applications", "no Applications shortcut"
-        assert any(p.name.startswith("background") for p in (volume / ".background").iterdir()), "no background"
+        hidden = [p.name for p in volume.iterdir() if p.name.startswith(".")]
+        assert any(n.startswith(".background") for n in hidden), f"no background: {hidden}"  # dmgbuild's .background.tiff
         subprocess.run(["open", str(volume)], check=True)
         time.sleep(4)
         subprocess.run(["screencapture", "-x", str(shots / "dmg.png")], check=False)
