@@ -126,6 +126,16 @@ introspection's development files (`sudo apt install gcc pkg-config libgireposit
   browser; without a tray, closing the window quits it. libffi is copied next to PyGObject and
   GLib's API is held to 2.64 (`GLIB_TARGET`), so a build on Ubuntu 24.04 loads on Ubuntu 22.04,
   Debian 12, Fedora 36 and newer; older systems get the browser.
+- `--appimage --tarball` then make `linux/build/MangaVibe-<version>-<arch>.AppImage` and
+  `MangaVibe-<version>-linux-<arch>.tar.gz` (each with a `.sha256`). The AppImage is the folder
+  packed by appimagetool with the static AppImage runtime (both pinned; it needs `fusermount3`, not
+  libfuse2). The folder is its AppDir too (`AppRun` → `mangavibe`, `.DirIcon`, `mangavibe.desktop`).
+  The tarball is the folder as `MangaVibe/` with `install.sh` (`linux/install.sh`), which copies
+  it to `~/.local/opt/MangaVibe`, adds the menu entry, its icon and `~/.local/bin/mangavibe`, and
+  `--uninstall` removes them (the data stays). Building them needs nothing more.
+- The first start (no `launcher.json`, no `PORT`/`LIBRARY_PATHS`) shows the Mac app's first-run page
+  in the window. From an AppImage it also offers "Add MangaVibe to the applications menu"; a moved
+  AppImage fixes its menu and autostart entries on its next start.
 - `mangavibe` is `linux/mangavibe.sh`: it runs `launcher.py` on the folder's `python3` with a clean
   environment. On a system that can't run that Python (32-bit, or musl like Alpine) it says so and
   points to Docker.
@@ -139,10 +149,13 @@ introspection's development files (`sudo apt install gcc pkg-config libgireposit
   starts and SIGTERM, then checks that nothing was written into the folder. Then, on the Xvfb
   display with a stand-in tray (a small StatusNotifierWatcher on D-Bus), the window, the tray icon
   and its menu (Start at login, Quit), a second start, closing the window with and without a tray,
-  and SIGTERM (screenshots in `linux/build/screens`; `--no-window` leaves these out). In WSL, set
-  nothing else: the script forces X11, or GTK would open the windows on WSLg's desktop. The **Linux
-  app** workflow (`.github/workflows/linux.yml`) builds and tries it on x86_64 and aarch64 runners
-  for pull requests that touch the Linux app, and keeps the screenshots.
+  and SIGTERM, then the first-run page (screenshots in `linux/build/screens`; `--no-window` leaves
+  these out). `--appimage <file>` runs it all from the AppImage; `--tarball <file>` installs the
+  tarball with its `install.sh` into a home folder of its own first and uninstalls it at the end. In
+  WSL, set nothing else: the script forces X11, or GTK would open the windows on WSLg's desktop. The
+  **Linux app** workflow (`.github/workflows/linux.yml`) builds both on Ubuntu 24.04 (x86_64 and
+  aarch64), tries both, tries the x86_64 ones again on the newest Ubuntu, and keeps them and the
+  screenshots.
 - The parts: `desktop/launcher.py` (shared), `desktop/linux.py`, `linux/make-app.py`,
   `linux/mangavibe.sh`. A change to one of them means Linux users need the new app
   (`INSTALLER_FILES["linux"]`).

@@ -1,11 +1,12 @@
-# The Linux app (issue #376): builds its folder for x86_64 and aarch64 with linux/make-app.py and
-# tries it with linux/try-app.py: it starts, runs a downloaded version, goes back, gives up on a
-# broken version after 3 starts, stops on SIGTERM, and writes nothing into its folder; then, on an
-# X display of its own (Xvfb) with a stand-in tray, its window, tray icon and menu, closing the
-# window with and without a tray, and quitting (screenshots kept).
+# The Linux app (issue #376): builds the AppImage and the tarball for x86_64 and aarch64 with
+# linux/make-app.py and tries both with linux/try-app.py, as a person gets them (the AppImage
+# mounted, the tarball installed with its install.sh): it starts, runs a downloaded version, goes
+# back, gives up on a broken version after 3 starts, stops on SIGTERM; then, on an X display of its
+# own (Xvfb) with a stand-in tray, its window, tray icon and menu, closing the window with and
+# without a tray, quitting, and the first-run page (screenshots kept).
 #
 # Pull requests that change the Linux app or the launcher run it, and so does a run by hand
-# (workflow_dispatch).
+# (workflow_dispatch). Both keep the AppImages and tarballs (with their sha256) as artifacts.
 name: Linux app
 
 on:
@@ -50,25 +51,34 @@ jobs:
       # building PyGObject (the window's GTK bindings) needs GObject introspection's development
       # files; trying the window needs GTK, WebKitGTK and AppIndicator as a desktop has them, an X
       # server without a screen, and xvfb-run's helpers
+      # fuse3: the AppImage mounts itself with fusermount3, as on a desktop
       - name: Build and desktop packages
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends gcc pkg-config libgirepository1.0-dev \
-            gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gir1.2-ayatanaappindicator3-0.1 xvfb xauth dbus-x11 imagemagick
-      # make-app.py's pinned downloads: Python, 7-Zip, uv and PyGObject (the pip packages come from PyPI each time)
+            gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gir1.2-ayatanaappindicator3-0.1 xvfb xauth dbus-x11 imagemagick fuse3
+      # make-app.py's pinned downloads: Python, 7-Zip, uv, PyGObject, appimagetool and the AppImage
+      # runtime (the pip packages come from PyPI each time)
       - uses: actions/cache@v4
         with:
           path: linux/build/downloads
           key: linux-downloads-${{ matrix.arch }}-${{ hashFiles('linux/make-app.py') }}
-      - name: Build the folder
-        run: python linux/make-app.py
-      - name: Check it's for ${{ matrix.arch }}
+      - name: Build the AppImage and the tarball
+        run: python linux/make-app.py --appimage --tarball
+      - name: Check they're for ${{ matrix.arch }}
         run: |
           file -L linux/build/MangaVibe/python/bin/python3 | tee /dev/stderr | grep -q "${{ matrix.arch == 'x86_64' && 'x86-64' || 'aarch64' }}"
           file linux/build/MangaVibe/tools/7zz | tee /dev/stderr | grep -q "statically linked"
-      - name: Try it
+          ls linux/build/MangaVibe-*-${{ matrix.arch }}.AppImage linux/build/MangaVibe-*-linux-${{ matrix.arch }}.tar.gz
+          cd linux/build && sha256sum -c MangaVibe-*.sha256
+      # the two downloads as a person gets them: the AppImage mounted and run, the tarball
+      # installed with its install.sh (and removed again at the end)
+      - name: Try the AppImage
         timeout-minutes: 15
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24" python linux/try-app.py
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24" python linux/try-app.py --appimage linux/build/MangaVibe-*.AppImage
+      - name: Try the tarball
+        timeout-minutes: 15
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24" python linux/try-app.py --tarball linux/build/MangaVibe-*.tar.gz
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -76,18 +86,17 @@ jobs:
           path: linux/build/screens/
           if-no-files-found: ignore
           retention-days: 14
-      - name: Pack the folder for the next job
-        if: matrix.arch == 'x86_64'
-        run: tar -C linux/build -czf linux/build/folder.tar.gz MangaVibe  # keeps modes and links
       - uses: actions/upload-artifact@v4
-        if: matrix.arch == 'x86_64'
         with:
-          name: folder-linux-x86_64
-          path: linux/build/folder.tar.gz
-          retention-days: 3
+          name: MangaVibe-linux-${{ matrix.arch }}
+          path: |
+            linux/build/MangaVibe-*.AppImage
+            linux/build/MangaVibe-*.tar.gz
+            linux/build/MangaVibe-*.sha256
+          retention-days: 14
 
-  # the folder built on 24.04, as a person on the newest Ubuntu runs it (its GLib moves things:
-  # 26.04's has unix_signal_add in GLibUnix)
+  # the x86_64 AppImage and tarball built on 24.04, as a person on the newest Ubuntu runs them (its
+  # GLib moves things: 26.04's has unix_signal_add in GLibUnix and no girepository-1.0 by itself)
   newer:
     needs: app
     runs-on: ubuntu-latest
@@ -101,16 +110,19 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
-            gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gir1.2-ayatanaappindicator3-0.1 xvfb xauth dbus-x11 imagemagick
+            gir1.2-gtk-3.0 gir1.2-webkit2-4.1 gir1.2-ayatanaappindicator3-0.1 xvfb xauth dbus-x11 imagemagick fuse3
           grep PRETTY_NAME /etc/os-release
       - uses: actions/download-artifact@v4
         with:
-          name: folder-linux-x86_64
+          name: MangaVibe-linux-x86_64
           path: linux/build
-      - run: tar -C linux/build -xzf linux/build/folder.tar.gz
-      - name: Try it
+      - run: chmod +x linux/build/*.AppImage  # artifacts don't keep the mode
+      - name: Try the AppImage
         timeout-minutes: 15
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24" python linux/try-app.py
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24" python linux/try-app.py --appimage linux/build/MangaVibe-*.AppImage
+      - name: Try the tarball
+        timeout-minutes: 15
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24" python linux/try-app.py --tarball linux/build/MangaVibe-*.tar.gz
       - uses: actions/upload-artifact@v4
         if: always()
         with:

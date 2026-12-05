@@ -18,7 +18,9 @@ launcher's supervise() runs in its own thread. pywebview and pystray hand their 
 themselves. Quit (the tray, a closed window without a tray, logging out, SIGTERM, Ctrl+C) stops the
 app the clean way first and waits for supervise(): there is no job object here to take it along.
 
-Start at login is ~/.config/autostart/mangavibe.desktop, which runs MangaVibe with --tray.
+Start at login is ~/.config/autostart/mangavibe.desktop, which runs MangaVibe with --tray. The
+applications menu entry (~/.local/share/applications/mangavibe.desktop) is written by the tarball's
+install.sh, or by the first-run page when MangaVibe runs from an AppImage (step 3).
 """
 import json
 import logging
@@ -36,11 +38,174 @@ NO_TRAY = "No window or tray icon on this desktop (GTK, WebKitGTK or AppIndicato
 NO_WINDOW = "WebKitGTK isn't installed"  # launcher.py's log line when window_available() is False
 MIN_SIZE = (480, 360)
 DEFAULT_SIZE = (1280, 860)
+EXIT_WAIT = 10  # seconds after Quit has stopped everything: then the process is ended anyway
 WATCHER = "org.kde.StatusNotifierWatcher"  # what shows tray icons (the "host"), on the session bus
 
 LOADING = """<!doctype html><meta charset="utf-8"><title>MangaVibe</title>
 <style>html,body{height:100%;margin:0;background:#141110;color:#c9c1bb;font:15px system-ui,sans-serif}
 body{display:grid;place-items:center}p{margin:0;opacity:.8}</style><p>Starting MangaVibe…</p>"""
+
+# ---------------- the first-run page (step 3) ----------------
+# An AppImage or a tarball has no installer wizard: on the first start (no launcher.json) the window
+# asks what the Windows installer asks, as the Mac app does. launcher.first_run_needed() decides;
+# SetupApi saves the answers. From an AppImage it also offers the applications menu entry.
+HAS_FIRST_RUN = True
+DEFAULT_PORT = 8090
+
+SETUP_PAGE = """<!doctype html><meta charset="utf-8"><title>MangaVibe</title>
+<style>
+:root{color-scheme:dark;--bg:#141110;--card:#1e1a18;--line:#3a322e;--text:#ece6e1;--soft:#a8a09a;--accent:#ff7a59}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:40px 24px}
+h1{font-size:24px;margin:0 0 4px}p{margin:0 0 20px;color:var(--soft)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 4px}small{display:block;color:var(--soft);margin-bottom:10px}
+ul{list-style:none;margin:0 0 10px;padding:0}li{display:flex;gap:8px;align-items:center;padding:6px 0}
+li+li{border-top:1px solid var(--line)}li span{flex:1;overflow-wrap:anywhere}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#2a2421;color:var(--text);padding:6px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1b120e;font-weight:600;padding:8px 18px}
+button.link{border:0;background:none;color:var(--soft);padding:2px 6px}
+input[type=number]{font:inherit;width:90px;background:#2a2421;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+label{display:flex;gap:10px;align-items:flex-start}
+.error{color:#ff8f7a;min-height:1.4em;margin:8px 0}.end{display:flex;justify-content:flex-end}
+</style>
+<main>
+  <h1>Welcome to MangaVibe</h1>
+  <p>A few choices before it starts. You can change all of them later in Settings.</p>
+  <section>
+    <h2>Your manga folders</h2>
+    <small>The folders with your manga and comics (CBZ, CBR, PDF, EPUB, folders of pictures).</small>
+    <ul id="folders"></ul>
+    <button id="add">Add a folder…</button>
+  </section>
+  <section>
+    <h2>Port</h2>
+    <small>MangaVibe is a small web server on this computer. Change the port only if another program uses it.</small>
+    <input id="port" type="number" min="1" max="65535">
+  </section>
+  <section>
+    <label><input id="lan" type="checkbox"><span><b>Let phones and tablets on my network connect</b>
+      <small>Off: only this computer can open MangaVibe. On: devices on the same Wi-Fi can too (a
+      firewall, if there is one, may need the port opened).</small></span></label>
+  </section>
+  <section id="menu-section" hidden>
+    <label><input id="menu" type="checkbox"><span><b>Add MangaVibe to the applications menu</b>
+      <small>So you can start it like any other app. Keep the AppImage where it is now, or start it
+      once after moving it.</small></span></label>
+  </section>
+  <div class="error" id="error" role="alert"></div>
+  <div class="end"><button class="primary" id="start">Start MangaVibe</button></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let folders = [];
+function show() {
+  $("folders").replaceChildren(...folders.map((f, i) => {
+    const li = document.createElement("li"), name = document.createElement("span"), rm = document.createElement("button");
+    name.textContent = f; rm.textContent = "Remove"; rm.className = "link";
+    rm.onclick = () => { folders.splice(i, 1); show(); };
+    li.append(name, rm); return li;
+  }));
+}
+window.addEventListener("pywebviewready", async () => {
+  const d = await window.pywebview.api.defaults();
+  folders = d.folders; $("port").value = d.port; $("lan").checked = d.lan; show();
+  $("menu-section").hidden = !d.offer_menu; $("menu").checked = d.offer_menu;
+  $("add").onclick = async () => {
+    for (const f of await window.pywebview.api.choose_folders()) if (!folders.includes(f)) folders.push(f);
+    show();
+  };
+  $("start").onclick = async () => {
+    $("start").disabled = true; $("error").textContent = "";
+    const r = await window.pywebview.api.save({folders, port: $("port").value, lan: $("lan").checked,
+                                               menu: !$("menu-section").hidden && $("menu").checked});
+    if (r.error) { $("error").textContent = r.error; $("start").disabled = false; }
+  };
+});
+</script>"""
+
+
+class SetupApi:
+    """What the first-run page calls (window.pywebview.api). Each call runs in a thread of its own."""
+
+    def __init__(self, desktop):
+        self._desktop = desktop
+
+    def defaults(self):
+        manga = Path.home() / "Manga"
+        return {"folders": [str(manga)] if manga.is_dir() else [], "port": DEFAULT_PORT, "lan": False,
+                "offer_menu": bool(os.environ.get("APPIMAGE", "").strip()) and not menu_entry_file().exists()}
+
+    def choose_folders(self):
+        if self._desktop.set_up.is_set():  # pywebview keeps the api for the app's pages too: not theirs
+            return []
+        import webview
+        try:
+            chosen = self._desktop.window.create_file_dialog(webview.FileDialog.FOLDER, allow_multiple=True)
+        except Exception as e:
+            self._desktop.log(f"The folder picker didn't open: {e}")
+            return []
+        return [str(p) for p in chosen or []]
+
+    def save(self, answers):
+        """Check the answers and write launcher.json; then MangaVibe starts. {"error": text} when not.
+        Only once: afterwards the app's own pages could call it too, and Settings is the place for that."""
+        if self._desktop.set_up.is_set():
+            return {"error": "MangaVibe is set up already. Change it in Settings."}
+        answers = answers if isinstance(answers, dict) else {}
+        result = check_setup(answers)
+        if "error" in result:
+            return result
+        try:
+            self._desktop.data.mkdir(parents=True, exist_ok=True)
+            (self._desktop.data / "launcher.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        except OSError as e:
+            return {"error": f"The settings couldn't be saved in {self._desktop.data}: {e}"}
+        if answers.get("menu"):
+            try:
+                add_to_menu(self._desktop.install)
+            except OSError as e:
+                self._desktop.log(f"MangaVibe couldn't be added to the applications menu: {e}")
+        self._desktop.log(f"First run: {len(result['library_paths'])} folder(s), port {result['port']}, "
+                          f"{'phones and tablets too' if result['host'] == '0.0.0.0' else 'only this computer'}"
+                          + (", added to the menu" if answers.get("menu") else ""))
+        self._desktop.setup_done(result)
+        return {"ok": True}
+
+
+def check_setup(answers, port_free=None):
+    """launcher.json from the first-run page's answers, or {"error": what to fix}."""
+    port_free = port_free or _port_free
+    try:
+        port = int(str(answers.get("port", "")).strip())
+    except (TypeError, ValueError):
+        port = 0
+    if not 1 <= port <= 65535:
+        return {"error": "The port is a number from 1 to 65535, for example 8090."}
+    if not port_free(port):
+        other = port + 1 if port < 65535 else port - 1
+        return {"error": f"Port {port} is used by another program. Choose another one, for example {other}."}
+    folders = [str(f).strip() for f in answers.get("folders") or [] if str(f).strip()]
+    missing = [f for f in folders if not Path(f).is_dir()]
+    if missing:
+        return {"error": f"This folder isn't there (any more): {missing[0]}"}
+    return {"port": port, "library_paths": folders, "host": "0.0.0.0" if answers.get("lan") else "127.0.0.1"}
+
+
+def _port_free(port):
+    """Nothing answers on the port (on this computer or on the network: 0.0.0.0 may be chosen)."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            return False
+    except OSError:
+        pass
+    with socket.socket() as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # as uvicorn: old TIME_WAIT connections don't count
+        try:
+            s.bind(("0.0.0.0", port))
+        except OSError:
+            return False
+    return True
 
 
 # ---------------- what this desktop has ----------------
@@ -162,11 +327,94 @@ def tray_available():
     return window_available() or indicator_available()
 
 
-# ---------------- start at login ----------------
+# ---------------- the applications menu (install.sh, the AppImage's first run) ----------------
+
+def _xdg(name, default):
+    base = os.environ.get(name, "").strip()  # a relative one is invalid (XDG spec): ignored
+    return Path(base) if base and Path(base).is_absolute() else Path.home() / default
+
 
 def _config_home():
-    base = os.environ.get("XDG_CONFIG_HOME", "").strip()
-    return Path(base) if base and Path(base).is_absolute() else Path.home() / ".config"
+    return _xdg("XDG_CONFIG_HOME", ".config")
+
+
+def menu_entry_file():
+    return _xdg("XDG_DATA_HOME", ".local/share") / "applications" / "mangavibe.desktop"
+
+
+def menu_icon_file():
+    return _xdg("XDG_DATA_HOME", ".local/share") / "icons" / "hicolor" / "512x512" / "apps" / f"{APP_ID}.png"
+
+
+def menu_entry(install):
+    """The applications menu's entry: MangaVibe with its icon, grouped with its window in the dock
+    (StartupWMClass is the window's class, see _gtk())."""
+    return ("[Desktop Entry]\nType=Application\nName=MangaVibe\nGenericName=Manga reader\n"
+            "Comment=Read your manga and comics library\n"
+            f"Exec={_exec_quote(program(install))}\nIcon={APP_ID}\nTerminal=false\n"
+            "Categories=Graphics;Viewer;\nKeywords=manga;comics;cbz;cbr;reader;library;\n"
+            f"StartupWMClass={APP_ID}\nX-MangaVibe-Program={program(install)}\n")
+
+
+def add_to_menu(install):
+    """Write the menu entry and its icon (for this user: ~/.local/share), then tell the menu."""
+    icon = Path(install) / "mangavibe.png"
+    target = menu_icon_file()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if icon.is_file():
+        target.write_bytes(icon.read_bytes())
+    f = menu_entry_file()
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(menu_entry(install), encoding="utf-8")
+    try:  # most menus notice by themselves; this makes sure where the tool is there
+        subprocess.run(["update-desktop-database", str(f.parent)], capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def entry_program(f):
+    """What a menu or autostart entry MangaVibe wrote starts (its X-MangaVibe-Program= line), or
+    None: no such file, or an entry someone wrote by hand."""
+    try:
+        lines = f.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return None
+    return next((line.split("=", 1)[1] for line in lines if line.startswith("X-MangaVibe-Program=")), None)
+
+
+def remove_from_menu(install):
+    """install.sh --uninstall: the menu and autostart entries of this install (not an AppImage's, nor
+    ones written by hand), and the icon with the menu entry."""
+    mine = program(install)
+    if entry_program(menu_entry_file()) == mine:
+        menu_entry_file().unlink(missing_ok=True)
+        menu_icon_file().unlink(missing_ok=True)
+    if entry_program(autostart_file()) == mine:
+        autostart_file().unlink(missing_ok=True)
+
+
+def _moved_appimage(old, new):
+    """An entry that ran an AppImage which isn't there any more, or another AppImage: the one
+    running now takes it over. An entry of an installed folder that is still there is left alone."""
+    if not old or old == new:
+        return False
+    return old.lower().endswith(".appimage") or not Path(old).exists()
+
+
+def refresh_menu_entry(install):
+    """An AppImage that was moved: its menu entry (and the autostart one) still name the old path.
+    Each start from an AppImage writes them again, when they are MangaVibe's and ran an AppImage."""
+    if not os.environ.get("APPIMAGE", "").strip():
+        return False
+    changed = False
+    for f, make in ((menu_entry_file(), menu_entry), (autostart_file(), autostart_entry)):
+        if _moved_appimage(entry_program(f), program(install)):
+            f.write_text(make(install), encoding="utf-8")
+            changed = True
+    return changed
+
+
+# ---------------- start at login ----------------
 
 
 def autostart_file():
@@ -185,10 +433,11 @@ def autostart_entry(install):
     folder's, except from an AppImage (mounted somewhere else each time), whose menu entry installs
     the icon under the name mangavibe."""
     icon = Path(install) / "mangavibe.png"
-    icon = icon if icon.is_file() and not os.environ.get("APPIMAGE", "").strip() else APP_ID
+    appimage = os.environ.get("APPIMAGE", "").strip()
+    icon = icon if icon.is_file() and not appimage and not menu_icon_file().is_file() else APP_ID
     return ("[Desktop Entry]\nType=Application\nName=MangaVibe\nComment=Your manga library\n"
             f"Exec={_exec_quote(program(install))} --tray\nIcon={icon}\n"
-            "Terminal=false\nX-GNOME-Autostart-enabled=true\n")
+            f"Terminal=false\nX-GNOME-Autostart-enabled=true\nX-MangaVibe-Program={program(install)}\n")
 
 
 def _exec_quote(path):
@@ -279,10 +528,14 @@ class Desktop:
     supervise(on_up, control) is launcher.supervise: it calls on_up(url) each time the app answers,
     and stops when control["stopping"] is set and the app has ended."""
 
-    def __init__(self, install, data, url, log, start_hidden=False, with_window=True):
+    def __init__(self, install, data, url, log, start_hidden=False, with_window=True, first_run=False):
         self.install, self.data, self.url, self.log = Path(install), Path(data), url, log
         self.with_window = with_window
         self.with_tray = indicator_available()
+        self.first_run = first_run and with_window
+        self.set_up = threading.Event()  # the first-run page was saved (set at once when there is none)
+        if not self.first_run:
+            self.set_up.set()
         # hidden (--tray, "open_browser": false) only with a tray icon to bring it back: without one
         # MangaVibe would run with nothing to see or quit
         self.start_hidden = start_hidden and (self.with_tray or not with_window)
@@ -298,6 +551,7 @@ class Desktop:
         self.supervisor = None  # the thread running launcher.supervise()
         self.rc = 0  # what supervise() returned: the process's exit code
         self.screen_rects = []  # the monitors, read on the main thread before the window opens
+        self.running = False  # run() has begun: the process ends when it returns
         self.prefs_file = self.data / "window.json"
         self.prefs = self._read_prefs()
 
@@ -367,6 +621,9 @@ class Desktop:
             self.log(f"Could not show the window: {e}")
 
     def open_in_browser(self):
+        if not self.set_up.is_set():  # the first-run page is open: nothing runs yet
+            self.show()
+            return
         webbrowser.open(self.url)
 
     def open_logs(self):
@@ -421,6 +678,22 @@ class Desktop:
         if proc is not None and proc.poll() is None:  # supervise() logs "MangaVibe stopped" otherwise
             self.log("The app didn't stop; it may still be running")
         self._end_loops()
+        # The app has stopped and everything is saved: the process ends now. Once in a while GTK's
+        # loop (or a thread of WebKit's or pywebview's) doesn't let it; then it is ended anyway,
+        # with where it stuck in the log. (Only in run(): not under tests that call this directly.)
+        if self.running:
+            timer = threading.Timer(EXIT_WAIT, self._exit_anyway)
+            timer.daemon = True  # a normal end doesn't wait for it
+            timer.start()
+
+    def _exit_anyway(self):
+        import faulthandler
+        self.log(f"MangaVibe didn't end {EXIT_WAIT} s after quitting, so it is ended now")
+        try:
+            faulthandler.dump_traceback(file=sys.__stderr__, all_threads=True)
+        except Exception:
+            pass
+        os._exit(self.rc if isinstance(self.rc, int) else 0)
 
     def _end_loops(self):
         if self.window is not None:
@@ -437,13 +710,23 @@ class Desktop:
             self.loop.quit()
 
     # ---- the window ----
+    def setup_done(self, saved):
+        """The first-run page saved launcher.json: MangaVibe starts (supervise() reads it). Until it
+        answers, "Open in browser" goes to the port just chosen, not the default one."""
+        self.url = f"http://localhost:{saved['port']}/"
+        if self.window is not None:
+            self.window.load_html(LOADING)
+        self.set_up.set()
+
     def _make_window(self, hidden):
         import webview
         width, height, x, y = self._place()
         maximized = bool(self.prefs.get("maximized"))
         self.maximize_on_show = maximized and hidden  # a hidden window can't be made maximized
+        first = self.first_run and not self.set_up.is_set()
         w = webview.create_window(
-            "MangaVibe", html=LOADING, width=width, height=height, x=x, y=y, min_size=MIN_SIZE,
+            "MangaVibe", html=SETUP_PAGE if first else LOADING, js_api=SetupApi(self) if first else None,
+            width=width, height=height, x=x, y=y, min_size=MIN_SIZE,
             hidden=hidden, maximized=maximized and not hidden,
             background_color="#141110", text_select=True, zoomable=True)
         w.events.closing += self._on_closing
@@ -459,7 +742,7 @@ class Desktop:
         if self.quitting:
             return True
         self._save_prefs()
-        if not self.with_tray:
+        if not self.with_tray or not self.set_up.is_set():  # closing the first-run page: nothing runs yet
             self.quit()
             return False  # the window goes once the app has stopped
         threading.Thread(target=self.window.hide, daemon=True).start()
@@ -530,14 +813,23 @@ class Desktop:
 
     def run(self, supervise):
         from gi.repository import GLib
+        self.running = True
         self.listener = _ShowListener(self.data, self.show, self.quit)
         self.listener.start()
         self._on_signals()
+        try:
+            if refresh_menu_entry(self.install):
+                self.log("The AppImage was moved: its menu and autostart entries now point to the new place")
+        except OSError as e:
+            self.log(f"The menu entry couldn't be updated: {e}")
         if self.with_tray:
             self.icon = self._tray()
 
         def work():
             try:
+                while not self.set_up.wait(0.5):  # the first-run page is still open
+                    if self.quitting:
+                        return
                 self.rc = supervise(self.on_up, self.control)
             finally:
                 if not self.quitting:  # the app ended by itself (an error): close everything
