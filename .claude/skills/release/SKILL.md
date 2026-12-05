@@ -25,7 +25,9 @@ Linux app as `MangaVibe-<version>-x86_64.AppImage`, `-aarch64.AppImage`,
 - The four Linux files are built for every release, pre-releases too, on Ubuntu 24.04 x86_64 and
   aarch64 runners (about 10 minutes; the AppImage is run and the tarball installed with its
   `install.sh`, window, tray and first-run page included, and the x86_64 ones are tried again on the
-  newest Ubuntu before anything is attached).
+  newest Ubuntu before anything is attached). If any of those tries fails, the release gets no
+  Linux files at all: look at the run (`gh run list --workflow linux.yml --limit 1`), and once it is
+  fixed or was a fluke, redo it for the release (step 5).
 
 The `releases` branch is no longer used: never push or merge into it.
 
