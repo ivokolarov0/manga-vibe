@@ -346,7 +346,7 @@ def test_girepository_from_the_system_else_the_apps_copy(tmp_path, monkeypatch):
     assert loaded == [linux.GIREPOSITORY] and "GI_TYPELIB_PATH" not in os.environ
 
     def only_paths(path):
-        if "/" not in path:
+        if path == linux.GIREPOSITORY:  # by name: the system's
             raise OSError("not on this system")
         loaded.append(path)
 
