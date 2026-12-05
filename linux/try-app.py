@@ -398,6 +398,7 @@ def window_rounds(folder):
         launcher = subprocess.Popen([str(folder / "mangavibe")], env=env, stdout=output, stderr=subprocess.STDOUT)
         wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
         wait_until("the window", lambda: any(w["viewable"] for w in helper(folder, X_WINDOWS)), 30)
+        wait_until("the launcher to see it", lambda: times_up(data) >= 2, 30)  # rounds 12 and 13 count these
         assert "No tray icon on this desktop" in (data / "logs" / "mangavibe.log").read_text(errors="replace")
         helper(folder, X_WINDOWS, "close")
         assert launcher.wait(timeout=60) == 0
