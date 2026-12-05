@@ -2284,6 +2284,15 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   four files (AppImage and tarball, x86_64 and aarch64) with their `.sha256`. They are attached only
   after both kinds were tried on their runner and the x86_64 ones on the newest Ubuntu too, so a
   release never offers a download that didn't start. The Development channel has none.
+- **Docker stays first in the Linux guide** (#376 step 5): it's what most Linux people run, and the
+  only way on a NAS. The app is for desktops and small boards without Docker. A box without a
+  screen can still run the tarball as a `systemd --user` service (`--headless`, settings from the
+  unit's `Environment=`, `KillMode=mixed` so the launcher stops the app the clean way,
+  `loginctl enable-linger`); the guide shows the unit instead of shipping one.
+- **Not done:** .deb/.rpm, Flatpak/Flathub, Snap, AUR (one AppImage and one tarball cover every
+  distribution; a package can come if people ask), a system-wide service under its own user
+  (Docker covers servers), 32-bit and musl builds, a frozen binary (it would stop updates and
+  plugins, as on Windows).
 - **The first-run page is the Mac app's**, with "this computer". From an AppImage it also offers the
   menu entry, since an AppImage has nothing that installs one. The entry and autostart run the
   AppImage file (`$APPIMAGE`); after the AppImage is moved, its next start rewrites them, but only

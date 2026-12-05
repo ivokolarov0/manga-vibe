@@ -125,3 +125,50 @@ For the [MangaVibe app](install/mac.md#the-mangavibe-app) (the `.dmg`). Its data
   and **phones and tablets** (`"host"`) in `launcher.json` in the data folder (quit MangaVibe first).
   The first-run page itself shows only on the very first start: no `launcher.json` and no database
   (`mangavibe.db`) in the data folder yet.
+
+## The Linux app
+
+For the [MangaVibe app](install/linux.md#the-mangavibe-app) (the AppImage or the tarball). Its data
+is in `~/.local/share/mangavibe`.
+
+- **The log:** tray icon → **Open log folder**, or `~/.local/share/mangavibe/logs/mangavibe.log`. It
+  has what the app writes and what the launcher does (`[launcher]` lines: starts, restarts, going back
+  to an earlier version, why there is no window or tray icon). The one before it is
+  `mangavibe.1.log`. Started from a terminal, MangaVibe shows the same lines there.
+- **Double-clicking the AppImage does nothing:** it isn't allowed to run yet: `chmod +x` it (see
+  [Install](install/linux.md#2-install)). From a terminal you see why it doesn't start.
+- **"Cannot mount AppImage" or "fusermount3: not found":** the AppImage mounts itself with FUSE.
+  Install it (`sudo apt install fuse3`, `sudo dnf install fuse3`), or start it as
+  `./MangaVibe-*.AppImage --appimage-extract-and-run` (slower to start), or use the tarball. Unlike
+  older AppImages it doesn't need `libfuse2`.
+- **"MangaVibe can't run its Python here":** the system is 32-bit (32-bit Raspberry Pi OS, even on a
+  Pi 4 or 5) or musl-based (Alpine). Use Docker, or the 64-bit Raspberry Pi OS.
+- **It opens in the browser, not in its own window:** WebKitGTK isn't installed, or the system is
+  older than the window supports (Ubuntu 22.04, Debian 12, Fedora 36). The log's first lines say which.
+  See [The window and the tray icon](install/linux.md#the-window-and-the-tray-icon) for the package.
+- **No tray icon, and closing the window quits MangaVibe:** the desktop shows no tray icons (GNOME
+  without the AppIndicator extension), or the AppIndicator library is missing. See
+  [The window and the tray icon](install/linux.md#the-window-and-the-tray-icon).
+- **"Port 8090 is used by another program":** another program has that port. On the first start,
+  choose another port there. Later: quit MangaVibe, change `"port": 8090` to e.g. `8091` in
+  `~/.local/share/mangavibe/launcher.json`, start it again, and use `http://localhost:8091` (and that
+  port on your phone).
+- **It opens another MangaVibe in the browser** (e.g. the one in Docker, with a different library):
+  that one already answers on the app's port, so the app takes it for itself and opens it. Stop the
+  Docker container, or give the app another port as above.
+- **The phone can't connect:** MangaVibe only listens to this computer unless **Let phones and tablets
+  on my network connect** was ticked, and a firewall may block the port. See
+  [On your phone](install/linux.md#on-your-phone).
+- **The menu entry or Start at login runs an old AppImage:** start the AppImage you keep once from
+  its new place; MangaVibe moves both entries to it.
+- **`install.sh` says MangaVibe couldn't be asked to quit:** it runs without a window (as a service,
+  or with `--headless`). Stop it (`systemctl --user stop mangavibe`, or Ctrl+C where it runs) and run
+  `install.sh` again.
+- **"This version needs a new download of the app":** see
+  [When a version needs a new download of the app](install/linux.md#when-a-version-needs-a-new-download-of-the-app).
+- **Going back to the code that came with the app:** quit MangaVibe, delete `code/current` in its data
+  folder, start it again. (Or **Settings → Updates → Go back to an earlier version** while it runs.)
+- **Changing what the first start asked:** the folders are in **Settings → Library folders**; the port
+  and **phones and tablets** (`"host"`) in `launcher.json` in the data folder (quit MangaVibe first).
+  The first-run page itself shows only on the very first start with a window: no `launcher.json` and
+  no database (`mangavibe.db`) in the data folder yet.
