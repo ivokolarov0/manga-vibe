@@ -36,6 +36,150 @@ LOADING = """<!doctype html><meta charset="utf-8"><title>MangaVibe</title>
 <style>html,body{height:100%;margin:0;background:#141110;color:#c9c1bb;font:15px system-ui,sans-serif}
 body{display:grid;place-items:center}p{margin:0;opacity:.8}</style><p>Starting MangaVibe…</p>"""
 
+# ---------------- the first-run page (step 4) ----------------
+# A Mac app has no installer wizard: on the first start (no launcher.json) the window asks what the
+# Windows installer asks. launcher.first_run_needed() decides; SetupApi saves the answers.
+HAS_FIRST_RUN = True
+DEFAULT_PORT = 8090
+
+SETUP_PAGE = """<!doctype html><meta charset="utf-8"><title>MangaVibe</title>
+<style>
+:root{color-scheme:dark;--bg:#141110;--card:#1e1a18;--line:#3a322e;--text:#ece6e1;--soft:#a8a09a;--accent:#ff7a59}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:40px 24px}
+h1{font-size:24px;margin:0 0 4px}p{margin:0 0 20px;color:var(--soft)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 4px}small{display:block;color:var(--soft);margin-bottom:10px}
+ul{list-style:none;margin:0 0 10px;padding:0}li{display:flex;gap:8px;align-items:center;padding:6px 0}
+li+li{border-top:1px solid var(--line)}li span{flex:1;overflow-wrap:anywhere}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#2a2421;color:var(--text);padding:6px 12px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#1b120e;font-weight:600;padding:8px 18px}
+button.link{border:0;background:none;color:var(--soft);padding:2px 6px}
+input[type=number]{font:inherit;width:90px;background:#2a2421;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+label{display:flex;gap:10px;align-items:flex-start}
+.error{color:#ff8f7a;min-height:1.4em;margin:8px 0}.end{display:flex;justify-content:flex-end}
+</style>
+<main>
+  <h1>Welcome to MangaVibe</h1>
+  <p>A few choices before it starts. You can change all of them later in Settings.</p>
+  <section>
+    <h2>Your manga folders</h2>
+    <small>The folders with your manga and comics (CBZ, CBR, PDF, EPUB, folders of pictures).</small>
+    <ul id="folders"></ul>
+    <button id="add">Add a folder…</button>
+  </section>
+  <section>
+    <h2>Port</h2>
+    <small>MangaVibe is a small web server on this Mac. Change the port only if another program uses it.</small>
+    <input id="port" type="number" min="1" max="65535">
+  </section>
+  <section>
+    <label><input id="lan" type="checkbox"><span><b>Let phones and tablets on my network connect</b>
+      <small>Off: only this Mac can open MangaVibe. On: devices on the same Wi-Fi can too (macOS may ask
+      whether to accept incoming connections).</small></span></label>
+  </section>
+  <div class="error" id="error" role="alert"></div>
+  <div class="end"><button class="primary" id="start">Start MangaVibe</button></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let folders = [];
+function show() {
+  $("folders").replaceChildren(...folders.map((f, i) => {
+    const li = document.createElement("li"), name = document.createElement("span"), rm = document.createElement("button");
+    name.textContent = f; rm.textContent = "Remove"; rm.className = "link";
+    rm.onclick = () => { folders.splice(i, 1); show(); };
+    li.append(name, rm); return li;
+  }));
+}
+window.addEventListener("pywebviewready", async () => {
+  const d = await window.pywebview.api.defaults();
+  folders = d.folders; $("port").value = d.port; $("lan").checked = d.lan; show();
+  $("add").onclick = async () => {
+    for (const f of await window.pywebview.api.choose_folders()) if (!folders.includes(f)) folders.push(f);
+    show();
+  };
+  $("start").onclick = async () => {
+    $("start").disabled = true; $("error").textContent = "";
+    const r = await window.pywebview.api.save({folders, port: $("port").value, lan: $("lan").checked});
+    if (r.error) { $("error").textContent = r.error; $("start").disabled = false; }
+  };
+});
+</script>"""
+
+
+class SetupApi:
+    """What the first-run page calls (window.pywebview.api). Each call runs in a thread of its own."""
+
+    def __init__(self, desktop):
+        self._desktop = desktop
+
+    def defaults(self):
+        manga = Path.home() / "Manga"
+        return {"folders": [str(manga)] if manga.is_dir() else [], "port": DEFAULT_PORT, "lan": False}
+
+    def choose_folders(self):
+        if self._desktop.set_up.is_set():  # pywebview keeps the api for the app's pages too: not theirs
+            return []
+        import webview
+        window = self._desktop.window
+        try:
+            chosen = window.create_file_dialog(webview.FileDialog.FOLDER, allow_multiple=True)
+        except Exception as e:
+            self._desktop.log(f"The folder picker didn't open: {e}")
+            return []
+        return [str(p) for p in chosen or []]
+
+    def save(self, answers):
+        """Check the answers and write launcher.json; then MangaVibe starts. {"error": text} when not.
+        Only once: afterwards the app's own pages could call it too, and Settings is the place for that."""
+        if self._desktop.set_up.is_set():
+            return {"error": "MangaVibe is set up already. Change it in Settings."}
+        result = check_setup(answers if isinstance(answers, dict) else {})
+        if "error" in result:
+            return result
+        try:
+            (self._desktop.data / "launcher.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+        except OSError as e:
+            return {"error": f"The settings couldn't be saved in {self._desktop.data}: {e}"}
+        self._desktop.log(f"First run: {len(result['library_paths'])} folder(s), port {result['port']}, "
+                          f"{'phones and tablets too' if result['host'] == '0.0.0.0' else 'only this Mac'}")
+        self._desktop.setup_done()
+        return {"ok": True}
+
+
+def check_setup(answers, port_free=None):
+    """launcher.json from the first-run page's answers, or {"error": what to fix}."""
+    port_free = port_free or _port_free
+    try:
+        port = int(str(answers.get("port", "")).strip())
+    except (TypeError, ValueError):
+        port = 0
+    if not 1 <= port <= 65535:
+        return {"error": "The port is a number from 1 to 65535, for example 8090."}
+    if not port_free(port):
+        return {"error": f"Port {port} is used by another program. Choose another one, for example {port + 1}."}
+    folders = [str(f).strip() for f in answers.get("folders") or [] if str(f).strip()]
+    missing = [f for f in folders if not Path(f).is_dir()]
+    if missing:
+        return {"error": f"This folder isn't there (any more): {missing[0]}"}
+    return {"port": port, "library_paths": folders, "host": "0.0.0.0" if answers.get("lan") else "127.0.0.1"}
+
+
+def _port_free(port):
+    """Nothing answers on the port (on this Mac or on the network: 0.0.0.0 may be chosen)."""
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=1):
+            return False
+    except OSError:
+        pass
+    with socket.socket() as s:
+        try:
+            s.bind(("0.0.0.0", port))
+        except OSError:
+            return False
+    return True
+
 
 def tray_available():
     """The menu bar icon needs PyObjC (AppKit); without it the launcher opens the browser."""
@@ -157,10 +301,14 @@ class Desktop:
     supervise(on_up, control) is launcher.supervise: it calls on_up(url) each time the app answers,
     and stops when control["stopping"] is set and the app has ended."""
 
-    def __init__(self, install, data, url, log, start_hidden=False, with_window=True):
+    def __init__(self, install, data, url, log, start_hidden=False, with_window=True, first_run=False):
         self.install, self.data, self.url, self.log = Path(install), Path(data), url, log
         self.start_hidden = start_hidden
         self.with_window = with_window
+        self.first_run = first_run and with_window
+        self.set_up = threading.Event()  # the first-run page was saved (set at once when there is none)
+        if not self.first_run:
+            self.set_up.set()
         self.window = None
         self.status_item = None
         self.listener = None
@@ -228,6 +376,9 @@ class Desktop:
             self.log(f"Could not show the window: {e}")
 
     def open_in_browser(self):
+        if not self.set_up.is_set():  # the first-run page is open: nothing runs yet
+            self.show()
+            return
         webbrowser.open(self.url)
 
     def open_logs(self):
@@ -290,11 +441,19 @@ class Desktop:
             self.log("The app didn't stop; it may still be running")
 
     # ---- the window ----
+    def setup_done(self):
+        """The first-run page saved launcher.json: MangaVibe starts (supervise() reads it)."""
+        if self.window is not None:
+            self.window.load_html(LOADING)
+        self.set_up.set()
+
     def _make_window(self, hidden):
         import webview
         width, height, x, y = self._place()
+        first = self.first_run and not self.set_up.is_set()
         w = webview.create_window(
-            "MangaVibe", html=LOADING, width=width, height=height, x=x, y=y, min_size=MIN_SIZE,
+            "MangaVibe", html=SETUP_PAGE if first else LOADING, js_api=SetupApi(self) if first else None,
+            width=width, height=height, x=x, y=y, min_size=MIN_SIZE,
             hidden=hidden, background_color="#141110", text_select=True, zoomable=True)
         w.events.closing += self._on_closing
         w.events.resized += self._on_resized
@@ -329,6 +488,9 @@ class Desktop:
         if self.quitting:
             return True
         self._save_prefs()
+        if not self.set_up.is_set():  # closing the first-run page: nothing runs yet, so MangaVibe quits
+            self.quit()
+            return False
         threading.Thread(target=self.window.hide, daemon=True).start()
         return False  # cancel the close: the window is only hidden
 
@@ -372,6 +534,9 @@ class Desktop:
 
         def work():
             try:
+                while not self.set_up.wait(0.5):  # the first-run page is still open
+                    if self.quitting:
+                        return
                 self.rc = supervise(self.on_up, self.control)
             finally:
                 if not self.quitting:  # the app ended by itself (an error): close everything

@@ -2,6 +2,7 @@
 
     python3 mac/make-app.py                          -> mac/build/MangaVibe.app
     python3 mac/make-app.py --dest ~/Applications/MangaVibe.app
+    python3 mac/make-app.py --dmg                    -> also mac/build/MangaVibe-<version>-mac-arm64.dmg
 
 Then open it (Finder, or `open mac/build/MangaVibe.app`), or run
 mac/build/MangaVibe.app/Contents/MacOS/MangaVibe to see the log in the terminal (--headless: only
@@ -30,6 +31,7 @@ Building needs clang (Apple's command line tools: xcode-select --install) for th
 import argparse
 import hashlib
 import io
+import json
 import os
 import platform
 import plistlib
@@ -70,6 +72,14 @@ BUNDLE_ID = "io.github.ivokolarov0.mangavibe"
 MIN_MACOS = "11.0"  # what python-build-standalone's arm64 build needs (Big Sur)
 INSTALL_FILES = ("launcher.py", "mac.py")  # from desktop/ into Resources
 STUB = ROOT / "mac" / "stub.c"  # Contents/MacOS/MangaVibe, compiled with clang (see the file)
+
+# the .dmg (--dmg): built with dmgbuild, which lays out the Finder window without Finder
+DMGBUILD = "dmgbuild==1.6.7"
+DMG_NAMES = {"arm64": "arm64", "x86_64": "intel"}  # MangaVibe-<version>-mac-<this>.dmg
+# the window and where its icons go: as mac/dmg-background.py draws the background (centers, points)
+DMG_WINDOW = (640, 400)
+DMG_ICONS = {"MangaVibe.app": (170, 190), "Applications": (470, 190)}
+DMG_ICON_SIZE = 128
 
 
 def fetch(url, sha256):
@@ -253,6 +263,48 @@ def sign(app):
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
 
 
+def dmg_settings(app):
+    """dmgbuild's settings: the app, an Applications shortcut to drag it onto, the background."""
+    return {
+        "format": "ULMO",  # lzma: the smallest (macOS 10.15+; the app needs 11)
+        "filesystem": "HFS+",
+        "files": [str(app)],
+        "symlinks": {"Applications": "/Applications"},
+        "icon": str(app / "Contents" / "Resources" / "MangaVibe.icns"),  # the mounted disk's icon
+        "background": str(ROOT / "mac" / "dmg-background.png"),  # dmgbuild adds the @2x one
+        "window_rect": ((200, 140), DMG_WINDOW),
+        "icon_locations": DMG_ICONS,
+        "icon_size": DMG_ICON_SIZE,
+        "text_size": 13,
+        "default_view": "icon-view",
+        "show_status_bar": False, "show_tab_view": False, "show_toolbar": False,
+        "show_pathbar": False, "show_sidebar": False, "show_icon_preview": False,
+    }
+
+
+def dmg_name(version, arch):
+    return f"MangaVibe-{version}-mac-{DMG_NAMES[arch]}.dmg"
+
+
+def make_dmg(app, res, version, arch):
+    """mac/build/MangaVibe-<version>-mac-<arm64|intel>.dmg. dmgbuild is installed for this build
+    only (into a temporary folder, with the app's uv), not into this Mac's Python."""
+    BUILD.mkdir(parents=True, exist_ok=True)
+    dmg = BUILD / dmg_name(version, arch)
+    dmg.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run([str(res / "tools" / "uv"), "pip", "install", "--quiet", "--python", sys.executable,
+                        "--target", tmp, DMGBUILD], check=True)
+        script = ("import json, sys, dmgbuild\n"
+                  "dmgbuild.build_dmg(sys.argv[1], 'MangaVibe', settings=json.loads(sys.argv[2]))\n")
+        subprocess.run([sys.executable, "-c", script, str(dmg), json.dumps(dmg_settings(app))],
+                       check=True, env={**_clean_env(), "PYTHONPATH": tmp})
+    subprocess.run(["hdiutil", "verify", str(dmg)], check=True, stdout=subprocess.DEVNULL)
+    sha = hashlib.sha256(dmg.read_bytes()).hexdigest()
+    (dmg.parent / (dmg.name + ".sha256")).write_text(f"{sha}  {dmg.name}\n", encoding="utf-8")
+    return dmg
+
+
 def _clean_env(**extra):
     """No PYTHONPATH or user site from this Mac: only the app's own Python and packages count."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
@@ -269,6 +321,8 @@ def main():
     ap.add_argument("--arch", choices=("arm64", "x86_64"), default=arch_name(),
                     help="Apple Silicon (arm64) or Intel (x86_64); default: this Mac's")
     ap.add_argument("--version", help="the app's version (default: from git describe, e.g. 3.19.0-4-gabc1234)")
+    ap.add_argument("--dmg", action="store_true",
+                    help="then make mac/build/MangaVibe-<version>-mac-<arm64|intel>.dmg (and its .sha256)")
     args = ap.parse_args()
     app = args.dest.resolve()
     version = args.version or app_version()
@@ -296,6 +350,9 @@ def main():
     size = sum(p.stat().st_size for p in app.rglob("*") if p.is_file() and not p.is_symlink())
     print(f"\nDone: {app} ({args.arch}, {version}, {size / 1e6:.0f} MB)\nOpen it with:\n  open \"{app}\"\n"
           f"or see its log in the terminal:\n  \"{contents / 'MacOS' / 'MangaVibe'}\"")
+    if args.dmg:
+        dmg = make_dmg(app, res, version, args.arch)
+        print(f"\nDisk image: {dmg} ({dmg.stat().st_size / 1e6:.0f} MB)")
 
 
 def app_version():
