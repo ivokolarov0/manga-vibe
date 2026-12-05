@@ -8,8 +8,11 @@ description: Publish a new MangaVibe version as a GitHub release. Finds the last
 A GitHub release is what running apps update to (`app/updater.py`), and publishing it builds the
 Docker image (`.github/workflows/image.yml`), attaches the Android app as `MangaVibe.apk`
 (`.github/workflows/android.yml`), the Windows installer as `MangaVibe-<version>-setup.exe` with
-its `.sha256` (`.github/workflows/windows.yml`), and the Mac app as `MangaVibe-<version>-mac-arm64.dmg`
-and `MangaVibe-<version>-mac-intel.dmg` with their `.sha256` (`.github/workflows/mac.yml`).
+its `.sha256` (`.github/workflows/windows.yml`), the Mac app as `MangaVibe-<version>-mac-arm64.dmg`
+and `MangaVibe-<version>-mac-intel.dmg` with their `.sha256` (`.github/workflows/mac.yml`), and the
+Linux app as `MangaVibe-<version>-x86_64.AppImage`, `-aarch64.AppImage`,
+`MangaVibe-<version>-linux-x86_64.tar.gz` and `-linux-aarch64.tar.gz` with their `.sha256`
+(`.github/workflows/linux.yml`).
 
 - The Android app is only rebuilt when `android/` changed since the last release with an APK;
   otherwise that release's APK is copied over in seconds. A build fails if the `ANDROID_KEYSTORE_*`
@@ -19,6 +22,12 @@ and `MangaVibe-<version>-mac-intel.dmg` with their `.sha256` (`.github/workflows
 - The two Mac .dmg files are built for every release, pre-releases too, on Apple Silicon and Intel
   runners (about 10 minutes; each is installed from its .dmg and tried, window and first-run page
   included, before it is attached). They are ad-hoc signed, not notarized.
+- The four Linux files are built for every release, pre-releases too, on Ubuntu 24.04 x86_64 and
+  aarch64 runners (about 10 minutes; the AppImage is run and the tarball installed with its
+  `install.sh`, window, tray and first-run page included, and the x86_64 ones are tried again on the
+  newest Ubuntu before anything is attached). If any of those tries fails, the release gets no
+  Linux files at all: look at the run (`gh run list --workflow linux.yml --limit 1`), and once it is
+  fixed or was a fluke, redo it for the release (step 5).
 
 The `releases` branch is no longer used: never push or merge into it.
 
@@ -55,14 +64,16 @@ git diff --stat <last tag> origin/main -- Dockerfile docker/entrypoint.sh
 
 The same for the desktop apps (`app/updater.py` `INSTALLER_FILES`): a changed `desktop/launcher.py`
 means none of them can update by itself; a changed `desktop/windows.py` or `windows/make-folder.py`
-only the Windows app; `desktop/mac.py`, `mac/make-app.py` or `mac/stub.c` only the Mac app. Its
-users download the new installer or .dmg, so say which apps in the release notes:
+only the Windows app; `desktop/mac.py`, `mac/make-app.py` or `mac/stub.c` only the Mac app;
+`desktop/linux.py`, `linux/make-app.py` or `linux/mangavibe.sh` only the Linux app. Its users
+download the new installer, .dmg or AppImage, so say which apps in the release notes:
 
 ```
-git diff --stat <last tag> origin/main -- desktop/ windows/make-folder.py mac/make-app.py mac/stub.c linux/make-app.py
+git diff --stat <last tag> origin/main -- desktop/ windows/make-folder.py mac/make-app.py mac/stub.c linux/make-app.py linux/mangavibe.sh
 ```
 
-The first release with the Mac app is the first after #375; existing users have nothing to do.
+The first release with the Mac app is the first after #375, with the Linux app the first after
+#376; existing users have nothing to do.
 
 Note: going from 3.19.0 (the first Windows installer) to anything later always needs the new
 installer, because the launcher moved from `windows/` to `desktop/` (#375). Say so in the release
@@ -81,15 +92,15 @@ Take the biggest bump that any change needs:
 - **Patch**: only fixes, speed, security updates of packages, and changes users don't see (tests,
   docs, CI, refactors).
 
-A new Docker image, Windows installer or Mac app alone doesn't make it major (the app says so and
-links the download), but it must be written in the release notes (step 5).
+A new Docker image, Windows installer, Mac or Linux app alone doesn't make it major (the app says so
+and links the download), but it must be written in the release notes (step 5).
 
 ## 4. Ask the user
 
 Show, short:
 - last version and date, and the proposed version
 - one line per change (the PR title in plain words), and which change decided the bump
-- whether it needs a new Docker image, a new Windows installer or a new Mac app
+- whether it needs a new Docker image, a new Windows installer, a new Mac app or a new Linux app
 - whether the Android app gets rebuilt (`android/` changed) or the last APK is reused
 
 Then ask with AskUserQuestion: the proposed version first, marked (Recommended), and the other two
@@ -112,10 +123,15 @@ gh release create vX.Y.Z --target <origin/main sha> --title "vX.Y.Z" --generate-
   installer: download `MangaVibe-X.Y.Z-setup.exe` below and run it. Your library, progress and
   settings are kept." And for the Mac app: "On a Mac, this version needs the new app: download
   `MangaVibe-X.Y.Z-mac-arm64.dmg` (Apple Silicon) or `-mac-intel.dmg` (Intel) below and drag
-  MangaVibe to Applications again. Your library, progress and settings are kept."
-- The Windows installer and the Mac .dmg files are attached by their own workflows; to redo one for
-  a release (a failed run): `gh workflow run windows.yml --ref main -f tag=vX.Y.Z` or
-  `gh workflow run mac.yml --ref main -f tag=vX.Y.Z`.
+  MangaVibe to Applications again. Your library, progress and settings are kept." And for the Linux
+  app: "On Linux (the AppImage or the tarball, not Docker), this version needs the new app: download
+  `MangaVibe-X.Y.Z-x86_64.AppImage` (or `-aarch64` for a Raspberry Pi) below and use it instead of
+  the old one, or unpack the `.tar.gz` and run its `install.sh` again. Your library, progress and
+  settings are kept."
+- The Windows installer, the Mac .dmg files and the Linux files are attached by their own
+  workflows; to redo one for a release (a failed run): `gh workflow run windows.yml --ref main -f
+  tag=vX.Y.Z`, `gh workflow run mac.yml --ref main -f tag=vX.Y.Z` or `gh workflow run linux.yml
+  --ref main -f tag=vX.Y.Z`.
 - Pre-release (to test it first, e.g. "release it as a test"): add `--prerelease` and use a version
   like `v1.2.0-rc.1`. It builds an image tagged `1.2.0-rc.1` but not `latest`, and running apps
   don't get it. Later the real release is `v1.2.0`.

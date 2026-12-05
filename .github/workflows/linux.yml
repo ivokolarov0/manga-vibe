@@ -5,11 +5,19 @@
 # own (Xvfb) with a stand-in tray, its window, tray icon and menu, closing the window with and
 # without a tray, quitting, and the first-run page (screenshots kept).
 #
+# Every published GitHub release (pre-releases too) gets all four attached, with their sha256:
+# MangaVibe-<version>-x86_64.AppImage, -aarch64.AppImage, MangaVibe-<version>-linux-x86_64.tar.gz and
+# -linux-aarch64.tar.gz. The app's "Download for Linux" link opens the release of the version it
+# offers. The Development channel (commits on main) has none.
+#
 # Pull requests that change the Linux app or the launcher run it, and so does a run by hand
-# (workflow_dispatch). Both keep the AppImages and tarballs (with their sha256) as artifacts.
+# (workflow_dispatch): those keep the files as workflow artifacts. By hand with a release tag (e.g.
+# v1.10.0), it builds that tag and attaches them to that release instead (to redo a failed one).
 name: Linux app
 
 on:
+  release:
+    types: [published]
   pull_request:
     paths:
       - "linux/**"
@@ -21,9 +29,13 @@ on:
       - "app/main.py"
       - ".github/workflows/linux.yml"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release to build and attach the AppImages and tarballs to (e.g. v1.10.0); empty builds the branch as workflow artifacts"
+        required: false
 
 permissions:
-  contents: read
+  contents: read  # building and trying (pull requests run their own make-app.py); only "attach" writes
 
 jobs:
   app:
@@ -41,9 +53,17 @@ jobs:
             arch: aarch64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
+      - name: The release is there
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName  # a mistyped tag stops here
       - uses: actions/checkout@v4
         with:
+          ref: ${{ env.TAG || github.ref }}
           fetch-depth: 0  # git describe: the version of a build that isn't a release
       - uses: actions/setup-python@v5
         with:
@@ -64,12 +84,18 @@ jobs:
           path: linux/build/downloads
           key: linux-downloads-${{ matrix.arch }}-${{ hashFiles('linux/make-app.py') }}
       - name: Build the AppImage and the tarball
-        run: python linux/make-app.py --appimage --tarball
+        run: |
+          # a release's version without its v (as the other apps'); otherwise git describe's
+          if [ -n "$TAG" ]; then version="--version ${TAG#v}"; else version=""; fi
+          python linux/make-app.py --appimage --tarball $version
       - name: Check they're for ${{ matrix.arch }}
         run: |
           file -L linux/build/MangaVibe/python/bin/python3 | tee /dev/stderr | grep -q "${{ matrix.arch == 'x86_64' && 'x86-64' || 'aarch64' }}"
           file linux/build/MangaVibe/tools/7zz | tee /dev/stderr | grep -q "statically linked"
           ls linux/build/MangaVibe-*-${{ matrix.arch }}.AppImage linux/build/MangaVibe-*-linux-${{ matrix.arch }}.tar.gz
+          if [ -n "$TAG" ]; then  # named after the release
+            ls "linux/build/MangaVibe-${TAG#v}-${{ matrix.arch }}.AppImage" "linux/build/MangaVibe-${TAG#v}-linux-${{ matrix.arch }}.tar.gz"
+          fi
           cd linux/build && sha256sum -c MangaVibe-*.sha256
       # the two downloads as a person gets them: the AppImage mounted and run, the tarball
       # installed with its install.sh (and removed again at the end)
@@ -94,6 +120,7 @@ jobs:
             linux/build/MangaVibe-*.tar.gz
             linux/build/MangaVibe-*.sha256
           retention-days: 14
+          compression-level: 0  # already compressed
 
   # the x86_64 AppImage and tarball built on 24.04, as a person on the newest Ubuntu runs them (its
   # GLib moves things: 26.04's has unix_signal_add in GLibUnix and no girepository-1.0 by itself)
@@ -102,7 +129,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4  # linux/try-app.py
+      - uses: actions/checkout@v4  # linux/try-app.py, of the same version
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -130,3 +159,28 @@ jobs:
           path: linux/build/screens/
           if-no-files-found: ignore
           retention-days: 14
+
+  # a release (or a run by hand with its tag): all four files, once both were built and tried, and
+  # the x86_64 ones tried on the newest Ubuntu too
+  attach:
+    needs: [app, newer]
+    if: github.event_name == 'release' || inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MangaVibe-linux-*
+          merge-multiple: true
+          path: linux
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l linux
+          (cd linux && sha256sum -c MangaVibe-*.sha256)
+          gh release upload "$TAG" linux/MangaVibe-*.AppImage linux/MangaVibe-*.tar.gz linux/MangaVibe-*.sha256 \
+            --clobber --repo "$GITHUB_REPOSITORY"

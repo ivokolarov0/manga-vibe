@@ -2280,6 +2280,10 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   a running MangaVibe to quit first, and adds the menu entry, its icon and `~/.local/bin/mangavibe`.
   It writes the entry through `desktop/linux.py`, so the app and the script write the same thing.
   It only ever removes a folder that has MangaVibe's `base/sha`, `launcher.py` and `mangavibe`.
+- **Built with every release** (#376 step 4), pre-releases too, like the Windows and Mac apps:
+  four files (AppImage and tarball, x86_64 and aarch64) with their `.sha256`. They are attached only
+  after both kinds were tried on their runner and the x86_64 ones on the newest Ubuntu too, so a
+  release never offers a download that didn't start. The Development channel has none.
 - **The first-run page is the Mac app's**, with "this computer". From an AppImage it also offers the
   menu entry, since an AppImage has nothing that installs one. The entry and autostart run the
   AppImage file (`$APPIMAGE`); after the AppImage is moved, its next start rewrites them, but only

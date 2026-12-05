@@ -155,7 +155,8 @@ introspection's development files (`sudo apt install gcc pkg-config libgireposit
   WSL, set nothing else: the script forces X11, or GTK would open the windows on WSLg's desktop. The
   **Linux app** workflow (`.github/workflows/linux.yml`) builds both on Ubuntu 24.04 (x86_64 and
   aarch64), tries both, tries the x86_64 ones again on the newest Ubuntu, and keeps them and the
-  screenshots.
+  screenshots. For every published release (pre-releases too) it then attaches all four files with
+  their `.sha256`; `gh workflow run linux.yml --ref main -f tag=vX.Y.Z` redoes that for a release.
 - The parts: `desktop/launcher.py` (shared), `desktop/linux.py`, `linux/make-app.py`,
   `linux/mangavibe.sh`. A change to one of them means Linux users need the new app
   (`INSTALLER_FILES["linux"]`).
