@@ -20,6 +20,13 @@ server or NAS.
 A normal Mac app: its own window, an icon in the menu bar, MangaVibe in the Dock. It needs macOS 11
 (Big Sur) or newer, on Apple Silicon or Intel, and no administrator password.
 
+> [!NOTE]
+> **Known issue: macOS warns you the first time you open MangaVibe**, and you have to allow it in
+> **System Settings → Privacy & Security** ([step 3 below](#2-install)). The only way to get rid of
+> the warning is to pay Apple $99 a year for a Developer ID and have every version notarized. I won't
+> pay Apple $99 a year to remove a warning, so it stays. It's one extra step, once per download;
+> the app is the same either way.
+
 ### 1. Download
 
 On the **[releases page](https://github.com/ivokolarov0/manga-vibe/releases/latest)**, under
@@ -39,7 +46,8 @@ the `.sha256` file next to it: in Terminal, `shasum -a 256 ~/Downloads/MangaVibe
 2. Open MangaVibe from **Applications** (or Launchpad, or Spotlight).
 3. **The first time, macOS stops it**: "Apple could not verify 'MangaVibe' is free of malware" (older
    macOS: "can't be opened because Apple cannot check it for malicious software"). macOS says this
-   about apps that aren't notarized by Apple, which costs a yearly fee MangaVibe doesn't pay (yet).
+   about apps that aren't notarized by Apple, which costs a yearly fee MangaVibe doesn't pay (see
+   the note above).
    Click **Done** (or **OK**), then open **System Settings → Privacy & Security** (macOS 11–12:
    **System Preferences → Security & Privacy → General**), find *"MangaVibe" was blocked*, click
    **Open Anyway** and confirm with your password or Touch ID. macOS remembers it: you do this only

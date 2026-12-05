@@ -92,7 +92,8 @@ For the [MangaVibe app](install/mac.md#the-mangavibe-app) (the `.dmg`). Its data
   lists it under **Log Reports**). It has what the app writes and what the launcher does (`[launcher]`
   lines: starts, restarts, going back to an earlier version). The one before it is `mangavibe.1.log`.
 - **"Apple could not verify 'MangaVibe' is free of malware"** (older macOS: "can't be opened because
-  Apple cannot check it for malicious software"): the app isn't notarized by Apple yet. **Done** (or
+  Apple cannot check it for malicious software"): the app isn't notarized by Apple, and won't be (that
+  costs $99 a year; see [the note](install/mac.md#the-mangavibe-app)). **Done** (or
   **OK**), then **Open Anyway** in Privacy & Security; see
   [Install, step 3](install/mac.md#2-install). Check the `.dmg` against the `.sha256` on the releases page
   if you want to be sure it's the published one: `shasum -a 256 ~/Downloads/MangaVibe-*.dmg`.
