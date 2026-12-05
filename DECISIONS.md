@@ -2270,3 +2270,17 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   reads). From an AppImage it runs the AppImage file (`$APPIMAGE`), since the mount path changes.
 - **Tried under Xvfb in CI**, with a stand-in StatusNotifierWatcher on D-Bus. That checks the tray
   icon registers and its menu works (Start at login, Quit) without a real desktop.
+- **The AppImage and the tarball are one folder** (#376 step 3). The build's folder is also the
+  AppImage's AppDir (`AppRun` is a link to `mangavibe`), so both run the same files. appimagetool
+  and the runtime are pinned releases (1.9.1, type2-runtime 20251108). Left alone, appimagetool
+  fetches the newest "continuous" runtime. That runtime is static, so the AppImage needs
+  `fusermount3` (there on every desktop with FUSE), not the libfuse2 older AppImages needed.
+- **The tarball installs for one person, without sudo:** `install.sh` copies the folder to
+  `~/.local/opt/MangaVibe` (first next to it, then swapped, so a full disk leaves the old one), asks
+  a running MangaVibe to quit first, and adds the menu entry, its icon and `~/.local/bin/mangavibe`.
+  It writes the entry through `desktop/linux.py`, so the app and the script write the same thing.
+  It only ever removes a folder that has MangaVibe's `base/sha`, `launcher.py` and `mangavibe`.
+- **The first-run page is the Mac app's**, with "this computer". From an AppImage it also offers the
+  menu entry, since an AppImage has nothing that installs one. The entry and autostart run the
+  AppImage file (`$APPIMAGE`); after the AppImage is moved, its next start rewrites them, but only
+  entries MangaVibe wrote (`X-MangaVibe-Program=`).

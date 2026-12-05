@@ -2,10 +2,12 @@
 
     python3 linux/make-app.py                        -> linux/build/MangaVibe
     python3 linux/make-app.py --dest ~/.local/opt/MangaVibe
+    python3 linux/make-app.py --appimage --tarball   -> also linux/build/MangaVibe-<version>-<arch>.AppImage
+                                                        and MangaVibe-<version>-linux-<arch>.tar.gz
 
 Then run linux/build/MangaVibe/mangavibe (the log shows in the terminal; --headless: only the
 server, --browser: the browser instead of the window). linux/try-app.py goes through starting,
-updating and going back with it.
+updating and going back with it, the window and the tray icon (--appimage/--tarball: from those).
 
 The folder is for this computer's processor: x86_64 (PCs) or aarch64 (Raspberry Pi 4/5, ARM
 servers). Downloads (cached in linux/build/downloads, each checked against the sha256 pinned below):
@@ -21,8 +23,10 @@ for, or on Ubuntu as CI does: uv picks wheels this system can run.
 
 The folder (the layout desktop/launcher.py describes):
   mangavibe              linux/mangavibe.sh: runs launcher.py on python/bin/python3
-  launcher.py            from desktop/
+  launcher.py, linux.py  from desktop/
   mangavibe.png          the icon
+  install.sh             linux/install.sh: the tarball's installer (~/.local/opt, the menu)
+  AppRun, .DirIcon, mangavibe.desktop   what makes it an AppImage's folder too
   python/, tools/7zz, tools/uv, app/, examples/, base/
 
 Code updates never go into the folder: they are in DATA_DIR/code (~/.local/share/mangavibe), so the
@@ -102,13 +106,37 @@ BUILD_HELP = ("Building the window needs a C compiler and GObject introspection'
 
 INSTALL_FILES = ("launcher.py", "linux.py")  # from desktop/ into the folder
 START = ROOT / "linux" / "mangavibe.sh"  # the folder's "mangavibe"
+INSTALL_SH = ROOT / "linux" / "install.sh"  # the tarball's installer, in the folder
+
+# The AppImage (--appimage): the folder, packed by appimagetool with the AppImage runtime (static:
+# needs no libfuse2, only the system's fusermount). Both pinned; appimagetool would otherwise fetch
+# the newest runtime.
+APPIMAGETOOL = {
+    "x86_64": ("https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage",
+               "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"),
+    "aarch64": ("https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-aarch64.AppImage",
+                "f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158"),
+}
+APPIMAGE_RUNTIME = {
+    "x86_64": ("https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64",
+               "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"),
+    "aarch64": ("https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-aarch64",
+                "00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444"),
+}
+# the AppImage's own desktop entry (appimagetool wants one at the top; desktop integration tools
+# read it); the menu entry MangaVibe writes itself is desktop/linux.py's menu_entry()
+APPIMAGE_ENTRY = ("[Desktop Entry]\nType=Application\nName=MangaVibe\nGenericName=Manga reader\n"
+                  "Comment=Read your manga and comics library\nExec=mangavibe\nIcon=mangavibe\n"
+                  "Terminal=false\nCategories=Graphics;Viewer;\nKeywords=manga;comics;cbz;cbr;reader;library;\n"
+                  "StartupWMClass=mangavibe\n")
 # app/updater.py INSTALLER_FILES["linux"]: a new version that changes one of these needs a new app, so
 # base/ keeps this build's copy of each (an empty one for a file this checkout doesn't have, which is
 # what the updater compares a version without it with)
 BASE_FILES = {"desktop/launcher.py": "launcher.py", "desktop/linux.py": "linux.py",
               "linux/make-app.py": "make-app.py", "linux/mangavibe.sh": "mangavibe.sh"}
 # what the folder holds; only these are removed when it is built again
-PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, "mangavibe", "mangavibe.png")
+PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, "mangavibe", "mangavibe.png",
+         "install.sh", "AppRun", "mangavibe.desktop", ".DirIcon")
 
 
 def fetch(url, sha256):
@@ -285,10 +313,14 @@ def add_code(dest):
     shutil.copytree(ROOT / "examples", dest / "examples", ignore=skip)
     for name in INSTALL_FILES:
         shutil.copy2(ROOT / "desktop" / name, dest / name)
-    start = dest / "mangavibe"
-    start.write_bytes(_lf(START))  # a shell script with a \r in it doesn't run
-    start.chmod(0o755)
+    for source, name in ((START, "mangavibe"), (INSTALL_SH, "install.sh")):
+        (dest / name).write_bytes(_lf(source))  # a shell script with a \r in it doesn't run
+        (dest / name).chmod(0o755)
     shutil.copy2(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png", dest / "mangavibe.png")
+    # what makes the folder an AppDir too: AppRun is what an AppImage runs, .DirIcon its icon
+    (dest / "AppRun").symlink_to("mangavibe")
+    (dest / ".DirIcon").symlink_to("mangavibe.png")
+    (dest / "mangavibe.desktop").write_text(APPIMAGE_ENTRY, encoding="utf-8")
     base = dest / "base"
     base.mkdir()
     shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
@@ -338,6 +370,47 @@ def check(dest, window=True):
         sys.exit(f"The folder's mangavibe doesn't run the launcher:\n{out.stdout}{out.stderr}")
 
 
+def package_names(version, arch):
+    """The release files: MangaVibe-3.20.0-x86_64.AppImage and MangaVibe-3.20.0-linux-x86_64.tar.gz."""
+    return f"MangaVibe-{version}-{arch}.AppImage", f"MangaVibe-{version}-linux-{arch}.tar.gz"
+
+
+def _sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    (path.parent / (path.name + ".sha256")).write_text(f"{h.hexdigest()}  {path.name}\n", encoding="utf-8")
+
+
+def make_appimage(dest, arch, version):
+    """linux/build/MangaVibe-<version>-<arch>.AppImage (and its .sha256) from the folder."""
+    tool = BUILD / "downloads" / APPIMAGETOOL[arch][0].rsplit("/", 1)[1]
+    runtime = BUILD / "downloads" / APPIMAGE_RUNTIME[arch][0].rsplit("/", 1)[1]
+    fetch(*APPIMAGETOOL[arch])
+    fetch(*APPIMAGE_RUNTIME[arch])
+    tool.chmod(0o755)
+    out = BUILD / package_names(version, arch)[0]
+    out.unlink(missing_ok=True)
+    # appimagetool is an AppImage itself: unpacked to run, so building needs no FUSE
+    subprocess.run([str(tool), "--no-appstream", "--comp", "zstd", "--runtime-file", str(runtime), str(dest), str(out)],
+                   check=True, env={**_clean_env(), "ARCH": arch, "APPIMAGE_EXTRACT_AND_RUN": "1", "NO_CLEANUP": "1"})
+    out.chmod(0o755)
+    _sha256_file(out)
+    return out
+
+
+def make_tarball(dest, arch, version):
+    """linux/build/MangaVibe-<version>-linux-<arch>.tar.gz (and its .sha256): the folder as
+    MangaVibe/, with install.sh in it. Modes and links are kept."""
+    out = BUILD / package_names(version, arch)[1]
+    out.unlink(missing_ok=True)
+    with tarfile.open(out, "w:gz", compresslevel=6) as tar:
+        tar.add(dest, arcname="MangaVibe")
+    _sha256_file(out)
+    return out
+
+
 def app_version():
     """The newest tag without its v, plus how far past it (git describe)."""
     out = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True, text=True)
@@ -354,6 +427,10 @@ def main():
     ap.add_argument("--version", help="the app's version (default: from git describe, e.g. 3.19.0-4-gabc1234)")
     ap.add_argument("--no-window", action="store_true",
                     help="leave out the window and tray icon (no C compiler needed; MangaVibe opens in the browser)")
+    ap.add_argument("--appimage", action="store_true",
+                    help="then make linux/build/MangaVibe-<version>-<arch>.AppImage (and its .sha256)")
+    ap.add_argument("--tarball", action="store_true",
+                    help="then make linux/build/MangaVibe-<version>-linux-<arch>.tar.gz (and its .sha256)")
     args = ap.parse_args()
     arch = arch_name()
     if arch is None:
@@ -376,6 +453,10 @@ def main():
     compile_bytecode(dest)
     size = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file() and not p.is_symlink())
     print(f"\nDone: {dest} ({arch}, {version}, {size / 1e6:.0f} MB)\nStart it with:\n  {dest / 'mangavibe'}")
+    for wanted, make in ((args.appimage, make_appimage), (args.tarball, make_tarball)):
+        if wanted:
+            out = make(dest, arch, version)
+            print(f"{out} ({out.stat().st_size / 1e6:.0f} MB)")
     return dest, arch, version
 
 

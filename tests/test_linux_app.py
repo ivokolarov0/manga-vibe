@@ -1,6 +1,7 @@
 """linux/make-app.py and the start script (issue #376), the parts that run anywhere. The folder itself
 is built and tried on Linux runners (.github/workflows/linux.yml, linux/try-app.py)."""
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -32,6 +33,7 @@ def test_app_files_are_what_the_updater_compares():
     assert make_app.START == ROOT / "linux" / "mangavibe.sh"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the folder has symbolic links (AppRun)")
 def test_base_has_a_copy_of_every_installer_file(tmp_path, monkeypatch):
     """Even of one this checkout doesn't have yet: the updater compares a version without it with an
     empty copy, so a missing copy would make every update ask for a new app."""
@@ -386,3 +388,115 @@ def test_second_start_shows_the_window(tmp_path):
         listener.close()
     assert not (tmp_path / "launcher.port").exists()
     assert not linux.ask_running_to_show(tmp_path)
+
+
+# ---------------- step 3: AppImage, tarball, first run ----------------
+
+@pytest.fixture
+def xdg(tmp_path, monkeypatch):
+    """A home of its own: the menu entry, its icon and the autostart entry go there."""
+    monkeypatch.setattr(linux.Path, "home", classmethod(lambda cls: tmp_path / "home"))
+    for name in ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "APPIMAGE"):
+        monkeypatch.delenv(name, raising=False)
+    return tmp_path / "home"
+
+
+def test_first_run_is_asked_only_without_settings(tmp_path, monkeypatch):
+    launcher = _load("mv_launcher_first_linux", "desktop/launcher.py")
+    for name in ("PORT", "LIBRARY_PATHS"):
+        monkeypatch.delenv(name, raising=False)
+    assert linux.HAS_FIRST_RUN and launcher.first_run_needed(tmp_path, linux)
+    (tmp_path / "launcher.json").write_text("{}")
+    assert not launcher.first_run_needed(tmp_path, linux)
+
+
+def test_check_setup(tmp_path):
+    free = lambda port: port != 8090  # noqa: E731 - 8090 is taken here
+    ok = linux.check_setup({"folders": [str(tmp_path), " "], "port": "9000", "lan": True}, free)
+    assert ok == {"port": 9000, "library_paths": [str(tmp_path)], "host": "0.0.0.0"}
+    assert linux.check_setup({"folders": [], "port": 9000}, free)["host"] == "127.0.0.1"  # only this computer
+    assert "used by another program" in linux.check_setup({"port": 8090}, free)["error"]
+    assert "1 to 65535" in linux.check_setup({"port": "x"}, free)["error"]
+    assert "isn't there" in linux.check_setup({"port": 9000, "folders": [str(tmp_path / "gone")]}, free)["error"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux paths in the entries")
+def test_first_run_saves_once_then_starts(app, monkeypatch, tmp_path, xdg):
+    app.first_run = True
+    app.set_up.clear()
+    app.data = tmp_path / "share" / "mangavibe"  # a new computer: not there yet
+    monkeypatch.setattr(linux, "_port_free", lambda port: True)
+    api = linux.SetupApi(app)
+    assert api.defaults()["offer_menu"] is False  # not an AppImage: install.sh adds the menu entry
+    monkeypatch.setenv("APPIMAGE", str(tmp_path / "MangaVibe.AppImage"))
+    assert api.defaults()["offer_menu"] is True
+    assert api.save({"port": "nope"})["error"] and not app.set_up.is_set()
+    assert api.save({"folders": [str(tmp_path)], "port": 9100, "lan": False, "menu": True}) == {"ok": True}
+    assert app.url == "http://localhost:9100/"  # Open in browser: the chosen port, before it answers
+    saved = json.loads((app.data / "launcher.json").read_text())
+    assert saved == {"port": 9100, "library_paths": [str(tmp_path)], "host": "127.0.0.1"}
+    assert app.set_up.is_set() and ("load_html", linux.LOADING) in app.window.calls
+    assert f"Exec={tmp_path}/MangaVibe.AppImage\n" in linux.menu_entry_file().read_text()  # added to the menu
+    assert api.defaults()["offer_menu"] is False  # it is there now
+    # the app's own pages get the same window.pywebview.api: they can't change the settings with it
+    assert "error" in api.save({"folders": [], "port": 9200})
+    assert api.choose_folders() == []
+
+
+def test_closing_the_first_run_page_quits(app, monkeypatch):
+    quits = []
+    monkeypatch.setattr(app, "quit", lambda: quits.append(1))
+    app.with_tray = True  # even with a tray: nothing runs yet, so nothing to keep in the tray
+    app.set_up.clear()
+    assert app._on_closing() is False and quits == [1]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux paths in the entries")
+def test_menu_entry(tmp_path, xdg):
+    folder = tmp_path / "opt" / "MangaVibe"
+    folder.mkdir(parents=True)
+    (folder / "mangavibe.png").write_bytes(b"png")
+    linux.add_to_menu(folder)
+    entry = xdg / ".local" / "share" / "applications" / "mangavibe.desktop"
+    text = entry.read_text()
+    assert f"Exec={folder}/mangavibe\n" in text and "Icon=mangavibe\n" in text
+    assert "StartupWMClass=mangavibe\n" in text and "Categories=Graphics;Viewer;\n" in text
+    assert (xdg / ".local/share/icons/hicolor/512x512/apps/mangavibe.png").read_bytes() == b"png"
+    linux.set_autostart(True, folder)
+    assert "Icon=mangavibe\n" in linux.autostart_file().read_text()  # the installed icon, by name
+    linux.remove_from_menu()
+    assert not entry.exists() and not linux.menu_icon_file().exists() and not linux.autostart_file().exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Linux paths in the entries")
+def test_a_moved_appimage_fixes_its_entries(tmp_path, xdg, monkeypatch):
+    mount = tmp_path / ".mount_abc"
+    mount.mkdir()
+    monkeypatch.setenv("APPIMAGE", "/home/me/Downloads/MangaVibe.AppImage")
+    linux.add_to_menu(mount)
+    linux.set_autostart(True, mount)
+    assert not linux.refresh_menu_entry(mount)  # where it was: nothing to do
+    monkeypatch.setenv("APPIMAGE", "/home/me/Apps/MangaVibe.AppImage")
+    assert linux.refresh_menu_entry(mount)
+    assert "Exec=/home/me/Apps/MangaVibe.AppImage\n" in linux.menu_entry_file().read_text()
+    assert "Exec=/home/me/Apps/MangaVibe.AppImage --tray\n" in linux.autostart_file().read_text()
+    assert not linux.refresh_menu_entry(mount)
+    linux.menu_entry_file().write_text("[Desktop Entry]\nName=MangaVibe\nExec=/my/own/script\n")
+    assert not linux.refresh_menu_entry(mount)  # someone's own entry: left alone
+    monkeypatch.delenv("APPIMAGE")
+    assert not linux.refresh_menu_entry(mount)  # only from an AppImage
+
+
+def test_package_names_and_parts():
+    assert make_app.package_names("3.20.0", "x86_64") == ("MangaVibe-3.20.0-x86_64.AppImage",
+                                                          "MangaVibe-3.20.0-linux-x86_64.tar.gz")
+    assert {"install.sh", "AppRun", ".DirIcon", "mangavibe.desktop"} <= set(make_app.PARTS)
+    entry = make_app.APPIMAGE_ENTRY
+    assert "Exec=mangavibe\n" in entry and "Icon=mangavibe\n" in entry and "StartupWMClass=mangavibe\n" in entry
+    for arch in ("x86_64", "aarch64"):
+        for url, sha in (make_app.APPIMAGETOOL[arch], make_app.APPIMAGE_RUNTIME[arch]):
+            assert url.startswith("https://github.com/AppImage/") and arch in url and len(sha) == 64
+            assert "/continuous/" not in url  # a fixed release, not the moving one
+    s = make_app.INSTALL_SH.read_text()
+    assert s.startswith("#!/bin/sh\n") and "--uninstall" in s and "linux.add_to_menu(folder)" in s
+    assert "is_mangavibe" in s  # never removes a folder that isn't MangaVibe's
