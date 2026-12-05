@@ -105,6 +105,29 @@ issue #375; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
   loop. Every Quit (the icon's menu, Cmd+Q, the Dock, logging out, SIGTERM) goes through
   `applicationShouldTerminate:`, which stops the app the clean way before the process ends.
 
+## Linux app
+
+On Linux (WSL works too), with any Python 3.12+ (issue #376; why: DECISIONS.md, "Desktop apps for
+Mac and Linux"):
+
+- `python3 linux/make-app.py` builds `linux/build/MangaVibe` for this computer's processor (x86_64 or
+  aarch64): a standalone Python, 7-Zip (the static `7zzs`, as in the Docker image) and uv (checksums
+  pinned in the script), the packages from `requirements.txt` and this checkout's code. Run
+  `linux/build/MangaVibe/mangavibe` (the log shows in the terminal; `--headless` only runs the
+  server). Set `DATA_DIR` to keep its data apart; otherwise it is `~/.local/share/mangavibe`.
+- `mangavibe` is `linux/mangavibe.sh`: it runs `launcher.py` on the folder's `python3` with a clean
+  environment and sends bytecode to `~/.cache/mangavibe/pycache`, so nothing is written into the
+  folder (an AppImage is read-only). On a system whose C library it can't use (musl, e.g. Alpine) it
+  says so and points to Docker.
+- It only needs glibc 2.17 or newer from the system: python-build-standalone and the manylinux wheels
+  are built for that. Tried on Debian 11, AlmaLinux 8, Fedora 41, Arch and Ubuntu 24.04.
+- `python3 linux/try-app.py` starts the built folder with a data folder of its own and goes through
+  an update, going back, a broken version given up after 3 starts and SIGTERM, then checks that
+  nothing was written into the folder. The **Linux app** workflow (`.github/workflows/linux.yml`)
+  builds and tries it on x86_64 and aarch64 runners for pull requests that touch the Linux app.
+- The parts: `desktop/launcher.py` (shared), `linux/make-app.py`, `linux/mangavibe.sh`. A change to
+  one of them means Linux users need the new app (`INSTALLER_FILES["linux"]`).
+
 ## Layout
 
 ```
