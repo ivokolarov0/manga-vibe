@@ -38,6 +38,7 @@ NO_TRAY = "No window or tray icon on this desktop (GTK, WebKitGTK or AppIndicato
 NO_WINDOW = "WebKitGTK isn't installed"  # launcher.py's log line when window_available() is False
 MIN_SIZE = (480, 360)
 DEFAULT_SIZE = (1280, 860)
+EXIT_WAIT = 10  # seconds after Quit has stopped everything: then the process is ended anyway
 WATCHER = "org.kde.StatusNotifierWatcher"  # what shows tray icons (the "host"), on the session bus
 
 LOADING = """<!doctype html><meta charset="utf-8"><title>MangaVibe</title>
@@ -550,6 +551,7 @@ class Desktop:
         self.supervisor = None  # the thread running launcher.supervise()
         self.rc = 0  # what supervise() returned: the process's exit code
         self.screen_rects = []  # the monitors, read on the main thread before the window opens
+        self.running = False  # run() has begun: the process ends when it returns
         self.prefs_file = self.data / "window.json"
         self.prefs = self._read_prefs()
 
@@ -676,6 +678,22 @@ class Desktop:
         if proc is not None and proc.poll() is None:  # supervise() logs "MangaVibe stopped" otherwise
             self.log("The app didn't stop; it may still be running")
         self._end_loops()
+        # The app has stopped and everything is saved: the process ends now. Once in a while GTK's
+        # loop (or a thread of WebKit's or pywebview's) doesn't let it; then it is ended anyway,
+        # with where it stuck in the log. (Only in run(): not under tests that call this directly.)
+        if self.running:
+            timer = threading.Timer(EXIT_WAIT, self._exit_anyway)
+            timer.daemon = True  # a normal end doesn't wait for it
+            timer.start()
+
+    def _exit_anyway(self):
+        import faulthandler
+        self.log(f"MangaVibe didn't end {EXIT_WAIT} s after quitting, so it is ended now")
+        try:
+            faulthandler.dump_traceback(file=sys.__stderr__, all_threads=True)
+        except Exception:
+            pass
+        os._exit(self.rc if isinstance(self.rc, int) else 0)
 
     def _end_loops(self):
         if self.window is not None:
@@ -795,6 +813,7 @@ class Desktop:
 
     def run(self, supervise):
         from gi.repository import GLib
+        self.running = True
         self.listener = _ShowListener(self.data, self.show, self.quit)
         self.listener.start()
         self._on_signals()

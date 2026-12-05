@@ -535,6 +535,10 @@ def window_rounds(t):
         log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
         assert "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], "the app wasn't stopped the clean way"
         print("13. Ctrl+C: the same clean stop")
+        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
+        if "didn't end" in log:  # desktop/linux.py ended a process that hung after Quit: say where
+            print("    NOTE: a quit MangaVibe had to be ended by its watchdog; where it hung:")
+            print("\n".join((root / "launcher-output.txt").read_text(errors="replace").splitlines()[-60:]))
         ok = True
     finally:
         for pid in launchers(t):
