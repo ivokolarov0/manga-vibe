@@ -120,7 +120,7 @@ def main():
     code = data / "code"
     port = free_port()
     env = {**os.environ, "DATA_DIR": str(data), "PORT": str(port), "LIBRARY_PATHS": str(folder / "examples"),
-           "AUTO_UPDATE": "1", "START_WORKERS": "0", "XDG_CACHE_HOME": str(data / "cache")}
+           "AUTO_UPDATE": "1", "START_WORKERS": "0"}
     print(f"Data folder {data}, port {port}")
     output = open(data / "launcher-output.txt", "a")
     running = []
@@ -176,7 +176,6 @@ def main():
         stop(launcher)
         changed = sorted(k for k, v in snapshot(folder).items() if before.get(k) != v)
         assert not changed, f"running it wrote into the app's folder: {changed[:10]}"
-        assert (data / "cache" / "mangavibe" / "pycache").is_dir(), "no bytecode cache in XDG_CACHE_HOME"
         print("5. Quit with SIGTERM; nothing was written into the app's folder")
         ok = True
     finally:

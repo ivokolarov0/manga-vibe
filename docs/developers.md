@@ -116,9 +116,11 @@ Mac and Linux"):
   `linux/build/MangaVibe/mangavibe` (the log shows in the terminal; `--headless` only runs the
   server). Set `DATA_DIR` to keep its data apart; otherwise it is `~/.local/share/mangavibe`.
 - `mangavibe` is `linux/mangavibe.sh`: it runs `launcher.py` on the folder's `python3` with a clean
-  environment and sends bytecode to `~/.cache/mangavibe/pycache`, so nothing is written into the
-  folder (an AppImage is read-only). On a system whose C library it can't use (musl, e.g. Alpine) it
-  says so and points to Docker.
+  environment. On a system that can't run that Python (32-bit, or musl like Alpine) it says so and
+  points to Docker.
+- The build compiles all bytecode into the folder, so running it writes nothing there (an AppImage is
+  read-only). A cache elsewhere (`PYTHONPYCACHEPREFIX`) would fill up: an AppImage is mounted at a
+  new `/tmp/.mount_…` path on every start. Downloaded versions keep their bytecode in `DATA_DIR/code`.
 - It only needs glibc 2.17 or newer from the system: python-build-standalone and the manylinux wheels
   are built for that. Tried on Debian 11, AlmaLinux 8, Fedora 41, Arch and Ubuntu 24.04.
 - `python3 linux/try-app.py` starts the built folder with a data folder of its own and goes through

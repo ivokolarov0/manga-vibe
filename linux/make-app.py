@@ -66,6 +66,11 @@ UV = {
 
 INSTALL_FILES = ("launcher.py",)  # from desktop/ into the folder
 START = ROOT / "linux" / "mangavibe.sh"  # the folder's "mangavibe"
+# app/updater.py INSTALLER_FILES["linux"]: a new version that changes one of these needs a new app, so
+# base/ keeps this build's copy of each (an empty one for a file this checkout doesn't have, which is
+# what the updater compares a version without it with)
+BASE_FILES = {"desktop/launcher.py": "launcher.py", "desktop/linux.py": "linux.py",
+              "linux/make-app.py": "make-app.py", "linux/mangavibe.sh": "mangavibe.sh"}
 # what the folder holds; only these are removed when it is built again
 PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, "mangavibe", "mangavibe.png")
 
@@ -100,8 +105,11 @@ def clear(dest):
     if not dest.is_dir():
         sys.exit(f"{dest} is a file. Choose another --dest.")
     known = set(PARTS) | {"__pycache__"}
-    others = [p.name for p in dest.iterdir() if p.name not in known]
-    if others and not (dest / "base" / "sha").is_file():
+    names = [p.name for p in dest.iterdir()]
+    others = [n for n in names if n not in known]
+    # ours: a finished build (base/sha), or one that stopped after its first step (the Python)
+    ours = (dest / "base" / "sha").is_file() or (dest / "python" / "bin" / "python3").exists()
+    if names and not ours or others and not (dest / "base" / "sha").is_file():
         sys.exit(f"{dest} is not empty and isn't a MangaVibe folder. Choose another --dest.")
     if others:
         print(f"Keeping what else is in {dest}: {', '.join(sorted(others))}")
@@ -163,18 +171,26 @@ def add_code(dest):
     base = dest / "base"
     base.mkdir()
     shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
-    # app/updater.py compares a new version's desktop/launcher.py, desktop/linux.py,
-    # linux/make-app.py and linux/mangavibe.sh with these copies (INSTALLER_FILES["linux"]): a changed
-    # one needs a new download of the app, new pip packages don't
-    for name in INSTALL_FILES:
-        shutil.copy2(ROOT / "desktop" / name, base / name)
-    shutil.copy2(ROOT / "linux" / "make-app.py", base / "make-app.py")
-    shutil.copy2(START, base / "mangavibe.sh")
+    for path, name in BASE_FILES.items():  # a changed one needs a new app; new pip packages don't
+        source = ROOT / path
+        (base / name).write_bytes(source.read_bytes() if source.is_file() else b"")
     sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     if dirty:
         print("Note: the checkout has uncommitted changes; base/sha is still the last commit.")
     (base / "sha").write_text(sha + "\n", encoding="utf-8")
+
+
+def compile_bytecode(dest):
+    """Bytecode for everything in the folder, made now: an AppImage is read-only, so Python couldn't
+    store it later and would compile everything again on every start. (A cache elsewhere, with
+    PYTHONPYCACHEPREFIX, would fill up: each start mounts the AppImage at another /tmp/.mount_ path.)
+    Downloaded versions get theirs in DATA_DIR/code, as in Docker."""
+    python = str(dest / "python" / "bin" / "python3")
+    # a few packages ship files that aren't meant to compile (other Pythons' syntax): those are skipped
+    subprocess.run([python, "-s", "-m", "compileall", "-q", "-j", "0", str(dest / "python" / "lib"),
+                    str(dest / "app"), str(dest / "examples")], env=_clean_env(), stdout=subprocess.DEVNULL)
+    subprocess.run([python, "-s", "-m", "compileall", "-q", "-l", str(dest)], check=True, env=_clean_env())
 
 
 def _clean_env(**extra):
@@ -226,6 +242,7 @@ def main():
     add_packages(dest)
     add_code(dest)
     check(dest)
+    compile_bytecode(dest)
     size = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file() and not p.is_symlink())
     print(f"\nDone: {dest} ({arch}, {version}, {size / 1e6:.0f} MB)\nStart it with:\n  {dest / 'mangavibe'}")
     return dest, arch, version

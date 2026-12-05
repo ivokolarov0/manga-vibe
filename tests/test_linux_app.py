@@ -25,11 +25,22 @@ make_app = _load("mv_linux_make_app", "linux/make-app.py")
 
 def test_app_files_are_what_the_updater_compares():
     """base/ has copies of what INSTALLER_FILES["linux"] names, under the same names."""
-    files = updater.INSTALLER_FILES["linux"]
+    assert make_app.BASE_FILES == updater.INSTALLER_FILES["linux"]
     for name in make_app.INSTALL_FILES:
-        assert files[f"desktop/{name}"] == name and (ROOT / "desktop" / name).is_file()
-    assert files["linux/make-app.py"] == "make-app.py" and files["linux/mangavibe.sh"] == "mangavibe.sh"
+        assert make_app.BASE_FILES[f"desktop/{name}"] == name and (ROOT / "desktop" / name).is_file()
+    assert make_app.BASE_FILES["linux/mangavibe.sh"] == "mangavibe.sh"
     assert make_app.START == ROOT / "linux" / "mangavibe.sh"
+
+
+def test_base_has_a_copy_of_every_installer_file(tmp_path, monkeypatch):
+    """Even of one this checkout doesn't have yet: the updater compares a version without it with an
+    empty copy, so a missing copy would make every update ask for a new app."""
+    monkeypatch.setattr(make_app.subprocess, "run", lambda *a, **k: make_app.subprocess.CompletedProcess(a, 0, "", ""))
+    make_app.add_code(tmp_path)
+    for path, name in make_app.BASE_FILES.items():
+        source = ROOT / path
+        assert (tmp_path / "base" / name).read_bytes() == (source.read_bytes() if source.is_file() else b"")
+    assert (tmp_path / "mangavibe").read_bytes() == make_app._lf(make_app.START)
 
 
 @pytest.mark.parametrize("machine, arch", [("x86_64", "x86_64"), ("AMD64", "x86_64"), ("aarch64", "aarch64"),
@@ -48,20 +59,24 @@ def test_downloads_are_pinned():
 
 
 def test_clear_runs_again_after_a_failed_build(tmp_path):
-    """A build that stopped half way (no base/sha yet) is cleared, not refused."""
+    """A build that stopped half way (the Python there, no base/sha yet) is cleared, not refused."""
     dest = tmp_path / "MangaVibe"
-    (dest / "python").mkdir(parents=True)
+    (dest / "python" / "bin").mkdir(parents=True)
+    (dest / "python" / "bin" / "python3").write_text("")
     (dest / "tools").mkdir()
     (dest / "mangavibe").write_text("")
     make_app.clear(dest)
     assert list(dest.iterdir()) == []
+    make_app.clear(dest)  # empty: nothing to do
 
 
-def test_clear_refuses_another_folder(tmp_path):
-    (tmp_path / "Documents").mkdir()
+@pytest.mark.parametrize("names", [["Documents"], ["app", "examples"]])  # someone's own project, too
+def test_clear_refuses_another_folder(tmp_path, names):
+    for name in names:
+        (tmp_path / name).mkdir()
     with pytest.raises(SystemExit):
         make_app.clear(tmp_path)
-    assert (tmp_path / "Documents").is_dir()
+    assert all((tmp_path / name).is_dir() for name in names)
 
 
 def test_clear_keeps_what_else_is_in_a_built_folder(tmp_path):
@@ -75,20 +90,19 @@ def test_clear_keeps_what_else_is_in_a_built_folder(tmp_path):
 def test_start_script():
     s = make_app.START.read_text()
     assert s.startswith("#!/bin/sh\n")
-    assert "unset PYTHONHOME PYTHONPATH" in s and "PYTHONNOUSERSITE=1" in s
-    assert "PYTHONPYCACHEPREFIX=" in s and "/mangavibe/pycache" in s  # nothing written into the folder
+    assert "unset PYTHONHOME PYTHONPATH PYTHONPYCACHEPREFIX" in s and "PYTHONNOUSERSITE=1" in s
     assert 'exec "$python" -s "$here/launcher.py" "$@"' in s
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="runs the shell script")
 def test_start_script_runs_the_launcher(tmp_path):
-    """Through a link (~/.local/bin/mangavibe), with a terminal's PYTHONPATH and a relative
-    XDG_CACHE_HOME: the folder's python3 gets the launcher, the arguments and a clean environment."""
+    """Through a link (~/.local/bin/mangavibe), with a terminal's PYTHONPATH and bytecode cache: the
+    folder's python3 gets the launcher, the arguments and a clean environment."""
     folder = tmp_path / "MangaVibe"
     (folder / "python" / "bin").mkdir(parents=True)
     fake = folder / "python" / "bin" / "python3"
     fake.write_text('#!/bin/sh\n[ "$1" = -c ] && exit 0\necho "args:$*"\necho "path:${PYTHONPATH-unset}"\n'
-                    'echo "cache:$PYTHONPYCACHEPREFIX"\n')
+                    'echo "cache:${PYTHONPYCACHEPREFIX-unset}"\n')
     fake.chmod(0o755)
     start = folder / "mangavibe"
     start.write_bytes(make_app._lf(make_app.START))
@@ -96,10 +110,10 @@ def test_start_script_runs_the_launcher(tmp_path):
     link = tmp_path / "bin" / "mangavibe"
     link.parent.mkdir()
     link.symlink_to(start)
-    env = {**os.environ, "PYTHONPATH": "/elsewhere", "HOME": str(tmp_path), "XDG_CACHE_HOME": "relative"}
+    env = {**os.environ, "PYTHONPATH": "/elsewhere", "PYTHONPYCACHEPREFIX": "/elsewhere"}
     out = subprocess.run([str(link), "--headless", "a b"], capture_output=True, text=True, env=env).stdout
     assert f"args:-s {folder}/launcher.py --headless a b" in out
-    assert "path:unset" in out and f"cache:{tmp_path}/.cache/mangavibe/pycache" in out
+    assert "path:unset" in out and "cache:unset" in out
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="runs the shell script")
@@ -112,4 +126,4 @@ def test_start_script_says_when_python_cant_run(tmp_path):
     start.write_bytes(make_app._lf(make_app.START))
     start.chmod(0o755)
     out = subprocess.run([str(start)], capture_output=True, text=True)
-    assert out.returncode == 1 and "glibc" in out.stderr and "Docker" in out.stderr
+    assert out.returncode == 1 and "glibc" in out.stderr and "32-bit" in out.stderr and "Docker" in out.stderr
