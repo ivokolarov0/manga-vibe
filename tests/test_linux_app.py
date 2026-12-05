@@ -333,6 +333,34 @@ def test_maximized_window_started_hidden_shows_maximized(app):
     assert app.window.calls[-1] == ("restore",)
 
 
+def test_girepository_from_the_system_else_the_apps_copy(tmp_path, monkeypatch):
+    """The newest systems (Ubuntu 26.04) have no libgirepository-1.0 unless something asks for it:
+    the app's copy is loaded then, and told where the system keeps its typelibs."""
+    monkeypatch.delenv("GI_TYPELIB_PATH", raising=False)
+    loaded = []
+
+    def system_has_it(path):
+        loaded.append(path)
+
+    assert linux.load_girepository(system_has_it, tmp_path / "none") == "system"
+    assert loaded == [linux.GIREPOSITORY] and "GI_TYPELIB_PATH" not in os.environ
+
+    def only_paths(path):
+        if "/" not in path:
+            raise OSError("not on this system")
+        loaded.append(path)
+
+    copy = tmp_path / "fallback" / linux.GIREPOSITORY
+    assert linux.load_girepository(only_paths, copy) is None  # no copy (a --no-window build)
+    copy.parent.mkdir()
+    copy.write_bytes(b"")
+    typelibs = tmp_path / "typelibs"
+    typelibs.mkdir()
+    monkeypatch.setattr(linux, "TYPELIB_DIRS", (str(typelibs), str(tmp_path / "missing")))
+    assert linux.load_girepository(only_paths, copy) == "fallback"
+    assert loaded[-1] == str(copy) and os.environ["GI_TYPELIB_PATH"] == str(typelibs)
+
+
 def test_linked_libs():
     """ldd's list without GLib's own (they must be the system GTK's): libffi is bundled."""
     out = ("\tlinux-vdso.so.1 (0x00007ffd)\n"

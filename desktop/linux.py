@@ -50,11 +50,50 @@ def _has_display():
 
 
 _said = set()
+GIREPOSITORY = "libgirepository-1.0.so.1"
+# where distributions keep the GObject data (typelibs) of GTK, WebKitGTK and AppIndicator
+TYPELIB_DIRS = ("/usr/lib64/girepository-1.0", "/usr/lib/x86_64-linux-gnu/girepository-1.0",
+                "/usr/lib/aarch64-linux-gnu/girepository-1.0", "/usr/lib/girepository-1.0")
+
+
+def load_girepository(cdll=None, fallback=None):
+    """Before PyGObject loads: GObject introspection's library from the system if it has one (it
+    matches the system's GLib), else the copy linux/make-app.py keeps in gi/fallback. The newest
+    systems (Ubuntu 26.04) only have GLib's girepository-2.0 unless something asks for 1.0. The
+    copy looks for the system's typelibs where it was built: GI_TYPELIB_PATH tells it the others.
+    Returns which was loaded: "system", "fallback" or None."""
+    import ctypes
+    cdll = cdll or (lambda path: ctypes.CDLL(path, mode=ctypes.RTLD_GLOBAL))
+    try:
+        cdll(GIREPOSITORY)
+        return "system"
+    except OSError:
+        pass
+    if fallback is None:
+        import importlib.util
+        spec = importlib.util.find_spec("gi")
+        if spec is None or not spec.submodule_search_locations:
+            return None
+        fallback = Path(list(spec.submodule_search_locations)[0]) / "fallback" / GIREPOSITORY
+    if not Path(fallback).is_file():
+        return None
+    if not os.environ.get("GI_TYPELIB_PATH"):
+        found = [d for d in TYPELIB_DIRS if Path(d).is_dir()]
+        if found:
+            os.environ["GI_TYPELIB_PATH"] = ":".join(found)
+    try:
+        cdll(str(fallback))  # loaded under its name, so PyGObject's _gi uses it
+        return "fallback"
+    except OSError:
+        return None
 
 
 def _require(namespace, *versions):
     """The first of `versions` of a GObject library the system has, or None (nothing is loaded)."""
     try:
+        if "girepository" not in _said:
+            _said.add("girepository")
+            load_girepository()
         import gi
     except Exception as e:  # e.g. GLib older than 2.64 (RHEL 8): said once, in the log's stderr
         if "gi" not in _said:

@@ -90,6 +90,7 @@ PYGOBJECT_BUILD = ("meson-python==0.22.1", "meson==1.12.1", "ninja==1.13.2", "pa
 # The libraries PyGObject may take from the system: GLib's own, which must be the ones the system's
 # GTK uses. Anything else it links (libffi: .so.8 on new systems, .so.7 on Debian 11) is copied
 # next to it, as manylinux wheels do.
+GIREPOSITORY = "libgirepository-1.0.so.1"  # also kept as a fallback (bundle_libs)
 SYSTEM_LIBS = ("libglib-2.0.so", "libgobject-2.0.so", "libgio-2.0.so", "libgmodule-2.0.so",
                "libgirepository-1.0.so", "libc.so", "libm.so", "libpthread.so", "libdl.so", "ld-linux")
 BUILD_NEEDS = ("gobject-introspection-1.0", "libffi")  # pkg-config names: the -dev packages
@@ -240,7 +241,9 @@ def linked_libs(ext, needed, run=subprocess.run):
 
 def bundle_libs(dest, patchelf):
     """Copy what PyGObject links besides GLib (libffi) into its folder and make it look there first
-    ($ORIGIN): the build system's libffi.so.8 isn't on every distribution."""
+    ($ORIGIN): the build system's libffi.so.8 isn't on every distribution. GObject introspection's
+    own library goes to gi/fallback, used only where the system has none (desktop/linux.py
+    load_girepository(): the newest systems moved to GLib's girepository-2.0)."""
     gi = next((dest / "python" / "lib").glob("python3*/site-packages/gi"))
     for ext in gi.glob("_gi*.so"):
         needed = subprocess.run([str(patchelf), "--print-needed", str(ext)], capture_output=True, text=True,
@@ -251,6 +254,24 @@ def bundle_libs(dest, patchelf):
             (gi / name).chmod(0o755)
         subprocess.run([str(patchelf), "--set-rpath", "$ORIGIN", str(ext)], check=True)
         print(f"{ext.name}: bundled {', '.join(libs) or 'nothing'}")
+        girepository = _ldd_path(ext, GIREPOSITORY)
+        if girepository:
+            fallback = gi / "fallback"
+            fallback.mkdir(exist_ok=True)
+            shutil.copy2(girepository, fallback / GIREPOSITORY)
+            (fallback / GIREPOSITORY).chmod(0o755)
+            # its libffi: the one bundled above
+            subprocess.run([str(patchelf), "--set-rpath", "$ORIGIN/..", str(fallback / GIREPOSITORY)], check=True)
+            print(f"{GIREPOSITORY}: bundled as a fallback")
+
+
+def _ldd_path(ext, soname):
+    out = subprocess.run(["ldd", str(ext)], capture_output=True, text=True, check=True).stdout
+    for line in out.splitlines():
+        name, _, rest = line.strip().partition(" => ")
+        if name == soname and rest.startswith("/"):
+            return rest.split(" (")[0].strip()
+    return None
 
 
 def _lf(path):

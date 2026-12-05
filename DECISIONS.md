@@ -2249,6 +2249,15 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   22.04, Debian 12, Fedora 36 or newer (tried: 22.04, Debian 12, Fedora 41). Older systems (Debian
   11, RHEL 8) can't load it, say so in the log, and get the browser. Building on an older system
   would trade that for more build trouble, for distributions that are past or near their end.
+- **…and how new:** the newest systems (Ubuntu 26.04) moved to GLib's own girepository-2.0 and no
+  longer install `libgirepository-1.0.so.1` with GTK. The build keeps the build system's copy in
+  `gi/fallback`. `desktop/linux.py` loads the system's copy if there is one (it matches the system's
+  GLib), else that one, with `GI_TYPELIB_PATH` set to the system's typelib folders (`/usr/lib64` on
+  Fedora). PyGObject 3.52+ (girepository-2.0) would fix the newest systems but lose Ubuntu 22.04 and
+  Debian 12 (GLib < 2.80). CI builds on 24.04 and runs that same build on the newest Ubuntu too;
+  by hand also on Fedora 41.
+- **GLib 2.86+ moved `unix_signal_add` to `GLibUnix`:** both are tried, with Python's own handlers
+  and a GLib tick as the last resort.
 - **Whatever is missing is left out quietly:** no WebKitGTK → the browser (the tray has the rest);
   no tray (no AppIndicator library, or nothing on the desktop that shows tray icons: plain GNOME) →
   closing the window quits, as most Linux apps do; no desktop at all → the browser, or `--headless`.

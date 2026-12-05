@@ -313,10 +313,19 @@ print(json.dumps([info for _, info in found]))
 """
 
 
+# before a helper's own lines: PyGObject loads as the app loads it (desktop/linux.py), with the
+# system's GObject introspection or the app's copy
+PRELUDE = "import sys; sys.path.insert(0, sys.argv.pop(1)); import linux; linux.load_girepository()\n"
+
+
+def helper_command(folder, script, *args):
+    return [str(folder / "python" / "bin" / "python3"), "-s", "-B", "-c", PRELUDE + script, str(folder),
+            *map(str, args)]
+
+
 def helper(folder, script, *args):
     """Run one of the helpers above on the app's Python; its JSON output."""
-    out = subprocess.run([str(folder / "python" / "bin" / "python3"), "-s", "-B", "-c", script, *map(str, args)],
-                         capture_output=True, text=True, timeout=30)
+    out = subprocess.run(helper_command(folder, script, *args), capture_output=True, text=True, timeout=30)
     if out.returncode != 0:
         raise RuntimeError(out.stderr.strip()[-500:])
     return json.loads(out.stdout)
@@ -344,9 +353,8 @@ def window_rounds(folder):
            "XDG_CONFIG_HOME": str(root / "config"), "GDK_BACKEND": "x11", "START_WORKERS": "0"}
     env.pop("WAYLAND_DISPLAY", None)  # the window must open on Xvfb, not on a real desktop
     found = root / "tray.jsonl"
-    watcher = subprocess.Popen([str(folder / "python" / "bin" / "python3"), "-s", "-B", "-c", WATCHER, str(found)],
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     output = open(root / "launcher-output.txt", "a")
+    watcher = subprocess.Popen(helper_command(folder, WATCHER, found), stdout=output, stderr=subprocess.STDOUT)
     ok = False
     try:
         wait_until("the stand-in tray", lambda: '"ready"' in found.read_text(), 20)
