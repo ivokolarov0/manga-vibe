@@ -262,6 +262,88 @@ def test_second_start_shows_the_window(tmp_path):
     assert not mac.ask_running_to_show(tmp_path)  # nothing runs
 
 
+# ---------------- the .dmg and the first-run page (step 4) ----------------
+
+def test_dmg_layout_matches_its_background():
+    """The icons sit where mac/dmg-background.py draws the arrow between them."""
+    pytest.importorskip("PIL")
+    bg = _load("mv_dmg_background", "mac/dmg-background.py")
+    assert make_app.DMG_WINDOW == (bg.WIDTH, bg.HEIGHT) and make_app.DMG_ICON_SIZE == bg.ICON_SIZE
+    assert make_app.DMG_ICONS == {"MangaVibe.app": bg.APP, "Applications": bg.APPLICATIONS}
+    from PIL import Image
+    for name, scale in (("dmg-background.png", 1), ("dmg-background@2x.png", 2)):
+        assert Image.open(ROOT / "mac" / name).size == (bg.WIDTH * scale, bg.HEIGHT * scale)
+
+
+def test_dmg_tools_are_pinned_with_hashes():
+    lines = make_app.DMG_REQUIREMENTS.read_text().replace("\\\n", " ").splitlines()
+    pins = [line for line in lines if line.strip() and not line.startswith("#")]
+    assert {p.split("==")[0] for p in pins} == {"dmgbuild", "ds-store", "mac-alias"}
+    assert all("--hash=sha256:" in p for p in pins)
+
+
+def test_dmg_settings(tmp_path):
+    s = make_app.dmg_settings(tmp_path / "MangaVibe.app")
+    assert s["files"] == [str(tmp_path / "MangaVibe.app")] and s["symlinks"] == {"Applications": "/Applications"}
+    assert s["background"].endswith("dmg-background.png") and s["window_rect"][1] == make_app.DMG_WINDOW
+    assert json.loads(json.dumps(s))  # handed to dmgbuild as JSON
+    assert make_app.dmg_name("3.20.0", "arm64") == "MangaVibe-3.20.0-mac-arm64.dmg"
+    assert make_app.dmg_name("3.20.0", "x86_64") == "MangaVibe-3.20.0-mac-intel.dmg"
+
+
+def test_first_run_is_asked_only_without_settings(tmp_path, monkeypatch):
+    launcher = _load("mv_launcher_first", "desktop/launcher.py")
+    for name in ("PORT", "LIBRARY_PATHS"):
+        monkeypatch.delenv(name, raising=False)
+    assert launcher.first_run_needed(tmp_path, mac)
+    monkeypatch.setenv("PORT", "9000")  # a second MangaVibe, a test: the environment says it all
+    assert not launcher.first_run_needed(tmp_path, mac)
+    monkeypatch.delenv("PORT")
+    (tmp_path / "mangavibe.db").write_text("")  # ran before with the defaults (--headless): may run now
+    assert not launcher.first_run_needed(tmp_path, mac)
+    (tmp_path / "mangavibe.db").unlink()
+    (tmp_path / "launcher.json").write_text("{}")
+    assert not launcher.first_run_needed(tmp_path, mac)
+    import types
+    assert not launcher.first_run_needed(tmp_path / "x", types.SimpleNamespace())  # Windows: the installer asks
+
+
+def test_check_setup(tmp_path):
+    free = lambda port: port != 8090  # noqa: E731 - 8090 is taken here
+    ok = mac.check_setup({"folders": [str(tmp_path), " "], "port": "9000", "lan": True}, free)
+    assert ok == {"port": 9000, "library_paths": [str(tmp_path)], "host": "0.0.0.0"}
+    assert mac.check_setup({"folders": [], "port": 9000}, free)["host"] == "127.0.0.1"  # only this Mac
+    assert "used by another program" in mac.check_setup({"port": 8090}, free)["error"]
+    assert "1 to 65535" in mac.check_setup({"port": "x"}, free)["error"]
+    assert "1 to 65535" in mac.check_setup({"port": 70000}, free)["error"]
+    assert "isn't there" in mac.check_setup({"port": 9000, "folders": [str(tmp_path / "gone")]}, free)["error"]
+
+
+def test_first_run_saves_once_then_starts(app, monkeypatch, tmp_path):
+    app.first_run = True
+    app.set_up.clear()
+    app.data = tmp_path / "Application Support" / "MangaVibe"  # a new Mac: not there yet
+    monkeypatch.setattr(mac, "_port_free", lambda port: True)
+    api = mac.SetupApi(app)
+    assert api.save({"port": "nope"})["error"] and not app.set_up.is_set()
+    assert api.save({"folders": [str(tmp_path)], "port": 9100, "lan": False}) == {"ok": True}
+    assert app.url == "http://localhost:9100/"  # Open in browser: the chosen port, before it answers
+    saved = json.loads((app.data / "launcher.json").read_text())
+    assert saved == {"port": 9100, "library_paths": [str(tmp_path)], "host": "127.0.0.1"}
+    assert app.set_up.is_set() and ("load_html", mac.LOADING) in app.window.calls  # "Starting MangaVibe…"
+    # the app's own pages get the same window.pywebview.api: they can't change the settings with it
+    assert "error" in api.save({"folders": [], "port": 9200})
+    assert json.loads((app.data / "launcher.json").read_text())["port"] == 9100
+    assert api.choose_folders() == []
+
+
+def test_closing_the_first_run_page_quits(app, monkeypatch):
+    quits = []
+    monkeypatch.setattr(app, "quit", lambda: quits.append(1))
+    app.set_up.clear()
+    assert app._on_closing() is False and quits == [1]
+
+
 def test_try_app_waits_for_the_launchers_line():
     """mac/try-app.py waits for the line the launcher logs once it has seen the app answer."""
     try_app = _load("mv_try_app", "mac/try-app.py")

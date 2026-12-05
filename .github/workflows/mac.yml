@@ -1,7 +1,8 @@
 # Builds MangaVibe.app for Apple Silicon and Intel (issue #375) with mac/make-app.py, and tries it
 # with mac/try-app.py: it starts, runs a downloaded version, goes back, gives up on a broken version
 # after 3 starts, and stops on SIGTERM; then, opened as Finder opens it, its window and menu bar icon
-# (screenshots kept). Each app is kept as a workflow artifact (a .zip).
+# (screenshots kept), and the first-run page. All of it with the app copied out of the .dmg, as a
+# person installs it. Each .dmg is kept as a workflow artifact.
 #
 # Runs on pull requests that change the Mac app or the launcher, and by hand (workflow_dispatch).
 name: Mac app
@@ -45,17 +46,19 @@ jobs:
         with:
           path: mac/build/downloads
           key: mac-downloads-${{ matrix.arch }}-${{ hashFiles('mac/make-app.py') }}
-      - name: Build MangaVibe.app
-        run: python mac/make-app.py --arch ${{ matrix.arch }}
+      - name: Build MangaVibe.app and the .dmg
+        run: python mac/make-app.py --arch ${{ matrix.arch }} --dmg
       - name: Check it's for ${{ matrix.arch }} and signed
         run: |
           file mac/build/MangaVibe.app/Contents/Resources/python/bin/python3.12 | tee /dev/stderr | grep -q ${{ matrix.arch }}
+          file mac/build/MangaVibe.app/Contents/MacOS/MangaVibe | tee /dev/stderr | grep -q ${{ matrix.arch }}
           codesign --verify --deep --strict --verbose=2 mac/build/MangaVibe.app
           plutil -lint mac/build/MangaVibe.app/Contents/Info.plist
-      - name: Start, update, go back, roll back, quit
-        run: python mac/try-app.py mac/build/MangaVibe.app
-      - name: Running it wrote nothing into the app (the signature still holds)
-        run: codesign --verify --deep --strict --verbose=4 mac/build/MangaVibe.app
+      # the app as a person gets it: copied out of the .dmg; then start, update, go back, roll back,
+      # quit, the window and menu bar icon, the first-run page
+      - name: Install from the .dmg and try it
+        run: python mac/try-app.py --dmg mac/build/MangaVibe-*.dmg
+      # (try-app.py ends by checking the signature of the copy it ran: running it wrote nothing into it)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,10 +66,10 @@ jobs:
           path: mac/build/screens/
           if-no-files-found: ignore
           retention-days: 14
-      - name: Zip the app
-        run: ditto -c -k --keepParent mac/build/MangaVibe.app mac/build/MangaVibe-mac-${{ matrix.arch }}.zip
       - uses: actions/upload-artifact@v4
         with:
           name: MangaVibe-mac-${{ matrix.arch }}
-          path: mac/build/MangaVibe-mac-${{ matrix.arch }}.zip
+          path: |
+            mac/build/MangaVibe-*.dmg
+            mac/build/MangaVibe-*.dmg.sha256
           retention-days: 14

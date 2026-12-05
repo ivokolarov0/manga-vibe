@@ -17,7 +17,10 @@ folder of its own (your MangaVibe's data isn't touched):
    bar icon (screenshots in mac/build/screens).
 7. Opened again: no second MangaVibe starts, the window comes forward.
 8. Quit (SIGTERM, as logging out): the app is stopped first, then everything closes.
---no-window leaves out 6-8.
+9. Opened the first time (no launcher.json): the first-run page, nothing running yet.
+10. Quit from there: nothing saved, nothing left running.
+--no-window leaves out 6-10. With --dmg and a .dmg instead of an app, it first opens the .dmg
+(0: screenshot of its window), copies the app out as a person does, and tries that copy.
 
 In step 2 the app is restarted the hard way (its process is killed), which the launcher treats like
 a crash and starts it again; a real update exits with 75 instead, and the result is the same.
@@ -104,9 +107,42 @@ def a_version(code, res, sha, base_sha, broken=False):
     return d
 
 
+def from_dmg(dmg):
+    """Install from the .dmg as a person does: open it (a screenshot of its Finder window), check it
+    holds the app and an Applications shortcut, copy the app out, eject. Returns the copied app."""
+    shots = ROOT / "mac" / "build" / "screens"
+    shots.mkdir(parents=True, exist_ok=True)
+    out = subprocess.run(["hdiutil", "attach", str(dmg)], capture_output=True, text=True, check=True).stdout
+    volume = Path(out.strip().splitlines()[-1].split("\t")[-1].strip())
+    try:
+        assert (volume / "MangaVibe.app" / "Contents" / "MacOS" / "MangaVibe").is_file(), "no MangaVibe.app"
+        assert os.readlink(volume / "Applications") == "/Applications", "no Applications shortcut"
+        hidden = [p.name for p in volume.iterdir() if p.name.startswith(".")]
+        assert any(n.startswith(".background") for n in hidden), f"no background: {hidden}"  # dmgbuild's .background.tiff
+        subprocess.run(["open", str(volume)], check=True)
+        time.sleep(4)
+        subprocess.run(["screencapture", "-x", str(shots / "dmg.png")], check=False)
+        apps = Path(tempfile.mkdtemp(prefix="mangavibe-apps-")).resolve()
+        subprocess.run(["ditto", str(volume / "MangaVibe.app"), str(apps / "MangaVibe.app")], check=True)
+    finally:
+        subprocess.run(["osascript", "-e", f'tell application "Finder" to close (every window whose name is "{volume.name}")'],
+                       capture_output=True)
+        subprocess.run(["hdiutil", "detach", str(volume), "-force"], capture_output=True)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(apps / "MangaVibe.app")], check=True)
+    print(f"0. The .dmg has the app and an Applications shortcut; copied to {apps}")
+    return apps / "MangaVibe.app"
+
+
 def main():
     given = [a for a in sys.argv[1:] if not a.startswith("--")]
-    app = Path(given[0] if given else ROOT / "mac" / "build" / "MangaVibe.app").resolve()
+    copied = None
+    if "--dmg" in sys.argv:
+        dmgs = [Path(given[0])] if given else sorted((ROOT / "mac" / "build").glob("MangaVibe-*.dmg"))
+        if not dmgs:
+            sys.exit("No .dmg given or in mac/build. Build one with: python3 mac/make-app.py --dmg")
+        app = copied = from_dmg(dmgs[-1].resolve())
+    else:
+        app = Path(given[0] if given else ROOT / "mac" / "build" / "MangaVibe.app").resolve()
     res = app / "Contents" / "Resources"
     program = app / "Contents" / "MacOS" / "MangaVibe"
     if not program.is_file():
@@ -192,6 +228,11 @@ def main():
     shutil.rmtree(data, ignore_errors=True)
     if "--no-window" not in sys.argv:
         window_round(app, res)
+        first_run_round(app, res)
+    # running it wrote nothing into the app: its signature still holds (Gatekeeper checks it)
+    subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
+    if copied is not None:
+        shutil.rmtree(copied.parent, ignore_errors=True)
     print("All good")
 
 
@@ -297,6 +338,46 @@ def window_round(app, res):
             if f.is_file():
                 print("\n----- logs/mangavibe.log (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-80:]))
     shutil.rmtree(data, ignore_errors=True)
+
+
+def first_run_round(app, res):
+    """Opened for the first time (no launcher.json, nothing from the environment): the window shows
+    the first-run page (screenshot first-run.png) and nothing starts until it is saved; quitting from
+    there leaves nothing behind. Saving it is tested in tests/test_mac_app.py."""
+    shots = ROOT / "mac" / "build" / "screens"
+    root = Path(tempfile.mkdtemp(prefix="mangavibe-first-")).resolve()
+    data = root / "MangaVibe"  # not there yet, as on a new Mac
+    ok = False
+    try:
+        subprocess.run(["open", "-a", str(app), "--env", f"DATA_DIR={data}"], check=True)
+        wait_until("the launcher to start", lambda: launcher_pids(app), 30)
+        pid = launcher_pids(app)[0]
+        wait_until("the first-run window", lambda: any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480
+                                                        for w in windows_of(res, pid)), 30)
+        time.sleep(3)
+        subprocess.run(["screencapture", "-x", str(shots / "first-run.png")], check=False)
+        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
+        assert "first run: asking for the settings" in log, log
+        assert not subprocess.run(["pgrep", "-P", str(pid)], capture_output=True).stdout.strip(), \
+            "the app started before the first-run page was saved"
+        print("9. First start: the first-run page asks for the settings, nothing runs yet")
+        os.kill(pid, signal.SIGTERM)
+        wait_until("MangaVibe to quit", lambda: not launcher_pids(app), 30)
+        assert not (data / "launcher.json").exists()
+        print("10. Quit from the first-run page: nothing saved, nothing left running")
+        ok = True
+    finally:
+        for p in launcher_pids(app):
+            try:
+                os.kill(p, signal.SIGTERM)
+            except OSError:
+                pass
+        if not ok:
+            subprocess.run(["screencapture", "-x", str(shots / "first-run-failed.png")], check=False)
+            f = data / "logs" / "mangavibe.log"
+            if f.is_file():
+                print("\n----- logs/mangavibe.log (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-40:]))
+    shutil.rmtree(root, ignore_errors=True)
 
 
 if __name__ == "__main__":

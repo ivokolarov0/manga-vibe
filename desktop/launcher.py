@@ -123,6 +123,18 @@ def settings(data):
             "open_browser": saved.get("open_browser", True) is not False}
 
 
+def first_run_needed(data, desktop):
+    """True when the window should ask for the settings first (the Mac app: there's no installer
+    wizard to ask for them, issue #375). Not when launcher.json is there, nor when the environment
+    already gives the folders or the port (a second MangaVibe, a test), nor when the data folder
+    was used already (a database: it ran with the defaults, e.g. --headless, and may still run)."""
+    if not getattr(desktop, "HAS_FIRST_RUN", False) or (data / "launcher.json").exists():
+        return False
+    if (data / "mangavibe.db").exists():
+        return False
+    return not any(os.environ.get(name, "").strip() for name in ("LIBRARY_PATHS", "PORT"))
+
+
 def install_sha(install=INSTALL):
     """The commit this install was built from ("" when unknown), like /opt/mangavibe/image/sha."""
     return _read(install / "base" / "sha") or ""
@@ -639,30 +651,41 @@ def run(argv=None):
     # of the window's threads, go into the log
     if sys.stderr is None or _no_console():
         sys.stderr = _StderrToLog()
+    try:  # a new Mac's ~/Library/Application Support/MangaVibe: the first-run page saves into it
+        data.mkdir(parents=True, exist_ok=True)
+    except OSError as e:
+        log(f"The data folder {data} can't be made: {e}")
     opts = settings(data)
     host, port = opts["host"], opts["port"]
     desktop = None if args.headless else _desktop()
-    if answers(host, port):
+    window = desktop is not None and not args.browser and desktop.window_available()
+    first_run = window and first_run_needed(data, desktop)
+    if first_run:  # the first-run page checks the port it is given; one may already be open
+        if desktop.ask_running_to_show(data):
+            return 0
+    elif answers(host, port):
         log(f"MangaVibe is already running on port {port}")
         if args.tray or args.headless:
             return 0
         if desktop is None or not desktop.ask_running_to_show(data):  # its window comes to the front
             open_browser(host, port)
         return 0
-    if port_taken(host, port):
+    elif port_taken(host, port):
         tell(f"Port {port} is used by another program, so MangaVibe can't start. "
              f"Choose another port in {data / 'launcher.json'}.")
         return 1
-    log(f"Starting MangaVibe from {INSTALL}, data in {data}, {host} port {port}")
-    hidden = args.tray or args.headless or not opts["open_browser"]
+    log(f"Starting MangaVibe from {INSTALL}, data in {data}, "
+        + ("first run: asking for the settings" if first_run else f"{host} port {port}"))
+    hidden = (args.tray or args.headless or not opts["open_browser"]) and not first_run
     if desktop is not None:
-        window = not args.browser and desktop.window_available()
         if not window and not args.browser:
             log(getattr(desktop, "NO_WINDOW", "The app window can't be shown here")
                 + ", so MangaVibe opens in the browser")
         url = _url(host, port, "/").replace("127.0.0.1", "localhost", 1)
-        app = desktop.Desktop(INSTALL, data, url, log, start_hidden=hidden, with_window=window)
-        return app.run(lambda on_up, control: supervise(data, opts, on_up, control))
+        extra = {"first_run": True} if first_run else {}
+        app = desktop.Desktop(INSTALL, data, url, log, start_hidden=hidden, with_window=window, **extra)
+        # the settings are read when the app starts: after the first-run page has saved them
+        return app.run(lambda on_up, control: supervise(data, settings(data), on_up, control))
     opened = []
 
     def first_up(url):

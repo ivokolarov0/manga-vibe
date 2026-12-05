@@ -78,12 +78,19 @@ issue #375; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
   app's program, then ad-hoc signs it. `open mac/build/MangaVibe.app`, or run
   `mac/build/MangaVibe.app/Contents/MacOS/MangaVibe` to see the log (`--headless` only runs the
   server, `--browser` uses the browser instead of the window). Set `DATA_DIR` to keep its data apart.
+- `--dmg` also makes `mac/build/MangaVibe-<version>-mac-<arm64|intel>.dmg` (and its `.sha256`) with
+  dmgbuild (installed for the build only): the app, an Applications shortcut and the background from
+  `mac/dmg-background.png` (drawn by `mac/dmg-background.py`; its icon places are `DMG_ICONS`).
+- The first start (no `launcher.json`, no `PORT`/`LIBRARY_PATHS` in the environment) shows a
+  first-run page in the window, as there is no installer wizard on a Mac: folders, port, "Let phones
+  and tablets on my network connect". Saving it writes `launcher.json` and starts the app.
 - `python3 mac/try-app.py` starts the built app with a data folder of its own and goes through an
   update, going back, a broken version given up after 3 starts and quitting; then it opens the app as
-  Finder does and checks its window, menu bar icon and a second open (screenshots in
-  `mac/build/screens`). The **Mac app** workflow (`.github/workflows/mac.yml`) does both on Apple
-  Silicon (macOS 26) and Intel (macOS 15) runners for pull requests that touch the Mac app, and keeps
-  each app as a `.zip` artifact and the screenshots.
+  Finder does and checks its window, menu bar icon, a second open and the first-run page
+  (screenshots in `mac/build/screens`). `python3 mac/try-app.py --dmg mac/build/MangaVibe-*.dmg`
+  installs from the `.dmg` first and tries that copy. The **Mac app** workflow (`.github/workflows/mac.yml`) does both on Apple
+  Silicon (macOS 26) and Intel (macOS 15) runners for pull requests that touch the Mac app, with the
+  app installed from its `.dmg`, and keeps each `.dmg` (with its `.sha256`) and the screenshots.
 - The parts: `desktop/launcher.py` (shared), `desktop/mac.py` (the window and menu bar icon),
   `mac/make-app.py`, `mac/stub.c` (the app's program). A change to one of them means Mac users need the
   new app (`INSTALLER_FILES["mac"]`).
