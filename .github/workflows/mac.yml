@@ -1,13 +1,22 @@
-# Builds MangaVibe.app for Apple Silicon and Intel (issue #375) with mac/make-app.py, and tries it
-# with mac/try-app.py: it starts, runs a downloaded version, goes back, gives up on a broken version
-# after 3 starts, and stops on SIGTERM; then, opened as Finder opens it, its window and menu bar icon
-# (screenshots kept), and the first-run page. All of it with the app copied out of the .dmg, as a
-# person installs it. Each .dmg is kept as a workflow artifact.
+# The Mac app (issue #375): builds MangaVibe.app and its .dmg for Apple Silicon and Intel with
+# mac/make-app.py, and tries it with mac/try-app.py on the app copied out of the .dmg, as a person
+# installs it: it starts, runs a downloaded version, goes back, gives up on a broken version after 3
+# starts, and stops on SIGTERM; then, opened as Finder opens it, its window and menu bar icon
+# (screenshots kept), and the first-run page.
 #
-# Runs on pull requests that change the Mac app or the launcher, and by hand (workflow_dispatch).
+# Every published GitHub release (pre-releases too) gets both .dmg files attached, with their sha256:
+# MangaVibe-<version>-mac-arm64.dmg and MangaVibe-<version>-mac-intel.dmg. The app's "Download for
+# Mac" link opens the release of the version it offers. The Development channel (commits on main)
+# has none.
+#
+# Pull requests that change the Mac app or the launcher run it too, and so does a run by hand
+# (workflow_dispatch): those keep the .dmg files as workflow artifacts. By hand with a release tag
+# (e.g. v1.10.0), it builds that tag and attaches them to that release instead (to redo a failed one).
 name: Mac app
 
 on:
+  release:
+    types: [published]
   pull_request:
     paths:
       - "mac/**"
@@ -19,9 +28,13 @@ on:
       - "app/main.py"
       - ".github/workflows/mac.yml"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release to build and attach the .dmg files to (e.g. v1.10.0); empty builds the branch as workflow artifacts"
+        required: false
 
 permissions:
-  contents: read
+  contents: write  # attaching to the release
 
 jobs:
   app:
@@ -34,10 +47,14 @@ jobs:
           - runner: macos-15-intel     # Intel
             arch: x86_64
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # git describe: the app's version
+          ref: ${{ env.TAG || github.ref }}
+          fetch-depth: 0  # git describe: the version of a build that isn't a release
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"  # only runs make-app.py; the app brings its own Python
@@ -47,18 +64,23 @@ jobs:
           path: mac/build/downloads
           key: mac-downloads-${{ matrix.arch }}-${{ hashFiles('mac/make-app.py') }}
       - name: Build MangaVibe.app and the .dmg
-        run: python mac/make-app.py --arch ${{ matrix.arch }} --dmg
+        run: |
+          # a release's version without its v (as the Windows installer's); otherwise git describe's
+          if [ -n "$TAG" ]; then version="--version ${TAG#v}"; else version=""; fi
+          python mac/make-app.py --arch ${{ matrix.arch }} --dmg $version
       - name: Check it's for ${{ matrix.arch }} and signed
         run: |
           file mac/build/MangaVibe.app/Contents/Resources/python/bin/python3.12 | tee /dev/stderr | grep -q ${{ matrix.arch }}
           file mac/build/MangaVibe.app/Contents/MacOS/MangaVibe | tee /dev/stderr | grep -q ${{ matrix.arch }}
           codesign --verify --deep --strict --verbose=2 mac/build/MangaVibe.app
           plutil -lint mac/build/MangaVibe.app/Contents/Info.plist
+          if [ -n "$TAG" ]; then ls mac/build/MangaVibe-${TAG#v}-mac-*.dmg; fi  # named after the release
       # the app as a person gets it: copied out of the .dmg; then start, update, go back, roll back,
-      # quit, the window and menu bar icon, the first-run page
+      # quit, the window and menu bar icon, the first-run page. It ends by checking the signature of
+      # the copy it ran: running it wrote nothing into it.
       - name: Install from the .dmg and try it
+        timeout-minutes: 20
         run: python mac/try-app.py --dmg mac/build/MangaVibe-*.dmg
-      # (try-app.py ends by checking the signature of the copy it ran: running it wrote nothing into it)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -66,7 +88,13 @@ jobs:
           path: mac/build/screens/
           if-no-files-found: ignore
           retention-days: 14
+      - name: Attach to the release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" mac/build/MangaVibe-*.dmg mac/build/MangaVibe-*.dmg.sha256 --clobber
       - uses: actions/upload-artifact@v4
+        if: env.TAG == ''
         with:
           name: MangaVibe-mac-${{ matrix.arch }}
           path: |
