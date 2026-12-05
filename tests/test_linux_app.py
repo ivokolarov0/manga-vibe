@@ -511,6 +511,22 @@ def test_port_suggestion_stays_a_port():
     assert "65534" in linux.check_setup({"port": 65535}, lambda port: False)["error"]
 
 
+def test_every_release_gets_the_linux_files():
+    """linux.yml (#376 step 4): published releases build both formats on both processors and attach
+    them, with their sha256, only after they were tried (here and on the newest Ubuntu)."""
+    wf = (ROOT / ".github" / "workflows" / "linux.yml").read_text()
+    assert "release:\n    types: [published]" in wf and "tag:" in wf  # and by hand for a tag
+    assert "ubuntu-24.04-arm" in wf and "runs-on: ubuntu-latest" in wf
+    assert "--appimage --tarball $version" in wf and 'version="--version ${TAG#v}"' in wf
+    attach = wf[wf.index("  attach:"):]
+    assert "needs: [app, newer]" in attach and "contents: write" in attach
+    for pattern in ("MangaVibe-*.AppImage", "MangaVibe-*.tar.gz", "MangaVibe-*.sha256"):
+        assert pattern in attach
+    appimage, tarball = make_app.package_names("1.0.0", "x86_64")
+    assert appimage.startswith("MangaVibe-") and appimage.endswith(".AppImage") and tarball.endswith(".tar.gz")
+    assert "linux.yml" in (ROOT / ".claude" / "skills" / "release" / "SKILL.md").read_text()
+
+
 def test_package_names_and_parts():
     assert make_app.package_names("3.20.0", "x86_64") == ("MangaVibe-3.20.0-x86_64.AppImage",
                                                           "MangaVibe-3.20.0-linux-x86_64.tar.gz")
