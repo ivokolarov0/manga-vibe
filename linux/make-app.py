@@ -303,7 +303,9 @@ def _clean_env(**extra):
 def check(dest, window=True):
     """The folder's Python imports MangaVibe (and the window's packages) with nothing from this
     computer, and its start script runs the launcher (--help: it stops before starting anything)."""
-    code = "import app.main" + ("; import gi, webview, pystray, linux" if window else "")
+    # pystray picks its backend when imported, which needs a display: only looked up here
+    code = "import app.main" + ("; import gi, webview, linux, importlib.util as u; "
+                                "assert u.find_spec('pystray') and u.find_spec('Xlib')" if window else "")
     with tempfile.TemporaryDirectory() as data:
         out = subprocess.run([str(dest / "python" / "bin" / "python3"), "-s", "-c", code],
                              cwd=dest, capture_output=True, text=True,
