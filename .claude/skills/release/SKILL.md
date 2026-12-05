@@ -7,14 +7,18 @@ description: Publish a new MangaVibe version as a GitHub release. Finds the last
 
 A GitHub release is what running apps update to (`app/updater.py`), and publishing it builds the
 Docker image (`.github/workflows/image.yml`), attaches the Android app as `MangaVibe.apk`
-(`.github/workflows/android.yml`) and the Windows installer as `MangaVibe-<version>-setup.exe` with
-its `.sha256` (`.github/workflows/windows.yml`).
+(`.github/workflows/android.yml`), the Windows installer as `MangaVibe-<version>-setup.exe` with
+its `.sha256` (`.github/workflows/windows.yml`), and the Mac app as `MangaVibe-<version>-mac-arm64.dmg`
+and `MangaVibe-<version>-mac-intel.dmg` with their `.sha256` (`.github/workflows/mac.yml`).
 
 - The Android app is only rebuilt when `android/` changed since the last release with an APK;
   otherwise that release's APK is copied over in seconds. A build fails if the `ANDROID_KEYSTORE_*`
   secrets are missing.
 - The Windows installer is built for every release, pre-releases too (about 3 minutes; it installs,
   starts and uninstalls the app once before attaching it).
+- The two Mac .dmg files are built for every release, pre-releases too, on Apple Silicon and Intel
+  runners (about 10 minutes; each is installed from its .dmg and tried, window and first-run page
+  included, before it is attached). They are ad-hoc signed, not notarized.
 
 The `releases` branch is no longer used: never push or merge into it.
 
@@ -51,12 +55,14 @@ git diff --stat <last tag> origin/main -- Dockerfile docker/entrypoint.sh
 
 The same for the desktop apps (`app/updater.py` `INSTALLER_FILES`): a changed `desktop/launcher.py`
 means none of them can update by itself; a changed `desktop/windows.py` or `windows/make-folder.py`
-only the Windows app (`desktop/mac.py` and `mac/make-app.py`: the Mac app). Its users run the new
-installer, so say which apps in the release notes:
+only the Windows app; `desktop/mac.py`, `mac/make-app.py` or `mac/stub.c` only the Mac app. Its
+users download the new installer or .dmg, so say which apps in the release notes:
 
 ```
-git diff --stat <last tag> origin/main -- desktop/ windows/make-folder.py mac/make-app.py linux/make-app.py
+git diff --stat <last tag> origin/main -- desktop/ windows/make-folder.py mac/make-app.py mac/stub.c linux/make-app.py
 ```
+
+The first release with the Mac app is the first after #375; existing users have nothing to do.
 
 Note: going from 3.19.0 (the first Windows installer) to anything later always needs the new
 installer, because the launcher moved from `windows/` to `desktop/` (#375). Say so in the release
@@ -75,15 +81,15 @@ Take the biggest bump that any change needs:
 - **Patch**: only fixes, speed, security updates of packages, and changes users don't see (tests,
   docs, CI, refactors).
 
-A new Docker image or Windows installer alone doesn't make it major (the app says so and links the
-download), but it must be written in the release notes (step 5).
+A new Docker image, Windows installer or Mac app alone doesn't make it major (the app says so and
+links the download), but it must be written in the release notes (step 5).
 
 ## 4. Ask the user
 
 Show, short:
 - last version and date, and the proposed version
 - one line per change (the PR title in plain words), and which change decided the bump
-- whether it needs a new Docker image, and whether it needs a new Windows installer
+- whether it needs a new Docker image, a new Windows installer or a new Mac app
 - whether the Android app gets rebuilt (`android/` changed) or the last APK is reused
 
 Then ask with AskUserQuestion: the proposed version first, marked (Recommended), and the other two
@@ -104,9 +110,12 @@ gh release create vX.Y.Z --target <origin/main sha> --title "vX.Y.Z" --generate-
   container. Your library, progress and settings are kept." Leave it out otherwise.
   Likewise when it needs a new Windows installer: "On Windows, this version needs the new
   installer: download `MangaVibe-X.Y.Z-setup.exe` below and run it. Your library, progress and
-  settings are kept."
-- The Windows installer is attached by its own workflow; to redo it for a release (a failed run):
-  `gh workflow run windows.yml --ref main -f tag=vX.Y.Z`.
+  settings are kept." And for the Mac app: "On a Mac, this version needs the new app: download
+  `MangaVibe-X.Y.Z-mac-arm64.dmg` (Apple Silicon) or `-mac-intel.dmg` (Intel) below and drag
+  MangaVibe to Applications again. Your library, progress and settings are kept."
+- The Windows installer and the Mac .dmg files are attached by their own workflows; to redo one for
+  a release (a failed run): `gh workflow run windows.yml --ref main -f tag=vX.Y.Z` or
+  `gh workflow run mac.yml --ref main -f tag=vX.Y.Z`.
 - Pre-release (to test it first, e.g. "release it as a test"): add `--prerelease` and use a version
   like `v1.2.0-rc.1`. It builds an image tagged `1.2.0-rc.1` but not `latest`, and running apps
   don't get it. Later the real release is `v1.2.0`.
