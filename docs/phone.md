@@ -12,7 +12,8 @@ Your phone must be on the same Wi-Fi as the computer or NAS that runs MangaVibe.
    the address you use for DSM).
 2. Use the browser's **Add to Home Screen**, so it opens full screen like an app.
 
-The computer has to be on (and Docker Desktop running) while you read.
+The computer has to be on, with MangaVibe running (the app, or Docker Desktop), while you read. The
+Windows and Mac apps keep running when you close their window.
 
 ## Android app
 

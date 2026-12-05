@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Your manga, on your own server, read anywhere at home.</b><br>
-  <sub>Self-hosted · runs in Docker or as a Windows app · built to be changed with plugins</sub>
+  <sub>Self-hosted · runs in Docker or as a Windows or Mac app · built to be changed with plugins</sub>
 </p>
 
 <p align="center">
@@ -36,7 +36,7 @@
 <p align="center"><sub>The series and art shown are made up for the demo.</sub></p>
 
 Point MangaVibe at your manga folder and read on your phone, tablet or computer. It runs anywhere
-Docker does: a NAS, a home server or your PC, and on Windows also as a normal app with an installer. Nothing is uploaded anywhere, and your files are never
+Docker does: a NAS, a home server or your computer, and on Windows and Mac also as a normal app. Nothing is uploaded anywhere, and your files are never
 renamed or changed unless you ask.
 
 **[▶ Try the demo](https://ivokolarov0.github.io/manga-vibe/)** in your browser: the real
@@ -71,13 +71,13 @@ demo, so it can behave a little differently from MangaVibe on your own server.
 > Accounts, and even then it isn't built to face the internet. To read away from home, use a VPN:
 > see [Reading away from home](docs/away-from-home.md).
 
-On Windows, MangaVibe is a **normal app**: download the installer, run it, done. Everywhere else it
+On Windows and Mac, MangaVibe is a **normal app**: download it, install it, done. Everywhere else it
 runs in **Docker**: you set it up once (about 10 minutes). Either way it updates itself after that.
 
 | Your system | How |
 |---|---|
 | 🪟 **[Windows](docs/install/windows.md)** | The MangaVibe app: download `MangaVibe-<version>-setup.exe` from the [latest release](https://github.com/ivokolarov0/manga-vibe/releases/latest) and run it. Or Docker Desktop. |
-| 🍎 **[Mac](docs/install/mac.md)** | Docker Desktop and one command in Terminal |
+| 🍎 **[Mac](docs/install/mac.md)** | The MangaVibe app: download `MangaVibe-<version>-mac-arm64.dmg` (Apple Silicon) or `-mac-intel.dmg` from the [latest release](https://github.com/ivokolarov0/manga-vibe/releases/latest) and drag it to Applications. Or Docker Desktop. |
 | 🐧 **[Linux](docs/install/linux.md)** | Docker and one command |
 | 🗄️ **[Synology NAS](docs/install/synology.md)** | Container Manager, step by step with clicks |
 | 🐳 **[Other servers](docs/install/docker.md)** | Unraid, Portainer, Docker Compose, environment variables |
@@ -297,6 +297,7 @@ flowchart LR
 | The newer version changed the database | MangaVibe asks first: put back the copy of the database it made before that update (changes since then are lost), or keep the newer one. |
 | A version needs a new Docker image | The message tells you so. Your library, progress and settings are kept. Steps: [Windows](docs/install/windows.md#when-a-version-needs-a-new-image) · [Mac](docs/install/mac.md#when-a-version-needs-a-new-image) · [Linux](docs/install/linux.md#when-a-version-needs-a-new-image) · [Synology](docs/install/synology.md#when-a-version-needs-a-new-image) · [Docker Compose and others](docs/install/docker.md#when-a-version-needs-a-new-image) |
 | A version needs a new installer (the Windows app) | The message tells you so and links the download: run the new `setup.exe` over the old one. Your library, progress and settings are kept. [Steps](docs/install/windows.md#when-a-version-needs-a-new-installer) |
+| A version needs a new download (the Mac app) | The message tells you so and links the download: drag MangaVibe from the new `.dmg` onto Applications again. Your library, progress and settings are kept. [Steps](docs/install/mac.md#when-a-version-needs-a-new-download-of-the-app) |
 | You want a backup, or to move to another server | **Settings → Backup → Export** downloads one file with the library's metadata and edits, everyone's progress, the accounts, the posters and all settings (not the manga files). **Import** on the other server puts it all back. It keeps a copy of the database it replaces in `/data/backups`. |
 
 ---

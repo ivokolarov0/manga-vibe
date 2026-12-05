@@ -2183,3 +2183,42 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   (`~/.local/share/mangavibe`). `DATA_DIR` wins everywhere, and then the log stays with the data.
 - **SIGTERM on Mac and Linux** (logging out, systemd) stops the app the clean way, like Ctrl+C; on
   Windows the job object still does that.
+
+### The Mac app (#375: PRs #377, #378, #379, #380, #381)
+
+- **Two .dmg files, not a universal app:** `-mac-arm64.dmg` and `-mac-intel.dmg` (about 70 MB each).
+  A universal app would double the download for nothing. 7-Zip's `mac` build turned out to be arm64
+  only; Intel gets its `mac-x64` build.
+- **A real program in `Contents/MacOS`** (`mac/stub.c`), not a shell script. The first version
+  exec'd `Resources/python/bin/python3` from a script. The window and the Dock worked, but on macOS 26
+  that process isn't MangaVibe.app to the system and got no menu bar icon. The stub loads the app's
+  `libpython` and runs the launcher in its own process, as py2app does. Building needs clang (Apple's
+  command line tools). The launcher starts the app itself on the real `python3`.
+- **Nothing writes into the app**, or its signature breaks and Gatekeeper refuses it: code updates
+  go to `DATA_DIR/code` (as on Windows), bytecode to `~/Library/Caches/MangaVibe`
+  (`PYTHONPYCACHEPREFIX`, set by the stub). CI checks the signature again after running the app.
+- **Window and menu bar on one loop:** pywebview on WKWebView (part of macOS, nothing shipped) and
+  an `NSStatusItem` from PyObjC. AppKit allows one main loop, so pystray's own can't be used. Closing
+  the window hides it; the Dock icon or opening the app again shows it (LaunchServices sends the
+  running one "reopen", no second process). **Every Quit** (the menu, ⌘Q, the Dock, logging out,
+  SIGTERM) goes through `applicationShouldTerminate:`. It stops the app and waits for the
+  launcher's restart loop, because there's no job object on a Mac to take the app along when the
+  process ends.
+- **Start at login is a LaunchAgent** that runs `open -g -b <bundle id> --args --tray`: by bundle
+  id, because the app may have been ticked while it ran from the .dmg or a Gatekeeper copy
+  (AppTranslocation), or be moved later. `SMAppService` would need a Developer ID.
+- **A first-run page instead of a wizard:** a .dmg has no installer to ask for the folders, the port
+  and "phones and tablets", so the window asks on the first start: no `launcher.json`, nothing from
+  the environment, no database yet. The launcher waits for it and skips its port checks meanwhile.
+  The page checks the port.
+- **The .dmg is made with dmgbuild** (hash-pinned, installed for the build only), which lays out the
+  Finder window (background, icon places) without scripting Finder, which a CI runner can't.
+- **Ad-hoc signed, not notarized** (owner's call, later): Apple Silicon needs a signature, and
+  notarization needs the $99/year Developer ID. Gatekeeper therefore asks once (System Settings →
+  Privacy & Security → Open Anyway); the .dmg's background and the docs say so.
+- **Tried on runners, not by hand** (no Mac at hand): `mac/try-app.py` installs from the .dmg and goes
+  through the update rules, the window and the menu bar icon (as windows on the screen), a second open,
+  Quit and the first-run page, on macOS 26 (Apple Silicon) and 15 (Intel), with screenshots. Since
+  macOS 26 menu bar icons are Control Center's windows, not the app's.
+- **Not done:** notarization and a Developer ID, Homebrew, the Mac App Store, a frozen app, running with
+  no one logged in (a LaunchDaemon).
