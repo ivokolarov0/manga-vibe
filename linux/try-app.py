@@ -148,18 +148,35 @@ def install_tarball(tarball, root, home):
 
 
 def uninstall_tarball(t):
+    """install.sh --uninstall while MangaVibe runs from the installed folder without a window
+    (--headless, as a service would): it can't be asked to quit, so install.sh stops it with SIGTERM
+    (the clean way), then removes everything but the data."""
     data = t.home / ".local" / "share" / "mangavibe"
     data.mkdir(parents=True, exist_ok=True)
     (data / "keep.txt").write_text("the library's data stays")
-    # PORT: --quit looks there for a running MangaVibe (none here; not one of yours on 8090 either)
-    out = subprocess.run([str(t.folder / "install.sh"), "--uninstall"], env=t.env(PORT=str(free_port())),
-                         capture_output=True, text=True)
-    assert out.returncode == 0, out.stdout + out.stderr
+    port = free_port()  # not one of yours on 8090
+    env = t.env(PORT=str(port), LIBRARY_PATHS=str(t.folder / "examples"), START_WORKERS="0")
+    with open(t.home / "headless-output.txt", "w") as output:
+        running = subprocess.Popen([str(t.folder / "mangavibe"), "--headless"], env=env, stdout=output,
+                                   stderr=subprocess.STDOUT)
+        try:
+            wait_until("the installed MangaVibe to answer", lambda: get(port, "/api/health")["ok"])
+            wait_until("its launcher to see it", lambda: times_up(data) >= 1, 30)
+            out = subprocess.run([str(t.folder / "install.sh"), "--uninstall"], env=env, capture_output=True, text=True)
+            assert out.returncode == 0, out.stdout + out.stderr
+            assert running.wait(timeout=10) == 0, "install.sh didn't stop the running MangaVibe"
+        finally:
+            if running.poll() is None:
+                running.kill()
+    log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
+    assert "Application shutdown complete" in log.split("Stopping MangaVibe, as the system asked")[-1], \
+        "install.sh didn't stop MangaVibe the clean way"
     left = [p for p in (t.folder, t.home / ".local" / "share" / "applications" / "mangavibe.desktop",
                         t.home / ".local" / "bin" / "mangavibe") if p.exists() or p.is_symlink()]
     assert not left, left
     assert (data / "keep.txt").is_file()
-    print("15. install.sh --uninstall removed the app, its menu entry and link; the data stayed")
+    print("15. install.sh --uninstall stopped the MangaVibe running without a window (the clean way),\n"
+          "    removed the app, its menu entry and link; the data stayed")
 
 
 def times_up(data):
