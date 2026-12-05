@@ -2213,14 +2213,16 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   The page checks the port.
 - **The .dmg is made with dmgbuild** (hash-pinned, installed for the build only), which lays out the
   Finder window (background, icon places) without scripting Finder, which a CI runner can't.
-- **Ad-hoc signed, not notarized** (owner's call, later): Apple Silicon needs a signature, and
-  notarization needs the $99/year Developer ID. Gatekeeper therefore asks once (System Settings →
-  Privacy & Security → Open Anyway); the .dmg's background and the docs say so.
+- **Ad-hoc signed, not notarized, for good** (owner's call, 2026-12-05): Apple Silicon needs a
+  signature, and notarization needs the $99/year Developer ID, which the owner won't pay just to
+  remove a warning. Gatekeeper therefore asks once per download (System Settings → Privacy &
+  Security → Open Anyway); the .dmg's background and the docs say so, and the Mac install page calls
+  it a known issue.
 - **Tried on runners, not by hand** (no Mac at hand): `mac/try-app.py` installs from the .dmg and goes
   through the update rules, the window and the menu bar icon (as windows on the screen), a second open,
   Quit and the first-run page, on macOS 26 (Apple Silicon) and 15 (Intel), with screenshots. Since
   macOS 26 menu bar icons are Control Center's windows, not the app's.
-- **Not done:** notarization and a Developer ID, Homebrew, the Mac App Store, a frozen app, running with
+- **Not done:** notarization and a Developer ID (decided against, above), Homebrew, the Mac App Store, a frozen app, running with
   no one logged in (a LaunchDaemon).
 
 ### The Linux app (#376)
