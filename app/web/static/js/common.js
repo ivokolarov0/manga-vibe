@@ -229,7 +229,8 @@ async function loadSettings() {
   root.toggleAttribute("data-card-width", !!cardWidth);
   root.dataset.width = settings.page_width;  // full: the Library and Continue grids fill the screen (tokens.css)
   root.toggleAttribute("data-width-series", settings.page_width_series === true);  // ...and the series page
-  document.documentElement.dataset.nav = settings.nav_position;
+  root.dataset.nav = settings.nav_position;
+  try { localStorage.setItem("nav-last", settings.nav_position); } catch {}  // templates/page.html uses it before the first paint
   return settings;
 }
 

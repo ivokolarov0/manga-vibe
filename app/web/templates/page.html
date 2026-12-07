@@ -14,9 +14,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f1115">
   <title>MangaVibe</title>
-  <!-- the theme used last on this device, before the first paint (no flash of the other one);
-       applyTheme() in js/common.js sets it for real once the settings are loaded -->
-  <script>try { if (localStorage.getItem("theme-last") === "light") document.documentElement.dataset.theme = "light"; } catch (e) {}</script>
+  <!-- the theme and the nav bar's place used last on this device, before the first paint (no flash of the
+       other theme, no bar jumping from the bottom to the top); applyTheme() and loadSettings() in
+       js/common.js set them for real once the settings are loaded -->
+  <script>try {
+    if (localStorage.getItem("theme-last") === "light") document.documentElement.dataset.theme = "light";
+    const nav = localStorage.getItem("nav-last");
+    if (nav) document.documentElement.dataset.nav = nav;
+  } catch (e) {}</script>
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
