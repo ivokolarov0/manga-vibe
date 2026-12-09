@@ -489,7 +489,23 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   updateFullscreenButtons();
   $("#r-topbar").onclick = () => setTopBar(cycle(TOP_BAR, topBarMode()));
   topBarButton();
-  $("#r-slider").oninput = (e) => imgCall("goTo", +e.target.value - 1);
+  // Dragging the slider shows the number at once but opens the page only when it rests (or is let
+  // go): opening every page passed on the way asked the server for all of them (and their preloads),
+  // so a jump from page 1 to 134 waited behind 130 pages nobody looks at.
+  const slider = $("#r-slider");
+  let slideTimer = null;
+  const slideTo = () => {
+    clearTimeout(slideTimer);
+    if (+slider.value - 1 !== R.page) imgCall("goTo", +slider.value - 1);
+  };
+  slider.oninput = () => {
+    const p = +slider.value - 1;
+    $("#r-num").textContent = String(p + 1);
+    slider.style.setProperty("--fill", `${book.page_count > 1 ? (p / (book.page_count - 1)) * 100 : 100}%`);
+    clearTimeout(slideTimer);
+    slideTimer = setTimeout(slideTo, 250);
+  };
+  slider.onchange = slideTo;
   // desktop: the mouse on the bottom edge brings up the full controls
   $("#r-edge").onpointerenter = (e) => { if (e.pointerType === "mouse" && !uiShown()) showUi(); };
   // the wheel over the bottom strip still scrolls the pages (and turns them, in paged mode)

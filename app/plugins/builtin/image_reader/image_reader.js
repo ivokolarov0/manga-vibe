@@ -501,6 +501,7 @@ function showPage(fromDir = 0, atEnd = false) {
   pictures.forEach((im, k) => {
     const i = group[k];
     im.dataset.p = i;
+    im.fetchPriority = "high";  // ahead of the preloads still on their way
     im.src = pageUrl(i);
     im.alt = MV.t("Page {page} of {pages}", { page: i + 1, pages: R.book.page_count });
     if (R.two) im.onerror = () => MangaVibe.toast(MV.t("Could not load page {n}", { n: i + 1 }), 3000, "error");
@@ -515,6 +516,7 @@ function showPage(fromDir = 0, atEnd = false) {
   Promise.all(pictures.map(ready)).then(() => {
     if (token !== showToken || view() !== el) return;
     pictures.forEach((im, k) => learn(group[k], im));
+    preload();  // only now: the page on screen first, the ones after it next
     // one of them turned out to be a double page: pair them again (it shows alone)
     if (spreadOf(R.page).join() !== group.join()) return showPage(fromDir, atEnd);
     clearTimeout(st._spin);
@@ -530,24 +532,39 @@ function showPage(fromDir = 0, atEnd = false) {
     el.style.transform = `translate(${Z.x}px, ${Z.y}px) scale(1)`;
     el.style.opacity = "1";
   });
-  preload();
+  dropPreloads();  // a jump: the pages after the old spot are no use now, stop loading them
   shown(R.page);
 }
 
 /* the pages after the ones shown, ahead of time (they also tell which ones are double pages) */
 function preload() {
-  const n = +opts().preload || 4, last = lastShown();
-  // let go of pages far behind or ahead, so a long book doesn't pile up in the phone's memory
-  // (going back is still quick: the browser's HTTP cache has them)
-  for (const i of R.preloaded.keys()) if (i < R.page - 2 || i > last + n) R.preloaded.delete(i);
+  const n = preloadCount(), last = lastShown();
+  dropPreloads();
   for (let i = last + 1; i <= last + n && i < R.book.page_count; i++) {
     if (!R.preloaded.has(i)) {
       const im = new Image();
+      im.fetchPriority = "low";
       const sizes = R.aspect;
       im.onload = () => { if (R.aspect === sizes) learn(i, im); };  // not after another book opened
       im.src = pageUrl(i);
       R.preloaded.set(i, im);
     }
+  }
+}
+
+function preloadCount() { return +opts().preload || 4; }
+
+/* let go of preloads far behind or ahead of the page (all of them with `all`), so a long book doesn't
+   pile up in the phone's memory (going back is still quick: the browser's HTTP cache has them). One
+   still loading is stopped: after a jump it would hold up the page you jumped to, on the network and
+   on the server, which reads a few pages at a time. */
+function dropPreloads(all = false) {
+  const last = R.book ? lastShown() : 0, n = preloadCount();
+  for (const [i, im] of R.preloaded) {
+    if (!all && i >= R.page - 2 && i <= last + n) continue;
+    im.onload = null;
+    if (!im.complete) im.removeAttribute("src");  // cancels the download
+    R.preloaded.delete(i);
   }
 }
 
@@ -664,7 +681,7 @@ function close() {
   pointers.clear();
   gesture = null;
   showToken++;
-  R.preloaded.clear();
+  dropPreloads(true);
   if (R.el) R.el.innerHTML = "";
   Object.assign(R, { book: null, el: null });
 }

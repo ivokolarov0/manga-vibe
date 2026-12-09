@@ -290,8 +290,12 @@ async def page(book_id: int, n: int, request: Request, w: int | None = None):
     if w:
         w = max(200, min(w, 4000))
     try:
-        data, mime = await anyio.to_thread.run_sync(_page_bytes, bid, path, fmt, mtime, n, w,
-                                                    limiter=PAGE_THREADS)
+        async with PAGE_THREADS:
+            # the reader stops loading pages it no longer needs (preloads after a jump): one that
+            # waited here for its turn while the browser let it go isn't read and resized for nobody
+            if await request.is_disconnected():
+                return Response(status_code=499)
+            data, mime = await anyio.to_thread.run_sync(_page_bytes, bid, path, fmt, mtime, n, w)
     except archives.ArchiveError as e:
         raise HTTPException(409, str(e)) from None
     except IndexError:
