@@ -559,7 +559,8 @@ function preloadCount() { return +opts().preload || 4; }
    still loading is stopped: after a jump it would hold up the page you jumped to, on the network and
    on the server, which reads a few pages at a time. */
 function dropPreloads(all = false) {
-  const last = R.book ? lastShown() : 0, n = preloadCount();
+  // `all` comes from close(), also before the first book (no R.book or R.ctl yet)
+  const last = all ? 0 : lastShown(), n = all ? 0 : preloadCount();
   for (const [i, im] of R.preloaded) {
     if (!all && i >= R.page - 2 && i <= last + n) continue;
     im.onload = null;
