@@ -156,6 +156,8 @@ Tap a section for the details.
   to keep the page fitted.
 - **Fit** to screen, width or height, or original size. Pages are resized for your screen and the
   next ones preloaded, so turning is instant.
+- **Crop borders:** cuts wide white or black scan borders off the pages, so the art fills more of a
+  phone's screen (only the sides in vertical mode).
 - **Progress saved on every page**, and the next book offered at the end.
 - **On a computer:** the wheel scrolls a tall page and turns the page at its end; click the sides
   or use the arrow keys, Page Up/Down and Space; Ctrl + wheel zooms and F goes fullscreen. Move the

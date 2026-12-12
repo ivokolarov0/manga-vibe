@@ -2102,6 +2102,10 @@ const SETTING_ROWS = {
     { key: "reader_spread", label: t("Two pages"),
       hint: t("Pages side by side, like an open book (in Pages mode). The cover and double-page pictures show alone. On wide screens: one page at a time while the screen is upright or narrow"),
       options: [["off", t("Off")], ["auto", t("On wide screens")], ["on", t("Always")]] },
+    // also in the reading options (#397)
+    { key: "reader_crop", label: t("Crop borders"),
+      hint: t("Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; Original size shows the whole page"),
+      inline: true, options: [["off", t("Off")], ["on", t("On")]] },
     // no fullscreen in the Android app: it already fills the screen between the phone's bars
     { key: "auto_fullscreen", label: t("Fullscreen on first tap"), check: true, show: () => !Alpine.store("app").inApp,
       hint: t("Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button or F") },

@@ -1007,9 +1007,21 @@ msgstr "кориците напред"
 msgid "Covers show"
 msgstr "Кориците показват"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Crop borders"
+msgstr "Изрязване на полетата"
+
+#: app/api/system.py
+msgid "Crop borders: off or on"
+msgstr "Изрязване на полетата: изключено или включено"
+
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
 msgstr "Текуща парола"
+
+#: app/web/static/js/app.js
+msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; Original size shows the whole page"
+msgstr "Отрязва празните бели или черни полета на страниците, така че рисунката заема повече от екрана. Във вертикален режим се изрязват само страните; „Оригинален размер“ показва цялата страница"
 
 #: app/web/static/js/app.js
 msgid "Dark"
@@ -3149,7 +3161,7 @@ msgstr "По-старите записи се премахват веднъж н
 msgid "Oldest first"
 msgstr "Първо най-старите"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
 msgid "On"
 msgstr "Вкл."
 
