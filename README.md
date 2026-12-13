@@ -164,8 +164,10 @@ Tap a section for the details.
   next ones preloaded, so turning is instant.
 - **Crop borders:** cuts wide white or black scan borders off the pages, so the art fills more of a
   phone's screen (only the sides in vertical mode).
-- **Wide pages:** a double page scanned as one picture can be split into its two halves (in reading
-  order) or turned to fill an upright phone, one page at a time.
+- **Wide pages:** a double page scanned as one picture can be split into its two halves (the right
+  one first, as manga is read; Split order switches to the left one, or to each series' page
+  order) or turned to fill an upright
+  phone, one page at a time.
 - **Progress saved on every page**, and the next book offered at the end.
 - **Bookmarks** inside a book, with a note: the button by the options (or B) marks the page, the
   reading options list them, and the series page shows them all.

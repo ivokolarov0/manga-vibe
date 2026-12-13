@@ -80,8 +80,8 @@ msgid "A day"
 msgstr "Einem Tag"
 
 #: app/web/static/js/app.js
-msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"
-msgstr "Eine Doppelseite, als ein Bild gescannt, im Modus „Seiten“ mit einer Seite auf einmal. Teilen: ihre zwei Hälften als zwei Seiten, in Leserichtung. Drehen: um eine Vierteldrehung gedreht, damit sie einen hochkant gehaltenen Bildschirm füllt"
+msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"
+msgstr "Eine Doppelseite, als ein Bild gescannt, im Modus „Seiten“ mit einer Seite auf einmal. Teilen: ihre zwei Hälften als zwei Seiten. Drehen: um eine Vierteldrehung gedreht, damit sie einen hochkant gehaltenen Bildschirm füllt"
 
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
@@ -1933,6 +1933,10 @@ msgstr "Der Ordner {path} existiert nicht im Container. Binde ihn zuerst als Vol
 msgid "Follow main"
 msgstr "main folgen"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Follow page order"
+msgstr "Wie die Seitenreihenfolge"
+
 #: app/web/static/js/app.js
 msgid "Follow the development version?"
 msgstr "Der Entwicklungsversion folgen?"
@@ -2648,6 +2652,10 @@ msgstr "Links"
 #: app/web/static/js/app.js
 msgid "Left back, right forward"
 msgstr "Links zurück, rechts vor"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Left half first"
+msgstr "Linke Hälfte zuerst"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Left safe mode"
@@ -4633,6 +4641,10 @@ msgstr "Rev. {n}"
 msgid "Right"
 msgstr "Rechts"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Right half first"
+msgstr "Rechte Hälfte zuerst"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Right to left"
 msgstr "Rechts nach links"
@@ -5290,6 +5302,14 @@ msgstr "Buchrücken gedreht"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Split in two"
 msgstr "In zwei teilen"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Split order"
+msgstr "Reihenfolge beim Teilen"
+
+#: app/api/system.py
+msgid "Split order: right, left or auto"
+msgstr "Reihenfolge beim Teilen: right, left oder auto"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -6564,6 +6584,10 @@ msgstr "Welche Datenbank?"
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Which edition your files are from (regular, kanzenban, omnibus...). Automatic: worked out from the pages per volume and the editions MangaUpdates lists"
 msgstr "Aus welcher Ausgabe deine Dateien stammen (regulär, Kanzenban, Sammelband...). Automatisch: anhand der Seiten pro Band und der Ausgaben, die MangaUpdates kennt"
+
+#: app/web/static/js/app.js
+msgid "Which half of a split double page shows first. Manga: the right one. Follow page order: as each series' page order says (manhwa and comics: the left one)"
+msgstr "Welche Hälfte einer geteilten Doppelseite zuerst kommt. Manga: die rechte. Wie die Seitenreihenfolge: wie es die Seitenreihenfolge der jeweiligen Serie sagt (Manhwa und Comics: die linke)"
 
 #: app/plugins/builtin/libraries/edit_field.html
 msgid "Which library it shows in. The files stay in their folder."

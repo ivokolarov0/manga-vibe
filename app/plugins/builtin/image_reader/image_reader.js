@@ -61,7 +61,7 @@ function cycle(list, cur) {
 // what is open: the book, the host's ctl, the element to draw in, the mode and the page shown (with two
 // pages side by side: the first of them). two: two pages are shown side by side now. aspect: page ->
 // its width / height, learned as the pictures load (for the book in aspectOf).
-// half: with a double page split in two, which half shows (0 the first in reading order, 1 the second);
+// half: with a double page split in two, which half shows (0 the first by Split order, 1 the second);
 // it means nothing on other pages.
 const R = { book: null, ctl: null, el: null, mode: "paged", page: 0, half: 0, preloaded: new Map(), off: [],
   two: false, aspect: new Map(), aspectOf: null };
@@ -91,7 +91,7 @@ function cropped() { return opts().reader_crop === "on" && fit() !== "original";
 /* ---------------- wide pages (#398) ----------------
    Settings → Reader → Wide pages (reader_wide), paged mode with one page at a time: a double page (known
    once a picture of it loaded, e.g. a preload) comes from the server as one half (Split in two, half=…),
-   the first half in reading order first, or turned a quarter (Turn to fit, turn=1). It stays one page for
+   the right half first unless Split order says left (reader_split_order, #418), or turned a quarter (Turn to fit, turn=1). It stays one page for
    progress, the slider and "go to page"; the numbers say "12a" / "12b". */
 
 function wideMode() { return opts().reader_wide in WIDES ? opts().reader_wide : "whole"; }
@@ -102,8 +102,14 @@ function reshaped(i) {
   return wideMode() === "split" || innerHeight > innerWidth;  // turned only to fill an upright screen
 }
 function splitAt(i) { return reshaped(i) && wideMode() === "split"; }
-/* the half of the picture that is part k (0 or 1) of a split page: the right one first, right to left */
-function halfName(k) { return (k === 0) === rtl() ? "right" : "left"; }
+/* Split order (#418, reader_split_order): which half of a split page comes first. Manga is read right to
+   left, so the right one unless set to left; "auto" follows the book's page order (rtl(): the series'
+   Page order, else its reading direction), for manhwa and comics read left to right */
+const SPLIT_ORDERS = { right: MV.t("Right half first"), left: MV.t("Left half first"), auto: MV.t("Follow page order") };
+function splitOrder() { return opts().reader_split_order in SPLIT_ORDERS ? opts().reader_split_order : "right"; }
+function rightFirst() { return splitOrder() === "auto" ? rtl() : splitOrder() === "right"; }
+/* the half of the picture that is part k (0 or 1) of a split page */
+function halfName(k) { return (k === 0) === rightFirst() ? "right" : "left"; }
 /* how page i is asked for, as part k: "" whole, "h0"/"h1" a half, "t" turned (img.dataset.view) */
 function viewKey(i, k = R.half) { return !reshaped(i) ? "" : splitAt(i) ? `h${k ? 1 : 0}` : "t"; }
 
@@ -1083,7 +1089,8 @@ function drawer() {
       <button class="d-opt d-toggle${opts().reader_crop === "on" ? " on" : ""}" id="r-crop" aria-pressed="${opts().reader_crop === "on"}"${fit() === "original" ? " disabled" : ""}>${ICONS.crop}<span>${escHtml(MV.t("Crop borders"))}</span><b>${escHtml(opts().reader_crop === "on" ? MV.t("On") : MV.t("Off"))}</b></button>
       <button class="d-opt d-toggle d-more" data-panel="look">${ICONS.sun}<span>${escHtml(MV.t("Page look"))}</span><b id="r-look-state"></b></button>
       ${paged ? `<button class="d-opt d-toggle d-more" data-panel="spread">${ICONS.book}<span>${escHtml(MV.t("Two pages"))}</span><b id="r-spread-state"></b></button>
-      <button class="d-opt d-toggle${wideMode() !== "whole" ? " on" : ""}" id="r-wide">${ICONS.wide}<span>${escHtml(MV.t("Wide pages"))}</span><b>${escHtml(WIDES[wideMode()])}</b></button>` : ""}`,
+      <button class="d-opt d-toggle${wideMode() !== "whole" ? " on" : ""}" id="r-wide">${ICONS.wide}<span>${escHtml(MV.t("Wide pages"))}</span><b>${escHtml(WIDES[wideMode()])}</b></button>
+      ${wideMode() === "split" ? `<button class="d-opt d-toggle" id="r-split-order">${ICONS.order}<span>${escHtml(MV.t("Split order"))}</span><b>${escHtml(SPLIT_ORDERS[splitOrder()])}</b></button>` : ""}` : ""}`,
     // the host escapes a panel's title
     panels: [{ key: "look", title: MV.t("Page look"), body: `
       <button class="d-opt d-toggle" id="r-bright">${ICONS.sun}<span>${escHtml(MV.t("Brightness"))}</span><b></b></button>
@@ -1115,6 +1122,13 @@ function bindDrawer(root) {
   // Wide pages (#398): drawn again, a split page from its first half
   if ($id("r-wide")) $id("r-wide").onclick = async () => {
     await R.ctl.saveSettings({ reader_wide: cycle(WIDES, wideMode()) });
+    R.ctl.reopen();
+  };
+  // Split order (#418): drawn again on the same half of the picture, maybe now the other part
+  if ($id("r-split-order")) $id("r-split-order").onclick = async () => {
+    const onSplit = splitAt(R.page), was = rightFirst();
+    await R.ctl.saveSettings({ reader_split_order: cycle(SPLIT_ORDERS, splitOrder()) });
+    if (onSplit && rightFirst() !== was) R.half = R.half ? 0 : 1;
     R.ctl.reopen();
   };
   $id("r-bright").onclick = () => setLook({ reader_brightness: next([100, 85, 70, 55, 40], brightness()) });
@@ -1158,7 +1172,7 @@ MangaVibe.registerReader("image-reader", "images", {
   },
   where: () => (R.book ? { page: R.page } : null),
   state: () => ({ fit: fit(), zoom: Z.s, locked: locked(), two_pages: R.two, crop: cropped(),
-    wide_pages: wideMode(), part: R.book && splitAt(R.page) ? (R.half ? "b" : "a") : null,
+    wide_pages: wideMode(), split_order: splitOrder(), part: R.book && splitAt(R.page) ? (R.half ? "b" : "a") : null,
     auto_scroll: A.on, auto_scroll_speed: speedStep(), right_to_left: R.book ? rtl() : null }),
 });
 })();
