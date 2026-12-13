@@ -379,7 +379,7 @@ msgstr ""
 msgid "All selected"
 msgstr ""
 
-#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html
+#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/settings.html
 msgid "All series"
 msgstr ""
 
@@ -421,6 +421,10 @@ msgstr ""
 
 #: app/web/static/js/common.js
 msgid "Always visible"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "An Apprise API server's notify address, e.g. http://apprise:8000/notify/manga: it passes the message on to the services set up there"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -467,6 +471,10 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Apply"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Apprise API address"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -1357,6 +1365,10 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Discord webhook"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Display"
 msgstr ""
@@ -1501,6 +1513,10 @@ msgstr ""
 msgid "e.g. Comics"
 msgstr ""
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "e.g. https://ntfy.sh/my-manga (your server and topic). Empty: no ntfy message"
+msgstr ""
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr ""
@@ -1595,6 +1611,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Every row of Home is hidden. Show them again in Settings → Display → Home page."
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Every series"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
@@ -1751,6 +1771,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Files left"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Fill in an ntfy, Discord or Apprise address first"
 msgstr ""
 
 #: app/plugins/builtin/mangaupdates.py
@@ -2459,6 +2483,10 @@ msgstr ""
 msgid "Keeps the accounts (password hashes) in MangaVibe's database; connects to nothing"
 msgstr ""
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Keeps the last 90 days of new books in MangaVibe's database"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Keeps the log in MangaVibe's database; connects to nothing"
 msgstr ""
@@ -2809,8 +2837,20 @@ msgstr ""
 msgid "MangaVibe's own plugins"
 msgstr ""
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: a new book"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: a test message"
+msgstr ""
+
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "MangaVibe: Home"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: {n} new books"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -2913,6 +2953,10 @@ msgstr ""
 
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Medium"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Messages about"
 msgstr ""
 
 #: app/plugins/__init__.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
@@ -3117,12 +3161,24 @@ msgstr ""
 msgid "Never match"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/__init__.py app/plugins/builtin/new_books/nav.html app/plugins/builtin/new_books/new_books.js app/plugins/builtin/new_books/settings.html
 msgid "New books"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New books will be told here."
+msgstr ""
+
+#: app/plugins/builtin/new_books/nav.html
+msgid "New books: {n} you haven't seen"
 msgstr ""
 
 #: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
 msgid "New collection"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New for you"
 msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/tabs.html
@@ -3153,8 +3209,12 @@ msgstr ""
 msgid "New reading list"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/settings.html
 msgid "New series"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New series: {title}"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
@@ -3397,6 +3457,10 @@ msgstr ""
 msgid "Not running: {why}"
 msgstr ""
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Not sent to: {targets}"
+msgstr ""
+
 #: app/plugins/builtin/collections/collections.js
 msgid "Not started"
 msgstr ""
@@ -3453,6 +3517,14 @@ msgstr ""
 msgid "Nothing matches these filters."
 msgstr ""
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "Nothing new in the series you follow (reading, planned, on hold or favorites)."
+msgstr ""
+
+#: app/plugins/builtin/new_books/settings.html
+msgid "Nothing new yet."
+msgstr ""
+
 #: app/plugins/builtin/want_to_read/settings.html
 msgid "Nothing on it yet."
 msgstr ""
@@ -3503,6 +3575,10 @@ msgstr ""
 
 #: app/web/templates/ui/macros.html
 msgid "Now: {title}"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "ntfy topic address"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -4087,7 +4163,7 @@ msgstr ""
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr ""
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr ""
 
@@ -4677,8 +4753,20 @@ msgstr ""
 msgid "Selected series"
 msgstr ""
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Send a test message"
+msgstr ""
+
 #: app/api/system.py
 msgid "Send the plugin's source and id"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Sends a message to the ntfy, Discord or Apprise addresses you give, and nowhere else"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Sent"
 msgstr ""
 
 #: app/plugins/builtin/libraries/__init__.py
@@ -4705,6 +4793,10 @@ msgstr ""
 msgid "Series gone"
 msgstr ""
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "Series I follow"
+msgstr ""
+
 #: app/api/common.py app/api/series.py app/plugins/builtin/anilist_recommendations/api.py
 msgid "Series not found"
 msgstr ""
@@ -4723,6 +4815,10 @@ msgstr ""
 
 #: app/plugins/builtin/content_limits/account_row.html
 msgid "Series rated above it are hidden from this account everywhere, their books and pages too"
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Series someone reads"
 msgstr ""
 
 #: app/plugins/builtin/content_limits/account_row.html
@@ -4849,7 +4945,7 @@ msgstr ""
 msgid "Shift the pairs by one page"
 msgstr ""
 
-#: app/web/templates/settings/plugins.html
+#: app/plugins/builtin/new_books/settings.html app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr ""
 
@@ -5469,6 +5565,10 @@ msgstr ""
 msgid "The volume can't be below 0"
 msgstr ""
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "The webhook address from a Discord channel's settings → Integrations"
+msgstr ""
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Their folder's library"
 msgstr ""
@@ -5705,7 +5805,7 @@ msgstr ""
 msgid "to chapter"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "Today"
 msgstr ""
 
@@ -6197,6 +6297,14 @@ msgstr ""
 msgid "What the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job."
 msgstr ""
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "What turned up in the library over the last 90 days, newest first. Not the books a new library brought when it was added."
+msgstr ""
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "What turned up in your library: a feed by day for the series you follow (with a Home row), and a message per scan to ntfy, Discord or Apprise if you like. Built in."
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr ""
@@ -6333,7 +6441,7 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js
 msgid "Yesterday"
 msgstr ""
 

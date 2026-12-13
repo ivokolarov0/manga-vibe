@@ -55,7 +55,7 @@ from app.i18n import N_
 from app.i18n import forget as _forget_translations
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 60
+API_VERSION = 61
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -355,6 +355,14 @@ class Plugin:
         pages (the book's), completed (true when this made the book read), kind ("volume" or "chapter":
         what the book is). Only the reader's saves, not the Read / Unread buttons. In the background, in
         order, like the reading events. For stats: the Reading stats plugin keeps sessions from these."""
+
+    # --- new books (Plugin API 61, issue #395) ---------------------------------
+    def on_books_added(self, ctx, event: dict):
+        """A scan (or a folder change the watcher saw) added books: once per scan, after it's saved.
+        `event` is a dict: at (UTC, ISO) and books: [{book, series, new_series}] (ids; new_series: the book
+        came with a series new to the library). Only news: the new books of series that were here
+        before, and new series in libraries that had series before; a new library's first scan sends
+        nothing. In the background, in order. The New books plugin keeps a feed and sends notifications."""
 
     # --- the activity log (Plugin API 29, issue #279) ------------------------
     def on_activity(self, ctx, entry: dict):
@@ -1255,7 +1263,7 @@ class PluginManager:
             if not implements(p, event):
                 continue
             with SessionLocal() as db:
-                if event in ("on_activity", "on_page_read"):
+                if event in ("on_activity", "on_page_read", "on_books_added"):
                     hook_args = (dict(args[0]),)  # a copy each: one plugin can't change another's
                 elif event == "on_series_status_changed":
                     series_id, old, new = args

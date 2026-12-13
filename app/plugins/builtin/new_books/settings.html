@@ -1,0 +1,32 @@
+<!-- Settings → New books (#/settings/new-books, everyone's own): newBooksPage in new_books.js -->
+<section x-show="section === 'new-books'" x-data="newBooksPage" class="new-books-page" aria-labelledby="new-books-title">
+  <h2 id="new-books-title" x-text="t('New books')"></h2>
+  <p class="muted" x-text="t('What turned up in the library over the last 90 days, newest first. Not the books a new library brought when it was added.')"></p>
+  <div x-field class="setting-row">
+    <span class="label"><span x-text="t('Show')"></span></span>
+    <div class="segmented" x-choice :aria-label="t('Show')">
+      <button type="button" :class="{ on: scope === 'mine' }" @click="setScope('mine')" x-text="t('Series I follow')"></button>
+      <button type="button" :class="{ on: scope === 'all' }" @click="setScope('all')" x-text="t('All series')"></button>
+    </div>
+  </div>
+  <p class="muted" x-show="loaded && !days.length" x-text="scope === 'mine'
+    ? t('Nothing new in the series you follow (reading, planned, on hold or favorites).')
+    : t('Nothing new yet.')"></p>
+  <template x-for="d in days" :key="d.date">
+    <section class="nb-day">
+      <h3 x-text="dayName(d.date)"></h3>
+      <ul class="nb-list">
+        <template x-for="g in d.groups" :key="g.series">
+          <li class="nb-row">
+            <a :href="`#/series/${g.series}`" class="nb-series">
+              <img :src="g.poster" alt="" loading="lazy">
+              <span><b x-text="g.title"></b>
+                <small x-text="g.new_series ? t('New series') + ' · ' + g.books : g.books"></small></span>
+            </a>
+            <a class="btn small" :href="`#/read/${g.first}`" x-text="t('Read')"></a>
+          </li>
+        </template>
+      </ul>
+    </section>
+  </template>
+</section>
