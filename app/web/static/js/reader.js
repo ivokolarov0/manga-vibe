@@ -250,7 +250,7 @@ function openPluginReader(el, book, startPage) {
       R.page = Math.max(0, Math.min(+page || 0, book.page_count - 1));
       if (completed === null) return saveProgress();
       clearTimeout(R.saveTimer);
-      return api(`/api/books/${book.id}/progress`, { method: "PUT", body: { page: R.page, completed } })
+      return api(`/api/books/${book.id}/progress`, { method: "PUT", body: { page: R.page, completed, reader: true } })
         .then((p) => { book.completed = p.completed; return p; });
     },
     leave: () => leaveReader(),
@@ -1660,7 +1660,7 @@ function saveProgress(now = false) {
   const book = R.book, page = R.page;
   if (!book) return Promise.resolve();
   const send = () => fetch(`/api/books/${book.id}/progress`, { method: "PUT", keepalive: true,
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page }) }).catch(() => {});
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, reader: true }) }).catch(() => {});
   if (now) return send();
   R.saveTimer = setTimeout(send, 700);
 }

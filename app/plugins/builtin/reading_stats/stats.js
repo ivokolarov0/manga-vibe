@@ -15,7 +15,7 @@ MangaVibe.onStart(() => {
       { key: "all", label: MV.t("All time") }],
     TOPS: [{ key: "genres", label: MV.t("Genres") }, { key: "tags", label: MV.t("Tags") },
       { key: "authors", label: MV.t("Authors") }],
-    s: null, y: null, year: null, who: "", people: [], error: "", loading: false,
+    s: null, y: null, year: null, who: "", people: [], error: "", loading: false, loads: 0, yearLoads: 0,
     tipText: "", tipStyle: "",
 
     init() {
@@ -30,13 +30,16 @@ MangaVibe.onStart(() => {
     },
 
     async load() {
+      const token = ++this.loads;  // a slower answer for an earlier pick doesn't overwrite a newer one
       this.loading = true;
       this.error = "";
       try {
         if (Alpine.store("app").admin && !this.people.length) {
           this.people = await MV.api(`${API}/people`).catch(() => []);
         }
-        this.s = await MV.api(`${API}/summary?${this.query()}`);
+        const s = await MV.api(`${API}/summary?${this.query()}`);
+        if (token !== this.loads) return;
+        this.s = s;
         // a narrow screen scrolls the calendar: show the newest weeks first
         this.$nextTick(() => this.$root.querySelectorAll(".heat-scroll").forEach((el) => (el.scrollLeft = el.scrollWidth)));
         if (!this.s.years.includes(this.year)) this.year = this.s.years[0] ?? null;
@@ -50,8 +53,10 @@ MangaVibe.onStart(() => {
     },
 
     async loadYear() {
+      const token = ++this.yearLoads;
       try {
-        this.y = await MV.api(`${API}/year?${this.query({ year: this.year })}`);
+        const y = await MV.api(`${API}/year?${this.query({ year: this.year })}`);
+        if (token === this.yearLoads) this.y = y;
       } catch (e) {
         this.error = e.message;
       }

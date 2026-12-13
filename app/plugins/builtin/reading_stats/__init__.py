@@ -94,7 +94,7 @@ def summary(tz: str | None = Query(None, max_length=60), user: str | None = None
 
 
 @router.get("/year")
-def year_in_review(year: int = Query(..., ge=1970, le=9999), tz: str | None = Query(None, max_length=60),
+def year_in_review(year: int = Query(..., ge=1970, le=9998), tz: str | None = Query(None, max_length=60),
                    user: str | None = None, ctx: Context = Depends(plugin_ctx)):
     who, zone = _who(user), store.zone(tz)
     db = ctx.db
@@ -115,13 +115,15 @@ def year_in_review(year: int = Query(..., ge=1970, le=9999), tz: str | None = Qu
     started = [sid for sid in totals if sid in found and start <= firsts.get(sid, end) < end]
     finished = None  # with everyone together, "finished" means nothing
     if who is not None:
-        # every book that isn't an extra read now, and books finished in this year
+        # every book that isn't an extra read now, and the last one finished in this year (so a series
+        # read over two years is finished in the second)
         done = {sid for (sid,) in db.execute(
             select(SeriesRead.series_id).join(SeriesTotal, SeriesTotal.series_id == SeriesRead.series_id)
             .where(SeriesRead.user_id == who, SeriesTotal.main > 0, SeriesRead.done_main >= SeriesTotal.main,
                    SeriesRead.series_id.in_(list(totals))))}
+        last = store.last_finished(db, who)
         finished = [card(sid) for sid in totals
-                    if sid in done and sid in found and (totals[sid]["chapters"] or totals[sid]["volumes"])]
+                    if sid in done and sid in found and sid in last and start <= last[sid] < end]
     tops = _tops(db, totals)
     return {"year": year, **{k: round(v) if k == "seconds" else v for k, v in sums.items()},
             "days": days, "months": months, "busiest_month": busiest,

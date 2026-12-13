@@ -5,22 +5,27 @@ goes on while the next one comes within IDLE seconds. Its time is the time betwe
 break longer than IDLE (the phone put down) is cut out and starts a new session. The time spent on the
 last page of a session isn't known (nothing comes after it), so it isn't counted.
 
-Pages read are the pages gone forward. A jump with the slider isn't reading: a page turn counts at most
-1 + one page per JUMP_PACE seconds since the last one.
+Pages read are the pages gone forward. A jump with the slider isn't reading: a save counts at most
+TURN_SLACK pages + one per JUMP_PACE seconds since the last one (the reader saves 0.7 s after the last
+turn, so a few quick turns come as one save).
+
+A session with nothing in it (a book opened and closed again) is kept, so the next page goes on from it,
+but it doesn't count anywhere: not as a day read, a session or a series started (REAL).
 
 The plugin's own table, made when the plugin starts. It keeps the ids of the book and series as they
 were (no foreign keys), so a deleted book's reading still counts in the totals.
 """
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import (Column, DateTime, Float, Index, Integer, MetaData, Table, delete, func, select,
+from sqlalchemy import (Column, DateTime, Float, Index, Integer, MetaData, Table, delete, func, or_, select,
                         update)
 from sqlalchemy.exc import OperationalError
 
 IDLE = 300        # seconds without a page before a session ends (and the gap isn't counted)
-JUMP_PACE = 2     # seconds per page at most a page turn counts as read (a slider jump isn't reading)
+JUMP_PACE = 1     # seconds per page at most a save counts as read (a slider jump isn't reading) ...
+TURN_SLACK = 2    # ... plus these (quick turns that came as one save)
 DAYS = 371        # the calendar: 53 weeks
 
 metadata = MetaData()
@@ -43,6 +48,8 @@ table = Table(
     Index("ix_reading_session_start", "started_at"),
 )
 T = table.c
+# a session that counts: some time, a page or a book finished in it
+REAL = or_(T.seconds > 0, T.pages > 0, T.chapters > 0, T.volumes > 0)
 
 
 def ensure_table(db):
@@ -84,7 +91,7 @@ def _record(db, ev):
                                          last_page=page, **done))
         return
     gap = max(0.0, (at - last.ended_at).total_seconds())
-    pages = min(forward, 1 + int(gap // JUMP_PACE))
+    pages = min(forward, TURN_SLACK + int(gap // JUMP_PACE))
     db.execute(update(table).where(T.id == last.id).values(
         ended_at=max(at, last.ended_at), seconds=T.seconds + gap, pages=T.pages + pages, last_page=page,
         chapters=T.chapters + done["chapters"], volumes=T.volumes + done["volumes"]))
@@ -98,14 +105,16 @@ def clear(db, user_id: int) -> int:
 # ---------------------------------------------------------------- reading the numbers
 
 def zone(tz: str | None):
+    """The time zone named, or UTC for none or one that isn't known (any error: a folder's name, …)."""
     try:
         return ZoneInfo(tz) if tz else timezone.utc
-    except (ZoneInfoNotFoundError, ValueError):
+    except Exception:  # noqa: BLE001 - ZoneInfoNotFoundError, ValueError, OSError on Windows
         return timezone.utc
 
 
 def _who(q, user):
-    """Sessions of one user (an id) or everyone (None)."""
+    """The sessions that count, of one user (an id) or everyone (None)."""
+    q = q.where(REAL)
     return q.where(T.user_id == user) if user is not None else q
 
 
@@ -179,7 +188,10 @@ def summary(db, user, tz, now: datetime | None = None) -> dict:
                                    func.count(T.id)), user)).one()
     periods["all"] = {"seconds": round(total[0]), "pages": total[1], "chapters": total[2], "volumes": total[3],
                       "sessions": total[4]}
-    all_days = {_local_day(at, tz) for (at,) in db.execute(_who(select(T.started_at), user))}
+    # every day with reading, for the streaks and the years: the minutes sessions started in (far fewer
+    # than the sessions, and exact for any time zone)
+    minutes = db.execute(_who(select(func.strftime("%Y-%m-%d %H:%M", T.started_at)).distinct(), user)).scalars()
+    all_days = {_local_day(datetime.strptime(m, "%Y-%m-%d %H:%M"), tz) for m in minutes if m}
     calendar_start = today - timedelta(days=DAYS - 1)
     return {
         "since": first.replace(tzinfo=timezone.utc).isoformat() if first else None,
@@ -193,7 +205,13 @@ def summary(db, user, tz, now: datetime | None = None) -> dict:
 
 
 def series_totals(db, user, since_utc=None, until_utc=None, tz=None, year=None) -> dict:
-    """{series id: {seconds, pages, chapters, volumes, first}} (first: the first session's UTC time)."""
+    """{series id: {seconds, pages, chapters, volumes, sessions, first}} (first: the first session's UTC
+    time). All time (no bounds): added up by the database."""
+    if since_utc is None and until_utc is None and year is None:
+        q = _who(select(T.series_id, func.sum(T.seconds), func.sum(T.pages), func.sum(T.chapters),
+                        func.sum(T.volumes), func.count(T.id), func.min(T.started_at)).group_by(T.series_id), user)
+        return {sid: {"seconds": sec or 0.0, "pages": pg or 0, "chapters": ch or 0, "volumes": vol or 0,
+                      "sessions": n, "first": first} for sid, sec, pg, ch, vol, n, first in db.execute(q)}
     out = {}
     for s in _sessions(db, user, since_utc, until_utc):
         if year is not None and _local_day(s.started_at, tz).year != year:
@@ -207,6 +225,13 @@ def series_totals(db, user, since_utc=None, until_utc=None, tz=None, year=None) 
 def first_sessions(db, user) -> dict:
     """{series id: the UTC time someone first read in it} (with everyone: anyone)."""
     q = _who(select(T.series_id, func.min(T.started_at)).group_by(T.series_id), user)
+    return dict(db.execute(q).all())
+
+
+def last_finished(db, user) -> dict:
+    """{series id: the UTC time someone last finished a book in it}."""
+    q = _who(select(T.series_id, func.max(T.ended_at)).where(or_(T.chapters > 0, T.volumes > 0))
+             .group_by(T.series_id), user)
     return dict(db.execute(q).all())
 
 

@@ -42,7 +42,7 @@ def test_sessions_from_pages(client):  # client: the database is set up
         assert len(r) == 3
         a, b, c = r
         assert a.seconds == 100 and a.chapters == 1 and a.volumes == 0
-        assert a.pages == 1 + 1 + 6 + 9  # 1, 1, then at most 1 + 10/2 and 1 + 30/2
+        assert a.pages == 1 + 1 + 12 + 9  # 1, 1, then the jump at most 2 + 10 (1 a second), then 9
         assert (b.seconds, b.pages) == (60, 1)
         assert (c.book_id, c.seconds, c.pages) == (901, 0, 0)
         fresh(db)
@@ -82,8 +82,10 @@ def test_summary_and_year(client):
         assert y["seconds"] >= 240 and y["days"] >= 1 and len(y["months"]) == 12
         assert [x["id"] for x in y["started"]] == [sid] or y["year"] != datetime.now().year
         assert y["busiest_month"]["seconds"] > 0
-        # a bad time zone falls back to UTC; someone else's stats need an admin (the owner is one)
+        # a bad time zone falls back to UTC (a folder of zones too); someone else's stats need an admin
         assert client.get(f"{API}/summary", params={"tz": "Mars/Base"}).status_code == 200
+        assert client.get(f"{API}/summary", params={"tz": "America"}).status_code == 200
+        assert client.get(f"{API}/year", params={"year": 9999}).status_code == 422
         assert client.get(f"{API}/summary", params={"user": "all"}).json()["user"] == "all"
         assert client.get(f"{API}/summary", params={"user": "x"}).status_code == 400
         assert client.get(f"{API}/people").json()[0]["id"] == 1
@@ -96,20 +98,50 @@ def test_summary_and_year(client):
             fresh(db)
 
 
+def test_empty_sessions_and_finished_by_year(client):
+    """A book opened and closed without reading counts nowhere; a series read over two years is finished
+    in the second."""
+    sid = next(s["id"] for s in client.get("/api/series", params={"q": "Hana to Akuma"}).json()["items"])
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        fresh(db)
+        store.record(db, ev(now - timedelta(days=1), 3, 3, series=sid))  # nothing read
+        db.commit()
+        assert store.summary(db, 1, timezone.utc)["streak"]["current"] == 0
+        assert store.summary(db, 1, timezone.utc)["periods"]["all"]["sessions"] == 0
+        assert store.first_sessions(db, 1) == {}
+        # finished: chapters in an earlier year, the last one this year
+        store.record(db, ev(datetime(now.year - 1, 6, 1, tzinfo=timezone.utc), 39, 38, book=901, series=sid,
+                            completed=True))
+        store.record(db, ev(datetime(now.year, 1, 2, tzinfo=timezone.utc), 39, 38, book=902, series=sid,
+                            completed=True))
+        db.commit()
+        last = store.last_finished(db, 1)[sid]
+        assert last.year == now.year
+        fresh(db)
+
+
 def test_the_reader_sends_pages(client):
-    """PUT progress (the reader's save) reaches the plugin; the Read button doesn't."""
+    """PUT progress (the reader's save) reaches the plugin, a book finished by its reader too; the Read
+    button doesn't."""
     sid = next(s["id"] for s in client.get("/api/series", params={"q": "Hana to Akuma"}).json()["items"])
     book = client.get(f"/api/series/{sid}/books").json()[1]["id"]
     with SessionLocal() as db:
         fresh(db)
     try:
-        client.put(f"/api/books/{book}/progress", json={"page": 0})
-        client.put(f"/api/books/{book}/progress", json={"page": 1})
+        client.put(f"/api/books/{book}/progress", json={"page": 0, "reader": True})
+        client.put(f"/api/books/{book}/progress", json={"page": 1, "reader": True})
         client.put(f"/api/books/{book}/progress", json={"page": 2, "completed": True})  # a button
         plugins.wait_idle()
         with SessionLocal() as db:
             r = rows(db)
             assert len(r) == 1 and r[0].book_id == book and r[0].last_page == 1 and r[0].pages == 1
+        # a text book's reader marks it read itself: that's reading, and a book finished
+        client.put(f"/api/books/{book}/progress", json={"page": 0, "completed": False})
+        client.put(f"/api/books/{book}/progress", json={"page": 2, "completed": True, "reader": True})
+        plugins.wait_idle()
+        with SessionLocal() as db:
+            assert sum(x.chapters + x.volumes for x in rows(db)) == 1
     finally:
         client.put(f"/api/books/{book}/progress", json={"page": 0, "completed": False})
         with SessionLocal() as db:

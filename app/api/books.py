@@ -316,6 +316,9 @@ async def page(book_id: int, n: int, request: Request, w: int | None = None,
 class ProgressBody(BaseModel):
     page: int
     completed: bool | None = None
+    # the reader saving the place being read (a page read, #394), not a Read / Unread button. A save
+    # without it and without `completed` counts as the reader's too (older pages and scripts)
+    reader: bool = False
 
 
 @router.get("/{book_id}/progress")
@@ -367,7 +370,7 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
     db.commit()
     emit_reading_events(db, series, old_status, started=[b.id] if started else [],
                         completed=[b.id] if p.completed and not was_completed else [])
-    if body.completed is None:  # the reader's save, not a Read / Unread button: a page read (#394)
+    if body.reader or body.completed is None:  # the reader's save, not a Read / Unread button (#394)
         volume = b.override_volume if b.override_volume is not None else b.volume
         chapter = b.override_chapter if b.override_chapter is not None else b.chapter
         plugins.emit("on_page_read", {
