@@ -86,6 +86,7 @@ def raise_progress(db, user_id: int, book: Book, page: int = 0, completed: bool 
     else:
         p.page = page
     p.updated_at = now()
+    p.device = None  # nobody's reader: an open one doesn't take it for its own place (#430)
     # on that person's Continue reading (their own SeriesState row, whoever is asking)
     state = db.get(SeriesState, (user_id, book.series_id))
     if state is None:

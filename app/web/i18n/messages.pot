@@ -3227,6 +3227,14 @@ msgstr ""
 msgid "Moved to"
 msgstr ""
 
+#: app/web/static/js/reader.js
+msgid "Moved to page {page}: read on another device"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Moved to {book}, page {page}: read on another device"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {name} back to its folder's library"
 msgstr ""
@@ -5455,6 +5463,14 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Status: {status} (auto)"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Stay on page {page}"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Stay on {book}, page {page}"
 msgstr ""
 
 #: app/web/static/js/app.js

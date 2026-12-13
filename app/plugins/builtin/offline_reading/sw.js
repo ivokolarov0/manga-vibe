@@ -150,7 +150,10 @@ async function progress(req, url) {
       get.onsuccess = () => {
         const had = get.result;
         if (!had || data.completed || (!had.completed && (data.page || 0) >= had.page)) {
-          store.put({ user, book, page: data.page || 0, completed: !!data.completed || !!(had && had.completed) });
+          // device and since: the reader's, sent along later (#430), so its own reading isn't taken for
+          // another device's, and only reading done elsewhere after what it knew keeps this from being saved
+          store.put({ user, book, page: data.page || 0, completed: !!data.completed || !!(had && had.completed),
+                      device: data.device || null, since: data.since || null });
         }
       };
       return get;
@@ -167,7 +170,8 @@ async function flush(user) {
   for (const p of (all || []).filter((x) => x.user === user)) {
     try {
       const r = await fetch(`/api/books/${p.book}/progress`, { method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ page: p.page, completed: p.completed || null, reader: true, only_forward: true }) });
+        body: JSON.stringify({ page: p.page, completed: p.completed || null, reader: true, only_forward: true,
+                               device: p.device || null, since: p.since || null }) });
       if (r.ok || r.status === 403 || r.status === 404) {
         await run("progress", (store) => store.delete([p.user, p.book]));
         sent += r.ok ? 1 : 0;
