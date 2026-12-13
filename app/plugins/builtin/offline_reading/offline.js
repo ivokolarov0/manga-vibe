@@ -29,16 +29,22 @@ MangaVibe.onStart(() => {
 
   // the width a page is saved at: the reader's for this screen (a two-page spread shares it: still sharp)
   const width = () => WIDTHS.find((w) => w >= innerWidth * (devicePixelRatio || 1)) || WIDTHS[WIDTHS.length - 1];
-  const me = () => Alpine.store("app").me?.id || 1;
-
+  /* who is reading: from the settings (online, or the service worker's copy); null when not known (offline
+     with no copy yet), then nothing is filtered or removed by account */
+  let meId;
+  async function whoAmI() {
+    if (meId == null) meId = await MV.api("/api/settings").then((s) => s.me?.id ?? null).catch(() => null);
+    return meId;
+  }
   const store = {
     supported, books: [], saving: {}, usage: null, quota: null, auto: 0,
     dialog: { open: false, series: null, books: [], mode: "next", count: 3 },
 
     async load() {
       if (!supported) return;
+      const user = await whoAmI();
       this.books = ((await tx("readonly", (s) => s.getAll()).catch(() => [])) || [])
-        .filter((b) => b.user === me()).sort((a, b) => (a.series_title + a.sort).localeCompare(b.series_title + b.sort));
+        .filter((b) => user == null || b.user === user).sort((a, b) => (a.series_title + a.sort).localeCompare(b.series_title + b.sort));
       try {
         const e = await navigator.storage.estimate();
         Object.assign(this, { usage: e.usage, quota: e.quota });
@@ -46,11 +52,13 @@ MangaVibe.onStart(() => {
     },
     saved(id) { return this.books.some((b) => b.id === id); },
 
-    // save one book: its details, cover and every page (at this screen's width)
+    // save one book: its details, cover and every page (at this screen's width); true when it worked
     async save(id) {
-      if (!supported || this.saving[id] !== undefined || this.saved(id)) return;
+      if (!supported || this.saving[id] !== undefined || this.saved(id)) return false;
       this.saving = { ...this.saving, [id]: 0 };
+      const user = await whoAmI();
       try {
+        if (user == null) throw new Error(MV.t("The book couldn't be saved"));
         if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});  // not cleared to make room
         const cache = await caches.open(CACHE);
         const r = await fetch(`/api/books/${id}`);
@@ -60,27 +68,37 @@ MangaVibe.onStart(() => {
         const thumb = await fetch(book.thumbnail);
         if (thumb.ok) await cache.put(`/api/books/${id}/thumbnail`, thumb);
         const w = width();
-        let bytes = 0, done = 0, next = 0;
+        // each page under its address with the book's version: the service worker answers the reader from it
+        let bytes = 0, done = 0, next = 0, failed = null;
         const one = async () => {
-          while (next < book.page_count) {
+          while (next < book.page_count && !failed) {
             const n = next++;
             const p = await fetch(`/api/books/${id}/pages/${n}?v=${book.version}&w=${w}`);
             if (!p.ok) throw new Error(MV.t("Page {n} couldn't be saved", { n: n + 1 }));
             bytes += +(p.headers.get("content-length") || 0) || (await p.clone().blob()).size;
-            await cache.put(`/api/books/${id}/pages/${n}`, p);
+            if (failed) return;  // another download failed: this book is being removed
+            await cache.put(`/api/books/${id}/pages/${n}?v=${book.version}`, p);
             done++;
             this.saving = { ...this.saving, [id]: done / book.page_count };
           }
         };
-        await Promise.all(Array.from({ length: AT_ONCE }, one));
+        // the first error stops the others; all have finished before the saved pages are removed
+        const runs = await Promise.allSettled(Array.from({ length: AT_ONCE }, () => one().catch((e) => {
+          failed = failed || e;
+          throw e;
+        })));
+        if (failed || runs.some((r) => r.status === "rejected")) throw failed;
         // the app's start for offline: the page and settings (the service worker keeps a copy)
         fetch("/", { credentials: "same-origin" }).catch(() => {});
         fetch("/api/settings").catch(() => {});
-        await tx("readwrite", (s) => s.put({ id, user: me(), series_id: book.series_id, series_title: book.series_title,
-          label: book.label, pages: book.page_count, bytes, width: w, saved_at: Date.now(), sort: String(book.sort_index ?? id).padStart(8, "0") }));
+        await tx("readwrite", (s) => s.put({ id, user, series_id: book.series_id, series_title: book.series_title,
+          label: book.label, pages: book.page_count, version: book.version, bytes, width: w, saved_at: Date.now(),
+          sort: String(book.sort_index ?? id).padStart(8, "0") }));
+        return true;
       } catch (e) {
         await this.drop(id);
-        MV.toast(e.message || MV.t("The book couldn't be saved"), 6000, "error");
+        MV.toast(e?.message || MV.t("The book couldn't be saved"), 6000, "error");
+        return false;
       } finally {
         const s = { ...this.saving };
         delete s[id];
@@ -89,8 +107,9 @@ MangaVibe.onStart(() => {
       }
     },
     async saveMany(ids) {
-      for (const id of ids) await this.save(id);  // one book at a time: pages already go three at once
-      if (ids.length) MV.toast(MV.tn("{n} book saved for offline", "{n} books saved for offline", ids.length, { n: MV.fmtNum(ids.length) }));
+      let n = 0;
+      for (const id of ids) n += (await this.save(id)) ? 1 : 0;  // one book at a time: pages already go three at once
+      if (n) MV.toast(MV.tn("{n} book saved for offline", "{n} books saved for offline", n, { n: MV.fmtNum(n) }));
     },
     async drop(id) {
       const cache = await caches.open(CACHE);
@@ -146,17 +165,26 @@ MangaVibe.onStart(() => {
       if (todo.length) await this.saveMany(todo);
     },
 
-    // online again: other accounts' books, and ones this account can't read any more, go
+    // online again: other accounts' books, and ones this account can't read any more, go; a book whose
+    // file changed (a new version) is saved again
     async check() {
+      const user = await whoAmI();
+      if (user == null) return;
       const all = (await tx("readonly", (s) => s.getAll()).catch(() => [])) || [];
+      const again = [];
       for (const b of all) {
-        if (b.user !== me()) { await this.drop(b.id); continue; }
+        if (b.user !== user) { await this.drop(b.id); continue; }
         try {
           const r = await fetch(`/api/books/${b.id}`, { cache: "no-store" });
           if (r.status === 403 || r.status === 404) await this.drop(b.id);  // locked, not for this account, gone
+          else if (r.ok && (await r.json()).version !== b.version) {
+            await this.drop(b.id);
+            again.push(b.id);
+          }
         } catch { return; }  // offline after all
       }
       await this.load();
+      for (const id of again) await this.save(id);
     },
   };
   Alpine.store("offline", store);
@@ -172,7 +200,17 @@ MangaVibe.onStart(() => {
       console.warn("Offline reading: the service worker didn't start", e);
     }
   }
-  const flush = () => navigator.serviceWorker?.controller?.postMessage("flush");
+  // the service worker hears who is reading here (it keeps reading done offline per account), and when
+  // to send this account's reading done offline; it answers {flushed: n}
+  const worker = async () => supported ? (await navigator.serviceWorker.ready).active : null;
+  const tell = async () => {
+    const user = await whoAmI();
+    if (user != null) (await worker())?.postMessage({ user });
+  };
+  const flush = async () => {
+    const user = await whoAmI();
+    if (user != null) (await worker())?.postMessage({ flush: user });
+  };
   if (supported) {
     navigator.serviceWorker.addEventListener("message", (e) => {
       if (e.data?.flushed) MV.toast(MV.tn("Reading done offline was saved ({n} book)", "Reading done offline was saved ({n} books)", e.data.flushed, { n: MV.fmtNum(e.data.flushed) }));
@@ -184,6 +222,7 @@ MangaVibe.onStart(() => {
     if (!supported) return;
     await startWorker();
     await S().load();
+    tell();
     if (navigator.onLine) {
       flush();
       S().check();
@@ -193,11 +232,26 @@ MangaVibe.onStart(() => {
       location.hash = "#/settings/downloads";
     }
   });
+  // switched off: the reading done offline is sent first (a few seconds at most), then what this device
+  // saved goes, and the service worker
   MV.on(ID, "stop", async () => {
     if (!supported) return;
-    for (const r of await navigator.serviceWorker.getRegistrations()) {
-      if (r.active?.scriptURL.endsWith(SW)) r.unregister();
+    const user = await whoAmI(), w = navigator.serviceWorker.controller;
+    if (w && user != null && navigator.onLine) {
+      await new Promise((done) => {
+        const heard = (e) => { if (e.data?.flushed !== undefined) finish(); };
+        const finish = () => { navigator.serviceWorker.removeEventListener("message", heard); done(); };
+        navigator.serviceWorker.addEventListener("message", heard);
+        setTimeout(finish, 5000);
+        w.postMessage({ flush: user });
+      });
     }
+    for (const r of await navigator.serviceWorker.getRegistrations()) {
+      if (r.active?.scriptURL.endsWith(SW)) await r.unregister();
+    }
+    await Promise.all([caches.delete(CACHE), caches.delete("mv-shell")]).catch(() => {});
+    for (const name of ["mv-offline-books", "mv-offline-queue"]) indexedDB.deleteDatabase(name);
+    S().books = [];
   });
 
   // Settings → Downloads
