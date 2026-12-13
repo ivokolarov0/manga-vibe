@@ -270,12 +270,12 @@ def _page_source(book_id: int):
         return b.id, path, b.format, b.mtime
 
 
-def _page_bytes(book_id, path, fmt, mtime, n, w, crop=None):
-    """(bytes, mime) of page n, resized to width w when given; crop ("all" / "sides"): its plain
-    borders cut off first (#397), at width w or, without one, at the page's own size."""
-    if w or crop:
+def _page_bytes(book_id, path, fmt, mtime, n, w, view=images.PLAIN):
+    """(bytes, mime) of page n, resized to width w when given; with a view (images.PageView: cropped,
+    a half, turned), made that way, at width w or, without one, at the page's own size."""
+    if w or view != images.PLAIN:
         return images.cached_resized_page(
-            book_id, n, w, mtime, lambda: archives.read_page(path, fmt, n)[0], crop), "image/webp"
+            book_id, n, w, mtime, lambda: archives.read_page(path, fmt, n)[0], view), "image/webp"
     data, mime = archives.read_page(path, fmt, n)
     if mime not in archives.WEB_MIME:  # e.g. TIFF, JPEG XL: browsers can't show it, convert
         data, mime = images.resize(data, 100_000), "image/webp"
@@ -284,12 +284,15 @@ def _page_bytes(book_id, path, fmt, mtime, n, w, crop=None):
 
 @router.get("/{book_id}/pages/{n}")
 async def page(book_id: int, n: int, request: Request, w: int | None = None,
-               crop: Literal["all", "sides"] | None = None):
+               crop: Literal["all", "sides"] | None = None, half: Literal["left", "right"] | None = None,
+               turn: bool = False):
     """Page n of the book. w: resized to that width (WebP). crop: the page's plain white or black
-    borders cut off first, all four sides or only left and right (the reader's Crop borders); without
-    w, the cropped page at its own size. Without crop, the page is always whole."""
+    borders cut off first, all four sides or only left and right (the reader's Crop borders, #397).
+    half: only that half of a double page; turn: turned a quarter clockwise (the reader's Wide pages,
+    #398). With any of those and no w, the page that way at its own size. Without, always whole."""
     bid, path, fmt, mtime = await run_in_threadpool(_page_source, book_id)
-    etag = f'"{bid}-{int(mtime)}-{n}-{w or 0}{"-" + crop if crop else ""}"'
+    view = images.PageView(crop, half, turn)
+    etag = f'"{bid}-{int(mtime)}-{n}-{w or 0}{view.suffix}"'
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304)
     if w:
@@ -300,7 +303,7 @@ async def page(book_id: int, n: int, request: Request, w: int | None = None,
             # waited here for its turn while the browser let it go isn't read and resized for nobody
             if await request.is_disconnected():
                 return Response(status_code=499)
-            data, mime = await anyio.to_thread.run_sync(_page_bytes, bid, path, fmt, mtime, n, w, crop)
+            data, mime = await anyio.to_thread.run_sync(_page_bytes, bid, path, fmt, mtime, n, w, view)
     except archives.ArchiveError as e:
         raise HTTPException(409, str(e)) from None
     except IndexError:

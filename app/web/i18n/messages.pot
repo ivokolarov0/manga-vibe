@@ -73,6 +73,10 @@ msgstr ""
 msgid "A day"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"
+msgstr ""
+
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
 msgstr ""
@@ -4433,6 +4437,10 @@ msgstr ""
 msgid "Show versions"
 msgstr ""
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Show whole"
+msgstr ""
+
 #: app/plugins/builtin/attention_lists/templates/attention/files.html
 msgid "Show {n} file"
 msgid_plural "Show {n} files"
@@ -4553,6 +4561,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "spines turned"
+msgstr ""
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Split in two"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
@@ -5211,6 +5223,10 @@ msgstr ""
 msgid "Turn pages by itself"
 msgstr ""
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Turn to fit"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Turn {deg}° ({name}) · {px} px · {wood}"
 msgstr ""
@@ -5685,6 +5701,14 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Why"
+msgstr ""
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Wide pages"
+msgstr ""
+
+#: app/api/system.py
+msgid "Wide pages: whole, split or turn"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/export.py

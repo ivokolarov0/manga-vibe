@@ -4,6 +4,7 @@ import io
 import logging
 import os
 import threading
+from dataclasses import dataclass
 
 from PIL import Image, ImageOps
 
@@ -89,22 +90,54 @@ def border_box(im: Image.Image, mode: str = "all"):
     return box if box[0] < box[2] and box[1] < box[3] else (0, 0, W, H)
 
 
-def resize(data: bytes, width: int, quality=82, crop: str | None = None) -> bytes:
-    """Shrink to `width` (never enlarge) and return WebP bytes. crop: "all" or "sides" first cuts the
-    page's plain borders off (border_box)."""
+HALVES = ("left", "right")  # Wide pages: Split in two (#398), the half of a double page to show
+
+
+@dataclass(frozen=True)
+class PageView:
+    """How the reader wants a page besides its width: crop ("all" / "sides", #397), half ("left" /
+    "right": one half of a double page, #398) and turn (a wide page turned a quarter clockwise to fit
+    an upright screen, #398). Done in that order: the borders of the whole spread first."""
+    crop: str | None = None
+    half: str | None = None
+    turn: bool = False
+
+    @property
+    def suffix(self) -> str:
+        """Its part of the cached page's file name ("" for the plain page)."""
+        return (f"_c{self.crop}" if self.crop in CROP_MODES else "") + \
+            (f"_h{self.half}" if self.half in HALVES else "") + ("_t" if self.turn else "")
+
+
+PLAIN = PageView()
+
+
+def resize(data: bytes, width: int, quality=82, crop: str | None = None, view: PageView = PLAIN) -> bytes:
+    """Shrink to `width` (never enlarge) and return WebP bytes. crop (or view.crop): "all" or "sides"
+    first cuts the page's plain borders off (border_box); then view.half keeps that half, view.turn
+    turns it a quarter clockwise. The width is the result's."""
+    if crop:
+        view = PageView(crop, view.half, view.turn)
     with _resize_slots, Image.open(io.BytesIO(data)) as im:
-        if im.format == "JPEG" and im.width > width:
-            # decode JPEGs at 1/2, 1/4 or 1/8 size directly: far less memory and CPU. A cropped page
-            # is at most 40% narrower afterwards (CROP_MAX a side), so it's decoded big enough for that
-            want = width / (1 - 2 * CROP_MAX) if crop else width
+        # decode JPEGs at 1/2, 1/4 or 1/8 size directly: far less memory and CPU. Decoded big enough
+        # for what comes after: a cropped page is at most 40% narrower (CROP_MAX a side), a half is
+        # half as wide, a turned page is as wide as the page was tall
+        want = width / (1 - 2 * CROP_MAX) if view.crop else width
+        want *= (2 if view.half else 1) * (im.width / im.height if view.turn else 1)
+        if im.format == "JPEG" and im.width > want:
             im.draft("RGB", (round(want), round(im.height * want / im.width)))
         im = ImageOps.exif_transpose(im)
         if im.mode not in ("RGB", "RGBA", "L"):
             im = im.convert("RGBA" if "transparency" in im.info else "RGB")
-        if crop in CROP_MODES:
-            box = border_box(im, crop)
+        if view.crop in CROP_MODES:
+            box = border_box(im, view.crop)
             if box != (0, 0, *im.size):
                 im = im.crop(box)
+        if view.half in HALVES:
+            mid = im.width // 2
+            im = im.crop((0, 0, mid, im.height) if view.half == "left" else (mid, 0, im.width, im.height))
+        if view.turn:
+            im = im.transpose(Image.Transpose.ROTATE_270)  # a quarter clockwise
         if im.width > width:
             im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
         out = io.BytesIO()
@@ -119,20 +152,19 @@ def make_thumbnail(data: bytes, book_id: int):
     return str(path)
 
 
-def cached_resized_page(book_id: int, index: int, width: int, mtime: float, load, crop: str | None = None):
-    """Return resized page bytes, from the cache when possible. `load()` gives original bytes. A
-    cropped page (crop: "all" / "sides") is cached on its own, so the border is found only once. width
-    0 with a crop: the cropped page at its own size, for a big zoom (kept sharper: quality 90)."""
+def cached_resized_page(book_id: int, index: int, width: int, mtime: float, load, view: PageView = PLAIN):
+    """Return resized page bytes, from the cache when possible. `load()` gives original bytes. A page
+    with a view (cropped, a half, turned) is cached on its own, so a border is found only once. width
+    0 with a view: the page that way at its own size, for a big zoom (kept sharper: quality 90)."""
     global _writes_since_trim
     key = hashlib.sha1(f"{book_id}:{mtime}".encode()).hexdigest()[:10]
-    suffix = f"_c{crop}" if crop in CROP_MODES else ""
-    path = config.PAGES_DIR / str(book_id) / f"{key}_{index}_{width}{suffix}.webp"
+    path = config.PAGES_DIR / str(book_id) / f"{key}_{index}_{width}{view.suffix}.webp"
     try:
         os.utime(path)  # mark as recently used for LRU trimming (touch() would create an empty file)
         return path.read_bytes()
     except FileNotFoundError:
         pass  # not made yet, or trimmed just now: make it
-    data = resize(load(), width, crop=crop) if width else resize(load(), 1 << 20, quality=90, crop=crop)
+    data = resize(load(), width, view=view) if width else resize(load(), 1 << 20, quality=90, view=view)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     with _cache_lock:
