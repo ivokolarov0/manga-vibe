@@ -22,6 +22,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Request
+from pydantic import BaseModel
 from sqlalchemy import Boolean, Column, DateTime, Index, Integer, MetaData, Table, delete, select
 
 from app import users
@@ -78,14 +79,14 @@ def record(db, event) -> list:
     return rows
 
 
-def follows(db, s: Series) -> bool:
-    """Does the current person follow this series (reading, planned, on hold, a favorite, or started it)?"""
+def follows(s: Series, started: set) -> bool:
+    """Does the current person follow this series (reading, planned, on hold, a favorite, or started it:
+    `started`, the ids of the series they've read in)?"""
     if s.favorite or s.reading_status in FOLLOWED:
         return True
     if s.reading_status in ("completed", "dropped"):
         return False
-    read = db.query(SeriesRead).filter_by(user_id=users.current_id(), series_id=s.id).one_or_none()
-    return bool(read and (read.started or read.done))
+    return s.id in started
 
 
 def _entries(db, request, scope, since=None):
@@ -102,8 +103,13 @@ def _entries(db, request, scope, since=None):
     books = {b.id: b for b in db.query(Book).filter(Book.id.in_({r.book_id for r in rows}),
                                                     Book.missing_since.is_(None), Book.hidden.is_(False))}
     if scope == "mine":
-        series = {k: s for k, s in series.items() if follows(db, s)}
-    return [(r, series[r.series_id], books[r.book_id]) for r in rows if r.series_id in series and r.book_id in books]
+        started = {sid for (sid,) in db.query(SeriesRead.series_id).filter(
+            SeriesRead.user_id == users.current_id(), SeriesRead.series_id.in_(list(series)),
+            (SeriesRead.started + SeriesRead.done) > 0)}  # one query for them all
+        series = {k: s for k, s in series.items() if follows(s, started)}
+    # the book still in that series (a purged book's id can come back on another one)
+    return [(r, series[r.series_id], books[r.book_id]) for r in rows
+            if r.series_id in series and r.book_id in books and books[r.book_id].series_id == r.series_id]
 
 
 def books_text(books) -> str:
@@ -131,6 +137,7 @@ def feed(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"), t
          ctx: Context = Depends(plugin_ctx)):
     """The news by day (in the person's time zone), each day's series with their new books."""
     zone, lang = _zone(tz), title_lang(ctx.db)
+    at = datetime.now(timezone.utc).replace(tzinfo=None)  # what POST seen marks as seen: up to here
     days = OrderedDict()
     for r, s, b in _entries(ctx.db, request, scope):
         day = r.added_at.replace(tzinfo=timezone.utc).astimezone(zone).date().isoformat()
@@ -141,7 +148,8 @@ def feed(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"), t
     out = [{"date": d, "groups": [{**g, "count": len(g["books"]), "books": books_text(g["books"]),
                                    "first": sorted(g["books"], key=lambda b: b.sort_index or 0)[0].id}
                                   for g in groups.values()]} for d, groups in days.items()]
-    return {"days": out, "unseen": _unseen(ctx, request), "scope": scope}
+    return {"days": out, "unseen": _unseen(ctx, request), "scope": scope,
+            "at": at.replace(tzinfo=timezone.utc).isoformat()}
 
 
 def _unseen(ctx, request) -> int:
@@ -155,10 +163,22 @@ def unseen(request: Request, ctx: Context = Depends(plugin_ctx)):
     return {"unseen": _unseen(ctx, request)}
 
 
+class Seen(BaseModel):
+    at: str | None = None  # the feed's time (GET feed's `at`): what came after it isn't seen yet
+
+
 @router.post("/seen")
-def mark_seen(ctx: Context = Depends(plugin_ctx)):
+def mark_seen(body: Seen | None = None, ctx: Context = Depends(plugin_ctx)):
     now = datetime.now(timezone.utc).replace(tzinfo=None)
+    if body is not None and body.at:
+        try:
+            now = min(now, _utc(body.at))
+        except ValueError:
+            pass
     uid = users.current_id()
+    before = _seen_at(ctx.db)
+    if before is not None and before >= now:
+        return {"ok": True}  # never back in time
     if ctx.db.execute(select(seen.c.user_id).where(seen.c.user_id == uid)).first():
         ctx.db.execute(seen.update().where(seen.c.user_id == uid).values(seen_at=now))
     else:
@@ -183,7 +203,7 @@ def message(db, rows, only_read: bool) -> tuple[str, str] | None:
     books = {b.id: b for b in db.query(Book).filter(Book.id.in_({r["book_id"] for r in rows}))}
     by = OrderedDict()
     for r in rows:
-        if r["series_id"] in series and r["book_id"] in books:
+        if r["series_id"] in series and r["book_id"] in books and books[r["book_id"]].series_id == r["series_id"]:
             by.setdefault(r["series_id"], {"books": [], "new": r["new_series"]})["books"].append(books[r["book_id"]])
     if not by:
         return None
@@ -205,16 +225,21 @@ def send(ctx, title: str, body: str) -> list[str]:
         if not url:
             continue
         try:
+            # one try each: a message isn't worth waiting for a server that's down
             if name == "ntfy":  # the title as a parameter: a header can't hold every language's letters
-                http.request("POST", url, retries=1, content=body.encode(), params={"title": title, "tags": "books"})
+                http.request("POST", url, retries=0, content=body.encode(), params={"title": title, "tags": "books"})
             elif name == "Discord":
-                http.request("POST", url, retries=1, json={"content": f"**{title}**\n{body}"[:2000]})
+                http.request("POST", url, retries=0, json={"content": f"**{title}**\n{body}"[:2000]})
             else:  # an Apprise API server's /notify (or /notify/<key>) address
-                http.request("POST", url, retries=1, json={"title": title, "body": body})
+                http.request("POST", url, retries=0, json={"title": title, "body": body})
         except Exception as e:  # noqa: BLE001 - one target down mustn't stop the others
             ctx.log.warning("New books: the %s message wasn't sent (%s)", name, type(e).__name__)
             failed.append(name)
     return failed
+
+
+def _send_job(ctx, title, body):
+    send(ctx, title, body)
 
 
 class NewBooks(Plugin):
@@ -251,7 +276,8 @@ class NewBooks(Plugin):
         ctx.db.commit()
         msg = message(ctx.db, rows, ctx.setting("notify_about") == "read")
         if msg:
-            send(ctx, *msg)
+            # in a thread of its own: a target that's down mustn't hold up other plugins' events
+            ctx.run_in_thread(_send_job, *msg)
 
     def run_global_action(self, ctx, key):
         if key != "test":

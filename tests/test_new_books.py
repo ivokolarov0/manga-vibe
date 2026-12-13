@@ -41,6 +41,11 @@ def test_a_scan_tells_what_it_added(client, monkeypatch):
             rows = db.execute(nb.table.select()).all()
             book = db.query(Book).filter(Book.path == str(new)).one()
             assert [(r.book_id, r.new_series) for r in rows] == [(book.id, False)]
+        import time
+        for _ in range(50):  # the message goes out in a thread of its own
+            if sent:
+                break
+            time.sleep(0.1)
         assert len(sent) == 1 and sent[0][1].endswith(": Vol 9 Ch 99")  # "<the series' title>: Vol 9 Ch 99"
         # the feed: all series (the owner follows nothing here yet)
         feed = client.get(f"{API}/feed", params={"scope": "all", "tz": "Europe/Sofia"}).json()
@@ -49,8 +54,12 @@ def test_a_scan_tells_what_it_added(client, monkeypatch):
         # following it (a favorite): in "mine" too, and unseen until looked at
         client.patch(f"/api/series/{book.series_id}", json={"favorite": True})
         assert client.get(f"{API}/unseen").json()["unseen"] == 1
-        assert client.get(f"{API}/feed").json()["days"]
-        client.post(f"{API}/seen")
+        feed = client.get(f"{API}/feed").json()
+        assert feed["days"] and feed["at"]
+        # seen up to a time before the book came: still unseen; up to the feed's time: seen
+        client.post(f"{API}/seen", json={"at": "2020-01-01T00:00:00+00:00"})
+        assert client.get(f"{API}/unseen").json()["unseen"] == 1
+        client.post(f"{API}/seen", json={"at": feed["at"]})
         assert client.get(f"{API}/unseen").json()["unseen"] == 0
     finally:
         client.patch(f"/api/series/{book.series_id}", json={"favorite": False})

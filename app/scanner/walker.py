@@ -29,24 +29,38 @@ status = {"running": False, "library_id": None, "library": None, "current": None
 CHANGE_COUNTS = ("new_series", "new_books", "changed_books", "missing_series", "missing_books")
 _lock = threading.Lock()
 # What a scan added, for on_books_added (#395): the new books of series that were here before, and the books of
-# new series in libraries that had series before (a new library's first scan is no news). [(Book, is_new_series)];
-# `_settled_libs`: the libraries that had series when the scan started.
+# new series in libraries that had series before (a new library's first scan is no news). A series' books wait
+# in `_pending` [(Book, is_new_series)] until that series is saved (_keep_news), then are `_added` as plain ids
+# [(book id, series id, is_new_series)]; a series rolled back drops them (_drop_news). `_settled_libs`: the
+# libraries that had series when the scan started. Only one scan runs at a time (_lock).
+_pending: list = []
 _added: list = []
 _settled_libs: set = set()
 
 
 def _start_news(db):
+    _pending.clear()
     _added.clear()
     _settled_libs.clear()
     _settled_libs.update(lid for (lid,) in db.query(Series.library_id).distinct())
 
 
+def _keep_news():
+    """The series just committed: its new books are news."""
+    _added.extend((b.id, b.series_id, new) for b, new in _pending if b.id is not None)
+    _pending.clear()
+
+
+def _drop_news():
+    """The series was rolled back: its books were never added."""
+    _pending.clear()
+
+
 def _tell_news():
     """Tell plugins what the scan added (once, after it's saved): on_books_added."""
-    if not _added:
-        return
-    books = [{"book": b.id, "series": b.series_id, "new_series": new} for b, new in _added if b.id is not None]
+    books = [{"book": b, "series": s, "new_series": new} for b, s, new in _added]
     _added.clear()
+    _pending.clear()
     if books:
         plugins.emit("on_books_added", {"at": now().isoformat(), "books": books})
 
@@ -168,8 +182,10 @@ def scan_library(db, lib: Library):
             if s is not None:
                 seen.add(s.id)
             db.commit()
+            _keep_news()
         except Exception:
             db.rollback()
+            _drop_news()
             status["errors"] += 1
             log.exception("Failed to scan series folder %s", entry.path)
         status["done"] += 1
@@ -270,9 +286,9 @@ def scan_series(db, lib, folder: Path, recheck_errors=True, reparse=False) -> Se
             status["new_books"] += 1
             if not is_new and _settled(series):
                 series.books_added_at = now()  # Home's Recently updated (#291)
-                _added.append((book, False))  # news for plugins (#395)
+                _pending.append((book, False))  # news for plugins once the series is saved (#395)
             elif is_new and lib.id in _settled_libs:
-                _added.append((book, True))  # a new series in a library that was here before
+                _pending.append((book, True))  # a new series in a library that was here before
         elif book.mtime != -1 and (book.file_size, book.mtime) != (size, mtime):
             status["changed_books"] += 1  # the file changed (not a forced re-read, not a broken one re-checked)
         before = (book.file_size, book.mtime, book.missing_since, book.error, book.page_count, book.format)
@@ -436,12 +452,15 @@ def rescan_series(series_id: int):
                 b.mtime = -1  # forces each file to be opened and parsed again
             archives._pages_cached.cache_clear()
             before = _counts()  # the last full scan's counts must not change
+            _start_news(db)  # files dropped in before Rescan are news too (#395)
             try:
                 scan_series(db, lib, folder)
             finally:
                 status.update(before)
             apply_order(series)
             db.commit()
+            _keep_news()
+            _tell_news()
             books = active_books(series)
             return {"removed": False, "books": len(books), "errors": sum(1 for b in books if b.error)}
         finally:
@@ -475,6 +494,7 @@ def scan_folder(lib_id: int, folder: Path):
                     if series is not None and series.missing_since is None:
                         series.missing_since = now()
                 db.commit()
+                _keep_news()
                 _tell_news()
             finally:
                 status.update(counts)

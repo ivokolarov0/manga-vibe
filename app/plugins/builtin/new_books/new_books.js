@@ -14,15 +14,19 @@ MangaVibe.onStart(() => {
     },
   });
   const S = () => Alpine.store("newBooks");
-  let timer = null;
+  let timer = null, on = false;  // on: the plugin is on (it asks nothing while it's off)
   MV.on(ID, "start", () => {
-    if (!S()) Alpine.store("newBooks", { unseen: 0, refresh: async () => {} });
+    on = true;
     S().refresh();
     clearInterval(timer);
-    timer = setInterval(() => S()?.refresh(), EVERY);
+    timer = setInterval(() => on && S().refresh(), EVERY);
   });
-  MV.on(ID, "stop", () => clearInterval(timer));
-  document.addEventListener("visibilitychange", () => S()?.refresh());
+  MV.on(ID, "stop", () => {
+    on = false;
+    clearInterval(timer);
+    S().unseen = 0;
+  });
+  document.addEventListener("visibilitychange", () => on && S().refresh());
 
   Alpine.data("newBooksPage", () => ({
     days: [], loaded: false, scope: "mine",
@@ -36,7 +40,8 @@ MangaVibe.onStart(() => {
         const r = await MV.api(`${API}/feed?scope=${this.scope}&tz=${encodeURIComponent(tz)}`);
         this.days = r.days;
         this.loaded = true;
-        await MV.api(`${API}/seen`, { method: "POST" });  // looked: the count starts again from now
+        // looked: seen up to the feed's time (what came in meanwhile still counts)
+        await MV.api(`${API}/seen`, { method: "POST", body: { at: r.at } });
         if (S()) S().unseen = 0;
       } catch (e) {
         MV.toast(e.message, 5000, "error");
