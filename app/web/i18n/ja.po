@@ -175,6 +175,11 @@ msgstr "文字に白いふちを付けて、絵の上でも読みやすくしま
 msgid "About"
 msgstr "概要"
 
+#: app/plugins/builtin/release_calendar/releases.js
+msgid "about every {n} day"
+msgid_plural "about every {n} days"
+msgstr[0] "約{n}日ごと"
+
 #: app/web/static/js/app.js
 msgid "about {h} h {min} min left"
 msgstr "残り約 {h} 時間 {min} 分"
@@ -384,7 +389,7 @@ msgstr "すべて読了"
 msgid "All selected"
 msgstr "すべて選択済み"
 
-#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html
 msgid "All series"
 msgstr "すべてのシリーズ"
 
@@ -504,6 +509,11 @@ msgstr "MangaBaka にも問い合わせる"
 #: app/plugins/builtin/libraries/settings.html
 msgid "Asked for when the library is opened. Its series are hidden everywhere until then."
 msgstr "ライブラリを開くときに入力します。それまでシリーズはどこにも表示されません。"
+
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "Asking MangaUpdates about {n} series: the first dates come within the hour."
+msgid_plural "Asking MangaUpdates about {n} series: the first dates come within the hour."
+msgstr[0] "MangaUpdates に {n} シリーズを問い合わせ中です。1時間以内に最初の日付が届きます。"
 
 #: app/plugins/builtin/accounts/__init__.py
 msgid "Asks everyone to log in; adds Settings → Accounts and an account menu"
@@ -809,7 +819,7 @@ msgstr "{from}-{to} 話"
 msgid "ch {n}"
 msgstr "{n} 話"
 
-#: app/plugins/builtin/book_labels/__init__.py app/plugins/builtin/series_page/series_page.js
+#: app/plugins/builtin/book_labels/__init__.py app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/releases.js app/plugins/builtin/series_page/series_page.js
 msgid "Ch {n}"
 msgstr "{n} 話"
 
@@ -910,6 +920,10 @@ msgstr "巻ごとの話"
 msgid "Chapters in volumes…"
 msgstr "巻ごとの話…"
 
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Check for releases now"
+msgstr "今すぐ発売情報を確認"
+
 #: app/web/templates/settings/plugin.html
 msgid "Check for updates"
 msgstr "更新を確認"
@@ -925,6 +939,11 @@ msgstr "今すぐ確認"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Checking the folder…"
 msgstr "フォルダを確認中…"
+
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Checking {n} series in the background"
+msgid_plural "Checking {n} series in the background"
+msgstr[0] "{n} シリーズをバックグラウンドで確認中"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Checking…"
@@ -1051,6 +1070,10 @@ msgstr "コレクションはシリーズを手動でまとめたものです。
 msgid "Come with MangaVibe"
 msgstr "MangaVibe に付属"
 
+#: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/settings.html
+msgid "Coming up"
+msgstr "近日発売"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "comma separated"
 msgstr "カンマ区切り"
@@ -1094,6 +1117,10 @@ msgstr "見つけられるシリーズについて api.mangabaka.org に接続�
 #: app/plugins/builtin/mangaupdates.py
 msgid "Connects to api.mangaupdates.com"
 msgstr "api.mangaupdates.com に接続します"
+
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Connects to api.mangaupdates.com for the series matched there (about once a day each)"
+msgstr "そこで照合されたシリーズについて api.mangaupdates.com に接続します（各シリーズ1日1回程度）"
 
 #: app/plugins/builtin/anilist.py
 msgid "Connects to graphql.anilist.co"
@@ -1623,6 +1650,10 @@ msgstr "エラー"
 msgid "Errors"
 msgstr "エラー"
 
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "Estimate"
+msgstr "予想"
+
 #: app/plugins/builtin/offline_reading/save_dialog.html
 msgid "Every book of the series"
 msgstr "シリーズのすべての本"
@@ -1658,6 +1689,10 @@ msgstr "すべてのシリーズ"
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Every series is optimized already"
 msgstr "すべてのシリーズは最適化済みです"
+
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Every series is up to date"
+msgstr "すべてのシリーズが最新です"
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Everyone"
@@ -1727,6 +1762,10 @@ msgstr "番外編・おまけ"
 msgid "Extra {n}"
 msgstr "番外編 {n}"
 
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "Faded covers are estimates; a red edge: out, but not in your library."
+msgstr "薄い表紙は予想です。赤い枠：発売済みだがライブラリにないもの。"
+
 #: app/web/templates/settings/plugins.html
 msgid "Failed to load"
 msgstr "読み込み失敗"
@@ -1755,7 +1794,7 @@ msgstr "速く"
 msgid "Favorite"
 msgstr "お気に入り"
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/release_calendar/settings.html app/web/static/js/app.js
 msgid "Favorites"
 msgstr "お気に入り"
 
@@ -2376,6 +2415,11 @@ msgstr "使用中：{name}"
 msgid "In your library"
 msgstr "ライブラリにあり"
 
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "in {n} day"
+msgid_plural "in {n} days"
+msgstr[0] "{n}日後"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Include adult titles"
 msgstr "成人向け作品を含める"
@@ -2543,6 +2587,10 @@ msgstr "この絞り込みに名前を付けて保存します。保存ボタン
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Keeps a log of who did what, and when: logins, accounts, folders and scans, deleted series, plugins and settings. Only admins can see it. Built in."
 msgstr "誰がいつ何をしたかを記録します（ログイン、アカウント、フォルダーとスキャン、削除したシリーズ、プラグイン、設定）。見られるのは管理者だけです。組み込み。"
+
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Keeps each series' latest releases in MangaVibe's database"
+msgstr "各シリーズの最新の発売情報を MangaVibe のデータベースに保存します"
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Keeps its searches in MangaVibe's database; connects to nothing"
@@ -2744,7 +2792,7 @@ msgstr "設定 → リーダー と同じ"
 msgid "Links"
 msgstr "リンク"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "List"
 msgstr "リスト"
 
@@ -3084,7 +3132,7 @@ msgstr "欠けている章：{chapters}"
 msgid "Missing metadata"
 msgstr "メタデータなし"
 
-#: app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
 msgid "Month"
 msgstr "月"
 
@@ -3309,7 +3357,7 @@ msgstr "次へ"
 msgid "Next chapter"
 msgstr "次の章"
 
-#: app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
 msgid "Next month"
 msgstr "次の月"
 
@@ -3421,6 +3469,10 @@ msgstr "結果がありません。別の表記か英語・日本語のタイト
 msgid "No saved searches yet"
 msgstr "保存した検索はまだありません"
 
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "No series is matched on MangaUpdates yet. The dates come from there: match your series with MangaUpdates or MangaBaka (Metadata) first."
+msgstr "MangaUpdates と照合されたシリーズはまだありません。日付はそこから取得します。まずシリーズを MangaUpdates か MangaBaka と照合してください（メタデータ）。"
+
 #: app/web/static/js/app.js
 msgid "No series match these filters."
 msgstr "この絞り込みに一致するシリーズはありません。"
@@ -3521,6 +3573,10 @@ msgstr "見つかりません。ボリュームのマウントを確認してく
 msgid "not in a volume yet"
 msgstr "まだ巻に未収録"
 
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "Not in your library"
+msgstr "ライブラリにありません"
+
 #: app/web/static/js/app.js
 msgid "Not matched (your choice)"
 msgstr "照合しない（手動設定）"
@@ -3576,6 +3632,14 @@ msgstr "ノート"
 #: app/plugins/builtin/reading_stats/stats.js
 msgid "Nothing counted yet. Stats count what's read from when this plugin was switched on; reading before that isn't known."
 msgstr "まだ何も集計されていません。統計はこのプラグインをオンにしてから読んだ分を数えます。それより前の読書はわかりません。"
+
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "Nothing expected soon for the series you follow (reading, planned, on hold or favorites)."
+msgstr "フォロー中のシリーズ（読書中・読みたい・中断中・お気に入り）に近日発売の予定はありません。"
+
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "Nothing expected soon."
+msgstr "近日発売の予定はありません。"
 
 #: app/plugins/builtin/want_to_read/settings.html
 msgid "Nothing found."
@@ -3926,6 +3990,10 @@ msgstr "別タイトル（{n}）"
 msgid "Other versions…"
 msgstr "ほかのバージョン…"
 
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "Out lately"
+msgstr "最近発売"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Overlap"
 msgstr "重なり"
@@ -4194,7 +4262,7 @@ msgstr "前へ"
 msgid "Previous chapter"
 msgstr "前の章"
 
-#: app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
 msgid "Previous month"
 msgstr "前の月"
 
@@ -4430,9 +4498,17 @@ msgstr "更新中…"
 msgid "regular"
 msgstr "通常版"
 
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Release calendar"
+msgstr "発売カレンダー"
+
 #: app/web/templates/settings/plugin.html
 msgid "Release to install"
 msgstr "インストールするリリース"
+
+#: app/plugins/builtin/release_calendar/releases.js app/plugins/builtin/release_calendar/settings.html
+msgid "Releases"
+msgstr "発売情報"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Releases and pre-releases, whichever is newer. Pre-releases are tested less."
@@ -4928,7 +5004,7 @@ msgstr "シリーズの表紙"
 msgid "Series gone"
 msgstr "なくなったシリーズ"
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html
 msgid "Series I follow"
 msgstr "フォロー中のシリーズ"
 
@@ -5084,7 +5160,7 @@ msgstr "本棚の設定"
 msgid "Shift the pairs by one page"
 msgstr "組み合わせを 1 ページずらす"
 
-#: app/plugins/builtin/new_books/settings.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr "表示"
 
@@ -5580,6 +5656,10 @@ msgstr "リリース前の main の最新コード。動かないことがあり
 msgid "The next book"
 msgstr "次の1冊"
 
+#: app/plugins/builtin/release_calendar/settings.html
+msgid "The next chapters of your series, estimated from how often they came out lately on MangaUpdates (no site gives future dates for manga), and what came out lately."
+msgstr "MangaUpdates での最近の発売間隔から予想した、シリーズの次の話（マンガの今後の発売日を出しているサイトはありません）と、最近発売されたもの。"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
 msgstr "次にチェックしたファイルと、最後にチェックしたファイルの間をすべて選択します（Shift+クリックと同じ）"
@@ -6004,9 +6084,13 @@ msgstr "終了日"
 msgid "to chapter"
 msgstr "終わりの話"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/releases.js app/web/static/js/kit.js
 msgid "Today"
 msgstr "今日"
+
+#: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/releases.js
+msgid "Tomorrow"
+msgstr "明日"
 
 #: app/api/attention.py
 msgid "Too many ignored rows"
@@ -6236,6 +6320,10 @@ msgstr "{n} 話まで"
 msgid "Up to {n} volumes"
 msgstr "{n} 巻まで"
 
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Upcoming chapters of the series you read, estimated from MangaUpdates' recent releases, and the ones out lately that your library doesn't have yet. Built in."
+msgstr "読んでいるシリーズの今後の話を MangaUpdates の最近の発売情報から予想し、ライブラリにまだない最近の発売分も表示します。内蔵。"
+
 #: app/web/templates/settings/plugins.html
 msgid "Update"
 msgstr "更新"
@@ -6388,7 +6476,7 @@ msgstr "縦スクロール（ウェブトゥーン）"
 msgid "Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"
 msgstr "縦スクロールモード：操作ボタンの再生ボタン（またはキーボードの S）で自動でスクロールします。スクロール中は + と −、または ↑ と ↓ で速さを変えられます"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/settings.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
 msgstr "表示"
 
@@ -6404,7 +6492,7 @@ msgstr "声"
 msgid "vol {n}"
 msgstr "{n} 巻"
 
-#: app/plugins/builtin/book_labels/__init__.py
+#: app/plugins/builtin/book_labels/__init__.py app/plugins/builtin/release_calendar/releases.js
 msgid "Vol {n}"
 msgstr "{n} 巻"
 
@@ -6652,7 +6740,7 @@ msgstr "年間のまとめ"
 msgid "Yes"
 msgstr "はい"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js app/plugins/builtin/release_calendar/releases.js
 msgid "Yesterday"
 msgstr "昨日"
 
