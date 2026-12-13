@@ -1,0 +1,7 @@
+<!-- the Sidebar's column (the nav-items slot): Settings → Collections. Column only: on phones the bar has no
+     room, and the library's Collections button and Settings have them -->
+<a href="#/settings/collections" class="collections-nav" x-data
+   :class="{ active: $store.app.view === 'settings' && $store.app.sub === 'collections' }"
+   :aria-current="$store.app.view === 'settings' && $store.app.sub === 'collections' ? 'page' : null">
+  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></span>
+  <span class="nav-label" x-text="t('Collections')"></span></a>

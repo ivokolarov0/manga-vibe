@@ -55,7 +55,7 @@ from app.i18n import N_
 from app.i18n import forget as _forget_translations
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 58
+API_VERSION = 59
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -288,6 +288,15 @@ class Plugin:
     def reading_mode(self, ctx, series) -> tuple[str, str] | None:
         """A default reading mode for a series that has none of its own: (mode, why), e.g.
         ("vertical", "the mode of Webtoons"). mode is paged or vertical; None: no opinion."""
+        return None
+
+    def book_neighbours(self, ctx, book, params) -> dict | None:
+        """The books before and after `book` when it's read some other way than its series' order (Plugin
+        API 59, e.g. a reading list: the reader opened with #/read/<id>?list=5, and `params` is the
+        address's query, here {"list": "5"}). Return None (no opinion: the series' order), or a dict:
+        prev, next (Book rows or None: the start or end), keep (the query the reader keeps on the next
+        and previous book's address, e.g. "list=5") and label (what the reader says it follows, e.g.
+        "Reading list: Monogatari"). The first plugin with an answer wins."""
         return None
 
     def home_section(self, ctx, request, key, limit) -> list:
@@ -1142,6 +1151,20 @@ class PluginManager:
             if implements(p, "find_user"):
                 return p.find_user(Context(p, db), user_id)
         return users.OWNER if user_id == users.OWNER.id else None
+
+    def book_neighbours(self, db, book, params):
+        """The first enabled plugin's book_neighbours() answer for this book and query, else None."""
+        for p in self.enabled():
+            if not implements(p, "book_neighbours"):
+                continue
+            try:
+                found = p.book_neighbours(Context(p, db), book, params)
+            except Exception:
+                log.error("Plugin %s failed in book_neighbours:\n%s", p.id, traceback.format_exc())
+                continue
+            if found:
+                return found
+        return None
 
     def reading_mode(self, db, series):
         """(mode, why) from the first enabled plugin with a default for this series, else None."""

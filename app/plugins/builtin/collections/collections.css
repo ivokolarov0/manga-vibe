@@ -1,0 +1,316 @@
+/* Collections and reading lists (built-in plugin). Plugin CSS comes after the built-in styles, outside their
+   layers (css/main.css). */
+
+/* the Sidebar's entry: in its column only (on phones the bar has no room) */
+@media (max-width: 899px) {
+  #bottomnav .collections-nav {
+    display: none;
+  }
+}
+
+/* the library's button: only its icon on phones, so the row of tools still fits */
+.collections-tool {
+  @media (max-width: 499px) {
+    padding: 0 11px;
+
+    & span {
+      display: none;
+    }
+  }
+}
+
+/* the bar above the library naming the collection shown */
+.collection-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 12px;
+  padding: 8px 8px 8px 14px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+  font-weight: 600;
+
+  & > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* the picker */
+.collections-picker {
+  & .cp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  & .cp-pick {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px;
+    background: var(--surface2);
+    border: 0;
+    border-radius: var(--radius);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--surface3);
+    }
+
+    & img {
+      width: 32px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+
+    & > span {
+      display: flex;
+      flex-direction: column;
+    }
+
+    & small {
+      color: var(--muted);
+    }
+  }
+
+  & .cp-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+  }
+
+  & .cp-check {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  & .cp-new {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+
+    & input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}
+
+/* Settings → Collections */
+.collections-page {
+  & .cl-head {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 20px 0 10px;
+
+    & h3 {
+      margin: 0;
+    }
+  }
+
+  & .cl-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 170px));
+    gap: 14px;
+  }
+
+  & .cl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  & .cl-open {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    color: inherit;
+    text-decoration: none;
+
+    & small {
+      color: var(--muted);
+    }
+
+    &:hover .cl-name {
+      text-decoration: underline;
+    }
+  }
+
+  & .cl-cover {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    margin-bottom: 4px;
+    background: var(--surface2);
+    border-radius: var(--radius-cover, 12px);
+
+    & img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &.small {
+      flex: none;
+      width: 40px;
+      margin: 0;
+      border-radius: 6px;
+    }
+  }
+
+  & .cl-name {
+    font-weight: 600;
+  }
+
+  & .cl-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  & .rl-lists {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  & .rl-list {
+    padding: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  & .rl-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  & .rl-toggle {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    align-items: center;
+    min-width: 200px;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    & > span:not(.cl-cover) {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    & small {
+      color: var(--muted);
+    }
+  }
+
+  & .rl-chev {
+    transition: transform 0.2s;
+  }
+
+  & .rl-list.open .rl-chev {
+    transform: rotate(180deg);
+  }
+
+  & .rl-books {
+    margin-top: 10px;
+
+    & ol {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  & .rl-book {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 6px;
+    background: var(--surface2);
+    border-radius: 10px;
+
+    &.dragging {
+      outline: 2px dashed var(--accent);
+    }
+
+    &[draggable="true"] {
+      cursor: grab;
+    }
+  }
+
+  & .rl-grip {
+    color: var(--muted);
+  }
+
+  & .rl-read {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+
+    & img {
+      flex: none;
+      width: 36px;
+      height: 52px;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+
+    & > span {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    & small {
+      overflow: hidden;
+      color: var(--muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & .rl-state.done {
+      color: var(--accent);
+    }
+  }
+
+  & .rl-moves {
+    --btn-height: 34px;
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+}

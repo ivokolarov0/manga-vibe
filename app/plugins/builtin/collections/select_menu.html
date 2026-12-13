@@ -1,0 +1,2 @@
+<!-- the library's multi-select menu: put the picked series in a collection -->
+<button @click="selMenu = false; $store.collections.forMany(Object.keys(sel).map(Number))"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg><span x-text="t('Add to a collection…')"></span></button>

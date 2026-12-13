@@ -15,6 +15,9 @@ from app.models import (Book, Library, Link, PluginSeriesData, Series, SeriesExt
 # Each person's reading of a series (done, started, done_main) and how many books it has (total, main),
 # kept by the database itself; read only (Plugin API 58, the Reading stats plugin)
 from app.models import SeriesRead, SeriesTotal
+# Each person's place in a book (user_id, book_id, page, completed); read only (Plugin API 59, Collections'
+# reading lists)
+from app.models import Progress
 
 # A database session of its own (with SessionLocal() as db) and the FastAPI dependency for one; settings
 # (ctx.settings is the plugin's own; these read and write any key, e.g. a job's data, jobs:<job>)
@@ -52,7 +55,7 @@ from app.i18n import N_, t, tn
 
 __all__ = [
     "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesExternalId", "SeriesMeta", "SeriesTag", "Shelf",
-    "Tag", "SeriesRead", "SeriesTotal", "creators",
+    "Tag", "SeriesRead", "SeriesTotal", "creators", "Progress",
     "SessionLocal", "get_db", "get_setting", "set_setting",
     "MAX_TRIES", "Throttle", "TooManyTries", "check_password", "hash_password",
     "READING_MODES", "Parsed", "natural_key", "normalize_title", "BOOK_FORMATS", "TEXT_BOOK", "TEXT_EPUB",

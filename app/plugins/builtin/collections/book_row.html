@@ -1,0 +1,4 @@
+<!-- each book on the series page (list view): put it on a reading list -->
+<button class="btn small" @click="$store.collections.forBook(b, s)" :title="t('Add to a reading list')"
+        :aria-label="t('Add {book} to a reading list', { book: b.label })">
+  <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>

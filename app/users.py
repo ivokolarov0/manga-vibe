@@ -61,10 +61,18 @@ def forget(db, user_id: int):
     from app.models import Bookmark, Progress, Setting, SeriesState
     db.query(Progress).filter(Progress.user_id == user_id).delete()
     db.query(Bookmark).filter(Bookmark.user_id == user_id).delete()
-    # the Reading stats plugin's sessions (#394), when it has its table
+    # built-in plugins' own tables, when they have them: Reading stats' sessions (#394), Collections' lists
+    # (#392; a shared one goes too: it was theirs)
     from sqlalchemy import text
-    if db.execute(text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'reading_session'")).first():
+
+    def has(table):
+        return db.execute(text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :t"), {"t": table}).first()
+    if has("reading_session"):
         db.execute(text("DELETE FROM reading_session WHERE user_id = :u"), {"u": user_id})
+    if has("collection"):
+        db.execute(text("DELETE FROM collection_item WHERE collection_id IN "
+                        "(SELECT id FROM collection WHERE user_id = :u)"), {"u": user_id})
+        db.execute(text("DELETE FROM collection WHERE user_id = :u"), {"u": user_id})
     db.query(SeriesState).filter(SeriesState.user_id == user_id).delete()
     db.query(Setting).filter(Setting.key.like(f"user:{user_id}:%")).delete(synchronize_session=False)
 

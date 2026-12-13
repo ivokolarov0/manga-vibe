@@ -1,0 +1,5 @@
+<!-- the library's tools: show one collection (the "In collection" filter) -->
+<button class="tool collections-tool" :class="{ on: $store.collections.shown }" @click="$store.collections.forFilter()"
+        :title="t('Show a collection')">
+  <svg class="ic" aria-hidden="true"><use href="#i-books"/></svg>
+  <span x-text="t('Collections')"></span></button>
