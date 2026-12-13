@@ -6,16 +6,16 @@
      each sort gave when the demo was built, combined here.
    - GET /api/home and /api/home/sections (the Home page) are the recorded rows, in the order and with
      the rows hidden that the visitor picked in Settings → Display.
-   - Plugin switches, settings, reading progress, favorites and reading status are kept in this
-     worker's memory only: they last until the browser stops the worker (closing the tab, or after a
-     while). Nothing is saved anywhere.
+   - Plugin switches, settings, reading progress, favorites, reading status, bookmarks, New books'
+     "seen" and the series taken off Want to read are kept in this worker's memory only: they last
+     until the browser stops the worker (closing the tab, or after a while). Nothing is saved anywhere.
    - Everything else that would change something (deleting, editing, installing, uploading...) is
      refused with a message, the way the real server refuses what isn't allowed. */
 "use strict";
 
 const BASE = new URL(self.registration.scope).pathname;   // e.g. /manga-vibe/
 const REC = `${BASE}rec/`;
-const IGNORED = new Set(["v", "w", "_"]);                   // build.py IGNORED_PARAMS
+const IGNORED = new Set(["v", "w", "_", "tz"]);             // build.py IGNORED_PARAMS
 const DEMO = "This is the demo: nothing can be changed or saved here. Install MangaVibe to do this.";
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -34,7 +34,8 @@ function load() {
   loading ??= (async () => {
     const [manifest, list, switches] = await Promise.all(
       ["manifest.json", "list.json", "switches.json"].map((f) => getJson(REC + f)));
-    S = { manifest, list, switches, plugins: null, settings: null, progress: {}, series: {}, flipped: [] };
+    S = { manifest, list, switches, plugins: null, settings: null, progress: {}, series: {}, flipped: [],
+          marks: {}, seen: false, unwanted: [] };
     S.plugins = await recordedJson("GET /api/plugins");
     S.settings = await recordedJson("GET /api/settings");
     return S;
@@ -149,6 +150,46 @@ async function home() {
   return json({ sections, all_hidden: rows.length > 0 && rows.every((s) => s.hidden) });
 }
 
+/* ------------------------------------------------------------------ bookmarks (#400) */
+
+/* A book's bookmarks (app/api/bookmarks.py), as recorded until the visitor marks or unmarks a page in it:
+   then S.marks[book id] = {series, label, pages, version, list: [bookmark]}. */
+async function marksOf(bookId) {
+  if (!S.marks[bookId]) {
+    const book = await recordedJson(`GET /api/books/${bookId}`);
+    if (!book) return null;
+    S.marks[bookId] = { series: book.series_id, label: book.label, pages: book.page_count, version: book.version,
+                        list: (await recordedJson(`GET /api/books/${bookId}/bookmarks`)) || [] };
+  }
+  return S.marks[bookId];
+}
+
+async function putMark(bookId, page, note) {
+  const own = await marksOf(bookId);
+  if (!own) return refuse("This isn't part of the demo.", 404);
+  if (page < 0 || page >= Math.max(own.pages, 1)) return refuse("No such page", 400);
+  let m = own.list.find((x) => x.page === page);
+  if (!m) {
+    m = { id: -Date.now(), book: Number(bookId), page, note: "", created_at: new Date().toISOString(), moved: false };
+    own.list = [...own.list, m].sort((a, b) => a.page - b.page);
+  }
+  if (typeof note === "string") m.note = note.trim().slice(0, 500);
+  return json(m);
+}
+
+/* a series' bookmarks by book: the recorded groups, with the books changed in this visit as they are now */
+async function seriesMarks(seriesId, url) {
+  const groups = ((await recordedJson(keyOf("GET", url))) || []).filter((g) => !S.marks[g.book]);
+  for (const [book, own] of Object.entries(S.marks)) {
+    if (own.series === Number(seriesId) && own.list.length) {
+      groups.push({ book: Number(book), label: own.label, pages: own.pages, version: own.version, bookmarks: own.list });
+    }
+  }
+  const order = (await recordedJson(`GET /api/series/${seriesId}/books?all=1`)) || [];
+  const ids = (Array.isArray(order) ? order : order.books || []).map((b) => b.id);
+  return json(groups.sort((a, b) => ids.indexOf(a.book) - ids.indexOf(b.book)));
+}
+
 /* ------------------------------------------------------------------ plugins */
 
 function switchPlugin(id, enabled) {
@@ -188,10 +229,31 @@ async function handle(request, url) {
     if (path === "/api/home/sections") return homeSections();
     if ((m = path.match(/^\/api\/plugins\/([^/]+)\/ui$/)) && S.switches[m[1]]?.ui) return json(S.switches[m[1]].ui);
     if ((m = path.match(/^\/api\/books\/(\d+)\/progress$/)) && S.progress[m[1]]) return json(S.progress[m[1]]);
+    if ((m = path.match(/^\/api\/books\/(\d+)\/bookmarks$/)) && S.marks[m[1]]) return json(S.marks[m[1]].list);
+    if ((m = path.match(/^\/api\/series\/(\d+)\/bookmarks$/))) return seriesMarks(m[1], url);
+    // a page cropped (the reader's Crop borders): the demo has the pages as they are
+    if (/^\/api\/books\/\d+\/pages\/\d+$/.test(path) && url.searchParams.has("crop")) {
+      const plain = new URL(url);
+      plain.searchParams.delete("crop");
+      const hit = await recorded(keyOf("GET", plain));
+      if (hit) return hit;
+    }
+    if (path === "/api/plugins/new-books/api/unseen" && S.seen) return json({ unseen: 0 });
+    if (path === "/api/plugins/new-books/api/feed" && S.seen) {
+      return json({ ...(await recordedJson(keyOf("GET", url))), unseen: 0 });
+    }
+    if (path === "/api/plugins/want-to-read/api/items") {
+      const r = await recordedJson(keyOf("GET", url)) || await recordedJson("GET /api/plugins/want-to-read/api/items?sort=added");
+      return json({ ...r, items: (r?.items || []).filter((x) => !S.unwanted.includes(x.id)) });
+    }
+    if (path === "/api/plugins/want-to-read/api/search") {
+      return refuse("The demo can't search AniList or MangaBaka: install MangaVibe to add series here.");
+    }
     // a book as the reader opens it: with the reading mode picked for its series in the reader's
-    // options (Pages / Vertical) and the progress of this visit
+    // options (Pages / Vertical) and the progress of this visit. Opened another way than recorded (a
+    // reading list it isn't in, say): the book on its own
     if ((m = path.match(/^\/api\/books\/(\d+)$/))) {
-      const book = await recordedJson(keyOf("GET", url));
+      const book = await recordedJson(keyOf("GET", url)) || await recordedJson(`GET ${path}`);
       if (!book) return refuse("This isn't part of the demo.", 404);
       const own = S.series[book.series_id];
       if (own && "reader_mode" in own) book.reader_mode = own.reader_mode || S.settings.reader_mode || "paged";
@@ -232,6 +294,23 @@ async function handle(request, url) {
     if (b.clear_reading_status) patch.manual_reading_status = null;
     if (b.reader_mode) patch.reader_mode = b.reader_mode === "default" ? null : b.reader_mode;
     if (b.book_view) patch.book_view = b.book_view === "default" ? null : b.book_view;
+    return json({ ok: true });
+  }
+  if ((m = path.match(/^\/api\/books\/(\d+)\/bookmarks\/(\d+)$/))) {
+    if (method === "PUT") return putMark(m[1], Number(m[2]), (await body()).note);
+    if (method === "DELETE") {
+      const own = await marksOf(m[1]);
+      const before = own ? own.list.length : 0;
+      if (own) own.list = own.list.filter((x) => x.page !== Number(m[2]));
+      return json({ ok: true, deleted: before - (own ? own.list.length : 0) });
+    }
+  }
+  if (method === "POST" && path === "/api/plugins/new-books/api/seen") {
+    S.seen = true;
+    return json({ ok: true });
+  }
+  if (method === "DELETE" && (m = path.match(/^\/api\/plugins\/want-to-read\/api\/items\/(\d+)$/))) {
+    S.unwanted.push(Number(m[1]));
     return json({ ok: true });
   }
   // the libraries plugin locks every library when a tab opens: nothing to lock here

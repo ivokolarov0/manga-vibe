@@ -351,6 +351,47 @@ SERIES = [
 ]
 
 
+# What the plugins since #392 show, set up by demo/build.py. Made up like the rest.
+
+# Collections (#392): {name: series folders}
+COLLECTIONS = {
+    "Cozy reads": ["Kitsune Cafe", "Snowfield Bakery", "Deep Sea Post Office", "Cloud Garden"],
+    "Mysteries at night": ["Moonlit Archive", "Glass Tide", "The Quiet Lighthouse", "Night Shift Detectives"],
+}
+# Reading lists (#392): {name: [(series folder, book number from 1)]}, books across series in an order of
+# their own
+READING_LISTS = {
+    "Letters and the sea": [("Starlight Courier", 1), ("Deep Sea Post Office", 1), ("The Quiet Lighthouse", 1),
+                            ("Deep Sea Post Office", 2), ("Starlight Courier", 2)],
+}
+# Bookmarks with notes (#400): (series folder, book number from 1, page from 0, note)
+BOOKMARKS = [
+    ("Starlight Courier", 1, 2, "The letter to the lost city"),
+    ("Starlight Courier", 3, 1, ""),
+    ("Moonlit Archive", 2, 3, "Who returned this memory?"),
+    ("The Quiet Lighthouse", 2, 4, "Favourite page"),
+]
+# Want to read (#396): series that aren't in the library. The covers are drawn like the posters and put
+# where the plugin keeps the covers it downloaded, under a made-up address on AniList's picture server
+WANTED = [
+    {"title": "Harbor of Paper Cranes", "native": "折り鶴の港", "palette": "dawn", "status": "RELEASING",
+     "chapters": 42},
+    {"title": "Clockwork Orchard", "native": "ぜんまいの果樹園", "palette": "forest", "status": "FINISHED",
+     "volumes": 6, "chapters": 48},
+    {"title": "The Last Train to Aurora", "native": "オーロラ行き最終列車", "palette": "night",
+     "status": "RELEASING", "chapters": 17},
+]
+# Release calendar (#403): the series still coming out, as MangaUpdates' release lists would have them:
+# {series folder: (days between chapters, chapters out past the library's last one)}
+RELEASES = {"Kitsune Cafe": (7, 2), "Moonlit Archive": (14, 1), "Cloud Garden": (7, 0), "Pixel Witch": (10, 1),
+            "Snowfield Bakery": (14, 0), "Captain Comet": (30, 0)}
+
+
+def wanted_cover(w) -> bytes:
+    """The cover of a WANTED series, as WebP."""
+    return _webp(cover_image(w["title"], P[w["palette"]], size=(460, 690)), quality=70)
+
+
 def make_library(root: Path) -> dict[str, Path]:
     """Writes every series' folder under root/<library>/ and returns {library name: its folder}."""
     folders = {}
