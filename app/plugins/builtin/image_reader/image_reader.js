@@ -95,7 +95,10 @@ function cropped() { return opts().reader_crop === "on" && fit() !== "original";
 function wideMode() { return opts().reader_wide in WIDES ? opts().reader_wide : "whole"; }
 function doublePage(i) { return (R.aspect.get(i) || 0) > DOUBLE_PAGE; }
 /* is page i shown other than whole? */
-function reshaped(i) { return R.mode === "paged" && !R.two && wideMode() !== "whole" && doublePage(i); }
+function reshaped(i) {
+  if (R.mode !== "paged" || R.two || wideMode() === "whole" || !doublePage(i)) return false;
+  return wideMode() === "split" || innerHeight > innerWidth;  // turned only to fill an upright screen
+}
 function splitAt(i) { return reshaped(i) && wideMode() === "split"; }
 /* the half of the picture that is part k (0 or 1) of a split page: the right one first, right to left */
 function halfName(k) { return (k === 0) === rtl() ? "right" : "left"; }
@@ -285,8 +288,11 @@ function maybeHiRes() {
   Z.hiRes = true;
   const book = R.book.id, page = R.page;
   for (const el of pics()) {
-    const full = pageUrl(+el.dataset.p, true), pre = new Image();
-    pre.onload = () => { if (Z.hiRes && R.book?.id === book && R.page === page && el.isConnected) el.src = full; };
+    // the same page in the same shape: both halves of a split page are page `page` (#398)
+    const view = el.dataset.view, full = pageUrl(+el.dataset.p, true), pre = new Image();
+    pre.onload = () => {
+      if (Z.hiRes && R.book?.id === book && R.page === page && el.isConnected && el.dataset.view === view) el.src = full;
+    };
     pre.src = full;
   }
 }
@@ -519,7 +525,7 @@ function turn(forward, outDir, atEnd = false) {
    decoded, so a sliding page stays hidden until then; only then does it slide in. A page taller than
    the window starts at its top, like a page of a book (with `atEnd`, at its bottom). */
 let showToken = 0;
-function showPage(fromDir = 0, atEnd = false) {
+function showPage(fromDir = 0, atEnd = false, hidden = false) {
   const el = view();
   if (!el) return;
   const st = stage(), group = spreadOf(R.page);
@@ -528,7 +534,10 @@ function showPage(fromDir = 0, atEnd = false) {
   st.classList.remove("zoomed");
   el.style.transition = "none";
   el.style.transform = fromDir ? `translateX(${fromDir * 30}%)` : "none";
-  el.style.opacity = fromDir ? "0" : "1";
+  // hidden until it's ready: a page whose shape isn't known yet may turn out to be a double page to
+  // show split or turned (Wide pages, #398), so it isn't shown whole for a moment first
+  hidden ||= !R.two && wideMode() !== "whole" && !R.aspect.has(R.page);
+  el.style.opacity = fromDir || hidden ? "0" : "1";
   const token = ++showToken;  // a newer turn makes this one stale
   clearTimeout(st._spin);
   st._spin = setTimeout(() => st.classList.add("waiting"), 150);  // slow page: show a spinner
@@ -562,13 +571,16 @@ function showPage(fromDir = 0, atEnd = false) {
     // one of them turned out to be a double page: pair them again (it shows alone), or with one page at
     // a time, ask for it split or turned (Wide pages)
     if (spreadOf(R.page).join() !== group.join()) return showPage(fromDir, atEnd);
-    if (!R.two && pictures[0].dataset.view !== viewKey(R.page)) return showPage(fromDir, atEnd);
+    if (!R.two && pictures[0].dataset.view !== viewKey(R.page)) return showPage(fromDir, atEnd, true);
     clearTimeout(st._spin);
     st.classList.remove("waiting");
     st.classList.toggle("can-pan", canPan());  // e.g. "fit width" pages taller than the screen
     if (Z.s > 1.01) { el.style.opacity = "1"; return; }  // zoomed in meanwhile: keep the zoom, don't slide
     if (Z.x === 0 && Z.y === 0) Z.y = atEnd ? -roomY() : roomY();  // not moved meanwhile: top (or bottom)
-    if (!fromDir) return applyZoom();
+    if (!fromDir) {
+      el.style.opacity = "1";  // it may have waited hidden (above)
+      return applyZoom();
+    }
     // the start position, at the page's height, so it only slides sideways
     el.style.transform = `translate(${fromDir * 30}%, ${Z.y}px)`;
     void el.offsetWidth;  // apply the start position first, so the slide below animates from it
@@ -726,7 +738,10 @@ function setLook(change) {
 
 function open(el, book, ctl) {
   close();
-  Object.assign(R, { book, ctl, el, mode: ctl.mode === "vertical" ? "vertical" : "paged", page: ctl.page, half: 0, two: false });
+  // drawn again on the same page (an option changed): a split page stays on the half it was on
+  const half = R.openedId === book.id && R.page === ctl.page ? R.half : 0;
+  Object.assign(R, { book, ctl, el, mode: ctl.mode === "vertical" ? "vertical" : "paged", page: ctl.page, half,
+    two: false, openedId: book.id });
   R.preloaded.clear();
   if (R.aspectOf !== book.id) Object.assign(R, { aspect: new Map(), aspectOf: book.id });  // kept when drawn again
   el.className = `img-reader fit-${fit()}`;  // reader.css: the fit of the pages
@@ -734,6 +749,8 @@ function open(el, book, ctl) {
   listen(window, "resize", () => {
     if (!R.book || !view()) return;
     if (twoPages() !== R.two) return relayout();  // turned upright or sideways ("On wide screens")
+    // Turn to fit (#398) only while the screen is upright
+    if (R.mode === "paged" && !R.two && img() && img().dataset.view !== viewKey(R.page)) return showPage();
     clampPan();
     applyZoom();
   });
