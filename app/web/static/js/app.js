@@ -2104,7 +2104,7 @@ const SETTING_ROWS = {
       options: [["off", t("Off")], ["auto", t("On wide screens")], ["on", t("Always")]] },
     // also in the reading options (#397)
     { key: "reader_crop", label: t("Crop borders"),
-      hint: t("Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; Original size shows the whole page"),
+      hint: t("Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; the Original fit shows the whole page"),
       inline: true, options: [["off", t("Off")], ["on", t("On")]] },
     // no fullscreen in the Android app: it already fills the screen between the phone's bars
     { key: "auto_fullscreen", label: t("Fullscreen on first tap"), check: true, show: () => !Alpine.store("app").inApp,

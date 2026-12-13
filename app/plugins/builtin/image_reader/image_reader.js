@@ -79,11 +79,10 @@ function pageWidth(i) {
 function cropped() { return opts().reader_crop === "on" && fit() !== "original"; }
 
 function pageUrl(i, full = false) {
-  // full: the sharp page for a big zoom. A cropped one comes at the largest width, still cropped, so
-  // the picture doesn't change shape under the zoom
+  // full: the sharp page for a big zoom, at its own size (cropped too, so it doesn't change shape)
   const crop = cropped() ? (R.mode === "vertical" ? "sides" : "all") : "";
-  const w = full ? (crop ? 4000 : 0) : pageWidth(i);
-  return `/api/books/${R.book.id}/pages/${i}?v=${R.book.version}${w ? "&w=" + w : ""}${w && crop ? "&crop=" + crop : ""}`;
+  const w = full ? 0 : pageWidth(i);
+  return `/api/books/${R.book.id}/pages/${i}?v=${R.book.version}${w ? "&w=" + w : ""}${crop ? "&crop=" + crop : ""}`;
 }
 
 /* the page shown changed: the host updates its numbers, saves progress and draws the overlays. With
@@ -822,7 +821,7 @@ function drawer() {
         <button class="d-opt" id="r-fit">${ICONS.fit}<span>${escHtml(FITS[fit()])}</span></button>
         ${paged ? `<button id="r-lock" class="icon"></button>` : ""}
       </div>
-      <button class="d-opt d-toggle${opts().reader_crop === "on" ? " on" : ""}" id="r-crop" aria-pressed="${opts().reader_crop === "on"}">${ICONS.crop}<span>${escHtml(MV.t("Crop borders"))}</span><b>${escHtml(opts().reader_crop === "on" ? MV.t("On") : MV.t("Off"))}</b></button>
+      <button class="d-opt d-toggle${opts().reader_crop === "on" ? " on" : ""}" id="r-crop" aria-pressed="${opts().reader_crop === "on"}"${fit() === "original" ? " disabled" : ""}>${ICONS.crop}<span>${escHtml(MV.t("Crop borders"))}</span><b>${escHtml(opts().reader_crop === "on" ? MV.t("On") : MV.t("Off"))}</b></button>
       <button class="d-opt d-toggle d-more" data-panel="look">${ICONS.sun}<span>${escHtml(MV.t("Page look"))}</span><b id="r-look-state"></b></button>
       ${paged ? `<button class="d-opt d-toggle d-more" data-panel="spread">${ICONS.book}<span>${escHtml(MV.t("Two pages"))}</span><b id="r-spread-state"></b></button>` : ""}`,
     // the host escapes a panel's title
@@ -850,6 +849,7 @@ function bindDrawer(root) {
   // drawn again at once: the pages come cropped (or whole) from the server
   $id("r-crop").onclick = async () => {
     await R.ctl.saveSettings({ reader_crop: opts().reader_crop === "on" ? "off" : "on" });
+    R.aspectOf = null;  // the pages' shapes change: learned again, so two pages pair up right
     R.ctl.reopen();
   };
   $id("r-bright").onclick = () => setLook({ reader_brightness: next([100, 85, 70, 55, 40], brightness()) });

@@ -1016,7 +1016,7 @@ msgid "Current password"
 msgstr "現在のパスワード"
 
 #: app/web/static/js/app.js
-msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; Original size shows the whole page"
+msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; the Original fit shows the whole page"
 msgstr "ページの白や黒の余白を切り取り、絵が画面をより広く使えるようにします。縦スクロールでは左右だけを切り取ります。「原寸」ではページ全体を表示します"
 
 #: app/web/static/js/app.js

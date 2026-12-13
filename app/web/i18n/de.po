@@ -1020,7 +1020,7 @@ msgid "Current password"
 msgstr "Aktuelles Passwort"
 
 #: app/web/static/js/app.js
-msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; Original size shows the whole page"
+msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; the Original fit shows the whole page"
 msgstr "Schneidet leere weiße oder schwarze Ränder von den Seiten ab, damit das Bild mehr vom Bildschirm füllt. Im vertikalen Modus nur links und rechts; „Originalgröße“ zeigt die ganze Seite"
 
 #: app/web/static/js/app.js

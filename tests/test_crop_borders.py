@@ -53,10 +53,36 @@ def test_never_crops_into_the_art_or_too_much():
     full = page(0)
     assert images.border_box(full) == (0, 0, 400, 600)
     # a mostly dark page: 150 px is more than CROP_MAX of the width, so the sides stay whole; it's
-    # 25% of the height, so the top and bottom are cut
-    assert images.border_box(page(150, "black", art=(250, 250, 250))) == (0, 150, 400, 450)
+    # under 20% of the height, so the top and bottom are cut
+    assert images.border_box(page(150, "black", (400, 800), art=(250, 250, 250))) == (0, 150, 400, 650)
     # a blank page isn't cropped to nothing
     assert images.border_box(Image.new("RGB", (400, 600), "white")) == (0, 0, 400, 600)
+
+
+def test_thin_frame_line_on_a_big_scan_is_kept():
+    # a 3000×4500 scan: a 1 px black frame 40 px in from the white edge, more white, then the art
+    im = Image.new("L", (3000, 4500), 255)
+    d = ImageDraw.Draw(im)
+    d.rectangle((40, 40, 2959, 4459), outline=0, width=1)
+    d.rectangle((200, 200, 2799, 4299), fill=120)
+    box = images.border_box(im)
+    assert box[0] <= 40 and box[1] <= 40 and box[2] >= 2960 and box[3] >= 4460
+
+
+def test_no_border_means_the_whole_page():
+    # sizes that don't divide evenly when shrunk must not lose a few pixels at the right or bottom
+    for size in ((2996, 4000), (1999, 3001), (1203, 1795)):
+        im = Image.new("L", size, 128)
+        assert images.border_box(im) == (0, 0, *size), size
+
+
+def test_an_upright_page_stays_upright():
+    # a title page: a wide strip of art in lots of white. Cut top and bottom, it would be wider than
+    # tall and pass for a double page, so only the sides are cut
+    im = Image.new("L", (1000, 1500), 255)
+    ImageDraw.Draw(im).rectangle((100, 500, 899, 999), fill=60)
+    left, top, right, bottom = images.border_box(im)
+    assert (top, bottom) == (0, 1500) and close((left, right), (100, 900))
 
 
 def test_sides_only():
@@ -93,9 +119,10 @@ def test_page_endpoint_crop(client):
         # the art (280×480) scaled up to the width asked for: no enlarging, so it stays 280 wide
         assert b.width == 280 and abs(b.height - 480) <= 4
         assert c.width == 280 and c.height == 600
-    # the original isn't cropped, and an unknown crop is refused
-    orig = client.get(f"/api/books/{book}/pages/0?crop=all")
-    with Image.open(io.BytesIO(orig.content)) as im:
+    # without a width: cropped at its own size (the sharp page for a big zoom); without crop: whole
+    with Image.open(io.BytesIO(client.get(f"/api/books/{book}/pages/0?crop=all").content)) as im:
+        assert im.width == 280 and abs(im.height - 480) <= 4
+    with Image.open(io.BytesIO(client.get(f"/api/books/{book}/pages/0").content)) as im:
         assert im.size == (400, 600)
     assert client.get(f"/api/books/{book}/pages/0?w=400&crop=top").status_code == 422
     client.delete(f"/api/series/{sid}")
