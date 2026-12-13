@@ -28,23 +28,40 @@ log = logging.getLogger("mangavibe.plugins")
 IMMUTABLE = "private, max-age=31536000, immutable"  # URLs carry ?v=<mtime>
 
 
+def _neighbour_label(db, other: Book, book: Book) -> str:
+    """The next or previous book's label; from another series (a reading list), with the series' title."""
+    label = book_dict(other)["label"]
+    if other.series_id == book.series_id:
+        return label
+    return f"{display_title(db.get(Series, other.series_id), title_lang(db))} · {label}"
+
+
 @router.get("/{book_id}")
-def get_book(book_id: int, db=Depends(get_db)):
+def get_book(book_id: int, request: Request, db=Depends(get_db)):
+    """The book, for the reader. Its next and previous book are the series' (in reading order), unless a
+    plugin's book_neighbours() says otherwise for the reader's query (e.g. ?list=5, a reading list: then
+    `keep` is the query to keep on those books' addresses and `follows` what it follows)."""
     b = get_or_404(db, Book, book_id)
     s = db.get(Series, b.series_id)
-    books = visible_books_query(db, b.series_id).filter(Book.error.is_(None)).all()
-    ids = [x.id for x in books]
-    i = ids.index(b.id) if b.id in ids else -1
-    nxt = books[i + 1] if 0 <= i < len(books) - 1 else None
-    prev = books[i - 1] if i > 0 else None
+    other = plugins.book_neighbours(db, b, request) if request.query_params else None
+    if other:
+        nxt, prev = other.get("next"), other.get("prev")
+    else:
+        books = visible_books_query(db, b.series_id).filter(Book.error.is_(None)).all()
+        ids = [x.id for x in books]
+        i = ids.index(b.id) if b.id in ids else -1
+        nxt = books[i + 1] if 0 <= i < len(books) - 1 else None
+        prev = books[i - 1] if i > 0 else None
     p = db.query(Progress).filter_by(book_id=b.id, user_id=users.current_id()).one_or_none()
     return {**book_dict(b, p), "series_title": display_title(s, title_lang(db)),
             "reader_mode": reading_direction(db, s)[0],  # the series' own, or worked out (app/direction.py)
             # two pages side by side (#276): printed right to left (Japanese manga, and when it isn't known)
             # or left to right (Korean and Chinese books). The reader can swap it per series.
             "right_to_left": (s.country_of_origin or "JP").upper() == "JP",
-            "next": {"id": nxt.id, "label": book_dict(nxt)["label"]} if nxt else None,
-            "prev": {"id": prev.id, "label": book_dict(prev)["label"]} if prev else None,
+            "next": {"id": nxt.id, "label": _neighbour_label(db, nxt, b)} if nxt else None,
+            "prev": {"id": prev.id, "label": _neighbour_label(db, prev, b)} if prev else None,
+            # a plugin's order (Plugin API 59, book_neighbours): the query to keep, and what it follows
+            "keep": (other or {}).get("keep") or "", "follows": (other or {}).get("label") or "",
             # reader toggles for plugins that draw over pages, and their buttons for this book
             "overlays": [{"plugin": p.id, "name": t(p.name or p.id), "label": t(p.overlay_label)} for p in overlay_plugins()],
             "hidden_boxes": db.query(OverlayHidden).filter_by(book_id=b.id).count(),

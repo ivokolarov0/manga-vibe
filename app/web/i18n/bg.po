@@ -67,6 +67,10 @@ msgstr "30 дни"
 msgid "90 days"
 msgstr "90 дни"
 
+#: app/plugins/builtin/collections/collections.js
+msgid "A collection you can't see"
+msgstr "Колекция, която не можете да видите"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "A CSV file of what the filters below show. Clearing removes every entry and writes one saying who did it."
 msgstr "CSV файл с това, което показват филтрите отдолу. Изчистването премахва всички записи и записва един, който казва кой го е направил."
@@ -243,9 +247,25 @@ msgstr "Добави източник"
 msgid "Add this plugin source?"
 msgstr "Да се добави ли този източник на добавки?"
 
+#: app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/series_actions.html
+msgid "Add to a collection"
+msgstr "Добавяне в колекция"
+
+#: app/plugins/builtin/collections/select_menu.html
+msgid "Add to a collection…"
+msgstr "Добавяне в колекция…"
+
+#: app/plugins/builtin/collections/book_row.html app/plugins/builtin/collections/picker.html
+msgid "Add to a reading list"
+msgstr "Добавяне в списък за четене"
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Add to favorites"
 msgstr "Добави в любими"
+
+#: app/plugins/builtin/collections/book_row.html
+msgid "Add {book} to a reading list"
+msgstr "Добавяне на {book} в списък за четене"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Added"
@@ -267,6 +287,10 @@ msgstr "Добави библиотеката {name}"
 msgid "Added the plugin source {name}"
 msgstr "Добави източника на добавки {name}"
 
+#: app/plugins/builtin/collections/collections.js
+msgid "Added to {name}"
+msgstr "Добавено в {name}"
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Added {n} series to favorites"
 msgid_plural "Added {n} series to favorites"
@@ -284,6 +308,10 @@ msgstr "Добавя бутон „Случайна поредица“ в би�
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Adds Settings → Activity, for admins only"
 msgstr "Добавя Настройки → Действия, само за администраторите"
+
+#: app/plugins/builtin/collections/__init__.py
+msgid "Adds Settings → Collections, a Collections button to the library and the series page, and an Add to reading list button to each book"
+msgstr "Добавя Настройки → Колекции, бутон „Колекции“ в библиотеката и на страницата на поредицата и бутон за добавяне в списък за четене на всяка книга"
 
 #: app/plugins/builtin/reading_stats/__init__.py
 msgid "Adds Settings → Reading stats (admins also see everyone's)"
@@ -324,6 +352,10 @@ msgstr "Всичко е прочетено"
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "All selected"
 msgstr "Всички са избрани"
+
+#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html
+msgid "All series"
+msgstr "Всички поредици"
 
 #: app/plugins/builtin/reading_stats/stats.js
 msgid "All time"
@@ -931,6 +963,22 @@ msgstr "Затвори опциите"
 msgid "Collection"
 msgstr "Колекция"
 
+#: app/plugins/builtin/collections/banner.html
+msgid "Collection: {name}"
+msgstr "Колекция: {name}"
+
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/library_tools.html app/plugins/builtin/collections/nav.html app/plugins/builtin/collections/series_actions.html app/plugins/builtin/collections/settings.html
+msgid "Collections"
+msgstr "Колекции"
+
+#: app/plugins/builtin/collections/__init__.py
+msgid "Collections and reading lists"
+msgstr "Колекции и списъци за четене"
+
+#: app/plugins/builtin/collections/settings.html
+msgid "Collections group series by hand; open one to see it like the library. Reading lists keep books from any series in the order to read them, and the reader goes on to the next book in the list. Shared ones everyone can see, but only you can change."
+msgstr "Колекциите събират поредици ръчно; отворете една, за да я видите като библиотеката. Списъците за четене пазят книги от всякакви поредици в реда, в който да се четат, а четецът продължава със следващата книга от списъка. Споделените ги виждат всички, но само вие можете да ги променяте."
+
 #: app/web/templates/settings/plugins.html
 msgid "Come with MangaVibe"
 msgstr "Идват с MangaVibe"
@@ -1063,6 +1111,10 @@ msgstr "Копирането не успя. Маркирайте пътя и г�
 msgid "Counted since {date}. Reading before that isn't known."
 msgstr "Броено от {date}. Четенето преди това не е известно."
 
+#: app/plugins/builtin/collections/picker.html
+msgid "Cover"
+msgstr "Корица"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Cover from {source}"
 msgstr "Корица от {source}"
@@ -1137,7 +1189,7 @@ msgstr "Режим на четене по подразбиране"
 msgid "Defaults"
 msgstr "По подразбиране"
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
 msgid "Delete"
 msgstr "Изтрий"
 
@@ -1173,9 +1225,13 @@ msgstr "Да се изтрие ли библиотеката „{name}“?"
 msgid "Delete the saved search “{name}”?"
 msgstr "Да се изтрие ли запазеното търсене „{name}“?"
 
-#: app/plugins/builtin/saved_searches/sheet.html
+#: app/plugins/builtin/collections/settings.html app/plugins/builtin/saved_searches/sheet.html
 msgid "Delete {name}"
 msgstr "Изтрий {name}"
+
+#: app/plugins/builtin/collections/collections.js
+msgid "Delete {name}?"
+msgstr "Да се изтрие ли {name}?"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Delete {n} series"
@@ -1295,7 +1351,7 @@ msgstr "Не показвай отново"
 msgid "Don't skip"
 msgstr "Не пропускай"
 
-#: app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/collections/picker.html app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Done"
 msgstr "Готово"
 
@@ -1917,6 +1973,10 @@ msgstr "Посочете и първата глава от диапазона"
 msgid "Give the library a name"
 msgstr "Дайте име на библиотеката"
 
+#: app/plugins/builtin/collections/__init__.py
+msgid "Give the list a name"
+msgstr "Дайте име на списъка"
+
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Give the search a name"
 msgstr "Дайте име на търсенето"
@@ -1988,6 +2048,10 @@ msgstr "Колони"
 #: app/plugins/builtin/activity_log/export.py
 msgid "Group"
 msgstr "Група"
+
+#: app/plugins/builtin/collections/__init__.py
+msgid "Group series by hand into collections, and make reading lists of books from any series in the order to read them; the reader goes on to the list's next book. Yours, or shared with everyone. Built in."
+msgstr "Събирайте поредици ръчно в колекции и правете списъци за четене с книги от всякакви поредици в реда, в който да се четат; четецът продължава със следващата книга от списъка. Ваши или споделени с всички. Вграден."
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Has metadata"
@@ -2329,6 +2393,10 @@ msgstr "Пази дневника в базата данни на MangaVibe; н�
 msgid "Keeps when and how much each person reads in MangaVibe's database; connects to nothing"
 msgstr "Пази кога и колко чете всеки в базата данни на MangaVibe; не се свързва с нищо"
 
+#: app/plugins/builtin/collections/__init__.py
+msgid "Keeps your collections and reading lists in MangaVibe's database; connects to nothing"
+msgstr "Пази колекциите и списъците ви за четене в базата данни на MangaVibe; не се свързва с нищо"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "key"
 msgstr "ключ"
@@ -2513,7 +2581,7 @@ msgstr "Зареждани от сайтовете"
 msgid "Loading the plugin sources…"
 msgstr "Зареждане на източниците на добавки…"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html
 msgid "Loading…"
 msgstr "Зареждане…"
 
@@ -2591,6 +2659,10 @@ msgstr "Първо най-ниските"
 msgid "Made a key for {name}"
 msgstr "Създаде ключ за {name}"
 
+#: app/plugins/builtin/collections/collections.js
+msgid "Made {name}"
+msgstr "Създадено: {name}"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Made {name} an admin"
 msgstr "Направи {name} администратор"
@@ -2598,6 +2670,10 @@ msgstr "Направи {name} администратор"
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Main"
 msgstr "Основна навигация"
+
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html
+msgid "Make it"
+msgstr "Създаване"
 
 #: app/plugins/builtin/accounts/login.html
 msgid "Make the admin account"
@@ -2845,6 +2921,14 @@ msgstr "Най-четени"
 msgid "Move to library…"
 msgstr "Премести в библиотека…"
 
+#: app/plugins/builtin/collections/settings.html
+msgid "Move {book} down"
+msgstr "{book} надолу"
+
+#: app/plugins/builtin/collections/settings.html
+msgid "Move {book} up"
+msgstr "{book} нагоре"
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Move {n} series to"
 msgid_plural "Move {n} series to"
@@ -2899,7 +2983,7 @@ msgstr[1] "Премести {n} поредици в {to}"
 msgid "Moved: {row} is number {n} now"
 msgstr "Преместено: {row} вече е номер {n}"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
 msgid "Name"
 msgstr "Име"
 
@@ -2955,6 +3039,10 @@ msgstr "Никога да не се свързва"
 msgid "New books"
 msgstr "Нови книги"
 
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
+msgid "New collection"
+msgstr "Нова колекция"
+
 #: app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/tabs.html
 msgid "New library"
 msgstr "Нова библиотека"
@@ -2978,6 +3066,10 @@ msgstr "Нова парола…"
 #: app/web/templates/settings/plugins.html
 msgid "New plugin source"
 msgstr "Нов източник на добавки"
+
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
+msgid "New reading list"
+msgstr "Нов списък за четене"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "New series"
@@ -3022,6 +3114,14 @@ msgstr "Не"
 #: app/web/static/js/reader.js
 msgid "No bookmarks in this book yet. The bookmark button next to the options button marks the page you're on."
 msgstr "Още няма отметки в тази книга. Бутонът за отметка до бутона с опциите отбелязва страницата, на която сте."
+
+#: app/plugins/builtin/collections/settings.html
+msgid "No books in it yet."
+msgstr "Още няма книги в него."
+
+#: app/plugins/builtin/collections/picker.html
+msgid "No collections yet. Add series to one from a series page, or make one in Settings → Collections."
+msgstr "Още няма колекции. Добавете поредица в колекция от страницата ѝ или направете колекция в Настройки → Колекции."
 
 #: app/web/static/js/app.js
 msgid "No confident match"
@@ -3119,6 +3219,10 @@ msgstr "Няма снимка на гръбчето"
 msgid "No such account"
 msgstr "Няма такъв акаунт"
 
+#: app/plugins/builtin/collections/__init__.py
+msgid "No such list"
+msgstr "Няма такъв списък"
+
 #: app/api/bookmarks.py app/api/books.py app/api/edit.py
 msgid "No such page"
 msgstr "Няма такава страница"
@@ -3142,6 +3246,14 @@ msgstr "Нито една"
 #: app/web/templates/settings/plugins.html
 msgid "None in use"
 msgstr "Не се използва нито една"
+
+#: app/plugins/builtin/collections/settings.html
+msgid "None yet. On a series page, the list button next to a book (in the list view) puts it on one."
+msgstr "Още няма. На страницата на поредица бутонът със списък до книга (в изгледа като списък) я добавя в такъв."
+
+#: app/plugins/builtin/collections/settings.html
+msgid "None yet. The Collections button on a series page adds the series to one."
+msgstr "Още няма. Бутонът „Колекции“ на страницата на поредица я добавя в колекция."
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Normal"
@@ -3194,6 +3306,10 @@ msgstr "Не е от възможностите"
 #: app/web/templates/settings/plugin.html
 msgid "Not running: {why}"
 msgstr "Не работи: {why}"
+
+#: app/plugins/builtin/collections/collections.js
+msgid "Not started"
+msgstr "Не е започната"
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "Not supported"
@@ -3415,6 +3531,10 @@ msgstr "Само за тази поредица. „Автоматично“ с
 msgid "Only needed when a plugin updates from a private repo. A fine-grained token with read-only Contents access is enough."
 msgstr "Нужен е само ако добавка се обновява от частно хранилище. Стига fine-grained токен с достъп само за четене до Contents."
 
+#: app/plugins/builtin/collections/__init__.py
+msgid "Only the person who made this list can change it"
+msgstr "Само човекът, направил този списък, може да го променя"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Only when covers show (Turn under 85°)"
 msgstr "Само когато се виждат корици (завъртане под 85°)"
@@ -3593,7 +3713,7 @@ msgstr "Страница {n}"
 msgid "Page {n} bookmarked. Add a note in Reading options → Bookmarks"
 msgstr "Страница {n} е с отметка. Добавете бележка в Опции за четене → Отметки"
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Page {page} of {pages}"
 msgstr "Страница {page} от {pages}"
 
@@ -3861,7 +3981,7 @@ msgstr "Диапазон"
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr "Прочети отново папката на поредицата, след като поправите файловете на диска"
 
-#: app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr "Прочетена"
 
@@ -3876,6 +3996,10 @@ msgstr "Четене на глас"
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Read in the MangaVibe app instead of the browser: fullscreen without browser bars, the screen stays on while you read, and the volume buttons turn pages. It shows this same MangaVibe, so your library, progress and settings are the same."
 msgstr "Четете в приложението MangaVibe вместо в браузъра: цял екран без ленти на браузъра, екранът не изгасва, докато четете, а бутоните за звук обръщат страниците. То показва същия MangaVibe, така че библиотеката, напредъкът и настройките ви са същите."
+
+#: app/plugins/builtin/collections/settings.html
+msgid "Read next: {book}"
+msgstr "Следва: {book}"
 
 #: app/plugins/builtin/home_page/templates/views/home.html
 msgid "Read so far"
@@ -3904,6 +4028,10 @@ msgstr "Чете се"
 #: app/web/static/js/app.js
 msgid "Reading hand"
 msgstr "Ръка за четене"
+
+#: app/plugins/builtin/collections/settings.html
+msgid "Reading lists"
+msgstr "Списъци за четене"
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Reading mode"
@@ -3942,6 +4070,10 @@ msgstr "Статистика за четенето"
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
 msgid "Reading status"
 msgstr "Състояние на четене"
+
+#: app/web/static/js/reader.js
+msgid "Reading through {list}"
+msgstr "Четене по {list}"
 
 #: app/plugins/builtin/filename_parser/__init__.py
 msgid "Reads book file names; connects to nothing"
@@ -4114,6 +4246,14 @@ msgstr[1] "{n} поредици са махнати от любими"
 #: app/plugins/builtin/reading_stats/settings.html
 msgid "Removes everything counted for you so far. Counting goes on from now."
 msgstr "Изтрива всичко преброено за вас досега. Броенето продължава от сега."
+
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/settings.html
+msgid "Rename"
+msgstr "Преименуване"
+
+#: app/plugins/builtin/collections/collections.js
+msgid "Rename {name}"
+msgstr "Преименуване на {name}"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Renamed the account {old} to {new}"
@@ -4567,6 +4707,10 @@ msgstr "Настройки: Четец"
 msgid "Settings: Updates"
 msgstr "Настройки: Обновления"
 
+#: app/plugins/builtin/collections/settings.html
+msgid "Shared"
+msgstr "Споделен"
+
 #: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Shelf"
 msgstr "Рафт"
@@ -4582,6 +4726,10 @@ msgstr "Измести двойките с една страница"
 #: app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr "Покажи"
+
+#: app/plugins/builtin/collections/library_tools.html app/plugins/builtin/collections/picker.html
+msgid "Show a collection"
+msgstr "Показване на колекция"
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Show again"
@@ -4891,6 +5039,10 @@ msgstr "Етикети"
 msgid "Take it out of the app"
 msgstr "Изнасяне от приложението"
 
+#: app/plugins/builtin/collections/settings.html
+msgid "Take {book} off the list"
+msgstr "Махане на {book} от списъка"
+
 #: app/web/templates/sheets/library.html
 msgid "Tap once to include, again to exclude, again to clear."
 msgstr "Докоснете веднъж, за да включите, втори път – за да изключите, трети – за да изчистите."
@@ -4938,6 +5090,10 @@ msgstr "Приложението"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr "Главите на всеки том, по ред"
+
+#: app/plugins/builtin/collections/collections.js
+msgid "The collection goes; its series stay in your library."
+msgstr "Колекцията се изтрива; поредиците ѝ остават в библиотеката ви."
 
 #: app/plugins/builtin/accounts/api.py
 msgid "The current password is wrong"
@@ -5082,6 +5238,14 @@ msgstr "Четецът за тази книга се провали: {error}"
 #: app/contracts/__init__.py
 msgid "The Reader page of Settings"
 msgstr "Страницата Четец в Настройки"
+
+#: app/plugins/builtin/collections/collections.js
+msgid "The reading list goes; the books stay in your library."
+msgstr "Списъкът за четене се изтрива; книгите остават в библиотеката ви."
+
+#: app/plugins/builtin/collections/__init__.py
+msgid "the reading list {name}"
+msgstr "списъка за четене {name}"
 
 #: app/web/static/js/app.js
 msgid "the running version"
@@ -5350,6 +5514,10 @@ msgstr "Тази версия изисква нов инсталатор. Изт
 #: app/web/static/js/reader.js
 msgid "This was the last book in the series."
 msgstr "Това беше последната книга от поредицата."
+
+#: app/web/static/js/reader.js
+msgid "This was the last book in {list}."
+msgstr "Това беше последната книга в {list}."
 
 #: app/plugins/builtin/reading_stats/stats.js
 msgid "This week"
@@ -5730,6 +5898,10 @@ msgstr "Използвай това изображение"
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Use this page"
 msgstr "Използвай тази страница"
+
+#: app/plugins/builtin/collections/picker.html
+msgid "Use this series' poster as the collection's cover"
+msgstr "Плакатът на тази поредица като корица на колекцията"
 
 #: app/web/templates/settings/plugins.html
 msgid "Use {plugin} for {job}"
@@ -6225,7 +6397,7 @@ msgstr "{n} (бързо)"
 msgid "{n} (slow)"
 msgstr "{n} (бавно)"
 
-#: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/collections/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} book"
 msgid_plural "{n} books"
 msgstr[0] "{n} книга"
@@ -6319,7 +6491,7 @@ msgstr[1] "{n} секунди"
 msgid "{n} selected"
 msgstr "Избрани: {n}"
 
-#: app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js
 msgid "{n} series"
 msgid_plural "{n} series"
 msgstr[0] "{n} поредица"

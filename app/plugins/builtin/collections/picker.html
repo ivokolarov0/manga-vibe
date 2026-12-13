@@ -1,0 +1,51 @@
+<!-- the picker (collections.js, $store.collections.picker): tick the lists a series, several series or a book
+     go in (and make a new one); or pick a collection for the library to show -->
+<div class="modal collections-picker" x-data x-show="$store.collections.picker.open" x-cloak
+     x-dialog="$store.collections.picker.open = false">
+  <div>
+    <div class="sheet-head">
+      <b x-text="$store.collections.picker.mode === 'filter' ? t('Show a collection')
+        : $store.collections.picker.kind === 'list' ? t('Add to a reading list') : t('Add to a collection')"></b>
+      <div class="btn-row"><button class="btn small" @click="$store.collections.picker.open = false" x-text="t('Done')"></button></div>
+    </div>
+    <p class="muted" x-show="$store.collections.picker.title" x-text="$store.collections.picker.title"></p>
+    <p class="muted" x-show="$store.collections.picker.loading" x-text="t('Loading…')"></p>
+
+    <!-- the library's filter: a collection to show, or all series -->
+    <template x-if="$store.collections.picker.mode === 'filter'">
+      <div class="cp-list">
+        <button class="cp-pick" @click="$store.collections.show(null)" x-text="t('All series')"></button>
+        <template x-for="l in $store.collections.picker.lists" :key="l.id">
+          <button class="cp-pick" @click="$store.collections.show(l.id)">
+            <img :src="l.cover" alt="" x-show="l.cover" loading="lazy">
+            <span><span x-text="l.name"></span>
+              <small x-text="(l.mine ? '' : (l.owner ? l.owner + ' · ' : '')) + tn('{n} series', '{n} series', l.count, { n: fmtNum(l.count) })"></small></span>
+          </button>
+        </template>
+        <p class="muted" x-show="!$store.collections.picker.loading && !$store.collections.picker.lists.length"
+           x-text="t('No collections yet. Add series to one from a series page, or make one in Settings → Collections.')"></p>
+      </div>
+    </template>
+
+    <!-- adding: a tick per list of yours -->
+    <template x-if="$store.collections.picker.mode === 'add'">
+      <div class="cp-list">
+        <template x-for="l in $store.collections.picker.lists" :key="l.id">
+          <div class="cp-row">
+            <label class="cp-check"><input type="checkbox" :checked="l.has" @change="$store.collections.toggle(l)">
+              <span x-text="l.name"></span></label>
+            <button type="button" class="btn small cp-cover" x-show="$store.collections.picker.series && l.has"
+                    :class="{ on: l.cover }" :aria-pressed="!!l.cover" @click="$store.collections.setCover(l)"
+                    :title="t('Use this series\' poster as the collection\'s cover')" x-text="t('Cover')"></button>
+          </div>
+        </template>
+        <form class="cp-new" @submit.prevent="$store.collections.create()">
+          <input type="text" maxlength="80" x-model="$store.collections.picker.name"
+                 :placeholder="$store.collections.picker.kind === 'list' ? t('New reading list') : t('New collection')"
+                 :aria-label="$store.collections.picker.kind === 'list' ? t('New reading list') : t('New collection')">
+          <button class="btn small primary" :disabled="!$store.collections.picker.name.trim()" x-text="t('Make it')"></button>
+        </form>
+      </div>
+    </template>
+  </div>
+</div>

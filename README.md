@@ -137,6 +137,9 @@ Tap a section for the details.
   collections (finished series with volumes missing); **sort** by title, date added, last updated,
   last read, score, year or unread count.
 - **Save a search** (e.g. only Isekai) and pick it again from the Saved button, in any library.
+- **Collections and reading lists:** group series by hand ("Monogatari", "Summer picks") and see one
+  like the library, or line up books from any series in the order to read them; the reader goes on to
+  the list's next book. Yours, or shared with everyone.
 - **Continue**: everything you're in the middle of, to pick up where you left off.
 - **If you liked this** and **Readers also like**: AniList's recommendations and MangaBaka's similar
   series put together, and what MangaBaka's readers also read, at the end of a series page, with

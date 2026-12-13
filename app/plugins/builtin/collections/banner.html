@@ -1,0 +1,7 @@
+<!-- above the library (the home-top slot): the collection shown, #/library?collection=<id> -->
+<div class="collection-bar" x-data x-show="$store.collections.shown" x-cloak role="status">
+  <svg class="ic" aria-hidden="true"><use href="#i-books"/></svg>
+  <span x-text="$store.collections.shown && t('Collection: {name}', { name: $store.collections.nameOf($store.collections.shown) })"></span>
+  <button class="btn small" @click="$store.collections.show(null)">
+    <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg><span x-text="t('All series')"></span></button>
+</div>

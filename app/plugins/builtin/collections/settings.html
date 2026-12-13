@@ -1,0 +1,87 @@
+<!-- Settings → Collections (#/settings/collections, everyone's own): collectionsPage in collections.js -->
+<section x-show="section === 'collections'" x-data="collectionsPage" class="collections-page" aria-labelledby="collections-title">
+  <h2 id="collections-title" x-text="t('Collections')"></h2>
+  <p class="muted" x-text="t('Collections group series by hand; open one to see it like the library. Reading lists keep books from any series in the order to read them, and the reader goes on to the next book in the list. Shared ones everyone can see, but only you can change.')"></p>
+
+  <!-- collections -->
+  <div class="cl-head">
+    <h3 x-text="t('Collections')"></h3>
+    <button class="btn small" @click="create('collection')">
+      <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span x-text="t('New collection')"></span></button>
+  </div>
+  <p class="muted" x-show="!loading && !collections.length" x-text="t('None yet. The Collections button on a series page adds the series to one.')"></p>
+  <div class="cl-cards">
+    <template x-for="l in collections" :key="l.id">
+      <div class="cl-card">
+        <a :href="showUrl(l)" class="cl-open">
+          <span class="cl-cover"><img :src="l.cover" alt="" x-show="l.cover" loading="lazy"></span>
+          <span class="cl-name" x-text="l.name"></span>
+          <small x-text="tn('{n} series', '{n} series', l.count, { n: fmtNum(l.count) }) + (l.shared ? ' · ' + t('Shared') : '') + (!l.mine && l.owner ? ' · ' + l.owner : '')"></small>
+        </a>
+        <div class="cl-actions" x-show="l.mine">
+          <button class="btn small" @click="rename(l)" x-text="t('Rename')"></button>
+          <button class="btn small" :class="{ on: l.shared }" :aria-pressed="l.shared" @click="share(l)" x-text="t('Shared')"></button>
+          <button class="btn small danger" @click="remove(l)" :aria-label="t('Delete {name}', { name: l.name })">
+            <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- reading lists -->
+  <div class="cl-head">
+    <h3 x-text="t('Reading lists')"></h3>
+    <button class="btn small" @click="create('list')">
+      <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg><span x-text="t('New reading list')"></span></button>
+  </div>
+  <p class="muted" x-show="!loading && !lists.length" x-text="t('None yet. On a series page, the list button next to a book (in the list view) puts it on one.')"></p>
+  <div class="rl-lists">
+    <template x-for="l in lists" :key="l.id">
+      <div class="rl-list" :class="{ open: open && open.id === l.id }">
+        <div class="rl-top">
+          <button class="rl-toggle" @click="openList(l)" :aria-expanded="!!(open && open.id === l.id)">
+            <span class="cl-cover small"><img :src="l.cover" alt="" x-show="l.cover" loading="lazy"></span>
+            <span><span class="cl-name" x-text="l.name"></span>
+              <small x-text="tn('{n} book', '{n} books', l.count, { n: fmtNum(l.count) }) + (l.shared ? ' · ' + t('Shared') : '') + (!l.mine && l.owner ? ' · ' + l.owner : '')"></small></span>
+            <svg class="ic rl-chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+          </button>
+          <div class="cl-actions" x-show="l.mine">
+            <button class="btn small" @click="rename(l)" x-text="t('Rename')"></button>
+            <button class="btn small" :class="{ on: l.shared }" :aria-pressed="l.shared" @click="share(l)" x-text="t('Shared')"></button>
+            <button class="btn small danger" @click="remove(l)" :aria-label="t('Delete {name}', { name: l.name })">
+              <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+          </div>
+        </div>
+        <template x-if="open && open.id === l.id">
+          <div class="rl-books">
+            <a class="btn primary rl-next" x-show="upNext" :href="upNext && readUrl(upNext)">
+              <svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>
+              <span x-text="upNext && t('Read next: {book}', { book: upNext.series_title + ' · ' + upNext.label })"></span></a>
+            <p class="muted" x-show="!books.length" x-text="t('No books in it yet.')"></p>
+            <ol>
+              <template x-for="(b, i) in books" :key="b.item">
+                <li class="rl-book" :class="{ dragging: drag === i }" :draggable="l.mine"
+                    @dragstart="l.mine ? dragStart(i) : $event.preventDefault()" @dragover.prevent="dragOver(i)" @dragend="dragEnd()" @drop.prevent="dragEnd()">
+                  <span class="rl-grip" x-show="l.mine" aria-hidden="true"><svg class="ic"><use href="#i-grip"/></svg></span>
+                  <a :href="readUrl(b)" class="rl-read" draggable="false">
+                    <img :src="b.thumbnail" alt="" loading="lazy">
+                    <span><span x-text="b.label"></span><small x-text="b.series_title"></small>
+                      <small class="rl-state" :class="{ done: b.completed }" x-text="progressText(b)"></small></span>
+                  </a>
+                  <span class="rl-moves" x-show="l.mine">
+                    <button class="iconbtn rl-up" @click="move(i, -1)" :disabled="i === 0"
+                            :aria-label="t('Move {book} up', { book: b.label })"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+                    <button class="iconbtn rl-down" @click="move(i, 1)" :disabled="i === books.length - 1"
+                            :aria-label="t('Move {book} down', { book: b.label })"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg></button>
+                    <button class="iconbtn" @click="takeOut(b)" :aria-label="t('Take {book} off the list', { book: b.label })">
+                      <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+                  </span>
+                </li>
+              </template>
+            </ol>
+          </div>
+        </template>
+      </div>
+    </template>
+  </div>
+</section>

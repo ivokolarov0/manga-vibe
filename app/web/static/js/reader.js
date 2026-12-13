@@ -237,7 +237,7 @@ function openPluginReader(el, book, startPage) {
   const page = startPage !== null ? +startPage : (book.completed ? 0 : book.page);
   Object.assign(R, { book, own, mode: "plugin", page: Math.max(0, Math.min(page, book.page_count - 1)) });
   ovReset(null);  // pictures' overlays don't apply to text
-  history.replaceState(history.state, "", `#/read/${book.id}`);
+  history.replaceState(history.state, "", bookUrl(book.id, null, book));
   document.title = `${book.label} · ${book.series_title}`;
   el.className = "plugin-reader";
   el.innerHTML = "";
@@ -380,7 +380,10 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   document.body.style.overflow = "hidden";
   const open = ++R.opening;  // a newer open (or leaving) makes this one stale
   let book;
-  try { book = await api(`/api/books/${bookId}`, { timeout: LOAD_TIMEOUT }); } catch (e) {
+  // the address's query but the page (e.g. list=5, a reading list): a plugin may give the book other
+  // neighbours for it (Plugin API 59, book_neighbours)
+  const via = readerQuery();
+  try { book = await api(`/api/books/${bookId}${via ? "?" + via : ""}`, { timeout: LOAD_TIMEOUT }); } catch (e) {
     if (open !== R.opening || el.hidden) return;  // left (or another book) meanwhile
     el.innerHTML = `<div class="endcard"><p>${esc(e.message)}</p>
       <div class="btn-row"><button class="btn primary" id="r-retry">${esc(t("Try again"))}</button><a class="btn" href="#/">${esc(t("Back"))}</a></div></div>`;
@@ -396,8 +399,9 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   Object.assign(R, { book, mode: book.reader_mode === "vertical" ? "vertical" : "paged",
     page: startPage !== null ? +startPage : (book.completed ? 0 : book.page) });
   R.page = R.from = Math.max(0, Math.min(R.page, book.page_count - 1));
-  // drop ?page= so a reload resumes from saved progress (replaceState fires no hashchange)
-  history.replaceState(history.state, "", `#/read/${book.id}`);
+  // drop ?page= so a reload resumes from saved progress (replaceState fires no hashchange); a plugin's
+  // order (a reading list) stays
+  history.replaceState(history.state, "", bookUrl(book.id, null, book));
   document.title = `${book.label} · ${book.series_title}`;
   clearTimeout(R.hideTimer);
   el.className = `ui-hidden drawer-${drawerSide()} rp-${progressPlace()}` + (R.drawer ? " drawer-open" : "") +
@@ -553,8 +557,8 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   autohidePicker();
   $("#r-autohide").onchange = (e) => pickAutohide(+e.target.value);
   $("#r-mode").onclick = () => setMode(cycle(Object.fromEntries(imgModes().map((m) => [m, 1])), R.mode));
-  const toPrev = () => location.replace(`#/read/${book.prev.id}`);
-  const toNext = () => location.replace(`#/read/${book.next.id}?page=0`);
+  const toPrev = () => location.replace(bookUrl(book.prev.id, null, book));
+  const toNext = () => location.replace(bookUrl(book.next.id, 0, book));
   if (book.prev) $("#r-prev").onclick = $("#r-cprev").onclick = toPrev;
   if (book.next) $("#r-next").onclick = $("#r-cnext").onclick = toNext;
   // the pages, then the image reader's options in the drawer (they may show its settings)
@@ -892,17 +896,21 @@ function showEndCard() {
   saveProgress(true);
   const el = $("#reader");
   if ($("#reader .endcard")) {  // second tap at the end: continue to next book
-    if (R.book.next) location.replace(`#/read/${R.book.next.id}?page=0`);
+    if (R.book.next) location.replace(bookUrl(R.book.next.id, 0));
     return;
   }
+  // a plugin's order (a reading list): its end, and what it is
+  const last = R.book.follows ? t("This was the last book in {list}.", { list: R.book.follows })
+    : t("This was the last book in the series.");
   el.insertAdjacentHTML("beforeend", `<div class="endcard">
     <p>${esc(t("End of {book}", { book: R.book.label }))}</p>
+    ${R.book.follows && R.book.next ? `<p class="muted">${esc(t("Reading through {list}", { list: R.book.follows }))}</p>` : ""}
     ${R.book.next ? `<button class="btn primary" id="end-next">${esc(t("Next: {book}", { book: R.book.next.label }))}</button>`
-      : `<p class="muted">${esc(t("This was the last book in the series."))}</p>`}
+      : `<p class="muted">${esc(last)}</p>`}
     <a class="btn" href="#/series/${R.book.series_id}">${esc(t("Back to series"))}</a></div>`);
   $("#end-next")?.addEventListener("click", (e) => {
     e.stopPropagation();
-    location.replace(`#/read/${R.book.next.id}?page=0`);
+    location.replace(bookUrl(R.book.next.id, 0));
   });
   $("#reader .endcard").addEventListener("click", (e) => {
     if (e.target.classList.contains("endcard")) e.currentTarget.remove();
@@ -1055,8 +1063,24 @@ function openBook(which, page = null) {
   const id = which === "next" ? R.book.next?.id : which === "previous" ? R.book.prev?.id : +which;
   if (!id) return false;
   saveProgress(true);
-  location.replace(`#/read/${id}` + (page !== null ? `?page=${page}` : which === "next" ? "?page=0" : ""));
+  location.replace(bookUrl(id, page !== null ? page : which === "next" ? 0 : null));
   return true;
+}
+
+/* the reader's address for book `id` (page: where to open, null: where it was left), keeping the order
+   the book being read follows (`keep`, e.g. list=5: a reading list, Plugin API 59) */
+function bookUrl(id, page = null, book = R.book) {
+  const q = new URLSearchParams(book?.keep || "");
+  if (page !== null) q.set("page", page);
+  const qs = q.toString();
+  return `#/read/${id}${qs ? "?" + qs : ""}`;
+}
+
+/* the reader's address's query without the page: what the book is read through (e.g. list=5) */
+function readerQuery() {
+  const q = new URLSearchParams(location.hash.split("?")[1] || "");
+  q.delete("page");
+  return q.toString();
 }
 
 /* paged or vertical: the series' own mode, as the drawer's mode button sets it (admins). The image
@@ -1513,7 +1537,7 @@ function sayDone(key) {
   S.turnTimer = setTimeout(() => {
     if (!S.on || !S.turn || S.key !== key || !R.book) return;
     if (R.page < R.book.page_count - 1) imgCall("step", true);
-    else if (R.book.next) location.replace(`#/read/${R.book.next.id}?page=0`);
+    else if (R.book.next) location.replace(bookUrl(R.book.next.id, 0));
   }, 900);
 }
 
