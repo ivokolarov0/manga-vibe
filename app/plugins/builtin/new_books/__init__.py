@@ -15,6 +15,8 @@ Its API, at /api/plugins/new-books/api/:
 - GET feed?scope=mine|all&tz=: {days: [{date, groups: [{series, title, poster, books, new_series}]}], unseen}
 - GET unseen: how many new books in your series since you last looked
 - POST seen: you looked now
+- GET behind: the series you follow with more chapters out than the library has, by the Official chapters
+  plugin's counts (its own repo; nothing without it): {series: [{series, title, out, have, behind, ...}]}
 """
 from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
@@ -27,8 +29,8 @@ from sqlalchemy import Boolean, Column, DateTime, Index, Integer, MetaData, Tabl
 
 from app import users
 from app.plugins import Action, Context, HomeSection, Plugin, SettingDef
-from app.plugins.sdk import (N_, Book, Series, SeriesRead, book_label, display_title, http, poster_version, t,
-                             title_lang, visible_series)
+from app.plugins.sdk import (N_, Book, PluginSeriesData, Series, SeriesRead, book_label, display_title, http,
+                             numberings, poster_version, t, title_lang, visible_series)
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent
@@ -150,6 +152,57 @@ def feed(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"), t
                                   for g in groups.values()]} for d, groups in days.items()]
     return {"days": out, "unseen": _unseen(ctx, request), "scope": scope,
             "at": at.replace(tzinfo=timezone.utc).isoformat()}
+
+
+# ---------------------------------------------------------------- you're behind (#395)
+
+OFFICIAL = "official-chapters"  # the Official chapters plugin (its own repo): its count, per series
+
+
+def behind(db, request) -> list[dict]:
+    """The series the person follows with more chapters out than the library has, the most behind first:
+    {series, title, poster, out, have, behind, source, url}. "Out" is the Official chapters plugin's count
+    (it keeps {"best": {chapters, source, url}} as its series data "last"); "have" the last whole chapter
+    here. Series counted in volumes can't be compared and are left out. [] without that plugin's counts."""
+    rows = db.query(PluginSeriesData.series_id, PluginSeriesData.value).filter(
+        PluginSeriesData.plugin == OFFICIAL, PluginSeriesData.key == "last").all()
+    out_of = {}
+    for sid, value in rows:
+        best = (value or {}).get("best") if isinstance(value, dict) else None
+        try:
+            n = int(float((best or {}).get("chapters")))
+        except (TypeError, ValueError):
+            continue
+        if n > 0:
+            out_of[sid] = (n, best)
+    if not out_of:
+        return []
+    series = {s.id: s for s in db.query(Series).filter(Series.id.in_(list(out_of)), Series.missing_since.is_(None),
+                                                         *visible_series(db, request))}
+    started = {sid for (sid,) in db.query(SeriesRead.series_id).filter(
+        SeriesRead.user_id == users.current_id(), SeriesRead.series_id.in_(list(series)),
+        (SeriesRead.started + SeriesRead.done) > 0)}
+    series = {k: s for k, s in series.items() if follows(s, started)}
+    nums, lang, out = numberings(db, list(series.values())), title_lang(db), []
+    for sid, s in series.items():
+        num = nums.get(sid) or {}
+        runs = num.get("chapters") or []
+        if num.get("unit") != "chapter" or not runs:
+            continue
+        have = int(runs[-1][1])
+        n, best = out_of[sid]
+        if n > have:
+            out.append({"series": sid, "title": display_title(s, lang),
+                        "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}",
+                        "out": n, "have": have, "behind": n - have, "source": best.get("source"), "url": best.get("url")})
+    out.sort(key=lambda x: (-x["behind"], x["title"].lower()))
+    return out
+
+
+@router.get("/behind")
+def get_behind(request: Request, ctx: Context = Depends(plugin_ctx)):
+    """The series you follow with chapters out that the library doesn't have (Official chapters' counts)."""
+    return {"series": behind(ctx.db, request)}
 
 
 def _unseen(ctx, request) -> int:

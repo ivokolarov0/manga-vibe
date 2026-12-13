@@ -9,6 +9,23 @@
       <button type="button" :class="{ on: scope === 'all' }" @click="setScope('all')" x-text="t('All series')"></button>
     </div>
   </div>
+  <!-- you're behind: the Official chapters plugin's counts against the last chapter here (#395) -->
+  <section class="nb-day nb-behind" x-show="behind.length">
+    <h3 x-text="t('You\'re behind')"></h3>
+    <ul class="nb-list">
+      <template x-for="b in behind" :key="b.series">
+        <li class="nb-row">
+          <a :href="`#/series/${b.series}`" class="nb-series">
+            <img :src="b.poster" alt="" loading="lazy">
+            <span><b x-text="b.title"></b>
+              <small x-text="tn('{n} chapter out that you don\'t have', '{n} chapters out that you don\'t have', b.behind, { n: fmtNum(b.behind) })
+                + ' · ' + t('{out} out, you have up to {have}', { out: fmtNum(b.out), have: fmtNum(b.have) })
+                + (b.source ? ' · ' + b.source : '')"></small></span>
+          </a>
+        </li>
+      </template>
+    </ul>
+  </section>
   <p class="muted" x-show="loaded && !days.length" x-text="scope === 'mine'
     ? t('Nothing new in the series you follow (reading, planned, on hold or favorites).')
     : t('Nothing new yet.')"></p>

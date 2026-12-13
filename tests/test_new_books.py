@@ -105,3 +105,31 @@ def test_targets(client, monkeypatch):
         finally:
             Context(p, db).save_settings({})
             db.commit()
+
+
+def test_youre_behind_with_official_chapters(client):
+    """With the Official chapters plugin's count (its series data "last"), a followed series with more
+    chapters out than the library has is listed: Hana to Akuma has up to chapter 52, 55 are out."""
+    from app.models import PluginSeriesData
+    with SessionLocal() as db:
+        sid = db.query(Series.id).filter(Series.folder_name == "Hana to Akuma").scalar()
+        db.add(PluginSeriesData(plugin=nb.OFFICIAL, series_id=sid, key="last",
+                                value={"best": {"chapters": 55, "source": "Shonen Jump+", "url": "https://example.org"}}))
+        db.commit()
+    try:
+        client.patch(f"/api/series/{sid}", json={"reading_status": "dropped", "favorite": False})
+        assert client.get(f"{API}/behind").json()["series"] == []  # not followed (dropped)
+        client.patch(f"/api/series/{sid}", json={"favorite": True})
+        found = client.get(f"{API}/behind").json()["series"]
+        assert [(x["series"], x["out"], x["have"], x["behind"], x["source"]) for x in found] == \
+            [(sid, 55, 52, 3, "Shonen Jump+")]
+        with SessionLocal() as db:  # the library caught up: nothing to say
+            row = db.query(PluginSeriesData).filter_by(plugin=nb.OFFICIAL, series_id=sid).one()
+            row.value = {"best": {"chapters": 52}}
+            db.commit()
+        assert client.get(f"{API}/behind").json()["series"] == []
+    finally:
+        client.patch(f"/api/series/{sid}", json={"favorite": False, "clear_reading_status": True})
+        with SessionLocal() as db:
+            db.query(PluginSeriesData).filter_by(plugin=nb.OFFICIAL, series_id=sid).delete()
+            db.commit()

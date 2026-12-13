@@ -6809,6 +6809,10 @@ msgstr "Пропуснахте версия {version}. По-новата ще с
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr "Ще ви се предлага най-новият код в main, преди да бъде издаден. Може да не работи, а промените, които прави в базата данни, остават: по-късно издание трябва да ги приеме. Ако нещо се счупи, върнете се към по-стара версия."
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "You're behind"
+msgstr "Изоставате"
+
 #: app/web/static/js/kit.js
 msgid "Your answer"
 msgstr "Вашият отговор"
@@ -7047,6 +7051,12 @@ msgid_plural "{n} chapter files are already in this volume’s file, so they are
 msgstr[0] "{n} файл с глава вече е във файла на тома, затова не се показва на рафта."
 msgstr[1] "{n} файла с глави вече са във файла на тома, затова не се показват на рафта."
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "{n} chapter out that you don't have"
+msgid_plural "{n} chapters out that you don't have"
+msgstr[0] "{n} излязла глава, която нямате"
+msgstr[1] "{n} излезли глави, които нямате"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "{n} cover ({size} MB)"
 msgid_plural "{n} covers ({size} MB)"
@@ -7202,6 +7212,10 @@ msgstr "{n}+ глави"
 #: app/web/static/js/app.js
 msgid "{n}+ volumes"
 msgstr "{n}+ тома"
+
+#: app/plugins/builtin/new_books/settings.html
+msgid "{out} out, you have up to {have}"
+msgstr "Излезли {out}, имате до {have}"
 
 #: app/web/static/js/app.js
 msgid "{owned} / {n} chapter"
