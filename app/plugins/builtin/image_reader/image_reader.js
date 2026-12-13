@@ -103,11 +103,13 @@ function reshaped(i) {
 }
 function splitAt(i) { return reshaped(i) && wideMode() === "split"; }
 /* Split order (#418, reader_split_order): which half of a split page comes first. Manga is read right to
-   left, so the right one unless set to left; the same whatever the Two pages order says */
-const SPLIT_ORDERS = { right: MV.t("Right half first"), left: MV.t("Left half first") };
+   left, so the right one unless set to left; "auto" follows the book's page order (rtl(): the series'
+   Page order, else its reading direction), for manhwa and comics read left to right */
+const SPLIT_ORDERS = { right: MV.t("Right half first"), left: MV.t("Left half first"), auto: MV.t("Follow page order") };
 function splitOrder() { return opts().reader_split_order in SPLIT_ORDERS ? opts().reader_split_order : "right"; }
+function rightFirst() { return splitOrder() === "auto" ? rtl() : splitOrder() === "right"; }
 /* the half of the picture that is part k (0 or 1) of a split page */
-function halfName(k) { return (k === 0) === (splitOrder() === "right") ? "right" : "left"; }
+function halfName(k) { return (k === 0) === rightFirst() ? "right" : "left"; }
 /* how page i is asked for, as part k: "" whole, "h0"/"h1" a half, "t" turned (img.dataset.view) */
 function viewKey(i, k = R.half) { return !reshaped(i) ? "" : splitAt(i) ? `h${k ? 1 : 0}` : "t"; }
 
@@ -1122,11 +1124,11 @@ function bindDrawer(root) {
     await R.ctl.saveSettings({ reader_wide: cycle(WIDES, wideMode()) });
     R.ctl.reopen();
   };
-  // Split order (#418): drawn again on the same half of the picture, now the other part
+  // Split order (#418): drawn again on the same half of the picture, maybe now the other part
   if ($id("r-split-order")) $id("r-split-order").onclick = async () => {
-    const onSplit = splitAt(R.page);
-    await R.ctl.saveSettings({ reader_split_order: splitOrder() === "right" ? "left" : "right" });
-    if (onSplit) R.half = R.half ? 0 : 1;
+    const onSplit = splitAt(R.page), was = rightFirst();
+    await R.ctl.saveSettings({ reader_split_order: cycle(SPLIT_ORDERS, splitOrder()) });
+    if (onSplit && rightFirst() !== was) R.half = R.half ? 0 : 1;
     R.ctl.reopen();
   };
   $id("r-bright").onclick = () => setLook({ reader_brightness: next([100, 85, 70, 55, 40], brightness()) });

@@ -1931,6 +1931,10 @@ msgstr ""
 msgid "Follow main"
 msgstr ""
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Follow page order"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Follow the development version?"
 msgstr ""
@@ -5302,7 +5306,7 @@ msgid "Split order"
 msgstr ""
 
 #: app/api/system.py
-msgid "Split order: right or left"
+msgid "Split order: right, left or auto"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
@@ -6580,7 +6584,7 @@ msgid "Which edition your files are from (regular, kanzenban, omnibus...). Autom
 msgstr ""
 
 #: app/web/static/js/app.js
-msgid "Which half of a split double page shows first. Manga: the right one"
+msgid "Which half of a split double page shows first. Manga: the right one. Follow page order: as each series' page order says (manhwa and comics: the left one)"
 msgstr ""
 
 #: app/plugins/builtin/libraries/edit_field.html

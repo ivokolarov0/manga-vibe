@@ -2115,8 +2115,8 @@ const SETTING_ROWS = {
       options: [["whole", t("Show whole")], ["split", t("Split in two")], ["turn", t("Turn to fit")]] },
     // also in the reading options (#418): manga is read right to left, so its right half comes first
     { key: "reader_split_order", label: t("Split order"), show: (st) => st.reader_wide === "split",
-      hint: t("Which half of a split double page shows first. Manga: the right one"),
-      inline: true, options: [["right", t("Right half first")], ["left", t("Left half first")]] },
+      hint: t("Which half of a split double page shows first. Manga: the right one. Follow page order: as each series' page order says (manhwa and comics: the left one)"),
+      options: [["right", t("Right half first")], ["left", t("Left half first")], ["auto", t("Follow page order")]] },
     // vertical mode's auto-scroll (#399): started with its button with the controls, or S
     { key: "reader_scroll_speed", label: t("Auto-scroll speed"),
       hint: t("Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"),

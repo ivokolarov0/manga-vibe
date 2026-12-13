@@ -1933,6 +1933,10 @@ msgstr "Папката {path} не съществува в контейнера.
 msgid "Follow main"
 msgstr "Следвай main"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Follow page order"
+msgstr "По реда на страниците"
+
 #: app/web/static/js/app.js
 msgid "Follow the development version?"
 msgstr "Да следвате ли версията в разработка?"
@@ -5304,8 +5308,8 @@ msgid "Split order"
 msgstr "Ред при разделяне"
 
 #: app/api/system.py
-msgid "Split order: right or left"
-msgstr "Ред при разделяне: right или left"
+msgid "Split order: right, left or auto"
+msgstr "Ред при разделяне: right, left или auto"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -6582,8 +6586,8 @@ msgid "Which edition your files are from (regular, kanzenban, omnibus...). Autom
 msgstr "От кое издание са файловете ви (стандартно, канзенбан, омнибус...). Автоматично: по страниците на том и изданията в MangaUpdates"
 
 #: app/web/static/js/app.js
-msgid "Which half of a split double page shows first. Manga: the right one"
-msgstr "Коя половина на разделена двойна страница се показва първа. За манга: дясната"
+msgid "Which half of a split double page shows first. Manga: the right one. Follow page order: as each series' page order says (manhwa and comics: the left one)"
+msgstr "Коя половина на разделена двойна страница се показва първа. За манга: дясната. По реда на страниците: според реда на страниците на всяка поредица (манхва и комикси: лявата)"
 
 #: app/plugins/builtin/libraries/edit_field.html
 msgid "Which library it shows in. The files stay in their folder."

@@ -1924,6 +1924,10 @@ msgstr "フォルダ {path} はコンテナ内にありません。先にボリ�
 msgid "Follow main"
 msgstr "main を追う"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Follow page order"
+msgstr "ページの順番に合わせる"
+
 #: app/web/static/js/app.js
 msgid "Follow the development version?"
 msgstr "開発版を追いますか？"
@@ -5272,8 +5276,8 @@ msgid "Split order"
 msgstr "分割の順番"
 
 #: app/api/system.py
-msgid "Split order: right or left"
-msgstr "分割の順番：right または left"
+msgid "Split order: right, left or auto"
+msgstr "分割の順番：right、left または auto"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -6549,8 +6553,8 @@ msgid "Which edition your files are from (regular, kanzenban, omnibus...). Autom
 msgstr "ファイルの版（通常版、完全版、合本版など）。自動：1 巻あたりのページ数と MangaUpdates の版情報から判断"
 
 #: app/web/static/js/app.js
-msgid "Which half of a split double page shows first. Manga: the right one"
-msgstr "分割した見開きページのどちらの半分を先に表示するか。マンガは右から"
+msgid "Which half of a split double page shows first. Manga: the right one. Follow page order: as each series' page order says (manhwa and comics: the left one)"
+msgstr "分割した見開きページのどちらの半分を先に表示するか。マンガは右から。「ページの順番に合わせる」：各シリーズのページの順番に従います（ウェブトゥーンやコミックは左から）"
 
 #: app/plugins/builtin/libraries/edit_field.html
 msgid "Which library it shows in. The files stay in their folder."

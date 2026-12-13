@@ -67,7 +67,7 @@ DEFAULT_SETTINGS = {
     "reader_colors": "normal",     # normal | dark (inverted) | warm (sepia) | dark-warm
     "reader_crop": "off",          # off | on: cut plain white/black borders off the pages (#397)
     "reader_wide": "whole",        # whole | split | turn: a double page in one-page mode (#398)
-    "reader_split_order": "right",  # right | left: a split double page's half shown first (#418; manga: right)
+    "reader_split_order": "right",  # right | left | auto (the book's page order): a split double page's first half (#418)
     "reader_scroll_speed": 5,      # vertical mode's auto-scroll (#399): step 1 (slow) ... 10 (fast)
     "reader_scroll_touch": "resume",  # resume | pause: auto-scroll after a touch or a scroll by hand
     "auto_match": True,            # match new series automatically
@@ -371,8 +371,8 @@ def put_settings(body: dict, db=Depends(get_db)):
         raise HTTPException(400, "Crop borders: off or on")
     if "reader_wide" in known and known["reader_wide"] not in ("whole", "split", "turn"):
         raise HTTPException(400, "Wide pages: whole, split or turn")
-    if "reader_split_order" in known and known["reader_split_order"] not in ("right", "left"):
-        raise HTTPException(400, "Split order: right or left")
+    if "reader_split_order" in known and known["reader_split_order"] not in ("right", "left", "auto"):
+        raise HTTPException(400, "Split order: right, left or auto")
     if "reader_scroll_speed" in known:
         v = known["reader_scroll_speed"]
         if isinstance(v, bool) or not isinstance(v, (int, float, str)) or str(v).strip() not in SCROLL_SPEEDS:
