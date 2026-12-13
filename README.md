@@ -1,8 +1,8 @@
 <h1 align="center">📖 MangaVibe</h1>
 
 <p align="center">
-  <b>Your manga, on your own server, read anywhere at home.</b><br>
-  <sub>Self-hosted · runs in Docker or as a Windows, Mac or Linux app · built to be changed with plugins</sub>
+  <b>A manga server you can rebuild piece by piece with plugins.</b><br>
+  <sub>Extend it or replace any part with your own plugin · self-hosted · runs in Docker or as a Windows, Mac or Linux app</sub>
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
   <a href="https://github.com/ivokolarov0/manga-vibe/actions/workflows/image.yml"><img alt="Docker image" src="https://img.shields.io/github/actions/workflow/status/ivokolarov0/manga-vibe/image.yml?label=docker%20image&logo=docker&logoColor=white"></a>
   <a href="https://github.com/ivokolarov0/manga-vibe/actions/workflows/android.yml"><img alt="Android app" src="https://img.shields.io/github/actions/workflow/status/ivokolarov0/manga-vibe/android.yml?label=android%20app&logo=android&logoColor=white"></a>
   <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776ab?logo=python&logoColor=white">
-  <a href="https://ivokolarov0.github.io/manga-vibe/plugins/"><img alt="Plugin API 26" src="https://img.shields.io/badge/plugin%20API-26-8b5cf6"></a>
+  <a href="https://ivokolarov0.github.io/manga-vibe/plugins/"><img alt="Plugin API 26" src="https://img.shields.io/badge/plugin%20API-63-8b5cf6"></a>
   <a href="https://ivokolarov0.github.io/manga-vibe/plugins/"><img alt="Plugins welcome" src="https://img.shields.io/badge/plugins-welcome-22c55e"></a>
   <img alt="100% vibe coded" src="https://img.shields.io/badge/vibe%20coded-100%25-f97316">
 </p>
@@ -20,9 +20,9 @@
   <a href="https://ivokolarov0.github.io/manga-vibe/"><b>▶ Try the demo</b></a> ·
   <a href="https://ivokolarov0.github.io/manga-vibe/docs/"><b>📚 Docs</b></a> ·
   <a href="https://ivokolarov0.github.io/manga-vibe/plugins/"><b>🧩 Plugin reference</b></a> ·
+  <a href="#-make-it-yours-plugins">Plugins</a> ·
   <a href="#-install">Install</a> ·
   <a href="#-features">Features</a> ·
-  <a href="#-make-it-yours-plugins">Plugins</a> ·
   <a href="#-organizing-your-manga">Organizing</a> ·
   <a href="#-updating">Updating</a> ·
   <a href="#-more">More</a>
@@ -35,6 +35,26 @@
 </p>
 <p align="center"><sub>The series and art shown are made up for the demo.</sub></p>
 
+### 🧩 The idea: everything is a plugin
+
+MangaVibe is built to be **extended and changed by you**. The app is a small core (scanning, the
+database, the plugin manager), and almost everything you see and use is a plugin: the pages, the
+cards, the top bar, the filters, the reader, the file name parser, the metadata lookups and more.
+
+- ➕ **Extend it.** Write a plugin that adds something new: a tracker sync, a new reader, a page,
+  a setting, a button on a series.
+- 🔁 **Replace any part.** Don't like how the cards look, how files are parsed or how the reader
+  works? Write your own plugin for that job and the built-in one steps aside. Only that part changes,
+  and if your plugin fails, the built-in one takes over again.
+- 🟰 **No special access for the built-ins.** The built-in plugins use only the public plugin API,
+  so your plugin can do anything they do.
+- 🧑‍💻 **Easy to write.** Python, with HTML, CSS and JavaScript for the page. Vibe coding one with an
+  AI assistant works well. Start with the **[plugin reference](https://ivokolarov0.github.io/manga-vibe/plugins/)**.
+
+More in [Make it yours](#-make-it-yours-plugins).
+
+### 📖 What it does out of the box
+
 Point MangaVibe at your manga folder and read on your phone, tablet or computer. It runs anywhere
 Docker does: a NAS, a home server or your computer, and on Windows, Mac and Linux also as a normal app. Nothing is uploaded anywhere, and your files are never
 renamed or changed unless you ask.
@@ -43,11 +63,6 @@ renamed or changed unless you ask.
 interface on a made-up library. Browse, read, switch plugins; nothing is saved. It's a presentation,
 not a real install: there's no server behind it, and some of what it does is only acted out for the
 demo, so it can behave a little differently from MangaVibe on your own server.
-
-> [!TIP]
-> **Built to be changed.** Most of MangaVibe is plugins: the pages, the cards, the filters, the
-> reader, the file name parser and more. Don't like one? Switch on another plugin, or write your own,
-> and replace just that part. See [Make it yours](#-make-it-yours-plugins).
 
 > [!WARNING]
 > **This app is fully vibe coded.** Every line was written by an AI assistant (Claude), guided by
