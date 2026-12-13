@@ -76,7 +76,7 @@ def test_each_account_reads_on_its_own(client, accounts_on):
     assert me["name"] == "Kid" and me["can_manage"] is False
     # the kid's own: nothing read, no favorites, nothing to continue
     assert client.get(f"/api/books/{book}/progress").json()["page"] == 1
-    assert other.get(f"/api/books/{book}/progress").json() == {"page": 0, "completed": False}
+    assert other.get(f"/api/books/{book}/progress").json() == {"page": 0, "completed": False, "updated_at": None}
     assert "Series B" in series_ids(client, fav=1) and not series_ids(other, fav=1)
     assert sid in [s["id"] for s in client.get("/api/continue-reading").json()]
     assert sid not in [s["id"] for s in other.get("/api/continue-reading").json()]

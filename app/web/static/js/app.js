@@ -399,7 +399,23 @@ window.MangaVibeApp = {
     if (open) dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     return open;
   },
+  /* the app is back on screen after `away` ms (it doesn't always say so to the page itself) */
+  resumed: (away) => cameBack(away),
 };
+
+/* Back on screen (#430): another device may have read on meanwhile. The open reader checks where (and goes
+   there); other pages load their progress again after a while away, so Continue opens the right book. */
+let hiddenAt = 0, reloadedAt = 0;
+function cameBack(away) {
+  if (Reader.isOpen) return Reader.resumed();
+  if (away < 20000 || Date.now() - reloadedAt < 3000) return;  // a quick look elsewhere; or said twice
+  reloadedAt = Date.now();
+  Alpine.store("app").progressDirty++;
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") hiddenAt = Date.now();
+  else if (hiddenAt) cameBack(Date.now() - hiddenAt);
+});
 
 /* ---------------- updates (toast + Settings → Updates) ---------------- */
 

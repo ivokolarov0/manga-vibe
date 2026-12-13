@@ -132,6 +132,11 @@ class MainActivity : Activity() {
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 60_000 && showsServer() && !checking && s != null) {
             thread { if (!Server.answers(s, 3000)) runOnUiThread { if (server == s) reach(url) } }
         }
+        // the page loads reading progress again: another device may have read on meanwhile (#430)
+        if (pausedAt > 0 && showsServer()) {
+            val away = System.currentTimeMillis() - pausedAt
+            web.evaluateJavascript("window.MangaVibeApp && MangaVibeApp.resumed && MangaVibeApp.resumed($away)", null)
+        }
         pausedAt = 0
     }
 

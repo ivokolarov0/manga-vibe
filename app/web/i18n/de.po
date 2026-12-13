@@ -3229,6 +3229,14 @@ msgstr "{row} nach oben schieben"
 msgid "Moved to"
 msgstr "Verschoben nach"
 
+#: app/web/static/js/reader.js
+msgid "Moved to page {page}: read on another device"
+msgstr "Zu Seite {page} gewechselt: auf einem anderen Gerät gelesen"
+
+#: app/web/static/js/reader.js
+msgid "Moved to {book}, page {page}: read on another device"
+msgstr "Zu {book}, Seite {page} gewechselt: auf einem anderen Gerät gelesen"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {name} back to its folder's library"
 msgstr "Hat {name} zurück in die Bibliothek seines Ordners verschoben"
@@ -5458,6 +5466,14 @@ msgstr "Status"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Status: {status} (auto)"
 msgstr "Status: {status} (auto)"
+
+#: app/web/static/js/reader.js
+msgid "Stay on page {page}"
+msgstr "Auf Seite {page} bleiben"
+
+#: app/web/static/js/reader.js
+msgid "Stay on {book}, page {page}"
+msgstr "Bei {book}, Seite {page} bleiben"
 
 #: app/web/static/js/app.js
 msgid "Stays paused"

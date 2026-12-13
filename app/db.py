@@ -131,6 +131,9 @@ MIGRATIONS = [
     # 26: a series' content rating (#404): what its metadata says, worked out for every series now, and the
     # owner's own
     lambda conn: add_content_rating(conn),
+    # 27: which device saved a book's place last (#430): another device's place isn't overwritten by an
+    # older page from a device that didn't see it
+    lambda conn: add_columns(conn, {"progress": {"device": "VARCHAR"}}),
 ]
 
 

@@ -93,7 +93,8 @@ def test_last_section_is_read_only_when_the_reader_says_so(client):
     sid, book = _scan_series(client, "Long Ending", chapters=3)
     try:
         url = f"/api/books/{book['id']}/progress"
-        assert client.put(url, json={"page": 2}).json() == {"page": 2, "completed": False}
+        r = client.put(url, json={"page": 2}).json()
+        assert (r["page"], r["completed"]) == (2, False)
         assert client.put(url, json={"page": 2, "completed": True}).json()["completed"] is True
         assert client.put(url, json={"page": 2}).json()["completed"] is True  # stays read
     finally:

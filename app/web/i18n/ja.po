@@ -3210,6 +3210,14 @@ msgstr "{row}を上へ移動"
 msgid "Moved to"
 msgstr "移動先"
 
+#: app/web/static/js/reader.js
+msgid "Moved to page {page}: read on another device"
+msgstr "{page} ページに移動しました（別の端末で読んだ位置）"
+
+#: app/web/static/js/reader.js
+msgid "Moved to {book}, page {page}: read on another device"
+msgstr "{book} の {page} ページに移動しました（別の端末で読んだ位置）"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {name} back to its folder's library"
 msgstr "{name} をフォルダーのライブラリに戻しました"
@@ -5420,6 +5428,14 @@ msgstr "状況"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Status: {status} (auto)"
 msgstr "状況：{status}（自動）"
+
+#: app/web/static/js/reader.js
+msgid "Stay on page {page}"
+msgstr "{page} ページにとどまる"
+
+#: app/web/static/js/reader.js
+msgid "Stay on {book}, page {page}"
+msgstr "{book} の {page} ページにとどまる"
 
 #: app/web/static/js/app.js
 msgid "Stays paused"

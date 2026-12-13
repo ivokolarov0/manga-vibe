@@ -3229,6 +3229,14 @@ msgstr "Премести {row} нагоре"
 msgid "Moved to"
 msgstr "Преместено в"
 
+#: app/web/static/js/reader.js
+msgid "Moved to page {page}: read on another device"
+msgstr "Преместено на страница {page}: четено на друго устройство"
+
+#: app/web/static/js/reader.js
+msgid "Moved to {book}, page {page}: read on another device"
+msgstr "Преместено на {book}, страница {page}: четено на друго устройство"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {name} back to its folder's library"
 msgstr "Върна {name} в библиотеката на папката ѝ"
@@ -5458,6 +5466,14 @@ msgstr "Състояние"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Status: {status} (auto)"
 msgstr "Състояние: {status} (авто)"
+
+#: app/web/static/js/reader.js
+msgid "Stay on page {page}"
+msgstr "Остани на страница {page}"
+
+#: app/web/static/js/reader.js
+msgid "Stay on {book}, page {page}"
+msgstr "Остани на {book}, страница {page}"
 
 #: app/web/static/js/app.js
 msgid "Stays paused"

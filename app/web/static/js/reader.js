@@ -16,7 +16,13 @@ const R = { book: null, page: 0, from: 0, mode: "paged", saveTimer: null, wake: 
   ov: null,    // plugin overlays (see "plugin overlays" below)
   img: null,   // the reader:images plugin showing the book (its registered reader)
   own: null,   // a plugin's reader of its own (a light novel)
-  opening: 0 };  // counts openReader() calls, so a slow answer for an earlier one is dropped
+  opening: 0,  // counts openReader() calls, so a slow answer for an earlier one is dropped
+  // reading on several devices (#430): the newest place saved in the series this reader knows of (sent with
+  // its saves), staying on an older page another device read past (saves then only move forward), the book
+  // to open that way next, and the check for another device's reading while it runs
+  since: null, stay: false, stayNext: null, checking: null, checkedAt: 0 };
+// this open page's id, saved with its progress: another device's place isn't overwritten by an old page (#430)
+const DEVICE = crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 // the words in the page's language (t(), common.js, issue #263)
 const MODES = { paged: t("Pages"), vertical: t("Vertical") };
 // plugin overlay boxes: background opacity in % and the outline around the text (reader settings)
@@ -250,8 +256,9 @@ function openPluginReader(el, book, startPage) {
       R.page = Math.max(0, Math.min(+page || 0, book.page_count - 1));
       if (completed === null) return saveProgress();
       clearTimeout(R.saveTimer);
-      return api(`/api/books/${book.id}/progress`, { method: "PUT", body: { page: R.page, completed, reader: true } })
-        .then((p) => { book.completed = p.completed; return p; });
+      return api(`/api/books/${book.id}/progress`, { method: "PUT",
+        body: { page: R.page, completed, reader: true, device: DEVICE, since: R.since } })
+        .then((p) => { book.completed = p.completed; if (p.saved && R.book === book) R.since = p.updated_at; return p; });
     },
     leave: () => leaveReader(),
     openBook: (which, page = null) => openBook(which, page),
@@ -395,6 +402,8 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   if (open !== R.opening || el.hidden) return;
   if (book.error) { el.innerHTML = `<div class="endcard"><p>${esc(t(book.error))}</p>
     <a class="btn" href="#/series/${book.series_id}">${esc(t("Back"))}</a></div>`; return; }
+  // the newest place in the series as of now; staying on an older page than another device's (#430)
+  Object.assign(R, { since: book.read_at, stay: R.stayNext === book.id, stayNext: null, checkedAt: performance.now() });
   if (book.reader || PLUGIN_FORMATS.includes(book.format)) return openPluginReader(el, book, startPage);
   Object.assign(R, { book, mode: book.reader_mode === "vertical" ? "vertical" : "paged",
     page: startPage !== null ? +startPage : (book.completed ? 0 : book.page) });
@@ -1686,11 +1695,69 @@ function saveProgress(now = false) {
   // keepalive: the save survives the page closing. Only then, with a service worker: Firefox doesn't pass
   // keepalive requests to it, and it keeps reading done with no connection (or the server out of reach)
   // until it's back (Offline reading, #406)
+  // device and since: a page older than one another device saved meanwhile isn't kept (#430); staying on
+  // such a page (R.stay), only further pages are
+  const body = JSON.stringify({ page, reader: true, device: DEVICE, since: R.since, only_forward: R.stay });
   const send = () => fetch(`/api/books/${book.id}/progress`, { method: "PUT",
     keepalive: document.visibilityState === "hidden" || !navigator.serviceWorker?.controller,
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, reader: true }) }).catch(() => {});
+    headers: { "Content-Type": "application/json" }, body })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((p) => {
+      if (!p || R.book !== book) return;
+      // its own save: the newest place now (and read past the other device's: pages back are saved again)
+      if (p.saved && p.updated_at) Object.assign(R, { since: p.updated_at, stay: false });
+      else if (p.kept) checkElsewhere(true);  // another device read further: go there
+    })
+    .catch(() => {});
   if (now) return send();
   R.saveTimer = setTimeout(send, 700);
+}
+
+/* Back on screen (#430): did another device read further in this series meanwhile (the reader was left open
+   here on an older page)? Then go there, with a toast to stay on the page shown here instead. Its own
+   saves never moved it back: the server refuses an older page from a device that didn't see the newer one. */
+function checkElsewhere(force = false) {
+  const book = R.book;
+  if (!book || $("#reader").hidden || R.checking) return;
+  if (!force && performance.now() - R.checkedAt < 3000) return;  // the app and the page both say so at once
+  R.checkedAt = performance.now();
+  const q = new URLSearchParams({ page: R.page, device: DEVICE });
+  if (R.since) q.set("since", R.since);
+  R.checking = api(`/api/books/${book.id}/progress?${q}`, { timeout: LOAD_TIMEOUT })
+    .then((r) => {
+      if (R.book !== book) return;
+      R.since = r.read_at;  // what's newer isn't further (read back there): pages read here are kept again
+      const m = r.moved;
+      if (!m) return;
+      clearTimeout(R.saveTimer);  // the old page here isn't saved
+      const from = R.page;
+      const here = m.book_id === book.id;
+      const stay = { label: here ? t("Stay on page {page}", { page: from + 1 })
+                                 : t("Stay on {book}, page {page}", { book: book.label, page: from + 1 }),
+                     run: () => (R.book?.id === book.id ? jumpTo(book, from, true) : reopenAt(book, from, true)) };
+      if (here) jumpTo(book, m.page, false);
+      else reopenAt({ id: m.book_id, keep: book.keep }, m.page, false);
+      toast(here ? t("Moved to page {page}: read on another device", { page: m.page + 1 })
+                 : t("Moved to {book}, page {page}: read on another device", { book: m.label, page: m.page + 1 }),
+            10000, "", stay);
+    })
+    .catch(() => {})
+    .finally(() => { R.checking = null; });
+}
+
+/* show page i of the book being read; stay: an older page than the newest, saved only once read past it */
+function jumpTo(book, i, stay) {
+  if (stay) R.stay = true;
+  const call = R.own ? ownCall : imgCall, who = R.own || R.img;
+  if (R.book === book && typeof who?.goTo === "function" && call("goTo", i) !== false) return;
+  reopenAt(book, i, stay);  // a reader that can't go to a page: open the book there again
+}
+
+/* open a book at page i in place of the one being read (stay: as jumpTo's) */
+function reopenAt(book, i, stay) {
+  clearTimeout(R.saveTimer);
+  R.stayNext = stay ? book.id : null;
+  location.replace(bookUrl(book.id, i, book));
 }
 
 /* phones and tablets only: a mouse click never goes fullscreen by itself (the buttons still do).
@@ -1792,7 +1859,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") saveProgress(true);
   else {
     R.shownAt = performance.now();
-    if (!$("#reader").hidden) requestWakeLock();
+    if (!$("#reader").hidden) { requestWakeLock(); checkElsewhere(); }
   }
 });
 
@@ -1827,6 +1894,7 @@ return {
   state, step, openBook, setMode, options, overlay, press, zoom, pan, autoScroll,
   goTo: (i) => (!R.book ? false : R.own ? ownCall("goTo", +i) !== false : imgCall("goTo", +i) !== false),
   refresh, leave: () => (R.book ? (leaveReader(), true) : false),
+  resumed: () => checkElsewhere(),  // back on screen (the Android app says so too): another device's reading
   get isOpen() { return !$("#reader").hidden; },
 };
 })();
