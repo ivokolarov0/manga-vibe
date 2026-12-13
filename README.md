@@ -243,6 +243,7 @@ flowchart TB
 
     subgraph added["➕ Plugins that add features"]
         sync["MyAnimeList sync"]
+        anisync["AniList sync"]
         tr["Manga Translate"]
         a11y["Manga Accessibility"]
         mcp["Remote control"]
