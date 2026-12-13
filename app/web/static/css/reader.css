@@ -680,9 +680,16 @@
     }
 
     /* the page grid (#401): a kit dialog of every page's picture; the page on screen ringed */
-    & .page-grid > div {
-      --dialog-width: 960px;
-      max-height: 92vh;
+    /* dark in every theme, like the rest of the reader */
+    & .page-grid {
+      --dialog-bg: #1b1c22;
+      --border: rgba(255, 255, 255, 0.1);
+      color: #fff;
+
+      & > div {
+        --dialog-width: 960px;
+        max-height: 92vh;
+      }
     }
 
     & .pg-cells {

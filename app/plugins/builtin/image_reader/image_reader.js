@@ -160,13 +160,19 @@ function learn(i, im) {
 /* the pages shown together with page p, in book order: [p] or a pair */
 function spreadOf(p) {
   if (!R.two) return [p];
-  const n = R.book.page_count, alone = shifted() ? 2 : 1;  // the cover, and with the shift the page after it
+  return pairs((g) => p < g[0] + g.length) || [p];
+}
+
+/* the pages in the groups they show in, first to last, until visit(group) is true: that group (else
+   undefined). The cover alone, and with the shift the page after it; then pairs, a double page alone. */
+function pairs(visit) {
+  const n = R.book.page_count, alone = shifted() ? 2 : 1;
   for (let i = 0; i < n;) {
     const g = i < alone || wide(i) || i + 1 >= n || wide(i + 1) ? [i] : [i, i + 1];
-    if (p < i + g.length) return g;
+    if (visit(g)) return g;
     i += g.length;
   }
-  return [p];
+  return undefined;
 }
 
 /* the last page on screen */
@@ -1147,11 +1153,7 @@ MangaVibe.registerReader("image-reader", "images", {
   groups() {
     if (!R.book || !R.two) return null;
     const out = [];
-    for (let i = 0; i < R.book.page_count;) {
-      const g = spreadOf(i);
-      out.push(g);
-      i = g[g.length - 1] + 1;
-    }
+    pairs((g) => void out.push(g));  // one pass
     return out;
   },
   where: () => (R.book ? { page: R.page } : null),

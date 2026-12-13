@@ -529,17 +529,16 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
     slideTimer = setTimeout(slideTo, 250);
   };
   slider.onchange = () => {
-    tip.hide();
+    tip.hideSoon();
     slideTo();
   };
   // a mouse over the slider: the page it would open, without dragging (#401)
   slider.addEventListener("pointermove", (e) => {
     if (e.pointerType !== "mouse" || e.buttons) return;
-    const r = slider.getBoundingClientRect(), frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    tip.show(Math.round(frac * (book.page_count - 1)));
+    tip.show(sliderPageAt(slider, e.clientX, book.page_count));
   });
   slider.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !e.buttons) tip.hide(); });
-  for (const type of ["pointerup", "pointercancel", "blur"]) slider.addEventListener(type, () => setTimeout(tip.hide, 300));
+  for (const type of ["pointerup", "pointercancel", "blur"]) slider.addEventListener(type, tip.hideSoon);
   $("#r-num").onclick = openGrid;
   // desktop: the mouse on the bottom edge brings up the full controls
   $("#r-edge").onpointerenter = (e) => { if (e.pointerType === "mouse" && !uiShown()) showUi(); };
@@ -674,18 +673,37 @@ function updatePageUi() {
    options → All pages), where a tap opens the page at once. */
 const THUMB_W = 200;
 
-function thumbUrl(book, i) { return `/api/books/${book.id}/pages/${i}?v=${book.version}&w=${THUMB_W}`; }
+/* a page's small picture; cropped like the reader shows the pages (Crop borders, #397) */
+function thumbUrl(book, i) {
+  const crop = R.img && imgCall("state")?.crop ? `&crop=${R.mode === "vertical" ? "sides" : "all"}` : "";
+  return `/api/books/${book.id}/pages/${i}?v=${book.version}&w=${THUMB_W}${crop}`;
+}
+
+const SLIDER_THUMB = 18;  // the slider's thumb (reader.css): its middle travels the track less its own width
+
+/* the page under a mouse at clientX on the slider, as a click there would open it */
+function sliderPageAt(slider, clientX, pages) {
+  const r = slider.getBoundingClientRect(), room = Math.max(1, r.width - SLIDER_THUMB);
+  const frac = Math.max(0, Math.min(1, (clientX - r.left - SLIDER_THUMB / 2) / room));
+  return Math.round(frac * (pages - 1));
+}
 
 /* the bubble above the slider: the number at once, the picture once the slider rests a moment (a fast
    drag doesn't ask for every page on the way) */
 function sliderTip(slider, book) {
   const tip = $("#r-tip"), img = tip.querySelector("img"), num = tip.querySelector("b");
-  let timer = null, at = -1;
+  let timer = null, hideTimer = null, at = -1;
+  const hide = () => {
+    clearTimeout(timer);
+    clearTimeout(hideTimer);
+    tip.hidden = true;
+    at = -1;
+  };
   return {
     show(p) {
+      clearTimeout(hideTimer);
       const n = book.page_count, frac = n > 1 ? p / (n - 1) : 0;
-      const thumb = 18;  // the slider's thumb: its middle travels the track less its own width
-      tip.style.left = `${thumb / 2 + frac * (slider.clientWidth - thumb)}px`;
+      tip.style.left = `${SLIDER_THUMB / 2 + frac * (slider.clientWidth - SLIDER_THUMB)}px`;
       tip.hidden = false;
       num.textContent = fmtNum(p + 1);
       if (p === at) return;
@@ -693,14 +711,17 @@ function sliderTip(slider, book) {
       img.hidden = true;
       clearTimeout(timer);
       timer = setTimeout(() => {
+        const url = thumbUrl(book, p);
         img.onload = () => { if (at === p) img.hidden = false; };
-        img.src = thumbUrl(book, p);
+        if (img.src.endsWith(url) && img.complete && img.naturalWidth) img.hidden = false;  // no new load event
+        else img.src = url;
       }, 120);
     },
-    hide() {
-      clearTimeout(timer);
-      tip.hidden = true;
-      at = -1;
+    hide,
+    // after the slider was let go or a key moved it: a moment to see where it went
+    hideSoon() {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(hide, 700);
     },
   };
 }
@@ -732,30 +753,43 @@ function openGrid() {
       </div>
     </div>`);
   const el = $("#r-grid"), cells = [...el.querySelectorAll(".pg-cell")];
+  let picked = false;
   const close = () => { Alpine.$data(el).open = false; };
   el.querySelector("[data-close]").onclick = close;
   cells.forEach((c) => (c.onclick = () => {
+    picked = true;
     close();
     if (R.book === book) imgCall("goTo", +c.dataset.p);
   }));
+  /* the cell in the row above or below (dir -1 / 1) nearest across: rows of pairs hold fewer cells */
+  const vertical = (from, dir) => {
+    const top = from.offsetTop, mid = from.offsetLeft + from.offsetWidth / 2;
+    const rows = [...new Set(cells.map((c) => c.offsetTop))].sort((a, b) => a - b);
+    const row = rows[rows.indexOf(top) + dir];
+    if (row === undefined) return from;
+    return cells.filter((c) => c.offsetTop === row)
+      .reduce((a, c) => (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? c : a));
+  };
   el.querySelector(".pg-cells").addEventListener("keydown", (e) => {
     const i = cells.indexOf(document.activeElement);
     if (i < 0) return;
-    // columns: the cells on the first row (all of them when there's one row)
-    const second = cells.findIndex((c) => c.offsetTop !== cells[0].offsetTop);
-    const cols = second > 0 ? second : cells.length, fwd = rtl ? -1 : 1;
-    const to = { ArrowRight: i + fwd, ArrowLeft: i - fwd, ArrowDown: i + cols, ArrowUp: i - cols,
-      Home: 0, End: cells.length - 1 }[e.key];
-    if (to === undefined) return;
+    const fwd = rtl ? -1 : 1, at = (k) => cells[Math.max(0, Math.min(cells.length - 1, k))];
+    const to = { ArrowRight: () => at(i + fwd), ArrowLeft: () => at(i - fwd), ArrowDown: () => vertical(cells[i], 1),
+      ArrowUp: () => vertical(cells[i], -1), Home: () => cells[0], End: () => cells[cells.length - 1] }[e.key];
+    if (!to) return;
     e.preventDefault();
-    cells[Math.max(0, Math.min(cells.length - 1, to))].focus();
+    to().focus();
   });
   el.addEventListener("kit-open", () => {
     const cur = el.querySelector('[aria-current="page"]') || cells[0];
     cur?.scrollIntoView({ block: "center" });
     cur?.focus({ preventScroll: true });
   }, { once: true });
-  el.addEventListener("kit-closed", () => el.remove(), { once: true });
+  el.addEventListener("kit-closed", () => {
+    // a page was picked: reading goes on, so Space turns the page, not the page number pressed again
+    if (picked) document.activeElement?.blur();
+    el.remove();
+  }, { once: true });
   Alpine.initTree(el);
   Alpine.$data(el).open = true;
 }
@@ -1737,7 +1771,7 @@ document.addEventListener("visibilitychange", () => {
 /* the Android app's volume keys (Settings → Android app): down = next page, up = previous.
    Vertical mode scrolls most of a screen instead. */
 function volumeKey(dir) {
-  if ($("#reader").hidden || !R.book) return;
+  if ($("#reader").hidden || !R.book || $("#r-grid")) return;  // not behind the page grid (#401)
   const forward = dir === "next";
   if (R.own) return void ownCall("step", forward);
   imgCall("step", forward, "volume");
