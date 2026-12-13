@@ -58,8 +58,9 @@ manage = Depends(_require_manage)  # dependencies=[manage] on a route: admins on
 
 def forget(db, user_id: int):
     """Delete a user's own data (an account was removed). Not committed."""
-    from app.models import Progress, Setting, SeriesState
+    from app.models import Bookmark, Progress, Setting, SeriesState
     db.query(Progress).filter(Progress.user_id == user_id).delete()
+    db.query(Bookmark).filter(Bookmark.user_id == user_id).delete()
     db.query(SeriesState).filter(SeriesState.user_id == user_id).delete()
     db.query(Setting).filter(Setting.key.like(f"user:{user_id}:%")).delete(synchronize_session=False)
 

@@ -1130,4 +1130,60 @@
       }
     }
   }
+
+  /* ---------------------------------------------------------------- your bookmarks (#400) */
+  .bookmarks-panel {
+    & .bm-group + .bm-group {
+      margin-top: 14px;
+    }
+
+    & h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+    }
+
+    & .bm-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    & .bm-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px;
+      background: var(--surface2);
+      border-radius: var(--radius);
+      color: inherit;
+      text-decoration: none;
+
+      &:hover {
+        background: var(--surface3);
+      }
+
+      & img {
+        width: 100%;
+        aspect-ratio: 2 / 3;
+        object-fit: cover;
+        border-radius: calc(var(--radius) - 4px);
+        background: var(--surface);
+      }
+
+      & .bm-page {
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      & .bm-note {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+
+      & .bm-moved {
+        color: var(--muted);
+        font-size: 12px;
+      }
+    }
+  }
 }

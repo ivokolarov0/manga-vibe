@@ -1098,8 +1098,16 @@ view's details.
 #### The view:series job
 
 Plugin API 18. The page a series opens on. Built in: "Series page" (`app/plugins/builtin/series_page/`):
-its markup `templates/views/series.html` (blocks `head`, `about`, `details`, `side`, `tags`, `books`) and
-its component `seriesPage()` in `series_page.js`, which keeps only what's open on screen.
+its markup `templates/views/series.html` (blocks `head`, `about`, `details`, `side`, `tags`, `books`, and
+since Plugin API 56 `bookmarks`) and its component `seriesPage()` in `series_page.js`, which keeps only
+what's open on screen (since Plugin API 56 also `marks`, the person's bookmarks in the series, see below).
+
+**Bookmarks** (Plugin API 56, issue #400) are the person's marked pages, with a note, kept by the app:
+`GET /api/books/<id>/bookmarks` (`[{ id, book, page, note, created_at, moved }]`, `page` from 0, `moved`:
+the book's file has another number of pages now), `PUT /api/books/<id>/bookmarks/<page>` with
+`{ note }` (optional) marks a page or changes its note, `DELETE` the same takes it away;
+`GET /api/series/<id>/bookmarks` gives them by book (`[{ book, label, pages, version, bookmarks }]`) and
+`GET /api/bookmarks` all of the person's, newest first, with `series`, `series_title` and `label`.
 
 **Your `templates/views/series.html` is what's inside the page's `<section class="view series-view">`.**
 It only draws: the series, its books and everything the page does are **`MangaVibe.series`**, an Alpine

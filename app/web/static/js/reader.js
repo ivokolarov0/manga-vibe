@@ -49,6 +49,8 @@ const ICONS = {
   speed: svg(`<path d="M5 18a8 8 0 1 1 14 0"/><path d="M12 14l4-5"/>`),
   autoTurn: svg(`<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>`),
   topBar: svg(`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>`),
+  bookmark: svg(`<path d="M6 3h12v18l-6-4.5L6 21V3z"/>`),
+  bookmarkOn: svg(`<path d="M6 3h12v18l-6-4.5L6 21V3z" fill="currentColor"/>`),
 };
 
 /* change reader settings: applied at once (the caller redraws what they change), saved for all devices
@@ -438,6 +440,7 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
         ${book.next ? `<button id="r-next" class="icon" aria-label="${L.nextChapter}"
           title="${esc(book.next.label)}">${ICONS.chNext}</button>` : ""}
       </div>
+      <button id="r-bm" class="icon b-bm" hidden>${ICONS.bookmark}</button>
       <button id="r-menu" class="icon b-menu" aria-controls="r-drawer">${ICONS.burger}</button>
     </div>
     <!-- written in desktop order (top to bottom, like MangaDex). On touch screens reader.css moves
@@ -462,6 +465,7 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
         <div class="d-field"><small>${esc(t("Chapter"))}</small><span>${esc(book.label)}</span></div>
         <button id="r-cnext" class="icon" aria-label="${L.nextChapter}" ${book.next ? `title="${esc(book.next.label)}"` : "disabled"}>›</button>
       </div>
+      <button class="d-opt d-toggle d-more" id="r-bm-row" data-panel="bookmarks" hidden>${ICONS.bookmark}<span>${esc(t("Bookmarks"))}</span><b id="r-bm-count"></b></button>
       <hr>
       <!-- the mode only when the image reader draws more than one -->
       <button class="d-opt" id="r-mode" hidden>${ICONS.mode}<span></span></button>
@@ -477,6 +481,7 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
       ${plugins.map((p) => `<button class="d-opt d-toggle d-more" data-panel="plugin:${esc(p.id)}">${ICONS.plugin}
         <span>${esc(p.name)}</span><b data-ov-state="${p.overlay ? esc(p.id) : ""}"></b></button>`).join("")}
     </aside>
+    ${drawerPanel("bookmarks", t("Bookmarks"), `<div class="bm-list" id="r-bm-list"></div>`)}
     ${plugins.map((p) => drawerPanel(`plugin:${p.id}`, p.name, `
       ${p.overlay ? `<button class="d-opt d-toggle" data-ov="${esc(p.id)}">${ICONS.overlay}<span>${esc(p.overlay.label)}</span><b></b></button>` : ""}
       ${p.actions.map((i) => `<button class="d-opt" data-act="${i}">${ICONS.plugin}<span>${esc(book.actions[i].label)}</span></button>`).join("")}
@@ -534,8 +539,12 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   if (book.prev) $("#r-prev").onclick = $("#r-cprev").onclick = toPrev;
   if (book.next) $("#r-next").onclick = $("#r-cnext").onclick = toNext;
   // the pages, then the image reader's options in the drawer (they may show its settings)
+  R.bm = new Map();  // this book's bookmarks, filled by loadBookmarks()
   const opened = openImageReader(book);
   if (opened) {
+    $("#r-bm").hidden = $("#r-bm-row").hidden = false;
+    $("#r-bm").onclick = toggleBookmark;
+    loadBookmarks(book);
     const own = imgCall("drawer") || {};
     $("#r-own").innerHTML = own.rows || "";
     $("#r-drawer").insertAdjacentHTML("afterend",
@@ -633,7 +642,102 @@ function updatePageUi() {
   $("#r-page-label").textContent = `${num} / ${R.book.page_count}`;
   // the thin line along an edge: how far into this book you are
   Array.from($("#r-progress .rp-track").children).forEach((seg, i) => {
-    seg.className = i < R.from ? "read" : i <= R.page ? "read cur" : "";
+    seg.className = (i < R.from ? "read" : i <= R.page ? "read cur" : "") + (R.bm?.has(i) ? " bm" : "");
+  });
+  bookmarkButton();
+}
+
+/* ---------------- bookmarks (#400) ----------------
+   The bookmark button (in the bottom card, or B) marks the first page on screen, again: takes it away.
+   Reading options → Bookmarks lists the book's, with a picture, the page and a note to write; a tap
+   opens the page. Marked pages show on the progress line. Saved on the server, per person. */
+
+async function loadBookmarks(book) {
+  R.bm = new Map();
+  try {
+    for (const m of await api(`/api/books/${book.id}/bookmarks`)) R.bm.set(m.page, m);
+  } catch {}  // no bookmarks shown is better than a reader that doesn't open
+  if (R.book === book) bookmarksChanged();
+}
+
+function bookmarkButton() {
+  const b = $("#r-bm");
+  if (!b || b.hidden) return;
+  const on = !!R.bm?.has(R.from);
+  b.innerHTML = on ? ICONS.bookmarkOn : ICONS.bookmark;
+  b.classList.toggle("on", on);
+  b.setAttribute("aria-pressed", on);
+  const label = on ? t("Remove the bookmark") : t("Bookmark this page");
+  b.setAttribute("aria-label", label);
+  b.title = `${label} (B)`;
+}
+
+async function toggleBookmark() {
+  const book = R.book, page = R.from;
+  if (!book || !R.bm || $("#r-bm")?.hidden) return;
+  restartHideTimer();
+  const url = `/api/books/${book.id}/bookmarks/${page}`;
+  try {
+    if (R.bm.has(page)) {
+      await api(url, { method: "DELETE" });
+      R.bm.delete(page);
+      toast(t("Bookmark on page {n} removed", { n: fmtNum(page + 1) }));
+    } else {
+      R.bm.set(page, await api(url, { method: "PUT", body: {} }));
+      toast(t("Page {n} bookmarked. Add a note in Reading options → Bookmarks", { n: fmtNum(page + 1) }));
+    }
+  } catch (e) {
+    toast(e.message, 5000, "error");
+  }
+  if (R.book === book) bookmarksChanged();
+}
+
+/* the button, the count, the progress line and the list say what's marked now */
+function bookmarksChanged() {
+  updatePageUi();
+  const count = $("#r-bm-count");
+  if (count) count.textContent = R.bm.size ? fmtNum(R.bm.size) : "";
+  const list = $("#r-bm-list"), book = R.book;
+  if (!list || !book) return;
+  if (!R.bm.size) {
+    list.innerHTML = `<p class="d-hint">${esc(t("No bookmarks in this book yet. The bookmark button next to the options button marks the page you're on."))}</p>`;
+    return;
+  }
+  list.innerHTML = [...R.bm.values()].sort((a, b) => a.page - b.page).map((m) => `
+    <div class="bm-item" data-page="${m.page}">
+      <button class="bm-go" aria-label="${esc(t("Go to page {n}", { n: fmtNum(m.page + 1) }))}">
+        <img loading="lazy" alt="" src="/api/books/${book.id}/pages/${m.page}?v=${book.version}&w=200">
+        <span>${esc(t("Page {n}", { n: fmtNum(m.page + 1) }))}${m.moved
+          ? `<small>${esc(t("The file changed since: the page may have moved"))}</small>` : ""}</span>
+      </button>
+      <input class="bm-note" maxlength="500" value="${esc(m.note)}" placeholder="${esc(t("Add a note"))}"
+        aria-label="${esc(t("Note for page {n}", { n: fmtNum(m.page + 1) }))}">
+      <button class="icon bm-del" aria-label="${esc(t("Remove the bookmark on page {n}", { n: fmtNum(m.page + 1) }))}"
+        title="${esc(t("Remove"))}">${ICONS.close}</button>
+    </div>`).join("");
+  list.querySelectorAll(".bm-item").forEach((row) => {
+    const page = +row.dataset.page, url = `/api/books/${book.id}/bookmarks/${page}`;
+    row.querySelector(".bm-go").onclick = () => {
+      setDrawer(false);
+      imgCall("goTo", page);
+    };
+    row.querySelector(".bm-note").onchange = async (e) => {
+      try {
+        R.bm.set(page, await api(url, { method: "PUT", body: { note: e.target.value } }));
+        toast(t("Note saved"));
+      } catch (err) {
+        toast(err.message, 5000, "error");
+      }
+    };
+    row.querySelector(".bm-del").onclick = async () => {
+      try {
+        await api(url, { method: "DELETE" });
+        R.bm.delete(page);
+        if (R.book === book) bookmarksChanged();
+      } catch (err) {
+        toast(err.message, 5000, "error");
+      }
+    };
   });
 }
 
@@ -1500,6 +1604,7 @@ document.addEventListener("keydown", (e) => {
     if (!$("#r-fs").hidden) toggleFullscreen();
     return;
   }
+  if ((e.key === "b" || e.key === "B") && !e.repeat) return void toggleBookmark();  // #400
   // the rest (arrows, Page Up/Down, Space, Home, End) is the image reader's
   if (imgCall("key", e) === true) e.preventDefault();  // else a focused scroll box would scroll a second time
 });

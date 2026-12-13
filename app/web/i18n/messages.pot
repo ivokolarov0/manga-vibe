@@ -213,6 +213,10 @@ msgstr ""
 msgid "Add a library folder"
 msgstr ""
 
+#: app/web/static/js/reader.js
+msgid "Add a note"
+msgstr ""
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "Add an account"
 msgstr ""
@@ -541,8 +545,20 @@ msgstr ""
 msgid "Book not in this series"
 msgstr ""
 
+#: app/web/static/js/reader.js
+msgid "Bookmark on page {n} removed"
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Bookmark ribbon"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Bookmark this page"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
+msgid "Bookmarks"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
@@ -1863,6 +1879,10 @@ msgstr ""
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr ""
 
+#: app/web/static/js/reader.js
+msgid "Go to page {n}"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Goes on"
 msgstr ""
@@ -2907,6 +2927,10 @@ msgstr ""
 msgid "No"
 msgstr ""
 
+#: app/web/static/js/reader.js
+msgid "No bookmarks in this book yet. The bookmark button next to the options button marks the page you're on."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "No confident match"
 msgstr ""
@@ -3003,7 +3027,7 @@ msgstr ""
 msgid "No such account"
 msgstr ""
 
-#: app/api/books.py app/api/edit.py
+#: app/api/bookmarks.py app/api/books.py app/api/edit.py
 msgid "No such page"
 msgstr ""
 
@@ -3089,6 +3113,14 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "not {tag}"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Note for page {n}"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Note saved"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
@@ -3449,8 +3481,12 @@ msgstr ""
 msgid "Page width"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
 msgid "Page {n}"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Page {n} bookmarked. Add a note in Reading options → Bookmarks"
 msgstr ""
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
@@ -3885,7 +3921,7 @@ msgstr ""
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -3907,6 +3943,14 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Remove source"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Remove the bookmark"
+msgstr ""
+
+#: app/web/static/js/reader.js
+msgid "Remove the bookmark on page {n}"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4785,6 +4829,10 @@ msgstr ""
 
 #: app/contracts/__init__.py
 msgid "The Display page of Settings"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
+msgid "The file changed since: the page may have moved"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js

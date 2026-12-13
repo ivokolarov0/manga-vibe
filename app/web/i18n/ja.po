@@ -215,6 +215,10 @@ msgstr "ライブラリを追加"
 msgid "Add a library folder"
 msgstr "ライブラリのフォルダを追加"
 
+#: app/web/static/js/reader.js
+msgid "Add a note"
+msgstr "メモを追加"
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "Add an account"
 msgstr "アカウントを追加"
@@ -541,9 +545,21 @@ msgstr "本が見つかりません"
 msgid "Book not in this series"
 msgstr "この本はこのシリーズのものではありません"
 
+#: app/web/static/js/reader.js
+msgid "Bookmark on page {n} removed"
+msgstr "{n}ページのしおりを外しました"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Bookmark ribbon"
 msgstr "しおりひも"
+
+#: app/web/static/js/reader.js
+msgid "Bookmark this page"
+msgstr "このページにしおりを挟む"
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
+msgid "Bookmarks"
+msgstr "しおり"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Books"
@@ -1858,6 +1874,10 @@ msgstr "{version} に戻す"
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr "{version} に戻しますか？MangaVibe はそのバージョンで再起動します。{current} はさらに新しいバージョンが出るまで再び提示されません。"
 
+#: app/web/static/js/reader.js
+msgid "Go to page {n}"
+msgstr "{n}ページへ"
+
 #: app/web/static/js/app.js
 msgid "Goes on"
 msgstr "再開する"
@@ -2894,6 +2914,10 @@ msgstr "次：{book}"
 msgid "No"
 msgstr "いいえ"
 
+#: app/web/static/js/reader.js
+msgid "No bookmarks in this book yet. The bookmark button next to the options button marks the page you're on."
+msgstr "この本にはまだしおりがありません。オプションボタンの隣のしおりボタンで、今のページに印を付けられます。"
+
 #: app/web/static/js/app.js
 msgid "No confident match"
 msgstr "確実な一致なし"
@@ -2990,7 +3014,7 @@ msgstr "背表紙の画像がありません"
 msgid "No such account"
 msgstr "そのアカウントはありません"
 
-#: app/api/books.py app/api/edit.py
+#: app/api/bookmarks.py app/api/books.py app/api/edit.py
 msgid "No such page"
 msgstr "そのページはありません"
 
@@ -3077,6 +3101,14 @@ msgstr "未刊行"
 #: app/web/static/js/app.js
 msgid "not {tag}"
 msgstr "{tag} 以外"
+
+#: app/web/static/js/reader.js
+msgid "Note for page {n}"
+msgstr "{n}ページのメモ"
+
+#: app/web/static/js/reader.js
+msgid "Note saved"
+msgstr "メモを保存しました"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Notes"
@@ -3435,9 +3467,13 @@ msgstr "ページの順番"
 msgid "Page width"
 msgstr "ページの幅"
 
-#: app/plugins/builtin/image_reader/image_reader.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
 msgid "Page {n}"
 msgstr "{n} ページ"
+
+#: app/web/static/js/reader.js
+msgid "Page {n} bookmarked. Add a note in Reading options → Bookmarks"
+msgstr "{n}ページにしおりを挟みました。メモは 読書オプション → しおり で追加できます"
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Page {page} of {pages}"
@@ -3869,7 +3905,7 @@ msgstr "プラグインを再読み込み"
 msgid "Reload the page to see the change ({error})"
 msgstr "変更を反映するにはページを再読み込みしてください（{error}）"
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "削除"
 
@@ -3892,6 +3928,14 @@ msgstr "パスワードを削除"
 #: app/web/static/js/app.js
 msgid "Remove source"
 msgstr "ソースを削除"
+
+#: app/web/static/js/reader.js
+msgid "Remove the bookmark"
+msgstr "しおりを外す"
+
+#: app/web/static/js/reader.js
+msgid "Remove the bookmark on page {n}"
+msgstr "{n}ページのしおりを外す"
 
 #: app/web/static/js/app.js
 msgid "Remove the source {name}? Plugins you installed from it stay."
@@ -4761,6 +4805,10 @@ msgstr "このファイルのデータベースは壊れています。"
 #: app/contracts/__init__.py
 msgid "The Display page of Settings"
 msgstr "設定の表示ページ"
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
+msgid "The file changed since: the page may have moved"
+msgstr "その後ファイルが変わりました：ページがずれている可能性があります"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The first account"
