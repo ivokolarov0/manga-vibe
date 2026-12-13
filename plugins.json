@@ -48,6 +48,14 @@
       "category": "reader",
       "repo": "ivokolarov0/manga-vibe-light-novel",
       "folder": "light_novel"
+    },
+    {
+      "id": "anilist-sync",
+      "name": "AniList sync",
+      "description": "Sends your reading status and chapter progress to your AniList list, and pulls them back with Sync all. Each account connects its own AniList.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-anilist-sync",
+      "folder": "anilist_sync"
     }
   ]
 }
