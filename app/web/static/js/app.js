@@ -2907,6 +2907,24 @@ function settingsView() {
         this.loadProviders();
       } catch (e) { toast(e.message, 8000, "error"); } finally { this.busyAction = ""; }
     },
+    // delete a plugin the owner added; back to the list. What it added to the page goes with it
+    async uninstallPlugin(p) {
+      if (!await kit.confirm({ title: t("Uninstall {plugin}?", { plugin: p.name }), confirm: t("Uninstall"), danger: true,
+                               text: t("{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again.", { plugin: p.name }) })) return;
+      const hadUi = p.enabled && p.ui;
+      this.busyAction = p.id + ":uninstall";
+      try {
+        const r = await api(`/api/plugins/${p.id}/uninstall`, { method: "POST" });
+        this.setPlugins(r);
+        if (this.avail.loaded) this.loadAvailable();  // Get more shows it as not installed again
+        location.hash = "#/settings/plugins";
+        toast(r.message);
+        if (hadUi) {
+          try { await removePluginUi(p.id); } catch { return location.reload(); }
+        }
+        this.loadProviders();
+      } catch (e) { toast(e.message, 8000, "error"); } finally { this.busyAction = ""; }
+    },
     // ---- Settings → Plugins → Get plugins: what the plugin sources list ----
     avail: { loaded: false, sources: [], plugins: [] },
     availBusy: false, availInstalling: "", newSource: "",

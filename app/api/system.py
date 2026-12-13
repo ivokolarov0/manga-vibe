@@ -416,6 +416,8 @@ def _plugin_dict(p, db):
             # where Settings -> Plugins lists it: the main category first, the others are tags
             "category": categories[0], "categories": categories,
             "builtin": plugins.is_builtin(p.id),  # comes with the app (app/plugins/builtin/)
+            # its own file or folder in plugins/: Uninstall deletes it
+            "removable": plugin_sources.removable_path(p) is not None,
             "provider": p.is_provider, "fields": [t(f.label) for f in p.fields],
             "ui": with_ui(p),  # adds to the page: switching it on or off adds or removes that (app.js)
             "actions": [t(a.label) for a in p.actions],
@@ -717,6 +719,23 @@ def install_available_plugin(body: dict | None = None, db=Depends(get_db)):
                         "plugin.installed", plugin_id,
                         {"source": _address(source), **({"permissions": accepted} if accepted else {})})
     return {**r, "available": plugin_sources.available(db)}
+
+
+@router.post("/plugins/{plugin_id}/uninstall", dependencies=[manage])
+def uninstall_plugin(plugin_id: str, db=Depends(get_db)):
+    """Delete a plugin the owner added (its file or folder in plugins/). Its settings stay."""
+    p = plugins.plugins.get(plugin_id)
+    if p is None:
+        raise HTTPException(404, "Plugin not found")
+    name, version = p.name, p.version
+    try:
+        message = plugin_sources.uninstall(db, plugin_id)
+    except SwitchRefused as e:
+        raise HTTPException(409, str(e))
+    except plugin_updates.UpdateError as e:
+        raise HTTPException(400, str(e))
+    activity.log("plugin.uninstalled", name, target=("plugin", plugin_id), details={"version": version})
+    return {"message": message, **list_plugins(db)}
 
 
 @router.post("/plugins/reload", dependencies=[manage])

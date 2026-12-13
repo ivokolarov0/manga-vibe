@@ -1374,6 +1374,10 @@ msgstr "削除しました。シリーズは {library} に移りました。"
 msgid "Deleted: {title}"
 msgstr "削除しました：{title}"
 
+#: app/web/templates/settings/plugin.html
+msgid "Deletes the plugin from the plugins folder. Its settings are kept, for when you install it again."
+msgstr "プラグインフォルダからプラグインを削除します。設定は残るので、もう一度インストールすると元に戻ります。"
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Deletes their folders from the drive, and the series from MangaVibe with their reading progress, metadata and posters:"
 msgstr "ドライブからフォルダを、MangaVibe からシリーズを、読書の進み具合・メタデータ・表紙ごと削除します："
@@ -6189,6 +6193,22 @@ msgstr "移動を取り消し：それぞれフォルダのライブラリに戻
 msgid "Undo changes"
 msgstr "変更を取り消す"
 
+#: app/web/static/js/app.js app/web/templates/settings/plugin.html
+msgid "Uninstall"
+msgstr "アンインストール"
+
+#: app/web/templates/settings/plugin.html
+msgid "Uninstall {plugin}"
+msgstr "{plugin} をアンインストール"
+
+#: app/web/static/js/app.js
+msgid "Uninstall {plugin}?"
+msgstr "{plugin} をアンインストールしますか？"
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Uninstalled {name} {version}"
+msgstr "{name} {version} をアンインストールしました"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Unknown"
 msgstr "不明"
@@ -7176,6 +7196,10 @@ msgstr[0] "{owned} / {n} 巻"
 #: app/web/static/js/app.js
 msgid "{plugin} asks for these permissions:"
 msgstr "{plugin} は次の権限を求めています："
+
+#: app/web/static/js/app.js
+msgid "{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again."
+msgstr "{plugin} をオフにして、プラグインフォルダから削除します。設定は残るので、もう一度インストールすると元に戻ります。"
 
 #: app/web/static/js/app.js
 msgid "{plugin} is up to date"

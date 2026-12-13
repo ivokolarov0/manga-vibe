@@ -66,6 +66,12 @@ your data folder (`docker/mangavibe/plugins` on the NAS). After copying it there
 be switched off in Settings → Plugins, except the only one doing a required job (it's marked
 **Required**: it can only be replaced).
 
+A plugin you added (its own file or folder in `plugins`) has an **Uninstall** button on its page. It
+switches the plugin off, deletes its file or folder and the copies updates kept in `plugins/.backup`,
+and reloads the plugins. Its settings stay in the database, so installing it again picks them up.
+Built-in plugins, links to a folder elsewhere and a file that holds several plugins can't be
+uninstalled this way.
+
 A plugin that fails to load, or crashes in a hook, is logged and skipped. It never stops the app.
 
 **Plugins don't write to the manga folder.** Everything a plugin produces goes into MangaVibe's
@@ -351,7 +357,7 @@ What the app logs (issue #281), each with the person who did it:
 |---|---|
 | accounts | `account.login`, `account.logout`, `account.login_failed` (the name tried and why: `wrong_password`, `no_such_account`, `too_many_tries`; the address is the entry's `ip`), `account.added`, `account.removed`, `account.renamed` (old, new), `account.admin_given`, `account.admin_taken`, `account.password_changed` (one's own), `account.password_reset` (an admin's), `account.access_changed` (the libraries an account sees). `account.key_created` and `account.key_removed` are for the Remote control plugin's keys |
 | library | `folder.added`, `folder.removed`, `folder.changed`, `scan.started` (only when someone starts one), `scan.finished` (counts: `new_series`, `new_books`, `changed_books`, `missing_series`, `missing_books`, `errors`; the app's own scans only when they changed something), `series.deleted`, `series.moved`, `metadata.changed` (`fields`), `metadata.matched`, `metadata.unmatched`, `metadata.refetched`, `library.added`, `library.changed`, `library.removed`, `library.password_set`, `library.password_removed`, `library.unlock_failed` |
-| plugins | `plugin.installed`, `plugin.enabled`, `plugin.disabled`, `plugin.updated`, `plugin.restored` (`from` and `to` versions), `plugin.failed` (didn't load, or failed in `on_start`), `plugin_source.added`, `plugin_source.removed`, `safe_mode.on`, `safe_mode.off` |
+| plugins | `plugin.installed`, `plugin.enabled`, `plugin.disabled`, `plugin.updated`, `plugin.restored` (`from` and `to` versions), `plugin.uninstalled` (`version`), `plugin.failed` (didn't load, or failed in `on_start`), `plugin_source.added`, `plugin_source.removed`, `safe_mode.on`, `safe_mode.off` |
 | settings | `setting.changed`: the app's settings (`setting`, `old`, `new`) and the plugins' (`plugin`, `setting`; a secret one says only that it changed). Not each person's own (theme, reader) |
 | app | `backup.exported`, `backup.imported`, `update.started`, `update.finished` (seen at the next start), `update.failed`, `activity.cleared` |
 

@@ -53,6 +53,7 @@ MangaVibe.onStart(() => {
     "plugin.updated": (v) => MV.t("Updated {name} from {from} to {to}", v),
     "plugin.restored": (v) => MV.t("Went back to {name} {to}", v),
     "plugin.failed": (v) => MV.t("{name} failed to start", v),
+    "plugin.uninstalled": (v) => MV.t("Uninstalled {name} {version}", v),
     "plugin_source.added": (v) => MV.t("Added the plugin source {name}", v),
     "plugin_source.removed": (v) => MV.t("Removed the plugin source {name}", v),
     "safe_mode.on": () => MV.t("Opened the app in safe mode"),

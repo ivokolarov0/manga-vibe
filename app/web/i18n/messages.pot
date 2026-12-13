@@ -1383,6 +1383,10 @@ msgstr ""
 msgid "Deleted: {title}"
 msgstr ""
 
+#: app/web/templates/settings/plugin.html
+msgid "Deletes the plugin from the plugins folder. Its settings are kept, for when you install it again."
+msgstr ""
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Deletes their folders from the drive, and the series from MangaVibe with their reading progress, metadata and posters:"
 msgstr ""
@@ -6225,6 +6229,22 @@ msgstr ""
 msgid "Undo changes"
 msgstr ""
 
+#: app/web/static/js/app.js app/web/templates/settings/plugin.html
+msgid "Uninstall"
+msgstr ""
+
+#: app/web/templates/settings/plugin.html
+msgid "Uninstall {plugin}"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Uninstall {plugin}?"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Uninstalled {name} {version}"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Unknown"
 msgstr ""
@@ -7243,6 +7263,10 @@ msgstr[1] ""
 
 #: app/web/static/js/app.js
 msgid "{plugin} asks for these permissions:"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again."
 msgstr ""
 
 #: app/web/static/js/app.js

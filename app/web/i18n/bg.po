@@ -1385,6 +1385,10 @@ msgstr "Изтрита. Поредиците ѝ вече са в {library}."
 msgid "Deleted: {title}"
 msgstr "Изтрита: {title}"
 
+#: app/web/templates/settings/plugin.html
+msgid "Deletes the plugin from the plugins folder. Its settings are kept, for when you install it again."
+msgstr "Изтрива добавката от папката с добавки. Настройките ѝ се запазват за момента, в който я инсталирате отново."
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Deletes their folders from the drive, and the series from MangaVibe with their reading progress, metadata and posters:"
 msgstr "Изтрива папките им от диска, а поредиците – от MangaVibe заедно с напредъка, метаданните и кориците:"
@@ -6227,6 +6231,22 @@ msgstr "Отмяна на преместване: всяка отново сле
 msgid "Undo changes"
 msgstr "Отмени промените"
 
+#: app/web/static/js/app.js app/web/templates/settings/plugin.html
+msgid "Uninstall"
+msgstr "Деинсталирай"
+
+#: app/web/templates/settings/plugin.html
+msgid "Uninstall {plugin}"
+msgstr "Деинсталирай {plugin}"
+
+#: app/web/static/js/app.js
+msgid "Uninstall {plugin}?"
+msgstr "Да се деинсталира ли {plugin}?"
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Uninstalled {name} {version}"
+msgstr "Деинсталира {name} {version}"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Unknown"
 msgstr "Неизвестно"
@@ -7246,6 +7266,10 @@ msgstr[1] "{owned} / {n} тома"
 #: app/web/static/js/app.js
 msgid "{plugin} asks for these permissions:"
 msgstr "{plugin} иска тези разрешения:"
+
+#: app/web/static/js/app.js
+msgid "{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again."
+msgstr "{plugin} се изключва и изтрива от папката с добавки. Настройките ѝ се запазват за момента, в който я инсталирате отново."
 
 #: app/web/static/js/app.js
 msgid "{plugin} is up to date"
