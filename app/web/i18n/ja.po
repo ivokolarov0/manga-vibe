@@ -6772,6 +6772,10 @@ msgstr "バージョン {version} をスキップしました。新しいバー�
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr "リリース前の main の最新コードが提案されます。動かないことがあり、データベースへの変更は残ります（後のリリースがそれを受け入れる必要があります）。問題が起きたら以前のバージョンに戻してください。"
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "You're behind"
+msgstr "未入手の話があります"
+
 #: app/web/static/js/kit.js
 msgid "Your answer"
 msgstr "回答"
@@ -7001,6 +7005,11 @@ msgid "{n} chapter file is already in this volume’s file, so it isn’t shown 
 msgid_plural "{n} chapter files are already in this volume’s file, so they aren’t shown on the shelf."
 msgstr[0] "{n} 個の話ファイルはすでにこの巻のファイルに含まれているため、本棚には表示しません。"
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "{n} chapter out that you don't have"
+msgid_plural "{n} chapters out that you don't have"
+msgstr[0] "未入手の発売済みの話：{n} 話"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "{n} cover ({size} MB)"
 msgid_plural "{n} covers ({size} MB)"
@@ -7136,6 +7145,10 @@ msgstr "{n} 話以上"
 #: app/web/static/js/app.js
 msgid "{n}+ volumes"
 msgstr "{n} 巻以上"
+
+#: app/plugins/builtin/new_books/settings.html
+msgid "{out} out, you have up to {have}"
+msgstr "{out} 話まで発売、手元は {have} 話まで"
 
 #: app/web/static/js/app.js
 msgid "{owned} / {n} chapter"

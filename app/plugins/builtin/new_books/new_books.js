@@ -29,7 +29,7 @@ MangaVibe.onStart(() => {
   document.addEventListener("visibilitychange", () => on && S().refresh());
 
   Alpine.data("newBooksPage", () => ({
-    days: [], loaded: false, scope: "mine",
+    days: [], loaded: false, scope: "mine", behind: [],
     init() {
       try { this.scope = localStorage.getItem("new-books-scope") === "all" ? "all" : "mine"; } catch {}
       this.$watch("section", (v) => { if (v === "new-books") this.load(); });
@@ -37,8 +37,10 @@ MangaVibe.onStart(() => {
     },
     async load() {
       try {
-        const r = await MV.api(`${API}/feed?scope=${this.scope}&tz=${encodeURIComponent(tz)}`);
+        const [r, b] = await Promise.all([MV.api(`${API}/feed?scope=${this.scope}&tz=${encodeURIComponent(tz)}`),
+          MV.api(`${API}/behind?scope=${this.scope}`).catch(() => ({ series: [] }))]);
         this.days = r.days;
+        this.behind = b.series;
         this.loaded = true;
         // looked: seen up to the feed's time (what came in meanwhile still counts)
         await MV.api(`${API}/seen`, { method: "POST", body: { at: r.at } });

@@ -6807,6 +6807,10 @@ msgstr ""
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr ""
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "You're behind"
+msgstr ""
+
 #: app/web/static/js/kit.js
 msgid "Your answer"
 msgstr ""
@@ -7045,6 +7049,12 @@ msgid_plural "{n} chapter files are already in this volume’s file, so they are
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "{n} chapter out that you don't have"
+msgid_plural "{n} chapters out that you don't have"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "{n} cover ({size} MB)"
 msgid_plural "{n} covers ({size} MB)"
@@ -7199,6 +7209,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "{n}+ volumes"
+msgstr ""
+
+#: app/plugins/builtin/new_books/settings.html
+msgid "{out} out, you have up to {have}"
 msgstr ""
 
 #: app/web/static/js/app.js

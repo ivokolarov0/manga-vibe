@@ -6809,6 +6809,10 @@ msgstr "Du hast Version {version} übersprungen. Eine neuere wird hier angezeigt
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr "Dir wird der neueste Code auf main angeboten, noch vor dem Release. Er kann fehlerhaft sein, und seine Änderungen an der Datenbank bleiben: Ein späteres Release muss sie übernehmen. Wenn etwas kaputtgeht, geh zu einer früheren Version zurück."
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "You're behind"
+msgstr "Sie sind im Rückstand"
+
 #: app/web/static/js/kit.js
 msgid "Your answer"
 msgstr "Deine Antwort"
@@ -7047,6 +7051,12 @@ msgid_plural "{n} chapter files are already in this volume’s file, so they are
 msgstr[0] "{n} Kapiteldatei steckt schon in der Datei des Bandes und wird deshalb nicht im Regal gezeigt."
 msgstr[1] "{n} Kapiteldateien stecken schon in der Datei des Bandes und werden deshalb nicht im Regal gezeigt."
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "{n} chapter out that you don't have"
+msgid_plural "{n} chapters out that you don't have"
+msgstr[0] "{n} Kapitel erschienen, das Sie nicht haben"
+msgstr[1] "{n} Kapitel erschienen, die Sie nicht haben"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "{n} cover ({size} MB)"
 msgid_plural "{n} covers ({size} MB)"
@@ -7202,6 +7212,10 @@ msgstr "{n}+ Kapitel"
 #: app/web/static/js/app.js
 msgid "{n}+ volumes"
 msgstr "{n}+ Bände"
+
+#: app/plugins/builtin/new_books/settings.html
+msgid "{out} out, you have up to {have}"
+msgstr "{out} erschienen, Sie haben bis {have}"
 
 #: app/web/static/js/app.js
 msgid "{owned} / {n} chapter"
