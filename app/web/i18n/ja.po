@@ -457,6 +457,10 @@ msgstr "AniList"
 msgid "AniList only"
 msgstr "AniList のみ"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "API key"
+msgstr "API キー"
+
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
 msgstr "API キー(任意)"
@@ -597,6 +601,10 @@ msgstr "戻る・全画面・オプションのボタンを、親指の届くこ
 msgid "Backup"
 msgstr "バックアップ"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Backup file"
+msgstr "バックアップファイル"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Before"
 msgstr "変更前"
@@ -645,6 +653,10 @@ msgstr "しおり"
 msgid "Books"
 msgstr "本"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Books already read here stay read; a page further on than this stays too."
+msgstr "ここで既読の本は既読のままです。これより先のページもそのままです。"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Books gone"
 msgstr "なくなった本"
@@ -672,6 +684,18 @@ msgstr "ページ上の枠"
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Brightness"
 msgstr "明るさ"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Bring your reading over from another app into your own account: the books you read and where you are. You see what would change before anything does. Books are only marked read, never unread, and the database is copied first."
+msgstr "ほかのアプリでの読書（読んだ本と今のページ）を自分のアカウントに取り込みます。何かが変わる前に、変わる内容を確認できます。本は既読にするだけで未読には戻さず、先にデータベースをコピーします。"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Bring your reading over from Komga, Kavita or a Mihon / Tachiyomi backup: books read, pages and want-to-read, matched to your library, with a preview first. Built in."
+msgstr "Komga、Kavita、Mihon / Tachiyomi のバックアップから読書を取り込みます：既読の本、ページ、読みたいリストをライブラリと照合し、先にプレビューを表示します。内蔵。"
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Brought over their reading from {source}: {read} books read"
+msgstr "{source} から読書を取り込みました：既読 {read} 冊"
 
 #: app/web/static/js/app.js
 msgid "Browser's language"
@@ -745,7 +769,7 @@ msgstr "実行できません：{why}"
 msgid "Can't tell if complete"
 msgstr "揃っているか不明"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -1074,6 +1098,10 @@ msgstr "AniList に照合したシリーズについて graphql.anilist.co に�
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Connects to nothing"
 msgstr "外部には接続しません"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Connects to the Komga or Kavita server you give, only when you ask"
+msgstr "指定した Komga か Kavita のサーバーに、求められたときだけ接続します"
 
 #: app/web/static/js/app.js
 msgid "Contained"
@@ -2024,6 +2052,10 @@ msgstr "GitHub トークンを保存しました"
 msgid "Give a provider and id, or a URL"
 msgstr "ソースと ID、または URL を指定してください"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give an API key, or a name and password"
+msgstr "API キー、または名前とパスワードを入力してください"
+
 #: app/volume_lists.py
 msgid "Give at most {n} volumes"
 msgstr "巻は最大 {n} まで指定してください"
@@ -2031,6 +2063,10 @@ msgstr "巻は最大 {n} まで指定してください"
 #: app/plugins/builtin/accounts/api.py
 msgid "Give the account a name"
 msgstr "アカウントに名前を付けてください"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give the API key from your Kavita account's settings"
+msgstr "Kavita のアカウント設定にある API キーを入力してください"
 
 #: app/api/books.py
 msgid "Give the first chapter of the range too"
@@ -2252,9 +2288,13 @@ msgstr "{n} 件すべて無視"
 msgid "Image reader"
 msgstr "画像リーダー"
 
-#: app/web/static/js/app.js app/web/templates/settings/backup.html
+#: app/plugins/builtin/import_progress/settings.html app/web/static/js/app.js app/web/templates/settings/backup.html
 msgid "Import"
 msgstr "インポート"
+
+#: app/plugins/builtin/import_progress/__init__.py app/plugins/builtin/import_progress/import.js app/plugins/builtin/import_progress/settings.html
+msgid "Import reading"
+msgstr "読書の取り込み"
 
 #: app/web/static/js/app.js
 msgid "Import this backup?"
@@ -2276,6 +2316,10 @@ msgstr "{name} に作成したバックアップをインポートしました"
 msgid "Imported {series} and {books}. Reloading…"
 msgstr "{series}、{books} をインポートしました。再読み込み中…"
 
+#: app/plugins/builtin/import_progress/import.js
+msgid "Imported: {read} books read, {pages} in progress, {wanted} on Plan to read"
+msgstr "取り込みました：既読 {read} 冊、読書中 {pages} 冊、「読む予定」{wanted} シリーズ"
+
 #: app/web/static/js/app.js
 msgid "Importing…"
 msgstr "インポート中…"
@@ -2291,6 +2335,10 @@ msgstr "各列ごと。"
 #: app/web/static/js/app.js
 msgid "In library"
 msgstr "ライブラリ内"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "In Mihon: More → Backup and restore → Create backup. Its series point to websites, so they are matched by their AniList, MyAnimeList or MangaUpdates link and by title, and its read chapters by number."
+msgstr "Mihon で：もっと見る → バックアップと復元 → バックアップを作成。シリーズはウェブサイトを指しているため、AniList・MyAnimeList・MangaUpdates のリンクとタイトルで照合し、既読の話は番号で照合します。"
 
 #: app/web/static/js/app.js
 msgid "In the reader: volume down goes to the next page, volume up goes back"
@@ -2440,6 +2488,10 @@ msgstr "あなただけの設定。翻訳がない言葉は英語で表示され
 msgid "Just for you. The rows of the first page: drag them or use the arrows to change their order, untick one to hide it"
 msgstr "あなただけの設定。最初のページの行です。ドラッグするか矢印で順番を変え、チェックを外すと非表示になります"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Kavita: the API key from your account settings (the user menu → Settings → Account)."
+msgstr "Kavita：アカウント設定（ユーザーメニュー → Settings → Account）にある API キー。"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Keep entries for"
 msgstr "項目の保存期間"
@@ -2503,6 +2555,10 @@ msgstr "キー"
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py
 msgid "Kind"
 msgstr "種類"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Komga: an API key from your account settings, or your name and password below instead."
+msgstr "Komga：アカウント設定の API キー、または代わりに下に名前とパスワード。"
 
 #: app/web/static/js/app.js
 msgid "Language"
@@ -2895,6 +2951,10 @@ msgid "Marked {n} series as unread"
 msgid_plural "Marked {n} series as unread"
 msgstr[0] "{n} シリーズを未読にしました"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Marks books read in your account (never unread); copies the database first"
+msgstr "あなたのアカウントで本を既読にします（未読には戻しません）。先にデータベースをコピーします"
+
 #: app/web/static/js/app.js
 msgid "Match device"
 msgstr "端末に合わせる"
@@ -3093,7 +3153,7 @@ msgstr[0] "{n} シリーズを {to} に移動しました"
 msgid "Moved: {row} is number {n} now"
 msgstr "移動しました：{row}は{n}番目になりました"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/collections/collections.js app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
 msgid "Name"
 msgstr "名前"
 
@@ -3393,6 +3453,10 @@ msgstr "標準"
 msgid "Not a duplicate"
 msgstr "重複ではない"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Not a Mihon or Tachiyomi backup (.tachibk or .proto.gz)"
+msgstr "Mihon や Tachiyomi のバックアップ（.tachibk、.proto.gz）ではありません"
+
 #: app/plugins/builtin/attention_lists/templates/attention/same.html
 msgid "Not a problem"
 msgstr "問題なし"
@@ -3412,6 +3476,10 @@ msgstr "未確認"
 #: app/api/system.py
 msgid "Not found"
 msgstr "見つかりません"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "not found here"
+msgstr "ここに見つかりません"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "not found, check the volume mount"
@@ -3910,7 +3978,7 @@ msgstr "白塗り"
 msgid "Partly"
 msgstr "一部"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Password"
 msgstr "パスワード"
 
@@ -4065,6 +4133,10 @@ msgstr "プレリリース"
 #: app/web/templates/settings/backup.html
 msgid "Preparing…"
 msgstr "準備中…"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Preview"
+msgstr "プレビュー"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Preview (not saved yet)"
@@ -4807,6 +4879,10 @@ msgstr "まだ持っていないシリーズです。ここか、シリーズペ
 msgid "Server"
 msgstr "サーバー"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Server address"
+msgstr "サーバーのアドレス"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Set a new password for {name}"
 msgstr "{name} に新しいパスワードを設定しました"
@@ -5283,6 +5359,14 @@ msgstr "それは MangaVibe 自身のデータフォルダで、マンガのフ�
 msgid "The app"
 msgstr "アプリ"
 
+#: app/plugins/builtin/import_progress/import.js
+msgid "The backup couldn't be read"
+msgstr "バックアップを読み込めませんでした"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "The backup is too big"
+msgstr "バックアップが大きすぎます"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr "各巻の話（順番どおり）"
@@ -5415,6 +5499,10 @@ msgstr "新しいバージョンが動き出すと、ページは自動で再読
 msgid "The picture couldn't be saved on the server"
 msgstr "サーバーに画像を保存できませんでした"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "The preview is too old: preview again"
+msgstr "プレビューが古くなりました。もう一度プレビューしてください"
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr "ソースにこのシリーズの表紙がありません"
@@ -5483,9 +5571,21 @@ msgstr "シリーズの編集ダイアログ：タイトル、あらすじ、番
 msgid "The server couldn't be reached"
 msgstr "サーバーに接続できません"
 
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server didn't give a token for this key"
+msgstr "このキーに対してサーバーがトークンを返しませんでした"
+
 #: app/web/static/js/common.js
 msgid "The server is taking too long to answer"
 msgstr "サーバーの応答に時間がかかりすぎています"
+
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server refused the login: check the key (or name and password)"
+msgstr "サーバーがログインを拒否しました。キー（または名前とパスワード）を確認してください"
+
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server's answer isn't JSON: is the address right?"
+msgstr "サーバーの応答が JSON ではありません。アドレスは正しいですか？"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The shelf couldn’t be loaded."
@@ -6235,6 +6335,10 @@ msgstr "ウォールナット"
 msgid "Want to read"
 msgstr "読みたい"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "want to read"
+msgstr "読みたい"
+
 #: app/plugins/builtin/anilist_recommendations/panel.html
 msgid "Wanted"
 msgstr "リスト済み"
@@ -6274,6 +6378,10 @@ msgstr "過去90日間にライブラリに入ったものを新しい順に表�
 #: app/plugins/builtin/new_books/__init__.py
 msgid "What turned up in your library: a feed by day for the series you follow (with a Home row), and a message per scan to ntfy, Discord or Apprise if you like. Built in."
 msgstr "ライブラリの新着：フォロー中のシリーズを日ごとに表示（ホームにも1行）し、必要ならスキャンごとに ntfy、Discord、Apprise に通知します。内蔵。"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "What would change"
+msgstr "変わる内容"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
@@ -6637,6 +6745,16 @@ msgid "{n} book"
 msgid_plural "{n} books"
 msgstr[0] "{n} 冊"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} book gets the page you were on"
+msgid_plural "{n} books get the page you were on"
+msgstr[0] "{n} 冊に読んでいたページを設定"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} book marked read"
+msgid_plural "{n} books marked read"
+msgstr[0] "{n} 冊を既読に"
+
 #: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "{n} ch."
 msgid_plural "{n} ch."
@@ -6676,6 +6794,11 @@ msgstr[0] "{n} 個のファイルをこの一覧から隠しました"
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."
 msgstr "{n} 個のファイルを削除できませんでした（{error}）。シリーズは残りのファイルとともにライブラリに残ります。"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} in progress"
+msgid_plural "{n} in progress"
+msgstr[0] "読書中 {n}"
+
 #: app/web/static/js/app.js
 msgid "{n} new book"
 msgid_plural "{n} new books"
@@ -6704,6 +6827,11 @@ msgstr[0] "{n} 個のプラグインを読み込めませんでした"
 msgid "{n} px"
 msgstr "{n} px"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} read"
+msgid_plural "{n} read"
+msgstr[0] "既読 {n}"
+
 #: app/web/static/js/common.js
 msgid "{n} second"
 msgid_plural "{n} seconds"
@@ -6717,6 +6845,21 @@ msgstr "{n} 件選択中"
 msgid "{n} series"
 msgid_plural "{n} series"
 msgstr[0] "{n} シリーズ"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series matched"
+msgid_plural "{n} series matched"
+msgstr[0] "照合できたシリーズ {n}"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series not found here"
+msgid_plural "{n} series not found here"
+msgstr[0] "ここに見つからないシリーズ {n}"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series on Plan to read"
+msgid_plural "{n} series on Plan to read"
+msgstr[0] "「読む予定」に {n} シリーズ"
 
 #: app/plugins/builtin/want_to_read/settings.html
 msgid "{n} series on your list"

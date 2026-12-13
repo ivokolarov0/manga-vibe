@@ -37,6 +37,7 @@ KINDS = {
     "account.admin_given": "accounts", "account.admin_taken": "accounts",
     "account.password_changed": "accounts", "account.password_reset": "accounts",
     "account.access_changed": "accounts",  # the libraries an account sees (the libraries plugin)
+    "account.content_limit_changed": "accounts",  # an account's highest content rating (#404)
     "account.key_created": "accounts", "account.key_removed": "accounts",
     # library: folders, scans, series, metadata, and the libraries plugin's libraries
     "folder.added": "library", "folder.removed": "library", "folder.changed": "library",
@@ -45,6 +46,7 @@ KINDS = {
     "metadata.changed": "library", "metadata.matched": "library", "metadata.unmatched": "library",
     "metadata.refetched": "library",
     "books.changed": "library",  # the numbers of several files of a series, at once (the Files tab)
+    "reading.imported": "library",  # reading brought over from Komga, Kavita or Mihon (#405)
     "library.added": "library", "library.changed": "library", "library.removed": "library",
     "library.password_set": "library", "library.password_removed": "library",
     "library.unlock_failed": "library",

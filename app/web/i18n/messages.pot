@@ -457,6 +457,10 @@ msgstr ""
 msgid "AniList only"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "API key"
+msgstr ""
+
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
 msgstr ""
@@ -597,6 +601,10 @@ msgstr ""
 msgid "Backup"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Backup file"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Before"
 msgstr ""
@@ -645,6 +653,10 @@ msgstr ""
 msgid "Books"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Books already read here stay read; a page further on than this stays too."
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Books gone"
 msgstr ""
@@ -671,6 +683,18 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Brightness"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Bring your reading over from another app into your own account: the books you read and where you are. You see what would change before anything does. Books are only marked read, never unread, and the database is copied first."
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Bring your reading over from Komga, Kavita or a Mihon / Tachiyomi backup: books read, pages and want-to-read, matched to your library, with a preview first. Built in."
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Brought over their reading from {source}: {read} books read"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -745,7 +769,7 @@ msgstr ""
 msgid "Can't tell if complete"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
 msgid "Cancel"
 msgstr ""
 
@@ -1075,6 +1099,10 @@ msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Connects to nothing"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Connects to the Komga or Kavita server you give, only when you ask"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2031,12 +2059,20 @@ msgstr ""
 msgid "Give a provider and id, or a URL"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give an API key, or a name and password"
+msgstr ""
+
 #: app/volume_lists.py
 msgid "Give at most {n} volumes"
 msgstr ""
 
 #: app/plugins/builtin/accounts/api.py
 msgid "Give the account a name"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give the API key from your Kavita account's settings"
 msgstr ""
 
 #: app/api/books.py
@@ -2259,8 +2295,12 @@ msgstr ""
 msgid "Image reader"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/backup.html
+#: app/plugins/builtin/import_progress/settings.html app/web/static/js/app.js app/web/templates/settings/backup.html
 msgid "Import"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py app/plugins/builtin/import_progress/import.js app/plugins/builtin/import_progress/settings.html
+msgid "Import reading"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2283,6 +2323,10 @@ msgstr ""
 msgid "Imported {series} and {books}. Reloading…"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/import.js
+msgid "Imported: {read} books read, {pages} in progress, {wanted} on Plan to read"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Importing…"
 msgstr ""
@@ -2297,6 +2341,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "In library"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "In Mihon: More → Backup and restore → Create backup. Its series point to websites, so they are matched by their AniList, MyAnimeList or MangaUpdates link and by title, and its read chapters by number."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2447,6 +2495,10 @@ msgstr ""
 msgid "Just for you. The rows of the first page: drag them or use the arrows to change their order, untick one to hide it"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Kavita: the API key from your account settings (the user menu → Settings → Account)."
+msgstr ""
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Keep entries for"
 msgstr ""
@@ -2509,6 +2561,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py
 msgid "Kind"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Komga: an API key from your account settings, or your name and password below instead."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2905,6 +2961,10 @@ msgid_plural "Marked {n} series as unread"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Marks books read in your account (never unread); copies the database first"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Match device"
 msgstr ""
@@ -3109,7 +3169,7 @@ msgstr[1] ""
 msgid "Moved: {row} is number {n} now"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/collections/collections.js app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
 msgid "Name"
 msgstr ""
 
@@ -3409,6 +3469,10 @@ msgstr ""
 msgid "Not a duplicate"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Not a Mihon or Tachiyomi backup (.tachibk or .proto.gz)"
+msgstr ""
+
 #: app/plugins/builtin/attention_lists/templates/attention/same.html
 msgid "Not a problem"
 msgstr ""
@@ -3427,6 +3491,10 @@ msgstr ""
 
 #: app/api/system.py
 msgid "Not found"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "not found here"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
@@ -3927,7 +3995,7 @@ msgstr ""
 msgid "Partly"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Password"
 msgstr ""
 
@@ -4081,6 +4149,10 @@ msgstr ""
 
 #: app/web/templates/settings/backup.html
 msgid "Preparing…"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Preview"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
@@ -4833,6 +4905,10 @@ msgstr ""
 msgid "Server"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Server address"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Set a new password for {name}"
 msgstr ""
@@ -5313,6 +5389,14 @@ msgstr ""
 msgid "The app"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/import.js
+msgid "The backup couldn't be read"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "The backup is too big"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr ""
@@ -5445,6 +5529,10 @@ msgstr ""
 msgid "The picture couldn't be saved on the server"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "The preview is too old: preview again"
+msgstr ""
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr ""
@@ -5513,8 +5601,20 @@ msgstr ""
 msgid "The server couldn't be reached"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server didn't give a token for this key"
+msgstr ""
+
 #: app/web/static/js/common.js
 msgid "The server is taking too long to answer"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server refused the login: check the key (or name and password)"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server's answer isn't JSON: is the address right?"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -6265,6 +6365,10 @@ msgstr ""
 msgid "Want to read"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "want to read"
+msgstr ""
+
 #: app/plugins/builtin/anilist_recommendations/panel.html
 msgid "Wanted"
 msgstr ""
@@ -6303,6 +6407,10 @@ msgstr ""
 
 #: app/plugins/builtin/new_books/__init__.py
 msgid "What turned up in your library: a feed by day for the series you follow (with a Home row), and a message per scan to ntfy, Discord or Apprise if you like. Built in."
+msgstr ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "What would change"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
@@ -6669,6 +6777,18 @@ msgid_plural "{n} books"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} book gets the page you were on"
+msgid_plural "{n} books get the page you were on"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} book marked read"
+msgid_plural "{n} books marked read"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "{n} ch."
 msgid_plural "{n} ch."
@@ -6715,6 +6835,12 @@ msgstr[1] ""
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."
 msgstr ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} in progress"
+msgid_plural "{n} in progress"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/web/static/js/app.js
 msgid "{n} new book"
 msgid_plural "{n} new books"
@@ -6747,6 +6873,12 @@ msgstr[1] ""
 msgid "{n} px"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} read"
+msgid_plural "{n} read"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/web/static/js/common.js
 msgid "{n} second"
 msgid_plural "{n} seconds"
@@ -6760,6 +6892,24 @@ msgstr ""
 #: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js
 msgid "{n} series"
 msgid_plural "{n} series"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series matched"
+msgid_plural "{n} series matched"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series not found here"
+msgid_plural "{n} series not found here"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series on Plan to read"
+msgid_plural "{n} series on Plan to read"
 msgstr[0] ""
 msgstr[1] ""
 

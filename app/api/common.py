@@ -67,6 +67,31 @@ TITLE_FIELDS = {"english": ["title_english", "title_romaji", "title_native"],
                 "native": ["title_native", "title_romaji", "title_english"]}
 
 
+def raise_progress(db, user_id: int, book: Book, page: int = 0, completed: bool = False) -> str | None:
+    """Someone's progress in a book, only ever forward (an import, #405): read now (completed), or further
+    than they are (page, from 0). Never marks a read book unread or moves a page back. "read", "page" or
+    None (nothing changed). Not committed; the series' last read time follows."""
+    p = db.query(Progress).filter_by(book_id=book.id, user_id=user_id).one_or_none()
+    if p is not None and p.completed:
+        return None
+    last = max(book.page_count - 1, 0)
+    page = max(0, min(int(page or 0), last))
+    if not completed and (page <= 0 or (p is not None and p.page >= page)):
+        return None
+    if p is None:
+        p = Progress(book_id=book.id, user_id=user_id, page=0, completed=False)
+        db.add(p)
+    if completed:
+        p.completed, p.page = True, max(p.page or 0, last)
+    else:
+        p.page = page
+    p.updated_at = now()
+    series = db.get(Series, book.series_id)
+    if series is not None:
+        series.last_read_at = p.updated_at  # the current person's (SeriesState): on Continue reading
+    return "read" if completed else "page"
+
+
 def now():
     return datetime.now(timezone.utc)
 
