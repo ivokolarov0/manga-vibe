@@ -92,7 +92,8 @@ def _series_rating(db, kind, item_id):
     key = (kind, item_id)
     with _lock:
         hit = _cache["rating_of"].get(key)
-        if hit is not None and time.monotonic() - hit[1] < CACHE_SECONDS:
+        # fresh: young enough, and no series' rating changed since (a match, tags edited, Edit)
+        if hit is not None and time.monotonic() - hit[1] < CACHE_SECONDS and hit[2] == content_rating.version:
             return hit[0]
     sid = item_id if kind == "series" else db.execute(
         select((Book if kind == "books" else Link).series_id).where((Book if kind == "books" else Link).id == item_id)).scalar()
@@ -102,7 +103,7 @@ def _series_rating(db, kind, item_id):
     with _lock:
         if len(_cache["rating_of"]) > 50000:
             _cache["rating_of"].clear()
-        _cache["rating_of"][key] = (found, time.monotonic())
+        _cache["rating_of"][key] = (found, time.monotonic(), content_rating.version)
     return found
 
 
@@ -185,7 +186,7 @@ def put_rating(series_id: int, body: RatingBody, ctx: Context = Depends(plugin_c
     old = s.content_rating_manual
     s.content_rating_manual = body.rating
     ctx.db.commit()
-    invalidate()
+    content_rating.changed()
     if old != body.rating:
         activity.log("metadata.changed", s.folder_name, target=("series", s.id),
                      details={"fields": ["content_rating"], "old": old, "new": body.rating})
@@ -211,6 +212,7 @@ class ContentLimits(Plugin):
 
     def on_start(self, ctx):
         invalidate()
+        rules(ctx.db)  # sets limits_hint: with no limits at all, the guard checks nothing
 
     def series_filter(self, ctx, request):
         limit = limit_of(ctx.db)

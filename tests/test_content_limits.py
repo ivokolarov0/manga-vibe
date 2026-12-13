@@ -15,7 +15,8 @@ def test_rate():
     assert rating.rate(True, None, ["Action"]) == "safe"               # matched, nothing more: safe
     assert rating.rate(True, None, ["Ecchi", "Comedy"]) == "suggestive"
     assert rating.rate(True, "safe", ["Hentai"]) == "mature"           # the strictest wins
-    assert rating.rate(True, "erotica", []) == "mature"
+    assert rating.rate(True, "erotica", []) == "suggestive"            # MangaBaka's erotica: mainstream seinen too
+    assert rating.rate(True, "pornographic", []) == "mature"
     assert rating.rate(False, "suggestive", []) == "suggestive"        # MangaBaka's, even unmatched
     assert rating.allowed("suggestive") == ["safe", "suggestive"]
 
@@ -80,23 +81,30 @@ def test_api_checks(client):
 
 
 def test_metadata_sets_it(client):
-    """A match works the rating out; Ecchi added by hand in Edit raises it."""
+    """A match works the rating out; Ecchi added by hand in Edit raises it; unmatched it's unrated again.
+    On a series of its own (the shared library's stay as they are)."""
     from app.metadata import service
+    from app.models import Library
     with SessionLocal() as db:
-        s = db.query(Series).first()
-        before = (s.content_rating, s.match_status, s.locked_fields)
+        lib = db.query(Library).first()
+        s = Series(library_id=lib.id, folder_name="Rating Test", folder_path=lib.root_path + "/Rating Test",
+                   sort_title="rating test")
+        db.add(s)
+        db.flush()
+        version = rating.version
         service.apply(db, s, {"genres": ["Comedy"], "tags": []}, "anilist", "999001", "manual")
-        assert s.content_rating == "safe"
+        assert s.content_rating == "safe" and rating.version > version
         db.commit()
         sid = s.id
     try:
         assert client.put(f"/api/series/{sid}/metadata", json={"genres": ["Comedy", "Ecchi"]}).status_code == 200
         with SessionLocal() as db:
-            assert db.get(Series, sid).content_rating == "suggestive"
+            s = db.get(Series, sid)
+            assert s.content_rating == "suggestive"
+            s.locked_fields = []
+            service.unmatch(db, s)
+            assert s.content_rating is None
     finally:
         with SessionLocal() as db:
-            s = db.get(Series, sid)
-            service.unmatch(db, s)
-            s.locked_fields = before[2]
-            s.content_rating = before[0]
+            db.delete(db.get(Series, sid))
             db.commit()

@@ -335,6 +335,7 @@ def auto_match(db, series):
     series.match_status = "failed"
     series.match_candidates = saved
     series.match_confidence = saved[0]["score"] if saved else 0
+    rating.refresh(db, series)  # not matched now: only what its tags say (#404)
     log.info("No confident match for %s (best %s%%)", series.folder_name, series.match_confidence)
     return False
 

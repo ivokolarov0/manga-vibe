@@ -2,8 +2,9 @@
 metadata. The strictest of what the sources say wins; the owner's own (Series.content_rating_manual, set in
 Edit) always does.
 
-- MangaBaka gives one (series_meta "content_rating"): safe, suggestive, erotica, pornographic. Erotica and
-  pornographic count as mature.
+- MangaBaka gives one (series_meta "content_rating"): safe, suggestive, erotica, pornographic. Pornographic
+  counts as mature; erotica as suggestive (MangaBaka gives it to mainstream seinen like Berserk, see
+  builtin/mangabaka.py), unless adult genres or tags make it mature.
 - Genres and tags from any site: Hentai, Adult, Smut, Mature, Erotica, Pornographic are mature; Ecchi,
   Nudity, Sexual Content and Fan Service are suggestive. (AniList gives every adult entry the Hentai genre.)
 - A series matched to metadata that none of those says more about is safe. One with no metadata (not
@@ -17,7 +18,15 @@ import json
 from sqlalchemy import func, text
 
 RATINGS = ("safe", "suggestive", "mature")  # from least to most
-MANGABAKA = {"safe": "safe", "suggestive": "suggestive", "erotica": "mature", "pornographic": "mature"}
+MANGABAKA = {"safe": "safe", "suggestive": "suggestive", "erotica": "suggestive", "pornographic": "mature"}
+# goes up whenever a series' rating changes in this process, so what's cached about ratings (the content
+# limits' page guard) knows it's stale
+version = 0
+
+
+def changed():
+    global version
+    version += 1
 MATURE = {"hentai", "adult", "smut", "mature", "erotica", "pornographic"}
 SUGGESTIVE = {"ecchi", "nudity", "sexual content", "fan service"}
 MATCHED = ("auto", "manual")  # Series.match_status of a series with metadata
@@ -47,8 +56,10 @@ def refresh(db, series):
     from app.models import SeriesTag, Tag
     names = [n for (n,) in db.query(Tag.name).join(SeriesTag, SeriesTag.tag_id == Tag.id)
              .filter(SeriesTag.series_id == series.id)]
-    series.content_rating = rate(series.match_status in MATCHED, series.meta_value("content_rating", "mangabaka"),
-                                 names)
+    new = rate(series.match_status in MATCHED, series.meta_value("content_rating", "mangabaka"), names)
+    if new != series.content_rating:
+        series.content_rating = new
+        changed()
     return series.content_rating
 
 
