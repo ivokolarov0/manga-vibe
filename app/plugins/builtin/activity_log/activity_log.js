@@ -19,6 +19,7 @@ MangaVibe.onStart(() => {
     "account.password_changed": () => MV.t("Changed their password"),
     "account.password_reset": (v) => MV.t("Set a new password for {name}", v),
     "account.access_changed": (v) => MV.t("Changed which libraries {name} sees", v),
+    "account.content_limit_changed": (v) => MV.t("Changed the content limit of {name}", v),
     "account.key_created": (v) => MV.t("Made a key for {name}", v),
     "account.key_removed": (v) => MV.t("Removed a key of {name}", v),
     "folder.added": (v) => MV.t("Added the folder {name}", v),

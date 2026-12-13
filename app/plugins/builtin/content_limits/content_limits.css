@@ -1,0 +1,17 @@
+/* Content rating limits (built-in plugin). Plugin CSS comes after the built-in styles, outside their layers. */
+
+.content-rating-panel .rating-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  background: var(--surface2);
+  border-radius: var(--radius-pill, 999px);
+  font-weight: 600;
+
+  &.r-suggestive {
+    background: color-mix(in srgb, var(--accent) 20%, var(--surface2));
+  }
+
+  &.r-mature {
+    background: color-mix(in srgb, var(--accent) 45%, var(--surface2));
+  }
+}

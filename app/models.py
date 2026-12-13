@@ -102,6 +102,10 @@ class Series(Base):
     spine_from: Mapped[str | None] = mapped_column(String)
     # …and the books' fronts the same, a choice of its own (#351): each volume's cover or the poster
     cover_from: Mapped[str | None] = mapped_column(String)
+    # its content rating (#404, app/metadata/rating.py): safe | suggestive | mature, None unrated. What the
+    # metadata says, and the owner's own (Edit), which wins
+    content_rating: Mapped[str | None] = mapped_column(String, index=True)
+    content_rating_manual: Mapped[str | None] = mapped_column(String)
     # which chapters make up each volume, for chapter files without a volume number (app/volume_lists.py):
     # the owner's own split [[first, last], ...] in volume order, and MangaDex's list
     # {"source": "mangadex", "id", "at", "volumes": [[volume, [chapters]], ...]}, asked in the background

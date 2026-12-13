@@ -10,7 +10,7 @@ from app import activity
 from app.api.common import ensure_inside_library, get_or_404
 from app.db import get_db
 from app.i18n import t
-from app.metadata import favicon, http, service as metadata
+from app.metadata import favicon, http, rating, service as metadata
 from app.models import Book, Link, Series, SeriesTag, Tag
 from app.plugins import Context
 from app.posters import MAX_UPLOAD, PosterError, remove_poster, save_poster_bytes
@@ -111,6 +111,8 @@ def edit_metadata(series_id: int, body: MetadataEdit, db=Depends(get_db)):
         tags = _clean(body.tags) if "tags" in sent else [n for n, k in now_tags if k != "genre"]
         metadata.set_tags(db, s, genres or [], [{"name": t} for t in tags or []])
         locked.add("tags")
+        db.flush()
+        rating.refresh(db, s)  # e.g. Ecchi added by hand (#404)
     if "links" in sent:
         metadata.set_links(db, s, [{"site": l.site.strip(), "url": l.url} for l in body.links or []])
         locked.add("links")

@@ -191,6 +191,14 @@ msgstr "アカウント"
 msgid "Accounts are on. Make the first account: an admin, who manages the app and the other accounts. It keeps everything read so far."
 msgstr "アカウントが有効です。最初のアカウントを作成してください。アプリとほかのアカウントを管理する管理者で、これまでに読んだ記録をすべて引き継ぎます。"
 
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "Accounts with a content limit only see series up to it"
+msgstr "内容制限のあるアカウントには、その段階までのシリーズだけが表示されます"
+
+#: app/plugins/builtin/content_limits/series_panel.html
+msgid "Accounts with a lower limit don't see this series. Change it in Edit."
+msgstr "これより低い制限のアカウントにはこのシリーズは表示されません。「編集」で変更できます。"
+
 #: app/api/books.py app/api/series.py app/api/system.py
 msgid "Action not found"
 msgstr "操作が見つかりません"
@@ -319,6 +327,10 @@ msgstr "設定 → 読書の統計 を追加します（管理者は全員の統
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
 msgstr "ライブラリのタブ、設定 → ライブラリ、ライブラリの選択を追加します"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Adds the limit to Settings → Accounts and the rating to a series' Edit"
+msgstr "設定 → アカウント に制限を、シリーズの編集に区分を追加します"
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Adds the Saved and Save search buttons to the library page"
@@ -774,6 +786,10 @@ msgid "Changed books"
 msgstr "変更された本"
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Changed the content limit of {name}"
+msgstr "{name} の内容制限を変更しました"
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Changed the folder {name}"
 msgstr "フォルダー {name} を変更しました"
 
@@ -1039,9 +1055,17 @@ msgstr "外部には接続しません"
 msgid "Contained"
 msgstr "制限あり"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/content_limits/series_panel.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Content rating"
 msgstr "年齢区分"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Content rating limits"
+msgstr "内容区分の制限"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Content rating: safe, suggestive or mature"
+msgstr "内容区分：safe、suggestive、mature のいずれか"
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
@@ -1876,6 +1900,14 @@ msgstr "カードの大きさに合わせる"
 msgid "From MangaBaka's similar series."
 msgstr "MangaBaka の類似シリーズから。"
 
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "From the metadata: unrated"
+msgstr "メタデータから：区分なし"
+
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "From the metadata: {rating}"
+msgstr "メタデータから：{rating}"
+
 #: app/web/static/js/app.js
 msgid "from the pages per volume"
 msgstr "1 巻あたりのページ数から判断"
@@ -2080,6 +2112,14 @@ msgstr "読書から隠す"
 msgid "Hide ignored rows"
 msgstr "無視した項目を隠す"
 
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Hide series with no rating"
+msgstr "区分のないシリーズを隠す"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Hide series with no rating from {name}"
+msgstr "{name} から区分のないシリーズを隠す"
+
 #: app/web/static/js/reader.js
 msgid "Hide this box"
 msgstr "この枠を隠す"
@@ -2092,9 +2132,21 @@ msgstr "これを隠す"
 msgid "Hide with the controls"
 msgstr "操作ボタンと一緒に隠す"
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Hides series above an account's limit everywhere, their books and pages too"
+msgstr "アカウントの制限を超えるシリーズを、本やページも含めてどこでも隠します"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Higher shows more of the paper on top"
 msgstr "高いほど上の紙の部分が多く見えます"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Highest content rating"
+msgstr "表示する最高の内容区分"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Highest content rating: safe, suggestive or mature"
+msgstr "最高の内容区分：safe、suggestive、mature のいずれか"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Highest first"
@@ -2812,6 +2864,10 @@ msgstr[0] "メタデータを照合中：{n} シリーズ中 {done}"
 msgid "Matching…"
 msgstr "照合中…"
 
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py
+msgid "Mature"
+msgstr "成人向け"
+
 #: app/web/templates/sheets/library.html
 msgid "Max"
 msgstr "最大"
@@ -3140,6 +3196,10 @@ msgstr "フォルダなし：手動で移動したシリーズのみ"
 #: app/api/edit.py
 msgid "No icon"
 msgstr "アイコンがありません"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "No limit"
+msgstr "制限なし"
 
 #: app/web/templates/sheets/library.html
 msgid "No match."
@@ -4323,7 +4383,7 @@ msgstr "実行中のバージョン"
 msgid "Runs by itself every 6 hours and on start."
 msgstr "起動時と 6 時間ごとに自動で実行されます。"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Safe"
 msgstr "全年齢"
 
@@ -4583,6 +4643,14 @@ msgstr "シリーズのページも全幅にする"
 msgid "Series per page"
 msgstr "1 ページのシリーズ数"
 
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Series rated above it are hidden from this account everywhere, their books and pages too"
+msgstr "これより上の区分のシリーズは、本やページも含めてこのアカウントからどこでも隠されます"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Series without metadata have no rating yet. Hidden is the safer choice"
+msgstr "メタデータのないシリーズにはまだ区分がありません。隠すほうが安全です"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Server"
 msgstr "サーバー"
@@ -4602,6 +4670,10 @@ msgstr "パスワードを設定…"
 #: app/web/templates/settings/plugins.html
 msgid "Set by GITHUB_TOKEN. A token saved here is used instead."
 msgstr "GITHUB_TOKEN で設定されています。ここに保存したトークンが優先されます。"
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "set by hand"
+msgstr "手動で設定"
 
 #: app/web/static/js/app.js
 msgid "set by you"
@@ -4963,7 +5035,7 @@ msgstr "停止"
 msgid "Stop selecting"
 msgstr "選択をやめる"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Suggestive"
 msgstr "やや過激"
 
@@ -5719,6 +5791,14 @@ msgstr "照合を解除（フォルダ名を使う）"
 msgid "Unmatched {name}"
 msgstr "{name} のマッチを解除しました"
 
+#: app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/library_query/__init__.py
+msgid "Unrated"
+msgstr "区分なし"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Unrated series: hide or show"
+msgstr "区分のないシリーズ：hide か show"
+
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Unread"
 msgstr "未読"
@@ -6111,6 +6191,10 @@ msgstr "キーを使用"
 msgid "With a key (e.g. an assistant)"
 msgstr "キーを使って（アシスタントなど）"
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
+msgstr "アカウントがある場合：各アカウントに表示する最高の内容区分（全年齢・やや刺激的・成人向け）。たとえば子どもにはどこでも全年齢のシリーズだけを表示します。管理者には制限はありません。内蔵。"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "With the activity log"
 msgstr "アクティビティログを含む"
@@ -6351,6 +6435,14 @@ msgstr "{name} は管理者ではなくなりました"
 #: app/web/templates/settings/plugins.html
 msgid "{name} on"
 msgstr "{name} オン"
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "{name} sees every series now"
+msgstr "{name} はすべてのシリーズを見られるようになりました"
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "{name} sees series up to {rating} now"
+msgstr "{name} は「{rating}」までのシリーズを見られるようになりました"
 
 #: app/plugins/builtin/accounts/accounts.js
 msgid "{name}'s password is changed; they're logged out everywhere."

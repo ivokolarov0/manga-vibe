@@ -1,0 +1,6 @@
+<!-- the series page: its content rating (admins: they set the limits; Edit changes it) -->
+<section class="panel content-rating-panel" x-show="$store.app.admin">
+  <h2 x-text="t('Content rating')"></h2>
+  <p><span class="rating-chip" :class="'r-' + (s.content_rating || 'unrated')" x-text="$store.contentLimits.label(s)"></span></p>
+  <p class="muted" x-text="t('Accounts with a lower limit don\'t see this series. Change it in Edit.')"></p>
+</section>

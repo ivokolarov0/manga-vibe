@@ -1,0 +1,11 @@
+<!-- the series Edit dialog: its content rating, from the metadata or set by hand -->
+<div class="field wide" x-field :title="t('Accounts with a content limit only see series up to it')">
+  <label x-text="t('Content rating')"></label>
+  <select x-model="$store.contentLimits.edit.value">
+    <option value="" x-text="$store.contentLimits.edit.auto
+      ? t('From the metadata: {rating}', { rating: $store.contentLimits.names[$store.contentLimits.edit.auto] })
+      : t('From the metadata: unrated')"></option>
+    <option value="safe" x-text="t('Safe')"></option>
+    <option value="suggestive" x-text="t('Suggestive')"></option>
+    <option value="mature" x-text="t('Mature')"></option>
+  </select></div>

@@ -10,7 +10,7 @@ links store them), and see docs/PLUGINS.md, "The library-query job".
 """
 from sqlalchemy import String, and_, cast, exists, func, or_
 
-from app.plugins.sdk import N_, Series, SeriesTag, Tag
+from app.plugins.sdk import N_, Series, SeriesTag, Tag, content_rating
 from app.plugins import Plugin
 from app.plugins.query import day_range, flag, number, values
 
@@ -27,6 +27,8 @@ FORMAT = [("manga", N_("Manga")), ("manhwa", N_("Manhwa")), ("manhua", N_("Manhu
 # finished series only: are all volumes/chapters here? (best effort, see collection() in app/api/common.py)
 COLLECTION = [("complete", N_("Complete collection")), ("incomplete", N_("Incomplete collection")),
               ("unknown", N_("Can't tell if complete"))]
+# the content rating (#404, content_rating.effective()): from the metadata or set by hand; unrated: neither
+RATING = [("safe", N_("Safe")), ("suggestive", N_("Suggestive")), ("mature", N_("Mature")), ("unrated", N_("Unrated"))]
 
 FORMATS = {  # filter value -> SQL condition (AniList format + country of origin)
     "manga": lambda: and_(or_(Series.format.is_(None), Series.format == "MANGA"),
@@ -60,6 +62,7 @@ SCHEMA = {
         choice("match", N_("Metadata"), METADATA),
         choice("format", N_("Format"), FORMAT),
         choice("have", N_("Collection"), COLLECTION),
+        choice("rating", N_("Content rating"), RATING),
         {"key": "length", "label": N_("Length"), "kind": "length",
          "units": [[u, label] for u, label, _ in LENGTH_UNITS],
          "params": [p for u, _, _ in LENGTH_UNITS for p in (f"{u}_min", f"{u}_max")] + ["length_unknown"]},
@@ -153,6 +156,13 @@ class LibraryQuery(Plugin):
         wanted = [h for h in values(params, "have") if h in HAVE]
         if wanted:
             q = q.filter(have_filter(lq, wanted))
+        ratings = values(params, "rating")
+        if ratings:
+            col = content_rating.effective()
+            known = [r for r in ratings if r in content_rating.RATINGS]
+            conds = ([col.in_(known)] if known else []) + ([col.is_(None)] if "unrated" in ratings else [])
+            if conds:
+                q = q.filter(or_(*conds))
         if flag(params, "fav"):
             q = q.filter(lq.my_state("favorite").is_(True))
         for key, col, op in (("year_min", Series.start_year, "ge"), ("year_max", Series.start_year, "le"),
