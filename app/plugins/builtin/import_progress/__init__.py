@@ -7,8 +7,9 @@ didn't, and how many books would be marked read or get a page. Import then bring
 - only forward: a book is marked read or gets a later page, never marked unread or moved back
   (raise_progress, Plugin API 62);
 - Kavita's want-to-read series that are here become Plan to read (unless you already have a status);
-- the library's files never change; the database is copied first (/data/backups/before-import-*.db, like
-  Backup import does), and the import is in the activity log.
+- the library's files never change; the database is copied first (/data/backups/before-reading-import-*.db,
+  like Backup import does, kept apart from its copies), and the import is in the activity log;
+- plugins hear it like reading in the reader (reading events: e.g. a tracker sync gets the owner's books).
 
 servers.py reads Komga and Kavita, mihon.py a Mihon backup, match.py matches them to the library. The
 previewed plan is kept on the server for PLAN_MINUTES (Import uses it, so nothing is fetched twice).
@@ -27,7 +28,8 @@ from pydantic import BaseModel, Field
 
 from app import users
 from app.plugins import Context, Plugin, activity
-from app.plugins.sdk import Book, Series, SeriesRead, display_title, http, raise_progress, safety_copy, title_lang
+from app.plugins.sdk import (Book, Progress, Series, SeriesRead, display_title, emit_reading_events, raise_progress,
+                             safety_copy, status_of, title_lang)
 from app.plugins.web import plugin_ctx
 
 from . import match, mihon, servers
@@ -37,6 +39,7 @@ ID = "import-progress"
 PLAN_MINUTES = 30
 MAX_BACKUP = 64 * 1024 * 1024
 _plans: dict = {}  # token -> {user, at, source, actions: [(book, page, completed)], want: [series ids], series}
+CLIENT = servers.direct  # how the person's Komga or Kavita server is asked (the tests swap it)
 router = APIRouter()
 
 
@@ -48,20 +51,29 @@ def _plan(ctx, request, source, entries) -> dict:
     """Match the entries, keep the plan, and say what it would do."""
     index = match.series_index(ctx.db, request)
     lang = title_lang(ctx.db)
-    actions, want, rows, seen = [], [], [], set()
+    merged, want, rows = {}, [], []  # merged: book id -> (book id, page, completed), over every entry
     for e in entries:
         s = match.find_series(e, index)
         if s is None:
             rows.append({"title": e["title"], "match": None, "read": 0, "pages": 0, "want": e.get("want", False)})
             continue
         todo = match.plan_series(ctx.db, s, e, source)
+        for book_id, page, done in todo:
+            # two of the other app's series for one series here (a source moved): read wins, then the later page
+            have = merged.get(book_id)
+            if have is None or (done and not have[2]) or (not have[2] and not done and page > have[1]):
+                merged[book_id] = (book_id, page, done)
         read = sum(1 for _, _, done in todo if done)
-        actions += todo
-        if e.get("want") and s.id not in seen:
+        if e.get("want") and s.id not in want:
             want.append(s.id)
-        seen.add(s.id)
         rows.append({"title": e["title"], "match": {"id": s.id, "title": display_title(s, lang)},
                      "read": read, "pages": len(todo) - read, "want": bool(e.get("want"))})
+    actions = list(merged.values())
+    # Plan to read: only a wanted series not started here (looked at now, before any progress changes)
+    uid = users.current_id()
+    started = {sid for (sid,) in ctx.db.query(SeriesRead.series_id).filter(
+        SeriesRead.user_id == uid, SeriesRead.series_id.in_(want), (SeriesRead.started + SeriesRead.done) > 0)}
+    want = [sid for sid in want if sid not in started and ctx.db.get(Series, sid).reading_status is None]
     # what's matched first, then the rest, each by title
     rows.sort(key=lambda r: (r["match"] is None, r["title"].lower()))
     for token, p in list(_plans.items()):
@@ -71,10 +83,10 @@ def _plan(ctx, request, source, entries) -> dict:
     _plans[token] = {"user": users.current_id(), "at": time.monotonic(), "source": source, "actions": actions,
                      "want": want, "series": sum(1 for r in rows if r["match"])}
     matched = [r for r in rows if r["match"]]
+    read = sum(1 for _, _, done in actions if done)
     return {"token": token, "series": rows,
             "counts": {"series": len(rows), "matched": len(matched), "unmatched": len(rows) - len(matched),
-                       "read": sum(r["read"] for r in rows), "pages": sum(r["pages"] for r in rows),
-                       "want": len(want)}}
+                       "read": read, "pages": len(actions) - read, "want": len(want)}}
 
 
 class Server(BaseModel):
@@ -89,7 +101,7 @@ def preview_komga(body: Server, request: Request, ctx: Context = Depends(plugin_
     if not body.key and not (body.user and body.password):
         raise HTTPException(400, "Give an API key, or a name and password")
     try:
-        entries = servers.komga(http, body.url, body.key, body.user, body.password)
+        entries = servers.komga(CLIENT, body.url, body.key, body.user, body.password)
     except servers.ServerError as e:
         raise HTTPException(502, str(e)) from None
     return _plan(ctx, request, "komga", entries)
@@ -100,7 +112,7 @@ def preview_kavita(body: Server, request: Request, ctx: Context = Depends(plugin
     if not body.key:
         raise HTTPException(400, "Give the API key from your Kavita account's settings")
     try:
-        entries = servers.kavita(http, body.url, body.key)
+        entries = servers.kavita(CLIENT, body.url, body.key)
     except servers.ServerError as e:
         raise HTTPException(502, str(e)) from None
     return _plan(ctx, request, "kavita", entries)
@@ -129,21 +141,36 @@ def apply(body: Apply, ctx: Context = Depends(plugin_ctx)):
     uid = users.current_id()
     if plan is None or plan["user"] != uid or time.monotonic() - plan["at"] > PLAN_MINUTES * 60:
         raise HTTPException(410, "The preview is too old: preview again")
-    safety_copy()  # as Backup import does: the database before the change, in /data/backups
+    # as Backup import does: the database before the change, in /data/backups (copies of its own, so
+    # people's imports never push out Backup import's)
+    safety_copy("before-reading-import")
     read = pages = wanted = 0
     books = {b.id: b for b in ctx.db.query(Book).filter(Book.id.in_([a[0] for a in plan["actions"]]))}
+    by_series = {}  # series id -> (status before, started book ids, completed book ids), for plugins
     for book_id, page, completed in plan["actions"]:
         b = books.get(book_id)
-        done = raise_progress(ctx.db, uid, b, page, completed) if b is not None else None
+        if b is None:
+            continue
+        if b.series_id not in by_series:
+            by_series[b.series_id] = (status_of(ctx.db, ctx.db.get(Series, b.series_id)), [], [])
+        had = ctx.db.query(Progress.id).filter_by(book_id=b.id, user_id=uid).first() is not None
+        done = raise_progress(ctx.db, uid, b, page, completed)
+        if done and not had:
+            by_series[b.series_id][1].append(b.id)
+        if done == "read":
+            by_series[b.series_id][2].append(b.id)
         read += done == "read"
         pages += done == "page"
-    for sid in plan["want"]:
+    for sid in plan["want"]:  # decided at the preview, before this import's progress
         s = ctx.db.get(Series, sid)
-        r = ctx.db.query(SeriesRead).filter_by(user_id=uid, series_id=sid).one_or_none()
-        if s is not None and s.reading_status is None and not (r and (r.done or r.started)):
+        if s is not None and s.reading_status is None:
             s.reading_status = "plan_to_read"
             wanted += 1
     ctx.db.commit()
+    # plugins hear it like reading in the reader (e.g. a tracker sync; only the owner's reading reaches them)
+    for sid, (old, started, completed) in by_series.items():
+        if started or completed:
+            emit_reading_events(ctx.db, ctx.db.get(Series, sid), old, started=started, completed=completed)
     _plans.pop(body.token, None)
     result = {"read": read, "pages": pages, "wanted": wanted, "series": plan["series"]}
     activity.log("reading.imported", plan["source"], details={"source": plan["source"], **result})

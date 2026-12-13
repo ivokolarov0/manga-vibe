@@ -14,6 +14,7 @@ chapter number.
 import gzip
 import io
 import struct
+import zlib
 
 TRACKERS = {1: "mal", 2: "anilist", 7: "mangaupdates"}
 MAX_SIZE = 64 * 1024 * 1024  # unpacked
@@ -130,7 +131,7 @@ def read_backup(data: bytes) -> list[dict]:
         try:
             with gzip.GzipFile(fileobj=io.BytesIO(data)) as f:
                 data = f.read(MAX_SIZE + 1)
-        except (OSError, EOFError) as e:
+        except (OSError, EOFError, zlib.error) as e:  # not gzip, cut off, or damaged inside
             raise BadBackup("not a readable backup file") from e
         if len(data) > MAX_SIZE:
             raise BadBackup("too big")

@@ -29,7 +29,8 @@ def _chap_end(b):
 
 
 def series_index(db, request):
-    """({(site, id): series id}, {normalized title: series id}) of the series this request may see."""
+    """(visible, by_id, by_title) of the series this request may see: {series id: Series},
+    {(site, id): series id} and {normalized title: series id}."""
     visible = {s.id: s for s in db.query(Series).filter(Series.missing_since.is_(None), *visible_series(db, request))}
     by_id = {(site, value): sid for site, value, sid in db.query(SeriesExternalId.site, SeriesExternalId.value,
                                                                  SeriesExternalId.series_id)

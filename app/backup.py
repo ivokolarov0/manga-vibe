@@ -270,16 +270,20 @@ def _migrate_copy(path: Path):
         eng.dispose()
 
 
-def safety_copy() -> Path:
-    """Copy the running database to /data/backups/before-import-<date>.db (the newest few are kept)."""
+def safety_copy(prefix: str = "before-import") -> Path:
+    """Copy the running database to /data/backups/<prefix>-<date>.db; the newest few of each prefix are
+    kept (a plugin's copies, e.g. before-reading-import, never push out Backup import's)."""
     from app import db as database
+    if not re.fullmatch(r"[a-z0-9-]{1,40}", prefix):
+        raise ValueError("prefix: lowercase letters, digits and dashes")
     d = backups_dir()
     d.mkdir(parents=True, exist_ok=True)
-    dest = d / f"before-import-{datetime.now().strftime('%Y-%m-%d-%H%M%S')}.db"
+    dest = d / f"{prefix}-{datetime.now().strftime('%Y-%m-%d-%H%M%S')}.db"
     tmp = dest.with_name(dest.name + ".tmp")
     _copy_db(Path(database.engine.url.database), tmp)
     tmp.replace(dest)
-    for old in sorted(d.glob("before-import-*.db"), reverse=True)[KEEP_SAFETY_COPIES:]:
+    stamp = re.compile(re.escape(prefix) + r"-\d{4}-\d{2}-\d{2}-\d{6}\.db")
+    for old in sorted((p for p in d.glob(f"{prefix}-*.db") if stamp.fullmatch(p.name)), reverse=True)[KEEP_SAFETY_COPIES:]:
         old.unlink(missing_ok=True)
     return dest
 

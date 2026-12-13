@@ -27,6 +27,30 @@ class ServerError(Exception):
     """The server couldn't be read; the message says why, for the person."""
 
 
+class Direct:
+    """The person's own server, asked directly: not through the metadata sites' client, whose limit of
+    about one request a second per site would make a big Kavita library take many minutes."""
+
+    class ProviderError(Exception):
+        def __init__(self, message, status=None):
+            super().__init__(message)
+            self.status = status
+
+    def request(self, method, url, retries=1, **kw):
+        import httpx
+        try:
+            with httpx.Client(timeout=30, follow_redirects=True) as c:
+                r = c.request(method, url, **kw)
+        except httpx.HTTPError as e:
+            raise self.ProviderError(f"{url.split('/api/')[0]} unreachable: {e}") from None
+        if r.status_code >= 400:
+            raise self.ProviderError(f"{url.split('/api/')[0]} answered {r.status_code}", r.status_code)
+        return r
+
+
+direct = Direct()
+
+
 def _name(path) -> str:
     path = str(path or "")
     return (PureWindowsPath(path) if "\\" in path else PurePosixPath(path)).name
@@ -36,7 +60,7 @@ def _number(v):
     """A volume or chapter number from "12", "12.5", 12 or "Vol 3" (the first number in it), else None."""
     if isinstance(v, (int, float)):
         return float(v)
-    m = re.search(r"\d+(?:\.\d+)?", str(v or ""))
+    m = re.search(r"-?\d+(?:\.\d+)?", str(v or ""))  # Kavita's "-100000": no volume
     return float(m.group()) if m else None
 
 

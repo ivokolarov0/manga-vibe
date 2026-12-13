@@ -95,7 +95,7 @@ def test_komga(client, unread, monkeypatch):
          "metadata": {"number": "2"}, "readProgress": {"page": 2, "completed": False}},
     ]}})
     from app.plugins.builtin import import_progress as ip
-    monkeypatch.setattr(ip, "http", fake)
+    monkeypatch.setattr(ip, "CLIENT", fake)
     r = client.post(f"{API}/preview/komga", json={"url": "http://komga.local", "key": "k"}).json()
     assert r["counts"]["read"] == 1 and r["counts"]["pages"] == 1
     assert fake.calls[0][2]["headers"] == {"X-API-Key": "k"}
@@ -125,7 +125,7 @@ def test_kavita(client, unread, monkeypatch):
             {"minNumber": -100000, "pagesRead": 10, "pages": 10, "files": [{"filePath": "/k/" + vol["file_name"]}]}]}],
     })
     from app.plugins.builtin import import_progress as ip
-    monkeypatch.setattr(ip, "http", fake)
+    monkeypatch.setattr(ip, "CLIENT", fake)
     r = client.post(f"{API}/preview/kavita", json={"url": "http://kavita.local", "key": "k"}).json()
     titles = {x["title"]: x for x in r["series"]}
     assert titles["Hana to Akuma"]["read"] == 1 and titles["Series B"]["want"] is True
@@ -143,3 +143,36 @@ def test_server_errors():
             raise self.ProviderError("x answered 401", 401)
     with pytest.raises(servers.ServerError, match="refused the login"):
         servers.komga(Down(), "http://komga.local", key="bad")
+    assert servers._number("-100000") == -100000.0 and servers._number("Vol 3") == 3.0
+
+
+def test_damaged_backup_and_twin_entries(client, unread):
+    """A damaged backup is refused with a message; the same series twice (a source moved) counts its books
+    once."""
+    sid, books = unread
+    good = backup([("Hana to Akuma", [(1, True, 0)], {})])
+    damaged = good[:20] + bytes(b ^ 0xFF for b in good[20:40]) + good[40:]
+    assert client.post(f"{API}/preview/mihon", files={"file": ("b.tachibk", damaged)}).status_code == 400
+    chapters = sorted({b["chapter"] for b in books if b["chapter"] is not None})
+    twice = backup([("Hana to Akuma", [(chapters[0], True, 0)], {}), ("hana to akuma", [(chapters[0], True, 0)], {})])
+    r = client.post(f"{API}/preview/mihon", files={"file": ("b.tachibk", twice)}).json()
+    one = backup([("Hana to Akuma", [(chapters[0], True, 0)], {})])
+    single = client.post(f"{API}/preview/mihon", files={"file": ("b.tachibk", one)}).json()
+    assert r["counts"]["matched"] == 2 and r["counts"]["read"] == single["counts"]["read"]
+
+
+def test_raise_progress_is_the_persons_own(client, unread):
+    """For another person: their progress and their Continue reading, not the asker's."""
+    from app.api.common import raise_progress
+    from app.models import SeriesState
+    sid, books = unread
+    with SessionLocal() as db:
+        b = db.get(Book, books[0]["id"])
+        try:
+            assert raise_progress(db, 77, b, completed=True) == "read"
+            assert raise_progress(db, 77, b, page=1) is None  # read already: nothing moves back
+            db.flush()
+            assert db.get(SeriesState, (77, sid)).last_read_at is not None
+            assert db.query(Progress).filter_by(book_id=b.id, user_id=1).first() is None
+        finally:
+            db.rollback()
