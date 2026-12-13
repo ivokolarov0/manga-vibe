@@ -143,6 +143,9 @@ Tap a section for the details.
   covers; the ones you already have open here (a built-in plugin you can switch off).
 - **Reading status** worked out from your progress (reading, completed, …), or set by hand, plus
   favorites. Mark a book read or unread, or everything before it.
+- **Reading stats**: time read, pages, chapters and volumes by day, week, month and year, a calendar
+  of the last year, streaks, your most read series, genres and authors, and a year in review
+  (Settings → Reading stats; a built-in plugin you can switch off).
 
 </details>
 

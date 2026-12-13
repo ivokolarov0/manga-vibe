@@ -351,6 +351,7 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
         # reading on in a dropped series (the reader turning a page; not opening it, not marking books
         # read) picks it back up: Reading again, so it's on Continue reading again
         series.reading_status = "reading"
+    previous = None if started else p.page
     if p is None:
         p = Progress(book_id=book_id, user_id=users.current_id())
         db.add(p)
@@ -366,6 +367,14 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
     db.commit()
     emit_reading_events(db, series, old_status, started=[b.id] if started else [],
                         completed=[b.id] if p.completed and not was_completed else [])
+    if body.completed is None:  # the reader's save, not a Read / Unread button: a page read (#394)
+        volume = b.override_volume if b.override_volume is not None else b.volume
+        chapter = b.override_chapter if b.override_chapter is not None else b.chapter
+        plugins.emit("on_page_read", {
+            "at": p.updated_at.isoformat(), "user_id": users.current_id(), "book_id": b.id,
+            "series_id": b.series_id, "page": page, "previous": previous, "pages": b.page_count,
+            "completed": bool(p.completed and not was_completed),
+            "kind": "volume" if volume is not None and chapter is None else "chapter"})
     return {"page": p.page, "completed": p.completed}
 
 

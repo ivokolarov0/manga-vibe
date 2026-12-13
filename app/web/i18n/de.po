@@ -285,6 +285,10 @@ msgstr "Fügt der Bibliothek, der Seitenleiste und der Seite der gezogenen Serie
 msgid "Adds Settings → Activity, for admins only"
 msgstr "Fügt Einstellungen → Aktivität hinzu, nur für Admins"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Adds Settings → Reading stats (admins also see everyone's)"
+msgstr "Fügt Einstellungen → Lesestatistik hinzu (Admins sehen auch die aller anderen)"
+
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
 msgstr "Fügt die Bibliotheks-Tabs, Einstellungen → Bibliotheken und die Bibliotheksauswahl hinzu"
@@ -320,6 +324,10 @@ msgstr "Alles gelesen"
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "All selected"
 msgstr "Alle ausgewählt"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "All time"
+msgstr "Insgesamt"
 
 #: app/web/static/js/app.js
 msgid "Allow and install"
@@ -443,7 +451,7 @@ msgstr "Höchstens {n} gespeicherte Suchen"
 msgid "Author"
 msgstr "Autor"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js
 msgid "Authors"
 msgstr "Autoren"
 
@@ -631,6 +639,10 @@ msgstr "Eingebaute Version (aus dem Docker-Image)"
 msgid "Built-in version (from the installer)"
 msgstr "Eingebaute Version (aus dem Installer)"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Busiest month"
+msgstr "Lesereichster Monat"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "by {names}"
 msgstr "von {names}"
@@ -773,6 +785,10 @@ msgstr "Kapiteldateien ohne Bandnummer sind noch in keinem Band."
 msgid "Chapters"
 msgstr "Kapitel"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Chapters and volumes"
+msgstr "Kapitel und Bände"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Chapters grouped by a guess from the series’ volume and chapter counts"
 msgstr "Kapitel geschätzt aus der Band- und Kapitelzahl der Serie gruppiert"
@@ -833,6 +849,10 @@ msgstr "Alle entfernen"
 msgid "Clear filters"
 msgstr "Filter zurücksetzen"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Clear my stats"
+msgstr "Meine Statistik löschen"
+
 #: app/web/static/js/app.js
 msgid "Clear progress"
 msgstr "Fortschritt löschen"
@@ -840,6 +860,10 @@ msgstr "Fortschritt löschen"
 #: app/web/static/js/app.js
 msgid "Clear progress for every book in this series? It will also be removed from Continue reading."
 msgstr "Den Fortschritt aller Bücher dieser Serie löschen? Sie verschwindet dann auch aus Weiterlesen."
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Clear stats"
+msgstr "Statistik löschen"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Clear the activity log?"
@@ -869,6 +893,10 @@ msgstr "Suche leeren"
 msgid "Clear volume (use the file names')"
 msgstr "Band leeren (wie in den Dateinamen)"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Clear your reading stats?"
+msgstr "Ihre Lesestatistik löschen?"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Cleared"
 msgstr "Geleert"
@@ -886,6 +914,10 @@ msgstr "Hat {name} geleert"
 #: app/web/static/js/app.js
 msgid "Cleared: the series page shows the path inside Docker"
 msgstr "Geleert: die Serienseite zeigt den Pfad in Docker"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Clear…"
+msgstr "Löschen…"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/shell/toasts.html
 msgid "Close"
@@ -1027,6 +1059,10 @@ msgstr "Die Ansicht konnte nicht gespeichert werden: {error}"
 msgid "Couldn't copy. Select the path and copy it by hand."
 msgstr "Kopieren fehlgeschlagen. Markiere den Pfad und kopiere ihn von Hand."
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Counted since {date}. Reading before that isn't known."
+msgstr "Gezählt seit {date}. Was davor gelesen wurde, ist nicht bekannt."
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Cover from {source}"
 msgstr "Cover von {source}"
@@ -1063,6 +1099,12 @@ msgstr "Ränder abschneiden: aus oder an"
 msgid "Current password"
 msgstr "Aktuelles Passwort"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Current streak: {n} day"
+msgid_plural "Current streak: {n} days"
+msgstr[0] "Aktuelle Serie: {n} Tag"
+msgstr[1] "Aktuelle Serie: {n} Tage"
+
 #: app/web/static/js/app.js
 msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; the Original fit shows the whole page"
 msgstr "Schneidet leere weiße oder schwarze Ränder von den Seiten ab, damit das Bild mehr vom Bildschirm füllt. Im vertikalen Modus nur links und rechts; „Originalgröße“ zeigt die ganze Seite"
@@ -1078,6 +1120,10 @@ msgstr "Dunklere Seiten schonen die Augen, z. B. nachts"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Database"
 msgstr "Datenbank"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Days with reading"
+msgstr "Tage mit Lesen"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Decides which series the library lists and in what order; connects to nothing"
@@ -1433,6 +1479,10 @@ msgstr "Fehler"
 msgid "Errors"
 msgstr "Fehler"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Every day"
+msgstr "Jeder Tag"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Every entry is removed for good; export it first to keep a copy. The log then starts with one entry saying you cleared it."
 msgstr "Jeder Eintrag wird endgültig entfernt; exportiere es vorher, um eine Kopie zu behalten. Das Protokoll beginnt danach mit einem Eintrag, der sagt, dass du es geleert hast."
@@ -1469,9 +1519,17 @@ msgstr "Alle melden sich an. Jedes Konto hat seinen eigenen Lesefortschritt, Fav
 msgid "Everyone logs in; each account has its own progress, favorites, saved searches and reader settings. Admins manage the app and pick the libraries each account sees. Built in."
 msgstr "Alle melden sich an; jedes Konto hat eigenen Fortschritt, Favoriten, gespeicherte Suchen und Reader-Einstellungen. Admins verwalten die App und wählen die Bibliotheken, die jedes Konto sieht. Eingebaut."
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Everyone together"
+msgstr "Alle zusammen"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Everything"
 msgstr "Alles"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Everything counted for you so far is removed. Counting goes on from now."
+msgstr "Alles, was bisher für Sie gezählt wurde, wird entfernt. Ab jetzt wird weiter gezählt."
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Example: one zip with chapters 10 to 18 → Chapter 10, to chapter 18."
@@ -1645,6 +1703,12 @@ msgstr "Abgeschlossen"
 msgid "Finished series with volumes or chapters missing"
 msgstr "Abgeschlossene Serie mit fehlenden Bänden oder Kapiteln"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Finished {n} series"
+msgid_plural "Finished {n} series"
+msgstr[0] "{n} Serie beendet"
+msgstr[1] "{n} Serien beendet"
+
 #: app/web/static/js/app.js
 msgid "Fit"
 msgstr "Einpassen"
@@ -1801,7 +1865,7 @@ msgstr "Vollbild, der Bildschirm bleibt an, Lautstärketasten blättern um"
 msgid "Gaps in the chapter numbers. Often fine (volumes may cover them)."
 msgstr "Lücken in den Kapitelnummern. Oft in Ordnung (Bände können sie abdecken)."
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
 msgid "Genres"
 msgstr "Genres"
 
@@ -2008,6 +2072,10 @@ msgstr "Wie viele"
 #: app/web/templates/settings/bookshelf.html
 msgid "How much of a cover the book before it hides"
 msgstr "Wie viel eines Covers das Buch davor verdeckt"
+
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "How much you read: time, pages, chapters and volumes by day, week, month and year, a calendar, streaks, your most read series, genres and authors, and a year in review. Counts from when it's switched on. Built in."
+msgstr "Wie viel Sie lesen: Zeit, Seiten, Kapitel und Bände nach Tag, Woche, Monat und Jahr, ein Kalender, Serien von Lesetagen, Ihre meistgelesenen Serien, Genres und Autoren und ein Jahresrückblick. Zählt ab dem Einschalten. Eingebaut."
 
 #: app/web/static/js/app.js
 msgid "Idle. New series are matched automatically after each scan."
@@ -2257,6 +2325,10 @@ msgstr "Speichert die Konten (Passwort-Hashes) in der Datenbank von MangaVibe; v
 msgid "Keeps the log in MangaVibe's database; connects to nothing"
 msgstr "Speichert das Protokoll in der Datenbank von MangaVibe; verbindet sich mit nichts"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Keeps when and how much each person reads in MangaVibe's database; connects to nothing"
+msgstr "Speichert, wann und wie viel jede Person liest, in der Datenbank von MangaVibe; verbindet sich mit nichts"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "key"
 msgstr "Schlüssel"
@@ -2333,7 +2405,7 @@ msgstr "Links nach rechts"
 msgid "Length"
 msgstr "Länge"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js
 msgid "Less"
 msgstr "Weniger"
 
@@ -2488,6 +2560,12 @@ msgstr "Hat sich angemeldet"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Logged out"
 msgstr "Hat sich abgemeldet"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Longest: {n} day"
+msgid_plural "Longest: {n} days"
+msgstr[0] "Längste: {n} Tag"
+msgstr[1] "Längste: {n} Tage"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Look again"
@@ -2703,6 +2781,10 @@ msgstr "Metadatenquellen nicht erreichbar; neuer Versuch um {time}"
 msgid "Min"
 msgstr "Min."
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Mine"
+msgstr "Meine"
+
 #: app/plugins/builtin/attention_lists/templates/attention/gaps.html
 msgid "Missing chapter {chapters}"
 msgstr "Fehlendes Kapitel {chapters}"
@@ -2723,7 +2805,7 @@ msgstr "Fehlende Metadaten"
 msgid "Month"
 msgstr "Monat"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "More"
 msgstr "Mehr"
 
@@ -2754,6 +2836,10 @@ msgstr "Am meisten"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Most first"
 msgstr "Meiste zuerst"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Most read"
+msgstr "Meistgelesen"
 
 #: app/plugins/builtin/libraries/select_menu.html
 msgid "Move to library…"
@@ -3133,6 +3219,10 @@ msgstr "Notiz gespeichert"
 msgid "Notes"
 msgstr "Notizen"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Nothing counted yet. Stats count what's read from when this plugin was switched on; reading before that isn't known."
+msgstr "Noch nichts gezählt. Die Statistik zählt, was ab dem Einschalten dieses Plugins gelesen wird; was davor gelesen wurde, ist nicht bekannt."
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Nothing has happened yet."
 msgstr "Bisher ist nichts passiert."
@@ -3188,6 +3278,10 @@ msgstr "Nichts wurde geändert"
 #: app/web/static/js/app.js
 msgid "Nothing was installed"
 msgstr "Nichts wurde installiert"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Nothing yet."
+msgstr "Noch nichts."
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Novel"
@@ -3304,6 +3398,10 @@ msgstr "Das kann nur ein Admin"
 #: app/api/series.py
 msgid "Only an admin can refresh metadata"
 msgstr "Nur ein Admin kann Metadaten aktualisieren"
+
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Only an admin can see other people's stats"
+msgstr "Nur ein Admin kann die Statistik anderer sehen"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Only folders mounted in the container are visible (e.g. /library2)."
@@ -3499,7 +3597,7 @@ msgstr "Lesezeichen auf Seite {n} gesetzt. Eine Notiz unter Leseoptionen → Les
 msgid "Page {page} of {pages}"
 msgstr "Seite {page} von {pages}"
 
-#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Pages"
 msgstr "Seiten"
 
@@ -3823,6 +3921,12 @@ msgstr "Lesemodus: {mode}"
 msgid "Reading mode…"
 msgstr "Lesemodus…"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Reading on {n} day in the last year"
+msgid_plural "Reading on {n} days in the last year"
+msgstr[0] "Gelesen an {n} Tag im letzten Jahr"
+msgstr[1] "Gelesen an {n} Tagen im letzten Jahr"
+
 #: app/web/static/js/reader.js
 msgid "Reading options"
 msgstr "Leseoptionen"
@@ -3830,6 +3934,10 @@ msgstr "Leseoptionen"
 #: app/web/static/js/reader.js
 msgid "Reading speed"
 msgstr "Lesegeschwindigkeit"
+
+#: app/plugins/builtin/reading_stats/__init__.py app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/reading_stats/stats.js
+msgid "Reading stats"
+msgstr "Lesestatistik"
 
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
 msgid "Reading status"
@@ -4002,6 +4110,10 @@ msgid "Removed {n} series from favorites"
 msgid_plural "Removed {n} series from favorites"
 msgstr[0] "{n} Serie aus Favoriten entfernt"
 msgstr[1] "{n} Serien aus Favoriten entfernt"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Removes everything counted for you so far. Counting goes on from now."
+msgstr "Entfernt alles, was bisher für Sie gezählt wurde. Ab jetzt wird weiter gezählt."
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Renamed the account {old} to {new}"
@@ -4323,7 +4435,7 @@ msgstr "Sende Quelle und ID des Plugins"
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
 msgstr "Getrennte Bibliotheken (Manga, Comics...) mit Tabs auf dem Startbildschirm, je mit Lesemodus und optionalem Passwort. Eingebaut."
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/settings.html
 msgid "Series"
 msgstr "Serien"
 
@@ -4681,6 +4793,12 @@ msgstr "Hat ein Update auf {to} gestartet"
 msgid "Started going back to {to}"
 msgstr "Hat die Rückkehr zu {to} gestartet"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Started {n} series"
+msgid_plural "Started {n} series"
+msgstr[0] "{n} Serie begonnen"
+msgstr[1] "{n} Serien begonnen"
+
 #: app/web/static/js/app.js
 msgid "Starting…"
 msgstr "Wird gestartet…"
@@ -4692,6 +4810,10 @@ msgstr "Beginnt mit"
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/sheets/library.html
 msgid "Starts with {letter}"
 msgstr "Beginnt mit {letter}"
+
+#: app/plugins/builtin/reading_stats/nav.html
+msgid "Stats"
+msgstr "Statistik"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Status"
@@ -4761,7 +4883,7 @@ msgstr "Hat {name} eingeschaltet"
 msgid "System"
 msgstr "System"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
 msgid "Tags"
 msgstr "Tags"
 
@@ -5161,6 +5283,10 @@ msgstr "Diese Bibliothek ist gesperrt"
 msgid "This library is locked. Its series show again in this browser after the password, until “Lock now” or a new tab."
 msgstr "Diese Bibliothek ist gesperrt. Nach dem Passwort erscheinen ihre Serien in diesem Browser wieder, bis „Jetzt sperren“ oder zu einem neuen Tab."
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "This month"
+msgstr "Diesen Monat"
+
 #: app/api/system.py
 msgid "This plugin has no web pages"
 msgstr "Dieses Plugin hat keine Webseiten"
@@ -5225,7 +5351,11 @@ msgstr "Diese Version braucht einen neuen Installer. Lade ihn von github.com/ivo
 msgid "This was the last book in the series."
 msgstr "Das war das letzte Buch der Serie."
 
-#: app/web/static/js/kit.js
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "This week"
+msgstr "Diese Woche"
+
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "This year"
 msgstr "Dieses Jahr"
 
@@ -5240,6 +5370,14 @@ msgstr "Zeit (lokal)"
 #: app/plugins/builtin/activity_log/export.py
 msgid "Time (UTC)"
 msgstr "Zeit (UTC)"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Time read"
+msgstr "Lesezeit"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Time read per month"
+msgstr "Lesezeit pro Monat"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py
 msgid "Title"
@@ -5269,7 +5407,7 @@ msgstr "Bis"
 msgid "to chapter"
 msgstr "bis Kapitel"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/kit.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "Today"
 msgstr "Heute"
 
@@ -5296,6 +5434,10 @@ msgstr "Oben"
 #: app/plugins/builtin/nav/__init__.py app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Top bar"
 msgstr "Obere Leiste"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Top genres"
+msgstr "Top-Genres"
 
 #: app/web/static/js/app.js
 msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
@@ -5601,6 +5743,10 @@ msgstr "Benutzer"
 msgid "User ID"
 msgstr "Benutzer-ID"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "user: an account id, or all"
+msgstr "user: eine Konto-ID oder all"
+
 #: app/web/templates/settings/plugin.html
 msgid "Uses:"
 msgstr "Nutzt:"
@@ -5801,6 +5947,10 @@ msgstr "Wer hat was wann getan: Anmeldungen, Konten, Ordner und Scans, gelöscht
 msgid "Whole days, both included. Leave a box empty for no limit."
 msgstr "Ganze Tage, beide eingeschlossen. Lass ein Feld leer für keine Grenze."
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Whose stats"
+msgstr "Wessen Statistik"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Why"
 msgstr "Warum"
@@ -5849,9 +5999,13 @@ msgstr "Falscher Name oder falsches Passwort"
 msgid "Wrong password"
 msgstr "Falsches Passwort"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/static/js/kit.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/kit.js
 msgid "Year"
 msgstr "Jahr"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Year in review"
+msgstr "Jahresrückblick"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
@@ -5919,6 +6073,10 @@ msgstr "Dein eigenes Bild erscheint im Regal so, wie es ist: ein hohes, schmales
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
 msgstr "Deine eigenen Plugins sind nicht geladen, nur die eingebauten. Schalte das aus, das Probleme macht."
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Your reading stats were cleared"
+msgstr "Ihre Lesestatistik wurde gelöscht"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Zoom allowed (tap to lock)"
 msgstr "Zoom erlaubt (tippen zum Sperren)"
@@ -5943,6 +6101,10 @@ msgstr "{book}, gelesen"
 msgid "{book}, {pct}% read"
 msgstr "{book}, {pct} % gelesen"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "{c} chapters, {v} volumes"
+msgstr "{c} Kapitel, {v} Bände"
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr "{from}–{to} Kapitel"
@@ -5954,6 +6116,10 @@ msgstr "{from}–{to} Bände"
 #: app/plugins/builtin/series_page/series_page.js
 msgid "{have} of {of} chapters here"
 msgstr "{have} von {of} Kapiteln vorhanden"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "{h} h {m} min"
+msgstr "{h} Std. {m} Min."
 
 #: app/plugins/query.py
 msgid "{key} must be a day like 2026-11-27"
@@ -6002,6 +6168,10 @@ msgstr "{library} ist gesperrt. Tippe oben auf ihren Tab, um sie zu entsperren."
 #: app/web/static/js/app.js
 msgid "{matched} matched, {failed} need attention"
 msgstr "{matched} zugeordnet, {failed} brauchen Aufmerksamkeit"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "{m} min"
+msgstr "{m} Min."
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "{name} (offline)"
@@ -6067,7 +6237,7 @@ msgid_plural "{n} ch."
 msgstr[0] "{n} Kap."
 msgstr[1] "{n} Kap."
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
 msgstr[0] "{n} Kapitel"
@@ -6117,7 +6287,7 @@ msgstr[1] "{n} neue Bücher"
 msgid "{n} not installed yet"
 msgstr "{n} noch nicht installiert"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] "{n} Seite"
@@ -6177,7 +6347,7 @@ msgid_plural "{n} vol."
 msgstr[0] "{n} Bd."
 msgstr[1] "{n} Bde."
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
 msgstr[0] "{n} Band"

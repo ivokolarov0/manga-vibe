@@ -245,6 +245,13 @@ website never slows the reader. A crash is logged and the next event still runs.
 own changes fire them (reading, the Read/Unread buttons, picking a status), not scans and not
 changes made by plugins.
 
+**`on_page_read(ctx, event)`** (Plugin API 58, issue #394) is different: it comes for **every
+account**, each time someone's reader saves their place (a page shown, about once per page). `event`
+is a dict: `at` (UTC, ISO, when it happened), `user_id`, `book_id`, `series_id`, `page` (from 0),
+`previous` (the page saved before, or `None`: the book is new to them), `pages`, `completed` (this
+page made the book read) and `kind` (`"volume"` or `"chapter"`). The Read / Unread buttons don't send
+it. The built-in Reading stats plugin keeps reading sessions from it.
+
 A tracker sync looks like this:
 
 ```python
@@ -654,7 +661,6 @@ Settings. Plugin API 11.
 | `book-row` | each book in the series page's Books list, before its Read button. `b` is the book (`b.id`, `b.label`, `b.completed`, `b.page`), `s` the series. For a short label, `book_badges()` is simpler. Plugin API 11 |
 | `card-badges` | each series card in the library, on Continue reading and on Home. `s` is the card's series (`s.id`, `s.title`, `s.reading_status`). A `<span class="badge">` is stacked in the poster's bottom-right corner. Plugin API 11 |
 | `continue-top` | the Continue reading page, above its grid. Not inside a component of yours: give it `x-data`. Plugin API 11 |
-
 More slots are added as more of the app becomes plugins.
 
 The page itself is put together from Jinja templates (`app/web/templates/`), where a slot is

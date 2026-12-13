@@ -1,0 +1,143 @@
+<!-- Settings → Reading stats (#/settings/stats, everyone's own; admins can pick an account or everyone):
+     readingStats in stats.js. The words: t() (#263) -->
+<section x-show="section === 'stats'" x-data="readingStats" class="stats-page" aria-labelledby="stats-title">
+  <h2 id="stats-title" x-text="t('Reading stats')"></h2>
+  <p class="muted" x-text="sinceText"></p>
+  <p class="muted" x-show="error" x-text="error"></p>
+
+  <!-- admins: whose stats -->
+  <label x-field class="setting-row" x-show="$store.app.admin && otherPeople.length">
+    <span class="label"><span x-text="t('Whose stats')"></span></span>
+    <select x-model="who" @change="load()">
+      <option value="" x-text="t('Mine')"></option>
+      <option value="all" x-text="t('Everyone together')"></option>
+      <template x-for="p in otherPeople" :key="p.id"><option :value="String(p.id)" x-text="p.name"></option></template>
+    </select>
+  </label>
+
+  <template x-if="s">
+    <div class="stats-body">
+      <!-- the totals: a tile per period -->
+      <div class="stat-tiles">
+        <template x-for="p in PERIODS" :key="p.key">
+          <div class="stat-tile">
+            <span class="st-label" x-text="p.label"></span>
+            <b class="st-hero" x-text="dur(s.periods[p.key].seconds)"></b>
+            <span class="st-sub" x-text="counts(s.periods[p.key])"></span>
+          </div>
+        </template>
+      </div>
+
+      <!-- the calendar: a square per day, darker for more time read -->
+      <section class="stats-card">
+        <h3 x-text="t('Every day')"></h3>
+        <p class="stats-streak">
+          <span x-text="tn('Current streak: {n} day', 'Current streak: {n} days', s.streak.current, { n: fmtNum(s.streak.current) })"></span>
+          <span aria-hidden="true">·</span>
+          <span x-text="tn('Longest: {n} day', 'Longest: {n} days', s.streak.longest, { n: fmtNum(s.streak.longest) })"></span>
+        </p>
+        <div class="heat-scroll">
+          <div class="heat" role="img" :aria-label="calendarLabel">
+            <template x-for="c in cells" :key="c.date">
+              <i :class="'lv' + c.level + (c.future ? ' future' : '')" :title="c.title"
+                 @mouseenter="tip($event, c.title)" @mouseleave="tip(null)"></i>
+            </template>
+          </div>
+        </div>
+        <div class="heat-legend" aria-hidden="true">
+          <span x-text="t('Less')"></span><i class="lv0"></i><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span x-text="t('More')"></span>
+        </div>
+      </section>
+
+      <!-- the most read, all time -->
+      <section class="stats-card">
+        <h3 x-text="t('Most read')"></h3>
+        <p class="muted" x-show="!s.top.series.length" x-text="t('Nothing yet.')"></p>
+        <div class="top-lists" x-show="s.top.series.length">
+          <div class="top-list">
+            <h4 x-text="t('Series')"></h4>
+            <ol>
+              <template x-for="x in s.top.series" :key="x.id">
+                <li><a :href="`#/series/${x.id}`" class="top-series"><img :src="x.poster" alt="" loading="lazy">
+                  <span x-text="x.title"></span></a>
+                  <small x-text="dur(x.seconds)"></small></li>
+              </template>
+            </ol>
+          </div>
+          <template x-for="g in TOPS" :key="g.key">
+            <div class="top-list" x-show="s.top[g.key].length">
+              <h4 x-text="g.label"></h4>
+              <ol>
+                <template x-for="x in s.top[g.key]" :key="x.name">
+                  <li><span class="top-name" x-text="x.name"></span><small x-text="dur(x.seconds)"></small>
+                    <span class="top-bar" :style="`--w: ${share(x, s.top[g.key])}%`" aria-hidden="true"></span></li>
+                </template>
+              </ol>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- the year in review -->
+      <section class="stats-card" x-show="s.years.length">
+        <div class="year-head">
+          <h3 x-text="t('Year in review')"></h3>
+          <select x-model.number="year" @change="loadYear()" :aria-label="t('Year')">
+            <template x-for="yr in s.years" :key="yr"><option :value="yr" x-text="yr"></option></template>
+          </select>
+        </div>
+        <template x-if="y">
+          <div>
+            <div class="stat-tiles">
+              <div class="stat-tile"><span class="st-label" x-text="t('Time read')"></span><b class="st-hero" x-text="dur(y.seconds)"></b></div>
+              <div class="stat-tile"><span class="st-label" x-text="t('Pages')"></span><b class="st-hero" x-text="fmtNum(y.pages)"></b></div>
+              <div class="stat-tile"><span class="st-label" x-text="t('Chapters and volumes')"></span><b class="st-hero" x-text="fmtNum(y.chapters + y.volumes)"></b>
+                <span class="st-sub" x-text="t('{c} chapters, {v} volumes', { c: fmtNum(y.chapters), v: fmtNum(y.volumes) })"></span></div>
+              <div class="stat-tile"><span class="st-label" x-text="t('Days with reading')"></span><b class="st-hero" x-text="fmtNum(y.days)"></b></div>
+              <div class="stat-tile" x-show="y.busiest_month"><span class="st-label" x-text="t('Busiest month')"></span>
+                <b class="st-hero" x-text="y.busiest_month && monthName(y.busiest_month.month)"></b>
+                <span class="st-sub" x-text="y.busiest_month && dur(y.busiest_month.seconds)"></span></div>
+            </div>
+            <!-- time read per month: one bar each -->
+            <div class="month-bars" role="list" :aria-label="t('Time read per month')">
+              <template x-for="m in y.months" :key="m.month">
+                <div class="mb" role="listitem" :aria-label="`${monthName(m.month)}: ${dur(m.seconds)}`"
+                     @mouseenter="tip($event, `${monthName(m.month)}: ${dur(m.seconds)}, ${pagesText(m.pages)}`)" @mouseleave="tip(null)">
+                  <span class="mb-bar" :style="`--h: ${monthShare(m)}%`"></span>
+                  <span class="mb-label" x-text="monthName(m.month, 'narrow')"></span>
+                </div>
+              </template>
+            </div>
+            <div class="year-series" x-show="y.started.length">
+              <h4 x-text="tn('Started {n} series', 'Started {n} series', y.started.length, { n: fmtNum(y.started.length) })"></h4>
+              <div class="year-posters">
+                <template x-for="x in y.started" :key="x.id">
+                  <a :href="`#/series/${x.id}`" :title="x.title"><img :src="x.poster" :alt="x.title" loading="lazy"></a>
+                </template>
+              </div>
+            </div>
+            <div class="year-series" x-show="y.finished && y.finished.length">
+              <h4 x-text="y.finished && tn('Finished {n} series', 'Finished {n} series', y.finished.length, { n: fmtNum(y.finished.length) })"></h4>
+              <div class="year-posters">
+                <template x-for="x in (y.finished || [])" :key="x.id">
+                  <a :href="`#/series/${x.id}`" :title="x.title"><img :src="x.poster" :alt="x.title" loading="lazy"></a>
+                </template>
+              </div>
+            </div>
+            <div class="year-series" x-show="y.top_genres.length">
+              <h4 x-text="t('Top genres')"></h4>
+              <p x-text="y.top_genres.slice(0, 5).map((g) => g.name).join(' · ')"></p>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <div x-field class="setting-row" x-show="who === ''">
+        <span class="label"><span x-text="t('Clear my stats')"></span>
+          <small x-text="t('Removes everything counted for you so far. Counting goes on from now.')"></small></span>
+        <button type="button" class="btn small danger" @click="clearMine()" x-text="t('Clear…')"></button>
+      </div>
+    </div>
+  </template>
+  <div class="stats-tip" x-show="tipText" x-text="tipText" :style="tipStyle" aria-hidden="true"></div>
+</section>

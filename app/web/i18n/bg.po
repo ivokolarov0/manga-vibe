@@ -285,6 +285,10 @@ msgstr "Добавя бутон „Случайна поредица“ в би�
 msgid "Adds Settings → Activity, for admins only"
 msgstr "Добавя Настройки → Действия, само за администраторите"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Adds Settings → Reading stats (admins also see everyone's)"
+msgstr "Добавя Настройки → Статистика за четенето (админите виждат и тази на всички)"
+
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
 msgstr "Добавя разделите на библиотеките, Настройки → Библиотеки и избора на библиотека"
@@ -320,6 +324,10 @@ msgstr "Всичко е прочетено"
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "All selected"
 msgstr "Всички са избрани"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "All time"
+msgstr "Общо"
 
 #: app/web/static/js/app.js
 msgid "Allow and install"
@@ -443,7 +451,7 @@ msgstr "Най-много {n} запазени търсения"
 msgid "Author"
 msgstr "Автор"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js
 msgid "Authors"
 msgstr "Автори"
 
@@ -631,6 +639,10 @@ msgstr "Вградена версия (от Docker образа)"
 msgid "Built-in version (from the installer)"
 msgstr "Вградена версия (от инсталатора)"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Busiest month"
+msgstr "Най-активен месец"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "by {names}"
 msgstr "от {names}"
@@ -773,6 +785,10 @@ msgstr "Файловете с глави без номер на том още н
 msgid "Chapters"
 msgstr "Глави"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Chapters and volumes"
+msgstr "Глави и томове"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Chapters grouped by a guess from the series’ volume and chapter counts"
 msgstr "Главите са групирани по догадка от броя томове и глави на поредицата"
@@ -833,6 +849,10 @@ msgstr "Изчисти всички"
 msgid "Clear filters"
 msgstr "Изчисти филтрите"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Clear my stats"
+msgstr "Изчистване на статистиката ми"
+
 #: app/web/static/js/app.js
 msgid "Clear progress"
 msgstr "Изчисти напредъка"
@@ -840,6 +860,10 @@ msgstr "Изчисти напредъка"
 #: app/web/static/js/app.js
 msgid "Clear progress for every book in this series? It will also be removed from Continue reading."
 msgstr "Да се изчисти ли напредъкът за всички книги от поредицата? Тя ще бъде премахната и от Продължи четенето."
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Clear stats"
+msgstr "Изчистване"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Clear the activity log?"
@@ -869,6 +893,10 @@ msgstr "Изчисти търсенето"
 msgid "Clear volume (use the file names')"
 msgstr "Изчисти тома (по имената на файловете)"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Clear your reading stats?"
+msgstr "Да се изчисти ли статистиката ви за четенето?"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Cleared"
 msgstr "Изчистено"
@@ -886,6 +914,10 @@ msgstr "Изчисти {name}"
 #: app/web/static/js/app.js
 msgid "Cleared: the series page shows the path inside Docker"
 msgstr "Изчистено: страницата на поредицата показва пътя в Docker"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Clear…"
+msgstr "Изчистване…"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/shell/toasts.html
 msgid "Close"
@@ -1027,6 +1059,10 @@ msgstr "Изгледът не можа да се запази: {error}"
 msgid "Couldn't copy. Select the path and copy it by hand."
 msgstr "Копирането не успя. Маркирайте пътя и го копирайте ръчно."
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Counted since {date}. Reading before that isn't known."
+msgstr "Броено от {date}. Четенето преди това не е известно."
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Cover from {source}"
 msgstr "Корица от {source}"
@@ -1063,6 +1099,12 @@ msgstr "Изрязване на полетата: изключено или вк
 msgid "Current password"
 msgstr "Текуща парола"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Current streak: {n} day"
+msgid_plural "Current streak: {n} days"
+msgstr[0] "Поредни дни сега: {n} ден"
+msgstr[1] "Поредни дни сега: {n} дни"
+
 #: app/web/static/js/app.js
 msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; the Original fit shows the whole page"
 msgstr "Отрязва празните бели или черни полета на страниците, така че рисунката заема повече от екрана. Във вертикален режим се изрязват само страните; „Оригинален размер“ показва цялата страница"
@@ -1078,6 +1120,10 @@ msgstr "По-тъмните страници са по-щадящи за очи�
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Database"
 msgstr "База данни"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Days with reading"
+msgstr "Дни с четене"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Decides which series the library lists and in what order; connects to nothing"
@@ -1433,6 +1479,10 @@ msgstr "Грешка"
 msgid "Errors"
 msgstr "Грешки"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Every day"
+msgstr "Всеки ден"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Every entry is removed for good; export it first to keep a copy. The log then starts with one entry saying you cleared it."
 msgstr "Всеки запис се премахва завинаги; първо го експортирайте, за да запазите копие. След това дневникът започва с един запис, че сте го изчистили."
@@ -1469,9 +1519,17 @@ msgstr "Всеки влиза с акаунт. Всеки акаунт има с
 msgid "Everyone logs in; each account has its own progress, favorites, saved searches and reader settings. Admins manage the app and pick the libraries each account sees. Built in."
 msgstr "Всеки влиза с акаунт; всеки акаунт има свой напредък, любими, запазени търсения и настройки на четеца. Администраторите управляват приложението и избират кои библиотеки вижда всеки акаунт. Вградена."
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Everyone together"
+msgstr "Всички заедно"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Everything"
 msgstr "Всичко"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Everything counted for you so far is removed. Counting goes on from now."
+msgstr "Всичко преброено за вас досега се изтрива. Броенето продължава от сега."
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Example: one zip with chapters 10 to 18 → Chapter 10, to chapter 18."
@@ -1645,6 +1703,12 @@ msgstr "Завършена"
 msgid "Finished series with volumes or chapters missing"
 msgstr "Завършена поредица с липсващи томове или глави"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Finished {n} series"
+msgid_plural "Finished {n} series"
+msgstr[0] "Завършена {n} поредица"
+msgstr[1] "Завършени {n} поредици"
+
 #: app/web/static/js/app.js
 msgid "Fit"
 msgstr "Мащаб"
@@ -1801,7 +1865,7 @@ msgstr "Цял екран, екранът не изгасва, бутоните 
 msgid "Gaps in the chapter numbers. Often fine (volumes may cover them)."
 msgstr "Пропуски в номерата на главите. Често е наред (томовете може да ги покриват)."
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
 msgid "Genres"
 msgstr "Жанрове"
 
@@ -2008,6 +2072,10 @@ msgstr "Колко"
 #: app/web/templates/settings/bookshelf.html
 msgid "How much of a cover the book before it hides"
 msgstr "Колко от корицата скрива книгата преди нея"
+
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "How much you read: time, pages, chapters and volumes by day, week, month and year, a calendar, streaks, your most read series, genres and authors, and a year in review. Counts from when it's switched on. Built in."
+msgstr "Колко четете: време, страници, глави и томове по дни, седмици, месеци и години, календар, поредни дни, най-четените ви поредици, жанрове и автори и обобщение на годината. Брои от включването си. Вграден."
 
 #: app/web/static/js/app.js
 msgid "Idle. New series are matched automatically after each scan."
@@ -2257,6 +2325,10 @@ msgstr "Пази акаунтите (хешове на паролите) в ба
 msgid "Keeps the log in MangaVibe's database; connects to nothing"
 msgstr "Пази дневника в базата данни на MangaVibe; не се свързва никъде"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Keeps when and how much each person reads in MangaVibe's database; connects to nothing"
+msgstr "Пази кога и колко чете всеки в базата данни на MangaVibe; не се свързва с нищо"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "key"
 msgstr "ключ"
@@ -2333,7 +2405,7 @@ msgstr "Отляво надясно"
 msgid "Length"
 msgstr "Дължина"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js
 msgid "Less"
 msgstr "По-малък"
 
@@ -2488,6 +2560,12 @@ msgstr "Влезе"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Logged out"
 msgstr "Излезе"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Longest: {n} day"
+msgid_plural "Longest: {n} days"
+msgstr[0] "Най-дълго: {n} ден"
+msgstr[1] "Най-дълго: {n} дни"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Look again"
@@ -2703,6 +2781,10 @@ msgstr "Източниците на метаданни не отговарят; 
 msgid "Min"
 msgstr "Мин."
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Mine"
+msgstr "Моята"
+
 #: app/plugins/builtin/attention_lists/templates/attention/gaps.html
 msgid "Missing chapter {chapters}"
 msgstr "Липсва глава {chapters}"
@@ -2723,7 +2805,7 @@ msgstr "Липсващи метаданни"
 msgid "Month"
 msgstr "Месец"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "More"
 msgstr "По-голям"
 
@@ -2754,6 +2836,10 @@ msgstr "Най-голям"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Most first"
 msgstr "Първо най-много"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Most read"
+msgstr "Най-четени"
 
 #: app/plugins/builtin/libraries/select_menu.html
 msgid "Move to library…"
@@ -3133,6 +3219,10 @@ msgstr "Бележката е запазена"
 msgid "Notes"
 msgstr "Бележки"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Nothing counted yet. Stats count what's read from when this plugin was switched on; reading before that isn't known."
+msgstr "Още нищо не е преброено. Статистиката брои прочетеното от включването на този плъгин; четенето преди това не е известно."
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Nothing has happened yet."
 msgstr "Още нищо не се е случило."
@@ -3188,6 +3278,10 @@ msgstr "Нищо не е променено"
 #: app/web/static/js/app.js
 msgid "Nothing was installed"
 msgstr "Нищо не е инсталирано"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Nothing yet."
+msgstr "Още нищо."
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Novel"
@@ -3304,6 +3398,10 @@ msgstr "Само администратор може да направи тов�
 #: app/api/series.py
 msgid "Only an admin can refresh metadata"
 msgstr "Само администратор може да обновява метаданните"
+
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Only an admin can see other people's stats"
+msgstr "Само админ може да вижда статистиката на други хора"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Only folders mounted in the container are visible (e.g. /library2)."
@@ -3499,7 +3597,7 @@ msgstr "Страница {n} е с отметка. Добавете бележк
 msgid "Page {page} of {pages}"
 msgstr "Страница {page} от {pages}"
 
-#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Pages"
 msgstr "Страници"
 
@@ -3823,6 +3921,12 @@ msgstr "Режим на четене: {mode}"
 msgid "Reading mode…"
 msgstr "Режим на четене…"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Reading on {n} day in the last year"
+msgid_plural "Reading on {n} days in the last year"
+msgstr[0] "Четене в {n} ден през последната година"
+msgstr[1] "Четене в {n} дни през последната година"
+
 #: app/web/static/js/reader.js
 msgid "Reading options"
 msgstr "Опции за четене"
@@ -3830,6 +3934,10 @@ msgstr "Опции за четене"
 #: app/web/static/js/reader.js
 msgid "Reading speed"
 msgstr "Скорост на четене"
+
+#: app/plugins/builtin/reading_stats/__init__.py app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/reading_stats/stats.js
+msgid "Reading stats"
+msgstr "Статистика за четенето"
 
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
 msgid "Reading status"
@@ -4002,6 +4110,10 @@ msgid "Removed {n} series from favorites"
 msgid_plural "Removed {n} series from favorites"
 msgstr[0] "{n} поредица е махната от любими"
 msgstr[1] "{n} поредици са махнати от любими"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Removes everything counted for you so far. Counting goes on from now."
+msgstr "Изтрива всичко преброено за вас досега. Броенето продължава от сега."
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Renamed the account {old} to {new}"
@@ -4323,7 +4435,7 @@ msgstr "Изпратете източника и id на добавката"
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
 msgstr "Отделни библиотеки (Манга, Комикси...) с раздели на началния екран, всяка със свой режим на четене и парола по желание. Вградена."
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/settings.html
 msgid "Series"
 msgstr "Поредици"
 
@@ -4681,6 +4793,12 @@ msgstr "Пусна обновяване до {to}"
 msgid "Started going back to {to}"
 msgstr "Пусна връщане към {to}"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Started {n} series"
+msgid_plural "Started {n} series"
+msgstr[0] "Започната {n} поредица"
+msgstr[1] "Започнати {n} поредици"
+
 #: app/web/static/js/app.js
 msgid "Starting…"
 msgstr "Стартиране…"
@@ -4692,6 +4810,10 @@ msgstr "Започва с"
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/sheets/library.html
 msgid "Starts with {letter}"
 msgstr "Започва с {letter}"
+
+#: app/plugins/builtin/reading_stats/nav.html
+msgid "Stats"
+msgstr "Статистика"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Status"
@@ -4761,7 +4883,7 @@ msgstr "Включи {name}"
 msgid "System"
 msgstr "Система"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
 msgid "Tags"
 msgstr "Етикети"
 
@@ -5161,6 +5283,10 @@ msgstr "Тази библиотека е заключена"
 msgid "This library is locked. Its series show again in this browser after the password, until “Lock now” or a new tab."
 msgstr "Тази библиотека е заключена. Поредиците ѝ се показват отново в този браузър след паролата, до „Заключи сега“ или нов раздел."
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "This month"
+msgstr "Този месец"
+
 #: app/api/system.py
 msgid "This plugin has no web pages"
 msgstr "Тази добавка няма уеб страници"
@@ -5225,7 +5351,11 @@ msgstr "Тази версия изисква нов инсталатор. Изт
 msgid "This was the last book in the series."
 msgstr "Това беше последната книга от поредицата."
 
-#: app/web/static/js/kit.js
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "This week"
+msgstr "Тази седмица"
+
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "This year"
 msgstr "Тази година"
 
@@ -5240,6 +5370,14 @@ msgstr "Час (местен)"
 #: app/plugins/builtin/activity_log/export.py
 msgid "Time (UTC)"
 msgstr "Час (UTC)"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Time read"
+msgstr "Време за четене"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Time read per month"
+msgstr "Време за четене по месеци"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py
 msgid "Title"
@@ -5269,7 +5407,7 @@ msgstr "До"
 msgid "to chapter"
 msgstr "до глава"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/kit.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "Today"
 msgstr "Днес"
 
@@ -5296,6 +5434,10 @@ msgstr "Горе"
 #: app/plugins/builtin/nav/__init__.py app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Top bar"
 msgstr "Горна лента"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Top genres"
+msgstr "Най-четени жанрове"
 
 #: app/web/static/js/app.js
 msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
@@ -5601,6 +5743,10 @@ msgstr "Потребител"
 msgid "User ID"
 msgstr "ID на потребителя"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "user: an account id, or all"
+msgstr "user: номер на профил или all"
+
 #: app/web/templates/settings/plugin.html
 msgid "Uses:"
 msgstr "Използва:"
@@ -5801,6 +5947,10 @@ msgstr "Кой какво е направил и кога: влизания, а�
 msgid "Whole days, both included. Leave a box empty for no limit."
 msgstr "Цели дни, включително двата. Оставете поле празно за без ограничение."
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Whose stats"
+msgstr "Чия статистика"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Why"
 msgstr "Защо"
@@ -5849,9 +5999,13 @@ msgstr "Грешно име или парола"
 msgid "Wrong password"
 msgstr "Грешна парола"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/static/js/kit.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/kit.js
 msgid "Year"
 msgstr "Година"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Year in review"
+msgstr "Годината накратко"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
@@ -5919,6 +6073,10 @@ msgstr "Вашата снимка се показва на рафта такав
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
 msgstr "Вашите добавки не са заредени, само вградените. Изключете тази, която създава проблеми."
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Your reading stats were cleared"
+msgstr "Статистиката ви за четенето е изчистена"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Zoom allowed (tap to lock)"
 msgstr "Мащабирането е разрешено (докоснете, за да заключите)"
@@ -5943,6 +6101,10 @@ msgstr "{book}, прочетен"
 msgid "{book}, {pct}% read"
 msgstr "{book}, прочетен {pct}%"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "{c} chapters, {v} volumes"
+msgstr "{c} глави, {v} тома"
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr "{from}–{to} глави"
@@ -5954,6 +6116,10 @@ msgstr "{from}–{to} тома"
 #: app/plugins/builtin/series_page/series_page.js
 msgid "{have} of {of} chapters here"
 msgstr "{have} от {of} глави са тук"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "{h} h {m} min"
+msgstr "{h} ч {m} мин"
 
 #: app/plugins/query.py
 msgid "{key} must be a day like 2026-11-27"
@@ -6002,6 +6168,10 @@ msgstr "{library} е заключена. Докоснете раздела ѝ г
 #: app/web/static/js/app.js
 msgid "{matched} matched, {failed} need attention"
 msgstr "{matched} намерени, {failed} се нуждаят от внимание"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "{m} min"
+msgstr "{m} мин"
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "{name} (offline)"
@@ -6067,7 +6237,7 @@ msgid_plural "{n} ch."
 msgstr[0] "{n} гл."
 msgstr[1] "{n} гл."
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
 msgstr[0] "{n} глава"
@@ -6117,7 +6287,7 @@ msgstr[1] "{n} нови книги"
 msgid "{n} not installed yet"
 msgstr "{n} още не са инсталирани"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] "{n} страница"
@@ -6177,7 +6347,7 @@ msgid_plural "{n} vol."
 msgstr[0] "{n} т."
 msgstr[1] "{n} т."
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
 msgstr[0] "{n} том"
