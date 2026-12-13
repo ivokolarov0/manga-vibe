@@ -299,6 +299,10 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
+#: app/web/templates/settings/plugins.html
+msgid "Added by you"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Added the account {name}"
 msgstr ""
@@ -805,10 +809,6 @@ msgstr ""
 msgid "Card width"
 msgstr ""
 
-#: app/web/templates/settings/plugins.html
-msgid "Category"
-msgstr ""
-
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Ch {first}–{last}"
 msgstr ""
@@ -1043,7 +1043,7 @@ msgstr ""
 msgid "Clear…"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/shell/toasts.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/toasts.html
 msgid "Close"
 msgstr ""
 
@@ -1069,10 +1069,6 @@ msgstr ""
 
 #: app/plugins/builtin/collections/settings.html
 msgid "Collections group series by hand; open one to see it like the library. Reading lists keep books from any series in the order to read them, and the reader goes on to the next book in the list. Shared ones everyone can see, but only you can change."
-msgstr ""
-
-#: app/web/templates/settings/plugins.html
-msgid "Come with MangaVibe"
 msgstr ""
 
 #: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/settings.html
@@ -1655,7 +1651,7 @@ msgstr ""
 msgid "Error"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/attention_lists/__init__.py app/web/templates/settings/plugins.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/attention_lists/__init__.py
 msgid "Errors"
 msgstr ""
 
@@ -1681,10 +1677,6 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Every library is locked. Tap a tab above to unlock it."
-msgstr ""
-
-#: app/web/templates/settings/plugins.html
-msgid "Every plugin loaded."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2098,6 +2090,10 @@ msgid "Genres appear once series have metadata."
 msgstr ""
 
 #: app/web/templates/settings/plugins.html
+msgid "Get more"
+msgstr ""
+
+#: app/web/templates/settings/plugins.html
 msgid "Get plugins"
 msgstr ""
 
@@ -2462,6 +2458,12 @@ msgstr ""
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Install the app"
 msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Install {n} update?"
+msgid_plural "Install {n} updates?"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/web/static/js/app.js
 msgid "Install {plugin} from {url}?"
@@ -2885,6 +2887,10 @@ msgstr[1] ""
 msgid "Look again"
 msgstr ""
 
+#: app/web/templates/settings/plugins.html
+msgid "Look in Get more"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Looking for metadata…"
 msgstr ""
@@ -3282,6 +3288,10 @@ msgid "Navigation bar"
 msgstr ""
 
 #: app/web/templates/settings/plugins.html
+msgid "Needs a look"
+msgstr ""
+
+#: app/web/templates/settings/plugins.html
 msgid "needs attention"
 msgstr ""
 
@@ -3597,6 +3607,10 @@ msgstr ""
 msgid "Not in your library"
 msgstr ""
 
+#: app/web/templates/settings/plugins.html
+msgid "Not installed"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Not matched (your choice)"
 msgstr ""
@@ -3765,7 +3779,7 @@ msgstr ""
 msgid "Oak"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html
 msgid "Off"
 msgstr ""
 
@@ -3789,7 +3803,7 @@ msgstr ""
 msgid "Oldest first"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html
 msgid "On"
 msgstr ""
 
@@ -4201,10 +4215,6 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Plugin boxes over the page, e.g. translations. Lower shows the art underneath"
-msgstr ""
-
-#: app/web/templates/settings/plugins.html
-msgid "Plugin categories"
 msgstr ""
 
 #: app/api/books.py app/api/series.py app/api/system.py
@@ -5235,10 +5245,6 @@ msgstr ""
 msgid "Show the rows"
 msgstr ""
 
-#: app/web/templates/settings/plugin.html
-msgid "Show the {category} plugins"
-msgstr ""
-
 #: app/plugins/builtin/saved_searches/sheet.html
 msgid "Show these series"
 msgstr ""
@@ -5337,7 +5343,7 @@ msgstr ""
 msgid "Sort: {sort}"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Source"
 msgstr ""
 
@@ -6363,6 +6369,10 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
+#: app/web/static/js/app.js app/web/templates/settings/plugins.html
+msgid "Update all"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Update channel"
 msgstr ""
@@ -6381,10 +6391,6 @@ msgstr ""
 
 #: app/web/templates/settings/plugin.html
 msgid "Update to {version}"
-msgstr ""
-
-#: app/web/templates/settings/plugins.html
-msgid "Update {version}"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -6639,7 +6645,7 @@ msgstr ""
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr ""
 
-#: app/web/templates/settings/plugin.html
+#: app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
 msgid "What's new"
 msgstr ""
 
@@ -6839,6 +6845,10 @@ msgstr ""
 
 #: app/web/templates/shell/banners.html
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
+msgstr ""
+
+#: app/web/templates/settings/plugins.html
+msgid "Your plugins"
 msgstr ""
 
 #: app/plugins/builtin/reading_stats/stats.js
@@ -7095,6 +7105,10 @@ msgstr[1] ""
 
 #: app/plugins/builtin/offline_reading/offline.js
 msgid "{n} MB"
+msgstr ""
+
+#: app/web/templates/settings/plugins.html
+msgid "{n} new"
 msgstr ""
 
 #: app/web/static/js/app.js

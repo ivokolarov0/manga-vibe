@@ -14,11 +14,8 @@
     }
   }
 
-  /* shared by the settings nav and the Plugins sidebar: the small headings, the icon column and the
-     count pills (also on the Built in group of the Plugins tab) */
-  .settings-nav h4,
-  .plugin-cats h4,
-  .plugin-group-title {
+  /* the settings nav: the small headings, the icon column and the count pills */
+  .settings-nav h4 {
     color: var(--muted);
     font-size: 11px;
     font-weight: 600;
@@ -27,8 +24,7 @@
   }
 
   /* an icon from the sprite, or a plugin's own character */
-  .settings-nav .ico,
-  .plugin-cats .ico {
+  .settings-nav .ico {
     display: grid;
     flex: none;
     place-items: center;
@@ -57,14 +53,7 @@
     color: var(--accent);
   }
 
-  /* the picked category: on phones it is a filled chip, so the icon takes the chip's text colour */
-  .plugin-cats .on .ico {
-    color: inherit;
-  }
-
-  .settings-nav .count,
-  .plugin-cats .count,
-  .plugin-group-head .count {
+  .settings-nav .count {
     min-width: 20px;
     padding: 1px 6px;
     border-radius: 9px;
@@ -441,7 +430,28 @@
     container: plugins / inline-size;
   }
 
-  /* Installed / Get plugins / Sources & setup */
+  /* the title, and the Sources & setup button on its right (only its icon when narrow) */
+  .plugins-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    & h2 {
+      flex: 1;
+    }
+
+    & .btn {
+      flex: none;
+    }
+
+    @container plugins (max-width: 520px) {
+      & .btn .label {
+        display: none;
+      }
+    }
+  }
+
+  /* Your plugins / Get more */
   .plugin-tabs {
     margin: 4px 0 14px;
     overflow-x: auto;
@@ -477,183 +487,172 @@
     }
   }
 
-  .plugin-alerts {
+  /* Your plugins and Get more: what needs a look, the tools, then the groups */
+  .plugin-pane {
+    display: grid;
+    gap: 18px;
+  }
+
+  /* what needs a look (updates; .err: plugins that failed to load): a head, then a row each */
+  .plugin-look {
+    --look: var(--warn);
+
+    background: color-mix(in srgb, var(--look) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--look) 32%, transparent);
+    border-radius: var(--radius);
+
+    &.err {
+      --look: var(--danger);
+    }
+
+    & .plugin-look-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+
+      & .ic {
+        flex: none;
+        color: var(--look);
+      }
+
+      & b {
+        flex: 1;
+      }
+    }
+
+    /* a row always has the head or a row before it: the line is between them */
+    & .plugin-look-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      padding: 10px 12px;
+      border-top: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
+    }
+
+    & .plugin-text {
+      display: grid;
+      flex: 1 1 220px;
+      gap: 2px;
+      min-width: 0;
+
+      & a,
+      & strong {
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: none;
+        overflow-wrap: anywhere;
+      }
+
+      & small {
+        color: var(--muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+
+        & a {
+          font-weight: 400;
+          text-decoration: underline;
+        }
+      }
+
+      & .plugin-ver {
+        font-variant-numeric: tabular-nums;
+
+        & b {
+          color: var(--text);
+        }
+      }
+    }
+
+    /* What's new and Update: on the right, also when they wrap under the name */
+    & .btn-row {
+      flex-wrap: nowrap;
+      margin-left: auto;
+    }
+
+    & .btn.ghost {
+      background: none;
+      border-color: transparent;
+      color: var(--muted);
+
+      &:hover {
+        color: var(--text);
+      }
+    }
+  }
+
+  /* the search and All / Added / Built in, side by side; stacked when narrow */
+  .plugin-tools {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin: 4px 0 10px;
-
-    & .chip-btn.warn {
-      background: var(--warn);
-      border-color: var(--warn);
-      color: #000;
-    }
-
-    & .chip-btn.ex-err {
-      background: var(--danger);
-      border-color: var(--danger);
-      color: #fff;
-    }
-  }
-
-  .plugins-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-
-    @container plugins (min-width: 640px) {
-      grid-template-columns: 180px minmax(0, 1fr);
-      align-items: start;
-      gap: 18px;
-    }
-  }
-
-  .plugin-cats {
-    display: flex;
-    gap: 6px;
-    margin: 0 -16px;
-    padding: 2px 16px 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    & h4 {
-      display: none;
-      margin: 10px 8px 4px;
-
-      &:first-child {
-        margin-top: 2px;
-      }
-    }
-
-    & button {
-      display: flex;
-      flex: none;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      background: var(--surface2);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      font-size: 13px;
-      text-align: left;
-      white-space: nowrap;
-
-      &.on {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: var(--accent-text);
-
-        & .count {
-          background: color-mix(in srgb, var(--accent-text) 20%, transparent);
-          color: inherit;
-        }
-      }
-    }
-
-    /* chips are surface2 themselves, so the pill is a step darker there */
-    & .count {
-      margin-left: auto;
-      background: var(--surface);
-    }
-
-    /* the Source buttons start a new run of chips */
-    & h4 + button {
-      margin-left: 0;
-    }
-
-    & h4:not(:first-child) + button {
-      margin-left: 10px;
-    }
-
-    @container plugins (min-width: 640px) {
-      position: sticky;
-      top: calc(var(--header-height) + 15px);
-      flex-direction: column;
-      gap: 2px;
-      margin: 0;
-      padding: 4px 0;
-      overflow: visible;
-
-      & h4 {
-        display: block;
-      }
-
-      & button {
-        width: 100%;
-        padding: 8px 10px;
-        background: none;
-        border: 0;
-        border-radius: var(--radius);
-        font-size: 14px;
-
-        &.on {
-          background: color-mix(in srgb, var(--accent) 18%, transparent);
-          color: var(--text);
-          font-weight: 600;
-
-          & .count {
-            background: var(--surface2);
-            color: var(--muted);
-          }
-        }
-      }
-
-      & .count {
-        background: var(--surface2);
-      }
-
-      & h4:not(:first-child) + button {
-        margin-left: 0;
-      }
-    }
-  }
-
-  @media (hover: hover) {
-    .plugin-cats button:not(.on):hover {
-      background: color-mix(in srgb, var(--text) 9%, var(--surface2));
-    }
-  }
-
-  .plugin-main {
-    min-width: 0;
-  }
-
-  .plugin-tools {
-    display: grid;
+    align-items: center;
     gap: 8px;
-    margin-bottom: 6px;
 
     & .plugin-search {
-      width: 100%;
+      flex: 1 1 240px;
       min-width: 0;
     }
-  }
 
-  .plugin-status-filter {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-
-    & .n {
+    & .segmented .n {
       margin-left: 6px;
-      font-weight: 600;
+      color: var(--faint);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @container plugins (max-width: 520px) {
+      & .segmented {
+        flex: 1 1 100%;
+      }
     }
   }
 
-  .plugin-group + .plugin-group {
-    margin-top: 10px;
+  /* a category's heading over its card */
+  .plugin-group-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+
+    & .ico {
+      display: grid;
+
+      & .ic {
+        width: 15px;
+        height: 15px;
+      }
+    }
+
+    & .n {
+      color: var(--faint);
+      letter-spacing: 0;
+      font-variant-numeric: tabular-nums;
+    }
   }
 
-  .plugin-group-title {
-    margin: 12px 0 2px;
+  /* a category's plugins in one card, a line between the rows (never under the last one: a line on
+     each row that has one before it) */
+  .plugin-card {
+    overflow: hidden;
+    background: color-mix(in srgb, var(--text) 3%, var(--surface));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+
+    & .plugin-row ~ .plugin-row {
+      border-top: 1px solid var(--border);
+    }
   }
 
   /* plugins that do the same job (Navigation: the top bar or the sidebar): one row named after the job,
      with the one in use and how many there are; opened, the plugins under it, each with a Use button */
   .plugin-choice {
     & .plugin-choice-head {
-      width: 100%;
       color: var(--text);
       font: inherit;
       text-align: left;
@@ -684,21 +683,24 @@
       color: var(--accent);
     }
 
-    &.open .plugin-choice-head {
-      border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
-    }
-
-    /* the plugins under the row: indented, joined to it by a line on the left */
+    /* the plugins under the row: on a darker band, indented to the row's text, a line between them */
     & .plugin-choice-options {
-      display: grid;
-      gap: 6px;
-      margin-left: 16px;
-      padding: 6px 0 2px 12px;
-      border-left: 2px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-    }
+      background: color-mix(in srgb, var(--bg) 40%, transparent);
+      border-top: 1px solid var(--border);
 
-    & .plugin-choice-options .plugin-item:not(.off) {
-      border-color: var(--accent);
+      & .plugin-item {
+        padding-left: 58px;
+      }
+
+      & .plugin-option ~ .plugin-option {
+        border-top: 1px solid var(--border);
+      }
+
+      @container plugins (max-width: 520px) {
+        & .plugin-item {
+          padding-left: 24px;
+        }
+      }
     }
 
     & .plugin-none {
@@ -713,75 +715,23 @@
     }
   }
 
-  /* the built-in plugins: folded away until opened (open while searching or picked) */
-  .plugin-group-head {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    margin-top: 6px;
-    padding: 10px 2px;
-    background: none;
-    border: 0;
-    border-top: 1px solid var(--border);
-    color: var(--text);
-    font-size: 14px;
-    font-weight: 600;
-    text-align: left;
-
-    & .count {
-      font-weight: 400;
-    }
-
-    & small {
-      overflow: hidden;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 400;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    & .chev {
-      margin-left: auto;
-      color: var(--muted);
-      transition: transform 0.15s;
-    }
-
-    &[aria-expanded="true"] .chev {
-      transform: rotate(180deg);
-    }
-
-    &:disabled {
-      cursor: default;
-      opacity: 1;
-
-      & .chev {
-        visibility: hidden;
-      }
-    }
-  }
-
-  .plugin-list {
-    display: grid;
-    gap: 6px;
-  }
-
-  /* one plugin: icon, name and version with its tags, a line of description, its status; the whole
-     row opens the plugin's page, the switch turns it on or off */
+  /* one plugin, a row of a card: icon, name and version, a line of description, its status; the whole
+     row opens the plugin's page, the switch turns it on or off. An off one is dimmed */
   .plugin-item {
     display: flex;
     align-items: center;
     gap: 12px;
+    width: 100%;
     padding: 10px 12px;
-    background: color-mix(in srgb, var(--text) 3%, var(--surface));
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    background: none;
+    border: 0;
+    border-radius: 0;
     cursor: pointer;
+    transition: background var(--fast);
 
     &.off .plugin-ico,
     &.off .plugin-text {
-      opacity: 0.6;
+      opacity: 0.55;
     }
 
     & .plugin-ico {
@@ -848,8 +798,8 @@
   }
 
   @media (hover: hover) {
-    .plugin-item:hover {
-      border-color: color-mix(in srgb, var(--text) 30%, var(--border));
+    .plugin-item:not(.plugin-none):hover {
+      background: var(--hover);
 
       & .plugin-title a {
         text-decoration: underline;
@@ -900,7 +850,8 @@
       }
     }
 
-    & .plugin-desc {
+    /* two lines of description here (.plugin-item's one line has more weight: name it as well) */
+    & .plugin-item .plugin-text .plugin-desc {
       white-space: normal;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -957,21 +908,6 @@
 
     & > small {
       font-size: 12px;
-    }
-  }
-
-  .plugin-errors {
-    margin-top: 14px;
-
-    & h3 {
-      margin: 0 0 4px;
-      font-size: 14px;
-    }
-
-    & p {
-      margin: 4px 0;
-      font-size: 13px;
-      overflow-wrap: anywhere;
     }
   }
 

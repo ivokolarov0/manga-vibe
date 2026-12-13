@@ -7,8 +7,7 @@
                           <span class="plugin-text">
                             <span class="plugin-title">
                               <a :href="'#/settings/plugin-' + {{ v }}.id" @click.stop x-text="{{ v }}.name"></a>
-                              <small x-text="'v' + {{ v }}.version"></small>
-                              <template x-for="c in rowTags({{ v }})" :key="c"><span class="plugin-tag" x-text="catLabel(c)"></span></template>
+                              <small x-text="{{ v }}.builtin ? t('Built in') : 'v' + {{ v }}.version"></small>
                             </span>
                             <small class="plugin-desc" x-show="{{ v }}.description" :title="{{ v }}.description" x-text="{{ v }}.description"></small>
                             <small class="plugin-status" x-show="{{ v }}.enabled && {{ v }}.status" x-text="{{ v }}.status"></small>
@@ -16,219 +15,222 @@
                             <template x-for="w in {{ v }}.warnings || []"><small class="plugin-blocked err" x-text="w"></small></template>
                           </span>
                           <span class="row-buttons">
-                            <span class="chip warn" x-show="hasUpdate({{ v }})" x-text="t('Update {version}', { version: {{ v }}.update.latest })"></span>
+                            <span class="chip warn" x-show="hasUpdate({{ v }})">{{ t("Update") }}</span>
                             <span class="chip err" x-show="{{ v }}.update.alert" :title="{{ v }}.update.error">{{ t("Update check failed") }}</span>
 {{ caller() }}
                           </span>
                         </div>
         {%- endmacro %}
-        <!-- plugins, in three tabs: the ones you have (grouped by category, with search and filters;
-             installed ones first, the built-in ones folded into a group of their own), the ones the
-             sources offer, and the sources and setup. A row opens the plugin's page. Plugins that do the
-             same job (the top bar and the sidebar) are one row, named after the job, that opens to pick one. -->
+        <!-- plugins, in two tabs: the ones you have and the ones the sources offer. Your plugins: what needs a
+             look (updates, plugins that failed to load) in a card at the top, then a search (over all of
+             them) and one switch (All, Added, Built in), and the list grouped by category. Sources and setup
+             are a dialog behind the gear button. A row opens the plugin's page. Plugins that do the same job
+             (the top bar and the sidebar) are one row, named after the job, that opens to pick one. -->
         <section class="plugins-section" x-show="section === 'plugins'" x-effect="pview = computePluginView()">
-          <h2>{{ t("Plugins") }}</h2>
+          <div class="plugins-head">
+            <h2>{{ t("Plugins") }}</h2>
+            <button type="button" class="btn small" @click="pluginSetupOpen = true" title="{{ t('Sources & setup') }}"
+                    aria-label="{{ t('Sources & setup') }}">
+              <svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="label">{{ t("Sources & setup") }}</span></button>
+          </div>
           <div class="tabs plugin-tabs" x-tabs aria-label="{{ t('Plugins') }}">
-            <template x-for="[tab, label] in [['installed', t('Installed')], ['get', t('Get plugins')], ['setup', t('Sources & setup')]]" :key="tab">
+            <template x-for="[tab, label] in [['installed', t('Your plugins')], ['get', t('Get more')]]" :key="tab">
               <button :data-tab="tab" :class="{ active: pf.tab === tab }" @click="setPluginFilter('tab', tab)">
                 <span x-text="label"></span>
                 <span class="count" x-show="tab === 'installed'" x-text="plugins.length"></span>
-                <span class="count new" x-show="tab === 'get' && availNew" role="img" :title="t('{n} not installed yet', { n: availNew })"
-                      :aria-label="t('{n} not installed yet', { n: availNew })" x-text="availNew"></span>
-                <!-- something needs a look on the Installed tab while another one is open -->
-                <span class="dot" x-show="tab === 'installed' && pf.tab !== 'installed' && (pluginUpdates || pluginErrorCount)"
+                <span class="count new" x-show="tab === 'get' && availNew" :title="t('{n} not installed yet', { n: availNew })"
+                      x-text="t('{n} new', { n: availNew })"></span>
+                <!-- something needs a look on Your plugins while Get more is open -->
+                <span class="dot" x-show="tab === 'installed' && pf.tab !== 'installed' && pluginLook"
                       role="img" aria-label="{{ t('needs attention') }}"></span>
               </button>
             </template>
           </div>
 
-          <!-- ---------------- Installed ---------------- -->
-          <div data-tab-panel="installed" x-show="pf.tab === 'installed'">
-            <!-- what needs a look, so it isn't lost in the list -->
-            <div class="plugin-alerts" x-show="pluginUpdates || pluginErrorCount">
-              <button class="chip-btn warn" x-show="pluginUpdates" @click="setPluginFilter('status', 'update')"
-                      x-text="tn('{n} update available', '{n} updates available', pluginUpdates)"></button>
-              <button class="chip-btn ex-err" x-show="pluginErrorCount" @click="setPluginFilter('status', 'errors')"
-                      x-text="tn('{n} plugin failed to load', '{n} plugins failed to load', pluginErrorCount)"></button>
-            </div>
-            <!-- built-in plugins you used that moved to a repo of their own: switched off until installed -->
-            <template x-for="m in pluginsMoved" :key="m.id">
-              <p class="err">{{ t("{name} is no longer built in and is switched off. To keep using it, install it from {url} and switch it on again.",
+          <!-- ---------------- Your plugins ---------------- -->
+          <div class="plugin-pane" data-tab-panel="installed" x-show="pf.tab === 'installed'">
+            <!-- plugins that failed to load (they aren't in the list), and built-in plugins you used that moved
+                 to a repo of their own (switched off until installed) -->
+            <div class="plugin-look err" role="region" aria-label="{{ t('Failed to load') }}" x-show="pluginErrorCount || pluginsMoved.length">
+              <div class="plugin-look-head">
+                <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+                <b x-text="pluginErrorCount ? tn('{n} plugin failed to load', '{n} plugins failed to load', pluginErrorCount) : t('Needs a look')"></b>
+                <button class="btn small" x-show="pluginErrorCount" @click="reloadPlugins()">{{ t("Reload plugins") }}</button>
+              </div>
+              <template x-for="[f, e] in Object.entries(pluginErrors)" :key="f">
+                <div class="plugin-look-row"><span class="plugin-text"><strong x-text="f"></strong><small x-text="e"></small></span></div>
+              </template>
+              <template x-for="m in pluginsMoved" :key="m.id">
+                <div class="plugin-look-row"><span class="plugin-text"><small>{{ t("{name} is no longer built in and is switched off. To keep using it, install it from {url} and switch it on again.",
                                   name='<strong x-text="m.name"></strong>'|safe,
-                                  url='<a :href="m.url" target="_blank" rel="noopener" x-text="m.url"></a>'|safe) }}</p>
-            </template>
-            <div class="plugins-layout">
-              <nav class="plugin-cats" aria-label="{{ t('Plugin categories') }}">
-                <h4>{{ t("Category") }}</h4>
-                <button :class="{ on: pf.cat === 'all' }" :aria-pressed="pf.cat === 'all'" @click="setPluginFilter('cat', 'all')">
-                  <span class="ico" aria-hidden="true"><svg class="ic"><use href="#i-blocks"/></svg></span><span>{{ t("All") }}</span>
-                  <span class="count" x-text="pview.all"></span></button>
-                <template x-for="[c, n] in pview.cats" :key="c">
-                  <button :class="{ on: pf.cat === c }" :aria-pressed="pf.cat === c" @click="setPluginFilter('cat', c)">
-                    <span class="ico" aria-hidden="true" x-html="navIcon(catIcon(c))"></span><span x-text="catLabel(c)"></span>
-                    <span class="count" :class="{ zero: !n }" x-text="n"></span></button>
-                </template>
-                <!-- no "everything" here (All above is enough): tapping the picked one again shows both -->
-                <h4>{{ t("Source") }}</h4>
-                <template x-for="[s, label] in [['installed', t('Installed')], ['builtin', t('Built in')]]" :key="s">
-                  <button :class="{ on: pf.src === s }" :aria-pressed="pf.src === s"
-                          @click="setPluginFilter('src', pf.src === s ? 'all' : s)">
-                    <span class="ico" aria-hidden="true" x-text="{ installed: '⬇', builtin: '◆' }[s]"></span><span x-text="label"></span>
-                    <span class="count" :class="{ zero: !pview.src[s] }" x-text="pview.src[s]"></span></button>
-                </template>
-              </nav>
-              <div class="plugin-main">
-                <div class="plugin-tools">
-                  <input type="search" class="plugin-search" x-model="pf.q" placeholder="{{ t('Search plugins') }}" aria-label="{{ t('Search plugins') }}">
-                  <div class="plugin-status-filter" role="group" aria-label="{{ t('Show') }}">
-                    <template x-for="[s, label] in [['all', t('All')], ['on', t('On')], ['off', t('Off')], ['update', t('Updates')], ['errors', t('Errors')]]" :key="s">
-                      <button class="chip-btn" :class="{ on: pf.status === s }" :aria-pressed="pf.status === s"
-                              @click="setPluginFilter('status', s)">
-                        <span x-text="label"></span><span class="n" x-show="s === 'update' && pluginUpdates" x-text="pluginUpdates"></span><span
-                          class="n" x-show="s === 'errors' && pluginErrorCount" x-text="pluginErrorCount"></span></button>
-                    </template>
-                  </div>
-                </div>
-
-                <template x-for="[group, list] in [['installed', pview.installed], ['builtin', pview.builtin]]" :key="group">
-                  <div class="plugin-group" x-show="list.length">
-                    <button class="plugin-group-head" x-show="group === 'builtin'" :aria-expanded="pview.open"
-                            :disabled="pview.forced"
-                            @click="setPluginFilter('builtinOpen', !pf.builtinOpen)">
-                      <span>{{ t("Built in") }}</span><span class="count" x-text="list.length"></span>
-                      <small>{{ t("Come with MangaVibe") }}</small><svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
-                    <h3 class="plugin-group-title" x-show="group === 'installed' && pview.builtin.length">{{ t("Installed") }}</h3>
-                    <div class="plugin-list" x-show="group === 'installed' || pview.open">
-                      <template x-for="p in list" :key="p.id">
-                        <div class="plugin-row">
-                          <template x-if="!p.choice">
-                            <div>
-                              {% call plugin_row("p") %}
-                            <!-- the only plugin doing a job the app needs: it stays on until another one does it -->
-                            <span class="chip required" x-show="requiredText(p)" :title="requiredText(p)">{{ t("Required") }}</span>
-                            <input type="checkbox" role="switch" x-model="p.enabled" @change="togglePlugin(p)" @click.stop
-                                   :disabled="!!requiredText(p)" :title="requiredText(p) || null" :aria-label="t('{name} on', { name: p.name })">
-                              {% endcall %}
-                            </div>
-                          </template>
-                          <!-- plugins that do the same job: one row named after it, with the plugin in use and how
-                               many there are; opened, each of them with a Use button (only one of them runs) -->
-                          <template x-if="p.choice">
-                            <div class="plugin-choice" :class="{ open: choiceOpen[p.job.key] }">
-                              <button type="button" class="plugin-item plugin-choice-head" @click="toggleChoice(p.job.key)"
-                                      :aria-expanded="!!choiceOpen[p.job.key]" :aria-controls="`choice-${p.job.key}`">
-                                <span class="plugin-ico" aria-hidden="true" x-html="navIcon(catIcon(p.current?.category || p.members[0].category))"></span>
-                                <span class="plugin-text">
-                                  <span class="plugin-title">
-                                    <span class="plugin-choice-name" x-text="p.name"></span>
-                                    <span class="plugin-tag pick" x-text="p.job.required ? t('Pick one') : t('Pick one or none')"></span>
-                                  </span>
-                                  <small class="plugin-desc" x-show="p.job.description" :title="t(p.job.description)" x-text="t(p.job.description)"></small>
-                                  <small class="plugin-status">
-                                    <span x-show="p.current">{{ t("In use: {name}", name='<b x-text="p.current?.name"></b>'|safe) }}</span>
-                                    <span x-show="!p.current">{{ t("None in use") }}</span></small>
-                                </span>
-                                <span class="row-buttons">
-                                  <span class="chip warn" x-show="p.update">{{ t("Update") }}</span>
-                                  <span class="chip" x-text="tn('{n} plugin', '{n} plugins', p.members.length)"></span>
-                                  <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-                                </span>
-                              </button>
-                              <div class="plugin-choice-options" :id="`choice-${p.job.key}`" x-show="choiceOpen[p.job.key]">
-                                <template x-for="m in p.members" :key="m.id">
-                                  <div>
-                                    {% call plugin_row("m") %}
-                                    <span class="chip on" x-show="m.enabled">{{ t("In use") }}</span>
-                                    <button type="button" class="btn small" x-show="!m.enabled" @click.stop="pickPlugin(p.job, m)"
-                                            :aria-label="t('Use {plugin} for {job}', { plugin: m.name, job: p.name })">{{ t("Use") }}</button>
-                                    {% endcall %}
-                                  </div>
-                                </template>
-                                <!-- a job the app can do without: none of them -->
-                                <div class="plugin-item plugin-none" x-show="!p.job.required" :class="{ off: p.current }">
-                                  <span class="plugin-text"><span class="plugin-title">{{ t("None") }}</span>
-                                    <small class="plugin-desc" x-text="t('Without {job}', { job: p.name })"></small></span>
-                                  <span class="row-buttons">
-                                    <span class="chip on" x-show="!p.current">{{ t("In use") }}</span>
-                                    <button type="button" class="btn small" x-show="p.current" @click="pickPlugin(p.job, null)">{{ t("Use") }}</button>
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </template>
-                        </div>
-                      </template>
-                    </div>
-                  </div>
-                </template>
-
-                <p class="muted plugin-empty" x-show="!plugins.length && !pluginErrorCount">
-                  {{ t("No plugins installed.") }} <a href="#" @click.prevent="setPluginFilter('tab', 'get')">{{ t("Get plugins") }}</a></p>
-                <p class="muted plugin-empty" x-show="plugins.length && pf.status !== 'errors' && !pview.installed.length && !pview.builtin.length">
-                  {{ t("No plugins match.") }} <a href="#" @click.prevent="Object.assign(pf, { cat: 'all', src: 'all', status: 'all', q: '' }); savePluginView()">{{ t("Show all") }}</a></p>
-                <!-- plugins that failed to load: they aren't in the list above -->
-                <div class="plugin-errors" x-show="pluginErrorCount && (pf.status === 'errors' || pf.status === 'all')">
-                  <h3>{{ t("Failed to load") }}</h3>
-                  <template x-for="[f, e] in Object.entries(pluginErrors)" :key="f"><p class="err"><strong x-text="f"></strong> <span x-text="e"></span></p></template>
-                </div>
-                <p class="muted plugin-empty" x-show="pf.status === 'errors' && !pluginErrorCount">{{ t("Every plugin loaded.") }}</p>
-              </div>
+                                  url='<a :href="m.url" target="_blank" rel="noopener" x-text="m.url"></a>'|safe) }}</small></span></div>
+              </template>
             </div>
-          </div>
-
-          <!-- ---------------- Get plugins ---------------- -->
-          <!-- plugins the sources list (their plugins.json): installed with one button into the data
-               folder's plugins/. Not installed ones first. -->
-          <div class="plugin-get" data-tab-panel="get" x-show="pf.tab === 'get'">
-            <div class="plugin-tools">
-              <div class="plugin-get-head">
-                <input type="search" class="plugin-search" x-model="pf.q" placeholder="{{ t('Search the plugin sources') }}"
-                       aria-label="{{ t('Search the plugin sources') }}">
-                <button class="btn small" @click="loadAvailable(true)" :disabled="availBusy"
-                        :class="{ busy: availBusy }">{{ t("Refresh") }}</button>
+            <!-- updates: each with What's new and Update, and Update all when there are several -->
+            <div class="plugin-look" role="region" aria-label="{{ t('Updates') }}" x-show="pluginUpdates">
+              <div class="plugin-look-head">
+                <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+                <b x-text="tn('{n} update available', '{n} updates available', pluginUpdates)"></b>
+                <button class="btn small primary" x-show="pluginUpdates > 1" :disabled="!!busyAction"
+                        @click="installAllPluginUpdates()">{{ t("Update all") }}</button>
               </div>
-              <div class="plugin-status-filter" role="group" aria-label="{{ t('Category') }}" x-show="availCats.length > 1">
-                <button class="chip-btn" :class="{ on: pf.getCat === 'all' }" :aria-pressed="pf.getCat === 'all'"
-                        @click="pf.getCat = 'all'">{{ t("All") }}</button>
-                <template x-for="c in availCats" :key="c">
-                  <button class="chip-btn" :class="{ on: pf.getCat === c }" :aria-pressed="pf.getCat === c"
-                          @click="pf.getCat = c" x-text="catLabel(c)"></button>
-                </template>
-              </div>
-            </div>
-            <p class="muted plugin-empty" x-show="!avail.loaded">{{ t("Loading the plugin sources…") }}</p>
-            <p class="muted plugin-empty" x-show="avail.loaded && !availList.length"
-               x-text="avail.plugins.length ? t('No plugin from the sources matches.') : t('The sources list no plugins yet.')"></p>
-            <div class="plugin-list">
-              <template x-for="a in availList" :key="a.source + ' ' + a.id">
-                <div class="plugin-item" :class="{ off: a.installed }"
-                     @click="a.installed ? openPlugin(a) : window.open(a.homepage, '_blank', 'noopener')">
-                  <span class="plugin-ico" aria-hidden="true" x-html="navIcon(catIcon(a.category))"></span>
-                  <span class="plugin-text">
-                    <span class="plugin-title">
-                      <a :href="a.homepage" target="_blank" rel="noopener" @click.stop x-text="a.name"></a>
-                      <span class="plugin-tag" x-text="catLabel(a.category)"></span>
-                      <span class="plugin-tag" x-show="!a.official" :title="a.source" x-text="a.sourceName"></span>
-                    </span>
-                    <small class="plugin-desc" x-show="a.description" :title="a.description" x-text="a.description"></small>
-                    <small x-text="`github.com/${a.repo}`"></small>
-                  </span>
-                  <span class="row-buttons">
-                    <span class="chip" x-show="a.installed"
-                          x-text="a.builtin ? t('Built in') : t('Installed v{version}', { version: a.installed_version })"></span>
-                    <button class="btn small primary" x-show="!a.installed" @click.stop="installAvailable(a)"
-                            :disabled="!!availInstalling" :class="{ busy: availInstalling === a.source + ' ' + a.id }">{{ t("Install") }}</button>
+              <template x-for="p in plugins.filter((x) => hasUpdate(x))" :key="p.id">
+                <div class="plugin-look-row">
+                  <span class="plugin-text"><a :href="'#/settings/plugin-' + p.id" x-text="p.name"></a>
+                    <small class="plugin-ver">v<span x-text="p.version"></span> → <b x-text="'v' + p.update.latest.replace(/^v/, '')"></b></small></span>
+                  <span class="btn-row">
+                    <a class="btn small ghost" x-show="p.update.url" :href="p.update.url" target="_blank" rel="noopener noreferrer">{{ t("What's new") }}<svg
+                       class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
+                    <button class="btn small" :class="{ primary: pluginUpdates === 1, busy: busyAction === p.id + ':update' }"
+                            :disabled="!!busyAction" @click="installPluginUpdate(p)">{{ t("Update") }}</button>
                   </span>
                 </div>
               </template>
             </div>
-            {% set add_one %}<a href="#" @click.prevent="setPluginFilter('tab', 'setup')">{{ t("add one") }}</a>{% endset %}
-            <p class="muted plugin-empty">{{ t("More plugins come from other sources: {link}.", link=add_one) }}</p>
+
+            <div class="plugin-tools">
+              <input type="search" class="plugin-search" x-model="pf.q" placeholder="{{ t('Search plugins') }}" aria-label="{{ t('Search plugins') }}">
+              <div class="segmented" x-choice aria-label="{{ t('Show') }}">
+                <template x-for="[s, label] in [['all', t('All')], ['added', t('Added by you')], ['builtin', t('Built in')]]" :key="s">
+                  <button :class="{ on: pf.scope === s }" @click="setPluginFilter('scope', s)">
+                    <span x-text="label"></span><span class="n" x-text="pview.counts[s]"></span></button>
+                </template>
+              </div>
+            </div>
+
+            <template x-for="g in pview.groups" :key="g.cat">
+              <div class="plugin-group">
+                <h3 class="plugin-group-title"><span class="ico" aria-hidden="true" x-html="navIcon(catIcon(g.cat))"></span>
+                  <span x-text="catLabel(g.cat)"></span><span class="n" x-text="g.rows.length"></span></h3>
+                <div class="plugin-card">
+                  <template x-for="p in g.rows" :key="p.id">
+                    <div class="plugin-row">
+                      <template x-if="!p.choice">
+                        <div>
+                          {% call plugin_row("p") %}
+                        <!-- the only plugin doing a job the app needs: it stays on until another one does it -->
+                        <span class="chip required" x-show="requiredText(p)" :title="requiredText(p)">{{ t("Required") }}</span>
+                        <input type="checkbox" role="switch" x-model="p.enabled" @change="togglePlugin(p)" @click.stop
+                               :disabled="!!requiredText(p)" :title="requiredText(p) || null" :aria-label="t('{name} on', { name: p.name })">
+                          {% endcall %}
+                        </div>
+                      </template>
+                      <!-- plugins that do the same job: one row named after it, with the plugin in use and how
+                           many there are; opened, each of them with a Use button (only one of them runs) -->
+                      <template x-if="p.choice">
+                        <div class="plugin-choice" :class="{ open: choiceOpen[p.job.key] }">
+                          <button type="button" class="plugin-item plugin-choice-head" @click="toggleChoice(p.job.key)"
+                                  :aria-expanded="!!choiceOpen[p.job.key]" :aria-controls="`choice-${p.job.key}`">
+                            <span class="plugin-ico" aria-hidden="true" x-html="navIcon(catIcon(p.category))"></span>
+                            <span class="plugin-text">
+                              <span class="plugin-title">
+                                <span class="plugin-choice-name" x-text="p.name"></span>
+                                <span class="plugin-tag pick" x-text="p.job.required ? t('Pick one') : t('Pick one or none')"></span>
+                              </span>
+                              <small class="plugin-desc" x-show="p.job.description" :title="t(p.job.description)" x-text="t(p.job.description)"></small>
+                              <small class="plugin-status">
+                                <span x-show="p.current">{{ t("In use: {name}", name='<b x-text="p.current?.name"></b>'|safe) }}</span>
+                                <span x-show="!p.current">{{ t("None in use") }}</span></small>
+                            </span>
+                            <span class="row-buttons">
+                              <span class="chip warn" x-show="p.update">{{ t("Update") }}</span>
+                              <span class="chip count-chip" x-text="tn('{n} plugin', '{n} plugins', p.members.length)"></span>
+                              <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                            </span>
+                          </button>
+                          <div class="plugin-choice-options" :id="`choice-${p.job.key}`" x-show="choiceOpen[p.job.key]">
+                            <template x-for="m in p.members" :key="m.id">
+                              <div class="plugin-option">
+                                {% call plugin_row("m") %}
+                                <span class="chip on" x-show="m.enabled">{{ t("In use") }}</span>
+                                <button type="button" class="btn small" x-show="!m.enabled" @click.stop="pickPlugin(p.job, m)"
+                                        :aria-label="t('Use {plugin} for {job}', { plugin: m.name, job: p.name })">{{ t("Use") }}</button>
+                                {% endcall %}
+                              </div>
+                            </template>
+                            <!-- a job the app can do without: none of them -->
+                            <div class="plugin-option" x-show="!p.job.required">
+                              <div class="plugin-item plugin-none" :class="{ off: p.current }">
+                                <span class="plugin-text"><span class="plugin-title">{{ t("None") }}</span>
+                                  <small class="plugin-desc" x-text="t('Without {job}', { job: p.name })"></small></span>
+                                <span class="row-buttons">
+                                  <span class="chip on" x-show="!p.current">{{ t("In use") }}</span>
+                                  <button type="button" class="btn small" x-show="p.current" @click="pickPlugin(p.job, null)">{{ t("Use") }}</button>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+
+            <p class="muted plugin-empty" x-show="!plugins.length && !pluginErrorCount">
+              {{ t("No plugins installed.") }} <a href="#" @click.prevent="setPluginFilter('tab', 'get')">{{ t("Get plugins") }}</a></p>
+            <p class="muted plugin-empty" x-show="plugins.length && !pview.groups.length">
+              <span x-show="pf.q.trim()">{{ t("No plugins match.") }} <a href="#" @click.prevent="pf.qGet = pf.q; setPluginFilter('tab', 'get')">{{ t("Look in Get more") }}</a></span>
+              <span x-show="!pf.q.trim()">{{ t("No plugins match.") }} <a href="#" @click.prevent="setPluginFilter('scope', 'all')">{{ t("Show all") }}</a></span></p>
           </div>
 
-          <!-- ---------------- Sources & setup ---------------- -->
-          <div data-tab-panel="setup" x-show="pf.tab === 'setup'">
-            <!-- where Get plugins comes from: MangaVibe's own list, and the ones the owner added -->
+          <!-- ---------------- Get more ---------------- -->
+          <!-- plugins the sources list (their plugins.json): installed with one button into the data
+               folder's plugins/. Not installed ones first. -->
+          <div class="plugin-pane plugin-get" data-tab-panel="get" x-show="pf.tab === 'get'">
+            <div class="plugin-get-head">
+              <input type="search" class="plugin-search" x-model="pf.qGet" placeholder="{{ t('Search the plugin sources') }}"
+                     aria-label="{{ t('Search the plugin sources') }}">
+              <button class="btn small" @click="loadAvailable(true)" :disabled="availBusy"
+                      :class="{ busy: availBusy }">{{ t("Refresh") }}</button>
+            </div>
+            <p class="muted plugin-empty" x-show="!avail.loaded">{{ t("Loading the plugin sources…") }}</p>
+            <p class="muted plugin-empty" x-show="avail.loaded && !availList.length"
+               x-text="avail.plugins.length ? t('No plugin from the sources matches.') : t('The sources list no plugins yet.')"></p>
+            <template x-for="[group, label] in [['new', t('Not installed')], ['installed', t('Installed')]]" :key="group">
+              <div class="plugin-group" x-show="availList.some((a) => !a.installed === (group === 'new'))">
+                <h3 class="plugin-group-title"><span x-text="label"></span>
+                  <span class="n" x-text="availList.filter((a) => !a.installed === (group === 'new')).length"></span></h3>
+                <div class="plugin-card">
+                  <template x-for="a in availList.filter((a) => !a.installed === (group === 'new'))" :key="a.source + ' ' + a.id">
+                    <div class="plugin-row">
+                      <div class="plugin-item" :class="{ off: a.installed }"
+                           @click="a.installed ? openPlugin(a) : window.open(a.homepage, '_blank', 'noopener')">
+                        <span class="plugin-ico" aria-hidden="true" x-html="navIcon(catIcon(a.category))"></span>
+                        <span class="plugin-text">
+                          <span class="plugin-title">
+                            <a :href="a.homepage" target="_blank" rel="noopener" @click.stop x-text="a.name"></a>
+                            <small x-text="catLabel(a.category)"></small>
+                            <span class="plugin-tag" x-show="!a.official" :title="a.source" x-text="a.sourceName"></span>
+                          </span>
+                          <small class="plugin-desc" x-show="a.description" :title="a.description" x-text="a.description"></small>
+                          <small x-text="`github.com/${a.repo}`"></small>
+                        </span>
+                        <span class="row-buttons">
+                          <span class="chip" x-show="a.installed"
+                                x-text="a.builtin ? t('Built in') : t('Installed v{version}', { version: a.installed_version })"></span>
+                          <button class="btn small primary" x-show="!a.installed" @click.stop="installAvailable(a)"
+                                  :disabled="!!availInstalling" :class="{ busy: availInstalling === a.source + ' ' + a.id }">{{ t("Install") }}</button>
+                        </span>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+            {% set add_one %}<a href="#" @click.prevent="pluginSetupOpen = true">{{ t("add one") }}</a>{% endset %}
+            <p class="muted plugin-empty">{{ t("More plugins come from other sources: {link}.", link=add_one) }}</p>
+          </div>
+        </section>
+
+        <!-- ---------------- Sources & setup: a dialog ---------------- -->
+        <!-- outside the section: its container query would hold the fixed backdrop inside it -->
+        <div class="modal plugin-setup" x-show="pluginSetupOpen" x-cloak x-dialog="pluginSetupOpen = false">
+          <div>
+            <div class="sheet-head"><b>{{ t("Sources & setup") }}</b>
+              <button class="btn small" @click="pluginSetupOpen = false">{{ t("Close") }}</button></div>
+            <!-- where Get more comes from: MangaVibe's own list, and the ones the owner added -->
             <div class="plugin-sources">
               <div class="label"><span>{{ t("Plugin sources") }}</span>
                 <small>{{ t("A source is a list of plugins (a plugins.json file). Add one by its GitHub repo (owner/name) or the file's address.") }}</small></div>
@@ -269,4 +271,4 @@
               </span>
             </form>
           </div>
-        </section>
+        </div>

@@ -301,6 +301,10 @@ msgstr "Добавяне на {book} в списък за четене"
 msgid "Added"
 msgstr "Добавени"
 
+#: app/web/templates/settings/plugins.html
+msgid "Added by you"
+msgstr "Добавени от Вас"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Added the account {name}"
 msgstr "Добави акаунта {name}"
@@ -807,10 +811,6 @@ msgstr "Размер на картите"
 msgid "Card width"
 msgstr "Ширина на картите"
 
-#: app/web/templates/settings/plugins.html
-msgid "Category"
-msgstr "Категория"
-
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Ch {first}–{last}"
 msgstr "Гл. {first}–{last}"
@@ -1045,7 +1045,7 @@ msgstr "Изчистено: страницата на поредицата по�
 msgid "Clear…"
 msgstr "Изчистване…"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/shell/toasts.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/toasts.html
 msgid "Close"
 msgstr "Затвори"
 
@@ -1072,10 +1072,6 @@ msgstr "Колекции и списъци за четене"
 #: app/plugins/builtin/collections/settings.html
 msgid "Collections group series by hand; open one to see it like the library. Reading lists keep books from any series in the order to read them, and the reader goes on to the next book in the list. Shared ones everyone can see, but only you can change."
 msgstr "Колекциите събират поредици ръчно; отворете една, за да я видите като библиотеката. Списъците за четене пазят книги от всякакви поредици в реда, в който да се четат, а четецът продължава със следващата книга от списъка. Споделените ги виждат всички, но само вие можете да ги променяте."
-
-#: app/web/templates/settings/plugins.html
-msgid "Come with MangaVibe"
-msgstr "Идват с MangaVibe"
 
 #: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/settings.html
 msgid "Coming up"
@@ -1657,7 +1653,7 @@ msgstr "Еротика"
 msgid "Error"
 msgstr "Грешка"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/attention_lists/__init__.py app/web/templates/settings/plugins.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/attention_lists/__init__.py
 msgid "Errors"
 msgstr "Грешки"
 
@@ -1684,10 +1680,6 @@ msgstr "Всички файлове в папката на поредицата 
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Every library is locked. Tap a tab above to unlock it."
 msgstr "Всички библиотеки са заключени. Докоснете раздел горе, за да отключите."
-
-#: app/web/templates/settings/plugins.html
-msgid "Every plugin loaded."
-msgstr "Всички добавки са заредени."
 
 #: app/web/static/js/app.js
 msgid "Every row of Home is hidden. Show them again in Settings → Display → Home page."
@@ -2100,6 +2092,10 @@ msgid "Genres appear once series have metadata."
 msgstr "Жанровете се появяват, след като поредиците имат метаданни."
 
 #: app/web/templates/settings/plugins.html
+msgid "Get more"
+msgstr "Още добавки"
+
+#: app/web/templates/settings/plugins.html
 msgid "Get plugins"
 msgstr "Още добавки"
 
@@ -2464,6 +2460,12 @@ msgstr "Инсталирай"
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Install the app"
 msgstr "Инсталиране на приложението"
+
+#: app/web/static/js/app.js
+msgid "Install {n} update?"
+msgid_plural "Install {n} updates?"
+msgstr[0] "Да се инсталира ли {n} обновление?"
+msgstr[1] "Да се инсталират ли {n} обновления?"
 
 #: app/web/static/js/app.js
 msgid "Install {plugin} from {url}?"
@@ -2887,6 +2889,10 @@ msgstr[1] "Най-дълго: {n} дни"
 msgid "Look again"
 msgstr "Провери отново"
 
+#: app/web/templates/settings/plugins.html
+msgid "Look in Get more"
+msgstr "Потърсете в „Още добавки“"
+
 #: app/web/static/js/app.js
 msgid "Looking for metadata…"
 msgstr "Търсене на метаданни…"
@@ -3284,6 +3290,10 @@ msgid "Navigation bar"
 msgstr "Лента за навигация"
 
 #: app/web/templates/settings/plugins.html
+msgid "Needs a look"
+msgstr "Нужна е проверка"
+
+#: app/web/templates/settings/plugins.html
 msgid "needs attention"
 msgstr "нуждае се от внимание"
 
@@ -3599,6 +3609,10 @@ msgstr "още не са в том"
 msgid "Not in your library"
 msgstr "Няма го в библиотеката ви"
 
+#: app/web/templates/settings/plugins.html
+msgid "Not installed"
+msgstr "Не са инсталирани"
+
 #: app/web/static/js/app.js
 msgid "Not matched (your choice)"
 msgstr "Без съвпадение (ваш избор)"
@@ -3767,7 +3781,7 @@ msgstr "Цифри, символи и други писмености"
 msgid "Oak"
 msgstr "Дъб"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html
 msgid "Off"
 msgstr "Изкл."
 
@@ -3791,7 +3805,7 @@ msgstr "По-старите записи се премахват веднъж н
 msgid "Oldest first"
 msgstr "Първо най-старите"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html
 msgid "On"
 msgstr "Вкл."
 
@@ -4204,10 +4218,6 @@ msgstr "Добавка"
 #: app/web/static/js/app.js
 msgid "Plugin boxes over the page, e.g. translations. Lower shows the art underneath"
 msgstr "Полета от добавки върху страницата, например преводи. По-ниско показва рисунката отдолу"
-
-#: app/web/templates/settings/plugins.html
-msgid "Plugin categories"
-msgstr "Категории добавки"
 
 #: app/api/books.py app/api/series.py app/api/system.py
 msgid "Plugin error: {error}"
@@ -5237,10 +5247,6 @@ msgstr "Показвай на началната страница"
 msgid "Show the rows"
 msgstr "Покажи редовете"
 
-#: app/web/templates/settings/plugin.html
-msgid "Show the {category} plugins"
-msgstr "Покажи добавките от {category}"
-
 #: app/plugins/builtin/saved_searches/sheet.html
 msgid "Show these series"
 msgstr "Покажи тези поредици"
@@ -5339,7 +5345,7 @@ msgstr "Подреди по"
 msgid "Sort: {sort}"
 msgstr "Подредба: {sort}"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Source"
 msgstr "Източник"
 
@@ -6365,6 +6371,10 @@ msgstr "Предстоящи глави на поредиците, които ч
 msgid "Update"
 msgstr "Обновление"
 
+#: app/web/static/js/app.js app/web/templates/settings/plugins.html
+msgid "Update all"
+msgstr "Обнови всички"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Update channel"
 msgstr "Канал за обновления"
@@ -6384,10 +6394,6 @@ msgstr "Обнови сега"
 #: app/web/templates/settings/plugin.html
 msgid "Update to {version}"
 msgstr "Обнови до {version}"
-
-#: app/web/templates/settings/plugins.html
-msgid "Update {version}"
-msgstr "Обновление {version}"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Updated {name} from {from} to {to}"
@@ -6641,7 +6647,7 @@ msgstr "Какво ще се промени"
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr "Какво е {path} на вашия NAS или компютър, напр. {example1} или {example2}. Страницата на поредицата го показва и копира."
 
-#: app/web/templates/settings/plugin.html
+#: app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
 msgid "What's new"
 msgstr "Какво ново"
 
@@ -6842,6 +6848,10 @@ msgstr "Вашата снимка се показва на рафта такав
 #: app/web/templates/shell/banners.html
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
 msgstr "Вашите добавки не са заредени, само вградените. Изключете тази, която създава проблеми."
+
+#: app/web/templates/settings/plugins.html
+msgid "Your plugins"
+msgstr "Вашите добавки"
 
 #: app/plugins/builtin/reading_stats/stats.js
 msgid "Your reading stats were cleared"
@@ -7098,6 +7108,10 @@ msgstr[1] "{n} започнати"
 #: app/plugins/builtin/offline_reading/offline.js
 msgid "{n} MB"
 msgstr "{n} MB"
+
+#: app/web/templates/settings/plugins.html
+msgid "{n} new"
+msgstr "{n} нови"
 
 #: app/web/static/js/app.js
 msgid "{n} new book"

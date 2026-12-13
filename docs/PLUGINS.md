@@ -173,7 +173,7 @@ changes. Set `category` to one of these:
 | `other` | don't fit any of the above | |
 
 A plugin that spans areas lists several: `category = ["reader", "library"]`. It's listed under the
-first one and tagged with the others. Unknown names are left out (and logged).
+first one, and its page shows them all. Unknown names are left out (and logged).
 
 **Left empty**, the category is worked out from what the plugin uses: `is_provider` → `metadata`,
 `overlay_label` or `book_actions` → `reader`, only `css` (nothing else, no hooks) → `appearance`,
@@ -579,7 +579,7 @@ class Tracker(Plugin):
 > stop making big changes so they don't break for paying customers, and I don't want that. This is a
 > personal project. [Why, in full](qa.md#no-payments-no-paid-plugins).
 
-A source lists plugins so owners can install them from **Settings → Plugins → Get plugins**. It's a
+A source lists plugins so owners can install them from **Settings → Plugins → Get more**. It's a
 JSON file anywhere on the web; on GitHub, put it at the top of a repo as `plugins.json` and owners add
 it as `owner/name`. MangaVibe's own is [plugins.json](../plugins.json) in this repo.
 
@@ -603,7 +603,7 @@ it as `owner/name`. MangaVibe's own is [plugins.json](../plugins.json) in this r
   (that folder in the release's source zip, or the whole repo when its `__init__.py` is at the top).
   It's also the name it gets in `plugins/`.
 - `name`, `description`, `category` (one of [the categories](#categories)) and `homepage` (the repo's
-  page if left out) are what **Get plugins** shows.
+  page if left out) are what **Get more** shows.
 
 An entry missing `id`, `repo` or one of `file` / `folder` is left out. Install asks for every
 permission the plugin lists, and never replaces a file or folder that's already in `plugins/`.
