@@ -57,6 +57,17 @@ def test_a_place_saved_without_a_device_is_kept_too(client, books):
     assert r["kept"] and r["page"] == 6
 
 
+def test_marked_read_elsewhere_isnt_the_readers_own_place(client, books):
+    """Mark read (or an import) writes the place for nobody's reader: the one that saved it last still hears."""
+    first = books[0]
+    url = f"/api/books/{first['id']}/progress"
+    tablet = _open(client, first)
+    tablet = client.put(url, json={"page": 2, "reader": True, "device": "tablet", "since": tablet}).json()["updated_at"]
+    client.post(f"/api/series/{first['series_id']}/mark-read", params={"before_book": books[1]["id"]})
+    r = client.put(url, json={"page": 3, "reader": True, "device": "tablet", "since": tablet}).json()
+    assert r["kept"] and r["completed"] and r["moved"]["book_id"] == books[1]["id"]
+
+
 def test_a_later_book_read_on_another_device_is_kept(client, books):
     first, second = books[0], books[1]
     phone = _open(client, first)

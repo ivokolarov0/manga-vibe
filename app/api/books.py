@@ -389,8 +389,11 @@ def _further_elsewhere(db, b: Book, page: int, since: datetime | None, device: s
     def at(book, pg):
         return {"book_id": book.id, "label": book_label(book), "page": pg}
 
-    def finished(row):  # read to the end, or marked read; not a finished book read again from a page
-        return row.completed and (row.page >= b.page_count - 1 or row.device is None)
+    def finished(row):
+        """Read to the end, or marked read; not a finished book read again from a page. A text book's reader
+        says when it's read, from any section (its last is long): read is finished there."""
+        return row.completed and (row.page >= b.page_count - 1 or row.device is None
+                                  or b.format == archives.TEXT_BOOK)
 
     if elsewhere(latest) and (latest.book_id != b.id or finished(latest)):
         # read last in another book, or finished this one: where Continue goes, if it's on from here

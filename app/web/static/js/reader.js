@@ -21,8 +21,19 @@ const R = { book: null, page: 0, from: 0, mode: "paged", saveTimer: null, wake: 
   // its saves), staying on an older page another device read past (saves then only move forward), the book
   // to open that way next, and the check for another device's reading while it runs
   since: null, stay: false, stayNext: null, checking: null, checkedAt: 0 };
-// this open page's id, saved with its progress: another device's place isn't overwritten by an old page (#430)
-const DEVICE = crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+// this browser's (or app's) id, saved with its progress: another device's place isn't overwritten by an old
+// page (#430). Kept, so a reload (or Android restarting the app) is still the same device.
+function readerDevice() {
+  const make = () => crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  try {
+    let id = localStorage.getItem("reader-device");
+    if (!id) localStorage.setItem("reader-device", (id = make()));
+    return id;
+  } catch {
+    return make();  // no storage (a private window): one per page load
+  }
+}
+const DEVICE = readerDevice();
 // the words in the page's language (t(), common.js, issue #263)
 const MODES = { paged: t("Pages"), vertical: t("Vertical") };
 // plugin overlay boxes: background opacity in % and the outline around the text (reader settings)
@@ -380,6 +391,9 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   R.stayNext = null;
   if (R.own) { ownCall("close"); R.own = null; }  // another book after one a plugin's reader showed
   if (R.img) { imgCall("close"); R.img = null; }
+  // no book shown while it loads (or if it can't be shown): what's still on its way for the one before (a
+  // save, the check for another device's reading) is dropped, and doesn't take the reader back there (#430)
+  R.book = null;
   const el = $("#reader");
   el.hidden = false;
   // a spinner, and a way out while it waits (the reader's own Back button comes with the book)
@@ -1718,16 +1732,17 @@ function saveProgress(now = false) {
 /* Back on screen (#430): did another device read further in this series meanwhile (the reader was left open
    here on an older page)? Then go there, with a toast to stay on the page shown here instead. Its own
    saves never moved it back: the server refuses an older page from a device that didn't see the newer one. */
-function checkElsewhere() {
+function checkElsewhere(retry = true) {
   const book = R.book;
   if (!book || $("#reader").hidden || R.checking) return;
-  if (performance.now() - R.checkedAt < 3000) return;  // the app and the page both say so at once
+  if (retry && performance.now() - R.checkedAt < 3000) return;  // the app and the page both say so at once
   R.checkedAt = performance.now();
   const q = new URLSearchParams({ page: R.page, device: DEVICE });
   if (R.since) q.set("since", R.since);
   R.checking = api(`/api/books/${book.id}/progress?${q}`, { timeout: LOAD_TIMEOUT })
     .then((r) => goElsewhere(book, r))
-    .catch(() => {})
+    // just woken up, the network often isn't back yet: once more a moment later
+    .catch(() => { if (retry) setTimeout(() => { if (R.book === book) checkElsewhere(false); }, 4000); })
     .finally(() => { R.checking = null; });
 }
 
@@ -1754,7 +1769,7 @@ function goElsewhere(book, r) {
 
 /* show page i of the book being read; stay: an older page than the newest, saved only once read past it */
 function jumpTo(book, i, stay) {
-  if (stay) R.stay = true;
+  R.stay = stay;  // moved on to the newest place: pages back there are a re-read again, saved
   const call = R.own ? ownCall : imgCall, who = R.own || R.img;
   if (R.book === book && typeof who?.goTo === "function" && call("goTo", i) !== false) return;
   reopenAt(book, i, stay);  // a reader that can't go to a page: open the book there again

@@ -464,6 +464,7 @@ def _apply_read(db, series, completed: bool, up_to_book: int | None = None):
             if not p.completed:
                 newly_read.append(b.id)
             p.completed, p.page, p.updated_at = True, max(b.page_count - 1, 0), now()
+            p.device = None  # nobody's reader: an open one doesn't take it for its own place (#430)
         elif p is not None:
             db.delete(p)
     return books, newly_read
