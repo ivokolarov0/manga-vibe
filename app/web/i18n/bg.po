@@ -329,6 +329,10 @@ msgstr "Адрес"
 msgid "Adds a Random series button to the library page, the Sidebar and the picked series' page"
 msgstr "Добавя бутон „Случайна поредица“ в библиотеката, в страничната лента и на страницата на избраната поредица"
 
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Adds a service worker so the app opens without a connection"
+msgstr "Добавя service worker, за да се отваря приложението и без връзка"
+
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Adds Settings → Activity, for admins only"
 msgstr "Добавя Настройки → Действия, само за администраторите"
@@ -663,6 +667,10 @@ msgstr "Книгите, вече прочетени тук, остават пр�
 msgid "Books gone"
 msgstr "Изчезнали книги"
 
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "Books saved on this device, to read with no connection (e.g. on a flight). What you read offline is saved when you are back online. Save books from a series page."
+msgstr "Книги, запазени на това устройство, за четене без връзка (напр. в самолет). Прочетеното офлайн се запазва, когато отново сте онлайн. Запазвайте книги от страницата на поредица."
+
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Bookshelf"
 msgstr "Етажерка"
@@ -771,7 +779,7 @@ msgstr "Не може да работи: {why}"
 msgid "Can't tell if complete"
 msgstr "Не е ясно дали е пълна"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
 msgid "Cancel"
 msgstr "Отказ"
 
@@ -1471,6 +1479,10 @@ msgstr "Изтегля се от GitHub"
 msgid "Downloading {file}"
 msgstr "Изтегля се {file}"
 
+#: app/plugins/builtin/offline_reading/offline.js app/plugins/builtin/offline_reading/settings.html
+msgid "Downloads"
+msgstr "Изтеглени"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "Downloads covers from AniList's and MangaBaka's image servers (s4.anilist.co, cdn.mangabaka.dev) and keeps them on the server; with Covers: Loaded from the sites, your browser loads them from there instead"
 msgstr "Изтегля корици от сървърите за изображения на AniList и MangaBaka (s4.anilist.co, cdn.mangabaka.dev) и ги пази на сървъра; с Корици: Зареждани от сайтовете браузърът ви ги зарежда оттам"
@@ -1618,6 +1630,10 @@ msgstr "Грешка"
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/attention_lists/__init__.py app/web/templates/settings/plugins.html
 msgid "Errors"
 msgstr "Грешки"
+
+#: app/plugins/builtin/offline_reading/save_dialog.html
+msgid "Every book of the series"
+msgstr "Всички книги от поредицата"
 
 #: app/plugins/builtin/reading_stats/settings.html
 msgid "Every day"
@@ -2261,7 +2277,7 @@ msgstr "Как изглежда поредица в библиотеката и 
 msgid "How a series looks in the library grid, its list view and Continue reading"
 msgstr "Как изглежда поредица в решетката на библиотеката, в списъка и в Продължи четенето"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/anilist_recommendations/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/anilist_recommendations/__init__.py app/plugins/builtin/offline_reading/save_dialog.html
 msgid "How many"
 msgstr "Колко"
 
@@ -2521,6 +2537,10 @@ msgstr "Запази по-новата база данни"
 msgid "Keep the newer database? {version} may not understand what newer versions added, and parts of it can break. Updating again fixes that."
 msgstr "Да се запази ли по-новата база данни? {version} може да не разбере добавеното от по-новите версии и части от нея може да не работят. Ново обновяване оправя това."
 
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "Keep the next books saved"
+msgstr "Запазвай следващите книги"
+
 #: app/plugins/builtin/saved_searches/save_button.html
 msgid "Keep these filters under a name: the Saved button brings them back"
 msgstr "Запази тези филтри под име: бутонът Запазени ги връща"
@@ -2532,6 +2552,10 @@ msgstr "Води дневник кой какво е направил и ког�
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Keeps its searches in MangaVibe's database; connects to nothing"
 msgstr "Пази търсенията си в базата данни на MangaVibe; не се свързва никъде"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Keeps saved books in this browser's storage, for the account that saved them"
+msgstr "Пази запазените книги в хранилището на този браузър, за профила, който ги е запазил"
 
 #: app/plugins/builtin/accounts/__init__.py
 msgid "Keeps the accounts (password hashes) in MangaVibe's database; connects to nothing"
@@ -3607,6 +3631,10 @@ msgstr "Още нищо не е оптимизирано"
 msgid "Nothing saved yet"
 msgstr "Още нищо не е запазено"
 
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "Nothing saved yet. On a series page, Save for offline saves its next books."
+msgstr "Още нищо не е запазено. На страницата на поредица „Запазване за офлайн“ запазва следващите ѝ книги."
+
 #: app/api/series.py
 msgid "Nothing to change"
 msgstr "Няма какво да се промени"
@@ -3663,13 +3691,17 @@ msgstr "Цифри, символи и други писмености"
 msgid "Oak"
 msgstr "Дъб"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugins.html
 msgid "Off"
 msgstr "Изкл."
 
 #: app/web/static/js/app.js
 msgid "Off (swipe only)"
 msgstr "Изкл. (само плъзгане)"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Offline reading"
+msgstr "Четене офлайн"
 
 #: app/web/static/js/kit.js
 msgid "OK"
@@ -3965,6 +3997,10 @@ msgstr "Страница {n}"
 msgid "Page {n} bookmarked. Add a note in Reading options → Bookmarks"
 msgstr "Страница {n} е с отметка. Добавете бележка в Опции за четене → Отметки"
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "Page {n} couldn't be saved"
+msgstr "Страница {n} не можа да се запази"
+
 #: app/plugins/builtin/collections/collections.js app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Page {page} of {pages}"
 msgstr "Страница {page} от {pages}"
@@ -4237,7 +4273,7 @@ msgstr "Диапазон"
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr "Прочети отново папката на поредицата, след като поправите файловете на диска"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr "Прочетена"
 
@@ -4280,6 +4316,12 @@ msgstr "Читателите харесват още"
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Reading"
 msgstr "Чете се"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "Reading done offline was saved ({n} book)"
+msgid_plural "Reading done offline was saved ({n} books)"
+msgstr[0] "Прочетеното офлайн е запазено ({n} книга)"
+msgstr[1] "Прочетеното офлайн е запазено ({n} книги)"
 
 #: app/web/static/js/app.js
 msgid "Reading hand"
@@ -4423,9 +4465,21 @@ msgstr "Презареди добавките"
 msgid "Reload the page to see the change ({error})"
 msgstr "Презаредете страницата, за да видите промяната ({error})"
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/settings.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/settings.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "Премахни"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "Remove all"
+msgstr "Премахване на всички"
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "Remove all…"
+msgstr "Премахване на всички…"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "Remove every saved book?"
+msgstr "Да се премахнат ли всички запазени книги?"
 
 #: app/web/static/js/app.js
 msgid "Remove folder"
@@ -4466,6 +4520,10 @@ msgstr "Да се премахне ли тази папка?"
 #: app/web/static/js/app.js
 msgid "Remove this plugin source?"
 msgstr "Да се премахне ли този източник на добавки?"
+
+#: app/plugins/builtin/offline_reading/book_row.html app/plugins/builtin/offline_reading/settings.html
+msgid "Remove {book} from this device"
+msgstr "Премахване на {book} от това устройство"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Remove {filter}"
@@ -4627,9 +4685,21 @@ msgstr "Примерни книги · посочете една"
 msgid "Sample volume {n}"
 msgstr "Примерен том {n}"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
 msgid "Save"
 msgstr "Запази"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Save books to this device and read them with no connection, e.g. on a flight; the reading done offline is sent when you're back. Needs the app over HTTPS. Built in."
+msgstr "Запазвайте книги на това устройство и ги четете без връзка, напр. в самолет; прочетеното офлайн се изпраща, когато се върнете онлайн. Изисква приложението през HTTPS. Вграден."
+
+#: app/plugins/builtin/offline_reading/series_action.html
+msgid "Save books to this device, to read with no connection"
+msgstr "Запазване на книги на това устройство, за четене без връзка"
+
+#: app/plugins/builtin/offline_reading/book_row.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/offline_reading/series_action.html
+msgid "Save for offline"
+msgstr "Запазване за офлайн"
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "Save password"
@@ -4642,6 +4712,10 @@ msgstr "Запази търсенето"
 #: app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html
 msgid "Save this search"
 msgstr "Запази това търсене"
+
+#: app/plugins/builtin/offline_reading/book_row.html
+msgid "Save {book} for offline"
+msgstr "Запазване на {book} за офлайн"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/tool.html app/web/static/js/app.js
 msgid "Saved"
@@ -4660,6 +4734,10 @@ msgid "Saved for {n} series"
 msgid_plural "Saved for {n} series"
 msgstr[0] "Запазено за {n} поредица"
 msgstr[1] "Запазено за {n} поредици"
+
+#: app/plugins/builtin/offline_reading/book_row.html
+msgid "Saved on this device: press to remove"
+msgstr "Запазено на това устройство: натиснете, за да премахнете"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "Saved on this server"
@@ -5399,6 +5477,14 @@ msgstr "Резервното копие не можа да се прочете"
 msgid "The backup is too big"
 msgstr "Резервното копие е твърде голямо"
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "The book couldn't be loaded"
+msgstr "Книгата не можа да се зареди"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "The book couldn't be saved"
+msgstr "Книгата не можа да се запази"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr "Главите на всеки том, по ред"
@@ -5503,9 +5589,25 @@ msgstr "Новата версия не тръгна. MangaVibe се върна �
 msgid "The newest code on main, before it is released. It may be broken, and its database changes stay: a later release has to accept them."
 msgstr "Най-новият код в main, преди да бъде издаден. Може да не работи, а промените му в базата данни остават: по-късно издание трябва да ги приеме."
 
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "The next book"
+msgstr "Следващата книга"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
 msgstr "Следващият отметнат файл избира всички файлове между него и последно отметнатия (Shift+клик прави същото)"
+
+#: app/plugins/builtin/offline_reading/save_dialog.html
+msgid "The next unread books"
+msgstr "Следващите непрочетени книги"
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "The next unread books of the series you're reading, saved by themselves while you're online"
+msgstr "Следващите непрочетени книги от поредиците, които четете, запазени сами, докато сте онлайн"
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "The next {n}"
+msgstr "Следващите {n}"
 
 #: app/plugins/builtin/libraries/account_row.html
 msgid "The ones this account sees; the others are hidden from it everywhere"
@@ -5711,6 +5813,10 @@ msgstr "Тези файлове не можаха да се отворят. Съ
 msgid "These series are matched to the same entry online. Often one folder is split in two, or one match is wrong."
 msgstr "Тези поредици са свързани с един и същ запис онлайн. Често една папка е разделена на две или едно съвпадение е грешно."
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "They stay on the server; only this device's copies go."
+msgstr "Те остават на сървъра; изтриват се само копията на това устройство."
+
 #: app/plugins/builtin/accounts/accounts.js
 msgid "They're logged out everywhere and log in with the new one."
 msgstr "Акаунтът излиза навсякъде и влиза с новата парола."
@@ -5726,6 +5832,10 @@ msgstr "Тънък"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "This book doesn’t follow the series’ choice."
 msgstr "Тази книга не следва избора на поредицата."
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "This browser can't save books here: offline reading needs MangaVibe opened over HTTPS (or on this computer as localhost)."
+msgstr "Този браузър не може да запазва книги тук: четенето офлайн изисква MangaVibe да е отворен през HTTPS (или на този компютър като localhost)."
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "This can't be undone."
@@ -6791,6 +6901,18 @@ msgid_plural "{n} books marked read"
 msgstr[0] "{n} книга отбелязана като прочетена"
 msgstr[1] "{n} книги отбелязани като прочетени"
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "{n} book saved for offline"
+msgid_plural "{n} books saved for offline"
+msgstr[0] "{n} книга е запазена за офлайн"
+msgstr[1] "{n} книги са запазени за офлайн"
+
+#: app/plugins/builtin/offline_reading/save_dialog.html
+msgid "{n} book to save"
+msgid_plural "{n} books to save"
+msgstr[0] "{n} книга за запазване"
+msgstr[1] "{n} книги за запазване"
+
 #: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "{n} ch."
 msgid_plural "{n} ch."
@@ -6837,11 +6959,19 @@ msgstr[1] "{n} файла са скрити от този списък"
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."
 msgstr "{n} файла не можаха да се изтрият ({error}). Поредицата остава в библиотеката с останалото."
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "{n} GB"
+msgstr "{n} GB"
+
 #: app/plugins/builtin/import_progress/settings.html
 msgid "{n} in progress"
 msgid_plural "{n} in progress"
 msgstr[0] "{n} започната"
 msgstr[1] "{n} започнати"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "{n} MB"
+msgstr "{n} MB"
 
 #: app/web/static/js/app.js
 msgid "{n} new book"
@@ -6853,7 +6983,7 @@ msgstr[1] "{n} нови книги"
 msgid "{n} not installed yet"
 msgstr "{n} още не са инсталирани"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] "{n} страница"
@@ -7008,6 +7138,10 @@ msgstr "{title} вече е в библиотеката ви: в „За чет�
 #: app/plugins/builtin/want_to_read/want.js
 msgid "{title} is on your Want to read list"
 msgstr "{title} е в списъка ви „Искам да прочета“"
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "{used} saved · {free} free on this device"
+msgstr "{used} запазени · {free} свободни на това устройство"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "{value} (default)"

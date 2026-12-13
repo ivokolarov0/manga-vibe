@@ -336,6 +336,9 @@ class ProgressBody(BaseModel):
     # the reader saving the place being read (a page read, #394), not a Read / Unread button. A save
     # without it and without `completed` counts as the reader's too (older pages and scripts)
     reader: bool = False
+    # only forward (#406: reading saved offline, sent when back online): a page that isn't further than the
+    # one saved, or a book read already, changes nothing, so reading done meanwhile elsewhere stays
+    only_forward: bool = False
 
 
 @router.get("/{book_id}/progress")
@@ -351,6 +354,8 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
     b = get_or_404(db, Book, book_id)
     page = max(0, min(body.page, max(b.page_count - 1, 0)))
     p = db.query(Progress).filter_by(book_id=book_id, user_id=users.current_id()).one_or_none()
+    if body.only_forward and p is not None and (p.completed or (p.page >= page and not body.completed)):
+        return {"page": p.page, "completed": p.completed}  # further already (read on another device)
     series = db.get(Series, b.series_id)
     old_status = status_of(db, series)
     if body.completed is False and page == 0:

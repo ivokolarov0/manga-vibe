@@ -1683,7 +1683,9 @@ function saveProgress(now = false) {
   clearTimeout(R.saveTimer);
   const book = R.book, page = R.page;
   if (!book) return Promise.resolve();
-  const send = () => fetch(`/api/books/${book.id}/progress`, { method: "PUT", keepalive: true,
+  // keepalive: the save survives the page closing. Not while offline: Firefox doesn't pass keepalive requests
+  // to a service worker, which keeps offline reading until the connection is back (Offline reading, #406)
+  const send = () => fetch(`/api/books/${book.id}/progress`, { method: "PUT", keepalive: navigator.onLine !== false,
     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, reader: true }) }).catch(() => {});
   if (now) return send();
   R.saveTimer = setTimeout(send, 700);

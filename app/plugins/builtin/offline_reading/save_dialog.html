@@ -1,0 +1,24 @@
+<!-- the series page's Save for offline: the next unread books, or all of them ($store.offline.dialog) -->
+<div class="modal offline-dialog" x-data x-show="$store.offline && $store.offline.dialog.open" x-cloak
+     x-dialog="$store.offline.dialog.open = false">
+  <div>
+    <div class="sheet-head"><b x-text="t('Save for offline')"></b></div>
+    <p class="muted" x-text="$store.offline && $store.offline.dialog.series && $store.offline.dialog.series.title"></p>
+    <div class="offline-choice">
+      <label><input type="radio" value="next" x-model="$store.offline.dialog.mode">
+        <span x-text="t('The next unread books')"></span>
+        <select x-model.number="$store.offline.dialog.count" :disabled="$store.offline.dialog.mode !== 'next'"
+                :aria-label="t('How many')">
+          <option value="1" x-text="fmtNum(1)"></option><option value="3" x-text="fmtNum(3)"></option>
+          <option value="5" x-text="fmtNum(5)"></option><option value="10" x-text="fmtNum(10)"></option>
+        </select></label>
+      <label><input type="radio" value="all" x-model="$store.offline.dialog.mode">
+        <span x-text="t('Every book of the series')"></span></label>
+    </div>
+    <p class="muted" x-text="$store.offline && tn('{n} book to save', '{n} books to save', $store.offline.dialogIds.length, { n: fmtNum($store.offline.dialogIds.length) })"></p>
+    <div class="btn-row">
+      <button class="btn primary" :disabled="!$store.offline || !$store.offline.dialogIds.length" @click="$store.offline.saveDialog()" x-text="t('Save')"></button>
+      <button class="btn" @click="$store.offline.dialog.open = false" x-text="t('Cancel')"></button>
+    </div>
+  </div>
+</div>

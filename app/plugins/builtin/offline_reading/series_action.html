@@ -1,0 +1,5 @@
+<!-- the series page: save its next books for offline reading -->
+<button type="button" class="btn ctl offline-action" x-show="$store.offline && $store.offline.supported"
+        @click="$store.offline.openDialog(s)" :title="t('Save books to this device, to read with no connection')">
+  <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+  <span x-text="t('Save for offline')"></span></button>

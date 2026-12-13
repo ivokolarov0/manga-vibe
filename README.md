@@ -169,6 +169,10 @@ Tap a section for the details.
 - **Progress saved on every page**, and the next book offered at the end.
 - **Bookmarks** inside a book, with a note: the button by the options (or B) marks the page, the
   reading options list them, and the series page shows them all.
+- **Offline reading:** save books to your phone or tablet (Save for offline on a series page) and
+  read them with no connection, e.g. on a flight; what you read is sent when you're back online.
+  Settings → Downloads lists them. Needs MangaVibe opened over HTTPS (a built-in plugin you can
+  switch off).
 - **On a computer:** the wheel scrolls a tall page and turns the page at its end; click the sides
   or use the arrow keys, Page Up/Down and Space; Ctrl + wheel zooms and F goes fullscreen. Move the
   mouse to bring up the controls.

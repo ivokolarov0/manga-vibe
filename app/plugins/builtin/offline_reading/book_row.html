@@ -1,0 +1,10 @@
+<!-- each book on the series page (list view): save it for offline reading, or take it off this device -->
+<button class="btn small offline-book" x-show="$store.offline && $store.offline.supported"
+        :class="{ on: $store.offline && $store.offline.saved(b.id) }"
+        :disabled="$store.offline && $store.offline.saving[b.id] !== undefined"
+        @click="$store.offline.saved(b.id) ? $store.offline.remove(b.id) : $store.offline.save(b.id)"
+        :title="$store.offline && $store.offline.saved(b.id) ? t('Saved on this device: press to remove') : t('Save for offline')"
+        :aria-label="$store.offline && $store.offline.saved(b.id) ? t('Remove {book} from this device', { book: b.label }) : t('Save {book} for offline', { book: b.label })">
+  <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>
+  <span class="offline-pct" x-show="$store.offline && $store.offline.saving[b.id] !== undefined"
+        x-text="$store.offline && fmtNum($store.offline.saving[b.id] || 0, { style: 'percent' })"></span></button>
