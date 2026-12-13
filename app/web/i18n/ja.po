@@ -308,6 +308,10 @@ msgstr "すべて"
 msgid "All changes on GitHub"
 msgstr "GitHub ですべての変更を見る"
 
+#: app/web/static/js/reader.js
+msgid "All pages"
+msgstr "すべてのページ"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "All read"
 msgstr "すべて読了"

@@ -160,13 +160,19 @@ function learn(i, im) {
 /* the pages shown together with page p, in book order: [p] or a pair */
 function spreadOf(p) {
   if (!R.two) return [p];
-  const n = R.book.page_count, alone = shifted() ? 2 : 1;  // the cover, and with the shift the page after it
+  return pairs((g) => p < g[0] + g.length) || [p];
+}
+
+/* the pages in the groups they show in, first to last, until visit(group) is true: that group (else
+   undefined). The cover alone, and with the shift the page after it; then pairs, a double page alone. */
+function pairs(visit) {
+  const n = R.book.page_count, alone = shifted() ? 2 : 1;
   for (let i = 0; i < n;) {
     const g = i < alone || wide(i) || i + 1 >= n || wide(i + 1) ? [i] : [i, i + 1];
-    if (p < i + g.length) return g;
+    if (visit(g)) return g;
     i += g.length;
   }
-  return [p];
+  return undefined;
 }
 
 /* the last page on screen */
@@ -1143,9 +1149,16 @@ MangaVibe.registerReader("image-reader", "images", {
   modes: ["paged", "vertical"],
   open, close, goTo, step, key, wheel, pageBox, drawer, bindDrawer, zoomTo, panBy,
   autoScroll: setAutoScroll,
+  // the page grid (#401): with two pages side by side, the pages as they pair up; else null (one each)
+  groups() {
+    if (!R.book || !R.two) return null;
+    const out = [];
+    pairs((g) => void out.push(g));  // one pass
+    return out;
+  },
   where: () => (R.book ? { page: R.page } : null),
   state: () => ({ fit: fit(), zoom: Z.s, locked: locked(), two_pages: R.two, crop: cropped(),
     wide_pages: wideMode(), part: R.book && splitAt(R.page) ? (R.half ? "b" : "a") : null,
-    auto_scroll: A.on, auto_scroll_speed: speedStep() }),
+    auto_scroll: A.on, auto_scroll_speed: speedStep(), right_to_left: R.book ? rtl() : null }),
 });
 })();

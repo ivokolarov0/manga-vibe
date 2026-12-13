@@ -309,6 +309,10 @@ msgstr "Всички"
 msgid "All changes on GitHub"
 msgstr "Всички промени в GitHub"
 
+#: app/web/static/js/reader.js
+msgid "All pages"
+msgstr "Всички страници"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "All read"
 msgstr "Всичко е прочетено"

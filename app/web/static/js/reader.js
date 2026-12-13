@@ -49,6 +49,7 @@ const ICONS = {
   speed: svg(`<path d="M5 18a8 8 0 1 1 14 0"/><path d="M12 14l4-5"/>`),
   autoTurn: svg(`<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>`),
   topBar: svg(`<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>`),
+  grid: svg(`<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>`),
   bookmark: svg(`<path d="M6 3h12v18l-6-4.5L6 21V3z"/>`),
   bookmarkOn: svg(`<path d="M6 3h12v18l-6-4.5L6 21V3z" fill="currentColor"/>`),
 };
@@ -434,8 +435,12 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
       <div class="b-pages">
         ${book.prev ? `<button id="r-prev" class="icon" aria-label="${L.prevChapter}"
           title="${esc(book.prev.label)}">${ICONS.chPrev}</button>` : ""}
-        <span id="r-num"></span>
-        <input type="range" id="r-slider" min="1" max="${book.page_count}" value="${R.page + 1}" aria-label="${L.page}">
+        <!-- the page number opens the page grid (#401) -->
+        <button id="r-num" class="b-num" aria-haspopup="dialog" title="${esc(t("All pages"))} (G)"></button>
+        <div class="b-slide">
+          <input type="range" id="r-slider" min="1" max="${book.page_count}" value="${R.page + 1}" aria-label="${L.page}">
+          <div class="slider-tip" id="r-tip" hidden aria-hidden="true"><img alt="" hidden><b></b></div>
+        </div>
         <span>${book.page_count}</span>
         ${book.next ? `<button id="r-next" class="icon" aria-label="${L.nextChapter}"
           title="${esc(book.next.label)}">${ICONS.chNext}</button>` : ""}
@@ -465,6 +470,7 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
         <div class="d-field"><small>${esc(t("Chapter"))}</small><span>${esc(book.label)}</span></div>
         <button id="r-cnext" class="icon" aria-label="${L.nextChapter}" ${book.next ? `title="${esc(book.next.label)}"` : "disabled"}>›</button>
       </div>
+      <button class="d-opt" id="r-grid-row" hidden>${ICONS.grid}<span>${esc(t("All pages"))}</span></button>
       <button class="d-opt d-toggle d-more" id="r-bm-row" data-panel="bookmarks" hidden>${ICONS.bookmark}<span>${esc(t("Bookmarks"))}</span><b id="r-bm-count"></b></button>
       <hr>
       <!-- the mode only when the image reader draws more than one -->
@@ -513,14 +519,27 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
     clearTimeout(slideTimer);
     if (+slider.value - 1 !== R.page) imgCall("goTo", +slider.value - 1);
   };
+  const tip = sliderTip(slider, book);
   slider.oninput = () => {
     const p = +slider.value - 1;
     $("#r-num").textContent = String(p + 1);
     slider.style.setProperty("--fill", `${book.page_count > 1 ? (p / (book.page_count - 1)) * 100 : 100}%`);
+    tip.show(p);
     clearTimeout(slideTimer);
     slideTimer = setTimeout(slideTo, 250);
   };
-  slider.onchange = slideTo;
+  slider.onchange = () => {
+    tip.hideSoon();
+    slideTo();
+  };
+  // a mouse over the slider: the page it would open, without dragging (#401)
+  slider.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || e.buttons) return;
+    tip.show(sliderPageAt(slider, e.clientX, book.page_count));
+  });
+  slider.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !e.buttons) tip.hide(); });
+  for (const type of ["pointerup", "pointercancel", "blur"]) slider.addEventListener(type, tip.hideSoon);
+  $("#r-num").onclick = openGrid;
   // desktop: the mouse on the bottom edge brings up the full controls
   $("#r-edge").onpointerenter = (e) => { if (e.pointerType === "mouse" && !uiShown()) showUi(); };
   // the wheel over the bottom strip still scrolls the pages (and turns them, in paged mode)
@@ -542,7 +561,8 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   R.bm = new Map();  // this book's bookmarks, filled by loadBookmarks()
   const opened = openImageReader(book);
   if (opened) {
-    $("#r-bm").hidden = $("#r-bm-row").hidden = false;
+    $("#r-bm").hidden = $("#r-bm-row").hidden = $("#r-grid-row").hidden = false;
+    $("#r-grid-row").onclick = openGrid;
     $("#r-bm").onclick = toggleBookmark;
     loadBookmarks(book);
     const own = imgCall("drawer") || {};
@@ -645,6 +665,133 @@ function updatePageUi() {
     seg.className = (i < R.from ? "read" : i <= R.page ? "read cur" : "") + (R.bm?.has(i) ? " bm" : "");
   });
   bookmarkButton();
+}
+
+/* ---------------- page thumbnails (#401) ----------------
+   Small pictures of the pages, resized and cached by the server like every page (w=THUMB_W): above the
+   slider while it's dragged (or a mouse is over it), and in the page grid (the page number, G, or Reading
+   options → All pages), where a tap opens the page at once. */
+const THUMB_W = 200;
+
+/* a page's small picture; cropped like the reader shows the pages (Crop borders, #397) */
+function thumbUrl(book, i) {
+  const crop = R.img && imgCall("state")?.crop ? `&crop=${R.mode === "vertical" ? "sides" : "all"}` : "";
+  return `/api/books/${book.id}/pages/${i}?v=${book.version}&w=${THUMB_W}${crop}`;
+}
+
+const SLIDER_THUMB = 18;  // the slider's thumb (reader.css): its middle travels the track less its own width
+
+/* the page under a mouse at clientX on the slider, as a click there would open it */
+function sliderPageAt(slider, clientX, pages) {
+  const r = slider.getBoundingClientRect(), room = Math.max(1, r.width - SLIDER_THUMB);
+  const frac = Math.max(0, Math.min(1, (clientX - r.left - SLIDER_THUMB / 2) / room));
+  return Math.round(frac * (pages - 1));
+}
+
+/* the bubble above the slider: the number at once, the picture once the slider rests a moment (a fast
+   drag doesn't ask for every page on the way) */
+function sliderTip(slider, book) {
+  const tip = $("#r-tip"), img = tip.querySelector("img"), num = tip.querySelector("b");
+  let timer = null, hideTimer = null, at = -1;
+  const hide = () => {
+    clearTimeout(timer);
+    clearTimeout(hideTimer);
+    tip.hidden = true;
+    at = -1;
+  };
+  return {
+    show(p) {
+      clearTimeout(hideTimer);
+      const n = book.page_count, frac = n > 1 ? p / (n - 1) : 0;
+      tip.style.left = `${SLIDER_THUMB / 2 + frac * (slider.clientWidth - SLIDER_THUMB)}px`;
+      tip.hidden = false;
+      num.textContent = fmtNum(p + 1);
+      if (p === at) return;
+      at = p;
+      img.hidden = true;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const url = thumbUrl(book, p);
+        img.onload = () => { if (at === p) img.hidden = false; };
+        if (img.src.endsWith(url) && img.complete && img.naturalWidth) img.hidden = false;  // no new load event
+        else img.src = url;
+      }, 120);
+    },
+    hide,
+    // after the slider was let go or a key moved it: a moment to see where it went
+    hideSoon() {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(hide, 700);
+    },
+  };
+}
+
+/* the grid of every page, in a kit dialog (focus kept in it, Escape and the Android back close it).
+   Two pages side by side: the pairs as the reader shows them. Right to left books read right to left.
+   Arrows move, Enter opens. */
+function openGrid() {
+  const book = R.book;
+  if (!book || R.own || !R.img || $("#r-grid") || !window.Alpine) return;
+  setDrawer(false);
+  const st = imgCall("state") || {};
+  const groups = imgCall("groups") || Array.from({ length: book.page_count }, (_, i) => [i]);
+  const rtl = R.mode === "paged" && (st.right_to_left ?? book.right_to_left !== false);
+  const label = (g) => g.length > 1 ? `${fmtNum(g[0] + 1)}–${fmtNum(g[g.length - 1] + 1)}` : fmtNum(g[0] + 1);
+  $("#reader").insertAdjacentHTML("beforeend", `
+    <div class="modal page-grid" id="r-grid" x-data="{ open: false }" x-show="open" x-dialog="open = false">
+      <div>
+        <div class="sheet-head"><b>${esc(t("All pages"))}</b><div class="btn-row">
+          <button class="btn small" data-close>${esc(t("Close"))}</button></div></div>
+        <div class="pg-cells" dir="${rtl ? "rtl" : "ltr"}">${groups.map((g) => `
+          <button class="pg-cell${g.length > 1 ? " pair" : ""}" data-p="${g[0]}"
+            aria-label="${esc(t("Page {n}", { n: label(g) }))}${g.some((i) => R.bm?.has(i)) ? `, ${esc(t("Bookmarks"))}` : ""}"
+            ${g.includes(R.from) ? 'aria-current="page"' : ""}>
+            <span class="pg-pics" dir="${rtl ? "rtl" : "ltr"}">${g.map((i) => `<img loading="lazy" alt="" src="${thumbUrl(book, i)}">`).join("")}</span>
+            <span class="pg-num">${label(g)}${g.some((i) => R.bm?.has(i)) ? ICONS.bookmarkOn : ""}</span>
+          </button>`).join("")}
+        </div>
+      </div>
+    </div>`);
+  const el = $("#r-grid"), cells = [...el.querySelectorAll(".pg-cell")];
+  let picked = false;
+  const close = () => { Alpine.$data(el).open = false; };
+  el.querySelector("[data-close]").onclick = close;
+  cells.forEach((c) => (c.onclick = () => {
+    picked = true;
+    close();
+    if (R.book === book) imgCall("goTo", +c.dataset.p);
+  }));
+  /* the cell in the row above or below (dir -1 / 1) nearest across: rows of pairs hold fewer cells */
+  const vertical = (from, dir) => {
+    const top = from.offsetTop, mid = from.offsetLeft + from.offsetWidth / 2;
+    const rows = [...new Set(cells.map((c) => c.offsetTop))].sort((a, b) => a - b);
+    const row = rows[rows.indexOf(top) + dir];
+    if (row === undefined) return from;
+    return cells.filter((c) => c.offsetTop === row)
+      .reduce((a, c) => (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) ? c : a));
+  };
+  el.querySelector(".pg-cells").addEventListener("keydown", (e) => {
+    const i = cells.indexOf(document.activeElement);
+    if (i < 0) return;
+    const fwd = rtl ? -1 : 1, at = (k) => cells[Math.max(0, Math.min(cells.length - 1, k))];
+    const to = { ArrowRight: () => at(i + fwd), ArrowLeft: () => at(i - fwd), ArrowDown: () => vertical(cells[i], 1),
+      ArrowUp: () => vertical(cells[i], -1), Home: () => cells[0], End: () => cells[cells.length - 1] }[e.key];
+    if (!to) return;
+    e.preventDefault();
+    to().focus();
+  });
+  el.addEventListener("kit-open", () => {
+    const cur = el.querySelector('[aria-current="page"]') || cells[0];
+    cur?.scrollIntoView({ block: "center" });
+    cur?.focus({ preventScroll: true });
+  }, { once: true });
+  el.addEventListener("kit-closed", () => {
+    // a page was picked: reading goes on, so Space turns the page, not the page number pressed again
+    if (picked) document.activeElement?.blur();
+    el.remove();
+  }, { once: true });
+  Alpine.initTree(el);
+  Alpine.$data(el).open = true;
 }
 
 /* ---------------- bookmarks (#400) ----------------
@@ -1595,6 +1742,7 @@ function closeReader() {
 
 document.addEventListener("keydown", (e) => {
   if ($("#reader").hidden || !R.book || R.own) return;  // a plugin's reader takes its own keys
+  if ($("#r-grid")) return;  // the page grid (#401) has its own keys; the kit closes it on Escape
   if (e.key === "Escape") return R.panel ? openPanel(null) : R.drawer ? setDrawer(false) : leaveReader();
   if (e.ctrlKey || e.metaKey || e.altKey) return;  // the browser's own shortcuts
   // the slider and dropdowns take their own keys; Space and Enter press a focused button
@@ -1605,6 +1753,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if ((e.key === "b" || e.key === "B") && !e.repeat) return void toggleBookmark();  // #400
+  if ((e.key === "g" || e.key === "G") && !e.repeat) {  // #401
+    e.preventDefault();
+    return void openGrid();
+  }
   // the rest (arrows, Page Up/Down, Space, Home, End) is the image reader's
   if (imgCall("key", e) === true) e.preventDefault();  // else a focused scroll box would scroll a second time
 });
@@ -1619,7 +1771,7 @@ document.addEventListener("visibilitychange", () => {
 /* the Android app's volume keys (Settings → Android app): down = next page, up = previous.
    Vertical mode scrolls most of a screen instead. */
 function volumeKey(dir) {
-  if ($("#reader").hidden || !R.book) return;
+  if ($("#reader").hidden || !R.book || $("#r-grid")) return;  // not behind the page grid (#401)
   const forward = dir === "next";
   if (R.own) return void ownCall("step", forward);
   imgCall("step", forward, "volume");
