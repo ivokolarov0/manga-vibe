@@ -1683,7 +1683,11 @@ function saveProgress(now = false) {
   clearTimeout(R.saveTimer);
   const book = R.book, page = R.page;
   if (!book) return Promise.resolve();
-  const send = () => fetch(`/api/books/${book.id}/progress`, { method: "PUT", keepalive: true,
+  // keepalive: the save survives the page closing. Only then, with a service worker: Firefox doesn't pass
+  // keepalive requests to it, and it keeps reading done with no connection (or the server out of reach)
+  // until it's back (Offline reading, #406)
+  const send = () => fetch(`/api/books/${book.id}/progress`, { method: "PUT",
+    keepalive: document.visibilityState === "hidden" || !navigator.serviceWorker?.controller,
     headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page, reader: true }) }).catch(() => {});
   if (now) return send();
   R.saveTimer = setTimeout(send, 700);

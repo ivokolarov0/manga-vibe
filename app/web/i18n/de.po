@@ -329,6 +329,10 @@ msgstr "Adresse"
 msgid "Adds a Random series button to the library page, the Sidebar and the picked series' page"
 msgstr "Fügt der Bibliothek, der Seitenleiste und der Seite der gezogenen Serie eine Schaltfläche „Zufällige Serie“ hinzu"
 
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Adds a service worker so the app opens without a connection"
+msgstr "Fügt einen Service Worker hinzu, damit die App auch ohne Verbindung öffnet"
+
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Adds Settings → Activity, for admins only"
 msgstr "Fügt Einstellungen → Aktivität hinzu, nur für Admins"
@@ -663,6 +667,10 @@ msgstr "Hier schon gelesene Bücher bleiben gelesen; eine weiter fortgeschritten
 msgid "Books gone"
 msgstr "Verschwundene Bücher"
 
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "Books saved on this device, to read with no connection (e.g. on a flight). What you read offline is saved when you are back online. Save books from a series page."
+msgstr "Auf diesem Gerät gespeicherte Bücher, um sie ohne Verbindung zu lesen (z. B. im Flugzeug). Was Sie offline lesen, wird gespeichert, sobald Sie wieder online sind. Bücher speichern Sie auf einer Serienseite."
+
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Bookshelf"
 msgstr "Bücherregal"
@@ -771,7 +779,7 @@ msgstr "Kann nicht laufen: {why}"
 msgid "Can't tell if complete"
 msgstr "Vollständigkeit unklar"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -1471,6 +1479,10 @@ msgstr "Wird von GitHub geladen"
 msgid "Downloading {file}"
 msgstr "{file} wird heruntergeladen"
 
+#: app/plugins/builtin/offline_reading/offline.js app/plugins/builtin/offline_reading/settings.html
+msgid "Downloads"
+msgstr "Downloads"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "Downloads covers from AniList's and MangaBaka's image servers (s4.anilist.co, cdn.mangabaka.dev) and keeps them on the server; with Covers: Loaded from the sites, your browser loads them from there instead"
 msgstr "Lädt Cover von den Bildservern von AniList und MangaBaka (s4.anilist.co, cdn.mangabaka.dev) und behält sie auf dem Server; mit Cover: Von den Websites geladen lädt dein Browser sie stattdessen von dort"
@@ -1618,6 +1630,10 @@ msgstr "Fehler"
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/attention_lists/__init__.py app/web/templates/settings/plugins.html
 msgid "Errors"
 msgstr "Fehler"
+
+#: app/plugins/builtin/offline_reading/save_dialog.html
+msgid "Every book of the series"
+msgstr "Alle Bücher der Serie"
 
 #: app/plugins/builtin/reading_stats/settings.html
 msgid "Every day"
@@ -2261,7 +2277,7 @@ msgstr "Wie eine Serie in der Bibliothek und bei Weiterlesen aussieht: Cover, Ab
 msgid "How a series looks in the library grid, its list view and Continue reading"
 msgstr "Wie eine Serie im Bibliotheksraster, in der Listenansicht und bei Weiterlesen aussieht"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/anilist_recommendations/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/anilist_recommendations/__init__.py app/plugins/builtin/offline_reading/save_dialog.html
 msgid "How many"
 msgstr "Wie viele"
 
@@ -2521,6 +2537,10 @@ msgstr "Neuere Datenbank behalten"
 msgid "Keep the newer database? {version} may not understand what newer versions added, and parts of it can break. Updating again fixes that."
 msgstr "Die neuere Datenbank behalten? {version} versteht vielleicht nicht, was neuere Versionen hinzugefügt haben, und Teile können kaputtgehen. Ein erneutes Update behebt das."
 
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "Keep the next books saved"
+msgstr "Die nächsten Bücher gespeichert halten"
+
 #: app/plugins/builtin/saved_searches/save_button.html
 msgid "Keep these filters under a name: the Saved button brings them back"
 msgstr "Diese Filter unter einem Namen speichern: der Button Gespeichert holt sie zurück"
@@ -2532,6 +2552,10 @@ msgstr "Protokolliert, wer was wann getan hat: Anmeldungen, Konten, Ordner und S
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Keeps its searches in MangaVibe's database; connects to nothing"
 msgstr "Speichert seine Suchen in der Datenbank von MangaVibe; verbindet sich mit nichts"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Keeps saved books in this browser's storage, for the account that saved them"
+msgstr "Speichert Bücher im Speicher dieses Browsers, für das Konto, das sie gespeichert hat"
 
 #: app/plugins/builtin/accounts/__init__.py
 msgid "Keeps the accounts (password hashes) in MangaVibe's database; connects to nothing"
@@ -3607,6 +3631,10 @@ msgstr "Noch nichts optimiert"
 msgid "Nothing saved yet"
 msgstr "Noch nichts gespeichert"
 
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "Nothing saved yet. On a series page, Save for offline saves its next books."
+msgstr "Noch nichts gespeichert. Auf einer Serienseite speichert „Für offline speichern“ ihre nächsten Bücher."
+
 #: app/api/series.py
 msgid "Nothing to change"
 msgstr "Nichts zu ändern"
@@ -3663,13 +3691,17 @@ msgstr "Zahlen, Symbole und andere Schriften"
 msgid "Oak"
 msgstr "Eiche"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugins.html
 msgid "Off"
 msgstr "Aus"
 
 #: app/web/static/js/app.js
 msgid "Off (swipe only)"
 msgstr "Aus (nur Wischen)"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Offline reading"
+msgstr "Offline lesen"
 
 #: app/web/static/js/kit.js
 msgid "OK"
@@ -3965,6 +3997,10 @@ msgstr "Seite {n}"
 msgid "Page {n} bookmarked. Add a note in Reading options → Bookmarks"
 msgstr "Lesezeichen auf Seite {n} gesetzt. Eine Notiz unter Leseoptionen → Lesezeichen hinzufügen"
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "Page {n} couldn't be saved"
+msgstr "Seite {n} konnte nicht gespeichert werden"
+
 #: app/plugins/builtin/collections/collections.js app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Page {page} of {pages}"
 msgstr "Seite {page} von {pages}"
@@ -4237,7 +4273,7 @@ msgstr "Bereich"
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr "Den Ordner dieser Serie neu einlesen, nachdem die Dateien auf der Festplatte korrigiert wurden"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr "Gelesen"
 
@@ -4280,6 +4316,12 @@ msgstr "Leser mögen auch"
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Reading"
 msgstr "Am Lesen"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "Reading done offline was saved ({n} book)"
+msgid_plural "Reading done offline was saved ({n} books)"
+msgstr[0] "Offline Gelesenes wurde gespeichert ({n} Buch)"
+msgstr[1] "Offline Gelesenes wurde gespeichert ({n} Bücher)"
 
 #: app/web/static/js/app.js
 msgid "Reading hand"
@@ -4423,9 +4465,21 @@ msgstr "Plugins neu laden"
 msgid "Reload the page to see the change ({error})"
 msgstr "Lade die Seite neu, um die Änderung zu sehen ({error})"
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/settings.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/settings.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "Entfernen"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "Remove all"
+msgstr "Alle entfernen"
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "Remove all…"
+msgstr "Alle entfernen…"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "Remove every saved book?"
+msgstr "Alle gespeicherten Bücher entfernen?"
 
 #: app/web/static/js/app.js
 msgid "Remove folder"
@@ -4466,6 +4520,10 @@ msgstr "Diesen Ordner entfernen?"
 #: app/web/static/js/app.js
 msgid "Remove this plugin source?"
 msgstr "Diese Plugin-Quelle entfernen?"
+
+#: app/plugins/builtin/offline_reading/book_row.html app/plugins/builtin/offline_reading/settings.html
+msgid "Remove {book} from this device"
+msgstr "{book} von diesem Gerät entfernen"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Remove {filter}"
@@ -4627,9 +4685,21 @@ msgstr "Beispielbücher · zeig auf eins"
 msgid "Sample volume {n}"
 msgstr "Beispielband {n}"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
 msgid "Save"
 msgstr "Speichern"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Save books to this device and read them with no connection, e.g. on a flight; the reading done offline is sent when you're back. Needs the app over HTTPS. Built in."
+msgstr "Speichert Bücher auf diesem Gerät, um sie ohne Verbindung zu lesen, z. B. im Flugzeug; was offline gelesen wurde, wird gesendet, sobald Sie zurück sind. Braucht die App über HTTPS. Eingebaut."
+
+#: app/plugins/builtin/offline_reading/series_action.html
+msgid "Save books to this device, to read with no connection"
+msgstr "Bücher auf diesem Gerät speichern, um sie ohne Verbindung zu lesen"
+
+#: app/plugins/builtin/offline_reading/book_row.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/offline_reading/series_action.html
+msgid "Save for offline"
+msgstr "Für offline speichern"
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "Save password"
@@ -4642,6 +4712,10 @@ msgstr "Suche speichern"
 #: app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html
 msgid "Save this search"
 msgstr "Diese Suche speichern"
+
+#: app/plugins/builtin/offline_reading/book_row.html
+msgid "Save {book} for offline"
+msgstr "{book} für offline speichern"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/tool.html app/web/static/js/app.js
 msgid "Saved"
@@ -4660,6 +4734,10 @@ msgid "Saved for {n} series"
 msgid_plural "Saved for {n} series"
 msgstr[0] "Gespeichert für {n} Serie"
 msgstr[1] "Gespeichert für {n} Serien"
+
+#: app/plugins/builtin/offline_reading/book_row.html
+msgid "Saved on this device: press to remove"
+msgstr "Auf diesem Gerät gespeichert: zum Entfernen drücken"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "Saved on this server"
@@ -5399,6 +5477,14 @@ msgstr "Die Sicherung konnte nicht gelesen werden"
 msgid "The backup is too big"
 msgstr "Die Sicherung ist zu groß"
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "The book couldn't be loaded"
+msgstr "Das Buch konnte nicht geladen werden"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "The book couldn't be saved"
+msgstr "Das Buch konnte nicht gespeichert werden"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr "Die Kapitel jedes Bandes, der Reihe nach"
@@ -5503,9 +5589,25 @@ msgstr "Die neue Version ist nicht gestartet. MangaVibe ist zur vorherigen zurü
 msgid "The newest code on main, before it is released. It may be broken, and its database changes stay: a later release has to accept them."
 msgstr "Der neueste Code auf main, noch vor dem Release. Er kann fehlerhaft sein, und seine Änderungen an der Datenbank bleiben: Ein späteres Release muss sie übernehmen."
 
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "The next book"
+msgstr "Das nächste Buch"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
 msgstr "Die nächste angehakte Datei wählt alle Dateien zwischen ihr und der zuletzt angehakten (Umschalt+Klick macht dasselbe)"
+
+#: app/plugins/builtin/offline_reading/save_dialog.html
+msgid "The next unread books"
+msgstr "Die nächsten ungelesenen Bücher"
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "The next unread books of the series you're reading, saved by themselves while you're online"
+msgstr "Die nächsten ungelesenen Bücher der Serien, die Sie lesen, automatisch gespeichert, solange Sie online sind"
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "The next {n}"
+msgstr "Die nächsten {n}"
 
 #: app/plugins/builtin/libraries/account_row.html
 msgid "The ones this account sees; the others are hidden from it everywhere"
@@ -5711,6 +5813,10 @@ msgstr "Diese Dateien ließen sich nicht öffnen. Die Meldung sagt, warum."
 msgid "These series are matched to the same entry online. Often one folder is split in two, or one match is wrong."
 msgstr "Diese Serien sind demselben Online-Eintrag zugeordnet. Oft ist ein Ordner zweigeteilt oder eine Zuordnung falsch."
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "They stay on the server; only this device's copies go."
+msgstr "Sie bleiben auf dem Server; nur die Kopien auf diesem Gerät werden entfernt."
+
 #: app/plugins/builtin/accounts/accounts.js
 msgid "They're logged out everywhere and log in with the new one."
 msgstr "Die Person wird überall abgemeldet und meldet sich mit dem neuen an."
@@ -5726,6 +5832,10 @@ msgstr "Dünn"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "This book doesn’t follow the series’ choice."
 msgstr "Dieses Buch folgt nicht der Wahl der Serie."
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "This browser can't save books here: offline reading needs MangaVibe opened over HTTPS (or on this computer as localhost)."
+msgstr "Dieser Browser kann hier keine Bücher speichern: Offline lesen braucht MangaVibe über HTTPS (oder auf diesem Computer als localhost)."
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "This can't be undone."
@@ -6791,6 +6901,18 @@ msgid_plural "{n} books marked read"
 msgstr[0] "{n} Buch als gelesen markiert"
 msgstr[1] "{n} Bücher als gelesen markiert"
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "{n} book saved for offline"
+msgid_plural "{n} books saved for offline"
+msgstr[0] "{n} Buch für offline gespeichert"
+msgstr[1] "{n} Bücher für offline gespeichert"
+
+#: app/plugins/builtin/offline_reading/save_dialog.html
+msgid "{n} book to save"
+msgid_plural "{n} books to save"
+msgstr[0] "{n} Buch zu speichern"
+msgstr[1] "{n} Bücher zu speichern"
+
 #: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "{n} ch."
 msgid_plural "{n} ch."
@@ -6837,11 +6959,19 @@ msgstr[1] "{n} Dateien aus dieser Liste ausgeblendet"
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."
 msgstr "{n} Dateien konnten nicht gelöscht werden ({error}). Die Serie bleibt mit dem Rest in der Bibliothek."
 
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "{n} GB"
+msgstr "{n} GB"
+
 #: app/plugins/builtin/import_progress/settings.html
 msgid "{n} in progress"
 msgid_plural "{n} in progress"
 msgstr[0] "{n} begonnen"
 msgstr[1] "{n} begonnen"
+
+#: app/plugins/builtin/offline_reading/offline.js
+msgid "{n} MB"
+msgstr "{n} MB"
 
 #: app/web/static/js/app.js
 msgid "{n} new book"
@@ -6853,7 +6983,7 @@ msgstr[1] "{n} neue Bücher"
 msgid "{n} not installed yet"
 msgstr "{n} noch nicht installiert"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] "{n} Seite"
@@ -7008,6 +7138,10 @@ msgstr "{title} ist jetzt in Ihrer Bibliothek: unter „Geplant“"
 #: app/plugins/builtin/want_to_read/want.js
 msgid "{title} is on your Want to read list"
 msgstr "{title} steht auf Ihrer Liste „Möchte ich lesen“"
+
+#: app/plugins/builtin/offline_reading/settings.html
+msgid "{used} saved · {free} free on this device"
+msgstr "{used} gespeichert · {free} frei auf diesem Gerät"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "{value} (default)"

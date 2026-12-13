@@ -2510,9 +2510,15 @@ function settingsView() {
         this.st = strings();
         return emitPlugins("settings-open");
       }
-      const [libs, plug, providers] = await Promise.all([api("/api/libraries"), api("/api/plugins"),
-        api("/api/metadata/providers"), emitPlugins("settings-open")]);
       this.st = strings();
+      let libs, plug, providers;
+      try {
+        [libs, plug, providers] = await Promise.all([api("/api/libraries"), api("/api/plugins"),
+          api("/api/metadata/providers"), emitPlugins("settings-open")]);
+      } catch (e) {
+        if (navigator.onLine === false) return;  // no connection (offline reading): the personal pages still work
+        throw e;
+      }
       Object.assign(this, { libs, providers });
       this.setPlugins(plug);
       if (!this.avail.loaded) this.loadAvailable();  // asks the sources: not waited for

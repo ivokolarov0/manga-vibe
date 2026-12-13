@@ -1,0 +1,42 @@
+<!-- Settings → Downloads (#/settings/downloads, everyone's own): downloadsPage in offline.js -->
+<section x-show="section === 'downloads'" x-data="downloadsPage" class="downloads-page" aria-labelledby="downloads-title">
+  <h2 id="downloads-title" x-text="t('Downloads')"></h2>
+  <p class="muted" x-show="$store.offline.supported" x-text="t('Books saved on this device, to read with no connection (e.g. on a flight). What you read offline is saved when you are back online. Save books from a series page.')"></p>
+  <p class="dl-warn" x-show="!$store.offline.supported"
+     x-text="t('This browser can\'t save books here: offline reading needs MangaVibe opened over HTTPS (or on this computer as localhost).')"></p>
+
+  <template x-if="$store.offline.supported">
+    <div>
+      <p class="muted dl-space" x-text="t('{used} saved · {free} free on this device', { used: size(total), free: size(($store.offline.quota || 0) - ($store.offline.usage || 0)) })"></p>
+      <label x-field class="setting-row">
+        <span class="label"><span x-text="t('Keep the next books saved')"></span>
+          <small x-text="t('The next unread books of the series you\'re reading, saved by themselves while you\'re online')"></small></span>
+        <select :value="String($store.offline.auto)" @change="$store.offline.setAuto(+$event.target.value)">
+          <option value="0" x-text="t('Off')"></option>
+          <option value="1" x-text="t('The next book')"></option>
+          <option value="3" x-text="t('The next {n}', { n: fmtNum(3) })"></option>
+          <option value="5" x-text="t('The next {n}', { n: fmtNum(5) })"></option>
+        </select>
+      </label>
+      <p class="muted" x-show="!$store.offline.books.length" x-text="t('Nothing saved yet. On a series page, Save for offline saves its next books.')"></p>
+      <template x-for="g in groups" :key="g.series">
+        <section class="dl-series">
+          <h3><a :href="`#/series/${g.series}`" x-text="g.title"></a></h3>
+          <ul class="dl-books">
+            <template x-for="b in g.books" :key="b.id">
+              <li class="dl-book">
+                <img :src="`/api/books/${b.id}/thumbnail`" alt="" loading="lazy">
+                <span class="dl-text"><b x-text="b.label"></b>
+                  <small x-text="tn('{n} page', '{n} pages', b.pages, { n: fmtNum(b.pages) }) + ' · ' + size(b.bytes)"></small></span>
+                <a class="btn small primary" :href="`#/read/${b.id}`" x-text="t('Read')"></a>
+                <button class="iconbtn" @click="$store.offline.remove(b.id)" :aria-label="t('Remove {book} from this device', { book: b.label })"
+                        :title="t('Remove')"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+              </li>
+            </template>
+          </ul>
+        </section>
+      </template>
+      <button class="btn small danger" x-show="$store.offline.books.length" @click="$store.offline.removeAll()" x-text="t('Remove all…')"></button>
+    </div>
+  </template>
+</section>
