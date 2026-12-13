@@ -33,6 +33,7 @@ def test_an_old_page_from_another_device_isnt_kept(client, books):
     # the phone, still open on page 2, turns to page 3: the tablet's page 4 stays
     r = client.put(url, json={"page": 3, "reader": True, "device": "phone", "since": phone}).json()
     assert r["kept"] and not r["saved"] and r["page"] == 4
+    assert r["moved"] == {"book_id": book["id"], "label": book["label"], "page": 4} and r["read_at"] > phone
     assert client.get(url).json()["page"] == 4
     # further than the tablet is kept, of course
     r = client.put(url, json={"page": 5, "reader": True, "device": "phone", "since": phone}).json()
@@ -44,6 +45,31 @@ def test_an_old_page_from_another_device_isnt_kept(client, books):
     assert client.put(url, json={"page": 0, "reader": True, "device": "phone", "since": phone}).json()["saved"]
     # a save without a device (an older page, a script) works as before
     assert client.put(url, json={"page": 3, "reader": True}).json()["page"] == 3
+
+
+def test_a_place_saved_without_a_device_is_kept_too(client, books):
+    """Offline reading sent later from an older app, or a script: no device, still another device's place."""
+    book = books[0]
+    url = f"/api/books/{book['id']}/progress"
+    phone = _open(client, book)
+    client.put(url, json={"page": 6, "reader": True, "only_forward": True})
+    r = client.put(url, json={"page": 2, "reader": True, "device": "phone", "since": phone}).json()
+    assert r["kept"] and r["page"] == 6
+
+
+def test_a_later_book_read_on_another_device_is_kept(client, books):
+    first, second = books[0], books[1]
+    phone = _open(client, first)
+    client.put(f"/api/books/{second['id']}/progress", json={"page": 1, "reader": True, "device": "tablet"})
+    # the phone, still on the first book, turns a page: refused, and told where the tablet is
+    r = client.put(f"/api/books/{first['id']}/progress",
+                   json={"page": 3, "reader": True, "device": "phone", "since": phone}).json()
+    assert r["kept"] and r["moved"] == {"book_id": second["id"], "label": second["label"], "page": 1}
+    assert client.get(f"/api/books/{first['id']}/progress").json()["updated_at"] is None
+    # staying there (it knows the newest place now): its reading is saved again
+    r = client.put(f"/api/books/{first['id']}/progress",
+                   json={"page": 3, "reader": True, "device": "phone", "since": r["read_at"]}).json()
+    assert r["saved"]
 
 
 def test_a_book_finished_on_another_device_stays_read(client, books):

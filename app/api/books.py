@@ -57,7 +57,7 @@ def get_book(book_id: int, request: Request, db=Depends(get_db)):
     latest = _latest_in_series(db, b.series_id)
     return {**book_dict(b, p), "series_title": display_title(s, title_lang(db)),
             # the newest place saved in the series: the reader sends it back with its saves (#430)
-            "read_at": _stamp(latest.updated_at) if latest else None,
+            "read_at": _read_at(latest),
             "reader_mode": reading_direction(db, s)[0],  # the series' own, or worked out (app/direction.py)
             # two pages side by side (#276): printed right to left (Japanese manga, and when it isn't known)
             # or left to right (Korean and Chinese books). The reader can swap it per series.
@@ -344,8 +344,9 @@ class ProgressBody(BaseModel):
     # one saved, or a book read already, changes nothing, so reading done meanwhile elsewhere stays
     only_forward: bool = False
     # reading on several devices (#430): the reader that saves (a random id per open page), and the newest
-    # place in the series it knows of (read_at, then its own saves' updated_at). A page behind the saved one,
-    # saved meanwhile by another reader, is refused (kept: true): that device was left open on an old page.
+    # place in the series it knows of (read_at, then its own saves' updated_at). A page behind where another
+    # device read on to meanwhile is refused (kept: true, and moved: where): that device was left open on an
+    # old page (_further_elsewhere).
     device: str | None = Field(None, max_length=64)
     since: str | None = Field(None, max_length=64)
 
@@ -368,29 +369,41 @@ def _since(value: str | None) -> datetime | None:
 
 
 def _latest_in_series(db, series_id: int) -> Progress | None:
-    """The current user's place saved last in the series (any of its books)."""
+    """The current user's place saved last in the series, in a book that can be read (as Continue's)."""
     return (db.query(Progress).join(Book, Book.id == Progress.book_id)
-            .filter(Book.series_id == series_id, my_progress()).order_by(Progress.updated_at.desc()).first())
+            .filter(Book.series_id == series_id, my_progress(), Book.missing_since.is_(None),
+                    Book.hidden.is_(False), Book.error.is_(None))
+            .order_by(Progress.updated_at.desc()).first())
 
 
-def _moved_elsewhere(db, b: Book, page: int, since: datetime | None, device: str | None):
-    """Where another device read on to, past page `page` of book b, after `since` (#430): the book and page
-    to continue at ({book_id, label, page}), or None. Only forward: further in this book, or a later book."""
-    latest = _latest_in_series(db, b.series_id)
-    if latest is None or (since and _utc(latest.updated_at) <= since) or (device and latest.device == device):
-        return None
-    if latest.book_id == b.id:
-        # finished there (read to the end, or marked read): on to the next book. Read again from an earlier
-        # page (a finished book stays read): that page, if it's further than this one
-        finished = latest.completed and (latest.page >= b.page_count - 1 or latest.device is None)
-        if not finished:
-            return {"book_id": b.id, "label": book_label(b), "page": latest.page} if latest.page > page else None
-    target, at = continue_target(db, b.series_id)
-    if target is None or target.id == b.id:
-        return None
-    if (target.sort_index, target.id) < (b.sort_index, b.id):
-        return None  # an earlier book there: further back, not on
-    return {"book_id": target.id, "label": book_label(target), "page": at}
+def _further_elsewhere(db, b: Book, page: int, since: datetime | None, device: str | None,
+                       p: Progress | None, latest: Progress | None):
+    """Where another device read on to, past page `page` of book b, after `since` (the newest place this
+    reader knew of; None: nothing) (#430): {book_id, label, page} to continue at, or None. Only forward:
+    further in this book, or on in a later one. A save from no device (offline reading sent later, a Read
+    button) counts as another device's. The reader goes there when it's back on screen, and its saves of
+    an older page are refused meanwhile (the same rule, so the two never disagree)."""
+    def elsewhere(row):
+        return row is not None and row.device != device and (since is None or _utc(row.updated_at) > since)
+
+    def at(book, pg):
+        return {"book_id": book.id, "label": book_label(book), "page": pg}
+
+    def finished(row):  # read to the end, or marked read; not a finished book read again from a page
+        return row.completed and (row.page >= b.page_count - 1 or row.device is None)
+
+    if elsewhere(latest) and (latest.book_id != b.id or finished(latest)):
+        # read last in another book, or finished this one: where Continue goes, if it's on from here
+        target, pg = continue_target(db, b.series_id)
+        if target is not None and target.id != b.id and (target.sort_index, target.id) > (b.sort_index, b.id):
+            return at(target, pg)
+    if elsewhere(p) and not finished(p) and p.page > page:
+        return at(b, p.page)  # further in this book
+    return None
+
+
+def _read_at(latest: Progress | None):
+    return _stamp(latest.updated_at) if latest else None
 
 
 def _progress_out(p: Progress | None, **extra):
@@ -408,8 +421,8 @@ def get_progress(book_id: int, since: str | None = None, page: int | None = None
     if page is None:
         return _progress_out(p)
     latest = _latest_in_series(db, b.series_id)
-    return _progress_out(p, read_at=_stamp(latest.updated_at) if latest else None,
-                         moved=_moved_elsewhere(db, b, page, _since(since), device))
+    return _progress_out(p, read_at=_read_at(latest),
+                         moved=_further_elsewhere(db, b, page, _since(since), device, p, latest))
 
 
 @router.put("/{book_id}/progress")
@@ -418,14 +431,14 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
     b = get_or_404(db, Book, book_id)
     page = max(0, min(body.page, max(b.page_count - 1, 0)))
     p = db.query(Progress).filter_by(book_id=book_id, user_id=users.current_id()).one_or_none()
+    if body.device and body.completed is None:
+        latest = _latest_in_series(db, b.series_id)
+        moved = _further_elsewhere(db, b, page, _since(body.since), body.device, p, latest)
+        if moved:
+            # another device read further after this one last knew: keep its place, say where (#430)
+            return _progress_out(p, saved=False, kept=True, moved=moved, read_at=_read_at(latest))
     if body.only_forward and p is not None and (p.completed or (p.page >= page and not body.completed)):
         return _progress_out(p, saved=False)  # further already (read on another device)
-    if (body.device and body.completed is None and p is not None and p.device and p.device != body.device
-            and (p.completed or page < p.page)):
-        since = _since(body.since)
-        if since is None or _utc(p.updated_at) > since:
-            # another device read further after this one last knew: keep its place (#430)
-            return _progress_out(p, saved=False, kept=True)
     series = db.get(Series, b.series_id)
     old_status = status_of(db, series)
     if body.completed is False and page == 0:
@@ -440,7 +453,7 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
                 series.last_read_at = None
             db.commit()
             emit_reading_events(db, series, old_status)
-        return {"page": 0, "completed": False}
+        return _progress_out(None, saved=True)
     started, was_completed = p is None, bool(p and p.completed)
     if body.completed is None and page != (p.page if p else 0) and series.reading_status == "dropped":
         # reading on in a dropped series (the reader turning a page; not opening it, not marking books

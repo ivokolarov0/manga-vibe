@@ -376,6 +376,8 @@ function openImageReader(book) {
 
 async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   R.cameFromApp = cameFromApp;
+  const stay = R.stayNext === bookId;  // "Stay on…" a book another device read past (#430): this opening only
+  R.stayNext = null;
   if (R.own) { ownCall("close"); R.own = null; }  // another book after one a plugin's reader showed
   if (R.img) { imgCall("close"); R.img = null; }
   const el = $("#reader");
@@ -403,7 +405,7 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   if (book.error) { el.innerHTML = `<div class="endcard"><p>${esc(t(book.error))}</p>
     <a class="btn" href="#/series/${book.series_id}">${esc(t("Back"))}</a></div>`; return; }
   // the newest place in the series as of now; staying on an older page than another device's (#430)
-  Object.assign(R, { since: book.read_at, stay: R.stayNext === book.id, stayNext: null, checkedAt: performance.now() });
+  Object.assign(R, { since: book.read_at, stay, checkedAt: performance.now() });
   if (book.reader || PLUGIN_FORMATS.includes(book.format)) return openPluginReader(el, book, startPage);
   Object.assign(R, { book, mode: book.reader_mode === "vertical" ? "vertical" : "paged",
     page: startPage !== null ? +startPage : (book.completed ? 0 : book.page) });
@@ -1706,7 +1708,7 @@ function saveProgress(now = false) {
       if (!p || R.book !== book) return;
       // its own save: the newest place now (and read past the other device's: pages back are saved again)
       if (p.saved && p.updated_at) Object.assign(R, { since: p.updated_at, stay: false });
-      else if (p.kept) checkElsewhere(true);  // another device read further: go there
+      else if (p.kept) goElsewhere(book, p);  // another device read further: go there
     })
     .catch(() => {});
   if (now) return send();
@@ -1716,33 +1718,38 @@ function saveProgress(now = false) {
 /* Back on screen (#430): did another device read further in this series meanwhile (the reader was left open
    here on an older page)? Then go there, with a toast to stay on the page shown here instead. Its own
    saves never moved it back: the server refuses an older page from a device that didn't see the newer one. */
-function checkElsewhere(force = false) {
+function checkElsewhere() {
   const book = R.book;
   if (!book || $("#reader").hidden || R.checking) return;
-  if (!force && performance.now() - R.checkedAt < 3000) return;  // the app and the page both say so at once
+  if (performance.now() - R.checkedAt < 3000) return;  // the app and the page both say so at once
   R.checkedAt = performance.now();
   const q = new URLSearchParams({ page: R.page, device: DEVICE });
   if (R.since) q.set("since", R.since);
   R.checking = api(`/api/books/${book.id}/progress?${q}`, { timeout: LOAD_TIMEOUT })
-    .then((r) => {
-      if (R.book !== book) return;
-      R.since = r.read_at;  // what's newer isn't further (read back there): pages read here are kept again
-      const m = r.moved;
-      if (!m) return;
-      clearTimeout(R.saveTimer);  // the old page here isn't saved
-      const from = R.page;
-      const here = m.book_id === book.id;
-      const stay = { label: here ? t("Stay on page {page}", { page: from + 1 })
-                                 : t("Stay on {book}, page {page}", { book: book.label, page: from + 1 }),
-                     run: () => (R.book?.id === book.id ? jumpTo(book, from, true) : reopenAt(book, from, true)) };
-      if (here) jumpTo(book, m.page, false);
-      else reopenAt({ id: m.book_id, keep: book.keep }, m.page, false);
-      toast(here ? t("Moved to page {page}: read on another device", { page: m.page + 1 })
-                 : t("Moved to {book}, page {page}: read on another device", { book: m.label, page: m.page + 1 }),
-            10000, "", stay);
-    })
+    .then((r) => goElsewhere(book, r))
     .catch(() => {})
     .finally(() => { R.checking = null; });
+}
+
+/* the server's answer (the check, or a save it refused): read_at, the newest place in the series, and moved,
+   where another device read on to, or null. The server goes by the same rule for both, so once nothing is
+   further elsewhere, pages read here (back too: a re-read) are saved again. */
+function goElsewhere(book, r) {
+  if (R.book !== book || !r.read_at) return;
+  R.since = r.read_at;
+  const m = r.moved;
+  if (!m) return;
+  clearTimeout(R.saveTimer);  // the old page here isn't saved
+  const from = R.page;
+  const here = m.book_id === book.id;
+  const stay = { label: here ? t("Stay on page {page}", { page: from + 1 })
+                             : t("Stay on {book}, page {page}", { book: book.label, page: from + 1 }),
+                 run: () => (R.book?.id === book.id ? jumpTo(book, from, true) : reopenAt(book, from, true)) };
+  if (here) jumpTo(book, m.page, false);
+  else reopenAt({ id: m.book_id, keep: book.keep }, m.page, false);
+  toast(here ? t("Moved to page {page}: read on another device", { page: m.page + 1 })
+             : t("Moved to {book}, page {page}: read on another device", { book: m.label, page: m.page + 1 }),
+        10000, "", stay);
 }
 
 /* show page i of the book being read; stay: an older page than the newest, saved only once read past it */
