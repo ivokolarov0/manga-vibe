@@ -770,6 +770,7 @@ function state() {
   return { ...where(), label: b.label, series_title: b.series_title, mode: R.mode,
     fit: (R.img && imgCall("state")?.fit) || settings.reader_fit || "screen",
     zoom: (R.img && imgCall("state")?.zoom) || 1,
+    auto_scroll: !!(R.img && imgCall("state")?.auto_scroll),
     modes: R.own ? [] : imgModes(), options_open: R.drawer, panel: R.panel,
     at_end: !!$("#reader .endcard"), fullscreen: !!document.fullscreenElement,
     previous: b.prev ? { book: b.prev.id, label: b.prev.label } : null,
@@ -824,6 +825,13 @@ function zoom(s, x, y, animate = true) {
 function pan(dx, dy, animate = false) {
   if (!R.book || R.own) return false;
   return imgCall("panBy", +dx || 0, +dy || 0, animate) || false;
+}
+
+/* vertical mode's auto-scroll (#399, Plugin API 55): on or off, and the speed step 1–10 when given.
+   false when it can't (no book, paged mode, a plugin's own reader, an image reader without it) */
+function autoScroll(on = true, speed = null) {
+  if (!R.book || R.own) return false;
+  return imgCall("autoScroll", !!on, speed) === true;
 }
 
 /* open or close the reading options (the drawer), with the bars */
@@ -1523,7 +1531,7 @@ return {
   speaking,
   where,
   redraw,
-  state, step, openBook, setMode, options, overlay, press, zoom, pan,
+  state, step, openBook, setMode, options, overlay, press, zoom, pan, autoScroll,
   goTo: (i) => (!R.book ? false : R.own ? ownCall("goTo", +i) !== false : imgCall("goTo", +i) !== false),
   refresh, leave: () => (R.book ? (leaveReader(), true) : false),
   get isOpen() { return !$("#reader").hidden; },

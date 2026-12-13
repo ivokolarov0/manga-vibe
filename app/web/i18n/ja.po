@@ -445,6 +445,26 @@ msgstr "自動"
 msgid "Auto-accept a match from"
 msgstr "自動で採用する一致度"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Auto-scroll"
+msgstr "自動スクロール"
+
+#: app/web/static/js/app.js
+msgid "Auto-scroll after a touch"
+msgstr "タッチ後の自動スクロール"
+
+#: app/api/system.py
+msgid "Auto-scroll after a touch: resume or pause"
+msgstr "タッチ後の自動スクロール：再開か一時停止"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Auto-scroll speed"
+msgstr "自動スクロールの速さ"
+
+#: app/api/system.py
+msgid "Auto-scroll speed: 1 to 10"
+msgstr "自動スクロールの速さ：1〜10"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Automatic"
 msgstr "自動"
@@ -1490,6 +1510,10 @@ msgstr "予備"
 msgid "Falls back to the next one if missing"
 msgstr "ない場合は次のものを使います"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Faster"
+msgstr "速く"
+
 #: app/plugins/builtin/cards/templates/views/card.html
 msgid "Favorite"
 msgstr "お気に入り"
@@ -1833,6 +1857,10 @@ msgstr "{version} に戻す"
 #: app/web/static/js/app.js
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr "{version} に戻しますか？MangaVibe はそのバージョンで再起動します。{current} はさらに新しいバージョンが出るまで再び提示されません。"
+
+#: app/web/static/js/app.js
+msgid "Goes on"
+msgstr "再開する"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Going back"
@@ -3471,6 +3499,10 @@ msgstr "Docker 外のパス"
 msgid "Path outside Docker for {name}"
 msgstr "{name} の Docker 外のパス"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Pause auto-scroll"
+msgstr "自動スクロールを一時停止"
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Per page"
 msgstr "1 ページの件数"
@@ -4466,6 +4498,10 @@ msgstr "サイズ"
 msgid "Skip this version"
 msgstr "このバージョンをスキップ"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Slower"
+msgstr "遅く"
+
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Small"
 msgstr "小"
@@ -4589,6 +4625,10 @@ msgstr "状況"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Status: {status} (auto)"
 msgstr "状況：{status}（自動）"
+
+#: app/web/static/js/app.js
+msgid "Stays paused"
+msgstr "一時停止のまま"
 
 #: app/web/static/js/app.js
 msgid "Still on the server, no download"
@@ -5178,6 +5218,10 @@ msgstr "上"
 msgid "Top bar"
 msgstr "上部バー"
 
+#: app/web/static/js/app.js
+msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
+msgstr "ページに触れたり手でスクロールしたりすると止まります。その後、再開するか、再生を押すまで一時停止のままにします"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
 msgstr "この順に試します。メインのソースで見つからないか停止中のときは予備を使います。"
@@ -5505,6 +5549,10 @@ msgstr "縦スクロール"
 #: app/plugins/builtin/libraries/settings.html
 msgid "Vertical (webtoons)"
 msgstr "縦スクロール（ウェブトゥーン）"
+
+#: app/web/static/js/app.js
+msgid "Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"
+msgstr "縦スクロールモード：操作ボタンの再生ボタン（またはキーボードの S）で自動でスクロールします。スクロール中は + と −、または ↑ と ↓ で速さを変えられます"
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
@@ -5918,6 +5966,14 @@ msgstr "{name} オン"
 #: app/plugins/builtin/accounts/accounts.js
 msgid "{name}'s password is changed; they're logged out everywhere."
 msgstr "{name} のパスワードを変更しました。すべての端末でログアウトされます。"
+
+#: app/web/static/js/app.js
+msgid "{n} (fast)"
+msgstr "{n}（速い）"
+
+#: app/web/static/js/app.js
+msgid "{n} (slow)"
+msgstr "{n}（遅い）"
 
 #: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} book"

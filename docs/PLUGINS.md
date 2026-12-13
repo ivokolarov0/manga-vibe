@@ -697,6 +697,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `reader.redraw()` | the reader asks for the pages' overlays again and draws them, after your script changed what `page_overlay()` gives. Plugin API 12 |
 | `reader.state()`, `.step(forward)`, `.goTo(page)`, `.openBook(which, page)`, `.setMode(mode)`, `.options(open)`, `.overlay(plugin, on)`, `.press(plugin, key)`, `.leave()`, `.refresh()` | the reader from a script, doing what its own buttons do (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reader.zoom(scale, x, y, animate)`, `reader.pan(dx, dy, animate)` | zoom the page around a point of the screen (`x`, `y` in pixels, the middle if left out; `scale` 1 is the fitted page), and move it by pixels: a zoomed page or one bigger than the screen, or the strip in vertical mode (it scrolls by `dy`). `pan` gives `{ x, y }`, how far the page really moved (0 at an edge), or `false`; `zoom` gives `false` in vertical mode or with the zoom locked. For eye or head control. `state().zoom` is the scale now. Plugin API 41 |
+| `reader.autoScroll(on, speed)` | start (`on` true) or stop vertical mode's auto-scroll; `speed`, when given, is a step from 1 (slow) to 10 (fast), kept as the person's Auto-scroll speed (`reader_scroll_speed`). `false` in paged mode or with no book open. `state().auto_scroll` says whether it runs. For voice control. Plugin API 55 |
 | `screenCommand(pluginId, name, spec, fn)` | something the page can do for an assistant or voice control (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reloadSettings()` | load the settings again and show them, after they changed elsewhere. Plugin API 13 |
 | `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18 |
@@ -1362,6 +1363,7 @@ MangaVibe.registerReader("my-reader", "images", {
   state() { return {}; },        // optional: e.g. { fit, zoom } for MangaVibe.reader.state()
   zoomTo(s, x, y, animate) {},   // optional (API 41): MangaVibe.reader.zoom(); true if it zoomed
   panBy(dx, dy, animate) {},     // optional (API 41): MangaVibe.reader.pan(); { x, y } it really moved
+  autoScroll(on, speed) {},      // optional (API 55): MangaVibe.reader.autoScroll(); true if it could
 });
 ```
 
