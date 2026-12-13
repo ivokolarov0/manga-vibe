@@ -1,0 +1,7 @@
+<!-- the Sidebar's column (the nav-items slot): the Reading stats page, in Settings. Column only: on phones the
+     bar has no room, and Settings has it -->
+<a href="#/settings/stats" class="stats-nav" x-data
+   :class="{ active: $store.app.view === 'settings' && $store.app.sub === 'stats' }"
+   :aria-current="$store.app.view === 'settings' && $store.app.sub === 'stats' ? 'page' : null">
+  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span>
+  <span class="nav-label" x-text="t('Stats')"></span></a>

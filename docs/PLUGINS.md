@@ -245,6 +245,14 @@ website never slows the reader. A crash is logged and the next event still runs.
 own changes fire them (reading, the Read/Unread buttons, picking a status), not scans and not
 changes made by plugins.
 
+**`on_page_read(ctx, event)`** (Plugin API 58, issue #394) is different: it comes for **every
+account**, each time someone's reader saves their place (a page shown, about once per page). `event`
+is a dict: `at` (UTC, ISO, when it happened), `user_id`, `book_id`, `series_id`, `page` (from 0),
+`previous` (the page saved before, or `None`: the book is new to them), `pages`, `completed` (this
+page made the book read) and `kind` (`"volume"` or `"chapter"`). The Read / Unread buttons don't send
+it: a reader's save says it's one with `"reader": true` in `PUT /api/books/<id>/progress` (a save with
+neither `reader` nor `completed` counts as one too). The built-in Reading stats plugin keeps reading sessions from it.
+
 A tracker sync looks like this:
 
 ```python

@@ -12,6 +12,9 @@ minor version of the Plugin API.
 # rows a plugin owns are its own (PluginSeriesData through ctx.set_series_data, settings).
 from app.models import (Book, Library, Link, PluginSeriesData, Series, SeriesExternalId, SeriesMeta, SeriesTag,
                         Shelf, Tag)
+# Each person's reading of a series (done, started, done_main) and how many books it has (total, main),
+# kept by the database itself; read only (Plugin API 58, the Reading stats plugin)
+from app.models import SeriesRead, SeriesTotal
 
 # A database session of its own (with SessionLocal() as db) and the FastAPI dependency for one; settings
 # (ctx.settings is the plugin's own; these read and write any key, e.g. a job's data, jobs:<job>)
@@ -41,13 +44,15 @@ from app.api.filters import visible_series
 from app.metadata import editions, http
 from app.metadata.service import ID_FIELDS, ID_SITES  # ID_FIELDS: the old id columns (deprecated, API 42)
 from app.metadata.text import clean_html, has_script, normalize_title
+# Series.authors' writers and artists, each name once with its roles: [{"name", "roles"}] (Plugin API 58)
+from app.metadata.creators import creators
 # the app in other languages (Plugin API 27, issue #263): N_() marks a text (e.g. a Settings page's label)
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
 
 __all__ = [
     "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesExternalId", "SeriesMeta", "SeriesTag", "Shelf",
-    "Tag",
+    "Tag", "SeriesRead", "SeriesTotal", "creators",
     "SessionLocal", "get_db", "get_setting", "set_setting",
     "MAX_TRIES", "Throttle", "TooManyTries", "check_password", "hash_password",
     "READING_MODES", "Parsed", "natural_key", "normalize_title", "BOOK_FORMATS", "TEXT_BOOK", "TEXT_EPUB",

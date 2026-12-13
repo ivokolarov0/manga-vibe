@@ -284,6 +284,10 @@ msgstr "ライブラリ、サイドバー、選ばれたシリーズのページ
 msgid "Adds Settings → Activity, for admins only"
 msgstr "設定 → アクティビティを追加します（管理者のみ）"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Adds Settings → Reading stats (admins also see everyone's)"
+msgstr "設定 → 読書の統計 を追加します（管理者は全員の統計も見られます）"
+
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
 msgstr "ライブラリのタブ、設定 → ライブラリ、ライブラリの選択を追加します"
@@ -319,6 +323,10 @@ msgstr "すべて読了"
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "All selected"
 msgstr "すべて選択済み"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "All time"
+msgstr "これまで"
 
 #: app/web/static/js/app.js
 msgid "Allow and install"
@@ -441,7 +449,7 @@ msgstr "保存できる検索は {n} 件までです"
 msgid "Author"
 msgstr "作者"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js
 msgid "Authors"
 msgstr "作者"
 
@@ -629,6 +637,10 @@ msgstr "組み込みバージョン（Docker イメージ）"
 msgid "Built-in version (from the installer)"
 msgstr "内蔵バージョン（インストーラーから）"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Busiest month"
+msgstr "いちばん読んだ月"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "by {names}"
 msgstr "作：{names}"
@@ -770,6 +782,10 @@ msgstr "巻番号のない話ファイルはまだどの巻にも入っていま
 msgid "Chapters"
 msgstr "話数"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Chapters and volumes"
+msgstr "話数と巻数"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Chapters grouped by a guess from the series’ volume and chapter counts"
 msgstr "シリーズの巻数と話数から推定して話をまとめています"
@@ -830,6 +846,10 @@ msgstr "すべてクリア"
 msgid "Clear filters"
 msgstr "フィルターをクリア"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Clear my stats"
+msgstr "自分の統計を消去"
+
 #: app/web/static/js/app.js
 msgid "Clear progress"
 msgstr "進捗を消去"
@@ -837,6 +857,10 @@ msgstr "進捗を消去"
 #: app/web/static/js/app.js
 msgid "Clear progress for every book in this series? It will also be removed from Continue reading."
 msgstr "このシリーズのすべての本の進み具合を消去しますか？続きを読むからも削除されます。"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Clear stats"
+msgstr "統計を消去"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Clear the activity log?"
@@ -866,6 +890,10 @@ msgstr "検索をクリア"
 msgid "Clear volume (use the file names')"
 msgstr "巻を消す（ファイル名の巻に戻す）"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Clear your reading stats?"
+msgstr "読書の統計を消去しますか？"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Cleared"
 msgstr "消去済み"
@@ -882,6 +910,10 @@ msgstr "{name} を消去しました"
 #: app/web/static/js/app.js
 msgid "Cleared: the series page shows the path inside Docker"
 msgstr "クリアしました。シリーズのページには Docker 内のパスが表示されます"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Clear…"
+msgstr "消去…"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/shell/toasts.html
 msgid "Close"
@@ -1023,6 +1055,10 @@ msgstr "表示を保存できませんでした：{error}"
 msgid "Couldn't copy. Select the path and copy it by hand."
 msgstr "コピーできませんでした。パスを選択して手動でコピーしてください。"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Counted since {date}. Reading before that isn't known."
+msgstr "{date} から集計しています。それより前の読書はわかりません。"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Cover from {source}"
 msgstr "{source} の表紙"
@@ -1059,6 +1095,11 @@ msgstr "余白をカット：オフかオン"
 msgid "Current password"
 msgstr "現在のパスワード"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Current streak: {n} day"
+msgid_plural "Current streak: {n} days"
+msgstr[0] "現在の連続日数：{n} 日"
+
 #: app/web/static/js/app.js
 msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; the Original fit shows the whole page"
 msgstr "ページの白や黒の余白を切り取り、絵が画面をより広く使えるようにします。縦スクロールでは左右だけを切り取ります。「原寸」ではページ全体を表示します"
@@ -1074,6 +1115,10 @@ msgstr "暗めのページは夜などに目にやさしくなります"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Database"
 msgstr "データベース"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Days with reading"
+msgstr "読んだ日数"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Decides which series the library lists and in what order; connects to nothing"
@@ -1426,6 +1471,10 @@ msgstr "エラー"
 msgid "Errors"
 msgstr "エラー"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Every day"
+msgstr "毎日の記録"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Every entry is removed for good; export it first to keep a copy. The log then starts with one entry saying you cleared it."
 msgstr "すべての記録が完全に削除されます。残しておくには先にエクスポートしてください。消去後のログは、消去したことを示す記録 1 件から始まります。"
@@ -1462,9 +1511,17 @@ msgstr "全員がログインします。アカウントごとに読書の進み
 msgid "Everyone logs in; each account has its own progress, favorites, saved searches and reader settings. Admins manage the app and pick the libraries each account sees. Built in."
 msgstr "全員がログインします。アカウントごとに進み具合、お気に入り、保存した検索、リーダーの設定があります。管理者はアプリを管理し、各アカウントが見られるライブラリを選びます。組み込み。"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Everyone together"
+msgstr "全員の合計"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Everything"
 msgstr "すべて"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Everything counted for you so far is removed. Counting goes on from now."
+msgstr "これまでの集計はすべて消去されます。集計はこれからも続きます。"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Example: one zip with chapters 10 to 18 → Chapter 10, to chapter 18."
@@ -1638,6 +1695,11 @@ msgstr "完結"
 msgid "Finished series with volumes or chapters missing"
 msgstr "完結済みで巻や話が欠けているシリーズ"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Finished {n} series"
+msgid_plural "Finished {n} series"
+msgstr[0] "読み終えたシリーズ：{n}"
+
 #: app/web/static/js/app.js
 msgid "Fit"
 msgstr "サイズ合わせ"
@@ -1794,7 +1856,7 @@ msgstr "全画面、画面は消えず、音量ボタンでページをめくれ
 msgid "Gaps in the chapter numbers. Often fine (volumes may cover them)."
 msgstr "章番号の抜けです。問題ないことも多いです（巻に含まれている場合など）。"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
 msgid "Genres"
 msgstr "ジャンル"
 
@@ -2001,6 +2063,10 @@ msgstr "件数"
 #: app/web/templates/settings/bookshelf.html
 msgid "How much of a cover the book before it hides"
 msgstr "前の本が表紙をどれだけ隠すか"
+
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "How much you read: time, pages, chapters and volumes by day, week, month and year, a calendar, streaks, your most read series, genres and authors, and a year in review. Counts from when it's switched on. Built in."
+msgstr "どれだけ読んだか：日・週・月・年ごとの時間、ページ、話数、巻数、カレンダー、連続日数、よく読むシリーズ・ジャンル・作者、年間のまとめ。オンにしたときから集計します。内蔵。"
 
 #: app/web/static/js/app.js
 msgid "Idle. New series are matched automatically after each scan."
@@ -2250,6 +2316,10 @@ msgstr "アカウント（パスワードのハッシュ）を MangaVibe のデ�
 msgid "Keeps the log in MangaVibe's database; connects to nothing"
 msgstr "ログを MangaVibe のデータベースに保存します。外部には接続しません"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Keeps when and how much each person reads in MangaVibe's database; connects to nothing"
+msgstr "各ユーザーがいつどれだけ読んだかを MangaVibe のデータベースに保存します。外部には接続しません"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "key"
 msgstr "キー"
@@ -2326,7 +2396,7 @@ msgstr "左から右"
 msgid "Length"
 msgstr "長さ"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js
 msgid "Less"
 msgstr "低め"
 
@@ -2481,6 +2551,11 @@ msgstr "ログインしました"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Logged out"
 msgstr "ログアウトしました"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Longest: {n} day"
+msgid_plural "Longest: {n} days"
+msgstr[0] "最長：{n} 日"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Look again"
@@ -2693,6 +2768,10 @@ msgstr "メタデータの提供元に接続できません。{time} に再試�
 msgid "Min"
 msgstr "最小"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Mine"
+msgstr "自分"
+
 #: app/plugins/builtin/attention_lists/templates/attention/gaps.html
 msgid "Missing chapter {chapters}"
 msgstr "欠けている章：{chapters}"
@@ -2713,7 +2792,7 @@ msgstr "メタデータなし"
 msgid "Month"
 msgstr "月"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "More"
 msgstr "高め"
 
@@ -2744,6 +2823,10 @@ msgstr "最大"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Most first"
 msgstr "多い順"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Most read"
+msgstr "よく読んだもの"
 
 #: app/plugins/builtin/libraries/select_menu.html
 msgid "Move to library…"
@@ -3118,6 +3201,10 @@ msgstr "メモを保存しました"
 msgid "Notes"
 msgstr "ノート"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Nothing counted yet. Stats count what's read from when this plugin was switched on; reading before that isn't known."
+msgstr "まだ何も集計されていません。統計はこのプラグインをオンにしてから読んだ分を数えます。それより前の読書はわかりません。"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Nothing has happened yet."
 msgstr "まだ何も起きていません。"
@@ -3173,6 +3260,10 @@ msgstr "何も変更されていません"
 #: app/web/static/js/app.js
 msgid "Nothing was installed"
 msgstr "何もインストールされていません"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Nothing yet."
+msgstr "まだありません。"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Novel"
@@ -3289,6 +3380,10 @@ msgstr "管理者のみが行えます"
 #: app/api/series.py
 msgid "Only an admin can refresh metadata"
 msgstr "メタデータを更新できるのは管理者だけです"
+
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Only an admin can see other people's stats"
+msgstr "他の人の統計は管理者だけが見られます"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Only folders mounted in the container are visible (e.g. /library2)."
@@ -3483,7 +3578,7 @@ msgstr "{n}ページにしおりを挟みました。メモは 読書オプシ�
 msgid "Page {page} of {pages}"
 msgstr "{pages} ページ中 {page} ページ"
 
-#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Pages"
 msgstr "ページ"
 
@@ -3807,6 +3902,11 @@ msgstr "読み方：{mode}"
 msgid "Reading mode…"
 msgstr "読み方…"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Reading on {n} day in the last year"
+msgid_plural "Reading on {n} days in the last year"
+msgstr[0] "この1年で {n} 日読みました"
+
 #: app/web/static/js/reader.js
 msgid "Reading options"
 msgstr "読書オプション"
@@ -3814,6 +3914,10 @@ msgstr "読書オプション"
 #: app/web/static/js/reader.js
 msgid "Reading speed"
 msgstr "読み上げの速さ"
+
+#: app/plugins/builtin/reading_stats/__init__.py app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/reading_stats/stats.js
+msgid "Reading stats"
+msgstr "読書の統計"
 
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
 msgid "Reading status"
@@ -3982,6 +4086,10 @@ msgstr[0] "{n} 件を削除しました"
 msgid "Removed {n} series from favorites"
 msgid_plural "Removed {n} series from favorites"
 msgstr[0] "{n} シリーズをお気に入りから外しました"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Removes everything counted for you so far. Counting goes on from now."
+msgstr "これまでの集計をすべて消去します。集計はこれからも続きます。"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Renamed the account {old} to {new}"
@@ -4299,7 +4407,7 @@ msgstr "プラグインのソースと ID を送ってください"
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
 msgstr "ホーム画面のタブで切り替える個別のライブラリ（マンガ、コミックなど）。それぞれに読み方と任意のパスワードを設定できます。組み込み。"
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/settings.html
 msgid "Series"
 msgstr "シリーズ"
 
@@ -4654,6 +4762,11 @@ msgstr "{to} へのアップデートを開始しました"
 msgid "Started going back to {to}"
 msgstr "{to} に戻す処理を開始しました"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Started {n} series"
+msgid_plural "Started {n} series"
+msgstr[0] "読み始めたシリーズ：{n}"
+
 #: app/web/static/js/app.js
 msgid "Starting…"
 msgstr "開始中…"
@@ -4665,6 +4778,10 @@ msgstr "頭文字"
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/sheets/library.html
 msgid "Starts with {letter}"
 msgstr "{letter} で始まる"
+
+#: app/plugins/builtin/reading_stats/nav.html
+msgid "Stats"
+msgstr "統計"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Status"
@@ -4734,7 +4851,7 @@ msgstr "{name} をオンにしました"
 msgid "System"
 msgstr "システム"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
 msgid "Tags"
 msgstr "タグ"
 
@@ -5134,6 +5251,10 @@ msgstr "このライブラリはロックされています"
 msgid "This library is locked. Its series show again in this browser after the password, until “Lock now” or a new tab."
 msgstr "このライブラリはロックされています。パスワードを入力すると、このブラウザでは「今すぐロック」か新しいタブまでシリーズが表示されます。"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "This month"
+msgstr "今月"
+
 #: app/api/system.py
 msgid "This plugin has no web pages"
 msgstr "このプラグインにはウェブページがありません"
@@ -5198,7 +5319,11 @@ msgstr "このバージョンには新しいインストーラーが必要です
 msgid "This was the last book in the series."
 msgstr "シリーズ最後の本でした。"
 
-#: app/web/static/js/kit.js
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "This week"
+msgstr "今週"
+
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "This year"
 msgstr "今年"
 
@@ -5213,6 +5338,14 @@ msgstr "日時（ローカル）"
 #: app/plugins/builtin/activity_log/export.py
 msgid "Time (UTC)"
 msgstr "日時（UTC）"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Time read"
+msgstr "読書時間"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Time read per month"
+msgstr "月ごとの読書時間"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py
 msgid "Title"
@@ -5242,7 +5375,7 @@ msgstr "終了日"
 msgid "to chapter"
 msgstr "終わりの話"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/kit.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "Today"
 msgstr "今日"
 
@@ -5269,6 +5402,10 @@ msgstr "上"
 #: app/plugins/builtin/nav/__init__.py app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Top bar"
 msgstr "上部バー"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Top genres"
+msgstr "よく読むジャンル"
 
 #: app/web/static/js/app.js
 msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
@@ -5574,6 +5711,10 @@ msgstr "ユーザー"
 msgid "User ID"
 msgstr "ユーザー ID"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "user: an account id, or all"
+msgstr "user：アカウント ID か all"
+
 #: app/web/templates/settings/plugin.html
 msgid "Uses:"
 msgstr "使うもの："
@@ -5774,6 +5915,10 @@ msgstr "誰がいつ何をしたか（ログイン、アカウント、フォル
 msgid "Whole days, both included. Leave a box empty for no limit."
 msgstr "日単位で、両端の日を含みます。空欄なら制限なし。"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Whose stats"
+msgstr "誰の統計"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Why"
 msgstr "理由"
@@ -5822,9 +5967,13 @@ msgstr "名前またはパスワードが違います"
 msgid "Wrong password"
 msgstr "パスワードが違います"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/static/js/kit.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/kit.js
 msgid "Year"
 msgstr "年"
+
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "Year in review"
+msgstr "年間のまとめ"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
@@ -5891,6 +6040,10 @@ msgstr "自分の画像はそのまま本棚に表示されます。本の背表
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
 msgstr "自分で入れたプラグインは読み込まれておらず、組み込みのものだけです。問題のあるプラグインをオフにしてください。"
 
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "Your reading stats were cleared"
+msgstr "読書の統計を消去しました"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Zoom allowed (tap to lock)"
 msgstr "ズーム可（タップでロック）"
@@ -5915,6 +6068,10 @@ msgstr "{book}、読了"
 msgid "{book}, {pct}% read"
 msgstr "{book}、{pct}% 読了"
 
+#: app/plugins/builtin/reading_stats/settings.html
+msgid "{c} chapters, {v} volumes"
+msgstr "{c} 話、{v} 巻"
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr "{from}〜{to} 話"
@@ -5926,6 +6083,10 @@ msgstr "{from}〜{to} 巻"
 #: app/plugins/builtin/series_page/series_page.js
 msgid "{have} of {of} chapters here"
 msgstr "{of} 話中 {have} 話あり"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "{h} h {m} min"
+msgstr "{h} 時間 {m} 分"
 
 #: app/plugins/query.py
 msgid "{key} must be a day like 2026-11-27"
@@ -5974,6 +6135,10 @@ msgstr "{library} はロックされています。上のタブをタップし�
 #: app/web/static/js/app.js
 msgid "{matched} matched, {failed} need attention"
 msgstr "照合済み {matched} 件、要確認 {failed} 件"
+
+#: app/plugins/builtin/reading_stats/stats.js
+msgid "{m} min"
+msgstr "{m} 分"
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "{name} (offline)"
@@ -6037,7 +6202,7 @@ msgid "{n} ch."
 msgid_plural "{n} ch."
 msgstr[0] "{n}話"
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
 msgstr[0] "{n} 話"
@@ -6080,7 +6245,7 @@ msgstr[0] "新しい本 {n} 冊"
 msgid "{n} not installed yet"
 msgstr "未インストール {n} 件"
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] "{n} ページ"
@@ -6132,7 +6297,7 @@ msgid "{n} vol."
 msgid_plural "{n} vol."
 msgstr[0] "{n}巻"
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
 msgstr[0] "{n} 巻"

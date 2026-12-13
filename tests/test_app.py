@@ -86,8 +86,12 @@ def test_files_are_sent_without_holding_a_database_connection(client):
     sent: a library page of thumbnails to a slow phone took all 60 and the site froze."""
     import anyio
     from app import db
+    from app.plugins import manager as plugins
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     book = client.get(f"/api/series/{sid}/books").json()[0]
+    # the count is of every connection: plugins' background work from earlier tests (e.g. Reading stats
+    # hearing pages read) must be done first
+    plugins.wait_idle()
     held = []
 
     async def get(path):
