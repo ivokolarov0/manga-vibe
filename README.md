@@ -161,6 +161,8 @@ Tap a section for the details.
 - **Wide pages:** a double page scanned as one picture can be split into its two halves (in reading
   order) or turned to fill an upright phone, one page at a time.
 - **Progress saved on every page**, and the next book offered at the end.
+- **Bookmarks** inside a book, with a note: the button by the options (or B) marks the page, the
+  reading options list them, and the series page shows them all.
 - **On a computer:** the wheel scrolls a tall page and turns the page at its end; click the sides
   or use the arrow keys, Page Up/Down and Space; Ctrl + wheel zooms and F goes fullscreen. Move the
   mouse to bring up the controls.

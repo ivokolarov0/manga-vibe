@@ -318,6 +318,13 @@
       & i.read {
         background: var(--accent);
       }
+
+      /* a bookmarked page (#400): a light mark that shows on read and unread pieces, at least 3px */
+      & i.bm {
+        min-width: 3px;
+        min-height: 3px;
+        background: #fff4c2;
+      }
     }
 
     &.rp-left .rp-track,
@@ -832,6 +839,72 @@
       color: #c8cad0;
       font-size: 13px;
       line-height: 1.4;
+    }
+
+    /* Bookmarks (#400): a row per marked page, its picture and number (a tap goes there), the note, × */
+    & .bm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    & .bm-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+
+      & .bm-go {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 0;
+        padding: 6px;
+        text-align: start;
+
+        & img {
+          flex: none;
+          width: 48px;
+          height: 68px;
+          object-fit: cover;
+          border-radius: 4px;
+          background: #15161b;
+        }
+
+        & span {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+        }
+
+        & small {
+          color: #f0c36a;
+          font-size: 12px;
+        }
+      }
+
+      & .bm-del {
+        grid-row: 1;
+        grid-column: 2;
+        align-self: center;
+        width: 40px;
+        padding: 0;
+      }
+
+      & .bm-note {
+        grid-column: 1 / -1;
+        min-height: 36px;
+        padding: 0 10px;
+        background: #15161b;
+        border: 1px solid #3a3e48;
+        border-radius: 6px;
+        color: #fff;
+        font: inherit;
+      }
+    }
+
+    /* the bookmark button in the bottom card: filled in the accent colour on a marked page */
+    & .chrome .b-bm.on {
+      color: var(--accent);
     }
 
     &.drawer-left .d-foot {

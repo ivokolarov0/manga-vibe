@@ -1,0 +1,92 @@
+"""Bookmarks inside books, with notes (#400): each person marks pages to come back to.
+
+/api/books/<id>/bookmarks and /api/series/<id>/bookmarks sit under the paths the libraries plugin guards
+(a locked or hidden library's books aren't reachable); /api/bookmarks, every bookmark of the person,
+leaves out the series the request may not see. A bookmark goes with its book (deleted with it, kept while
+its file is missing). `moved`: the book has another number of pages than when the page was marked (the
+file was replaced), so the page may have moved.
+"""
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app import users
+from app.api.common import book_label, display_title, get_or_404, title_lang, visible_books_query
+from app.api.filters import visible_series
+from app.db import get_db
+from app.models import Book, Bookmark, Series, now
+
+router = APIRouter()
+NOTE_MAX = 500
+
+
+def _mine():
+    return Bookmark.user_id == users.current_id()
+
+
+def bookmark_dict(m: Bookmark, b: Book):
+    return {"id": m.id, "book": b.id, "page": m.page, "note": m.note or "",
+            "created_at": m.created_at.isoformat() if m.created_at else None,
+            "moved": bool(m.page_count and b.page_count and m.page_count != b.page_count)}
+
+
+@router.get("/api/books/{book_id}/bookmarks")
+def book_bookmarks(book_id: int, db=Depends(get_db)):
+    """The person's bookmarks in this book, by page."""
+    b = get_or_404(db, Book, book_id)
+    rows = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id).order_by(Bookmark.page)
+    return [bookmark_dict(m, b) for m in rows]
+
+
+class BookmarkBody(BaseModel):
+    note: str | None = Field(None, max_length=NOTE_MAX)
+
+
+@router.put("/api/books/{book_id}/bookmarks/{page}")
+def put_bookmark(book_id: int, page: int, body: BookmarkBody | None = None, db=Depends(get_db)):
+    """Mark page `page` (from 0); again: change its note (left out: the note stays as it is)."""
+    b = get_or_404(db, Book, book_id)
+    if not 0 <= page < max(b.page_count, 1):
+        raise HTTPException(400, "No such page")
+    m = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).one_or_none()
+    if m is None:
+        m = Bookmark(user_id=users.current_id(), book_id=b.id, page=page, note="", page_count=b.page_count,
+                     created_at=now())
+        db.add(m)
+    if body is not None and body.note is not None:
+        m.note = body.note.strip()
+    db.commit()
+    return bookmark_dict(m, b)
+
+
+@router.delete("/api/books/{book_id}/bookmarks/{page}")
+def delete_bookmark(book_id: int, page: int, db=Depends(get_db)):
+    b = get_or_404(db, Book, book_id)
+    n = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).delete()
+    db.commit()
+    return {"ok": True, "deleted": n}
+
+
+@router.get("/api/series/{series_id}/bookmarks")
+def series_bookmarks(series_id: int, db=Depends(get_db)):
+    """The person's bookmarks in the series, by book in reading order: [{book, label, pages, bookmarks}]."""
+    get_or_404(db, Series, series_id)
+    books = visible_books_query(db, series_id).all()
+    marks = {}
+    for m in (db.query(Bookmark).filter(_mine(), Bookmark.book_id.in_([b.id for b in books]))
+              .order_by(Bookmark.page)):
+        marks.setdefault(m.book_id, []).append(m)
+    return [{"book": b.id, "label": book_label(b), "pages": b.page_count, "version": int(b.mtime),
+             "bookmarks": [bookmark_dict(m, b) for m in marks[b.id]]} for b in books if b.id in marks]
+
+
+@router.get("/api/bookmarks")
+def all_bookmarks(request: Request, limit: int = 200, db=Depends(get_db)):
+    """Every bookmark of the person, newest first, with its series and book (the series this request may
+    see; books that are hidden or missing left out)."""
+    lang = title_lang(db)
+    rows = (db.query(Bookmark, Book, Series).join(Book, Book.id == Bookmark.book_id)
+            .join(Series, Series.id == Book.series_id)
+            .filter(_mine(), Book.missing_since.is_(None), Book.hidden.is_(False), *visible_series(db, request))
+            .order_by(Bookmark.created_at.desc(), Bookmark.id.desc()).limit(max(1, min(limit, 1000))))
+    return [{**bookmark_dict(m, b), "label": book_label(b), "series": s.id, "series_title": display_title(s, lang)}
+            for m, b, s in rows]

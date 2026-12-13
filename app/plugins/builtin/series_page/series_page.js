@@ -64,6 +64,14 @@ MangaVibe.onStart(() => {
       editing: null, form: {}, copied: false,
       del: { open: false, info: null, busy: false },
       seen: null,  // the series shown last: another one starts with "show more" and the tags closed again
+      // your bookmarks in this series (#400): [{book, label, version, bookmarks: [{page, note, moved}]}]
+      marks: [],
+      get markCount() { return this.marks.reduce((n, g) => n + g.bookmarks.length, 0); },
+      async loadMarks(id) {
+        let marks = [];
+        try { marks = await MV.api(`/api/series/${id}/bookmarks`); } catch {}  // the page works without them
+        if (c().s?.id === id) this.marks = marks;
+      },
       // the books as a grid of covers (the redesign, #303), the list with every button, or the shelf
       // (one spine per volume, #337): MangaVibe.series.bookView, each person's own per series
       setBookView(v) { c().setBookView(v); },
@@ -330,9 +338,10 @@ MangaVibe.onStart(() => {
           if (!s) return;
           if (this.seen !== s.id) {
             this.seen = s.id;
-            Object.assign(this, { showAllTags: false, showSpoilers: false, descOpen: false, menuOpen: false, volKey: null, shelfOut: null });
+            Object.assign(this, { showAllTags: false, showSpoilers: false, descOpen: false, menuOpen: false, volKey: null, shelfOut: null, marks: [] });
             this.clearPicked();
           }
+          this.loadMarks(s.id);  // again on every load: back from the reader, new ones show
           await this.$nextTick();
           const d = this.$refs.desc;  // scrollHeight is the full text height, even while it's shortened
           this.descLong = !!d && d.scrollHeight > parseFloat(getComputedStyle(d).lineHeight) * 6.5;

@@ -583,6 +583,28 @@
                 </div>
               </section>
               {% endblock %}
+
+              {% block bookmarks %}
+              <!-- your bookmarks in the series' books (#400), by book; a tap opens the page in the reader -->
+              <section class="panel wide bookmarks-panel" x-show="marks.length" x-cloak>
+                <h2>{{ t("Bookmarks") }} <span class="count" x-text="fmtNum(markCount)"></span></h2>
+                <template x-for="g in marks" :key="g.book">
+                  <div class="bm-group">
+                    <h3 x-text="g.label"></h3>
+                    <div class="bm-cards">
+                      <template x-for="m in g.bookmarks" :key="m.id">
+                        <a class="bm-card" :href="`#/read/${g.book}?page=${m.page}`">
+                          <img loading="lazy" alt="" :src="`/api/books/${g.book}/pages/${m.page}?v=${g.version}&w=200`">
+                          <span class="bm-page" x-text="t('Page {n}', { n: fmtNum(m.page + 1) })"></span>
+                          <span class="bm-note" x-show="m.note" x-text="m.note"></span>
+                          <span class="bm-moved" x-show="m.moved" x-text="t('The file changed since: the page may have moved')"></span>
+                        </a>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+              </section>
+              {% endblock %}
               {{ slot("series-end") }}
             </div>
           </div>

@@ -4,7 +4,7 @@ The file is a .zip:
 - manifest.json: {"app": "MangaVibe", "format": 1, "schema": <migrations the database has had>,
   "version": <the app's version>, "created": <ISO date>, "tokens": <tokens included>, counts}
 - mangavibe.db: a copy of the database (SQLite's own backup, consistent while the app writes). It holds
-  the library's metadata and edits, every user's progress and reading status, the accounts, the
+  the library's metadata and edits, every user's progress, reading status and bookmarks, the accounts, the
   libraries, and the app's and the plugins' settings.
 - covers/: the posters (downloaded, uploaded or picked from a page). An uploaded one exists nowhere else.
 - custom.css: the owner's own styles.

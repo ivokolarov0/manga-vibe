@@ -215,6 +215,10 @@ msgstr "Добавяне на библиотека"
 msgid "Add a library folder"
 msgstr "Добавяне на папка с библиотека"
 
+#: app/web/static/js/reader.js
+msgid "Add a note"
+msgstr "Добавете бележка"
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "Add an account"
 msgstr "Добавяне на акаунт"
@@ -543,9 +547,21 @@ msgstr "Книгата не е намерена"
 msgid "Book not in this series"
 msgstr "Книгата не е от тази поредица"
 
+#: app/web/static/js/reader.js
+msgid "Bookmark on page {n} removed"
+msgstr "Отметката на страница {n} е премахната"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Bookmark ribbon"
 msgstr "Лентичка за отбелязване"
+
+#: app/web/static/js/reader.js
+msgid "Bookmark this page"
+msgstr "Отметка на тази страница"
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
+msgid "Bookmarks"
+msgstr "Отметки"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Books"
@@ -1865,6 +1881,10 @@ msgstr "Върни {version}"
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr "Връщане към {version}? MangaVibe ще се рестартира с нея. {current} няма да се предлага отново, докато не излезе по-нова версия."
 
+#: app/web/static/js/reader.js
+msgid "Go to page {n}"
+msgstr "Към страница {n}"
+
 #: app/web/static/js/app.js
 msgid "Goes on"
 msgstr "Продължава"
@@ -2909,6 +2929,10 @@ msgstr "Следваща: {book}"
 msgid "No"
 msgstr "Не"
 
+#: app/web/static/js/reader.js
+msgid "No bookmarks in this book yet. The bookmark button next to the options button marks the page you're on."
+msgstr "Още няма отметки в тази книга. Бутонът за отметка до бутона с опциите отбелязва страницата, на която сте."
+
 #: app/web/static/js/app.js
 msgid "No confident match"
 msgstr "Няма сигурно съвпадение"
@@ -3005,7 +3029,7 @@ msgstr "Няма снимка на гръбчето"
 msgid "No such account"
 msgstr "Няма такъв акаунт"
 
-#: app/api/books.py app/api/edit.py
+#: app/api/bookmarks.py app/api/books.py app/api/edit.py
 msgid "No such page"
 msgstr "Няма такава страница"
 
@@ -3092,6 +3116,14 @@ msgstr "Още не е излязла"
 #: app/web/static/js/app.js
 msgid "not {tag}"
 msgstr "без {tag}"
+
+#: app/web/static/js/reader.js
+msgid "Note for page {n}"
+msgstr "Бележка за страница {n}"
+
+#: app/web/static/js/reader.js
+msgid "Note saved"
+msgstr "Бележката е запазена"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Notes"
@@ -3451,9 +3483,13 @@ msgstr "Ред на страниците"
 msgid "Page width"
 msgstr "Ширина на страницата"
 
-#: app/plugins/builtin/image_reader/image_reader.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
 msgid "Page {n}"
 msgstr "Страница {n}"
+
+#: app/web/static/js/reader.js
+msgid "Page {n} bookmarked. Add a note in Reading options → Bookmarks"
+msgstr "Страница {n} е с отметка. Добавете бележка в Опции за четене → Отметки"
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Page {page} of {pages}"
@@ -3887,7 +3923,7 @@ msgstr "Презареди добавките"
 msgid "Reload the page to see the change ({error})"
 msgstr "Презаредете страницата, за да видите промяната ({error})"
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "Премахни"
 
@@ -3910,6 +3946,14 @@ msgstr "Премахни паролата"
 #: app/web/static/js/app.js
 msgid "Remove source"
 msgstr "Премахни източника"
+
+#: app/web/static/js/reader.js
+msgid "Remove the bookmark"
+msgstr "Премахване на отметката"
+
+#: app/web/static/js/reader.js
+msgid "Remove the bookmark on page {n}"
+msgstr "Премахване на отметката на страница {n}"
 
 #: app/web/static/js/app.js
 msgid "Remove the source {name}? Plugins you installed from it stay."
@@ -4788,6 +4832,10 @@ msgstr "Базата данни в този файл е повредена."
 #: app/contracts/__init__.py
 msgid "The Display page of Settings"
 msgstr "Страницата Изглед в Настройки"
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
+msgid "The file changed since: the page may have moved"
+msgstr "Файлът е променен оттогава: страницата може да се е преместила"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The first account"

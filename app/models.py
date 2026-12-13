@@ -389,6 +389,21 @@ class Progress(Base):
     book: Mapped[Book] = relationship(back_populates="progress")
 
 
+class Bookmark(Base):
+    """A page someone marked in a book, with an optional note (#400). One per user, book and page; goes
+    with the book. page_count: the book's pages when it was made, so a book whose file changed to another
+    number of pages can say the page may have moved."""
+    __tablename__ = "bookmark"
+    __table_args__ = (Index("ix_bookmark_user_book_page", "user_id", "book_id", "page", unique=True),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, default=1)
+    book_id: Mapped[int] = mapped_column(ForeignKey("book.id", ondelete="CASCADE"), index=True)
+    page: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str] = mapped_column(String, default="")
+    page_count: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class SeriesTotal(Base):
     """How many visible books a series has (total) and how many of them aren't extras (main). Kept by
     SQLite triggers on book (app/db.py READING_COUNT_TRIGGERS), never written by the app: lists read
