@@ -3197,7 +3197,7 @@ msgstr "確実な一致なし"
 msgid "No confident match was found online. Pick the right one, or open Fix match."
 msgstr "確実な一致が見つかりませんでした。正しいものを選ぶか、照合を修正を開いてください。"
 
-#: app/plugins/builtin/anilist_recommendations/api.py
+#: app/plugins/builtin/anilist_recommendations/api.py app/plugins/builtin/want_to_read/__init__.py
 msgid "No cover"
 msgstr "表紙がありません"
 

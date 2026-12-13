@@ -3215,7 +3215,7 @@ msgstr "Kein sicherer Treffer"
 msgid "No confident match was found online. Pick the right one, or open Fix match."
 msgstr "Online wurde kein sicherer Treffer gefunden. Wähle den richtigen oder öffne Zuordnung korrigieren."
 
-#: app/plugins/builtin/anilist_recommendations/api.py
+#: app/plugins/builtin/anilist_recommendations/api.py app/plugins/builtin/want_to_read/__init__.py
 msgid "No cover"
 msgstr "Kein Cover"
 

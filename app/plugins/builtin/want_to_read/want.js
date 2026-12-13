@@ -10,23 +10,33 @@ MangaVibe.onStart(() => {
   const same = (a, b) => { const x = idsOf(a); return idsOf(b).some(([k, v]) => x.some(([k2, v2]) => k === k2 && v === v2)); };
 
   const store = {
-    items: [], loaded: false,
-    async load(sort = "added") {
-      try {
-        const r = await MV.api(`${API}/items?sort=${sort}`);
-        this.items = r.items;
-        this.loaded = true;
-        for (const a of r.arrived) {
-          MV.toast(MV.t("{title} is in your library now: on Plan to read", { title: a.title }), 6000, null,
-            { label: MV.t("Open"), run: () => (location.hash = `#/series/${a.series}`) });
+    items: [], loaded: false, sort: "added", loading: null,
+    // the list in this order; a load already on its way for the same order is shared (one request)
+    load(sort = this.sort) {
+      if (this.loading && this.loadingSort === sort) return this.loading;
+      this.sort = this.loadingSort = sort;
+      this.loading = (async () => {
+        try {
+          const r = await MV.api(`${API}/items?sort=${sort}`);
+          this.items = r.items;
+          this.loaded = true;
+          for (const a of r.arrived) {
+            MV.toast(MV.t("{title} is in your library now: on Plan to read", { title: a.title }), 6000, null,
+              { label: MV.t("Open"), run: () => (location.hash = `#/series/${a.series}`) });
+          }
+        } catch {}  // the recommendations work without the button's state
+        finally {
+          this.loading = null;
         }
-      } catch {}  // the recommendations work without the button's state
+      })();
+      return this.loading;
     },
     entry(ids) { return this.items.find((i) => same(i.ids, ids)) || null; },
     has(ids) { return !!this.entry(ids); },
     async add(body) {
       const item = await MV.api(`${API}/items`, { method: "POST", body });
       if (!this.entry(item.ids)) this.items = [item, ...this.items];
+      if (this.sort !== "added") this.load();  // in its place in the order picked
       MV.toast(MV.t("{title} is on your Want to read list", { title: item.title }));
       return item;
     },
@@ -46,9 +56,15 @@ MangaVibe.onStart(() => {
       }
     },
   };
+  // the reactive one: changes through it show on the page. Switched off, there's none (the recommendations'
+  // buttons go); on again, it's back
+  const S = () => Alpine.store("wantToRead");
   Alpine.store("wantToRead", store);
-  const S = () => Alpine.store("wantToRead");  // the reactive one: changes through it show on the page
-  MV.on(ID, "start", () => S().load());
+  MV.on(ID, "start", () => {
+    if (!S()) Alpine.store("wantToRead", store);
+    S().load();
+  });
+  MV.on(ID, "stop", () => Alpine.store("wantToRead", null));
 
   // Settings → Want to read
   Alpine.data("wantPage", () => ({
@@ -57,7 +73,8 @@ MangaVibe.onStart(() => {
       this.$watch("section", (v) => { if (v === "want") S().load(this.sort); });
       if (this.section === "want") S().load(this.sort);
     },
-    get items() { return S().items; },
+    get items() { return S()?.items || []; },
+    get loaded() { return !!S()?.loaded; },
     async search() {
       const q = this.q.trim();
       if (!q) return;

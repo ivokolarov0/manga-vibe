@@ -3215,7 +3215,7 @@ msgstr "Няма сигурно съвпадение"
 msgid "No confident match was found online. Pick the right one, or open Fix match."
 msgstr "Не е намерено сигурно съвпадение онлайн. Изберете правилното или отворете Поправи съвпадението."
 
-#: app/plugins/builtin/anilist_recommendations/api.py
+#: app/plugins/builtin/anilist_recommendations/api.py app/plugins/builtin/want_to_read/__init__.py
 msgid "No cover"
 msgstr "Няма корица"
 

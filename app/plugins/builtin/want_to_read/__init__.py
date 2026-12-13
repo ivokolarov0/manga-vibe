@@ -20,24 +20,27 @@ Its API, at /api/plugins/want-to-read/api/:
 - GET export.csv: the list as a CSV file
 """
 import csv
+import hashlib
 import io
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote, urlparse
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import JSON, Column, DateTime, Index, Integer, MetaData, String, Table, delete, select
 
 from app import users
 from app.plugins import Context, Plugin, manager
-from app.plugins.sdk import (Series, SeriesExternalId, SeriesRead, creators, http, t, title_lang,
-                             visible_series)
+from app.plugins.sdk import (Series, SeriesExternalId, SeriesRead, content_rating, creators, get_setting, http, t,
+                             title_lang, visible_series)
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent
 ID = "want-to-read"
+ID_LIMITS = "content-limits"  # the Content rating limits plugin (#404): its accounts' limits apply to search
 SITES = ("anilist", "mangabaka", "mal")  # the ids an entry is matched to the library by
 PROVIDERS = ("anilist", "mangabaka")     # searched, in this order
 
@@ -105,7 +108,8 @@ def _found(have, ids):
 
 
 def _row(r, lang):
-    return {"id": r.id, "title": title_of(r.title, lang), "titles": r.title, "cover": r.cover, "authors": r.authors,
+    return {"id": r.id, "title": title_of(r.title, lang), "titles": r.title, "cover": r.cover,
+            "shown_cover": cover_url(r.cover), "authors": r.authors,
             "status": r.status, "volumes": r.volumes, "chapters": r.chapters, "url": r.url, "site": r.site,
             "ids": r.ids, "added_at": r.added_at.replace(tzinfo=timezone.utc).isoformat()}
 
@@ -121,11 +125,13 @@ def arrivals(ctx, request) -> list[dict]:
         sid = _found(have, r.ids)
         if sid is None:
             continue
+        # taken off first: of two loads at once, only the one that really took it off says so
+        if not db.execute(delete(table).where(T.id == r.id)).rowcount:
+            continue
         s = db.get(Series, sid)
         read = db.query(SeriesRead).filter_by(user_id=uid, series_id=sid).one_or_none()
         if s.reading_status is None and not (read and (read.done or read.started)):
             s.reading_status = "plan_to_read"  # the current person's (SeriesState)
-        db.execute(delete(table).where(T.id == r.id))
         out.append({"title": title_of(r.title, lang), "series": sid})
     return out
 
@@ -188,8 +194,11 @@ def remove(item_id: int, ctx: Context = Depends(plugin_ctx)):
 
 
 def _from_data(d, pid, site, provider_id, url, cover=None) -> dict:
-    """A search result from a provider's normalized series data (what fetch() gives, a candidate's data)."""
+    """A search result from a provider's normalized series data (what fetch() gives, a candidate's data).
+    The data's own ids win over the one asked for (MangaBaka gives the entry a merged one went into)."""
     d = d or {}
+    tag_names = list(d.get("genres") or []) + [x.get("name") for x in d.get("tags") or [] if isinstance(x, dict)]
+    rating = content_rating.rate(True, (d.get("extra") or {}).get("content_rating"), tag_names)
     # the writers and artists, not the translators and letterers a site also lists
     authors = ", ".join(c["name"] for c in creators(d.get("authors") or []))
     return {"title": {"english": d.get("title_english"), "romaji": d.get("title_romaji"),
@@ -197,7 +206,23 @@ def _from_data(d, pid, site, provider_id, url, cover=None) -> dict:
             "cover": cover or d.get("cover_url"), "authors": authors or None,
             "status": d.get("publication_status"), "year": d.get("start_year"),
             "volumes": d.get("volumes_total"), "chapters": d.get("chapters_total"), "url": url, "site": site,
-            "ids": clean_ids({**(d.get("ids") or {}), pid: provider_id})}
+            "rating": rating, "ids": clean_ids({pid: provider_id, **(d.get("ids") or {})})}
+
+
+def _limit(db):
+    """The content ratings the current account may see (#404: the Content rating limits plugin), or None:
+    any."""
+    if users.current().can_manage or ID_LIMITS not in {p.id for p in manager.enabled()}:
+        return None
+    rule = (get_setting(db, "content_limits", {}) or {}).get(str(users.current_id()))
+    if not rule or rule.get("max") not in content_rating.RATINGS:
+        return None
+    return content_rating.allowed(rule["max"])
+
+
+def cover_url(url):
+    """The address the page shows a cover from: this server's copy (cover below), not the site's."""
+    return f"/api/plugins/{ID}/api/cover?u={quote(url, safe='')}" if url else None
 
 
 @router.get("/search")
@@ -205,9 +230,10 @@ def search(request: Request, q: str = Query(..., min_length=1, max_length=300),
            ctx: Context = Depends(plugin_ctx)):
     """Series on AniList and MangaBaka for words, or the one an address of theirs names."""
     found, errors, q = [], [], q.strip()
+    on = {p.id: p for p in manager.enabled()}  # not one switched off or blocked
     for pid in PROVIDERS:
-        p = manager.plugins.get(pid)
-        if p is None or pid in manager.disabled:
+        p = on.get(pid)
+        if p is None:
             continue
         pctx, site = Context(p, ctx.db), p.name or pid
         try:
@@ -219,20 +245,71 @@ def search(request: Request, q: str = Query(..., min_length=1, max_length=300),
             found += [_from_data(c.data, pid, site, c.provider_id, c.url, c.cover_url) for c in p.search(pctx, q)[:10]]
         except http.ProviderError as e:
             errors.append(str(e))
-    have = _in_library(ctx.db, request, [f["ids"] for f in found])
+        except (KeyError, TypeError, ValueError, AttributeError) as e:  # an answer of a shape not expected
+            errors.append(f"{site}: {e!r}")
+    # the same series from both sites: once, with the ids both know (so it's found in the library by either)
+    merged = []
+    for f in found:
+        if not f["ids"]:
+            continue
+        twin = next((m for m in merged if set(m["ids"].items()) & set(f["ids"].items())), None)
+        if twin is None:
+            merged.append(f)
+        else:
+            twin["ids"] = {**f["ids"], **twin["ids"]}
+            twin["rating"] = content_rating.strictest(twin["rating"], f["rating"])
+    allowed = _limit(ctx.db)
+    have = _in_library(ctx.db, request, [f["ids"] for f in merged])
     wanted = [r.ids for r in ctx.db.execute(select(table.c.ids).where(T.user_id == users.current_id()))]
     lang = title_lang(ctx.db)
-    out, seen = [], set()
-    for f in found:
-        key = frozenset(f["ids"].items())
-        if not f["ids"] or any(key & s for s in seen):
-            continue  # the same series from both sites: once
-        seen.add(key)
+    out = []
+    for f in merged:
+        if allowed is not None and f["rating"] not in allowed:
+            continue  # above this account's content limit (#404)
         f["have"] = _found(have, f["ids"])
+        f["shown_cover"] = cover_url(f["cover"])
         f["wanted"] = any(set(w.items()) & set(f["ids"].items()) for w in wanted)
         f["shown"] = title_of(f["title"], lang)
         out.append(f)
     return {"results": out, "errors": errors}
+
+
+COVER_HOSTS = ("anilist.co", "mangabaka.dev", "mangabaka.org")  # only these sites' pictures
+IMAGE_TYPES = {b"\xff\xd8\xff": ("image/jpeg", ".jpg"), b"\x89PNG": ("image/png", ".png"),
+               b"GIF8": ("image/gif", ".gif"), b"RIFF": ("image/webp", ".webp")}
+
+
+@router.get("/cover")
+def cover(u: str = Query(..., max_length=2000), ctx: Context = Depends(plugin_ctx)):
+    """A cover from AniList's or MangaBaka's image server, through this server: downloaded once, then
+    kept, so the browser only ever talks to MangaVibe (as the recommendations' covers)."""
+    host = urlparse(u).hostname or ""
+    if not u.startswith("https://") or not any(host == h or host.endswith("." + h) for h in COVER_HOSTS):
+        raise HTTPException(404, "No cover")
+    folder = ctx.cache_dir / "covers"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = hashlib.sha1(u.encode()).hexdigest()
+    path = next((p for p in folder.glob(name + ".*")), None)
+    if path is None:
+        try:
+            data = ctx.http.get_bytes(u, retries=1)
+        except ctx.http.ProviderError:
+            raise HTTPException(404, "No cover") from None
+        kind = next((v for start, v in IMAGE_TYPES.items() if data.startswith(start)), None)
+        if kind is None:
+            raise HTTPException(404, "No cover")
+        path = folder / (name + kind[1])
+        part = path.with_name(path.name + ".part")
+        part.write_bytes(data)
+        part.replace(path)
+    media = next(v[0] for v in IMAGE_TYPES.values() if v[1] == path.suffix)
+    return FileResponse(path, media_type=media, headers={"Cache-Control": "public, max-age=604800"})
+
+
+def _cell(v) -> str:
+    """A CSV cell that a spreadsheet can't take for a formula (text from other sites)."""
+    v = "" if v is None else str(v)
+    return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
 
 
 @router.get("/export.csv")
@@ -244,8 +321,8 @@ def export(ctx: Context = Depends(plugin_ctx)):
     w = csv.writer(buf)
     w.writerow([t("Title"), t("Author"), t("Status"), t("Volumes"), t("Chapters"), t("Address"), t("Added")])
     for r in rows:
-        w.writerow([r["title"], r["authors"] or "", r["status"] or "", r["volumes"] or "", r["chapters"] or "",
-                    r["url"] or "", r["added_at"][:10]])
+        w.writerow([_cell(x) for x in (r["title"], r["authors"], r["status"], r["volumes"], r["chapters"],
+                                       r["url"], r["added_at"][:10])])
     data = "﻿" + buf.getvalue()  # a BOM, so spreadsheet programs read the accents right
     return StreamingResponse(iter([data]), media_type="text/csv; charset=utf-8",
                              headers={"Content-Disposition": 'attachment; filename="want-to-read.csv"',

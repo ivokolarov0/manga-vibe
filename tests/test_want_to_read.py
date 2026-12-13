@@ -76,6 +76,42 @@ def test_it_leaves_the_list_when_it_turns_up(client):
         clean()
 
 
+def test_search_merges_and_limits(client, monkeypatch):
+    """The same series from both sites is one result with both ids; an account with a content limit (#404)
+    doesn't see results above it."""
+    from types import SimpleNamespace
+    from app import users
+    from app.plugins import manager
+
+    def cand(pid, ids, genres=(), extra=None):
+        d = {"title_english": f"T{pid}", "ids": ids, "genres": list(genres), "extra": extra or {}}
+        return SimpleNamespace(data=d, provider_id=pid, url=None, cover_url=None)
+    monkeypatch.setattr(manager.plugins["anilist"], "search",
+                        lambda ctx, q, year=None: [cand("10", {"anilist": 10}), cand("11", {"anilist": 11}, ["Hentai"])])
+    monkeypatch.setattr(manager.plugins["mangabaka"], "search",
+                        lambda ctx, q, year=None: [cand("5", {"anilist": 10}, extra={"content_rating": "safe"})])
+    clean()
+    r = client.get(f"{API}/search", params={"q": "x"}).json()["results"]
+    assert [x["ids"] for x in r] == [{"anilist": "10", "mangabaka": "5"}, {"anilist": "11"}]
+    assert [x["rating"] for x in r] == ["safe", "mature"]
+    # a kid's account limited to Safe (the Content rating limits plugin is on by default)
+    client.put("/api/plugins/content-limits/api/limits/42", json={"max": "safe"})
+    token = users._current.set(users.User(id=42, name="Kid", can_manage=False))
+    try:
+        from app.db import SessionLocal
+        with SessionLocal() as db:
+            assert w._limit(db) == ["safe"]
+    finally:
+        users._current.reset(token)
+        client.put("/api/plugins/content-limits/api/limits/42", json={"max": None})
+
+
+def test_cover_and_csv_guards(client):
+    assert client.get(f"{API}/cover", params={"u": "https://evil.example/x.jpg"}).status_code == 404
+    assert client.get(f"{API}/cover", params={"u": "http://s4.anilist.co/x.jpg"}).status_code == 404
+    assert w._cell("=HYPERLINK(1)") == "'=HYPERLINK(1)" and w._cell("Berserk") == "Berserk" and w._cell(None) == ""
+
+
 def test_search_by_link(client, monkeypatch):
     """An AniList address: that one series, fetched (no network here: the provider's fetch is faked)."""
     from app.plugins import manager

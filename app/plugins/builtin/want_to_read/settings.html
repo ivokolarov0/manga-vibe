@@ -14,7 +14,7 @@
   <ul class="want-results" x-show="results.length">
     <template x-for="f in results" :key="JSON.stringify(f.ids)">
       <li class="want-row">
-        <img :src="f.cover" alt="" loading="lazy" referrerpolicy="no-referrer" x-show="f.cover">
+        <img :src="f.shown_cover" alt="" loading="lazy" x-show="f.shown_cover">
         <span class="want-text"><b x-text="f.shown"></b>
           <small x-text="[f.year, f.authors, statusText(f.status), counts(f), f.site].filter(Boolean).join(' · ')"></small></span>
         <a class="btn small" x-show="f.have" :href="`#/series/${f.have}`" x-text="t('In your library')"></a>
@@ -36,11 +36,11 @@
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span x-text="t('Export as CSV')"></span></a>
     </div>
   </div>
-  <p class="muted" x-show="$store.wantToRead.loaded && !items.length" x-text="t('Nothing on it yet.')"></p>
+  <p class="muted" x-show="loaded && !items.length" x-text="t('Nothing on it yet.')"></p>
   <ul class="want-list">
     <template x-for="x in items" :key="x.id">
       <li class="want-row">
-        <img :src="x.cover" alt="" loading="lazy" referrerpolicy="no-referrer" x-show="x.cover">
+        <img :src="x.shown_cover" alt="" loading="lazy" x-show="x.shown_cover">
         <span class="want-text">
           <a :href="x.url" target="_blank" rel="noopener noreferrer" x-show="x.url"><b x-text="x.title"></b></a>
           <b x-show="!x.url" x-text="x.title"></b>
