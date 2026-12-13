@@ -19,9 +19,11 @@
             <img :src="b.poster" alt="" loading="lazy">
             <span><b x-text="b.title"></b>
               <small x-text="tn('{n} chapter out that you don\'t have', '{n} chapters out that you don\'t have', b.behind, { n: fmtNum(b.behind) })
-                + ' · ' + t('{out} out, you have up to {have}', { out: fmtNum(b.out), have: fmtNum(b.have) })
-                + (b.source ? ' · ' + b.source : '')"></small></span>
+                + ' · ' + t('{out} out, you have up to {have}', { out: fmtNum(b.out), have: fmtNum(b.have) })"></small></span>
           </a>
+          <!-- where the count comes from: the site Official chapters found it on (http(s) only, checked by the server) -->
+          <a class="btn small" x-show="b.source" :href="b.url || null" target="_blank" rel="noopener noreferrer"
+             x-text="b.source"></a>
         </li>
       </template>
     </ul>

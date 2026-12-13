@@ -38,7 +38,7 @@ MangaVibe.onStart(() => {
     async load() {
       try {
         const [r, b] = await Promise.all([MV.api(`${API}/feed?scope=${this.scope}&tz=${encodeURIComponent(tz)}`),
-          MV.api(`${API}/behind`).catch(() => ({ series: [] }))]);
+          MV.api(`${API}/behind?scope=${this.scope}`).catch(() => ({ series: [] }))]);
         this.days = r.days;
         this.behind = b.series;
         this.loaded = true;
