@@ -1372,6 +1372,8 @@ MangaVibe.registerReader("my-reader", "images", {
   zoomTo(s, x, y, animate) {},   // optional (API 41): MangaVibe.reader.zoom(); true if it zoomed
   panBy(dx, dy, animate) {},     // optional (API 41): MangaVibe.reader.pan(); { x, y } it really moved
   autoScroll(on, speed) {},      // optional (API 55): MangaVibe.reader.autoScroll(); true if it could
+  groups() {},                   // optional (API 57): the page grid's cells, [[0], [1, 2], …] as the pages
+                                 // show together (two side by side), or null: one page each
 });
 ```
 

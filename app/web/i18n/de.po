@@ -309,6 +309,10 @@ msgstr "Alle"
 msgid "All changes on GitHub"
 msgstr "Alle Änderungen auf GitHub"
 
+#: app/web/static/js/reader.js
+msgid "All pages"
+msgstr "Alle Seiten"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "All read"
 msgstr "Alles gelesen"

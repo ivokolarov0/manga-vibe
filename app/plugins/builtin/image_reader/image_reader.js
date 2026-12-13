@@ -1143,9 +1143,20 @@ MangaVibe.registerReader("image-reader", "images", {
   modes: ["paged", "vertical"],
   open, close, goTo, step, key, wheel, pageBox, drawer, bindDrawer, zoomTo, panBy,
   autoScroll: setAutoScroll,
+  // the page grid (#401): with two pages side by side, the pages as they pair up; else null (one each)
+  groups() {
+    if (!R.book || !R.two) return null;
+    const out = [];
+    for (let i = 0; i < R.book.page_count;) {
+      const g = spreadOf(i);
+      out.push(g);
+      i = g[g.length - 1] + 1;
+    }
+    return out;
+  },
   where: () => (R.book ? { page: R.page } : null),
   state: () => ({ fit: fit(), zoom: Z.s, locked: locked(), two_pages: R.two, crop: cropped(),
     wide_pages: wideMode(), part: R.book && splitAt(R.page) ? (R.half ? "b" : "a") : null,
-    auto_scroll: A.on, auto_scroll_speed: speedStep() }),
+    auto_scroll: A.on, auto_scroll_speed: speedStep(), right_to_left: R.book ? rtl() : null }),
 });
 })();

@@ -627,9 +627,125 @@
         text-align: center;
       }
 
+      /* the page number: a button that opens the page grid (#401) */
       & #r-num {
+        min-width: 4ch;
+        height: 32px;
+        padding: 0 8px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 0;
+        border-radius: 8px;
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+
+        &:hover {
+          background: rgba(255, 255, 255, 0.16);
+        }
+      }
+
+      /* the slider and the bubble above it: the page it would open, with its picture */
+      & .b-slide {
+        position: relative;
+        display: flex;
+        flex: 1;
+        min-width: 0;
+      }
+
+      & .slider-tip {
+        position: absolute;
+        bottom: calc(100% + 14px);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: center;
+        padding: 6px;
+        background: rgba(24, 25, 31, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         color: #fff;
         font-weight: 600;
+        transform: translateX(-50%);
+        pointer-events: none;
+
+        & img {
+          width: 84px;
+          max-height: 130px;
+          object-fit: contain;
+          border-radius: 4px;
+        }
+      }
+    }
+
+    /* the page grid (#401): a kit dialog of every page's picture; the page on screen ringed */
+    & .page-grid > div {
+      --dialog-width: 960px;
+      max-height: 92vh;
+    }
+
+    & .pg-cells {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 10px;
+      padding-top: 6px;
+    }
+
+    & .pg-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      padding: 4px;
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      color: inherit;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+
+      &.pair {
+        grid-column: span 2;
+      }
+
+      &[aria-current="page"] {
+        border-color: var(--accent);
+      }
+
+      &:hover,
+      &:focus-visible {
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      & .pg-pics {
+        display: flex;
+        gap: 2px;
+        justify-content: center;
+        width: 100%;
+      }
+
+      & img {
+        flex: 1;
+        min-width: 0;
+        aspect-ratio: 2 / 3;
+        object-fit: contain;
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 4px;
+      }
+
+      & .pg-num {
+        display: inline-flex;
+        gap: 2px;
+        align-items: center;
+        font-variant-numeric: tabular-nums;
+
+        & svg {
+          width: 12px;
+          height: 12px;
+          color: var(--accent);
+        }
       }
     }
 
