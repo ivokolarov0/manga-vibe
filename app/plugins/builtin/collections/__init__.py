@@ -20,8 +20,9 @@ Its API, at /api/plugins/collections/api/:
   books, the cover and whose it is
 - POST lists {kind, name, shared}: a new one; PATCH lists/<id> {name, shared, cover_series_id}; DELETE lists/<id>
 - GET lists/<id>: one list: a collection's series ids, a reading list's books in order with your progress
-- POST lists/<id>/items {ids}: add series (a collection) or books (a reading list) at the end
-- DELETE lists/<id>/items?ids=1,2: take them out; PUT lists/<id>/order {items}: the items' new order
+- POST lists/<id>/items {ids}: add series (a collection) or books (a reading list) at the end (answers
+  with the ids really added)
+- POST lists/<id>/items/remove {ids}: take them out; PUT lists/<id>/order {items}: the items' new order
 - GET series/<id>/collections and books/<id>/lists: your own lists, and whether each holds it
 """
 from pathlib import Path
@@ -45,6 +46,12 @@ ID = "collections"
 
 def _read(name):
     return (HERE / name).read_text(encoding="utf-8")
+
+
+def _int(value) -> int | None:
+    """An id from an address (plain 0-9 digits only), else None."""
+    value = str(value or "")
+    return int(value) if value.isascii() and value.isdecimal() else None
 
 
 def _seen(ctx, list_id):
@@ -77,7 +84,8 @@ def _books(ctx, request, ids) -> dict:
     if not ids:
         return {}
     rows = (ctx.db.query(Book, Series).join(Series, Series.id == Book.series_id)
-            .filter(Book.id.in_(list(ids)), Book.missing_since.is_(None), *visible_series(ctx.db, request)))
+            .filter(Book.id.in_(list(ids)), Book.missing_since.is_(None), Book.hidden.is_(False),
+                    *visible_series(ctx.db, request)))
     return {b.id: (b, s) for b, s in rows}
 
 
@@ -117,7 +125,7 @@ class NewList(BaseModel):
     kind: str = Field(pattern="^(collection|list)$")
     name: str = Field(min_length=1, max_length=store.NAME_MAX)
     shared: bool = False
-    ids: list[int] = []  # series or books to put in it straight away
+    ids: list[int] = Field(default_factory=list, max_length=5000)  # series or books to put in straight away
 
 
 @router.post("/lists")
@@ -204,18 +212,20 @@ class Ids(BaseModel):
 
 @router.post("/lists/{list_id}/items")
 def add_items(list_id: int, body: Ids, request: Request, ctx: Context = Depends(plugin_ctx)):
+    """Add at the end. `ids`: the ones really added (not already in it), so taking them out again can
+    leave alone the ones that were there before."""
     row = _mine(ctx, list_id)
     ids = _allowed(ctx, request, row.kind, body.ids)
     added = store.add(ctx.db, list_id, row.kind, ids)
     ctx.db.commit()
-    return {"added": added, "skipped": len(body.ids) - added}
+    return {"added": len(added), "skipped": len(body.ids) - len(added), "ids": added}
 
 
-@router.delete("/lists/{list_id}/items")
-def remove_items(list_id: int, ids: str = Query(..., max_length=20000), ctx: Context = Depends(plugin_ctx)):
+@router.post("/lists/{list_id}/items/remove")
+def remove_items(list_id: int, body: Ids, ctx: Context = Depends(plugin_ctx)):
+    """Take these series (a collection) or books (a reading list) out."""
     row = _mine(ctx, list_id)
-    wanted = [int(i) for i in ids.split(",") if i.strip().isdigit()]
-    n = store.take_out(ctx.db, list_id, row.kind, wanted)
+    n = store.take_out(ctx.db, list_id, row.kind, body.ids)
     ctx.db.commit()
     return {"removed": n}
 
@@ -280,21 +290,23 @@ class Collections(Plugin):
         value = request.query_params.get("collection")
         if not value:
             return []
-        row = store.get(ctx.db, int(value)) if value.isdigit() else None
+        list_id = _int(value)
+        row = store.get(ctx.db, list_id) if list_id is not None else None
         if row is None or row.kind != "collection" or (row.user_id != users.current_id() and not row.shared):
             return [false()]
         ids = [e.series_id for e in store.entries(ctx.db, row.id) if e.series_id is not None]
         return [Series.id.in_(ids)] if ids else [false()]
 
-    def book_neighbours(self, ctx, book, params):
-        """Reading through a reading list (?list=<id>): the list's books before and after this one."""
-        value = str(params.get("list") or "")
-        row = store.get(ctx.db, int(value)) if value.isdigit() else None
+    def book_neighbours(self, ctx, book, request):
+        """Reading through a reading list (?list=<id>): the list's books before and after this one, of the
+        ones this request may see and can read."""
+        list_id = _int(request.query_params.get("list"))
+        row = store.get(ctx.db, list_id) if list_id is not None else None
         if row is None or row.kind != "list" or (row.user_id != users.current_id() and not row.shared):
             return None
         ids = [e.book_id for e in store.entries(ctx.db, row.id)]
-        books = {b.id: b for b in ctx.db.query(Book).filter(Book.id.in_(ids), Book.missing_since.is_(None),
-                                                            Book.error.is_(None))}
+        books = {b.id: b for b, _ in _books(ctx, request, ids).values() if b.error is None}
+        books.setdefault(book.id, book)  # the one open is in the order even if it couldn't be listed
         order = [i for i in ids if i in books]
         if book.id not in order:
             return None

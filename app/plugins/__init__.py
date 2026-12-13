@@ -290,13 +290,14 @@ class Plugin:
         ("vertical", "the mode of Webtoons"). mode is paged or vertical; None: no opinion."""
         return None
 
-    def book_neighbours(self, ctx, book, params) -> dict | None:
+    def book_neighbours(self, ctx, book, request) -> dict | None:
         """The books before and after `book` when it's read some other way than its series' order (Plugin
-        API 59, e.g. a reading list: the reader opened with #/read/<id>?list=5, and `params` is the
-        address's query, here {"list": "5"}). Return None (no opinion: the series' order), or a dict:
-        prev, next (Book rows or None: the start or end), keep (the query the reader keeps on the next
-        and previous book's address, e.g. "list=5") and label (what the reader says it follows, e.g.
-        "Reading list: Monogatari"). The first plugin with an answer wins."""
+        API 59, e.g. a reading list: the reader opened with #/read/<id>?list=5, so request.query_params
+        has list=5; the request also says what may be seen, for series_conditions()). Return None (no
+        opinion: the series' order), or a dict: prev, next (Book rows or None: the start or end; only ones
+        this request may see), keep (the query the reader keeps on the next and previous book's address,
+        e.g. "list=5") and label (what the reader says it follows, e.g. "the reading list Monogatari").
+        The first plugin with an answer wins."""
         return None
 
     def home_section(self, ctx, request, key, limit) -> list:
@@ -1152,13 +1153,13 @@ class PluginManager:
                 return p.find_user(Context(p, db), user_id)
         return users.OWNER if user_id == users.OWNER.id else None
 
-    def book_neighbours(self, db, book, params):
-        """The first enabled plugin's book_neighbours() answer for this book and query, else None."""
+    def book_neighbours(self, db, book, request):
+        """The first enabled plugin's book_neighbours() answer for this book and request, else None."""
         for p in self.enabled():
             if not implements(p, "book_neighbours"):
                 continue
             try:
-                found = p.book_neighbours(Context(p, db), book, params)
+                found = p.book_neighbours(Context(p, db), book, request)
             except Exception:
                 log.error("Plugin %s failed in book_neighbours:\n%s", p.id, traceback.format_exc())
                 continue

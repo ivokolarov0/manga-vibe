@@ -56,17 +56,19 @@ MangaVibe.onStart(() => {
       location.hash = "#/library" + (p.toString() ? "?" + p : "");
     },
 
-    // tick or untick list `l` for the picker's ids
+    // tick or untick list `l` for the picker's ids. Several series: unticking takes out only the ones the
+    // tick added (l.added), not ones that were in it before
     async toggle(l) {
       const ids = this.picker.ids;
       try {
         if (l.has) {
-          await MV.api(`${API}/lists/${l.id}/items?ids=${ids.join(",")}`, { method: "DELETE" });
-          l.has = false;
-          l.cover = false;
+          const out = ids.length > 1 ? (l.added || []) : ids;
+          if (out.length) await MV.api(`${API}/lists/${l.id}/items/remove`, { method: "POST", body: { ids: out } });
+          Object.assign(l, { has: false, cover: false, added: [] });
         } else {
-          await MV.api(`${API}/lists/${l.id}/items`, { method: "POST", body: { ids } });
+          const r = await MV.api(`${API}/lists/${l.id}/items`, { method: "POST", body: { ids } });
           l.has = true;
+          l.added = r.ids;
           if (ids.length > 1) MV.toast(MV.t("Added to {name}", { name: l.name }));
         }
         this.changed();
@@ -92,7 +94,7 @@ MangaVibe.onStart(() => {
       if (!name) return;
       try {
         const l = await MV.api(`${API}/lists`, { method: "POST", body: { kind: this.picker.kind, name, ids: this.picker.ids } });
-        this.picker.lists.push({ id: l.id, name: l.name, has: this.picker.ids.length > 0, cover: false });
+        this.picker.lists.push({ id: l.id, name: l.name, has: this.picker.ids.length > 0, cover: false, added: [...this.picker.ids] });
         this.picker.name = "";
         MV.toast(MV.t("Made {name}", { name: l.name }));
         this.changed();
@@ -103,6 +105,7 @@ MangaVibe.onStart(() => {
 
     changed() {
       this.version++;
+      this.names = {};  // renamed, or gone: the library's bar asks again
       if (Alpine.store("app").params.collection) MV.listsChanged();
     },
 
@@ -135,7 +138,8 @@ MangaVibe.onStart(() => {
         const all = await MV.api(`${API}/lists`);
         this.collections = all.filter((l) => l.kind === "collection");
         this.lists = all.filter((l) => l.kind === "list");
-        if (this.open && !this.lists.some((l) => l.id === this.open.id)) this.open = null;
+        // the open list: the same one, as loaded now (so its count follows), or none if it's gone
+        this.open = this.open ? this.lists.find((l) => l.id === this.open.id) || null : null;
         if (this.open) await this.openList(this.open, true);
       } catch (e) {
         MV.toast(e.message, 5000, "error");
@@ -164,6 +168,7 @@ MangaVibe.onStart(() => {
     async patch(l, body) {
       try {
         Object.assign(l, await MV.api(`${API}/lists/${l.id}`, { method: "PATCH", body }));
+        Alpine.store("collections").names = {};  // the library's bar shows the new name
       } catch (e) {
         MV.toast(e.message, 5000, "error");
       }
@@ -237,7 +242,7 @@ MangaVibe.onStart(() => {
     },
     async takeOut(b) {
       try {
-        await MV.api(`${API}/lists/${this.open.id}/items?ids=${b.id}`, { method: "DELETE" });
+        await MV.api(`${API}/lists/${this.open.id}/items/remove`, { method: "POST", body: { ids: [b.id] } });
         this.books = this.books.filter((x) => x.item !== b.item);
         this.open.count = this.books.length;
       } catch (e) {

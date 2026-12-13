@@ -25,16 +25,17 @@ def test_a_collection_shows_like_the_library(client):
         c = client.post(f"{API}/lists", json={"kind": "collection", "name": "  Picks  ", "ids": [hana]}).json()
         assert c["name"] == "Picks" and c["count"] == 1 and c["cover"] and c["mine"]
         assert client.post(f"{API}/lists/{c['id']}/items", json={"ids": [hana, other, 999999]}).json() == \
-            {"added": 1, "skipped": 2}  # one already in it, one that doesn't exist
+            {"added": 1, "skipped": 2, "ids": [other]}  # one already in it, one that doesn't exist
         # the library with ?collection= shows only its series
         shown = {s["id"] for s in client.get("/api/series", params={"collection": c["id"]}).json()["items"]}
         assert shown == {hana, other}
         assert client.get("/api/series", params={"collection": 999}).json()["items"] == []
+        assert client.get("/api/series", params={"collection": "²"}).json()["items"] == []  # not a number
         # the series page's menu, taking out, the cover
         menu = client.get(f"{API}/series/{other}/collections").json()
         assert menu == [{"id": c["id"], "name": "Picks", "has": True, "cover": False}]
         assert client.patch(f"{API}/lists/{c['id']}", json={"cover_series_id": other}).json()["cover_series_id"] == other
-        assert client.delete(f"{API}/lists/{c['id']}/items", params={"ids": str(other)}).json() == {"removed": 1}
+        assert client.post(f"{API}/lists/{c['id']}/items/remove", json={"ids": [other]}).json() == {"removed": 1}
         assert client.get(f"{API}/lists/{c['id']}").json()["series"] == [hana]
         # renaming, sharing, deleting; names are checked
         assert client.patch(f"{API}/lists/{c['id']}", json={"name": "Best", "shared": True}).json()["shared"] is True
@@ -92,7 +93,12 @@ def test_a_reading_list_goes_on_in_its_own_order(client):
         assert [x["id"] for x in client.get(f"{API}/lists/{l['id']}").json()["books"]] == [a1, a2, b1]
         menu = client.get(f"{API}/books/{b1}/lists").json()
         assert menu == [{"id": l["id"], "name": "Crossover", "has": True}]
+        # a book hidden since: off the list's page, and the reader steps over it
+        client.patch(f"/api/books/{a2}", json={"hidden": True})
+        assert [x["id"] for x in client.get(f"{API}/lists/{l['id']}").json()["books"]] == [a1, b1]
+        assert client.get(f"/api/books/{a1}", params={"list": l["id"]}).json()["next"]["id"] == b1
     finally:
+        client.patch(f"/api/books/{a2}", json={"hidden": False})
         clean()
 
 

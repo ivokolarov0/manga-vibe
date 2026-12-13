@@ -88,20 +88,20 @@ def entries(db, list_id):
     return db.execute(select(items).where(I.collection_id == list_id).order_by(I.position, I.id)).all()
 
 
-def add(db, list_id, kind, ids) -> int:
+def add(db, list_id, kind, ids) -> list[int]:
     """Add series (a collection) or books (a reading list) at the end; ones already in it stay where they
-    are. Returns how many were added."""
+    are. Returns the ids added."""
     col = I.series_id if kind == "collection" else I.book_id
     have = {v for (v,) in db.execute(select(col).where(I.collection_id == list_id))}
     pos = db.execute(select(func.coalesce(func.max(I.position), -1)).where(I.collection_id == list_id)).scalar()
-    added, t = 0, now()
+    added, t = [], now()
     for i in dict.fromkeys(ids):
         if i in have:
             continue
         pos += 1
         db.execute(items.insert().values(collection_id=list_id, position=pos, added_at=t,
                                          **{col.name: i}))
-        added += 1
+        added.append(i)
     if added:
         change(db, list_id)
     return added

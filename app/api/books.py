@@ -43,7 +43,7 @@ def get_book(book_id: int, request: Request, db=Depends(get_db)):
     `keep` is the query to keep on those books' addresses and `follows` what it follows)."""
     b = get_or_404(db, Book, book_id)
     s = db.get(Series, b.series_id)
-    other = plugins.book_neighbours(db, b, dict(request.query_params)) if request.query_params else None
+    other = plugins.book_neighbours(db, b, request) if request.query_params else None
     if other:
         nxt, prev = other.get("next"), other.get("prev")
     else:
