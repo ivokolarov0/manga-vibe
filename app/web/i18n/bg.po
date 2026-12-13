@@ -459,6 +459,10 @@ msgstr "AniList"
 msgid "AniList only"
 msgstr "Само AniList"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "API key"
+msgstr "API ключ"
+
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
 msgstr "API ключ (по избор)"
@@ -599,6 +603,10 @@ msgstr "Назад, цял екран и бутонът с опции са от 
 msgid "Backup"
 msgstr "Резервно копие"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Backup file"
+msgstr "Файл с резервно копие"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Before"
 msgstr "Преди"
@@ -647,6 +655,10 @@ msgstr "Отметки"
 msgid "Books"
 msgstr "Книги"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Books already read here stay read; a page further on than this stays too."
+msgstr "Книгите, вече прочетени тук, остават прочетени; по-напреднала страница също остава."
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Books gone"
 msgstr "Изчезнали книги"
@@ -674,6 +686,18 @@ msgstr "Полета върху страницата"
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Brightness"
 msgstr "Яркост"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Bring your reading over from another app into your own account: the books you read and where you are. You see what would change before anything does. Books are only marked read, never unread, and the database is copied first."
+msgstr "Пренесете четенето си от друго приложение в своя профил: прочетените книги и докъде сте стигнали. Виждате какво ще се промени, преди да се промени. Книгите само се отбелязват като прочетени, никога като непрочетени, а базата данни първо се копира."
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Bring your reading over from Komga, Kavita or a Mihon / Tachiyomi backup: books read, pages and want-to-read, matched to your library, with a preview first. Built in."
+msgstr "Пренасяне на четенето от Komga, Kavita или резервно копие на Mihon / Tachiyomi: прочетени книги, страници и списък „искам да прочета“, съпоставени с библиотеката ви, с предварителен преглед. Вграден."
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Brought over their reading from {source}: {read} books read"
+msgstr "Пренесе четенето си от {source}: {read} прочетени книги"
 
 #: app/web/static/js/app.js
 msgid "Browser's language"
@@ -747,7 +771,7 @@ msgstr "Не може да работи: {why}"
 msgid "Can't tell if complete"
 msgstr "Не е ясно дали е пълна"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
 msgid "Cancel"
 msgstr "Отказ"
 
@@ -1078,6 +1102,10 @@ msgstr "Свързва се с graphql.anilist.co за поредиците, с�
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Connects to nothing"
 msgstr "Не се свързва никъде"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Connects to the Komga or Kavita server you give, only when you ask"
+msgstr "Свързва се със сървъра на Komga или Kavita, който посочите, само когато поискате"
 
 #: app/web/static/js/app.js
 msgid "Contained"
@@ -2033,6 +2061,10 @@ msgstr "GitHub токенът е запазен"
 msgid "Give a provider and id, or a URL"
 msgstr "Посочете източник и id или адрес"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give an API key, or a name and password"
+msgstr "Дайте API ключ или име и парола"
+
 #: app/volume_lists.py
 msgid "Give at most {n} volumes"
 msgstr "Въведете най-много {n} тома"
@@ -2040,6 +2072,10 @@ msgstr "Въведете най-много {n} тома"
 #: app/plugins/builtin/accounts/api.py
 msgid "Give the account a name"
 msgstr "Дайте име на акаунта"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give the API key from your Kavita account's settings"
+msgstr "Дайте API ключа от настройките на профила си в Kavita"
 
 #: app/api/books.py
 msgid "Give the first chapter of the range too"
@@ -2261,9 +2297,13 @@ msgstr "Игнорирай всички {n}"
 msgid "Image reader"
 msgstr "Четец на изображения"
 
-#: app/web/static/js/app.js app/web/templates/settings/backup.html
+#: app/plugins/builtin/import_progress/settings.html app/web/static/js/app.js app/web/templates/settings/backup.html
 msgid "Import"
 msgstr "Импорт"
+
+#: app/plugins/builtin/import_progress/__init__.py app/plugins/builtin/import_progress/import.js app/plugins/builtin/import_progress/settings.html
+msgid "Import reading"
+msgstr "Пренасяне на четене"
 
 #: app/web/static/js/app.js
 msgid "Import this backup?"
@@ -2285,6 +2325,10 @@ msgstr "Внесе резервно копие от {name}"
 msgid "Imported {series} and {books}. Reloading…"
 msgstr "Импортирани: {series} и {books}. Презареждане…"
 
+#: app/plugins/builtin/import_progress/import.js
+msgid "Imported: {read} books read, {pages} in progress, {wanted} on Plan to read"
+msgstr "Пренесено: {read} прочетени книги, {pages} започнати, {wanted} в „За четене“"
+
 #: app/web/static/js/app.js
 msgid "Importing…"
 msgstr "Импортиране…"
@@ -2300,6 +2344,10 @@ msgstr "Във всеки ред."
 #: app/web/static/js/app.js
 msgid "In library"
 msgstr "В библиотеката"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "In Mihon: More → Backup and restore → Create backup. Its series point to websites, so they are matched by their AniList, MyAnimeList or MangaUpdates link and by title, and its read chapters by number."
+msgstr "В Mihon: Още → Резервно копие и възстановяване → Създаване на копие. Поредиците там сочат към уебсайтове, затова се съпоставят по връзката им в AniList, MyAnimeList или MangaUpdates и по заглавие, а прочетените глави – по номер."
 
 #: app/web/static/js/app.js
 msgid "In the reader: volume down goes to the next page, volume up goes back"
@@ -2449,6 +2497,10 @@ msgstr "Само за вас. Липсващите думи се показва�
 msgid "Just for you. The rows of the first page: drag them or use the arrows to change their order, untick one to hide it"
 msgstr "Само за вас. Редовете на първата страница: плъзнете ги или използвайте стрелките, за да смените реда им; махнете отметката, за да скриете ред"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Kavita: the API key from your account settings (the user menu → Settings → Account)."
+msgstr "Kavita: API ключът от настройките на профила (менюто на потребителя → Settings → Account)."
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Keep entries for"
 msgstr "Пази записите"
@@ -2512,6 +2564,10 @@ msgstr "ключ"
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py
 msgid "Kind"
 msgstr "Вид"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Komga: an API key from your account settings, or your name and password below instead."
+msgstr "Komga: API ключ от настройките на профила или вместо това името и паролата ви по-долу."
 
 #: app/web/static/js/app.js
 msgid "Language"
@@ -2907,6 +2963,10 @@ msgid_plural "Marked {n} series as unread"
 msgstr[0] "{n} поредица е отбелязана като непрочетена"
 msgstr[1] "{n} поредици са отбелязани като непрочетени"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Marks books read in your account (never unread); copies the database first"
+msgstr "Отбелязва книги като прочетени в профила ви (никога като непрочетени); първо копира базата данни"
+
 #: app/web/static/js/app.js
 msgid "Match device"
 msgstr "Като устройството"
@@ -3111,7 +3171,7 @@ msgstr[1] "Премести {n} поредици в {to}"
 msgid "Moved: {row} is number {n} now"
 msgstr "Преместено: {row} вече е номер {n}"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/collections/collections.js app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
 msgid "Name"
 msgstr "Име"
 
@@ -3411,6 +3471,10 @@ msgstr "Нормално"
 msgid "Not a duplicate"
 msgstr "Не е дубликат"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Not a Mihon or Tachiyomi backup (.tachibk or .proto.gz)"
+msgstr "Това не е резервно копие на Mihon или Tachiyomi (.tachibk или .proto.gz)"
+
 #: app/plugins/builtin/attention_lists/templates/attention/same.html
 msgid "Not a problem"
 msgstr "Не е проблем"
@@ -3430,6 +3494,10 @@ msgstr "още не е проверявано"
 #: app/api/system.py
 msgid "Not found"
 msgstr "Не е намерено"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "not found here"
+msgstr "не е намерена тук"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "not found, check the volume mount"
@@ -3929,7 +3997,7 @@ msgstr "Боядисано в бяло"
 msgid "Partly"
 msgstr "Частично"
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Password"
 msgstr "Парола"
 
@@ -4084,6 +4152,10 @@ msgstr "Предварителни издания"
 #: app/web/templates/settings/backup.html
 msgid "Preparing…"
 msgstr "Подготвя се…"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Preview"
+msgstr "Преглед"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Preview (not saved yet)"
@@ -4835,6 +4907,10 @@ msgstr "Поредици, които още нямате. Добавете ги 
 msgid "Server"
 msgstr "Сървър"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "Server address"
+msgstr "Адрес на сървъра"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Set a new password for {name}"
 msgstr "Зададе нова парола на {name}"
@@ -5315,6 +5391,14 @@ msgstr "Това е собствената папка с данни на MangaVi
 msgid "The app"
 msgstr "Приложението"
 
+#: app/plugins/builtin/import_progress/import.js
+msgid "The backup couldn't be read"
+msgstr "Резервното копие не можа да се прочете"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "The backup is too big"
+msgstr "Резервното копие е твърде голямо"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr "Главите на всеки том, по ред"
@@ -5447,6 +5531,10 @@ msgstr "Страницата ще се презареди сама, когато
 msgid "The picture couldn't be saved on the server"
 msgstr "Картината не можа да се запази на сървъра"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "The preview is too old: preview again"
+msgstr "Прегледът е твърде стар: прегледайте отново"
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr "Източникът няма корица за тази поредица"
@@ -5515,9 +5603,21 @@ msgstr "Прозорецът за редактиране на поредица: 
 msgid "The server couldn't be reached"
 msgstr "Сървърът не отговаря"
 
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server didn't give a token for this key"
+msgstr "Сървърът не даде токен за този ключ"
+
 #: app/web/static/js/common.js
 msgid "The server is taking too long to answer"
 msgstr "Сървърът отговаря твърде бавно"
+
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server refused the login: check the key (or name and password)"
+msgstr "Сървърът отказа влизането: проверете ключа (или името и паролата)"
+
+#: app/plugins/builtin/import_progress/servers.py
+msgid "The server's answer isn't JSON: is the address right?"
+msgstr "Отговорът на сървъра не е JSON: правилен ли е адресът?"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The shelf couldn’t be loaded."
@@ -6267,6 +6367,10 @@ msgstr "Орех"
 msgid "Want to read"
 msgstr "Искам да прочета"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "want to read"
+msgstr "искам да прочета"
+
 #: app/plugins/builtin/anilist_recommendations/panel.html
 msgid "Wanted"
 msgstr "В списъка"
@@ -6306,6 +6410,10 @@ msgstr "Какво се появи в библиотеката през посл
 #: app/plugins/builtin/new_books/__init__.py
 msgid "What turned up in your library: a feed by day for the series you follow (with a Home row), and a message per scan to ntfy, Discord or Apprise if you like. Built in."
 msgstr "Какво се появи в библиотеката ви: списък по дни за поредиците, които следите (и ред на началната страница), и по желание съобщение за всяко сканиране до ntfy, Discord или Apprise. Вграден."
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "What would change"
+msgstr "Какво ще се промени"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
@@ -6671,6 +6779,18 @@ msgid_plural "{n} books"
 msgstr[0] "{n} книга"
 msgstr[1] "{n} книги"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} book gets the page you were on"
+msgid_plural "{n} books get the page you were on"
+msgstr[0] "{n} книга получава страницата, до която сте стигнали"
+msgstr[1] "{n} книги получават страницата, до която сте стигнали"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} book marked read"
+msgid_plural "{n} books marked read"
+msgstr[0] "{n} книга отбелязана като прочетена"
+msgstr[1] "{n} книги отбелязани като прочетени"
+
 #: app/plugins/builtin/anilist_recommendations/recs.js
 msgid "{n} ch."
 msgid_plural "{n} ch."
@@ -6717,6 +6837,12 @@ msgstr[1] "{n} файла са скрити от този списък"
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."
 msgstr "{n} файла не можаха да се изтрият ({error}). Поредицата остава в библиотеката с останалото."
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} in progress"
+msgid_plural "{n} in progress"
+msgstr[0] "{n} започната"
+msgstr[1] "{n} започнати"
+
 #: app/web/static/js/app.js
 msgid "{n} new book"
 msgid_plural "{n} new books"
@@ -6749,6 +6875,12 @@ msgstr[1] "{n} добавки не се заредиха"
 msgid "{n} px"
 msgstr "{n} px"
 
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} read"
+msgid_plural "{n} read"
+msgstr[0] "{n} прочетена"
+msgstr[1] "{n} прочетени"
+
 #: app/web/static/js/common.js
 msgid "{n} second"
 msgid_plural "{n} seconds"
@@ -6764,6 +6896,24 @@ msgid "{n} series"
 msgid_plural "{n} series"
 msgstr[0] "{n} поредица"
 msgstr[1] "{n} поредици"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series matched"
+msgid_plural "{n} series matched"
+msgstr[0] "{n} съпоставена поредица"
+msgstr[1] "{n} съпоставени поредици"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series not found here"
+msgid_plural "{n} series not found here"
+msgstr[0] "{n} поредица не е намерена тук"
+msgstr[1] "{n} поредици не са намерени тук"
+
+#: app/plugins/builtin/import_progress/settings.html
+msgid "{n} series on Plan to read"
+msgid_plural "{n} series on Plan to read"
+msgstr[0] "{n} поредица в „За четене“"
+msgstr[1] "{n} поредици в „За четене“"
 
 #: app/plugins/builtin/want_to_read/settings.html
 msgid "{n} series on your list"

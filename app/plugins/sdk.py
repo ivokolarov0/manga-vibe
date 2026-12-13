@@ -41,6 +41,14 @@ from app.api.common import book_label, chapter_gaps, display_title, numberings, 
 
 # For a plugin's own API (router): a row or 404, and the series the person asking may see
 from app.api.common import get_or_404
+# someone's progress in a book, only ever forward: an import's (Plugin API 62, #405)
+from app.api.common import raise_progress
+# tell plugins about reading changed by your plugin: status_of(db, series) before, then
+# emit_reading_events(db, series, old_status, started=[book ids], completed=[book ids]) after the commit
+# (Plugin API 62; like the reader does: only the owner's reading reaches them)
+from app.api.common import emit_reading_events, status_of
+# a copy of the running database in /data/backups (before-import-<date>.db), before a big change (Plugin API 62)
+from app.backup import safety_copy
 from app.api.filters import visible_series
 
 # For metadata plugins: throttled HTTP with retries (also ctx.http), text clean-up, editions, the ids
@@ -63,7 +71,7 @@ __all__ = [
     "MAX_TRIES", "Throttle", "TooManyTries", "check_password", "hash_password",
     "READING_MODES", "Parsed", "natural_key", "normalize_title", "BOOK_FORMATS", "TEXT_BOOK", "TEXT_EPUB",
     "book_label", "chapter_gaps", "display_title", "numberings", "poster_version", "title_lang",
-    "get_or_404", "visible_series",
+    "get_or_404", "visible_series", "raise_progress", "safety_copy", "emit_reading_events", "status_of",
     "editions", "http", "ID_FIELDS", "ID_SITES", "clean_html", "has_script",
     "N_", "t", "tn",
 ]
