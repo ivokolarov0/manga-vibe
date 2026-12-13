@@ -721,12 +721,12 @@ function holding() {
   return A.held || performance.now() < A.until || document.hidden || controlsUp();
 }
 
-function tick(t) {
+function tick(now) {
   A.raf = 0;
   const box = vbox();
   if (!A.on || !box) return;
-  const dt = A.last ? Math.min(0.1, (t - A.last) / 1000) : 0;  // not a jump after the tab slept
-  A.last = t;
+  const dt = A.last ? Math.min(0.1, (now - A.last) / 1000) : 0;  // not a jump after the tab slept
+  A.last = now;
   if (!holding()) {
     A.rest += SPEEDS[speedStep() - 1] * dt;
     const px = Math.floor(A.rest);
