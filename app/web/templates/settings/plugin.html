@@ -18,8 +18,7 @@
                 <template x-for="w in plugin.warnings || []"><small class="plugin-blocked err" x-text="w"></small></template>
                 <span class="plugin-title">
                   <template x-for="c in plugin.categories" :key="c">
-                    <a class="plugin-tag" href="#/settings/plugins" @click="setPluginFilter('cat', c)"
-                       :title="t('Show the {category} plugins', { category: catLabel(c) })" x-html="navIcon(catIcon(c)) + ' ' + esc(catLabel(c))"></a></template>
+                    <span class="plugin-tag" x-html="navIcon(catIcon(c)) + ' ' + esc(catLabel(c))"></span></template>
                   <span class="plugin-tag" x-text="plugin.builtin ? t('Built in') : t('Installed')"></span>
                 </span>
               </div>

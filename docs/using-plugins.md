@@ -148,7 +148,7 @@ reading status. Switch the plugin off in **Settings → Plugins** and its button
 
 ```mermaid
 flowchart LR
-    get["Settings → Plugins<br/>→ Get plugins"] --> install["Install"]
+    get["Settings → Plugins<br/>→ Get more"] --> install["Install"]
     install --> dl["Downloads its newest<br/>GitHub release"]
     dl --> ask{"Shows what it uses:<br/>OK?"}
     ask -- yes --> load["Checks that<br/>it loads"]
@@ -156,21 +156,21 @@ flowchart LR
     load --> on(["✅ Switched on"])
 ```
 
-**Settings → Plugins → Get plugins** lists the plugins you can install with one button: MangaVibe's
+**Settings → Plugins → Get more** lists the plugins you can install with one button: MangaVibe's
 own (the ones above) and those of any other source you added. **Install** downloads the plugin's
 newest release from its GitHub repo into the `plugins` folder of your data folder, shows what it
 uses (its permissions) and asks you before any of it runs, checks that it loads, and switches it on
-(except plugins that start off, like Remote control: switch those on yourself). Plugins you have
-already are marked *Installed*. Search it, or pick a category above the list. The tab shows how
-many plugins you don't have yet.
+(except plugins that start off, like Remote control: switch those on yourself). The ones you don't
+have yet come first; the ones you have are listed under *Installed*. Search it by name, description
+or category. The tab shows how many plugins you don't have yet.
 
 ### Plugin sources
 
 A source is a list of plugins someone publishes (a `plugins.json` file, see
-[PLUGINS.md](PLUGINS.md#publish-your-plugins-in-a-source)). Under **Settings → Plugins → Sources &
-setup**, type its GitHub
+[PLUGINS.md](PLUGINS.md#publish-your-plugins-in-a-source)). In **Settings → Plugins**, press
+**Sources & setup** at the top, type its GitHub
 repo (`owner/name`, or its github.com address) or the address of the file, and press **Add source**.
-Its plugins then show under **Get plugins**, tagged with the source's name. **Remove** stops listing
+Its plugins then show under **Get more**, tagged with the source's name. **Remove** stops listing
 it; plugins you installed from it stay. **Refresh** asks every source again (they're kept for ten
 minutes otherwise). MangaVibe's own source is always there.
 
@@ -185,34 +185,33 @@ minutes otherwise). MangaVibe's own source is always there.
 2. Put it in the `plugins` folder of your data folder: `docker/mangavibe/plugins` on a Synology, or
    `plugins` inside the folder you mounted as `/data` (create it if it isn't there).
 3. In MangaVibe: **Settings → Plugins → Sources & setup → Reload plugins**. The plugin appears under
-   **Installed**.
+   **Your plugins**.
    Tap it to open its page: what it does, what it uses, its settings, buttons and updates.
 
 ---
 
 ## Find a plugin
 
-**Settings → Plugins** has three tabs: **Installed** (the plugins you have, built in ones included),
-**Get plugins** (the ones you can install) and **Sources & setup** (plugin sources, **Reload
-plugins** and the GitHub token). A dot on **Installed** means an update is waiting or a plugin
-failed to load.
+**Settings → Plugins** has two tabs: **Your plugins** (the plugins you have, built in ones included)
+and **Get more** (the ones you can install). Plugin sources, **Reload plugins** and the GitHub token
+are behind the **Sources & setup** button at the top. The count on **Plugins** in the Settings menu
+says how many things need a look: updates waiting and plugins that failed to load.
 
-**Installed** groups plugins by what they change:
+**Your plugins** shows:
 
-- **Categories** on the left (a row of chips on a phone): *Metadata*, *Reader*, *Library*,
-  *System*, *Appearance* and *Other*, each with how many plugins it has. A plugin that changes more
-  than one area is listed under its main one and tagged with the others.
-- **Source:** *Installed* (the ones you added) or *Built in* (they come with MangaVibe). Installed
-  plugins are listed first; the built-in ones are folded away under **Built in**, since they're
-  rarely changed. Tap it to open them.
-- **Search** by name or description, and show only plugins that are **On**, **Off**, have an
-  **Update**, or **Errors** (plugins that failed to load, with the reason).
-- Updates and plugins that failed to load are also counted at the top, so they aren't missed.
+- **What needs a look**, at the top and only when there is something: updates (each with
+  **What's new** and **Update**, and **Update all** when there are several) and plugins that failed
+  to load, with the reason.
+- **Search** by name, description or category. It looks through every plugin.
+- **All**, **Added by you** or **Built in** (they come with MangaVibe).
+- The plugins grouped by what they change: *Metadata*, *Reader*, *Library*, *System*, *Appearance*
+  and *Other*. A plugin that changes more than one area is listed under its main one. In each group
+  the plugins you added come before the built-in ones; plugins that are off are dimmed.
 
-Each row is kept short (name, a line of description, its status); tap it for the rest: what it
-does, its settings, buttons and updates.
+Each row is kept short (name, its version or *Built in*, a line of description, its status); tap it
+for the rest: what it does, its settings, buttons and updates.
 
-What you picked (tab, category, source, filter) is remembered in this browser.
+The tab and All / Added by you / Built in are remembered in this browser.
 
 In the reader, everything a plugin adds is under **Plugins** at the bottom of the reading options:
 one row per plugin, which opens a panel with its switches and buttons.
@@ -279,8 +278,9 @@ takes over other parts too). A part the app can do without has a **None** choice
 ## Update a plugin
 
 Plugins that publish releases on GitHub have an **Updates** part on their page (**Settings →
-Plugins**, then the plugin). The list shows *Update X* next to a plugin with a new
-version:
+Plugins**, then the plugin). The plugins with a new version are also listed at the top of
+**Settings → Plugins**, each with an **Update** button (and **Update all**), and marked *Update* in
+the list:
 
 - MangaVibe checks once a day and shows *Version X is available*. **Check for updates** looks right away.
 - Press **Update to X** to install it, or **Skip this version** if you don't want it. A skipped
