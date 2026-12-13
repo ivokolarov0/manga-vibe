@@ -90,13 +90,33 @@ def followed_ids(db) -> set:
     return out
 
 
+def checked_series(db) -> list[tuple[int, str]]:
+    """[(series id, MangaUpdates id)] of the series the plugin looks after: matched on MangaUpdates, here, and
+    not finished or cancelled."""
+    return db.query(Series.id, SeriesExternalId.value).join(SeriesExternalId, SeriesExternalId.series_id == Series.id).filter(
+        SeriesExternalId.site == "mangaupdates", Series.missing_since.is_(None),
+        Series.publication_status.not_in(DONE)).all()
+
+
+def prune(db) -> int:
+    """Forget the series it doesn't look after any more (finished, unmatched, gone, deleted): their releases
+    and estimates would otherwise stay on the page for ever. Not committed; how many went."""
+    keep = {sid for sid, _ in checked_series(db)}
+    gone = [r.series_id for r in db.execute(select(release_series.c.series_id)).all() if r.series_id not in keep]
+    gone += [r.series_id for r in db.execute(select(release.c.series_id).distinct()).all()
+             if r.series_id not in keep and r.series_id not in gone]
+    for i in range(0, len(gone), 500):
+        part = gone[i:i + 500]
+        db.execute(delete(release).where(release.c.series_id.in_(part)))
+        db.execute(delete(release_series).where(release_series.c.series_id.in_(part)))
+    return len(gone)
+
+
 def due(db, now=None) -> list[tuple[int, str]]:
     """[(series id, MangaUpdates id)] to ask now, the ones followed first: never asked, or asked long enough
     ago; finished, cancelled and missing series never."""
     now = now or _now()
-    rows = db.query(Series.id, SeriesExternalId.value).join(SeriesExternalId, SeriesExternalId.series_id == Series.id).filter(
-        SeriesExternalId.site == "mangaupdates", Series.missing_since.is_(None),
-        Series.publication_status.not_in(DONE)).all()
+    rows = checked_series(db)
     checked = {r.series_id: (r.checked_at, r.mu_id) for r in db.execute(select(release_series)).all()}
     followed = followed_ids(db)
     out = []
@@ -128,7 +148,7 @@ def check(ctx, series_id: int, mu_id: str) -> bool:
     try:
         rows = cadence.releases(http, mu_id)
     except http.ProviderError as e:
-        if e.status == 404:  # no such series any more: asked again next week like one nobody follows
+        if e.status == 404:  # no such series any more: kept as one without releases (asked again like the rest)
             rows = []
         else:
             ctx.log.info("Release calendar: MangaUpdates didn't answer (%s)", e)
@@ -140,6 +160,8 @@ def check(ctx, series_id: int, mu_id: str) -> bool:
 
 def round_(ctx) -> int:
     """One round: every series that's due, until the plugin stops or MangaUpdates stops answering."""
+    prune(ctx.db)
+    ctx.db.commit()
     done = 0
     for sid, mu in due(ctx.db):
         if ctx.should_stop() or not check(ctx, sid, mu):
@@ -177,15 +199,23 @@ def _series(db, request, scope, ids):
         return {}
     found = {s.id: s for s in db.query(Series).filter(Series.id.in_(ids), Series.missing_since.is_(None),
                                                          *visible_series(db, request))}
+    if scope == "all":
+        return found
+    # the person's own (favorite, reading status) of these series, in one query
+    uid = users.current_id()
+    own = {r.series_id: (r.favorite, r.reading_status) for r in db.query(
+        SeriesState.series_id, SeriesState.favorite, SeriesState.reading_status).filter(
+        SeriesState.user_id == uid, SeriesState.series_id.in_(list(found)))}
     if scope == "favorites":
-        return {k: s for k, s in found.items() if s.favorite}
-    if scope == "mine":
-        started = {sid for (sid,) in db.query(SeriesRead.series_id).filter(
-            SeriesRead.user_id == users.current_id(), SeriesRead.series_id.in_(list(found)),
-            (SeriesRead.started + SeriesRead.done) > 0)}
-        return {k: s for k, s in found.items() if s.favorite or s.reading_status in FOLLOWED
-                or (s.reading_status not in ("completed", "dropped") and s.id in started)}
-    return found
+        return {k: s for k, s in found.items() if own.get(k, (False, None))[0]}
+    started = {sid for (sid,) in db.query(SeriesRead.series_id).filter(
+        SeriesRead.user_id == uid, SeriesRead.series_id.in_(list(found)), (SeriesRead.started + SeriesRead.done) > 0)}
+    out = {}
+    for k, s in found.items():
+        fav, status = own.get(k, (False, None))
+        if fav or status in FOLLOWED or (status not in ("completed", "dropped") and k in started):
+            out[k] = s
+    return out
 
 
 def _card(s, lang):
@@ -196,10 +226,10 @@ def _card(s, lang):
 def _have(num, chapter, volume) -> bool | None:
     """Is this release here? True / False by the series' numbering (the last chapter or volume here), None
     when it can't be told (the library counts in the other unit, or no number)."""
-    runs = num.get("chapters") or []
     c, v = cadence.number(chapter), cadence.number(volume)
-    if c is not None:
-        return (c <= runs[-1][1]) if runs and num.get("unit") == "chapter" else None
+    if c is not None and num.get("unit") == "chapter":
+        runs = num.get("chapters") or []
+        return bool(runs) and c <= runs[-1][1]
     if v is not None and num.get("unit") == "volume":
         have = num.get("have") or []
         return bool(have) and v <= have[-1][1]
@@ -207,14 +237,19 @@ def _have(num, chapter, volume) -> bool | None:
 
 
 def upcoming(db, request, scope, days: int, today: date | None = None) -> list[dict]:
+    """The estimated next chapters in the next `days` days, the soonest first. An estimate that passed before
+    its series was asked again moves on by its usual gap (no release yet: the next one is later)."""
     today = today or date.today()
-    rows = db.execute(select(release_series).where(release_series.c.next_date.is_not(None),
-                                                   release_series.c.next_date <= today + timedelta(days=days))
-                      .order_by(release_series.c.next_date)).all()
-    series, lang = _series(db, request, scope, [r.series_id for r in rows]), title_lang(db)
-    return [{**_card(series[r.series_id], lang), "date": r.next_date.isoformat(), "chapter": r.next_chapter,
+    rows = []
+    for r in db.execute(select(release_series).where(release_series.c.next_date.is_not(None))).all():
+        day = cadence.roll(r.next_date, r.every, today)
+        if day <= today + timedelta(days=days):
+            rows.append((day, r))
+    rows.sort(key=lambda x: (x[0], x[1].series_id))
+    series, lang = _series(db, request, scope, [r.series_id for _, r in rows]), title_lang(db)
+    return [{**_card(series[r.series_id], lang), "date": day.isoformat(), "chapter": r.next_chapter,
              "every": round(r.every, 1) if r.every else None, "estimate": True}
-            for r in rows if r.series_id in series]
+            for day, r in rows if r.series_id in series]
 
 
 def recent(db, request, scope, back: int, today: date | None = None) -> list[dict]:
@@ -260,15 +295,16 @@ def releases(request: Request, scope: str = Query("mine", pattern="^(mine|favori
     """Coming up in the next `days` days (estimates) and out in the last `back` days, of the series this
     person follows (scope "mine"), their favorites or all they can see."""
     db = ctx.db
-    known = db.execute(select(release_series.c.series_id)).all()
-    waiting = len(due(db))
+    known = db.execute(select(release_series.c.series_id).limit(1)).first() is not None
+    # how many wait for their first answer: only said while none came yet
+    waiting = 0 if known else len(checked_series(db))
     return {"upcoming": upcoming(db, request, scope, days), "recent": recent(db, request, scope, back),
-            "scope": scope, "checked": len(known), "waiting": waiting, "today": date.today().isoformat()}
+            "scope": scope, "checked": known, "waiting": waiting, "today": date.today().isoformat()}
 
 
 def when(day: date, today: date) -> str:
     """"today", "tomorrow", "in 3 days" in the person's language (Home's tiles are written on the server)."""
-    n = (day - today).days
+    n = (day - today).days  # never in the past: upcoming() moves passed estimates on
     if n <= 0:
         return t("Today")
     if n == 1:
@@ -295,6 +331,11 @@ class ReleaseCalendar(Plugin):
     def on_start(self, ctx):
         ensure_tables(ctx.db)
         ctx.run_in_thread(_loop, START_DELAY)
+
+    def on_series_deleted(self, ctx, series):
+        # its id may come back on a new series: that one mustn't show these
+        ctx.db.execute(delete(release).where(release.c.series_id == series.id))
+        ctx.db.execute(delete(release_series).where(release_series.c.series_id == series.id))
 
     def run_global_action(self, ctx, key):
         if key != "check":

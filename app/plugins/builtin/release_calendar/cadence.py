@@ -65,7 +65,8 @@ def firsts(rows) -> list[tuple[date, float]]:
 
 def estimate(rows, today: date) -> dict | None:
     """{date, chapter, every} for the next chapter: the last one's date plus the usual (median) gap between
-    the recent ones, moved on by whole gaps while it's in the past; chapter: the last whole one plus one.
+    the recent ones, moved on by whole gaps while it's in the past; chapter: the last one's whole number plus
+    one (after 51.5: 52).
     None: too few dated chapters, or none for a long time (a break, or finished)."""
     days = firsts(rows)
     if len(days) < MIN_RELEASES:
@@ -82,10 +83,13 @@ def estimate(rows, today: date) -> dict | None:
     last = dates[-1]
     if (today - last).days > max(BREAK_FACTOR * every, BREAK_DAYS):
         return None
-    step = timedelta(days=round(every))
-    nxt = last + step
-    while nxt < today:
-        nxt += step
-    top = by_day[last]
-    chapter = int(top) + 1 if top == int(top) else None
-    return {"date": nxt, "chapter": chapter, "every": every}
+    return {"date": roll(last + timedelta(days=round(every)), every, today), "chapter": int(by_day[last]) + 1,
+            "every": every}
+
+
+def roll(day: date, every: float, today: date) -> date:
+    """An estimated date moved on by whole gaps until it isn't in the past."""
+    step = timedelta(days=max(1, round(every or 1)))
+    while day < today:
+        day += step
+    return day

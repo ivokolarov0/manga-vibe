@@ -52,6 +52,23 @@ def test_no_estimate_for_a_break_or_too_little():
     assert cadence.estimate(batch, TODAY) is None
 
 
+def test_after_a_half_chapter_comes_the_next_whole_one():
+    rows = weekly(date(2026, 12, 3), 48, 4)  # 48 ... 51
+    rows.insert(0, {"chapter": "51.5", "volume": None, "groups": "", "date": date(2026, 12, 10)})
+    assert cadence.estimate(rows, TODAY)["chapter"] == 52
+    assert cadence.roll(date(2026, 12, 1), 7, TODAY) == date(2026, 12, 15)
+    assert cadence.roll(date(2026, 12, 20), 7, TODAY) == date(2026, 12, 20)
+
+
+def test_have_by_chapter_or_volume():
+    by_chapter = {"unit": "chapter", "chapters": [[1, 52]], "have": [[1, 52]]}
+    by_volume = {"unit": "volume", "chapters": [], "have": [[1, 10]]}
+    assert rc._have(by_chapter, "52", None) is True and rc._have(by_chapter, "53", None) is False
+    assert rc._have(by_chapter, None, "3") is None  # counted in chapters: a volume can't be told
+    assert rc._have(by_volume, "100", "12") is False and rc._have(by_volume, "90", "9") is True
+    assert rc._have(by_volume, "100", None) is None
+
+
 def _ctx(db):
     return Context(plugins.plugins[rc.ID], db)
 
@@ -101,11 +118,22 @@ def test_series_are_asked_and_shown(client, monkeypatch):
         home = {s["id"]: s for s in client.get("/api/home").json()["sections"]}
         tile = next(x for x in home["release-calendar:coming"]["items"] if x["id"] == str(sid))
         assert tile["subtitle"] == "Ch 54 · in 5 days" and tile["href"] == f"#/series/{sid}"
-        # finished: never asked again
+        # an estimate that passed before the series was asked again: moved on by its gap, never in the past
+        with SessionLocal() as db:
+            db.execute(rc.release_series.update().where(rc.release_series.c.series_id == sid)
+                       .values(next_date=today - timedelta(days=3)))
+            db.commit()
+        up = [x for x in client.get(f"{API}/releases", params={"scope": "all"}).json()["upcoming"] if x["series"] == sid]
+        assert up[0]["date"] == (today + timedelta(days=4)).isoformat()
+        # finished: never asked again, and forgotten at the next round
         with SessionLocal() as db:
             db.get(Series, sid).publication_status = "FINISHED"
             db.commit()
             assert all(x[0] != sid for x in rc.due(db, later))
+            assert rc.prune(db) >= 1
+            db.commit()
+        r = client.get(f"{API}/releases", params={"scope": "all"}).json()
+        assert all(x["series"] != sid for x in r["upcoming"] + r["recent"])
     finally:
         client.patch(f"/api/series/{sid}", json={"favorite": False})
         with SessionLocal() as db:
