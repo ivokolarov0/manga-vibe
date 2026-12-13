@@ -464,12 +464,55 @@
       }
     }
 
+    /* vertical mode's auto-scroll (#399, the image reader): play and the speed, above the bottom card on
+       the side away from the back/fullscreen stack; shown and hidden with the controls */
+    & .chrome.as-bar {
+      left: max(12px, calc((100% - 760px) / 2));
+      bottom: calc(12px + var(--safe-bottom) + 62px + 10px);
+      z-index: 1;
+      display: flex;
+      gap: 2px;
+      align-items: center;
+      padding: 4px;
+      background: rgba(24, 25, 31, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 26px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(14px) saturate(1.4);
+      -webkit-backdrop-filter: blur(14px) saturate(1.4);
+
+      & button.icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        font-size: 20px;
+      }
+
+      & .as-play {
+        width: 44px;
+        height: 44px;
+        background: color-mix(in srgb, var(--accent) 22%, transparent);
+      }
+
+      & .as-speed {
+        min-width: 1.6em;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    &.drawer-left .chrome.as-bar {
+      right: max(12px, calc((100% - 760px) / 2));
+      left: auto;
+    }
+
     &.ui-hidden .chrome {
       opacity: 0;
       pointer-events: none;
 
       &.bottom,
-      &.rail {
+      &.rail,
+      &.as-bar {
         transform: translateY(12px);
       }
     }

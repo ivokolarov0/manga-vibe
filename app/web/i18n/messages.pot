@@ -445,6 +445,26 @@ msgstr ""
 msgid "Auto-accept a match from"
 msgstr ""
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Auto-scroll"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Auto-scroll after a touch"
+msgstr ""
+
+#: app/api/system.py
+msgid "Auto-scroll after a touch: resume or pause"
+msgstr ""
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Auto-scroll speed"
+msgstr ""
+
+#: app/api/system.py
+msgid "Auto-scroll speed: 1 to 10"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Automatic"
 msgstr ""
@@ -1495,6 +1515,10 @@ msgstr ""
 msgid "Falls back to the next one if missing"
 msgstr ""
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Faster"
+msgstr ""
+
 #: app/plugins/builtin/cards/templates/views/card.html
 msgid "Favorite"
 msgstr ""
@@ -1837,6 +1861,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Goes on"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -3485,6 +3513,10 @@ msgstr ""
 msgid "Path outside Docker for {name}"
 msgstr ""
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Pause auto-scroll"
+msgstr ""
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Per page"
 msgstr ""
@@ -4491,6 +4523,10 @@ msgstr ""
 msgid "Skip this version"
 msgstr ""
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Slower"
+msgstr ""
+
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Small"
 msgstr ""
@@ -4613,6 +4649,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Status: {status} (auto)"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Stays paused"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -5203,6 +5243,10 @@ msgstr ""
 msgid "Top bar"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
 msgstr ""
@@ -5529,6 +5573,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "Vertical (webtoons)"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
@@ -5943,6 +5991,14 @@ msgstr ""
 
 #: app/plugins/builtin/accounts/accounts.js
 msgid "{name}'s password is changed; they're logged out everywhere."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{n} (fast)"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{n} (slow)"
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js

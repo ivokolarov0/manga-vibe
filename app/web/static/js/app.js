@@ -1221,7 +1221,10 @@ window.MangaVibe = {
     // Plugin API 41, e.g. eye control: zoom(scale, x, y) around a screen point (paged; 1: fitted again),
     // pan(dx, dy) moves the page by pixels (vertical: scrolls) and gives how far it really moved
     zoom: (scale, x, y, animate = true) => Reader.zoom(scale, x, y, animate),
-    pan: (dx, dy, animate = false) => Reader.pan(dx, dy, animate) },
+    pan: (dx, dy, animate = false) => Reader.pan(dx, dy, animate),
+    // Plugin API 55, e.g. voice control: autoScroll(on, speed) starts or stops vertical mode's
+    // auto-scroll, speed a step 1 (slow) to 10 (fast), kept as the person's setting; state().auto_scroll
+    autoScroll: (on = true, speed = null) => Reader.autoScroll(on, speed) },
   // something the page can do for an assistant or voice control (the MCP plugin offers it as a tool
   // named <plugin id>__<name>), Plugin API 13. spec: { description, params: { name: { type,
   // description } }, required: [names] }; fn(args) gives the answer (text, or anything JSON can hold)
@@ -2110,6 +2113,14 @@ const SETTING_ROWS = {
     { key: "reader_wide", label: t("Wide pages"),
       hint: t("A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"),
       options: [["whole", t("Show whole")], ["split", t("Split in two")], ["turn", t("Turn to fit")]] },
+    // vertical mode's auto-scroll (#399): started with its button with the controls, or S
+    { key: "reader_scroll_speed", label: t("Auto-scroll speed"),
+      hint: t("Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"),
+      options: Array.from({ length: 10 }, (_, k) => [String(k + 1), k === 0 ? t("{n} (slow)", { n: fmtNum(1) })
+        : k === 9 ? t("{n} (fast)", { n: fmtNum(10) }) : fmtNum(k + 1)]) },
+    { key: "reader_scroll_touch", label: t("Auto-scroll after a touch"),
+      hint: t("Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"),
+      inline: true, options: [["resume", t("Goes on")], ["pause", t("Stays paused")]] },
     // no fullscreen in the Android app: it already fills the screen between the phone's bars
     { key: "auto_fullscreen", label: t("Fullscreen on first tap"), check: true, show: () => !Alpine.store("app").inApp,
       hint: t("Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button or F") },

@@ -447,6 +447,26 @@ msgstr "Automatisch"
 msgid "Auto-accept a match from"
 msgstr "Treffer automatisch annehmen ab"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Auto-scroll"
+msgstr "Automatisch scrollen"
+
+#: app/web/static/js/app.js
+msgid "Auto-scroll after a touch"
+msgstr "Automatisch scrollen nach einer Berührung"
+
+#: app/api/system.py
+msgid "Auto-scroll after a touch: resume or pause"
+msgstr "Automatisch scrollen nach einer Berührung: weiter oder pausiert"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Auto-scroll speed"
+msgstr "Tempo beim automatischen Scrollen"
+
+#: app/api/system.py
+msgid "Auto-scroll speed: 1 to 10"
+msgstr "Tempo beim automatischen Scrollen: 1 bis 10"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Automatic"
 msgstr "Automatisch"
@@ -1497,6 +1517,10 @@ msgstr "Ersatz"
 msgid "Falls back to the next one if missing"
 msgstr "Fehlt er, wird der nächste genommen"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Faster"
+msgstr "Schneller"
+
 #: app/plugins/builtin/cards/templates/views/card.html
 msgid "Favorite"
 msgstr "Favorit"
@@ -1840,6 +1864,10 @@ msgstr "Zurück zu {version}"
 #: app/web/static/js/app.js
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr "Zurück zu {version}? MangaVibe startet damit neu. {current} wird erst wieder angeboten, wenn eine neuere Version erscheint."
+
+#: app/web/static/js/app.js
+msgid "Goes on"
+msgstr "Geht weiter"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Going back"
@@ -3487,6 +3515,10 @@ msgstr "Pfad außerhalb von Docker"
 msgid "Path outside Docker for {name}"
 msgstr "Pfad außerhalb von Docker für {name}"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Pause auto-scroll"
+msgstr "Automatisches Scrollen pausieren"
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Per page"
 msgstr "Pro Seite"
@@ -4493,6 +4525,10 @@ msgstr "Größe"
 msgid "Skip this version"
 msgstr "Diese Version überspringen"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Slower"
+msgstr "Langsamer"
+
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Small"
 msgstr "Klein"
@@ -4616,6 +4652,10 @@ msgstr "Status"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Status: {status} (auto)"
 msgstr "Status: {status} (auto)"
+
+#: app/web/static/js/app.js
+msgid "Stays paused"
+msgstr "Bleibt pausiert"
 
 #: app/web/static/js/app.js
 msgid "Still on the server, no download"
@@ -5205,6 +5245,10 @@ msgstr "Oben"
 msgid "Top bar"
 msgstr "Obere Leiste"
 
+#: app/web/static/js/app.js
+msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
+msgstr "Berühren oder Scrollen von Hand hält es an. Danach geht es weiter oder bleibt pausiert, bis Sie auf Abspielen tippen"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
 msgstr "In dieser Reihenfolge versucht. Ersatzquellen werden benutzt, wenn die Hauptquelle keinen Treffer hat oder nicht erreichbar ist."
@@ -5532,6 +5576,10 @@ msgstr "Vertikal"
 #: app/plugins/builtin/libraries/settings.html
 msgid "Vertical (webtoons)"
 msgstr "Vertikal (Webtoons)"
+
+#: app/web/static/js/app.js
+msgid "Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"
+msgstr "Vertikaler Modus: Der Abspielknopf bei den Bedienelementen (oder S auf der Tastatur) scrollt von selbst. Dabei auch + und − oder ↑ und ↓"
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
@@ -5946,6 +5994,14 @@ msgstr "{name} an"
 #: app/plugins/builtin/accounts/accounts.js
 msgid "{name}'s password is changed; they're logged out everywhere."
 msgstr "Das Passwort von {name} ist geändert; das Konto ist überall abgemeldet."
+
+#: app/web/static/js/app.js
+msgid "{n} (fast)"
+msgstr "{n} (schnell)"
+
+#: app/web/static/js/app.js
+msgid "{n} (slow)"
+msgstr "{n} (langsam)"
 
 #: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} book"

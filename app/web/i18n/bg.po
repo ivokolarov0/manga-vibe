@@ -447,6 +447,26 @@ msgstr "Автоматично"
 msgid "Auto-accept a match from"
 msgstr "Автоматично приемане на съвпадение от"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Auto-scroll"
+msgstr "Автоматично превъртане"
+
+#: app/web/static/js/app.js
+msgid "Auto-scroll after a touch"
+msgstr "Автоматично превъртане след докосване"
+
+#: app/api/system.py
+msgid "Auto-scroll after a touch: resume or pause"
+msgstr "Автоматично превъртане след докосване: продължава или спира"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Auto-scroll speed"
+msgstr "Скорост на автоматичното превъртане"
+
+#: app/api/system.py
+msgid "Auto-scroll speed: 1 to 10"
+msgstr "Скорост на автоматичното превъртане: от 1 до 10"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Automatic"
 msgstr "Автоматично"
@@ -1497,6 +1517,10 @@ msgstr "Резервен"
 msgid "Falls back to the next one if missing"
 msgstr "Ако липсва, се ползва следващото"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Faster"
+msgstr "По-бързо"
+
 #: app/plugins/builtin/cards/templates/views/card.html
 msgid "Favorite"
 msgstr "Любима"
@@ -1840,6 +1864,10 @@ msgstr "Върни {version}"
 #: app/web/static/js/app.js
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr "Връщане към {version}? MangaVibe ще се рестартира с нея. {current} няма да се предлага отново, докато не излезе по-нова версия."
+
+#: app/web/static/js/app.js
+msgid "Goes on"
+msgstr "Продължава"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Going back"
@@ -3487,6 +3515,10 @@ msgstr "Път извън Docker"
 msgid "Path outside Docker for {name}"
 msgstr "Път извън Docker за {name}"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Pause auto-scroll"
+msgstr "Пауза на автоматичното превъртане"
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Per page"
 msgstr "На страница"
@@ -4493,6 +4525,10 @@ msgstr "Размер"
 msgid "Skip this version"
 msgstr "Пропусни тази версия"
 
+#: app/plugins/builtin/image_reader/image_reader.js
+msgid "Slower"
+msgstr "По-бавно"
+
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Small"
 msgstr "Малки"
@@ -4616,6 +4652,10 @@ msgstr "Състояние"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Status: {status} (auto)"
 msgstr "Състояние: {status} (авто)"
+
+#: app/web/static/js/app.js
+msgid "Stays paused"
+msgstr "Остава на пауза"
 
 #: app/web/static/js/app.js
 msgid "Still on the server, no download"
@@ -5205,6 +5245,10 @@ msgstr "Горе"
 msgid "Top bar"
 msgstr "Горна лента"
 
+#: app/web/static/js/app.js
+msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
+msgstr "Докосване или ръчно превъртане на страницата го задържа. После продължава или остава на пауза, докато не натиснете „Пусни“"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
 msgstr "Пробват се в този ред. Резервните се ползват, когато основният няма съвпадение или е недостъпен."
@@ -5532,6 +5576,10 @@ msgstr "Вертикално"
 #: app/plugins/builtin/libraries/settings.html
 msgid "Vertical (webtoons)"
 msgstr "Вертикално (уебтуни)"
+
+#: app/web/static/js/app.js
+msgid "Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"
+msgstr "Вертикален режим: бутонът за пускане до контролите (или S на клавиатурата) превърта сам. Също + и − докато превърта, или ↑ и ↓"
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
@@ -5946,6 +5994,14 @@ msgstr "{name} включена"
 #: app/plugins/builtin/accounts/accounts.js
 msgid "{name}'s password is changed; they're logged out everywhere."
 msgstr "Паролата на {name} е сменена; излязъл е навсякъде."
+
+#: app/web/static/js/app.js
+msgid "{n} (fast)"
+msgstr "{n} (бързо)"
+
+#: app/web/static/js/app.js
+msgid "{n} (slow)"
+msgstr "{n} (бавно)"
 
 #: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} book"

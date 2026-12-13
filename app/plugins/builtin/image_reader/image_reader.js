@@ -41,6 +41,8 @@ const ICONS = {
   book: svg(`<path d="M12 6v14M12 6C10 4.5 7 4 4 4v14c3 0 6 .5 8 2M12 6c2-1.5 5-2 8-2v14c-3 0-6 .5-8 2"/>`),
   shift: svg(`<path d="M4 12h14M14 8l4 4-4 4"/><path d="M4 6v12"/>`),
   order: svg(`<path d="M20 8H6l3-3M4 16h14l-3 3"/>`),
+  play: svg(`<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>`),
+  pause: svg(`<rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor"/>`),
   // a page with a fold down the middle
   wide: svg(`<rect x="2" y="5" width="20" height="14" rx="1"/><path d="M12 5v14" stroke-dasharray="2 2"/>`),
   // crop marks
@@ -687,6 +689,170 @@ function setupVertical() {
     if (R.ctl.tap(e)) return;
     R.ctl.menu();
   });
+  setupAutoScroll();
+}
+
+/* ---------------- auto-scroll (#399) ----------------
+   Vertical mode scrolls by itself: the play button with the controls, S on a keyboard, or a script
+   (MangaVibe.reader.autoScroll, Plugin API 55). A speed in CSS pixels a second (Settings → Reader →
+   Auto-scroll speed, steps 1–10), so it's the same on 60 and 120 Hz screens. It holds while a finger or
+   the mouse is on the page or the wheel turns (then goes on, or stays paused: reader_scroll_touch), while
+   the controls are up, and while the page is hidden. At the end it goes on into the next book. */
+
+const SPEEDS = [20, 30, 45, 60, 80, 100, 130, 170, 220, 300];
+const HOLD_AFTER_MS = 800;  // after a touch or the wheel, before it goes on (a fling settles first)
+const NEXT_BOOK_MS = 1500;  // at the end, how long the "Next" card shows before the next book opens
+// on: playing (it may be holding meanwhile); held: a finger/the mouse is down; until: holding till then;
+// rest: the part of a pixel not scrolled yet; carry: start again in the next book
+const A = { on: false, held: false, until: 0, raf: 0, last: 0, rest: 0, carry: false, endTimer: 0 };
+
+function speedStep() {
+  const v = Math.round(+opts().reader_scroll_speed);
+  return v >= 1 && v <= SPEEDS.length ? v : 5;
+}
+
+/* the host's bars are up (or the reading options open): it holds, so it doesn't scroll under them */
+function controlsUp() {
+  // the reading options (or one of their panels) open; the bars alone don't hold it, so a mouse moving
+  // past (which brings them up) doesn't stop it
+  return !!R.el?.closest("#reader")?.classList.contains("drawer-open");
+}
+
+function holding() {
+  return A.held || performance.now() < A.until || document.hidden || controlsUp();
+}
+
+function atBottom(box) { return box.scrollTop + box.clientHeight >= box.scrollHeight - 2; }
+
+function tick(now) {
+  A.raf = 0;
+  const box = vbox();
+  if (!A.on || !box) return;
+  const dt = A.last ? Math.min(0.1, (now - A.last) / 1000) : 0;  // not a jump after the tab slept
+  A.last = now;
+  if (!holding()) {
+    A.rest += SPEEDS[speedStep() - 1] * dt;
+    const px = Math.floor(A.rest);
+    if (px >= 1) {
+      A.rest -= px;
+      box.scrollTop += px;
+    }
+    if (atBottom(box)) return atTheEnd();
+  }
+  A.raf = requestAnimationFrame(tick);
+}
+
+/* the bottom: the next book after a moment (still playing there), or stop at the series' end. Scrolled
+   back up meanwhile (any way): it stops instead */
+function atTheEnd() {
+  const book = R.book;
+  if (!book?.next) return setAutoScroll(false);
+  clearTimeout(A.endTimer);
+  A.endTimer = setTimeout(() => {
+    const box = vbox();
+    if (!A.on || R.book !== book || holding() || !box || !atBottom(box)) return setAutoScroll(false);
+    A.on = false;  // so closing this book doesn't carry it on here instead
+    carryTo(book.next.id);
+    R.ctl.openBook("next");
+  }, NEXT_BOOK_MS);
+}
+
+/* start again when book `id` opens soon (the next book, or the same one drawn again) */
+function carryTo(id) { A.carry = { book: id, until: performance.now() + 10000 }; }
+
+/* start or stop it (speed: a step 1–10, saved as the setting). false where it can't (not vertical) */
+function setAutoScroll(on, speed = null) {
+  if (!R.book || R.mode !== "vertical") return false;
+  if (speed != null) {
+    const s = Math.max(1, Math.min(SPEEDS.length, Math.round(+speed) || speedStep()));
+    if (s !== speedStep()) R.ctl.saveSettings({ reader_scroll_speed: s });
+  }
+  A.on = !!on;
+  Object.assign(A, { held: false, until: 0, last: 0, rest: 0 });
+  clearTimeout(A.endTimer);
+  if (A.on) {
+    // the reading options and the bars go away (it holds while the options are open); hideControls is
+    // Plugin API 55, an older host only has reading()
+    if (R.ctl.hideControls) R.ctl.hideControls(); else R.ctl.reading();
+    if (!A.raf) A.raf = requestAnimationFrame(tick);
+  } else if (A.raf) {
+    cancelAnimationFrame(A.raf);
+    A.raf = 0;
+  }
+  autoScrollUi();
+  return true;
+}
+
+function changeSpeed(by) {
+  const s = Math.max(1, Math.min(SPEEDS.length, speedStep() + by));
+  if (s !== speedStep()) R.ctl.saveSettings({ reader_scroll_speed: s });
+  R.ctl.keepControls();
+  autoScrollUi();
+}
+
+/* a finger, a pen or the mouse on the page: hold; let go: on again after a moment, or paused */
+function holdFor(e) {
+  if (!A.on) return;
+  if (e.type === "touchstart" || (e.type === "pointerdown" && e.pointerType !== "touch")) {
+    A.held = true;
+  } else if (e.type === "wheel") {
+    byHand();
+  } else if (A.held) {
+    A.held = false;
+    byHand();
+  }
+}
+
+/* scrolled by hand just now (the wheel, a key, a volume key, a finger let go): hold a moment, then go on,
+   or stay paused (Settings → Reader → Auto-scroll after a touch) */
+function byHand() {
+  if (!A.on) return;
+  A.until = performance.now() + HOLD_AFTER_MS;
+  if (opts().reader_scroll_touch === "pause") setAutoScroll(false);
+}
+
+/* the play button and the speed, shown with the controls */
+function autoScrollUi() {
+  const bar = R.el?.querySelector(".as-bar");
+  if (!bar) return;
+  const play = bar.querySelector(".as-play");
+  play.innerHTML = A.on ? ICONS.pause : ICONS.play;
+  play.setAttribute("aria-label", A.on ? MV.t("Pause auto-scroll") : MV.t("Auto-scroll"));
+  play.title = `${play.getAttribute("aria-label")} (S)`;
+  play.setAttribute("aria-pressed", A.on);
+  bar.querySelector(".as-speed").textContent = MV.fmtNum(speedStep());
+  bar.querySelector(".as-slower").disabled = speedStep() <= 1;
+  bar.querySelector(".as-faster").disabled = speedStep() >= SPEEDS.length;
+}
+
+function setupAutoScroll() {
+  R.el.insertAdjacentHTML("beforeend", `<div class="chrome as-bar" role="group" aria-label="${escHtml(MV.t("Auto-scroll"))}">
+    <button class="icon as-slower" aria-label="${escHtml(MV.t("Slower"))}" title="${escHtml(MV.t("Slower"))}">−</button>
+    <span class="as-speed" title="${escHtml(MV.t("Auto-scroll speed"))}"></span>
+    <button class="icon as-faster" aria-label="${escHtml(MV.t("Faster"))}" title="${escHtml(MV.t("Faster"))}">+</button>
+    <button class="icon as-play"></button></div>`);
+  const bar = R.el.querySelector(".as-bar");
+  bar.querySelector(".as-play").onclick = () => setAutoScroll(!A.on);
+  bar.querySelector(".as-slower").onclick = () => changeSpeed(-1);
+  bar.querySelector(".as-faster").onclick = () => changeSpeed(1);
+  const box = vbox();
+  for (const type of ["touchstart", "pointerdown", "wheel"]) box.addEventListener(type, holdFor, { passive: true });
+  for (const type of ["touchend", "touchcancel", "pointerup"]) listen(window, type, holdFor, { passive: true });
+  autoScrollUi();
+  // carried on from the book before, or this book drawn again (an option changed) while it ran. Not by
+  // itself into the next book when the device asks for less motion
+  const c = A.carry;
+  A.carry = null;
+  if (c && c.book === R.book.id && performance.now() < c.until
+      && (c.same || !matchMedia("(prefers-reduced-motion: reduce)").matches)) setAutoScroll(true);
+}
+
+/* the book closes (or is drawn again): stop; running, it goes on if the same book opens again at once */
+function stopAutoScroll() {
+  if (A.on && R.book) A.carry = { book: R.book.id, until: performance.now() + 2000, same: true };
+  if (A.raf) cancelAnimationFrame(A.raf);
+  clearTimeout(A.endTimer);
+  Object.assign(A, { on: false, raf: 0, held: false });
 }
 
 /* ---------------- page look: brightness, contrast, colours ----------------
@@ -758,6 +924,7 @@ function open(el, book, ctl) {
 }
 
 function close() {
+  stopAutoScroll();
   R.off.forEach((off) => off());
   R.off = [];
   pointers.clear();
@@ -786,6 +953,7 @@ function goTo(i) {
 function step(forward, how = "page") {
   if (!R.book) return false;
   if (R.mode === "vertical") {
+    byHand();  // auto-scroll (#399) holds a moment
     if (how === "volume") vbox()?.scrollBy({ top: (forward ? 1 : -1) * innerHeight * 0.85, behavior: "smooth" });
     else goTo(R.page + (forward ? 1 : -1));
   } else if (forward) next();
@@ -827,8 +995,16 @@ function panBy(dx, dy, animate = false) {
 function key(e) {
   if (!R.book) return false;
   if (R.mode === "vertical") {
+    // auto-scroll (#399): S starts and stops it; while it runs, ↑ ↓ + − change its speed
+    if (e.key === "s" || e.key === "S") return e.repeat || setAutoScroll(!A.on);
+    const faster = { ArrowUp: 1, ArrowDown: -1, "+": 1, "=": 1, "-": -1, "−": -1 }[e.key];
+    if (A.on && faster) {
+      changeSpeed(faster);
+      return true;
+    }
     const s = { ArrowDown: 0.2, ArrowUp: -0.2, PageDown: 0.85, PageUp: -0.85, " ": e.shiftKey ? -0.85 : 0.85 }[e.key];
     if (!s) return false;
+    byHand();  // a page down by key while it runs: it holds a moment, so the smooth scroll isn't cut off
     vbox()?.scrollBy({ top: s * innerHeight, behavior: "smooth" });
     return true;
   }
@@ -849,7 +1025,10 @@ function key(e) {
 /* the wheel over the host's own bars (the progress strip at the bottom) still scrolls the pages */
 function wheel(e) {
   if (!R.book) return;
-  if (R.mode === "vertical") vbox()?.scrollBy(0, wheelDelta(e).y);
+  if (R.mode === "vertical") {
+    byHand();  // auto-scroll (#399) holds a moment
+    vbox()?.scrollBy(0, wheelDelta(e).y);
+  }
   else if (!e.ctrlKey) wheelScroll(e);
 }
 
@@ -963,8 +1142,10 @@ function bindDrawer(root) {
 MangaVibe.registerReader("image-reader", "images", {
   modes: ["paged", "vertical"],
   open, close, goTo, step, key, wheel, pageBox, drawer, bindDrawer, zoomTo, panBy,
+  autoScroll: setAutoScroll,
   where: () => (R.book ? { page: R.page } : null),
   state: () => ({ fit: fit(), zoom: Z.s, locked: locked(), two_pages: R.two, crop: cropped(),
-    wide_pages: wideMode(), part: R.book && splitAt(R.page) ? (R.half ? "b" : "a") : null }),
+    wide_pages: wideMode(), part: R.book && splitAt(R.page) ? (R.half ? "b" : "a") : null,
+    auto_scroll: A.on, auto_scroll_speed: speedStep() }),
 });
 })();
