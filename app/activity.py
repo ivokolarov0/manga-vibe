@@ -53,6 +53,7 @@ KINDS = {
     # plugins
     "plugin.installed": "plugins", "plugin.enabled": "plugins", "plugin.disabled": "plugins",
     "plugin.updated": "plugins", "plugin.restored": "plugins", "plugin.failed": "plugins",
+    "plugin.uninstalled": "plugins",
     "plugin_source.added": "plugins", "plugin_source.removed": "plugins",
     "safe_mode.on": "plugins", "safe_mode.off": "plugins",
     # settings: the app's (not each person's own, like the theme) and the plugins'

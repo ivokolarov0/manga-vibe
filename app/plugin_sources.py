@@ -394,3 +394,84 @@ def install(db, url, plugin_id, accepted=None) -> str:
         pu._update_state(db, plugin_id, latest=tag, checked_at=time.time(), skipped=None, **pu.GOOD)
         on = p is not None and plugin_id not in manager.disabled
         return f"{e['name']} {version} installed" + ("" if on else ". Switch it on to use it")
+
+
+# ---------------- uninstalling ----------------
+
+def removable_path(p):
+    """What uninstalling `p` deletes: its .py file or its folder, when it's one of its own right in the
+    data folder's plugins/. None for a built-in plugin, a link to a folder elsewhere (a checkout), or a
+    file that holds other plugins too."""
+    path = manager.paths.get(p.id)
+    if path is None or manager.is_builtin(p.id) or path.suffix != ".py":
+        return None
+    if path.name == "__init__.py":
+        path = path.parent
+    try:
+        if path.is_symlink() or path.resolve().parent != config.PLUGINS_DIR.resolve():
+            return None
+    except OSError:
+        return None
+    if any(q != p.id and manager.paths.get(q) in (path, path / "__init__.py") for q in manager.plugins):
+        return None
+    return path
+
+
+def uninstall(db, plugin_id) -> str:
+    """Switch the plugin off, delete its file or folder (and the copies updates kept in plugins/.backup),
+    forget it was seen, and reload the plugins. Its settings stay, for when it's installed again.
+    Raises UpdateError, or SwitchRefused when it can't be switched off."""
+    from app.db import get_setting, set_setting
+    with pu._lock:
+        p = manager.plugins.get(plugin_id)
+        if p is None:
+            raise pu.UpdateError("That plugin isn't installed")
+        path = removable_path(p)
+        if path is None:
+            raise pu.UpdateError(f"MangaVibe can't uninstall {p.name}: it comes with the app, or it isn't "
+                                 "a file or folder of its own in the plugins folder")
+        if plugin_id not in manager.disabled:
+            manager.switch(db, plugin_id, False)
+        # out of the plugins folder in one step, then deleted: a delete that stops halfway leaves
+        # nothing the loader picks up (it skips folders that start with a dot)
+        staging = config.PLUGINS_DIR / ".staging"
+        staging.mkdir(exist_ok=True)
+        gone = staging / f"{path.name}.removed"
+
+        def delete(f):
+            if f.is_dir():
+                shutil.rmtree(f, ignore_errors=True)
+            else:
+                f.unlink(missing_ok=True)
+
+        start = f"{path.name if path.is_dir() else path.stem}-"  # its copies in plugins/.backup
+        delete(gone)
+        try:
+            shutil.move(str(path), str(gone))
+        except OSError as ex:
+            raise pu.UpdateError(f"Could not delete plugins/{path.name}: {ex}") from ex
+        delete(gone)
+        if path.suffix == ".py":  # a file plugin's compiled copy, beside the others'
+            for f in (config.PLUGINS_DIR / "__pycache__").glob(f"{path.stem}.*.pyc"):
+                delete(f)
+        backup = config.PLUGINS_DIR / ".backup"
+        if backup.is_dir():
+            for f in backup.iterdir():
+                if f.name.startswith(start) and pu.VERSION_RE.match(f.name[len(start):].removesuffix(".py")):
+                    delete(f)
+
+        # installed again later, it starts like a new plugin (enabled_by_default, never taking a job over)
+        known = set(get_setting(db, "plugins_known", []) or [])
+        set_setting(db, "plugins_known", sorted(known - {plugin_id}))
+        set_setting(db, "plugins_disabled", sorted(set(get_setting(db, "plugins_disabled", []) or []) - {plugin_id}))
+        chosen = get_setting(db, "jobs_chosen", {}) or {}
+        if isinstance(chosen, dict):
+            set_setting(db, "jobs_chosen", {k: v for k, v in chosen.items() if v != plugin_id})
+        states = pu._states(db)
+        if states.pop(plugin_id, None) is not None:
+            pu._save(db, states)
+        db.commit()
+        manager.load()
+        manager.load_switches(db)
+        manager.start(db)
+        return f"{p.name} uninstalled"
