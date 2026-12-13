@@ -21,6 +21,10 @@ const COLORS = { normal: MV.t("Normal"), dark: MV.t("Inverted"), warm: MV.t("War
 // two pages side by side (#276): off, on wide screens (landscape and at least SPREAD_MIN_WIDTH), always
 const SPREADS = { off: MV.t("Off"), auto: MV.t("On wide screens"), on: MV.t("Always") };
 const SPREAD_MIN_WIDTH = 700;
+// a double page scanned as one picture, with one page at a time (#398): whole, its halves as two pages,
+// or turned a quarter to fill an upright screen. A picture this much wider than tall counts.
+const WIDES = { whole: MV.t("Show whole"), split: MV.t("Split in two"), turn: MV.t("Turn to fit") };
+const DOUBLE_PAGE = 1.2;
 const MAX_ZOOM = 5;
 
 const svg = (body) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
@@ -37,6 +41,8 @@ const ICONS = {
   book: svg(`<path d="M12 6v14M12 6C10 4.5 7 4 4 4v14c3 0 6 .5 8 2M12 6c2-1.5 5-2 8-2v14c-3 0-6 .5-8 2"/>`),
   shift: svg(`<path d="M4 12h14M14 8l4 4-4 4"/><path d="M4 6v12"/>`),
   order: svg(`<path d="M20 8H6l3-3M4 16h14l-3 3"/>`),
+  // a page with a fold down the middle
+  wide: svg(`<rect x="2" y="5" width="20" height="14" rx="1"/><path d="M12 5v14" stroke-dasharray="2 2"/>`),
   // crop marks
   crop: svg(`<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>`),
 };
@@ -53,7 +59,9 @@ function cycle(list, cur) {
 // what is open: the book, the host's ctl, the element to draw in, the mode and the page shown (with two
 // pages side by side: the first of them). two: two pages are shown side by side now. aspect: page ->
 // its width / height, learned as the pictures load (for the book in aspectOf).
-const R = { book: null, ctl: null, el: null, mode: "paged", page: 0, preloaded: new Map(), off: [],
+// half: with a double page split in two, which half shows (0 the first in reading order, 1 the second);
+// it means nothing on other pages.
+const R = { book: null, ctl: null, el: null, mode: "paged", page: 0, half: 0, preloaded: new Map(), off: [],
   two: false, aspect: new Map(), aspectOf: null };
 const opts = () => R.ctl.settings;  // the reader settings (Settings → Reader), from the host
 
@@ -78,19 +86,39 @@ function pageWidth(i) {
    size shows the whole page. */
 function cropped() { return opts().reader_crop === "on" && fit() !== "original"; }
 
-function pageUrl(i, full = false) {
+/* ---------------- wide pages (#398) ----------------
+   Settings → Reader → Wide pages (reader_wide), paged mode with one page at a time: a double page (known
+   once a picture of it loaded, e.g. a preload) comes from the server as one half (Split in two, half=…),
+   the first half in reading order first, or turned a quarter (Turn to fit, turn=1). It stays one page for
+   progress, the slider and "go to page"; the numbers say "12a" / "12b". */
+
+function wideMode() { return opts().reader_wide in WIDES ? opts().reader_wide : "whole"; }
+function doublePage(i) { return (R.aspect.get(i) || 0) > DOUBLE_PAGE; }
+/* is page i shown other than whole? */
+function reshaped(i) {
+  if (R.mode !== "paged" || R.two || wideMode() === "whole" || !doublePage(i)) return false;
+  return wideMode() === "split" || innerHeight > innerWidth;  // turned only to fill an upright screen
+}
+function splitAt(i) { return reshaped(i) && wideMode() === "split"; }
+/* the half of the picture that is part k (0 or 1) of a split page: the right one first, right to left */
+function halfName(k) { return (k === 0) === rtl() ? "right" : "left"; }
+/* how page i is asked for, as part k: "" whole, "h0"/"h1" a half, "t" turned (img.dataset.view) */
+function viewKey(i, k = R.half) { return !reshaped(i) ? "" : splitAt(i) ? `h${k ? 1 : 0}` : "t"; }
+
+function pageUrl(i, full = false, k = R.half) {
   // full: the sharp page for a big zoom, at its own size (cropped too, so it doesn't change shape)
   const crop = cropped() ? (R.mode === "vertical" ? "sides" : "all") : "";
-  const w = full ? 0 : pageWidth(i);
-  return `/api/books/${R.book.id}/pages/${i}?v=${R.book.version}${w ? "&w=" + w : ""}${crop ? "&crop=" + crop : ""}`;
+  const w = full ? 0 : pageWidth(i), view = viewKey(i, k);
+  const shape = view === "t" ? "&turn=true" : view ? `&half=${halfName(+view[1])}` : "";
+  return `/api/books/${R.book.id}/pages/${i}?v=${R.book.version}${w ? "&w=" + w : ""}${crop ? "&crop=" + crop : ""}${shape}`;
 }
 
 /* the page shown changed: the host updates its numbers, saves progress and draws the overlays. With
-   two pages, it hears the last one (read up to there) and the first. */
+   two pages, it hears the last one (read up to there) and the first; with a split page, which half. */
 function shown(i) {
   R.page = i;
   const g = spreadOf(i);
-  R.ctl.shown(g[g.length - 1], g[0]);
+  R.ctl.shown(g[g.length - 1], g[0], splitAt(i) && !R.two ? (R.half ? "b" : "a") : "");
 }
 
 /* ---------------- two pages side by side (#276) ----------------
@@ -122,6 +150,8 @@ function rtl() {
 /* a double page: known once its picture has loaded (until then it counts as an ordinary page) */
 function wide(i) { return (R.aspect.get(i) || 0) > 1; }
 function learn(i, im) {
+  // a half or a turned page (#398) doesn't have the page's shape
+  if (im.dataset.view) return;
   if (im.naturalWidth && im.naturalHeight) R.aspect.set(i, im.naturalWidth / im.naturalHeight);
 }
 
@@ -258,8 +288,11 @@ function maybeHiRes() {
   Z.hiRes = true;
   const book = R.book.id, page = R.page;
   for (const el of pics()) {
-    const full = pageUrl(+el.dataset.p, true), pre = new Image();
-    pre.onload = () => { if (Z.hiRes && R.book?.id === book && R.page === page && el.isConnected) el.src = full; };
+    // the same page in the same shape: both halves of a split page are page `page` (#398)
+    const view = el.dataset.view, full = pageUrl(+el.dataset.p, true), pre = new Image();
+    pre.onload = () => {
+      if (Z.hiRes && R.book?.id === book && R.page === page && el.isConnected && el.dataset.view === view) el.src = full;
+    };
     pre.src = full;
   }
 }
@@ -465,7 +498,9 @@ function tapAction(x, y, mouse = false) {
    the other side. `atEnd`: a page taller than the window comes in showing its bottom (scrolling back). */
 function turn(forward, outDir, atEnd = false) {
   R.ctl.reading();  // turning the page is reading on: the host puts its controls away
-  const canGo = forward ? lastShown() < R.book.page_count - 1 : R.page > 0;
+  // a split double page (#398): from one half to the other first
+  const inside = splitAt(R.page) && R.half === (forward ? 0 : 1);
+  const canGo = inside || (forward ? lastShown() < R.book.page_count - 1 : R.page > 0);
   if (!canGo) {
     resetZoom(true);
     return forward ? R.ctl.end() : R.ctl.start();
@@ -474,10 +509,13 @@ function turn(forward, outDir, atEnd = false) {
   el.style.transition = "transform .16s ease-in, opacity .16s";
   el.style.transform = `translate(${Z.x + outDir * innerWidth}px, ${Z.y}px) scale(${Z.s})`;
   el.style.opacity = "0";
-  const book = R.book, to = forward ? lastShown() + 1 : spreadOf(R.page - 1)[0];
+  const book = R.book, to = inside ? R.page : forward ? lastShown() + 1 : spreadOf(R.page - 1)[0];
+  // going back onto a split page shows its second half; inside one, the other half
+  const half = inside ? (forward ? 1 : 0) : (forward ? 0 : 1);
   setTimeout(() => {
     if (R.book !== book) return;
     R.page = to;
+    R.half = half;
     showPage(-outDir, atEnd);
   }, 160);
 }
@@ -487,7 +525,7 @@ function turn(forward, outDir, atEnd = false) {
    decoded, so a sliding page stays hidden until then; only then does it slide in. A page taller than
    the window starts at its top, like a page of a book (with `atEnd`, at its bottom). */
 let showToken = 0;
-function showPage(fromDir = 0, atEnd = false) {
+function showPage(fromDir = 0, atEnd = false, hidden = false) {
   const el = view();
   if (!el) return;
   const st = stage(), group = spreadOf(R.page);
@@ -496,7 +534,10 @@ function showPage(fromDir = 0, atEnd = false) {
   st.classList.remove("zoomed");
   el.style.transition = "none";
   el.style.transform = fromDir ? `translateX(${fromDir * 30}%)` : "none";
-  el.style.opacity = fromDir ? "0" : "1";
+  // hidden until it's ready: a page whose shape isn't known yet may turn out to be a double page to
+  // show split or turned (Wide pages, #398), so it isn't shown whole for a moment first
+  hidden ||= !R.two && wideMode() !== "whole" && !R.aspect.has(R.page);
+  el.style.opacity = fromDir || hidden ? "0" : "1";
   const token = ++showToken;  // a newer turn makes this one stale
   clearTimeout(st._spin);
   st._spin = setTimeout(() => st.classList.add("waiting"), 150);  // slow page: show a spinner
@@ -511,6 +552,7 @@ function showPage(fromDir = 0, atEnd = false) {
     const i = group[k];
     im.dataset.p = i;
     im.fetchPriority = "high";  // ahead of the preloads still on their way
+    im.dataset.view = viewKey(i);
     im.src = pageUrl(i);
     im.alt = MV.t("Page {page} of {pages}", { page: i + 1, pages: R.book.page_count });
     if (R.two) im.onerror = () => MangaVibe.toast(MV.t("Could not load page {n}", { n: i + 1 }), 3000, "error");
@@ -526,14 +568,19 @@ function showPage(fromDir = 0, atEnd = false) {
     if (token !== showToken || view() !== el) return;
     pictures.forEach((im, k) => learn(group[k], im));
     preload();  // only now: the page on screen first, the ones after it next
-    // one of them turned out to be a double page: pair them again (it shows alone)
+    // one of them turned out to be a double page: pair them again (it shows alone), or with one page at
+    // a time, ask for it split or turned (Wide pages)
     if (spreadOf(R.page).join() !== group.join()) return showPage(fromDir, atEnd);
+    if (!R.two && pictures[0].dataset.view !== viewKey(R.page)) return showPage(fromDir, atEnd, true);
     clearTimeout(st._spin);
     st.classList.remove("waiting");
     st.classList.toggle("can-pan", canPan());  // e.g. "fit width" pages taller than the screen
     if (Z.s > 1.01) { el.style.opacity = "1"; return; }  // zoomed in meanwhile: keep the zoom, don't slide
     if (Z.x === 0 && Z.y === 0) Z.y = atEnd ? -roomY() : roomY();  // not moved meanwhile: top (or bottom)
-    if (!fromDir) return applyZoom();
+    if (!fromDir) {
+      el.style.opacity = "1";  // it may have waited hidden (above)
+      return applyZoom();
+    }
     // the start position, at the page's height, so it only slides sideways
     el.style.transform = `translate(${fromDir * 30}%, ${Z.y}px)`;
     void el.offsetWidth;  // apply the start position first, so the slide below animates from it
@@ -549,16 +596,36 @@ function showPage(fromDir = 0, atEnd = false) {
 function preload() {
   const n = preloadCount(), last = lastShown();
   dropPreloads();
-  for (let i = last + 1; i <= last + n && i < R.book.page_count; i++) {
-    if (!R.preloaded.has(i)) {
-      const im = new Image();
-      im.fetchPriority = "low";
-      const sizes = R.aspect;
-      im.onload = () => { if (R.aspect === sizes) learn(i, im); };  // not after another book opened
-      im.src = pageUrl(i);
-      R.preloaded.set(i, im);
-    }
+  // the other half of a split page on screen (#398)
+  if (splitAt(R.page) && R.half === 0) preloadOne(R.page, 1);
+  for (let i = last + 1; i <= last + n && i < R.book.page_count; i++) preloadOne(i, 0);
+}
+
+/* page i (as part k of a split page) ahead of time. Kept under i, and a second half under i + 0.5, so
+   dropPreloads can tell how far away they are. A page that turns out to be a double page (Wide pages)
+   brings its halves (or the turned page) too. */
+function preloadOne(i, k) {
+  const key = k ? i + 0.5 : i, view = viewKey(i, k);
+  const old = R.preloaded.get(key);
+  if (old?.dataset.view === view) return;
+  if (old) {  // the page whole, before it was known to be a double page: no use now
+    old.onload = null;
+    if (!old.complete) old.removeAttribute("src");
   }
+  const im = new Image();
+  im.fetchPriority = "low";
+  im.dataset.view = view;
+  const sizes = R.aspect;
+  im.onload = () => {
+    if (R.aspect !== sizes) return;  // not after another book opened
+    learn(i, im);
+    if (!view && reshaped(i)) {
+      preloadOne(i, 0);
+      if (splitAt(i)) preloadOne(i, 1);
+    }
+  };
+  im.src = pageUrl(i, false, k);
+  R.preloaded.set(key, im);
 }
 
 function preloadCount() { return +opts().preload || 4; }
@@ -671,7 +738,10 @@ function setLook(change) {
 
 function open(el, book, ctl) {
   close();
-  Object.assign(R, { book, ctl, el, mode: ctl.mode === "vertical" ? "vertical" : "paged", page: ctl.page, two: false });
+  // drawn again on the same page (an option changed): a split page stays on the half it was on
+  const half = R.openedId === book.id && R.page === ctl.page ? R.half : 0;
+  Object.assign(R, { book, ctl, el, mode: ctl.mode === "vertical" ? "vertical" : "paged", page: ctl.page, half,
+    two: false, openedId: book.id });
   R.preloaded.clear();
   if (R.aspectOf !== book.id) Object.assign(R, { aspect: new Map(), aspectOf: book.id });  // kept when drawn again
   el.className = `img-reader fit-${fit()}`;  // reader.css: the fit of the pages
@@ -679,6 +749,8 @@ function open(el, book, ctl) {
   listen(window, "resize", () => {
     if (!R.book || !view()) return;
     if (twoPages() !== R.two) return relayout();  // turned upright or sideways ("On wide screens")
+    // Turn to fit (#398) only while the screen is upright
+    if (R.mode === "paged" && !R.two && img() && img().dataset.view !== viewKey(R.page)) return showPage();
     clampPan();
     applyZoom();
   });
@@ -704,6 +776,7 @@ function goTo(i) {
     shown(page);
   } else {
     R.page = page;
+    R.half = 0;  // a split double page: its first half
     showPage();
   }
   return true;
@@ -784,7 +857,8 @@ function wheel(e) {
 function pageBox(i) {
   if (!R.book) return null;
   if (R.mode === "vertical") return R.el.querySelector(`.vpage[data-p="${i}"] img`);
-  return pics().find((im) => +im.dataset.p === +i) || null;
+  // a half or a turned double page (#398): the overlays' boxes are for the whole page, so none
+  return pics().find((im) => +im.dataset.p === +i && !im.dataset.view) || null;
 }
 
 /* the "Two pages" row and its panel say how it is now */
@@ -823,7 +897,8 @@ function drawer() {
       </div>
       <button class="d-opt d-toggle${opts().reader_crop === "on" ? " on" : ""}" id="r-crop" aria-pressed="${opts().reader_crop === "on"}"${fit() === "original" ? " disabled" : ""}>${ICONS.crop}<span>${escHtml(MV.t("Crop borders"))}</span><b>${escHtml(opts().reader_crop === "on" ? MV.t("On") : MV.t("Off"))}</b></button>
       <button class="d-opt d-toggle d-more" data-panel="look">${ICONS.sun}<span>${escHtml(MV.t("Page look"))}</span><b id="r-look-state"></b></button>
-      ${paged ? `<button class="d-opt d-toggle d-more" data-panel="spread">${ICONS.book}<span>${escHtml(MV.t("Two pages"))}</span><b id="r-spread-state"></b></button>` : ""}`,
+      ${paged ? `<button class="d-opt d-toggle d-more" data-panel="spread">${ICONS.book}<span>${escHtml(MV.t("Two pages"))}</span><b id="r-spread-state"></b></button>
+      <button class="d-opt d-toggle${wideMode() !== "whole" ? " on" : ""}" id="r-wide">${ICONS.wide}<span>${escHtml(MV.t("Wide pages"))}</span><b>${escHtml(WIDES[wideMode()])}</b></button>` : ""}`,
     // the host escapes a panel's title
     panels: [{ key: "look", title: MV.t("Page look"), body: `
       <button class="d-opt d-toggle" id="r-bright">${ICONS.sun}<span>${escHtml(MV.t("Brightness"))}</span><b></b></button>
@@ -850,6 +925,11 @@ function bindDrawer(root) {
   $id("r-crop").onclick = async () => {
     await R.ctl.saveSettings({ reader_crop: opts().reader_crop === "on" ? "off" : "on" });
     R.aspectOf = null;  // the pages' shapes change: learned again, so two pages pair up right
+    R.ctl.reopen();
+  };
+  // Wide pages (#398): drawn again, a split page from its first half
+  if ($id("r-wide")) $id("r-wide").onclick = async () => {
+    await R.ctl.saveSettings({ reader_wide: cycle(WIDES, wideMode()) });
     R.ctl.reopen();
   };
   $id("r-bright").onclick = () => setLook({ reader_brightness: next([100, 85, 70, 55, 40], brightness()) });
@@ -884,6 +964,7 @@ MangaVibe.registerReader("image-reader", "images", {
   modes: ["paged", "vertical"],
   open, close, goTo, step, key, wheel, pageBox, drawer, bindDrawer, zoomTo, panBy,
   where: () => (R.book ? { page: R.page } : null),
-  state: () => ({ fit: fit(), zoom: Z.s, locked: locked(), two_pages: R.two, crop: cropped() }),
+  state: () => ({ fit: fit(), zoom: Z.s, locked: locked(), two_pages: R.two, crop: cropped(),
+    wide_pages: wideMode(), part: R.book && splitAt(R.page) ? (R.half ? "b" : "a") : null }),
 });
 })();

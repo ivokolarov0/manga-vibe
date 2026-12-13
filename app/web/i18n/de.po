@@ -75,6 +75,10 @@ msgstr "Eine CSV-Datei mit dem, was die Filter unten zeigen. Leeren entfernt all
 msgid "A day"
 msgstr "Einem Tag"
 
+#: app/web/static/js/app.js
+msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"
+msgstr "Eine Doppelseite, als ein Bild gescannt, im Modus „Seiten“ mit einer Seite auf einmal. Teilen: ihre zwei Hälften als zwei Seiten, in Leserichtung. Drehen: um eine Vierteldrehung gedreht, damit sie einen hochkant gehaltenen Bildschirm füllt"
+
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
 msgstr "Die Bibliothek wird gerade durchsucht. Versuche es noch einmal, wenn das fertig ist."
@@ -4435,6 +4439,10 @@ msgstr "Diese Serien zeigen"
 msgid "Show versions"
 msgstr "Versionen zeigen"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Show whole"
+msgstr "Ganz zeigen"
+
 #: app/plugins/builtin/attention_lists/templates/attention/files.html
 msgid "Show {n} file"
 msgid_plural "Show {n} files"
@@ -4556,6 +4564,10 @@ msgstr "Buchrücken zeigen"
 #: app/web/static/js/app.js
 msgid "spines turned"
 msgstr "Buchrücken gedreht"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Split in two"
+msgstr "In zwei teilen"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -5213,6 +5225,10 @@ msgstr "Drehung"
 msgid "Turn pages by itself"
 msgstr "Von selbst umblättern"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Turn to fit"
+msgstr "Passend drehen"
+
 #: app/web/static/js/app.js
 msgid "Turn {deg}° ({name}) · {px} px · {wood}"
 msgstr "Drehung {deg}° ({name}) · {px} px · {wood}"
@@ -5688,6 +5704,14 @@ msgstr "Ganze Tage, beide eingeschlossen. Lass ein Feld leer für keine Grenze."
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Why"
 msgstr "Warum"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Wide pages"
+msgstr "Breite Seiten"
+
+#: app/api/system.py
+msgid "Wide pages: whole, split or turn"
+msgstr "Breite Seiten: ganz, teilen oder drehen"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "With a key"

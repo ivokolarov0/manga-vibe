@@ -66,6 +66,7 @@ DEFAULT_SETTINGS = {
     "reader_contrast": 100,        # page contrast in %: 75, 100, 125, 150
     "reader_colors": "normal",     # normal | dark (inverted) | warm (sepia) | dark-warm
     "reader_crop": "off",          # off | on: cut plain white/black borders off the pages (#397)
+    "reader_wide": "whole",        # whole | split | turn: a double page in one-page mode (#398)
     "auto_match": True,            # match new series automatically
     "match_threshold": 90,         # auto-accept score (0-100)
     "include_adult": False,        # include adult results from AniList
@@ -230,7 +231,7 @@ def scan_status():
 PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_spread", "auto_fullscreen", "preload", "reader_autohide",
                      "reader_top_bar", "reader_drawer_side", "reader_tap_layout", "reader_volume_keys", "overlay_opacity",
                      "reader_progress", "overlay_outline", "reader_brightness", "reader_contrast", "reader_colors",
-                     "reader_crop",
+                     "reader_crop", "reader_wide",
                      # the library page's own "per page" picker and grid/list switch, there for everyone
                      "library_page_size", "library_view",
                      # how a series page shows its books when not picked for that series (SeriesState.book_view)
@@ -364,6 +365,8 @@ def put_settings(body: dict, db=Depends(get_db)):
         raise HTTPException(400, "Unknown progress line place")
     if "reader_crop" in known and known["reader_crop"] not in ("off", "on"):
         raise HTTPException(400, "Crop borders: off or on")
+    if "reader_wide" in known and known["reader_wide"] not in ("whole", "split", "turn"):
+        raise HTTPException(400, "Wide pages: whole, split or turn")
     _check_shelf(known)
     if "home_layout" in known:
         from app.api.home import clean_layout

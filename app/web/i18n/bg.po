@@ -75,6 +75,10 @@ msgstr "CSV файл с това, което показват филтрите �
 msgid "A day"
 msgstr "Ден"
 
+#: app/web/static/js/app.js
+msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"
+msgstr "Двойна страница, сканирана като една картина, в режим „Страници“ с по една страница. Разделяне: двете ѝ половини като две страници, по реда на четене. Завъртане: обърната на четвърт оборот, за да запълни изправен екран"
+
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
 msgstr "Библиотеката се сканира в момента. Опитайте отново, когато сканирането приключи."
@@ -4435,6 +4439,10 @@ msgstr "Покажи тези поредици"
 msgid "Show versions"
 msgstr "Покажи версиите"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Show whole"
+msgstr "Цяла"
+
 #: app/plugins/builtin/attention_lists/templates/attention/files.html
 msgid "Show {n} file"
 msgid_plural "Show {n} files"
@@ -4556,6 +4564,10 @@ msgstr "Гръбчетата показват"
 #: app/web/static/js/app.js
 msgid "spines turned"
 msgstr "завъртени гръбчета"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Split in two"
+msgstr "Разделяне на две"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -5213,6 +5225,10 @@ msgstr "Завъртане"
 msgid "Turn pages by itself"
 msgstr "Обръщай страниците само"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Turn to fit"
+msgstr "Завъртане по екрана"
+
 #: app/web/static/js/app.js
 msgid "Turn {deg}° ({name}) · {px} px · {wood}"
 msgstr "Завъртане {deg}° ({name}) · {px} px · {wood}"
@@ -5688,6 +5704,14 @@ msgstr "Цели дни, включително двата. Оставете п�
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Why"
 msgstr "Защо"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Wide pages"
+msgstr "Широки страници"
+
+#: app/api/system.py
+msgid "Wide pages: whole, split or turn"
+msgstr "Широки страници: цяла, разделяне или завъртане"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "With a key"

@@ -1370,7 +1370,7 @@ MangaVibe.registerReader("my-reader", "images", {
 | | |
 |---|---|
 | `ctl.page`, `ctl.mode` | where to start (from 0) and how: `paged` or `vertical` (the series' mode) |
-| `ctl.shown(page, from)` | **call it whenever the page shown changes**: the numbers, saving progress and the overlays follow. Two pages side by side: `page` is the last of them (progress counts it read) and `from` the first; leave `from` out for one page |
+| `ctl.shown(page, from, part)` | **call it whenever the page shown changes**: the numbers, saving progress and the overlays follow. Two pages side by side: `page` is the last of them (progress counts it read) and `from` the first; leave `from` out for one page. Since Plugin API 54, `part` (a short text, e.g. `"a"` / `"b"`) says which part of the page shows, after its number ("12a"): the built-in reader's Wide pages → Split in two (`reader_wide`, #398). The page still counts as one |
 | `ctl.end()` | forward from the last page: the host shows the end card (and the next book, the second time) |
 | `ctl.start()` | back from the first page: it says which book comes before; back again while that shows opens it, on its last page |
 | `ctl.tap(e)` | **call it first on a tap**: `true` when the host took it (it closed the reading options) |

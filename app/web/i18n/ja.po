@@ -75,6 +75,10 @@ msgstr "下のフィルターで表示されている内容の CSV ファイル�
 msgid "A day"
 msgstr "1 日"
 
+#: app/web/static/js/app.js
+msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"
+msgstr "1枚の画像としてスキャンされた見開きページ（「ページ」モードで1ページずつ表示するとき）。分割：左右の半分を読む順に2ページとして表示。回転：90度回して縦向きの画面いっぱいに表示"
+
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
 msgstr "ライブラリをスキャン中です。終わってからもう一度お試しください。"
@@ -4411,6 +4415,10 @@ msgstr "これらのシリーズを表示"
 msgid "Show versions"
 msgstr "バージョンを表示"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Show whole"
+msgstr "そのまま表示"
+
 #: app/plugins/builtin/attention_lists/templates/attention/files.html
 msgid "Show {n} file"
 msgid_plural "Show {n} files"
@@ -4529,6 +4537,10 @@ msgstr "背表紙に使う画像"
 #: app/web/static/js/app.js
 msgid "spines turned"
 msgstr "背表紙を回して"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Split in two"
+msgstr "2つに分割"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -5186,6 +5198,10 @@ msgstr "回転"
 msgid "Turn pages by itself"
 msgstr "自動でページをめくる"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Turn to fit"
+msgstr "回転して合わせる"
+
 #: app/web/static/js/app.js
 msgid "Turn {deg}° ({name}) · {px} px · {wood}"
 msgstr "回転 {deg}°（{name}） · {px} px · {wood}"
@@ -5661,6 +5677,14 @@ msgstr "日単位で、両端の日を含みます。空欄なら制限なし。
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Why"
 msgstr "理由"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Wide pages"
+msgstr "見開きページ"
+
+#: app/api/system.py
+msgid "Wide pages: whole, split or turn"
+msgstr "見開きページ：そのまま、分割、回転"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "With a key"

@@ -300,7 +300,9 @@ function imageCtl(book) {
     settings,              // the reader settings (Settings → Reader): reader_fit, preload, reader_tap_layout...
     // the reader shows page i now: the numbers, progress (saved a moment later) and the overlays follow.
     // Two pages side by side: i is the last of them (read up to there), from the first.
-    shown(i, from = i) { if (mine()) pageShown(i, from); },
+    // part: which part of the page this is, shown after its number (Plugin API 54: a double page split
+    // in two, "a" and "b"); the page counts as one for progress
+    shown(i, from = i, part = "") { if (mine()) pageShown(i, from, part); },
     end() { if (mine()) showEndCard(); },  // forward from the last page: the end card (again: the next book)
     // back from the first page: a toast naming the previous book; back again while it shows opens that
     // book on its last page (the page number is clamped to the book's last)
@@ -561,9 +563,10 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
 }
 
 /* the image reader shows page i (two side by side: pages from..i): the numbers, progress and overlays follow */
-function pageShown(i, from = i) {
+function pageShown(i, from = i, part = "") {
   R.page = Math.max(0, Math.min(+i, R.book.page_count - 1));
   R.from = Math.max(0, Math.min(+from, R.page));
+  R.part = String(part || "").slice(0, 3);
   $("#reader .endcard")?.remove();
   updatePageUi();
   saveProgress();
@@ -612,7 +615,8 @@ function screenPages() {
 
 function updatePageUi() {
   // two pages: "4–5"
-  const num = R.from < R.page ? `${R.from + 1}–${R.page + 1}` : String(R.page + 1);
+  // a split double page: "12a", "12b"
+  const num = R.from < R.page ? `${R.from + 1}–${R.page + 1}` : `${R.page + 1}${R.part || ""}`;
   $("#r-num").textContent = num;
   // filled part of the slider track (the browser only colours it natively in some engines)
   $("#r-slider").style.setProperty("--fill", `${R.book.page_count > 1 ? (R.page / (R.book.page_count - 1)) * 100 : 100}%`);
