@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app import users
-from app.api.common import book_label, display_title, get_or_404, title_lang, visible_books_query
+from app.api.common import book_label, display_title, get_or_404, retry_on_conflict, title_lang
 from app.api.filters import visible_series
 from app.db import get_db
 from app.models import Book, Bookmark, Series, now
@@ -42,12 +42,14 @@ class BookmarkBody(BaseModel):
 
 
 @router.put("/api/books/{book_id}/bookmarks/{page}")
+@retry_on_conflict  # the same page marked twice at once (a double tap, two tabs)
 def put_bookmark(book_id: int, page: int, body: BookmarkBody | None = None, db=Depends(get_db)):
-    """Mark page `page` (from 0); again: change its note (left out: the note stays as it is)."""
+    """Mark page `page` (from 0); again: change its note (left out: the note stays as it is). A page
+    past the book's end can't be marked, but one marked before the file got shorter keeps its note."""
     b = get_or_404(db, Book, book_id)
-    if not 0 <= page < max(b.page_count, 1):
-        raise HTTPException(400, "No such page")
     m = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).one_or_none()
+    if m is None and not 0 <= page < max(b.page_count, 1):
+        raise HTTPException(400, "No such page")
     if m is None:
         m = Bookmark(user_id=users.current_id(), book_id=b.id, page=page, note="", page_count=b.page_count,
                      created_at=now())
@@ -68,9 +70,11 @@ def delete_bookmark(book_id: int, page: int, db=Depends(get_db)):
 
 @router.get("/api/series/{series_id}/bookmarks")
 def series_bookmarks(series_id: int, db=Depends(get_db)):
-    """The person's bookmarks in the series, by book in reading order: [{book, label, pages, bookmarks}]."""
+    """The person's bookmarks in the series, by book in reading order: [{book, label, pages, bookmarks}].
+    Books hidden since (an older revision of a file) keep theirs here; missing files' are left out."""
     get_or_404(db, Series, series_id)
-    books = visible_books_query(db, series_id).all()
+    books = (db.query(Book).filter(Book.series_id == series_id, Book.missing_since.is_(None))
+             .order_by(Book.sort_index).all())
     marks = {}
     for m in (db.query(Bookmark).filter(_mine(), Bookmark.book_id.in_([b.id for b in books]))
               .order_by(Bookmark.page)):
@@ -82,11 +86,11 @@ def series_bookmarks(series_id: int, db=Depends(get_db)):
 @router.get("/api/bookmarks")
 def all_bookmarks(request: Request, limit: int = 200, db=Depends(get_db)):
     """Every bookmark of the person, newest first, with its series and book (the series this request may
-    see; books that are hidden or missing left out)."""
+    see; books whose file is missing left out)."""
     lang = title_lang(db)
     rows = (db.query(Bookmark, Book, Series).join(Book, Book.id == Bookmark.book_id)
             .join(Series, Series.id == Book.series_id)
-            .filter(_mine(), Book.missing_since.is_(None), Book.hidden.is_(False), *visible_series(db, request))
+            .filter(_mine(), Book.missing_since.is_(None), *visible_series(db, request))
             .order_by(Bookmark.created_at.desc(), Bookmark.id.desc()).limit(max(1, min(limit, 1000))))
     return [{**bookmark_dict(m, b), "label": book_label(b), "series": s.id, "series_title": display_title(s, lang)}
             for m, b, s in rows]

@@ -564,7 +564,8 @@
 
     /* left-handed: the options button moves to the left end, the back/fullscreen stack to the left */
     &.drawer-left .chrome {
-      & .b-menu { order: -1; }
+      & .b-menu { order: -2; }
+      & .b-bm { order: -1; }  /* the bookmark button stays next to it (#400) */
 
       &.rail {
         right: auto;
