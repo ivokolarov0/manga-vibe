@@ -204,6 +204,9 @@ def get_series(series_id: int, db=Depends(get_db)):
         # what only one site has: all of it ({source: {key: value}}), and the ones its provider labels, to show
         "meta": s.meta, "extra": _extra(s),
         "publication_status": s.publication_status, "country_of_origin": s.country_of_origin,
+        # its content rating (#404): the one that counts (None: unrated), the metadata's and the owner's own
+        "content_rating": s.content_rating_manual or s.content_rating,
+        "content_rating_auto": s.content_rating, "content_rating_manual": s.content_rating_manual,
         "banner_url": s.banner_url, "has_duplicates": s.has_duplicates,
         "reader_mode": s.reader_mode, "manual_reading_status": s.reading_status,
         # how the page shows the books for this person: picked for this series (None: not), else their setting

@@ -139,6 +139,7 @@ MCP_FILTERS = {
     "match": ["matched", "attention", "unmatched"],
     "format": ["manga", "manhwa", "manhua", "one_shot", "novel"],
     "have": ["complete", "incomplete", "unknown"],
+    "rating": ["safe", "suggestive", "mature", "unrated"],
 }
 MCP_SORTS = ["title", "added", "updated", "read", "score", "year", "unread"]
 MCP_SETTINGS = [

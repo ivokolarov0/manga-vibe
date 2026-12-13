@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from app import config
 from app.db import get_setting
-from app.metadata import http, matcher
+from app.metadata import http, matcher, rating
 from app.models import Link, SeriesMeta, SeriesTag, Tag
 from app.plugins import Context, manager as plugins
 from app.posters import PosterError, save_poster_bytes
@@ -156,6 +156,8 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
     if mu:
         series.set_external_id("mangaupdates", mu.provider_id)
         add_links(db, series, [{"site": "MangaUpdates", "url": mu.url}] if mu.url else [])
+    db.flush()  # the tags and meta just written
+    rating.refresh(db, series)  # its content rating, from the new metadata (#404)
 
 
 def add_links(db, series, links):
@@ -383,6 +385,8 @@ def unmatch(db, series, ignore=False):
     clear_metadata(db, series)
     series.match_candidates = None
     series.match_status = "ignored" if ignore else "unmatched"
+    db.flush()
+    rating.refresh(db, series)  # no metadata: unrated (unless tags were locked)
 
 
 def refresh(db, series):

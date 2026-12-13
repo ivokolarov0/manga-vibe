@@ -191,6 +191,14 @@ msgstr "Konten"
 msgid "Accounts are on. Make the first account: an admin, who manages the app and the other accounts. It keeps everything read so far."
 msgstr "Konten sind eingeschaltet. Lege das erste Konto an: einen Admin, der die App und die anderen Konten verwaltet. Es behält alles bisher Gelesene."
 
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "Accounts with a content limit only see series up to it"
+msgstr "Konten mit einer Inhaltsgrenze sehen nur Serien bis zu ihr"
+
+#: app/plugins/builtin/content_limits/series_panel.html
+msgid "Accounts with a lower limit don't see this series. Change it in Edit."
+msgstr "Konten mit einer niedrigeren Grenze sehen diese Serie nicht. Ändern unter „Bearbeiten“."
+
 #: app/api/books.py app/api/series.py app/api/system.py
 msgid "Action not found"
 msgstr "Aktion nicht gefunden"
@@ -320,6 +328,10 @@ msgstr "Fügt Einstellungen → Lesestatistik hinzu (Admins sehen auch die aller
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
 msgstr "Fügt die Bibliotheks-Tabs, Einstellungen → Bibliotheken und die Bibliotheksauswahl hinzu"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Adds the limit to Settings → Accounts and the rating to a series' Edit"
+msgstr "Fügt die Grenze unter Einstellungen → Konten und die Einstufung beim Bearbeiten einer Serie hinzu"
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Adds the Saved and Save search buttons to the library page"
@@ -776,6 +788,10 @@ msgid "Changed books"
 msgstr "Geänderte Bücher"
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Changed the content limit of {name}"
+msgstr "Hat die Inhaltsgrenze von {name} geändert"
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Changed the folder {name}"
 msgstr "Hat den Ordner {name} geändert"
 
@@ -1043,9 +1059,17 @@ msgstr "Verbindet sich mit nichts"
 msgid "Contained"
 msgstr "Begrenzt"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/content_limits/series_panel.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Content rating"
 msgstr "Altersfreigabe"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Content rating limits"
+msgstr "Grenzen der Inhaltseinstufung"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Content rating: safe, suggestive or mature"
+msgstr "Inhaltseinstufung: safe, suggestive oder mature"
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
@@ -1885,6 +1909,14 @@ msgstr "Nach Kartengröße"
 msgid "From MangaBaka's similar series."
 msgstr "Aus den ähnlichen Serien von MangaBaka."
 
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "From the metadata: unrated"
+msgstr "Aus den Metadaten: nicht eingestuft"
+
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "From the metadata: {rating}"
+msgstr "Aus den Metadaten: {rating}"
+
 #: app/web/static/js/app.js
 msgid "from the pages per volume"
 msgstr "anhand der Seiten pro Band"
@@ -2089,6 +2121,14 @@ msgstr "Beim Lesen ausblenden"
 msgid "Hide ignored rows"
 msgstr "Ignorierte ausblenden"
 
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Hide series with no rating"
+msgstr "Serien ohne Einstufung ausblenden"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Hide series with no rating from {name}"
+msgstr "Serien ohne Einstufung vor {name} ausblenden"
+
 #: app/web/static/js/reader.js
 msgid "Hide this box"
 msgstr "Diese Box ausblenden"
@@ -2101,9 +2141,21 @@ msgstr "Diese ausblenden"
 msgid "Hide with the controls"
 msgstr "Mit der Steuerung ausblenden"
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Hides series above an account's limit everywhere, their books and pages too"
+msgstr "Blendet Serien über der Grenze eines Kontos überall aus, auch ihre Bücher und Seiten"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Higher shows more of the paper on top"
 msgstr "Höher zeigt mehr vom Papier oben"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Highest content rating"
+msgstr "Höchste Inhaltseinstufung"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Highest content rating: safe, suggestive or mature"
+msgstr "Höchste Inhaltseinstufung: safe, suggestive oder mature"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Highest first"
@@ -2825,6 +2877,10 @@ msgstr[1] "Metadaten werden gesucht: {done} von {n} Serien"
 msgid "Matching…"
 msgstr "Wird zugeordnet…"
 
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py
+msgid "Mature"
+msgstr "Für Erwachsene"
+
 #: app/web/templates/sheets/library.html
 msgid "Max"
 msgstr "Max."
@@ -3158,6 +3214,10 @@ msgstr "Keine Ordner: nur von Hand hierher verschobene Serien"
 #: app/api/edit.py
 msgid "No icon"
 msgstr "Kein Symbol"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "No limit"
+msgstr "Keine Grenze"
 
 #: app/web/templates/sheets/library.html
 msgid "No match."
@@ -4347,7 +4407,7 @@ msgstr "Laufende Version"
 msgid "Runs by itself every 6 hours and on start."
 msgstr "Läuft von selbst alle 6 Stunden und beim Start."
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Safe"
 msgstr "Unbedenklich"
 
@@ -4611,6 +4671,14 @@ msgstr "Auch die Serienseite in voller Breite"
 msgid "Series per page"
 msgstr "Serien pro Seite"
 
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Series rated above it are hidden from this account everywhere, their books and pages too"
+msgstr "Höher eingestufte Serien sind für dieses Konto überall ausgeblendet, auch ihre Bücher und Seiten"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Series without metadata have no rating yet. Hidden is the safer choice"
+msgstr "Serien ohne Metadaten haben noch keine Einstufung. Ausblenden ist die sicherere Wahl"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Server"
 msgstr "Server"
@@ -4630,6 +4698,10 @@ msgstr "Passwort festlegen…"
 #: app/web/templates/settings/plugins.html
 msgid "Set by GITHUB_TOKEN. A token saved here is used instead."
 msgstr "Gesetzt durch GITHUB_TOKEN. Ein hier gespeicherter Token wird stattdessen benutzt."
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "set by hand"
+msgstr "von Hand gesetzt"
 
 #: app/web/static/js/app.js
 msgid "set by you"
@@ -4995,7 +5067,7 @@ msgstr "Stopp"
 msgid "Stop selecting"
 msgstr "Auswahl beenden"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Suggestive"
 msgstr "Anzüglich"
 
@@ -5751,6 +5823,14 @@ msgstr "Zuordnung aufheben (Ordnername benutzen)"
 msgid "Unmatched {name}"
 msgstr "Hat die Zuordnung von {name} aufgehoben"
 
+#: app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/library_query/__init__.py
+msgid "Unrated"
+msgstr "Nicht eingestuft"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Unrated series: hide or show"
+msgstr "Nicht eingestufte Serien: hide oder show"
+
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Unread"
 msgstr "Ungelesen"
@@ -6143,6 +6223,10 @@ msgstr "Mit einem Schlüssel"
 msgid "With a key (e.g. an assistant)"
 msgstr "Mit einem Schlüssel (z. B. ein Assistent)"
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
+msgstr "Mit Konten: die höchste Inhaltseinstufung, die jedes Konto sieht (unbedenklich, anzüglich oder für Erwachsene), z. B. sehen Kinder überall nur unbedenkliche Serien. Admins haben keine Grenze. Eingebaut."
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "With the activity log"
 msgstr "Mit dem Aktivitätsprotokoll"
@@ -6384,6 +6468,14 @@ msgstr "{name} ist kein Admin mehr"
 #: app/web/templates/settings/plugins.html
 msgid "{name} on"
 msgstr "{name} an"
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "{name} sees every series now"
+msgstr "{name} sieht jetzt alle Serien"
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "{name} sees series up to {rating} now"
+msgstr "{name} sieht jetzt Serien bis „{rating}“"
 
 #: app/plugins/builtin/accounts/accounts.js
 msgid "{name}'s password is changed; they're logged out everywhere."

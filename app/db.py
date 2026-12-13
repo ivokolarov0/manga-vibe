@@ -128,7 +128,18 @@ MIGRATIONS = [
     # 25: the shelf's cover pictures, the books' fronts (#351, step 3): as the spines' (23), apart from them
     lambda conn: add_columns(conn, {"series": {"cover_from": "VARCHAR"},
                                     "book": {"cover_from": "VARCHAR", "cover_picture": "JSON"}}),
+    # 26: a series' content rating (#404): what its metadata says, worked out for every series now, and the
+    # owner's own
+    lambda conn: add_content_rating(conn),
 ]
+
+
+def add_content_rating(conn):
+    """Migration 26."""
+    from app.metadata import rating
+    add_columns(conn, {"series": {"content_rating": "VARCHAR", "content_rating_manual": "VARCHAR"}})
+    conn.execute(text("CREATE INDEX IF NOT EXISTS ix_series_content_rating ON series (content_rating)"))
+    rating.fill_all(conn)
 
 
 def add_columns(conn, tables):

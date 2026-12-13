@@ -189,6 +189,14 @@ msgstr ""
 msgid "Accounts are on. Make the first account: an admin, who manages the app and the other accounts. It keeps everything read so far."
 msgstr ""
 
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "Accounts with a content limit only see series up to it"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/series_panel.html
+msgid "Accounts with a lower limit don't see this series. Change it in Edit."
+msgstr ""
+
 #: app/api/books.py app/api/series.py app/api/system.py
 msgid "Action not found"
 msgstr ""
@@ -317,6 +325,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Adds the limit to Settings → Accounts and the rating to a series' Edit"
 msgstr ""
 
 #: app/plugins/builtin/saved_searches/__init__.py
@@ -774,6 +786,10 @@ msgid "Changed books"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Changed the content limit of {name}"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Changed the folder {name}"
 msgstr ""
 
@@ -1041,8 +1057,16 @@ msgstr ""
 msgid "Contained"
 msgstr ""
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/content_limits/series_panel.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Content rating"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Content rating limits"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Content rating: safe, suggestive or mature"
 msgstr ""
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
@@ -1883,6 +1907,14 @@ msgstr ""
 msgid "From MangaBaka's similar series."
 msgstr ""
 
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "From the metadata: unrated"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "From the metadata: {rating}"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "from the pages per volume"
 msgstr ""
@@ -2087,6 +2119,14 @@ msgstr ""
 msgid "Hide ignored rows"
 msgstr ""
 
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Hide series with no rating"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Hide series with no rating from {name}"
+msgstr ""
+
 #: app/web/static/js/reader.js
 msgid "Hide this box"
 msgstr ""
@@ -2099,8 +2139,20 @@ msgstr ""
 msgid "Hide with the controls"
 msgstr ""
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Hides series above an account's limit everywhere, their books and pages too"
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Higher shows more of the paper on top"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Highest content rating"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Highest content rating: safe, suggestive or mature"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py
@@ -2823,6 +2875,10 @@ msgstr[1] ""
 msgid "Matching…"
 msgstr ""
 
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py
+msgid "Mature"
+msgstr ""
+
 #: app/web/templates/sheets/library.html
 msgid "Max"
 msgstr ""
@@ -3155,6 +3211,10 @@ msgstr ""
 
 #: app/api/edit.py
 msgid "No icon"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "No limit"
 msgstr ""
 
 #: app/web/templates/sheets/library.html
@@ -4345,7 +4405,7 @@ msgstr ""
 msgid "Runs by itself every 6 hours and on start."
 msgstr ""
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Safe"
 msgstr ""
 
@@ -4609,6 +4669,14 @@ msgstr ""
 msgid "Series per page"
 msgstr ""
 
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Series rated above it are hidden from this account everywhere, their books and pages too"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Series without metadata have no rating yet. Hidden is the safer choice"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Server"
 msgstr ""
@@ -4627,6 +4695,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "Set by GITHUB_TOKEN. A token saved here is used instead."
+msgstr ""
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "set by hand"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4993,7 +5065,7 @@ msgstr ""
 msgid "Stop selecting"
 msgstr ""
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Suggestive"
 msgstr ""
 
@@ -5749,6 +5821,14 @@ msgstr ""
 msgid "Unmatched {name}"
 msgstr ""
 
+#: app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/library_query/__init__.py
+msgid "Unrated"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Unrated series: hide or show"
+msgstr ""
+
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Unread"
 msgstr ""
@@ -6141,6 +6221,10 @@ msgstr ""
 msgid "With a key (e.g. an assistant)"
 msgstr ""
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "With the activity log"
 msgstr ""
@@ -6381,6 +6465,14 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "{name} on"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "{name} sees every series now"
+msgstr ""
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "{name} sees series up to {rating} now"
 msgstr ""
 
 #: app/plugins/builtin/accounts/accounts.js

@@ -49,13 +49,16 @@ from app.metadata.service import ID_FIELDS, ID_SITES  # ID_FIELDS: the old id co
 from app.metadata.text import clean_html, has_script, normalize_title
 # Series.authors' writers and artists, each name once with its roles: [{"name", "roles"}] (Plugin API 58)
 from app.metadata.creators import creators
+# a series' content rating (Plugin API 60, #404): RATINGS (safe, suggestive, mature), effective() the one that
+# counts as SQL on Series, allowed(limit), strictest(...), refresh(db, series)
+from app.metadata import rating as content_rating
 # the app in other languages (Plugin API 27, issue #263): N_() marks a text (e.g. a Settings page's label)
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
 
 __all__ = [
     "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesExternalId", "SeriesMeta", "SeriesTag", "Shelf",
-    "Tag", "SeriesRead", "SeriesTotal", "creators", "Progress",
+    "Tag", "SeriesRead", "SeriesTotal", "creators", "Progress", "content_rating",
     "SessionLocal", "get_db", "get_setting", "set_setting",
     "MAX_TRIES", "Throttle", "TooManyTries", "check_password", "hash_password",
     "READING_MODES", "Parsed", "natural_key", "normalize_title", "BOOK_FORMATS", "TEXT_BOOK", "TEXT_EPUB",

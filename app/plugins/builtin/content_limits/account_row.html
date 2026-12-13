@@ -1,0 +1,19 @@
+<!-- Settings → Accounts (accounts plugin): the highest content rating this account sees. Admins see all. -->
+<label x-field class="lib-option account-rating" x-show="!a.admin">
+  <span class="lib-option-text"><span x-text="t('Highest content rating')"></span>
+    <small x-text="t('Series rated above it are hidden from this account everywhere, their books and pages too')"></small></span>
+  <select :value="$store.contentLimits.limitOf(a)"
+          @change="$store.contentLimits.set(a, $event.target.value, $store.contentLimits.hidesUnrated(a) ? 'hide' : 'show')">
+    <option value="" x-text="t('No limit')"></option>
+    <option value="safe" x-text="t('Safe')"></option>
+    <option value="suggestive" x-text="t('Suggestive')"></option>
+    <option value="mature" x-text="t('Mature')"></option>
+  </select>
+</label>
+<label x-field class="lib-option account-rating" x-show="!a.admin && $store.contentLimits.limitOf(a)">
+  <span class="lib-option-text"><span x-text="t('Hide series with no rating')"></span>
+    <small x-text="t('Series without metadata have no rating yet. Hidden is the safer choice')"></small></span>
+  <input type="checkbox" :checked="$store.contentLimits.hidesUnrated(a)"
+         @change="$store.contentLimits.set(a, $store.contentLimits.limitOf(a), $event.target.checked ? 'hide' : 'show')"
+         :aria-label="t('Hide series with no rating from {name}', { name: a.name })">
+</label>

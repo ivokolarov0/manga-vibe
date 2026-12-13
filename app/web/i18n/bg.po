@@ -191,6 +191,14 @@ msgstr "Акаунти"
 msgid "Accounts are on. Make the first account: an admin, who manages the app and the other accounts. It keeps everything read so far."
 msgstr "Акаунтите са включени. Създайте първия акаунт: администратор, който управлява приложението и другите акаунти. Той запазва всичко прочетено досега."
 
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "Accounts with a content limit only see series up to it"
+msgstr "Профилите с ограничение на съдържанието виждат само поредици до него"
+
+#: app/plugins/builtin/content_limits/series_panel.html
+msgid "Accounts with a lower limit don't see this series. Change it in Edit."
+msgstr "Профилите с по-ниско ограничение не виждат тази поредица. Променя се в „Редактиране“."
+
 #: app/api/books.py app/api/series.py app/api/system.py
 msgid "Action not found"
 msgstr "Действието не е намерено"
@@ -320,6 +328,10 @@ msgstr "Добавя Настройки → Статистика за четен
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
 msgstr "Добавя разделите на библиотеките, Настройки → Библиотеки и избора на библиотека"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Adds the limit to Settings → Accounts and the rating to a series' Edit"
+msgstr "Добавя ограничението в Настройки → Профили и оценката в „Редактиране“ на поредица"
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Adds the Saved and Save search buttons to the library page"
@@ -776,6 +788,10 @@ msgid "Changed books"
 msgstr "Променени книги"
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Changed the content limit of {name}"
+msgstr "Промени ограничението на съдържанието за {name}"
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Changed the folder {name}"
 msgstr "Промени папката {name}"
 
@@ -1043,9 +1059,17 @@ msgstr "Не се свързва никъде"
 msgid "Contained"
 msgstr "Ограничена"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/content_limits/series_panel.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Content rating"
 msgstr "Възрастова категория"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Content rating limits"
+msgstr "Ограничения по оценка на съдържанието"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Content rating: safe, suggestive or mature"
+msgstr "Оценка на съдържанието: safe, suggestive или mature"
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
@@ -1885,6 +1909,14 @@ msgstr "Според размера на картите"
 msgid "From MangaBaka's similar series."
 msgstr "От подобните поредици в MangaBaka."
 
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "From the metadata: unrated"
+msgstr "От метаданните: без оценка"
+
+#: app/plugins/builtin/content_limits/edit_field.html
+msgid "From the metadata: {rating}"
+msgstr "От метаданните: {rating}"
+
 #: app/web/static/js/app.js
 msgid "from the pages per volume"
 msgstr "по страниците на том"
@@ -2089,6 +2121,14 @@ msgstr "Скрий от четене"
 msgid "Hide ignored rows"
 msgstr "Скрий игнорираните"
 
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Hide series with no rating"
+msgstr "Скриване на поредици без оценка"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Hide series with no rating from {name}"
+msgstr "Скриване на поредиците без оценка от {name}"
+
 #: app/web/static/js/reader.js
 msgid "Hide this box"
 msgstr "Скрий това поле"
@@ -2101,9 +2141,21 @@ msgstr "Скрий този"
 msgid "Hide with the controls"
 msgstr "Скривай с контролите"
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Hides series above an account's limit everywhere, their books and pages too"
+msgstr "Скрива навсякъде поредиците над ограничението на профила, а също книгите и страниците им"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Higher shows more of the paper on top"
 msgstr "По-високо показва повече от страниците отгоре"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Highest content rating"
+msgstr "Най-висока оценка на съдържанието"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Highest content rating: safe, suggestive or mature"
+msgstr "Най-висока оценка на съдържанието: safe, suggestive или mature"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Highest first"
@@ -2825,6 +2877,10 @@ msgstr[1] "Търсене на метаданни: {done} от {n} пореди�
 msgid "Matching…"
 msgstr "Свързване…"
 
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py
+msgid "Mature"
+msgstr "За възрастни"
+
 #: app/web/templates/sheets/library.html
 msgid "Max"
 msgstr "Макс."
@@ -3158,6 +3214,10 @@ msgstr "Без папки: само ръчно преместени пореди
 #: app/api/edit.py
 msgid "No icon"
 msgstr "Няма икона"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "No limit"
+msgstr "Без ограничение"
 
 #: app/web/templates/sheets/library.html
 msgid "No match."
@@ -4347,7 +4407,7 @@ msgstr "Работеща версия"
 msgid "Runs by itself every 6 hours and on start."
 msgstr "Пуска се само на всеки 6 часа и при стартиране."
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Safe"
 msgstr "Безопасно"
 
@@ -4611,6 +4671,14 @@ msgstr "И страницата на поредицата на цяла шири
 msgid "Series per page"
 msgstr "Поредици на страница"
 
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Series rated above it are hidden from this account everywhere, their books and pages too"
+msgstr "Поредиците с по-висока оценка се скриват навсякъде от този профил, а също книгите и страниците им"
+
+#: app/plugins/builtin/content_limits/account_row.html
+msgid "Series without metadata have no rating yet. Hidden is the safer choice"
+msgstr "Поредиците без метаданни още нямат оценка. Скриването е по-сигурният избор"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Server"
 msgstr "Сървър"
@@ -4630,6 +4698,10 @@ msgstr "Задай парола…"
 #: app/web/templates/settings/plugins.html
 msgid "Set by GITHUB_TOKEN. A token saved here is used instead."
 msgstr "Зададен чрез GITHUB_TOKEN. Запазен тук токен се ползва вместо него."
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "set by hand"
+msgstr "зададена ръчно"
 
 #: app/web/static/js/app.js
 msgid "set by you"
@@ -4995,7 +5067,7 @@ msgstr "Спри"
 msgid "Stop selecting"
 msgstr "Спри избирането"
 
-#: app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
 msgid "Suggestive"
 msgstr "Двусмислено"
 
@@ -5751,6 +5823,14 @@ msgstr "Премахни съвпадението (по името на папк
 msgid "Unmatched {name}"
 msgstr "Развърза {name}"
 
+#: app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/library_query/__init__.py
+msgid "Unrated"
+msgstr "Без оценка"
+
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Unrated series: hide or show"
+msgstr "Поредици без оценка: hide или show"
+
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Unread"
 msgstr "Непрочетена"
@@ -6143,6 +6223,10 @@ msgstr "С ключ"
 msgid "With a key (e.g. an assistant)"
 msgstr "С ключ (например асистент)"
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
+msgstr "С профили: най-високата оценка на съдържанието, която всеки профил вижда (безопасно, подсказващо или за възрастни), напр. децата виждат навсякъде само безопасни поредици. Админите нямат ограничение. Вграден."
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "With the activity log"
 msgstr "С дневника на действията"
@@ -6384,6 +6468,14 @@ msgstr "{name} вече не е администратор"
 #: app/web/templates/settings/plugins.html
 msgid "{name} on"
 msgstr "{name} включена"
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "{name} sees every series now"
+msgstr "{name} вече вижда всички поредици"
+
+#: app/plugins/builtin/content_limits/content_limits.js
+msgid "{name} sees series up to {rating} now"
+msgstr "{name} вече вижда поредици до „{rating}“"
 
 #: app/plugins/builtin/accounts/accounts.js
 msgid "{name}'s password is changed; they're logged out everywhere."
