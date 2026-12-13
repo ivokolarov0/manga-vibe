@@ -69,6 +69,8 @@ def forget(db, user_id: int):
         return db.execute(text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :t"), {"t": table}).first()
     if has("reading_session"):
         db.execute(text("DELETE FROM reading_session WHERE user_id = :u"), {"u": user_id})
+    if has("want_to_read"):  # #396
+        db.execute(text("DELETE FROM want_to_read WHERE user_id = :u"), {"u": user_id})
     if has("collection"):
         db.execute(text("DELETE FROM collection_item WHERE collection_id IN "
                         "(SELECT id FROM collection WHERE user_id = :u)"), {"u": user_id})

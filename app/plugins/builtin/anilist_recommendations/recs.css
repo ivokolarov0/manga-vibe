@@ -20,8 +20,16 @@
   }
 
   & li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
     min-width: 0;
     scroll-snap-align: start;
+  }
+
+  /* Want to read (#396): under the card, its full width */
+  & .rec-want {
+    width: 100%;
   }
 
   & .rec {

@@ -89,6 +89,10 @@ msgstr ""
 msgid "A link to the series on AniList, MangaUpdates or MangaBaka"
 msgstr ""
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "A list of series you don't have yet: from recommendations, or found on AniList and MangaBaka. One that turns up in your library leaves the list and becomes Plan to read. Built in."
+msgstr ""
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "A month"
 msgstr ""
@@ -137,12 +141,24 @@ msgstr ""
 msgid "A scan is running"
 msgstr ""
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "A series to want needs a title"
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "A series to want needs its AniList or MangaBaka id"
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "A source is a list of plugins (a plugins.json file). Add one by its GitHub repo (owner/name) or the file's address."
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "A text book (a light novel). Add a reader for text books in Settings → Plugins to read it (e.g. Light novel reader)."
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "A title, or an AniList or MangaBaka address"
 msgstr ""
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
@@ -209,7 +225,7 @@ msgstr ""
 msgid "Activity log"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/want_to_read/settings.html
 msgid "Add"
 msgstr ""
 
@@ -273,7 +289,7 @@ msgstr ""
 msgid "Add {book} to a reading list"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Added"
 msgstr ""
 
@@ -303,7 +319,7 @@ msgid_plural "Added {n} series to favorites"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Address"
 msgstr ""
 
@@ -489,7 +505,7 @@ msgstr ""
 msgid "At most {n} saved searches"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/want_to_read/__init__.py app/web/static/js/app.js
 msgid "Author"
 msgstr ""
 
@@ -725,7 +741,7 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Cancelled"
 msgstr ""
 
@@ -827,7 +843,7 @@ msgstr ""
 msgid "Chapter files without a volume number aren’t in any volume yet."
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Chapters"
 msgstr ""
 
@@ -1629,7 +1645,7 @@ msgstr ""
 msgid "Export"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/settings.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/want_to_read/settings.html
 msgid "Export as CSV"
 msgstr ""
 
@@ -1757,6 +1773,10 @@ msgstr ""
 msgid "Filter the activity"
 msgstr ""
 
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Find a series to add"
+msgstr ""
+
 #: app/web/templates/sheets/library.html
 msgid "Find a tag"
 msgstr ""
@@ -1773,7 +1793,7 @@ msgstr ""
 msgid "Finds a series' entry from its folder name: cleans the name, scores each provider's results by title, year and format, and takes the best one only when it's sure. Built in."
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Finished"
 msgstr ""
 
@@ -2087,7 +2107,7 @@ msgstr ""
 msgid "Has metadata"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Hiatus"
 msgstr ""
 
@@ -2267,7 +2287,7 @@ msgstr ""
 msgid "In use: {name}"
 msgstr ""
 
-#: app/plugins/builtin/anilist_recommendations/panel.html
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/settings.html
 msgid "In your library"
 msgstr ""
 
@@ -2341,6 +2361,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Inverted, warm"
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "It's in your library already"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2445,6 +2469,10 @@ msgstr ""
 
 #: app/plugins/builtin/collections/__init__.py
 msgid "Keeps your collections and reading lists in MangaVibe's database; connects to nothing"
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Keeps your list in MangaVibe's database"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
@@ -3357,6 +3385,10 @@ msgstr ""
 msgid "Not needed for matching. A personal access token (mb-…) from your MangaBaka account lets the search find adult entries too, when Include adult titles is on."
 msgstr ""
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Not on your list"
+msgstr ""
+
 #: app/api/series.py
 msgid "Not one of the options"
 msgstr ""
@@ -3373,7 +3405,7 @@ msgstr ""
 msgid "Not supported"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Not yet released"
 msgstr ""
 
@@ -3397,6 +3429,10 @@ msgstr ""
 msgid "Nothing counted yet. Stats count what's read from when this plugin was switched on; reading before that isn't known."
 msgstr ""
 
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Nothing found."
+msgstr ""
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Nothing has happened yet."
 msgstr ""
@@ -3415,6 +3451,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Nothing matches these filters."
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Nothing on it yet."
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
@@ -3521,6 +3561,10 @@ msgstr ""
 msgid "On wide screens"
 msgstr ""
 
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "On your list"
+msgstr ""
+
 #: app/web/templates/settings/backup.html
 msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import."
 msgstr ""
@@ -3593,6 +3637,10 @@ msgstr ""
 msgid "Only the person who made this list can change it"
 msgstr ""
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Only web addresses"
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Only when covers show (Turn under 85°)"
 msgstr ""
@@ -3605,7 +3653,7 @@ msgstr ""
 msgid "Only {library}, the library picked on the home screen"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/same.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/want_to_read/want.js
 msgid "Open"
 msgstr ""
 
@@ -4157,7 +4205,7 @@ msgstr ""
 msgid "Ready to install"
 msgstr ""
 
-#: app/api/home.py app/plugins/builtin/library_query/__init__.py
+#: app/api/home.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/settings.html
 msgid "Recently added"
 msgstr ""
 
@@ -4213,7 +4261,7 @@ msgstr ""
 msgid "Releases and pre-releases, whichever is newer. Pre-releases are tested less."
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Releasing"
 msgstr ""
 
@@ -4225,7 +4273,7 @@ msgstr ""
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/settings.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -4561,7 +4609,7 @@ msgstr ""
 msgid "Score"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/settings.html
 msgid "Search"
 msgstr ""
 
@@ -4575,6 +4623,10 @@ msgstr ""
 
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search your library"
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Searches AniList and MangaBaka when you look for a series to add"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
@@ -4675,6 +4727,10 @@ msgstr ""
 
 #: app/plugins/builtin/content_limits/account_row.html
 msgid "Series without metadata have no rating yet. Hidden is the safer choice"
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Series you don't have yet. Add them here or from the recommendations at the end of a series page. When one turns up in your library it leaves the list and goes on Plan to read."
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
@@ -4927,7 +4983,7 @@ msgstr ""
 msgid "Someone not logged in"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/want_to_read/settings.html app/web/templates/sheets/library.html
 msgid "Sort"
 msgstr ""
 
@@ -5033,7 +5089,7 @@ msgstr ""
 msgid "Stats"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/want_to_read/__init__.py app/web/static/js/app.js
 msgid "Status"
 msgstr ""
 
@@ -5111,6 +5167,10 @@ msgstr ""
 
 #: app/plugins/builtin/collections/settings.html
 msgid "Take {book} off the list"
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Take {title} off the list"
 msgstr ""
 
 #: app/web/templates/sheets/library.html
@@ -5617,7 +5677,7 @@ msgstr ""
 msgid "Time read per month"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/settings.html
 msgid "Title"
 msgstr ""
 
@@ -6093,12 +6153,20 @@ msgstr ""
 msgid "Volume, chapter and revision from a book's file name"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Volumes"
 msgstr ""
 
 #: app/web/static/js/bookcase.js
 msgid "Walnut"
+msgstr ""
+
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/settings.html app/plugins/builtin/want_to_read/want.js
+msgid "Want to read"
+msgstr ""
+
+#: app/plugins/builtin/anilist_recommendations/panel.html
+msgid "Wanted"
 msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
@@ -6499,7 +6567,7 @@ msgid_plural "{n} ch."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
 msgstr[0] ""
@@ -6587,6 +6655,12 @@ msgid_plural "{n} series"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "{n} series on your list"
+msgid_plural "{n} series on your list"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{n} series waiting"
 msgid_plural "{n} series waiting"
@@ -6609,7 +6683,7 @@ msgid_plural "{n} vol."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
 msgstr[0] ""
@@ -6665,6 +6739,14 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "{summary} · edited"
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/want.js
+msgid "{title} is in your library now: on Plan to read"
+msgstr ""
+
+#: app/plugins/builtin/want_to_read/want.js
+msgid "{title} is on your Want to read list"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html

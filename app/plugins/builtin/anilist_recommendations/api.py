@@ -116,7 +116,9 @@ def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_c
                        cover=f"/api/series/{local.id}/poster?size=sm&v={poster_version(local)}")
         else:
             cover = r["cover"] if hotlink else f"/api/plugins/{ctx.plugin.id}/api/covers/{r['key']}?series={s.id}"
-            row.update(title=core.title(r, lang), href=r["url"], local=False, cover=cover if r["cover"] else None)
+            row.update(title=core.title(r, lang), href=r["url"], local=False, cover=cover if r["cover"] else None,
+                       # for Want to read (#396): its ids and titles, and the cover's address on the site
+                       ids=r["ids"], titles=r["title"], site_cover=r["cover"])
         return row
 
     return {"items": [show(r) for r in items], "readers": [show(r) for r in readers]}

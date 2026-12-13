@@ -91,6 +91,10 @@ msgstr "ライブラリをスキャン中です。終わってからもう一度
 msgid "A link to the series on AniList, MangaUpdates or MangaBaka"
 msgstr "AniList、MangaUpdates、MangaBaka のシリーズへのリンク"
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "A list of series you don't have yet: from recommendations, or found on AniList and MangaBaka. One that turns up in your library leaves the list and becomes Plan to read. Built in."
+msgstr "まだ持っていないシリーズのリスト。おすすめから、または AniList と MangaBaka で探して追加します。ライブラリに入ったシリーズはリストから外れ、「読む予定」になります。内蔵。"
+
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "A month"
 msgstr "1 か月"
@@ -139,6 +143,14 @@ msgstr "スキャンはすでに実行中です。終わってからもう一度
 msgid "A scan is running"
 msgstr "スキャン中です"
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "A series to want needs a title"
+msgstr "シリーズにはタイトルが必要です"
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "A series to want needs its AniList or MangaBaka id"
+msgstr "シリーズには AniList か MangaBaka の ID が必要です"
+
 #: app/web/templates/settings/plugins.html
 msgid "A source is a list of plugins (a plugins.json file). Add one by its GitHub repo (owner/name) or the file's address."
 msgstr "ソースはプラグインの一覧（plugins.json ファイル）です。GitHub のリポジトリ（owner/name）かファイルのアドレスで追加します。"
@@ -146,6 +158,10 @@ msgstr "ソースはプラグインの一覧（plugins.json ファイル）で�
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "A text book (a light novel). Add a reader for text books in Settings → Plugins to read it (e.g. Light novel reader)."
 msgstr "テキストの本（ライトノベル）です。読むには 設定 → プラグイン でテキスト用のリーダー（例：Light novel reader）を追加してください。"
+
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "A title, or an AniList or MangaBaka address"
+msgstr "タイトル、または AniList か MangaBaka のアドレス"
 
 #: app/plugins/builtin/anilist_recommendations/__init__.py
 msgid "A week"
@@ -211,7 +227,7 @@ msgstr "アクティビティ"
 msgid "Activity log"
 msgstr "アクティビティログ"
 
-#: app/plugins/builtin/accounts/settings.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/want_to_read/settings.html
 msgid "Add"
 msgstr "追加"
 
@@ -275,7 +291,7 @@ msgstr "お気に入りに追加"
 msgid "Add {book} to a reading list"
 msgstr "{book} をリーディングリストに追加"
 
-#: app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Added"
 msgstr "追加日"
 
@@ -304,7 +320,7 @@ msgid "Added {n} series to favorites"
 msgid_plural "Added {n} series to favorites"
 msgstr[0] "{n} シリーズをお気に入りに追加しました"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Address"
 msgstr "アドレス"
 
@@ -489,7 +505,7 @@ msgstr "4 文字以上"
 msgid "At most {n} saved searches"
 msgstr "保存できる検索は {n} 件までです"
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/want_to_read/__init__.py app/web/static/js/app.js
 msgid "Author"
 msgstr "作者"
 
@@ -725,7 +741,7 @@ msgstr "揃っているか不明"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Cancelled"
 msgstr "打ち切り"
 
@@ -826,7 +842,7 @@ msgstr "話"
 msgid "Chapter files without a volume number aren’t in any volume yet."
 msgstr "巻番号のない話ファイルはまだどの巻にも入っていません。"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Chapters"
 msgstr "話数"
 
@@ -1623,7 +1639,7 @@ msgstr "全画面を終了"
 msgid "Export"
 msgstr "エクスポート"
 
-#: app/plugins/builtin/activity_log/settings.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/want_to_read/settings.html
 msgid "Export as CSV"
 msgstr "CSV でエクスポート"
 
@@ -1751,6 +1767,10 @@ msgstr "頭文字で絞り込む"
 msgid "Filter the activity"
 msgstr "アクティビティを絞り込む"
 
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Find a series to add"
+msgstr "追加するシリーズを探す"
+
 #: app/web/templates/sheets/library.html
 msgid "Find a tag"
 msgstr "タグを検索"
@@ -1767,7 +1787,7 @@ msgstr "検索：{what}"
 msgid "Finds a series' entry from its folder name: cleans the name, scores each provider's results by title, year and format, and takes the best one only when it's sure. Built in."
 msgstr "フォルダ名からシリーズの作品を探します。名前を整え、各ソースの結果をタイトル・年・種類で採点し、確実なときだけ最良のものを採用します。組み込み。"
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Finished"
 msgstr "完結"
 
@@ -2080,7 +2100,7 @@ msgstr "シリーズを手動でコレクションにまとめたり、どのシ
 msgid "Has metadata"
 msgstr "メタデータあり"
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Hiatus"
 msgstr "休載中"
 
@@ -2260,7 +2280,7 @@ msgstr "使用中"
 msgid "In use: {name}"
 msgstr "使用中：{name}"
 
-#: app/plugins/builtin/anilist_recommendations/panel.html
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/settings.html
 msgid "In your library"
 msgstr "ライブラリにあり"
 
@@ -2335,6 +2355,10 @@ msgstr "反転は白いページを黒地に白い線にします。暖色はブ
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Inverted, warm"
 msgstr "反転・暖色"
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "It's in your library already"
+msgstr "すでにライブラリにあります"
 
 #: app/web/static/js/app.js
 msgid "It's listed by {source}, not by MangaVibe."
@@ -2439,6 +2463,10 @@ msgstr "各ユーザーがいつどれだけ読んだかを MangaVibe のデー�
 #: app/plugins/builtin/collections/__init__.py
 msgid "Keeps your collections and reading lists in MangaVibe's database; connects to nothing"
 msgstr "コレクションとリーディングリストを MangaVibe のデータベースに保存します。外部には接続しません"
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Keeps your list in MangaVibe's database"
+msgstr "リストを MangaVibe のデータベースに保存します"
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "key"
@@ -3341,6 +3369,10 @@ msgstr "照合しない（手動設定）"
 msgid "Not needed for matching. A personal access token (mb-…) from your MangaBaka account lets the search find adult entries too, when Include adult titles is on."
 msgstr "照合には不要です。MangaBaka アカウントの個人アクセストークン(mb-…)があれば、「成人向け作品を含める」がオンのとき、検索で成人向けの作品も見つかります。"
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Not on your list"
+msgstr "リストにありません"
+
 #: app/api/series.py
 msgid "Not one of the options"
 msgstr "選択肢にありません"
@@ -3357,7 +3389,7 @@ msgstr "未読"
 msgid "Not supported"
 msgstr "未対応"
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Not yet released"
 msgstr "未刊行"
 
@@ -3381,6 +3413,10 @@ msgstr "ノート"
 msgid "Nothing counted yet. Stats count what's read from when this plugin was switched on; reading before that isn't known."
 msgstr "まだ何も集計されていません。統計はこのプラグインをオンにしてから読んだ分を数えます。それより前の読書はわかりません。"
 
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Nothing found."
+msgstr "見つかりませんでした。"
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Nothing has happened yet."
 msgstr "まだ何も起きていません。"
@@ -3400,6 +3436,10 @@ msgstr "{library} にはまだ何もありません。編集でシリーズを�
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Nothing matches these filters."
 msgstr "このフィルターに一致するものはありません。"
+
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Nothing on it yet."
+msgstr "まだ何もありません。"
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Nothing optimized yet"
@@ -3505,6 +3545,10 @@ msgstr "読んでいる巻に表示します。よく見える方：45° 以上�
 msgid "On wide screens"
 msgstr "横長の画面で"
 
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "On your list"
+msgstr "リストにあります"
+
 #: app/web/templates/settings/backup.html
 msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import."
 msgstr "ライブラリのメタデータと編集内容、全員の読書の進み具合、アカウント、表紙、すべての設定（プラグインのものも）をまとめた 1 つのファイルです。マンガのファイルは含まれません。自分で入れたプラグインも含まれず、設定のみ入るので、インポート後に再インストールしてください。"
@@ -3577,6 +3621,10 @@ msgstr "非公開リポジトリから更新するプラグインがある場合
 msgid "Only the person who made this list can change it"
 msgstr "このリストを変更できるのは作成した人だけです"
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Only web addresses"
+msgstr "ウェブアドレスのみ"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Only when covers show (Turn under 85°)"
 msgstr "表紙が見えるときだけ（回転 85° 未満）"
@@ -3589,7 +3637,7 @@ msgstr "表示場所だけが変わります。ファイルはフォルダに残
 msgid "Only {library}, the library picked on the home screen"
 msgstr "ホーム画面で選んだライブラリ {library} のみ"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/same.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/want_to_read/want.js
 msgid "Open"
 msgstr "開く"
 
@@ -4139,7 +4187,7 @@ msgstr "ファイル名から巻・話・版を読み取ります（Vol 3、c012
 msgid "Ready to install"
 msgstr "インストールできます"
 
-#: app/api/home.py app/plugins/builtin/library_query/__init__.py
+#: app/api/home.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/settings.html
 msgid "Recently added"
 msgstr "最近追加"
 
@@ -4193,7 +4241,7 @@ msgstr "インストールするリリース"
 msgid "Releases and pre-releases, whichever is newer. Pre-releases are tested less."
 msgstr "リリースとプレリリースのうち新しいほう。プレリリースはテストが少なめです。"
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Releasing"
 msgstr "連載中"
 
@@ -4205,7 +4253,7 @@ msgstr "プラグインを再読み込み"
 msgid "Reload the page to see the change ({error})"
 msgstr "変更を反映するにはページを再読み込みしてください（{error}）"
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/settings.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "削除"
 
@@ -4535,7 +4583,7 @@ msgstr "スキャン中…"
 msgid "Score"
 msgstr "評価"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/settings.html
 msgid "Search"
 msgstr "検索"
 
@@ -4550,6 +4598,10 @@ msgstr "プラグインのソースを検索"
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search your library"
 msgstr "ライブラリを検索"
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Searches AniList and MangaBaka when you look for a series to add"
+msgstr "追加するシリーズを探すときに AniList と MangaBaka を検索します"
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Searching {source}…"
@@ -4650,6 +4702,10 @@ msgstr "これより上の区分のシリーズは、本やページも含めて
 #: app/plugins/builtin/content_limits/account_row.html
 msgid "Series without metadata have no rating yet. Hidden is the safer choice"
 msgstr "メタデータのないシリーズにはまだ区分がありません。隠すほうが安全です"
+
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Series you don't have yet. Add them here or from the recommendations at the end of a series page. When one turns up in your library it leaves the list and goes on Plan to read."
+msgstr "まだ持っていないシリーズです。ここか、シリーズページの最後にあるおすすめから追加できます。ライブラリに入ったシリーズはリストから外れ、「読む予定」になります。"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Server"
@@ -4898,7 +4954,7 @@ msgstr "このシリーズにないファイルが含まれています"
 msgid "Someone not logged in"
 msgstr "ログインしていない誰か"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/want_to_read/settings.html app/web/templates/sheets/library.html
 msgid "Sort"
 msgstr "並べ替え"
 
@@ -5003,7 +5059,7 @@ msgstr "{letter} で始まる"
 msgid "Stats"
 msgstr "統計"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/want_to_read/__init__.py app/web/static/js/app.js
 msgid "Status"
 msgstr "状況"
 
@@ -5082,6 +5138,10 @@ msgstr "アプリから持ち出す"
 #: app/plugins/builtin/collections/settings.html
 msgid "Take {book} off the list"
 msgstr "{book} をリストから外す"
+
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "Take {title} off the list"
+msgstr "{title} をリストから外す"
 
 #: app/web/templates/sheets/library.html
 msgid "Tap once to include, again to exclude, again to clear."
@@ -5587,7 +5647,7 @@ msgstr "読書時間"
 msgid "Time read per month"
 msgstr "月ごとの読書時間"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/settings.html
 msgid "Title"
 msgstr "タイトル"
 
@@ -6063,13 +6123,21 @@ msgstr "第{n}巻：最後の話が最初の話より前になっています"
 msgid "Volume, chapter and revision from a book's file name"
 msgstr "本のファイル名から巻・章・版を読み取ります"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Volumes"
 msgstr "巻数"
 
 #: app/web/static/js/bookcase.js
 msgid "Walnut"
 msgstr "ウォールナット"
+
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/settings.html app/plugins/builtin/want_to_read/want.js
+msgid "Want to read"
+msgstr "読みたい"
+
+#: app/plugins/builtin/anilist_recommendations/panel.html
+msgid "Wanted"
+msgstr "リスト済み"
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Warm"
@@ -6466,7 +6534,7 @@ msgid "{n} ch."
 msgid_plural "{n} ch."
 msgstr[0] "{n}話"
 
-#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
 msgstr[0] "{n} 話"
@@ -6542,6 +6610,11 @@ msgid "{n} series"
 msgid_plural "{n} series"
 msgstr[0] "{n} シリーズ"
 
+#: app/plugins/builtin/want_to_read/settings.html
+msgid "{n} series on your list"
+msgid_plural "{n} series on your list"
+msgstr[0] "リストに {n} シリーズ"
+
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{n} series waiting"
 msgid_plural "{n} series waiting"
@@ -6561,7 +6634,7 @@ msgid "{n} vol."
 msgid_plural "{n} vol."
 msgstr[0] "{n}巻"
 
-#: app/plugins/builtin/reading_stats/stats.js app/web/static/js/app.js
+#: app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
 msgstr[0] "{n} 巻"
@@ -6615,6 +6688,14 @@ msgstr "{started}。除外：{blocked}"
 #: app/web/static/js/app.js
 msgid "{summary} · edited"
 msgstr "{summary} · 変更あり"
+
+#: app/plugins/builtin/want_to_read/want.js
+msgid "{title} is in your library now: on Plan to read"
+msgstr "{title} がライブラリに入りました：「読む予定」に追加"
+
+#: app/plugins/builtin/want_to_read/want.js
+msgid "{title} is on your Want to read list"
+msgstr "{title} を「読みたい」リストに追加しました"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "{value} (default)"

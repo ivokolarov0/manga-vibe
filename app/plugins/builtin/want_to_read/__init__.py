@@ -1,0 +1,270 @@
+"""Want to read (built-in plugin, issue #396): a list of series you don't have yet.
+
+Add one from a recommendation (the recommendations plugin's cards have a Want to read button while this
+plugin is on), or from Settings → Want to read, which searches AniList and MangaBaka by name or link. Each
+entry keeps what the page shows (title, cover address, author, status, volumes and chapters, its address
+and its ids), so the list works without asking the sites again.
+
+When the series turns up in the library (a series here matched to the same AniList, MangaBaka or MAL id)
+it leaves the list by itself and becomes Plan to read for you, unless you already have a status or started
+it; the page says so once. Checked whenever your list loads. Per person (with accounts); in backups with the
+database (the plugin's table, `want_to_read`).
+
+Its API, at /api/plugins/want-to-read/api/:
+- GET items?sort=added|title: your list, and `arrived`: the ones that just turned up in the library
+- POST items {title, cover, status, volumes, chapters, url, site, ids, authors}: add one (once: an entry
+  with one of the same ids is the same series)
+- DELETE items/<id>
+- GET search?q=<words or an AniList / MangaBaka address>: series found, each with `have` (in your library:
+  its id) and `wanted`
+- GET export.csv: the list as a CSV file
+"""
+import csv
+import io
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from sqlalchemy import JSON, Column, DateTime, Index, Integer, MetaData, String, Table, delete, select
+
+from app import users
+from app.plugins import Context, Plugin, manager
+from app.plugins.sdk import (Series, SeriesExternalId, SeriesRead, creators, http, t, title_lang,
+                             visible_series)
+from app.plugins.web import plugin_ctx
+
+HERE = Path(__file__).parent
+ID = "want-to-read"
+SITES = ("anilist", "mangabaka", "mal")  # the ids an entry is matched to the library by
+PROVIDERS = ("anilist", "mangabaka")     # searched, in this order
+
+metadata = MetaData()
+table = Table(
+    "want_to_read", metadata,
+    Column("id", Integer, primary_key=True),
+    Column("user_id", Integer, nullable=False),
+    Column("title", JSON, nullable=False),   # {english, romaji, native}
+    Column("cover", String),                 # the cover's address on the site
+    Column("authors", String),
+    Column("status", String),                # publication status: FINISHED, RELEASING...
+    Column("volumes", Integer),
+    Column("chapters", Integer),
+    Column("url", String),
+    Column("site", String),                  # AniList, MangaBaka
+    Column("ids", JSON, nullable=False),     # {"anilist": "30013", "mangabaka": "123", "mal": "2"}
+    Column("added_at", DateTime, nullable=False),
+    Index("ix_want_to_read_user", "user_id", "added_at"),
+)
+T = table.c
+router = APIRouter()
+
+
+def _read(name):
+    return (HERE / name).read_text(encoding="utf-8")
+
+
+def ensure_table(db):
+    metadata.create_all(db.get_bind(), checkfirst=True)
+
+
+def clean_ids(ids) -> dict:
+    """{site: id as text} for the sites the list matches by, from {"anilist": 1}, {"anilist_id": 1}..."""
+    out = {}
+    for k, v in (ids or {}).items():
+        site = str(k).removesuffix("_id")
+        if site in SITES and v not in (None, "") and str(v).strip().isdigit():
+            out[site] = str(v).strip()
+    return out
+
+
+def title_of(title: dict, lang: str) -> str:
+    title = title or {}
+    order = {"english": ("english", "romaji", "native"), "romaji": ("romaji", "english", "native"),
+             "native": ("native", "romaji", "english")}.get(lang, ("english", "romaji", "native"))
+    return next((title[k] for k in order if title.get(k)), "?")
+
+
+def _in_library(db, request, ids_list) -> dict:
+    """{(site, id): series id} of the series in the library (that this request may see) with these ids."""
+    wanted = {(s, v) for ids in ids_list for s, v in ids.items()}
+    if not wanted:
+        return {}
+    rows = (db.query(SeriesExternalId.site, SeriesExternalId.value, Series.id)
+            .join(Series, Series.id == SeriesExternalId.series_id)
+            .filter(SeriesExternalId.site.in_(list({s for s, _ in wanted})),
+                    SeriesExternalId.value.in_(list({v for _, v in wanted})),
+                    Series.missing_since.is_(None), *visible_series(db, request)))
+    return {(site, value): sid for site, value, sid in rows if (site, value) in wanted}
+
+
+def _found(have, ids):
+    return next((have[(s, v)] for s, v in ids.items() if (s, v) in have), None)
+
+
+def _row(r, lang):
+    return {"id": r.id, "title": title_of(r.title, lang), "titles": r.title, "cover": r.cover, "authors": r.authors,
+            "status": r.status, "volumes": r.volumes, "chapters": r.chapters, "url": r.url, "site": r.site,
+            "ids": r.ids, "added_at": r.added_at.replace(tzinfo=timezone.utc).isoformat()}
+
+
+def arrivals(ctx, request) -> list[dict]:
+    """The person's entries that turned up in the library: taken off the list, and Plan to read for them
+    unless they already have a status or started it. Not committed."""
+    db, uid = ctx.db, users.current_id()
+    rows = db.execute(select(table).where(T.user_id == uid)).all()
+    have = _in_library(db, request, [r.ids for r in rows])
+    out, lang = [], title_lang(db)
+    for r in rows:
+        sid = _found(have, r.ids)
+        if sid is None:
+            continue
+        s = db.get(Series, sid)
+        read = db.query(SeriesRead).filter_by(user_id=uid, series_id=sid).one_or_none()
+        if s.reading_status is None and not (read and (read.done or read.started)):
+            s.reading_status = "plan_to_read"  # the current person's (SeriesState)
+        db.execute(delete(table).where(T.id == r.id))
+        out.append({"title": title_of(r.title, lang), "series": sid})
+    return out
+
+
+@router.get("/items")
+def items(request: Request, sort: str = Query("added", pattern="^(added|title)$"), ctx: Context = Depends(plugin_ctx)):
+    arrived = arrivals(ctx, request)
+    ctx.db.commit()
+    lang = title_lang(ctx.db)
+    rows = [_row(r, lang) for r in ctx.db.execute(select(table).where(T.user_id == users.current_id()))]
+    rows.sort(key=(lambda x: x["title"].lower()) if sort == "title" else (lambda x: x["added_at"]),
+              reverse=sort == "added")
+    return {"items": rows, "arrived": arrived}
+
+
+class Entry(BaseModel):
+    title: dict
+    cover: str | None = Field(None, max_length=2000)
+    authors: str | None = Field(None, max_length=500)
+    status: str | None = Field(None, max_length=40)
+    volumes: int | None = None
+    chapters: int | None = None
+    url: str | None = Field(None, max_length=2000)
+    site: str | None = Field(None, max_length=40)
+    ids: dict
+
+
+@router.post("/items")
+def add(body: Entry, request: Request, ctx: Context = Depends(plugin_ctx)):
+    ids = clean_ids(body.ids)
+    if not ids:
+        raise HTTPException(400, "A series to want needs its AniList or MangaBaka id")
+    title = {k: str(v)[:300] for k, v in (body.title or {}).items() if k in ("english", "romaji", "native") and v}
+    if not title:
+        raise HTTPException(400, "A series to want needs a title")
+    for u in (body.cover, body.url):
+        if u and not re.match(r"^https?://", u):
+            raise HTTPException(400, "Only web addresses")
+    uid = users.current_id()
+    for r in ctx.db.execute(select(table).where(T.user_id == uid)):
+        if set(r.ids.items()) & set(ids.items()):
+            return _row(r, title_lang(ctx.db))  # already on the list
+    if _found(_in_library(ctx.db, request, [ids]), ids) is not None:
+        raise HTTPException(409, "It's in your library already")
+    new = ctx.db.execute(table.insert().values(
+        user_id=uid, title=title, cover=body.cover, authors=body.authors, status=body.status, volumes=body.volumes,
+        chapters=body.chapters, url=body.url, site=body.site, ids=ids,
+        added_at=datetime.now(timezone.utc).replace(tzinfo=None))).inserted_primary_key[0]
+    ctx.db.commit()
+    return _row(ctx.db.execute(select(table).where(T.id == new)).first(), title_lang(ctx.db))
+
+
+@router.delete("/items/{item_id}")
+def remove(item_id: int, ctx: Context = Depends(plugin_ctx)):
+    n = ctx.db.execute(delete(table).where(T.id == item_id, T.user_id == users.current_id())).rowcount
+    ctx.db.commit()
+    if not n:
+        raise HTTPException(404, "Not on your list")
+    return {"ok": True}
+
+
+def _from_data(d, pid, site, provider_id, url, cover=None) -> dict:
+    """A search result from a provider's normalized series data (what fetch() gives, a candidate's data)."""
+    d = d or {}
+    # the writers and artists, not the translators and letterers a site also lists
+    authors = ", ".join(c["name"] for c in creators(d.get("authors") or []))
+    return {"title": {"english": d.get("title_english"), "romaji": d.get("title_romaji"),
+                      "native": d.get("title_native")},
+            "cover": cover or d.get("cover_url"), "authors": authors or None,
+            "status": d.get("publication_status"), "year": d.get("start_year"),
+            "volumes": d.get("volumes_total"), "chapters": d.get("chapters_total"), "url": url, "site": site,
+            "ids": clean_ids({**(d.get("ids") or {}), pid: provider_id})}
+
+
+@router.get("/search")
+def search(request: Request, q: str = Query(..., min_length=1, max_length=300),
+           ctx: Context = Depends(plugin_ctx)):
+    """Series on AniList and MangaBaka for words, or the one an address of theirs names."""
+    found, errors, q = [], [], q.strip()
+    for pid in PROVIDERS:
+        p = manager.plugins.get(pid)
+        if p is None or pid in manager.disabled:
+            continue
+        pctx, site = Context(p, ctx.db), p.name or pid
+        try:
+            if q.startswith(("http://", "https://")):  # an address: only the site it's of
+                pid_of = p.id_from_url(q)
+                if pid_of:
+                    found.append(_from_data(p.fetch(pctx, pid_of), pid, site, pid_of, q))
+                continue
+            found += [_from_data(c.data, pid, site, c.provider_id, c.url, c.cover_url) for c in p.search(pctx, q)[:10]]
+        except http.ProviderError as e:
+            errors.append(str(e))
+    have = _in_library(ctx.db, request, [f["ids"] for f in found])
+    wanted = [r.ids for r in ctx.db.execute(select(table.c.ids).where(T.user_id == users.current_id()))]
+    lang = title_lang(ctx.db)
+    out, seen = [], set()
+    for f in found:
+        key = frozenset(f["ids"].items())
+        if not f["ids"] or any(key & s for s in seen):
+            continue  # the same series from both sites: once
+        seen.add(key)
+        f["have"] = _found(have, f["ids"])
+        f["wanted"] = any(set(w.items()) & set(f["ids"].items()) for w in wanted)
+        f["shown"] = title_of(f["title"], lang)
+        out.append(f)
+    return {"results": out, "errors": errors}
+
+
+@router.get("/export.csv")
+def export(ctx: Context = Depends(plugin_ctx)):
+    lang = title_lang(ctx.db)
+    rows = [_row(r, lang) for r in ctx.db.execute(select(table).where(T.user_id == users.current_id())
+                                                  .order_by(T.added_at))]
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow([t("Title"), t("Author"), t("Status"), t("Volumes"), t("Chapters"), t("Address"), t("Added")])
+    for r in rows:
+        w.writerow([r["title"], r["authors"] or "", r["status"] or "", r["volumes"] or "", r["chapters"] or "",
+                    r["url"] or "", r["added_at"][:10]])
+    data = "﻿" + buf.getvalue()  # a BOM, so spreadsheet programs read the accents right
+    return StreamingResponse(iter([data]), media_type="text/csv; charset=utf-8",
+                             headers={"Content-Disposition": 'attachment; filename="want-to-read.csv"',
+                                      "Cache-Control": "no-store"})
+
+
+class WantToRead(Plugin):
+    id = ID
+    category = "library"
+    name = "Want to read"
+    version = "1.0"
+    description = ("A list of series you don't have yet: from recommendations, or found on AniList and MangaBaka. "
+                   "One that turns up in your library leaves the list and becomes Plan to read. Built in.")
+    permissions = ["Keeps your list in MangaVibe's database",
+                   "Searches AniList and MangaBaka when you look for a series to add"]
+    router = router
+    js = _read("want.js")
+    css = _read("want.css")
+    html = {"settings": _read("settings.html")}
+
+    def on_start(self, ctx):
+        ensure_table(ctx.db)
