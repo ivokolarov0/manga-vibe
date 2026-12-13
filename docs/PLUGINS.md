@@ -1378,6 +1378,7 @@ MangaVibe.registerReader("my-reader", "images", {
 | `ctl.tap(e)` | **call it first on a tap**: `true` when the host took it (it closed the reading options) |
 | `ctl.menu()` | a tap that doesn't turn the page: the bars and the reading options |
 | `ctl.reading()` | the page was turned: the bars go away |
+| `ctl.hideControls()` | the bars and the reading options go away now, even while in use (Plugin API 55; the built-in reader's auto-scroll button) |
 | `ctl.keepControls()` | one of its options was used: the bars stay a while longer |
 | `ctl.settings` / `ctl.saveSettings(change)` | the reader settings (`reader_fit`, `reader_spread`, `preload`, `reader_tap_layout`, `reader_brightness`…), and changing them for all devices |
 | `ctl.reopen()` | draw the book again (e.g. after a change of fit) |

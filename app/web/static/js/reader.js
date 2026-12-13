@@ -325,6 +325,14 @@ function imageCtl(book) {
     },
     menu() { if (mine()) toggleMenu(); },                          // the bars and the reading options
     reading() { if (mine() && uiShown() && !controlsBusy()) hideUi(); },  // reading on: the bars go away
+    // the bars and the reading options away now, even in use (Plugin API 55: auto-scroll's play button)
+    hideControls() {
+      if (!mine()) return;
+      if (R.panel) openPanel(null);
+      if (R.drawer) setDrawer(false);
+      R.hovering = false;
+      hideUi();
+    },
     keepControls() { if (mine()) restartHideTimer(); },             // its option was used: the bars stay
     // change reader settings: applied at once, saved for all devices (a promise)
     saveSettings,

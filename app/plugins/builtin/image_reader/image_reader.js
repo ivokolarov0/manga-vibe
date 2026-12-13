@@ -713,13 +713,16 @@ function speedStep() {
 
 /* the host's bars are up (or the reading options open): it holds, so it doesn't scroll under them */
 function controlsUp() {
-  const host = R.el?.closest("#reader");
-  return !!host && !host.classList.contains("ui-hidden");
+  // the reading options (or one of their panels) open; the bars alone don't hold it, so a mouse moving
+  // past (which brings them up) doesn't stop it
+  return !!R.el?.closest("#reader")?.classList.contains("drawer-open");
 }
 
 function holding() {
   return A.held || performance.now() < A.until || document.hidden || controlsUp();
 }
+
+function atBottom(box) { return box.scrollTop + box.clientHeight >= box.scrollHeight - 2; }
 
 function tick(now) {
   A.raf = 0;
@@ -734,22 +737,28 @@ function tick(now) {
       A.rest -= px;
       box.scrollTop += px;
     }
-    if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2) return atTheEnd();
+    if (atBottom(box)) return atTheEnd();
   }
   A.raf = requestAnimationFrame(tick);
 }
 
-/* the bottom: the next book after a moment (still playing there), or stop at the series' end */
+/* the bottom: the next book after a moment (still playing there), or stop at the series' end. Scrolled
+   back up meanwhile (any way): it stops instead */
 function atTheEnd() {
   const book = R.book;
   if (!book?.next) return setAutoScroll(false);
   clearTimeout(A.endTimer);
   A.endTimer = setTimeout(() => {
-    if (!A.on || R.book !== book || holding()) return setAutoScroll(false);
-    A.carry = true;
+    const box = vbox();
+    if (!A.on || R.book !== book || holding() || !box || !atBottom(box)) return setAutoScroll(false);
+    A.on = false;  // so closing this book doesn't carry it on here instead
+    carryTo(book.next.id);
     R.ctl.openBook("next");
   }, NEXT_BOOK_MS);
 }
+
+/* start again when book `id` opens soon (the next book, or the same one drawn again) */
+function carryTo(id) { A.carry = { book: id, until: performance.now() + 10000 }; }
 
 /* start or stop it (speed: a step 1–10, saved as the setting). false where it can't (not vertical) */
 function setAutoScroll(on, speed = null) {
@@ -762,7 +771,9 @@ function setAutoScroll(on, speed = null) {
   Object.assign(A, { held: false, until: 0, last: 0, rest: 0 });
   clearTimeout(A.endTimer);
   if (A.on) {
-    R.ctl.reading();  // the bars go away, else it would hold under them
+    // the reading options and the bars go away (it holds while the options are open); hideControls is
+    // Plugin API 55, an older host only has reading()
+    if (R.ctl.hideControls) R.ctl.hideControls(); else R.ctl.reading();
     if (!A.raf) A.raf = requestAnimationFrame(tick);
   } else if (A.raf) {
     cancelAnimationFrame(A.raf);
@@ -779,20 +790,24 @@ function changeSpeed(by) {
   autoScrollUi();
 }
 
-/* a finger or the mouse on the page, or the wheel: hold; let go: on again after a moment, or paused */
+/* a finger, a pen or the mouse on the page: hold; let go: on again after a moment, or paused */
 function holdFor(e) {
   if (!A.on) return;
-  if (e.type === "wheel") {
-    A.until = performance.now() + HOLD_AFTER_MS;
-  } else if (e.type === "touchstart" || (e.type === "pointerdown" && e.pointerType === "mouse")) {
+  if (e.type === "touchstart" || (e.type === "pointerdown" && e.pointerType !== "touch")) {
     A.held = true;
-    return;
-  } else if (!A.held) {
-    return;
-  } else {
+  } else if (e.type === "wheel") {
+    byHand();
+  } else if (A.held) {
     A.held = false;
-    A.until = performance.now() + HOLD_AFTER_MS;
+    byHand();
   }
+}
+
+/* scrolled by hand just now (the wheel, a key, a volume key, a finger let go): hold a moment, then go on,
+   or stay paused (Settings → Reader → Auto-scroll after a touch) */
+function byHand() {
+  if (!A.on) return;
+  A.until = performance.now() + HOLD_AFTER_MS;
   if (opts().reader_scroll_touch === "pause") setAutoScroll(false);
 }
 
@@ -824,13 +839,17 @@ function setupAutoScroll() {
   for (const type of ["touchstart", "pointerdown", "wheel"]) box.addEventListener(type, holdFor, { passive: true });
   for (const type of ["touchend", "touchcancel", "pointerup"]) listen(window, type, holdFor, { passive: true });
   autoScrollUi();
-  // carried on from the book before (not by itself when the device asks for less motion)
-  const carry = A.carry && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  A.carry = false;
-  if (carry) setAutoScroll(true);
+  // carried on from the book before, or this book drawn again (an option changed) while it ran. Not by
+  // itself into the next book when the device asks for less motion
+  const c = A.carry;
+  A.carry = null;
+  if (c && c.book === R.book.id && performance.now() < c.until
+      && (c.same || !matchMedia("(prefers-reduced-motion: reduce)").matches)) setAutoScroll(true);
 }
 
+/* the book closes (or is drawn again): stop; running, it goes on if the same book opens again at once */
 function stopAutoScroll() {
+  if (A.on && R.book) A.carry = { book: R.book.id, until: performance.now() + 2000, same: true };
   if (A.raf) cancelAnimationFrame(A.raf);
   clearTimeout(A.endTimer);
   Object.assign(A, { on: false, raf: 0, held: false });
@@ -934,6 +953,7 @@ function goTo(i) {
 function step(forward, how = "page") {
   if (!R.book) return false;
   if (R.mode === "vertical") {
+    byHand();  // auto-scroll (#399) holds a moment
     if (how === "volume") vbox()?.scrollBy({ top: (forward ? 1 : -1) * innerHeight * 0.85, behavior: "smooth" });
     else goTo(R.page + (forward ? 1 : -1));
   } else if (forward) next();
@@ -975,14 +995,16 @@ function panBy(dx, dy, animate = false) {
 function key(e) {
   if (!R.book) return false;
   if (R.mode === "vertical") {
-    // auto-scroll (#399): S starts and stops it; while it runs, ↑ and ↓ change its speed
-    if (e.key === "s" || e.key === "S") return setAutoScroll(!A.on);
-    if (A.on && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-      changeSpeed(e.key === "ArrowUp" ? 1 : -1);
+    // auto-scroll (#399): S starts and stops it; while it runs, ↑ ↓ + − change its speed
+    if (e.key === "s" || e.key === "S") return e.repeat || setAutoScroll(!A.on);
+    const faster = { ArrowUp: 1, ArrowDown: -1, "+": 1, "=": 1, "-": -1, "−": -1 }[e.key];
+    if (A.on && faster) {
+      changeSpeed(faster);
       return true;
     }
     const s = { ArrowDown: 0.2, ArrowUp: -0.2, PageDown: 0.85, PageUp: -0.85, " ": e.shiftKey ? -0.85 : 0.85 }[e.key];
     if (!s) return false;
+    byHand();  // a page down by key while it runs: it holds a moment, so the smooth scroll isn't cut off
     vbox()?.scrollBy({ top: s * innerHeight, behavior: "smooth" });
     return true;
   }
@@ -1003,7 +1025,10 @@ function key(e) {
 /* the wheel over the host's own bars (the progress strip at the bottom) still scrolls the pages */
 function wheel(e) {
   if (!R.book) return;
-  if (R.mode === "vertical") vbox()?.scrollBy(0, wheelDelta(e).y);
+  if (R.mode === "vertical") {
+    byHand();  // auto-scroll (#399) holds a moment
+    vbox()?.scrollBy(0, wheelDelta(e).y);
+  }
   else if (!e.ctrlKey) wheelScroll(e);
 }
 
