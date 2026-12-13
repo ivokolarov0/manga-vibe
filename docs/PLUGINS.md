@@ -253,6 +253,12 @@ page made the book read) and `kind` (`"volume"` or `"chapter"`). The Read / Unre
 it: a reader's save says it's one with `"reader": true` in `PUT /api/books/<id>/progress` (a save with
 neither `reader` nor `completed` counts as one too). The built-in Reading stats plugin keeps reading sessions from it.
 
+**`on_books_added(ctx, event)`** (Plugin API 61, issue #395) comes once per scan (or folder change the
+watcher saw) that added books, after they're saved: `event` is `{ "at": <UTC, ISO>, "books": [{ "book",
+"series", "new_series" }] }` (ids). Only news: the new books of series that were here before, and new
+series in libraries that had series before. A new library's first scan sends nothing. The built-in New
+books plugin keeps a feed from it and sends the notifications.
+
 A tracker sync looks like this:
 
 ```python

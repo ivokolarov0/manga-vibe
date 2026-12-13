@@ -380,7 +380,7 @@ msgstr "すべて読了"
 msgid "All selected"
 msgstr "すべて選択済み"
 
-#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html
+#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/settings.html
 msgid "All series"
 msgstr "すべてのシリーズ"
 
@@ -423,6 +423,10 @@ msgstr "常に"
 #: app/web/static/js/common.js
 msgid "Always visible"
 msgstr "常に表示"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "An Apprise API server's notify address, e.g. http://apprise:8000/notify/manga: it passes the message on to the services set up there"
+msgstr "Apprise API サーバーの通知アドレス（例：http://apprise:8000/notify/manga）。そこで設定したサービスにメッセージを転送します"
 
 #: app/web/static/js/app.js
 msgid "an earlier update"
@@ -468,6 +472,10 @@ msgstr "外観"
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Apply"
 msgstr "適用"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Apprise API address"
+msgstr "Apprise API のアドレス"
 
 #: app/web/static/js/app.js
 msgid "Ascending"
@@ -1351,6 +1359,10 @@ msgstr "端末の既定"
 msgid "Disabled"
 msgstr "無効"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Discord webhook"
+msgstr "Discord のウェブフック"
+
 #: app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Display"
 msgstr "表示"
@@ -1495,6 +1507,10 @@ msgstr "重複"
 msgid "e.g. Comics"
 msgstr "例: コミック"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "e.g. https://ntfy.sh/my-manga (your server and topic). Empty: no ntfy message"
+msgstr "例：https://ntfy.sh/my-manga（サーバーとトピック）。空欄なら ntfy には送りません"
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr "ライブラリごとに自分のシリーズを表示し、ホーム画面のタブで切り替えます。フォルダのシリーズはそのライブラリに表示されます（設定 → ライブラリのフォルダ）。シリーズは編集で別のライブラリへ移せ、カードを長押しすれば複数まとめて移せます。ファイルは移動しません。"
@@ -1590,6 +1606,10 @@ msgstr "すべてのプラグインを読み込みました。"
 #: app/web/static/js/app.js
 msgid "Every row of Home is hidden. Show them again in Settings → Display → Home page."
 msgstr "ホームの行はすべて非表示です。設定 → 表示 → ホームページでもう一度表示できます。"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Every series"
+msgstr "すべてのシリーズ"
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Every series is optimized already"
@@ -1746,6 +1766,10 @@ msgstr "ファイルだけでは足りません。{url} を参照してくださ
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Files left"
 msgstr "残ったファイル"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Fill in an ntfy, Discord or Apprise address first"
+msgstr "先に ntfy、Discord、Apprise のいずれかのアドレスを入力してください"
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "Fills in series metadata"
@@ -2452,6 +2476,10 @@ msgstr "検索を MangaVibe のデータベースに保存します。外部に�
 msgid "Keeps the accounts (password hashes) in MangaVibe's database; connects to nothing"
 msgstr "アカウント（パスワードのハッシュ）を MangaVibe のデータベースに保存します。外部には接続しません"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Keeps the last 90 days of new books in MangaVibe's database"
+msgstr "過去90日分の新しい本を MangaVibe のデータベースに保存します"
+
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Keeps the log in MangaVibe's database; connects to nothing"
 msgstr "ログを MangaVibe のデータベースに保存します。外部には接続しません"
@@ -2801,9 +2829,21 @@ msgstr "MangaVibe が {from} から {to} にアップデートされました"
 msgid "MangaVibe's own plugins"
 msgstr "MangaVibe 公式のプラグイン"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: a new book"
+msgstr "MangaVibe：新しい本が1冊"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: a test message"
+msgstr "MangaVibe：テストメッセージ"
+
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "MangaVibe: Home"
 msgstr "MangaVibe：ホーム"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: {n} new books"
+msgstr "MangaVibe：新しい本が{n}冊"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Manhua"
@@ -2903,6 +2943,10 @@ msgstr "最大"
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Medium"
 msgstr "中"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Messages about"
+msgstr "通知の対象"
 
 #: app/plugins/__init__.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Metadata"
@@ -3101,13 +3145,25 @@ msgstr "隠さない"
 msgid "Never match"
 msgstr "マッチさせない"
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/__init__.py app/plugins/builtin/new_books/nav.html app/plugins/builtin/new_books/new_books.js app/plugins/builtin/new_books/settings.html
 msgid "New books"
 msgstr "新しい本"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New books will be told here."
+msgstr "新しい本はここでお知らせします。"
+
+#: app/plugins/builtin/new_books/nav.html
+msgid "New books: {n} you haven't seen"
+msgstr "新しい本：未確認 {n} 冊"
 
 #: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
 msgid "New collection"
 msgstr "新しいコレクション"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New for you"
+msgstr "あなたへの新着"
 
 #: app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/tabs.html
 msgid "New library"
@@ -3137,9 +3193,13 @@ msgstr "新しいプラグインのソース"
 msgid "New reading list"
 msgstr "新しいリーディングリスト"
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/settings.html
 msgid "New series"
 msgstr "新しいシリーズ"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New series: {title}"
+msgstr "新しいシリーズ：{title}"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "New version: {version}"
@@ -3381,6 +3441,10 @@ msgstr "選択肢にありません"
 msgid "Not running: {why}"
 msgstr "停止中：{why}"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Not sent to: {targets}"
+msgstr "送信できませんでした：{targets}"
+
 #: app/plugins/builtin/collections/collections.js
 msgid "Not started"
 msgstr "未読"
@@ -3437,6 +3501,14 @@ msgstr "{library} にはまだ何もありません。編集でシリーズを�
 msgid "Nothing matches these filters."
 msgstr "このフィルターに一致するものはありません。"
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "Nothing new in the series you follow (reading, planned, on hold or favorites)."
+msgstr "フォロー中のシリーズ（読書中・読む予定・中断中・お気に入り）に新着はありません。"
+
+#: app/plugins/builtin/new_books/settings.html
+msgid "Nothing new yet."
+msgstr "まだ新着はありません。"
+
 #: app/plugins/builtin/want_to_read/settings.html
 msgid "Nothing on it yet."
 msgstr "まだ何もありません。"
@@ -3488,6 +3560,10 @@ msgstr "小説"
 #: app/web/templates/ui/macros.html
 msgid "Now: {title}"
 msgstr "処理中：{title}"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "ntfy topic address"
+msgstr "ntfy トピックのアドレス"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Numbers set by you"
@@ -4070,7 +4146,7 @@ msgstr "範囲"
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr "ディスク上のファイルを直したあと、このシリーズのフォルダを読み直します"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr "既読"
 
@@ -4651,9 +4727,21 @@ msgstr "選択したファイル"
 msgid "Selected series"
 msgstr "選択したシリーズ"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Send a test message"
+msgstr "テストメッセージを送信"
+
 #: app/api/system.py
 msgid "Send the plugin's source and id"
 msgstr "プラグインのソースと ID を送ってください"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Sends a message to the ntfy, Discord or Apprise addresses you give, and nowhere else"
+msgstr "指定した ntfy、Discord、Apprise のアドレスにだけメッセージを送ります"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Sent"
+msgstr "送信しました"
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
@@ -4679,6 +4767,10 @@ msgstr "シリーズの表紙"
 msgid "Series gone"
 msgstr "なくなったシリーズ"
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "Series I follow"
+msgstr "フォロー中のシリーズ"
+
 #: app/api/common.py app/api/series.py app/plugins/builtin/anilist_recommendations/api.py
 msgid "Series not found"
 msgstr "シリーズが見つかりません"
@@ -4698,6 +4790,10 @@ msgstr "1 ページのシリーズ数"
 #: app/plugins/builtin/content_limits/account_row.html
 msgid "Series rated above it are hidden from this account everywhere, their books and pages too"
 msgstr "これより上の区分のシリーズは、本やページも含めてこのアカウントからどこでも隠されます"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Series someone reads"
+msgstr "誰かが読んでいるシリーズ"
 
 #: app/plugins/builtin/content_limits/account_row.html
 msgid "Series without metadata have no rating yet. Hidden is the safer choice"
@@ -4823,7 +4919,7 @@ msgstr "本棚の設定"
 msgid "Shift the pairs by one page"
 msgstr "組み合わせを 1 ページずらす"
 
-#: app/web/templates/settings/plugins.html
+#: app/plugins/builtin/new_books/settings.html app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr "表示"
 
@@ -5439,6 +5535,10 @@ msgstr "設定の更新ページ"
 msgid "The volume can't be below 0"
 msgstr "巻数は 0 未満にできません"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "The webhook address from a Discord channel's settings → Integrations"
+msgstr "Discord チャンネルの設定 → 連携サービス にあるウェブフックのアドレス"
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Their folder's library"
 msgstr "フォルダのライブラリ"
@@ -5675,7 +5775,7 @@ msgstr "終了日"
 msgid "to chapter"
 msgstr "終わりの話"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "Today"
 msgstr "今日"
 
@@ -6167,6 +6267,14 @@ msgstr "ライブラリを何でどう絞り込み・並べ替えるか"
 msgid "What the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job."
 msgstr "ライブラリの絞り込みと並べ替えの基準：読書状況、刊行状況、ジャンルとタグ、作者、長さ、お気に入り、頭文字、並べ替え。組み込み。同じ役割のプラグインで置き換えられます。"
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "What turned up in the library over the last 90 days, newest first. Not the books a new library brought when it was added."
+msgstr "過去90日間にライブラリに入ったものを新しい順に表示します。新しいライブラリを追加したときの本は含みません。"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "What turned up in your library: a feed by day for the series you follow (with a Home row), and a message per scan to ntfy, Discord or Apprise if you like. Built in."
+msgstr "ライブラリの新着：フォロー中のシリーズを日ごとに表示（ホームにも1行）し、必要ならスキャンごとに ntfy、Discord、Apprise に通知します。内蔵。"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr "NAS やパソコン上での {path} のパス。例：{example1}、{example2}。シリーズのページで表示・コピーできます。"
@@ -6303,7 +6411,7 @@ msgstr "年間のまとめ"
 msgid "Yes"
 msgstr "はい"
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js
 msgid "Yesterday"
 msgstr "昨日"
 

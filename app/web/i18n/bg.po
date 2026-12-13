@@ -381,7 +381,7 @@ msgstr "Всичко е прочетено"
 msgid "All selected"
 msgstr "Всички са избрани"
 
-#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html
+#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/settings.html
 msgid "All series"
 msgstr "Всички поредици"
 
@@ -424,6 +424,10 @@ msgstr "Винаги"
 #: app/web/static/js/common.js
 msgid "Always visible"
 msgstr "Винаги видима"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "An Apprise API server's notify address, e.g. http://apprise:8000/notify/manga: it passes the message on to the services set up there"
+msgstr "Адресът за известия на сървър Apprise API, напр. http://apprise:8000/notify/manga: той препраща съобщението към услугите, настроени там"
 
 #: app/web/static/js/app.js
 msgid "an earlier update"
@@ -470,6 +474,10 @@ msgstr "Външен вид"
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Apply"
 msgstr "Приложи"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Apprise API address"
+msgstr "Адрес на Apprise API"
 
 #: app/web/static/js/app.js
 msgid "Ascending"
@@ -1359,6 +1367,10 @@ msgstr "По подразбиране на устройството"
 msgid "Disabled"
 msgstr "Изключен"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Discord webhook"
+msgstr "Discord webhook"
+
 #: app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Display"
 msgstr "Изглед"
@@ -1503,6 +1515,10 @@ msgstr "Дубликати"
 msgid "e.g. Comics"
 msgstr "напр. Комикси"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "e.g. https://ntfy.sh/my-manga (your server and topic). Empty: no ntfy message"
+msgstr "напр. https://ntfy.sh/my-manga (вашият сървър и тема). Празно: без съобщение в ntfy"
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr "Всяка библиотека показва своите поредици, избрана с разделите на началния екран. Поредиците на дадена папка са в нейната библиотека (Настройки → Папки на библиотеката); една поредица се мести в друга чрез Редактиране, а няколко наведнъж – със задържане на карта. Файловете никога не се местят."
@@ -1598,6 +1614,10 @@ msgstr "Всички добавки са заредени."
 #: app/web/static/js/app.js
 msgid "Every row of Home is hidden. Show them again in Settings → Display → Home page."
 msgstr "Всички редове на началната страница са скрити. Покажете ги отново в Настройки → Изглед → Начална страница."
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Every series"
+msgstr "Всички поредици"
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Every series is optimized already"
@@ -1754,6 +1774,10 @@ msgstr "Само файловете не стигат. Вижте {url}"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Files left"
 msgstr "Останали файлове"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Fill in an ntfy, Discord or Apprise address first"
+msgstr "Първо попълнете адрес за ntfy, Discord или Apprise"
 
 #: app/plugins/builtin/mangaupdates.py
 msgid "Fills in series metadata"
@@ -2461,6 +2485,10 @@ msgstr "Пази търсенията си в базата данни на Manga
 msgid "Keeps the accounts (password hashes) in MangaVibe's database; connects to nothing"
 msgstr "Пази акаунтите (хешове на паролите) в базата данни на MangaVibe; не се свързва никъде"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Keeps the last 90 days of new books in MangaVibe's database"
+msgstr "Пази новите книги от последните 90 дни в базата данни на MangaVibe"
+
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Keeps the log in MangaVibe's database; connects to nothing"
 msgstr "Пази дневника в базата данни на MangaVibe; не се свързва никъде"
@@ -2811,9 +2839,21 @@ msgstr "MangaVibe беше обновен от {from} на {to}"
 msgid "MangaVibe's own plugins"
 msgstr "Собствените добавки на MangaVibe"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: a new book"
+msgstr "MangaVibe: нова книга"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: a test message"
+msgstr "MangaVibe: пробно съобщение"
+
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "MangaVibe: Home"
 msgstr "MangaVibe: Начало"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "MangaVibe: {n} new books"
+msgstr "MangaVibe: {n} нови книги"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Manhua"
@@ -2916,6 +2956,10 @@ msgstr "Макс."
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Medium"
 msgstr "Средни"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Messages about"
+msgstr "Съобщения за"
 
 #: app/plugins/__init__.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Metadata"
@@ -3119,13 +3163,25 @@ msgstr "Никога"
 msgid "Never match"
 msgstr "Никога да не се свързва"
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/__init__.py app/plugins/builtin/new_books/nav.html app/plugins/builtin/new_books/new_books.js app/plugins/builtin/new_books/settings.html
 msgid "New books"
 msgstr "Нови книги"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New books will be told here."
+msgstr "Новите книги ще се съобщават тук."
+
+#: app/plugins/builtin/new_books/nav.html
+msgid "New books: {n} you haven't seen"
+msgstr "Нови книги: {n}, които не сте виждали"
 
 #: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
 msgid "New collection"
 msgstr "Нова колекция"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New for you"
+msgstr "Ново за вас"
 
 #: app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/tabs.html
 msgid "New library"
@@ -3155,9 +3211,13 @@ msgstr "Нов източник на добавки"
 msgid "New reading list"
 msgstr "Нов списък за четене"
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/settings.html
 msgid "New series"
 msgstr "Нови поредици"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New series: {title}"
+msgstr "Нова поредица: {title}"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "New version: {version}"
@@ -3399,6 +3459,10 @@ msgstr "Не е от възможностите"
 msgid "Not running: {why}"
 msgstr "Не работи: {why}"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Not sent to: {targets}"
+msgstr "Не е изпратено до: {targets}"
+
 #: app/plugins/builtin/collections/collections.js
 msgid "Not started"
 msgstr "Не е започната"
@@ -3455,6 +3519,14 @@ msgstr "В {library} още няма нищо. Преместете пореди
 msgid "Nothing matches these filters."
 msgstr "Нищо не отговаря на тези филтри."
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "Nothing new in the series you follow (reading, planned, on hold or favorites)."
+msgstr "Нищо ново в поредиците, които следите (четени, за четене, на пауза или любими)."
+
+#: app/plugins/builtin/new_books/settings.html
+msgid "Nothing new yet."
+msgstr "Още нищо ново."
+
 #: app/plugins/builtin/want_to_read/settings.html
 msgid "Nothing on it yet."
 msgstr "Още няма нищо в него."
@@ -3506,6 +3578,10 @@ msgstr "Новела"
 #: app/web/templates/ui/macros.html
 msgid "Now: {title}"
 msgstr "Сега: {title}"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "ntfy topic address"
+msgstr "Адрес на тема в ntfy"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Numbers set by you"
@@ -4089,7 +4165,7 @@ msgstr "Диапазон"
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr "Прочети отново папката на поредицата, след като поправите файловете на диска"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr "Прочетена"
 
@@ -4679,9 +4755,21 @@ msgstr "Избрани файлове"
 msgid "Selected series"
 msgstr "Избрани поредици"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Send a test message"
+msgstr "Изпращане на пробно съобщение"
+
 #: app/api/system.py
 msgid "Send the plugin's source and id"
 msgstr "Изпратете източника и id на добавката"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Sends a message to the ntfy, Discord or Apprise addresses you give, and nowhere else"
+msgstr "Изпраща съобщение до адресите за ntfy, Discord или Apprise, които дадете, и никъде другаде"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Sent"
+msgstr "Изпратено"
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
@@ -4707,6 +4795,10 @@ msgstr "Корица на поредицата"
 msgid "Series gone"
 msgstr "Изчезнали поредици"
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "Series I follow"
+msgstr "Поредиците, които следя"
+
 #: app/api/common.py app/api/series.py app/plugins/builtin/anilist_recommendations/api.py
 msgid "Series not found"
 msgstr "Поредицата не е намерена"
@@ -4726,6 +4818,10 @@ msgstr "Поредици на страница"
 #: app/plugins/builtin/content_limits/account_row.html
 msgid "Series rated above it are hidden from this account everywhere, their books and pages too"
 msgstr "Поредиците с по-висока оценка се скриват навсякъде от този профил, а също книгите и страниците им"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Series someone reads"
+msgstr "Поредици, които някой чете"
 
 #: app/plugins/builtin/content_limits/account_row.html
 msgid "Series without metadata have no rating yet. Hidden is the safer choice"
@@ -4851,7 +4947,7 @@ msgstr "Настройки на рафта"
 msgid "Shift the pairs by one page"
 msgstr "Измести двойките с една страница"
 
-#: app/web/templates/settings/plugins.html
+#: app/plugins/builtin/new_books/settings.html app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr "Покажи"
 
@@ -5471,6 +5567,10 @@ msgstr "Страницата Обновления в Настройки"
 msgid "The volume can't be below 0"
 msgstr "Томът не може да е под 0"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "The webhook address from a Discord channel's settings → Integrations"
+msgstr "Адресът на webhook от настройките на Discord канал → Integrations"
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Their folder's library"
 msgstr "Библиотеката на папката им"
@@ -5707,7 +5807,7 @@ msgstr "До"
 msgid "to chapter"
 msgstr "до глава"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js app/plugins/builtin/reading_stats/stats.js app/web/static/js/kit.js
 msgid "Today"
 msgstr "Днес"
 
@@ -6199,6 +6299,14 @@ msgstr "По какво и как може да се филтрира и под�
 msgid "What the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job."
 msgstr "По какво може да се филтрира и подрежда библиотеката: състояние на четене, издаване, жанрове и етикети, автор, дължина, любими, първа буква и подредбите. Вградена; заменете я с добавка, която върши същото."
 
+#: app/plugins/builtin/new_books/settings.html
+msgid "What turned up in the library over the last 90 days, newest first. Not the books a new library brought when it was added."
+msgstr "Какво се появи в библиотеката през последните 90 дни, най-новото първо. Без книгите, които нова библиотека донесе при добавянето си."
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "What turned up in your library: a feed by day for the series you follow (with a Home row), and a message per scan to ntfy, Discord or Apprise if you like. Built in."
+msgstr "Какво се появи в библиотеката ви: списък по дни за поредиците, които следите (и ред на началната страница), и по желание съобщение за всяко сканиране до ntfy, Discord или Apprise. Вграден."
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr "Какво е {path} на вашия NAS или компютър, напр. {example1} или {example2}. Страницата на поредицата го показва и копира."
@@ -6335,7 +6443,7 @@ msgstr "Годината накратко"
 msgid "Yes"
 msgstr "Да"
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/new_books.js
 msgid "Yesterday"
 msgstr "Вчера"
 

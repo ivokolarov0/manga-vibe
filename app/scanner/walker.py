@@ -28,6 +28,27 @@ status = {"running": False, "library_id": None, "library": None, "current": None
           "new_series": 0, "changed_books": 0, "missing_series": 0, "missing_books": 0}
 CHANGE_COUNTS = ("new_series", "new_books", "changed_books", "missing_series", "missing_books")
 _lock = threading.Lock()
+# What a scan added, for on_books_added (#395): the new books of series that were here before, and the books of
+# new series in libraries that had series before (a new library's first scan is no news). [(Book, is_new_series)];
+# `_settled_libs`: the libraries that had series when the scan started.
+_added: list = []
+_settled_libs: set = set()
+
+
+def _start_news(db):
+    _added.clear()
+    _settled_libs.clear()
+    _settled_libs.update(lid for (lid,) in db.query(Series.library_id).distinct())
+
+
+def _tell_news():
+    """Tell plugins what the scan added (once, after it's saved): on_books_added."""
+    if not _added:
+        return
+    books = [{"book": b.id, "series": b.series_id, "new_series": new} for b, new in _added if b.id is not None]
+    _added.clear()
+    if books:
+        plugins.emit("on_books_added", {"at": now().isoformat(), "books": books})
 
 
 def now():
@@ -100,6 +121,7 @@ def scan_all(lib_id: int | None = None, by_person=False):
                       finished_at=None, done=0, total=0, errors=0, **dict.fromkeys(CHANGE_COUNTS, 0))
         db = SessionLocal()
         try:
+            _start_news(db)
             libs = db.query(Library)
             if lib_id is not None:
                 libs = libs.filter(Library.id == lib_id)
@@ -107,9 +129,11 @@ def scan_all(lib_id: int | None = None, by_person=False):
                 scan_library(db, lib)
         finally:
             db.close()
+        _tell_news()
     except Exception:
         log.exception("Scan failed")
     finally:
+        _added.clear()
         status.update(running=False, current=None, finished_at=now().isoformat())
         _lock.release()
     if by_person or any(status[k] for k in CHANGE_COUNTS):
@@ -246,6 +270,9 @@ def scan_series(db, lib, folder: Path, recheck_errors=True, reparse=False) -> Se
             status["new_books"] += 1
             if not is_new and _settled(series):
                 series.books_added_at = now()  # Home's Recently updated (#291)
+                _added.append((book, False))  # news for plugins (#395)
+            elif is_new and lib.id in _settled_libs:
+                _added.append((book, True))  # a new series in a library that was here before
         elif book.mtime != -1 and (book.file_size, book.mtime) != (size, mtime):
             status["changed_books"] += 1  # the file changed (not a forced re-read, not a broken one re-checked)
         before = (book.file_size, book.mtime, book.missing_since, book.error, book.page_count, book.format)
@@ -436,6 +463,7 @@ def scan_folder(lib_id: int, folder: Path):
             if lib is None or not Path(lib.root_path).is_dir():
                 return False  # folder removed from the app, or the share isn't mounted: change nothing
             counts = _counts()  # they describe the last full scan
+            _start_news(db)
             try:
                 if folder.is_dir():
                     known = db.query(Series.id).filter_by(folder_path=str(folder)).first() is not None
@@ -447,9 +475,11 @@ def scan_folder(lib_id: int, folder: Path):
                     if series is not None and series.missing_since is None:
                         series.missing_since = now()
                 db.commit()
+                _tell_news()
             finally:
                 status.update(counts)
     finally:
+        _added.clear()
         _lock.release()
     if new:
         from app.metadata import worker
