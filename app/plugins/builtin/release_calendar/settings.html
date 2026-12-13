@@ -1,0 +1,101 @@
+<!-- Settings → Releases (#/settings/releases, everyone's own): releasesPage in releases.js -->
+<section x-show="section === 'releases'" x-data="releasesPage" class="releases-page" aria-labelledby="releases-title">
+  <h2 id="releases-title" x-text="t('Releases')"></h2>
+  <p class="muted" x-text="t('The next chapters of your series, estimated from how often they came out lately on MangaUpdates (no site gives future dates for manga), and what came out lately.')"></p>
+  <div class="rc-options">
+    <div x-field class="setting-row">
+      <span class="label"><span x-text="t('Show')"></span></span>
+      <div class="segmented" x-choice :aria-label="t('Show')">
+        <button type="button" :class="{ on: scope === 'mine' }" @click="setScope('mine')" x-text="t('Series I follow')"></button>
+        <button type="button" :class="{ on: scope === 'favorites' }" @click="setScope('favorites')" x-text="t('Favorites')"></button>
+        <button type="button" :class="{ on: scope === 'all' }" @click="setScope('all')" x-text="t('All series')"></button>
+      </div>
+    </div>
+    <div x-field class="setting-row">
+      <span class="label"><span x-text="t('View')"></span></span>
+      <div class="segmented" x-choice :aria-label="t('View')">
+        <button type="button" :class="{ on: view === 'list' }" @click="setView('list')" x-text="t('List')"></button>
+        <button type="button" :class="{ on: view === 'month' }" @click="setView('month')" x-text="t('Month')"></button>
+      </div>
+    </div>
+  </div>
+
+  <template x-if="data">
+    <div>
+      <p class="muted rc-note" x-show="!data.checked && data.waiting"
+         x-text="tn('Asking MangaUpdates about {n} series: the first dates come within the hour.', 'Asking MangaUpdates about {n} series: the first dates come within the hour.', data.waiting, { n: fmtNum(data.waiting) })"></p>
+      <p class="muted rc-note" x-show="!data.checked && !data.waiting"
+         x-text="t('No series is matched on MangaUpdates yet. The dates come from there: match your series with MangaUpdates or MangaBaka (Metadata) first.')"></p>
+
+      <!-- the list: coming up by day, then out lately -->
+      <div x-show="view === 'list'">
+        <h3 class="rc-head" x-text="t('Coming up')"></h3>
+        <p class="muted" x-show="data.checked && !data.upcoming.length" x-text="scope === 'mine'
+          ? t('Nothing expected soon for the series you follow (reading, planned, on hold or favorites).')
+          : t('Nothing expected soon.')"></p>
+        <template x-for="d in days" :key="d.date">
+          <section class="rc-day">
+            <h4 x-text="dayName(d.date)"></h4>
+            <ul class="rc-list">
+              <template x-for="r in d.items" :key="r.series">
+                <li class="rc-row">
+                  <a :href="`#/series/${r.series}`" class="rc-series">
+                    <img :src="r.poster" alt="" loading="lazy">
+                    <span><b x-text="r.title"></b><small x-text="nextText(r)"></small></span>
+                  </a>
+                  <span class="rc-tag" x-text="t('Estimate')"></span>
+                </li>
+              </template>
+            </ul>
+          </section>
+        </template>
+
+        <h3 class="rc-head" x-text="t('Out lately')" x-show="recentList.length"></h3>
+        <ul class="rc-list">
+          <template x-for="r in recentList" :key="r.series + r.date">
+            <li class="rc-row">
+              <a :href="`#/series/${r.series}`" class="rc-series">
+                <img :src="r.poster" alt="" loading="lazy">
+                <span><b x-text="r.title"></b><small x-text="dayName(r.date) + ' · ' + recentText(r)"></small></span>
+              </a>
+              <span class="rc-tag missing" x-show="r.have === false" x-text="t('Not in your library')"></span>
+            </li>
+          </template>
+        </ul>
+      </div>
+
+      <!-- the month: what came out (covers) and what may come (estimates, faded) -->
+      <div x-show="view === 'month'" class="rc-month">
+        <div class="rc-month-head">
+          <button type="button" class="iconbtn" :disabled="!canMove(-1)" @click="move(-1)" :aria-label="t('Previous month')">
+            <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+          <h3 x-text="monthName"></h3>
+          <button type="button" class="iconbtn" :disabled="!canMove(1)" @click="move(1)" :aria-label="t('Next month')">
+            <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+        </div>
+        <div class="rc-grid" role="grid" :aria-label="monthName">
+          <div class="rc-week rc-weekdays" role="row">
+            <template x-for="w in weekdays" :key="w"><span role="columnheader" x-text="w"></span></template>
+          </div>
+          <template x-for="week in weeks" :key="week[0].key">
+            <div class="rc-week" role="row">
+              <template x-for="day in week" :key="day.key">
+                <div class="rc-cell" role="gridcell" :class="{ out: !day.inMonth, today: day.today }" :aria-label="dayLabel(day)">
+                  <span class="rc-n" x-text="fmtNum(day.n)"></span>
+                  <div class="rc-covers">
+                    <template x-for="r in day.items.slice(0, 3)" :key="r.series + (r.out ? 'o' : 'e')">
+                      <a :href="`#/series/${r.series}`" :class="{ estimate: !r.out, missing: r.have === false }" :title="r.title">
+                        <img :src="r.poster" alt="" loading="lazy"></a>
+                    </template>
+                    <span class="rc-more" x-show="day.items.length > 3" x-text="'+' + fmtNum(day.items.length - 3)"></span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+        <p class="muted rc-legend" x-text="t('Faded covers are estimates; a red edge: out, but not in your library.')"></p>
+      </div>
+    </div>
+  </template>
+</section>
