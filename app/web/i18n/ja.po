@@ -80,8 +80,8 @@ msgid "A day"
 msgstr "1 日"
 
 #: app/web/static/js/app.js
-msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"
-msgstr "1枚の画像としてスキャンされた見開きページ（「ページ」モードで1ページずつ表示するとき）。分割：左右の半分を読む順に2ページとして表示。回転：90度回して縦向きの画面いっぱいに表示"
+msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"
+msgstr "1枚の画像としてスキャンされた見開きページ（「ページ」モードで1ページずつ表示するとき）。分割：左右の半分を2ページとして表示。回転：90度回して縦向きの画面いっぱいに表示"
 
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
@@ -2640,6 +2640,10 @@ msgstr "左"
 msgid "Left back, right forward"
 msgstr "左で戻る、右で進む"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Left half first"
+msgstr "左半分から"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Left safe mode"
 msgstr "セーフモードを終了しました"
@@ -4608,6 +4612,10 @@ msgstr "版 {n}"
 msgid "Right"
 msgstr "右"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Right half first"
+msgstr "右半分から"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Right to left"
 msgstr "右から左"
@@ -5258,6 +5266,14 @@ msgstr "背表紙を回して"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Split in two"
 msgstr "2つに分割"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Split order"
+msgstr "分割の順番"
+
+#: app/api/system.py
+msgid "Split order: right or left"
+msgstr "分割の順番：right または left"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -6531,6 +6547,10 @@ msgstr "どちらのデータベースにしますか？"
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Which edition your files are from (regular, kanzenban, omnibus...). Automatic: worked out from the pages per volume and the editions MangaUpdates lists"
 msgstr "ファイルの版（通常版、完全版、合本版など）。自動：1 巻あたりのページ数と MangaUpdates の版情報から判断"
+
+#: app/web/static/js/app.js
+msgid "Which half of a split double page shows first. Manga: the right one"
+msgstr "分割した見開きページのどちらの半分を先に表示するか。マンガは右から"
 
 #: app/plugins/builtin/libraries/edit_field.html
 msgid "Which library it shows in. The files stay in their folder."

@@ -2111,8 +2111,12 @@ const SETTING_ROWS = {
       inline: true, options: [["off", t("Off")], ["on", t("On")]] },
     // also in the reading options (#398)
     { key: "reader_wide", label: t("Wide pages"),
-      hint: t("A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"),
+      hint: t("A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"),
       options: [["whole", t("Show whole")], ["split", t("Split in two")], ["turn", t("Turn to fit")]] },
+    // also in the reading options (#418): manga is read right to left, so its right half comes first
+    { key: "reader_split_order", label: t("Split order"), show: (st) => st.reader_wide === "split",
+      hint: t("Which half of a split double page shows first. Manga: the right one"),
+      inline: true, options: [["right", t("Right half first")], ["left", t("Left half first")]] },
     // vertical mode's auto-scroll (#399): started with its button with the controls, or S
     { key: "reader_scroll_speed", label: t("Auto-scroll speed"),
       hint: t("Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"),

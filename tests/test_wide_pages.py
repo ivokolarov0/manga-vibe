@@ -82,3 +82,14 @@ def test_wide_setting(client):
         assert client.put("/api/settings", json={"reader_wide": "rotate"}).status_code == 400
     finally:
         client.put("/api/settings", json={"reader_wide": "whole"})
+
+
+def test_split_order_setting(client):
+    """#418: manga is read right to left, so a split double page shows its right half first by default."""
+    assert client.get("/api/settings").json()["reader_split_order"] == "right"
+    try:
+        for v in ("left", "right"):
+            assert client.put("/api/settings", json={"reader_split_order": v}).json()["reader_split_order"] == v
+        assert client.put("/api/settings", json={"reader_split_order": "auto"}).status_code == 400
+    finally:
+        client.put("/api/settings", json={"reader_split_order": "right"})

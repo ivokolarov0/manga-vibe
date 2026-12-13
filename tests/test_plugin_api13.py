@@ -149,7 +149,7 @@ MCP_SETTINGS = [
     "reader_mode", "reader_fit",
     "reader_spread", "auto_fullscreen", "preload", "reader_autohide", "reader_top_bar", "reader_drawer_side", "reader_tap_layout",
     "reader_progress", "reader_volume_keys", "overlay_opacity", "overlay_outline", "reader_brightness", "reader_contrast",
-    "reader_colors", "reader_crop", "reader_wide", "reader_scroll_speed", "reader_scroll_touch", "auto_match", "match_threshold", "include_adult", "auto_update",
+    "reader_colors", "reader_crop", "reader_wide", "reader_split_order", "reader_scroll_speed", "reader_scroll_touch", "auto_match", "match_threshold", "include_adult", "auto_update",
 ]
 SEE = " changed: update this test's lists, and FILTERS / SORTS / SETTINGS in manga-vibe-mcp's mcp/tools.py"
 

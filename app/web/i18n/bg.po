@@ -80,8 +80,8 @@ msgid "A day"
 msgstr "Ден"
 
 #: app/web/static/js/app.js
-msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages, in reading order. Turn: turned a quarter, to fill an upright screen"
-msgstr "Двойна страница, сканирана като една картина, в режим „Страници“ с по една страница. Разделяне: двете ѝ половини като две страници, по реда на четене. Завъртане: обърната на четвърт оборот, за да запълни изправен екран"
+msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"
+msgstr "Двойна страница, сканирана като една картина, в режим „Страници“ с по една страница. Разделяне: двете ѝ половини като две страници. Завъртане: обърната на четвърт оборот, за да запълни изправен екран"
 
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
@@ -2649,6 +2649,10 @@ msgstr "Лява"
 msgid "Left back, right forward"
 msgstr "Ляво назад, дясно напред"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Left half first"
+msgstr "Първо лявата половина"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Left safe mode"
 msgstr "Излезе от безопасния режим"
@@ -4633,6 +4637,10 @@ msgstr "ред. {n}"
 msgid "Right"
 msgstr "Дясна"
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Right half first"
+msgstr "Първо дясната половина"
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Right to left"
 msgstr "Отдясно наляво"
@@ -5290,6 +5298,14 @@ msgstr "завъртени гръбчета"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Split in two"
 msgstr "Разделяне на две"
+
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Split order"
+msgstr "Ред при разделяне"
+
+#: app/api/system.py
+msgid "Split order: right or left"
+msgstr "Ред при разделяне: right или left"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
@@ -6564,6 +6580,10 @@ msgstr "Коя база данни?"
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Which edition your files are from (regular, kanzenban, omnibus...). Automatic: worked out from the pages per volume and the editions MangaUpdates lists"
 msgstr "От кое издание са файловете ви (стандартно, канзенбан, омнибус...). Автоматично: по страниците на том и изданията в MangaUpdates"
+
+#: app/web/static/js/app.js
+msgid "Which half of a split double page shows first. Manga: the right one"
+msgstr "Коя половина на разделена двойна страница се показва първа. За манга: дясната"
 
 #: app/plugins/builtin/libraries/edit_field.html
 msgid "Which library it shows in. The files stay in their folder."
