@@ -37,6 +37,8 @@ const ICONS = {
   book: svg(`<path d="M12 6v14M12 6C10 4.5 7 4 4 4v14c3 0 6 .5 8 2M12 6c2-1.5 5-2 8-2v14c-3 0-6 .5-8 2"/>`),
   shift: svg(`<path d="M4 12h14M14 8l4 4-4 4"/><path d="M4 6v12"/>`),
   order: svg(`<path d="M20 8H6l3-3M4 16h14l-3 3"/>`),
+  // crop marks
+  crop: svg(`<path d="M6 2v14a2 2 0 0 0 2 2h14M18 22V8a2 2 0 0 0-2-2H2"/>`),
 };
 
 const escHtml = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -71,9 +73,16 @@ function pageWidth(i) {
   return WIDTHS.find((w) => w >= want) || WIDTHS[WIDTHS.length - 1];
 }
 
+/* Crop borders (#397, reader_crop): the server cuts plain white or black borders off the resized pages;
+   in vertical mode only the sides, so panels running from one page into the next stay joined. Original
+   size shows the whole page. */
+function cropped() { return opts().reader_crop === "on" && fit() !== "original"; }
+
 function pageUrl(i, full = false) {
+  // full: the sharp page for a big zoom, at its own size (cropped too, so it doesn't change shape)
+  const crop = cropped() ? (R.mode === "vertical" ? "sides" : "all") : "";
   const w = full ? 0 : pageWidth(i);
-  return `/api/books/${R.book.id}/pages/${i}?v=${R.book.version}${w ? "&w=" + w : ""}`;
+  return `/api/books/${R.book.id}/pages/${i}?v=${R.book.version}${w ? "&w=" + w : ""}${crop ? "&crop=" + crop : ""}`;
 }
 
 /* the page shown changed: the host updates its numbers, saves progress and draws the overlays. With
@@ -812,6 +821,7 @@ function drawer() {
         <button class="d-opt" id="r-fit">${ICONS.fit}<span>${escHtml(FITS[fit()])}</span></button>
         ${paged ? `<button id="r-lock" class="icon"></button>` : ""}
       </div>
+      <button class="d-opt d-toggle${opts().reader_crop === "on" ? " on" : ""}" id="r-crop" aria-pressed="${opts().reader_crop === "on"}"${fit() === "original" ? " disabled" : ""}>${ICONS.crop}<span>${escHtml(MV.t("Crop borders"))}</span><b>${escHtml(opts().reader_crop === "on" ? MV.t("On") : MV.t("Off"))}</b></button>
       <button class="d-opt d-toggle d-more" data-panel="look">${ICONS.sun}<span>${escHtml(MV.t("Page look"))}</span><b id="r-look-state"></b></button>
       ${paged ? `<button class="d-opt d-toggle d-more" data-panel="spread">${ICONS.book}<span>${escHtml(MV.t("Two pages"))}</span><b id="r-spread-state"></b></button>` : ""}`,
     // the host escapes a panel's title
@@ -836,6 +846,12 @@ function bindDrawer(root) {
     R.ctl.reopen();
   };
   if ($id("r-lock")) $id("r-lock").onclick = () => setLocked(!locked());
+  // drawn again at once: the pages come cropped (or whole) from the server
+  $id("r-crop").onclick = async () => {
+    await R.ctl.saveSettings({ reader_crop: opts().reader_crop === "on" ? "off" : "on" });
+    R.aspectOf = null;  // the pages' shapes change: learned again, so two pages pair up right
+    R.ctl.reopen();
+  };
   $id("r-bright").onclick = () => setLook({ reader_brightness: next([100, 85, 70, 55, 40], brightness()) });
   $id("r-contrast").onclick = () => setLook({ reader_contrast: next([100, 125, 150, 75], contrast()) });
   $id("r-colors").onclick = () => setLook({ reader_colors: cycle(COLORS, colors()) });
@@ -868,6 +884,6 @@ MangaVibe.registerReader("image-reader", "images", {
   modes: ["paged", "vertical"],
   open, close, goTo, step, key, wheel, pageBox, drawer, bindDrawer, zoomTo, panBy,
   where: () => (R.book ? { page: R.page } : null),
-  state: () => ({ fit: fit(), zoom: Z.s, locked: locked(), two_pages: R.two }),
+  state: () => ({ fit: fit(), zoom: Z.s, locked: locked(), two_pages: R.two, crop: cropped() }),
 });
 })();

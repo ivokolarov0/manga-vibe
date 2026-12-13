@@ -1005,8 +1005,20 @@ msgstr ""
 msgid "Covers show"
 msgstr ""
 
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+msgid "Crop borders"
+msgstr ""
+
+#: app/api/system.py
+msgid "Crop borders: off or on"
+msgstr ""
+
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; the Original fit shows the whole page"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -3147,7 +3159,7 @@ msgstr ""
 msgid "Oldest first"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
 msgid "On"
 msgstr ""
 
