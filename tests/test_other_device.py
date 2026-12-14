@@ -126,3 +126,39 @@ def test_back_on_screen_the_reader_hears_where_another_device_read_to(client, bo
     # the plain progress answer is as before (and says when)
     plain = client.get(url).json()
     assert set(plain) == {"page", "completed", "updated_at"}
+
+
+def test_opening_the_page_another_device_is_on_doesnt_take_its_place(client, books):
+    """A save of the same page (a book opened, a reader moved there) changes nothing: the device really reading
+    can still turn back a page."""
+    book = books[0]
+    url = f"/api/books/{book['id']}/progress"
+    phone = _open(client, book)
+    phone = client.put(url, json={"page": 5, "reader": True, "device": "phone", "since": phone}).json()["updated_at"]
+    # the tablet opens the book on the phone's page: its save of that page keeps the phone's place
+    r = client.put(url, json={"page": 5, "reader": True, "device": "tablet", "since": _open(client, book)}).json()
+    assert r["saved"] and r["updated_at"] == phone
+    # the phone turns back a page: its own place, not refused
+    r = client.put(url, json={"page": 4, "reader": True, "device": "phone", "since": phone}).json()
+    assert r["saved"] and r["page"] == 4
+
+
+def test_marked_unread_the_reader_hears_the_newest_place_left(client, books):
+    first, second = books[0], books[1]
+    client.put(f"/api/books/{first['id']}/progress", json={"page": 2, "reader": True, "device": "tablet"})
+    r = client.put(f"/api/books/{second['id']}/progress",
+                   json={"page": 0, "completed": False, "reader": True, "device": "phone"}).json()
+    assert r["saved"] and r["updated_at"] is None and r["read_at"] == _open(client, first)
+
+
+def test_the_last_book_finished_elsewhere_isnt_turned_back_by_an_old_page(client, books):
+    book = books[-1]
+    url = f"/api/books/{book['id']}/progress"
+    last = book["page_count"] - 1
+    phone = _open(client, book)
+    phone = client.put(url, json={"page": 0, "reader": True, "device": "phone", "since": phone}).json()["updated_at"]
+    assert client.put(url, json={"page": last, "reader": True, "device": "tablet", "since": phone}).json()["completed"]
+    # the phone, left open on the first page, turns to the second: refused, and sent to the end
+    r = client.put(url, json={"page": 1, "reader": True, "device": "phone", "since": phone}).json()
+    assert r["kept"] and r["moved"] == {"book_id": book["id"], "label": book["label"], "page": last}
+    assert client.get(url).json()["page"] == last

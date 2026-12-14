@@ -390,7 +390,7 @@ class Progress(Base):
     page: Mapped[int] = mapped_column(Integer, default=0)
     completed: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
-    # the reader that saved it last (a random id per open page, #430); None for a Read / Unread button
+    # the reader that saved it last (a random id per browser tab or app, #430); None for a Read / Unread button
     device: Mapped[str | None] = mapped_column(String, nullable=True)
     book: Mapped[Book] = relationship(back_populates="progress")
 
