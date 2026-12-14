@@ -343,7 +343,7 @@ class ProgressBody(BaseModel):
     # only forward (#406: reading saved offline, sent when back online): a page that isn't further than the
     # one saved, or a book read already, changes nothing, so reading done meanwhile elsewhere stays
     only_forward: bool = False
-    # reading on several devices (#430): the reader that saves (a random id per open page), and the newest
+    # reading on several devices (#430): the reader that saves (a random id per browser tab or app), and the newest
     # place in the series it knows of (read_at, then its own saves' updated_at). A page behind where another
     # device read on to meanwhile is refused (kept: true, and moved: where): that device was left open on an
     # old page (_further_elsewhere).
@@ -400,6 +400,12 @@ def _further_elsewhere(db, b: Book, page: int, since: datetime | None, device: s
         target, pg = continue_target(db, b.series_id)
         if target is not None and target.id != b.id and (target.sort_index, target.id) > (b.sort_index, b.id):
             return at(target, pg)
+        if latest.book_id == b.id:
+            # finished this book, with nothing after it to go on to (the last one): an older page here
+            # doesn't turn it back into a re-read at that page. Go to its end instead.
+            end = max(latest.page, b.page_count - 1, 0)
+            if page < end:
+                return at(b, end)
     if elsewhere(p) and not finished(p) and p.page > page:
         return at(b, p.page)  # further in this book
     return None
@@ -456,7 +462,20 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
                 series.last_read_at = None
             db.commit()
             emit_reading_events(db, series, old_status)
-        return _progress_out(None, saved=True)
+        # read_at: the newest place left in the series, for the reader's `since` (#430)
+        return _progress_out(None, saved=True, read_at=_read_at(_latest_in_series(db, b.series_id)))
+    completed = p.completed if p is not None else False
+    if body.completed is not None:
+        completed = body.completed
+    elif b.page_count and page >= b.page_count - 1 and b.format != archives.TEXT_BOOK:
+        # reaching the last page marks the book read. A text book's last section is long: its reader
+        # says when it's read (completed: true)
+        completed = True
+    if p is not None and p.page == page and bool(p.completed) == completed:
+        # nothing changes (a book opened, or a reader moved to the page another device is on): whose place
+        # it is and when it was read stay as they are, or the device that's really reading would be taken
+        # for one that's behind (#430)
+        return _progress_out(p, saved=True)
     started, was_completed = p is None, bool(p and p.completed)
     if body.completed is None and page != (p.page if p else 0) and series.reading_status == "dropped":
         # reading on in a dropped series (the reader turning a page; not opening it, not marking books
@@ -467,12 +486,7 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
         p = Progress(book_id=book_id, user_id=users.current_id())
         db.add(p)
     p.page = page
-    if body.completed is not None:
-        p.completed = body.completed
-    elif b.page_count and page >= b.page_count - 1 and b.format != archives.TEXT_BOOK:
-        # reaching the last page marks the book read. A text book's last section is long: its reader
-        # says when it's read (completed: true)
-        p.completed = True
+    p.completed = completed
     p.updated_at = now()
     p.device = body.device
     series.last_read_at = p.updated_at

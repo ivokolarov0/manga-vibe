@@ -21,13 +21,14 @@ const R = { book: null, page: 0, from: 0, mode: "paged", saveTimer: null, wake: 
   // its saves), staying on an older page another device read past (saves then only move forward), the book
   // to open that way next, and the check for another device's reading while it runs
   since: null, stay: false, stayNext: null, checking: null, checkedAt: 0 };
-// this browser's (or app's) id, saved with its progress: another device's place isn't overwritten by an old
-// page (#430). Kept, so a reload (or Android restarting the app) is still the same device.
+// this tab's (or app's) id, saved with its progress: another device's place isn't overwritten by an old page
+// (#430). One per tab, so two tabs of one browser keep each other's place too; kept for the tab's life
+// (sessionStorage), so a reload is still the same one.
 function readerDevice() {
   const make = () => crypto.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   try {
-    let id = localStorage.getItem("reader-device");
-    if (!id) localStorage.setItem("reader-device", (id = make()));
+    let id = sessionStorage.getItem("reader-device");
+    if (!id) sessionStorage.setItem("reader-device", (id = make()));
     return id;
   } catch {
     return make();  // no storage (a private window): one per page load
@@ -266,10 +267,17 @@ function openPluginReader(el, book, startPage) {
       if (R.book !== book) return Promise.resolve();
       R.page = Math.max(0, Math.min(+page || 0, book.page_count - 1));
       if (completed === null) return saveProgress();
-      clearTimeout(R.saveTimer);
+      cancelSave();
       return api(`/api/books/${book.id}/progress`, { method: "PUT",
         body: { page: R.page, completed, reader: true, device: DEVICE, since: R.since } })
-        .then((p) => { book.completed = p.completed; if (p.saved && R.book === book) R.since = p.updated_at; return p; });
+        .then((p) => {
+          book.completed = p.completed;
+          // marked unread, the place is gone (no updated_at): the newest one left in the series instead. Never
+          // nothing: with no `since`, every other device's place would count as new (#430)
+          const since = p.updated_at || p.read_at;
+          if (p.saved && since && R.book === book) R.since = since;
+          return p;
+        });
     },
     leave: () => leaveReader(),
     openBook: (which, page = null) => openBook(which, page),
@@ -387,8 +395,12 @@ function openImageReader(book) {
 
 async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   R.cameFromApp = cameFromApp;
-  const stay = R.stayNext === bookId;  // "Stay on…" a book another device read past (#430): this opening only
+  // "Stay on…" a book another device read past (#430): this opening, and the same book opened again (another
+  // mode, a refresh, a plugin's reopen) while staying
+  const stay = R.stayNext === bookId || (R.stay && String(R.book?.id) === String(bookId));
   R.stayNext = null;
+  // a page turned a moment ago (a chapter button right after) is still saved for the book before
+  if (R.saveTimer) saveProgress(true);
   if (R.own) { ownCall("close"); R.own = null; }  // another book after one a plugin's reader showed
   if (R.img) { imgCall("close"); R.img = null; }
   // no book shown while it loads (or if it can't be shown): what's still on its way for the one before (a
@@ -1705,7 +1717,7 @@ document.addEventListener("pointerout", (e) => {
 
 /* with `now`, returns a promise that settles once the server has the page (never rejects) */
 function saveProgress(now = false) {
-  clearTimeout(R.saveTimer);
+  cancelSave();
   const book = R.book, page = R.page;
   if (!book) return Promise.resolve();
   // keepalive: the save survives the page closing. Only then, with a service worker: Firefox doesn't pass
@@ -1726,7 +1738,13 @@ function saveProgress(now = false) {
     })
     .catch(() => {});
   if (now) return send();
-  R.saveTimer = setTimeout(send, 700);
+  R.saveTimer = setTimeout(() => { R.saveTimer = null; send(); }, 700);
+}
+
+/* the page waiting to be saved isn't (R.saveTimer is null while nothing waits) */
+function cancelSave() {
+  clearTimeout(R.saveTimer);
+  R.saveTimer = null;
 }
 
 /* Back on screen (#430): did another device read further in this series meanwhile (the reader was left open
@@ -1754,7 +1772,7 @@ function goElsewhere(book, r) {
   R.since = r.read_at;
   const m = r.moved;
   if (!m) return;
-  clearTimeout(R.saveTimer);  // the old page here isn't saved
+  cancelSave();  // the old page here isn't saved
   const from = R.page;
   const here = m.book_id === book.id;
   const stay = { label: here ? t("Stay on page {page}", { page: from + 1 })
@@ -1777,7 +1795,7 @@ function jumpTo(book, i, stay) {
 
 /* open a book at page i in place of the one being read (stay: as jumpTo's) */
 function reopenAt(book, i, stay) {
-  clearTimeout(R.saveTimer);
+  cancelSave();
   R.stayNext = stay ? book.id : null;
   location.replace(bookUrl(book.id, i, book));
 }
