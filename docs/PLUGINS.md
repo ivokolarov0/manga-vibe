@@ -439,7 +439,8 @@ MangaVibe.onStart(() => {
 ```
 
 - `Page(key, label, icon="", category="")`. `key` is the address: lower-case letters, digits and hyphens,
-  starting with a letter (`new-books`), at most 40. `label` is marked `N_()`: the tab's title and Settings'
+  starting with a letter (`new-books`), at most 40, and not one of Settings' own (`attention`, `overview`,
+  `category-…`, `plugin-…`, `att-…`: their old Settings address would go to your page). `label` is marked `N_()`: the tab's title and Settings'
   row. `icon` is a built-in icon's name (see [Icons](#icons)) or any character.
 - **Its markup** is `html["page:<key>"]`, one entry per page. It's not inside a component of yours: give it
   `x-data`. The page puts it in a box shown while that page is open; in it, `page` is the open page's key, so
@@ -458,6 +459,7 @@ MangaVibe.onStart(() => {
   page. Switching the plugin on again shows it without a reload. In safe mode (`/?safe=1`) only the built-in
   plugins' pages are there.
 - Two plugins with the same key: the first one loaded keeps it, the other's page is left out (logged).
+  Switching either on or off reloads the page, so the right one shows.
 
 ## Drawing on pages
 

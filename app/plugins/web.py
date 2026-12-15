@@ -277,16 +277,23 @@ def settings_pages(plugins) -> list[dict]:
 PAGE_KEY_RE = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
 
 
+def page_key_ok(key) -> bool:
+    """A plugin page's key: PAGE_KEY_RE, and none of Settings' own addresses (reserved_settings_key): its old
+    #/settings/<key> address goes to #/p/<key>, which mustn't take Needs attention or a category away."""
+    return isinstance(key, str) and PAGE_KEY_RE.fullmatch(key) is not None and not reserved_settings_key(key)
+
+
 def own_pages(plugin, warn: bool = False) -> list:
-    """The plugin's `pages` that can be drawn: a good key (PAGE_KEY_RE), named once, with markup in its
+    """The plugin's `pages` that can be drawn: a good key (page_key_ok), named once, with markup in its
     html["page:<key>"]. With `warn`, what's wrong with the others is logged."""
     out, keys = [], set()
     for page in getattr(plugin, "pages", None) or []:
         key = getattr(page, "key", None)
-        if not isinstance(key, str) or not PAGE_KEY_RE.match(key) or key in keys:
+        if not page_key_ok(key) or key in keys:
             if warn:
                 log.warning("Plugin %s: its page %r is left out: a key is lower-case letters, digits and hyphens, "
-                            "starting with a letter, and named once", plugin.id, key)
+                            "starting with a letter, named once, and not one of Settings' own (attention, "
+                            "category-…, plugin-…, att-…)", plugin.id, key)
             continue
         if not slot_entry(plugin.html.get(f"page:{key}"))[0]:
             if warn:
@@ -316,6 +323,14 @@ def page_info(plugin, page) -> dict:
     category = page.category if page.category in SETTINGS_CATEGORY_KEYS else ""
     return {"key": page.key, "label": i18n.t(str(page.label or page.key)), "icon": str(page.icon or ""),
             "category": category, "plugin": plugin.id}
+
+
+def contested_pages(ids) -> bool:
+    """Whether a page of one of these plugins (switched on or off just now) has a key another running plugin
+    has too. Who has it then depends on the order (page_owners), so the page loads again (app.js) instead of
+    adding or taking out markup in place."""
+    keys = {page.key for i in ids if (p := manager.plugins.get(i)) is not None for page in own_pages(p)}
+    return bool(keys) and any(page.key in keys for p in manager.enabled() if p.id not in ids for page in own_pages(p))
 
 
 def plugin_pages(plugins) -> list[dict]:
@@ -511,8 +526,12 @@ def script_url(plugin_id) -> str:
 def ui_of(plugin) -> dict:
     """What a plugin adds to the page, for switching it on without reloading (app.js)."""
     others = [p for p in manager.enabled() if p is not plugin]
-    # its pages, unless a plugin that's on already has one with the same key
-    owners = page_owners(others + [plugin])
+    # its pages, unless a plugin before it that's on has one with the same key: the same owners as the page
+    # load gives (switching one of two such plugins on or off reloads the page: contested_pages)
+    running = list(manager.enabled())
+    if not any(p is plugin for p in running):
+        running.append(plugin)
+    owners = page_owners(running)
     slots = {slot: slot_entry(value) for slot, value in slot_html(plugin, owners).items()}
     return {"html": {slot: fill_slots(markup, others) for slot, (markup, _) in slots.items() if markup},
             "order": {slot: order for slot, (markup, order) in slots.items() if markup},

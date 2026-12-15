@@ -19,7 +19,7 @@ from app.db import get_db, get_setting, set_setting
 from app.models import Book, Library, Series
 from app.plugins import (CATEGORIES, Context, OpenUrl, SwitchRefused, action_result, implements,
                          job_problem, manager as plugins, plugin_jobs)
-from app.plugins.web import PAGE_JOBS, ui_of, view_warnings, with_ui
+from app.plugins.web import PAGE_JOBS, contested_pages, ui_of, view_warnings, with_ui
 from app.scanner import walker
 from app.scanner.deleting import remove_cached_files
 from app.scanner.parser import natural_key
@@ -574,7 +574,10 @@ def toggle_plugin(plugin_id: str, body: PluginToggle, db=Depends(get_db)):
     # ones whose need is met now or no longer (app.js)
     ui = lambda ids: [i for i in ids if with_ui(plugins.plugins[i])]  # noqa: E731
     return {"ok": True, "started": done["started"], "stopped": done["stopped"],
-            "ui_started": ui(done["started"]), "ui_stopped": ui(done["stopped"])}
+            "ui_started": ui(done["started"]), "ui_stopped": ui(done["stopped"]),
+            # a page of its own another running plugin has too (Plugin API 66): who has it is worked out
+            # when the page loads, so it loads again
+            "reload": contested_pages(done["started"] + done["stopped"])}
 
 
 def _installed_plugin(plugin_id):

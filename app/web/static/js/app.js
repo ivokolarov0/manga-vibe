@@ -330,8 +330,6 @@ document.addEventListener("alpine:init", () => {
     else if (lastView !== "settings") refreshAttentionCount();  // sidebar counts
     app.params = Object.fromEntries(params);
     app.query = view === "library" ? params.toString() : app.query;
-    // a plugin's page: its name as the tab's title (the page may give a better one once it has loaded)
-    if (view === "p") document.title = app.pages.find((p) => p.key === newSub)?.label || t("This page isn't available");
     lastView = view;
     if (scrollTarget !== null) {
       // Alpine updates the page in a microtask queued by the changes above; this one runs right after
@@ -1317,6 +1315,13 @@ function pluginPages() {
     // the open page's key (null: none of the running plugins has it); the pages' markup shows by it, and
     // their components can watch it: this.$watch("page", (v) => { if (v === "my-page") this.load(); })
     get page() { return openPluginPage(); },
+    // the tab's title: the open page's name, or that it isn't there. An x-effect, so it follows the plugin
+    // being switched on or off while its page is open (a page may set a better one once it has loaded)
+    title() {
+      const app = this.$store.app;
+      if (app.view !== "p") return;
+      document.title = app.pages.find((p) => p.key === app.sub)?.label || t("This page isn't available");
+    },
   };
 }
 
@@ -2944,8 +2949,9 @@ function settingsView() {
       }
       // a view (the cards, a page, a dialog, a Settings section...) is drawn when the page is put together:
       // load the page again to show the other one
+      // so is a page of its own that another running plugin has too (r.reload): who has it is worked out then
       const ids = [...(r.started || []), ...(r.stopped || [])];
-      if (ids.some((id) => Object.keys(this.plugins.find((x) => x.id === id)?.provides || {})
+      if (r.reload || ids.some((id) => Object.keys(this.plugins.find((x) => x.id === id)?.provides || {})
         .some((j) => this.pageJobs.includes(j)))) {
         return location.reload();
       }

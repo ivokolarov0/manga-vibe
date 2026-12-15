@@ -73,7 +73,7 @@
 
 {% block pages %}
     <!-- ============ plugins' own pages: #/p/<key> (Plugin.pages, Plugin API 66), from pluginPages() ============ -->
-    <section class="view plugin-pages" x-data="pluginPages()" x-show="$store.app.view === 'p'" x-cloak>
+    <section class="view plugin-pages" x-data="pluginPages()" x-effect="title()" x-show="$store.app.view === 'p'" x-cloak>
       <!-- an address no running plugin has: its plugin is off or gone (or the address is wrong) -->
       <div class="page-missing" x-show="!page" role="status">
         <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>

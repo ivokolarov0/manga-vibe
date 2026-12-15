@@ -127,8 +127,29 @@ def test_a_plugin_of_ones_own(client, mine, caplog):
 
 
 def test_page_keys():
-    for key in ("a", "new-books", "x2", "a" * 40):
-        assert web.PAGE_KEY_RE.match(key), key
-    for key in ("", "New", "2x", "-a", "a/b", "a b", "a" * 41, "a'b", "a_b"):
-        assert not web.PAGE_KEY_RE.match(key), key
+    for key in ("a", "new-books", "x2", "a" * 40, "attentions", "plugins"):
+        assert web.page_key_ok(key), key
+    # Settings' own addresses (#/settings/<key> would go to the plugin's page) and anything not a plain name
+    for key in ("", "New", "2x", "-a", "a/b", "a b", "a" * 41, "a'b", "a_b", "notes\n", None, 3,
+                "attention", "overview", "category-reading", "plugin-new-books", "att-gaps"):
+        assert not web.page_key_ok(key), key
     assert Page("k", "Label").category == "" and Page("k", "Label").icon == ""
+
+
+def test_two_plugins_with_one_key_reload_the_page(client, mine):
+    """Who has a key both want is worked out when the page loads (the first one): switching either on or off
+    loads the page again, and GET /ui gives the same owner as the page."""
+    mine("pages-first", '[Page("pages-shared", "First")]', {"page:pages-shared": "<section class='first'></section>"})
+    mine("pages-second", '[Page("pages-shared", "Second"), Page("pages-solo", "Solo")]',
+         {"page:pages-shared": "<section class='second'></section>", "page:pages-solo": "<section></section>"})
+    owner = plugin_pages(client.get("/").text)["pages-shared"]["plugin"]
+    other = "pages-second" if owner == "pages-first" else "pages-first"
+    assert [p["key"] for p in client.get(f"/api/plugins/{owner}/ui").json()["pages"]] == ["pages-shared"]
+    assert "pages-shared" not in [p["key"] for p in client.get(f"/api/plugins/{other}/ui").json()["pages"]]
+    r = client.put(f"/api/plugins/{owner}", json={"enabled": False}).json()
+    assert r["reload"] is True
+    assert plugin_pages(client.get("/").text)["pages-shared"]["plugin"] == other
+    assert client.put(f"/api/plugins/{owner}", json={"enabled": True}).json()["reload"] is True
+    # a plugin whose pages nobody else has switches in place
+    assert client.put("/api/plugins/want-to-read", json={"enabled": False}).json()["reload"] is False
+    assert client.put("/api/plugins/want-to-read", json={"enabled": True}).json()["reload"] is False
