@@ -15,34 +15,36 @@
   }
 
   /* ---- the overview ---- */
-  .settings-overview > h2 {
-    margin: 6px 0 4px;
-    font-size: 28px;
-    font-weight: 800;
-    letter-spacing: -0.035em;
+  .settings-overview {
+    display: grid;
+    gap: 16px;
 
-    @media (min-width: 700px) {
-      font-size: 34px;
+    & > h2 {
+      margin: 6px 0 4px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+
+      @media (min-width: 700px) {
+        font-size: 34px;
+      }
     }
   }
 
-  /* a category: one band the width of the page. Its heading on the left, its pages as tiles filling the
-     rest; on phones the heading is above them. A line goes between the bands (never under the last one:
-     CLAUDE.md), so nothing leaves holes the way cards of different heights did */
+  /* a category: a card the width of the page (so cards of different heights leave no holes), its heading
+     at the top and its pages as tiles under it */
   .settings-cat {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 20px 0;
+    gap: 16px;
+    padding: 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-sm);
 
-    & ~ & {
-      border-top: 1px solid var(--border);
-    }
-
-    @media (min-width: 900px) {
-      grid-template-columns: 250px minmax(0, 1fr);
-      gap: 28px;
-      padding: 24px 0;
+    @media (max-width: 599.98px) {
+      gap: 14px;
+      padding: 14px;
     }
 
     & > header {
@@ -117,6 +119,7 @@
     list-style: none;
   }
 
+  /* a page's tile, a shade apart from the card it's on */
   .settings-tile {
     display: flex;
     align-items: center;
@@ -124,8 +127,8 @@
     height: 100%;
     padding: 12px 14px;
     color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--text) 4%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
     border-radius: 14px;
     font-size: 14.5px;
     font-weight: 600;
@@ -151,7 +154,7 @@
 
     @media (hover: hover) {
       &:hover {
-        background: color-mix(in srgb, var(--text) 4%, var(--surface));
+        background: color-mix(in srgb, var(--text) 8%, var(--surface));
         border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
 
         & .ico {
@@ -221,7 +224,6 @@
     padding: 8px 12px;
     /* solid: the page's text going under it shouldn't show through its words */
     background: var(--bg);
-    border-bottom: 1px solid var(--border);
 
     @media (min-width: 700px) {
       margin-inline: -20px;
