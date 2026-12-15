@@ -4,6 +4,7 @@
            phones), its pages as tiles beside it. #/settings/category-<key> is the same page, at that band -->
       <div class="settings-overview" x-show="section === 'overview'">
         <h2>{{ t("Settings") }}</h2>
+        <div class="settings-cats">
         <template x-for="c in categories" :key="c.key">
           <section class="settings-cat" :id="'settings-cat-' + c.key" :aria-labelledby="'settings-cat-h-' + c.key">
             <header>
@@ -17,32 +18,34 @@
                 <p x-show="c.description" x-text="c.description"></p>
               </div>
             </header>
-            <div class="settings-cat-body">
-              <ul class="settings-tiles">
-                <template x-for="[k, label, icon] in c.pages" :key="k">
-                  <li>
-                    <a class="settings-tile" :href="'#/settings/' + k">
-                      <span class="ico" aria-hidden="true" x-html="navIcon(icon)"></span><span class="label" x-text="label"></span>
-                      <span class="count alert" x-show="pageAlerts(k)" x-text="pageAlerts(k)"></span></a></li>
-                </template>
-              </ul>
-              <!-- Library: the Needs attention lists, each with how many it has -->
-              <template x-if="c.att.length">
-                <div class="settings-att">
-                  <h4>{{ t("Needs attention") }}</h4>
-                  <ul class="settings-tiles">
-                    <template x-for="[k, label] in c.att" :key="k">
-                      <li>
-                        <a class="settings-tile att" :href="'#/settings/att-' + k">
-                          <span class="label" x-text="label"></span>
-                          <span class="count" :class="{ zero: !attCount(k), alert: attAlert(k) }" x-text="attCount(k)"></span></a></li>
-                    </template>
-                  </ul>
-                </div>
+            <!-- its pages, one under the other in a panel, a line between them -->
+            <ul class="settings-list">
+              <template x-for="[k, label, icon] in c.pages" :key="k">
+                <li>
+                  <a :href="'#/settings/' + k">
+                    <span class="ico" aria-hidden="true" x-html="navIcon(icon)"></span><span class="label" x-text="label"></span>
+                    <span class="count alert" x-show="pageAlerts(k)" x-text="pageAlerts(k)"></span>
+                    <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
               </template>
-            </div>
+            </ul>
+            <!-- Library: the Needs attention lists, each with how many it has -->
+            <template x-if="c.att.length">
+              <div class="settings-att">
+                <h4>{{ t("Needs attention") }}</h4>
+                <ul class="settings-list">
+                  <template x-for="[k, label] in c.att" :key="k">
+                    <li>
+                      <a :href="'#/settings/att-' + k">
+                        <span class="ico" aria-hidden="true" x-html="navIcon('alert')"></span><span class="label" x-text="label"></span>
+                        <span class="count" :class="{ zero: !attCount(k), alert: attAlert(k) }" x-text="attCount(k)"></span>
+                        <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+                  </template>
+                </ul>
+              </div>
+            </template>
           </section>
         </template>
+        </div>
       </div>
 
       <!-- a section's page: breadcrumbs that stay at the top (Settings › category › section), then the page.

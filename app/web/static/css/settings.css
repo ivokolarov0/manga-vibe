@@ -31,12 +31,18 @@
     }
   }
 
-  /* a category: a card the width of the page (so cards of different heights leave no holes), its heading
-     at the top and its pages as tiles under it */
-  .settings-cat {
+  /* the cards one under the other, each the width of the page (the owner's choice: rows, never a grid of
+     boxes) */
+  .settings-cats {
     display: grid;
     gap: 16px;
-    padding: 18px;
+  }
+
+  /* a category: a card, its heading at the top and its pages listed one under the other in a panel */
+  .settings-cat {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-panel);
@@ -91,7 +97,7 @@
 
     /* Library: the Needs attention lists after its pages */
     & .settings-att h4 {
-      margin: 16px 0 8px;
+      margin: 2px 4px 8px;
       color: var(--muted);
       font-size: 11px;
       font-weight: 600;
@@ -100,71 +106,54 @@
     }
   }
 
-  .settings-cat-body {
-    min-width: 0;
-  }
-
-  /* the pages: tiles side by side, as many as fit */
-  .settings-tiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-    gap: 8px;
-
-    /* phones: two side by side */
-    @media (max-width: 599.98px) {
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-    }
+  /* the pages: one panel, a shade apart from the card, with the pages one under the other and a line
+     between them (on top of every row that has one before it: never under the last, CLAUDE.md) */
+  .settings-list {
     margin: 0;
     padding: 0;
+    overflow: hidden;
     list-style: none;
-  }
-
-  /* a page's tile, a shade apart from the card it's on */
-  .settings-tile {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 100%;
-    padding: 12px 14px;
-    color: var(--text);
     background: color-mix(in srgb, var(--text) 4%, var(--surface));
     border: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
     border-radius: 14px;
-    font-size: 14.5px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: background-color var(--fast), border-color var(--fast), transform 0.08s;
+
+    & > li ~ li {
+      border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    }
+
+    & a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background-color var(--fast);
+
+      @media (hover: hover) {
+        &:hover {
+          background: color-mix(in srgb, var(--text) 5%, transparent);
+
+          & .ico {
+            color: var(--accent);
+          }
+        }
+      }
+    }
 
     & .label {
       flex: 1;
       min-width: 0;
     }
 
-    @media (max-width: 599.98px) {
-      gap: 10px;
-      padding: 12px;
-      font-size: 14px;
-    }
-
-    /* a Needs attention list: no icon, the count at the end */
-    &.att {
-      padding-block: 10px;
-      font-weight: 500;
-    }
-
-    @media (hover: hover) {
-      &:hover {
-        background: color-mix(in srgb, var(--text) 8%, var(--surface));
-        border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-
-        & .ico {
-          color: var(--accent);
-        }
-      }
-    }
-
-    &:active {
-      transform: scale(0.98);
+    & .chev {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      opacity: 0.6;
     }
   }
 
