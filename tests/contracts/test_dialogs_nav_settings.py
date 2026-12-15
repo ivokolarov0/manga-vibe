@@ -5,12 +5,14 @@ plugin is off is gone, menu entry and all; Settings -> Plugins can't be replaced
 import json
 import re
 import shutil
+from pathlib import Path
 
 import pytest
 
 from tests.conftest import TMP
 
 PLUGINS_DIR = TMP / "data" / "plugins"
+BUILTIN = Path(__file__).resolve().parents[2] / "app" / "plugins" / "builtin"
 
 
 def settings_menu(page):
@@ -173,6 +175,51 @@ def test_a_settings_section_of_its_own(client, mine):
     assert "settings-display" in r.json()["stopped"]
     page = client.get("/").text
     assert "My display" in page and settings_menu(page).count("display") == 1
+
+
+def settings_pages_of(page):
+    return {p["key"]: p for p in json.loads(re.search(r"window\.MV_SETTINGS_PAGES = (.*?);\s", page).group(1))}
+
+
+def test_settings_categories(client):
+    """#/settings is an overview of the categories (issue #436): each page says which one it's in."""
+    page = client.get("/").text
+    cats = json.loads(re.search(r"window\.MV_SETTINGS_CATEGORIES = (.*?);\s", page).group(1))
+    assert [c["key"] for c in cats] == ["preferences", "reading", "library", "server", "plugins"]
+    assert all(c["label"] and c["description"] and c["icon"] for c in cats)
+    pages = settings_pages_of(page)
+    assert {k: p["category"] for k, p in pages.items()} == {
+        "library": "library", "display": "preferences", "app": "preferences", "reader": "preferences",
+        "metadata": "library", "plugins": "plugins", "updates": "server", "backup": "server"}
+    # the overview's cards, and the breadcrumbs on a section's page
+    assert 'class="settings-overview"' in page and "x-for=\"c in categories\"" in page
+    assert 'class="settings-crumbs" aria-label="Breadcrumbs"' in page and 'aria-current="page"' in page
+    assert "settings-nav" not in page  # no side menu any more
+    # the plugins' pages in the browser say theirs too
+    for script, category in (("accounts/accounts.js", "server"), ("collections/collections.js", "reading"),
+                             ("offline_reading/offline.js", "preferences"), ("libraries/libraries.js", "library")):
+        text = (BUILTIN / script).read_text(encoding="utf-8")
+        assert f'category: "{category}"' in text, script
+
+
+def test_a_settings_page_without_a_category_is_under_plugins(client, mine):
+    mine("my-categories", {}, "x.html", "",
+         pages=[{"key": "mine", "label": "Mine", "icon": "star"},
+                {"key": "mine2", "label": "Mine 2", "icon": "star", "category": "nonsense"},
+                {"key": "mine4", "label": "Mine 4", "icon": "star", "category": ["reading"]},
+                {"key": "mine3", "label": "Mine 3", "icon": "star", "category": "reading", "personal": True}])
+    pages = settings_pages_of(client.get("/").text)
+    assert pages["mine"]["category"] == "plugins" and pages["mine2"]["category"] == "plugins"
+    assert pages["mine3"]["category"] == "reading" and pages["mine4"]["category"] == "plugins"
+
+
+def test_a_settings_page_with_one_of_settings_own_addresses_is_left_out(client, mine, caplog):
+    """#/settings/overview, category-…, plugin-…, att-… are Settings' own: such a page could never open."""
+    mine("my-reserved", {}, "x.html", "",
+         pages=[{"key": k, "label": k, "icon": "star"} for k in ("overview", "category-x", "plugin-x", "att-x", "fine")])
+    pages = settings_pages_of(client.get("/").text)
+    assert "fine" in pages and not {"overview", "category-x", "plugin-x", "att-x"} & set(pages)
+    assert "one of Settings' own" in caplog.text
 
 
 def test_settings_plugins_cant_be_replaced(client, mine):

@@ -1177,20 +1177,23 @@ class Notes(Plugin):
 
 ### A Settings page of its own
 
-`settings_pages` adds an entry to Settings' menu; the page's markup goes in the `settings` slot, shown
-while `section` is its key.
+`settings_pages` adds a page to Settings, listed on its overview (`#/settings`); the page's markup goes in
+the `settings` slot, shown while `section` is its key.
 
 ```python
-# Settings → Notes
+# Settings → My reading → Notes
 from app.plugins import Plugin
 
 class Notes(Plugin):
     id = "notes"
-    settings_pages = [{"key": "notes", "label": "Notes", "icon": "pencil", "order": 70}]
+    settings_pages = [{"key": "notes", "label": "Notes", "icon": "pencil", "order": 70, "personal": True,
+                       "category": "reading"}]
     html = {"settings": '<section x-show="section === \'notes\'"><h2>Notes</h2></section>'}
 ```
 
-`order` places it (Plugins is 50, Updates 60); `"personal": True` shows it to everyone, not only admins.
+`order` places it (Plugins is 50, Updates 60); `"personal": True` shows it to everyone, not only admins;
+`category` (Plugin API 64) is the overview's card it's in: `preferences`, `reading`, `library`, `server` or
+`plugins` (the one it's in without a category). See PLUGINS.md, "Settings' categories".
 
 ### Styles
 

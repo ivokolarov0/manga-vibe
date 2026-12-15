@@ -90,6 +90,7 @@
   <!-- Settings' menu: the running plugins' settings_pages and the core's (app/plugins/web.py settings_pages) -->
   <script>window.MV_I18N = {{ i18n | tojson }};  // the page's language and its texts, for t() (js/common.js, app/i18n.py)
     window.MV_SETTINGS_PAGES = {{ settings_pages | tojson }};
+    window.MV_SETTINGS_CATEGORIES = {{ settings_categories | default([]) | tojson }};  // #/settings's cards (#436)
     window.MV_ATTENTION_LISTS = {{ attention_lists | tojson }};  // the Needs attention lists (#219)</script>
   <script src="/static/js/common.js"></script>
   <script src="/static/js/kit.js"></script>

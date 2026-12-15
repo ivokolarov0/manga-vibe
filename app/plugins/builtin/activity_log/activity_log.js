@@ -278,6 +278,7 @@ MangaVibe.onStart(() => {
   MV.on(ID, "start", () => {
     if (!Alpine.store("app").admin) return;
     const nav = Alpine.store("app").settingsNav, plugins = nav.findIndex(([k]) => k === "plugins");
-    MV.settingsPage(ID, "activity", MV.t("Activity"), "list", plugins < 0 ? Infinity : plugins + 1);
+    MV.settingsPage(ID, "activity", MV.t("Activity"), "list", plugins < 0 ? Infinity : plugins + 1,
+      { category: "server" });
   });
 });

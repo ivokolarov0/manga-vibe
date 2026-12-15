@@ -115,6 +115,7 @@ MangaVibe.onStart(() => {
   MV.on(ID, "start", () => {
     const nav = Alpine.store("app").settingsNav;
     const after = Math.max(...["new-books", "want", "collections", "stats", "reader"].map((k) => nav.findIndex(([x]) => x === k)));
-    MV.settingsPage(ID, "releases", MV.t("Releases"), "calendar", after < 0 ? Infinity : after + 1, { personal: true });
+    MV.settingsPage(ID, "releases", MV.t("Releases"), "calendar", after < 0 ? Infinity : after + 1,
+      { personal: true, category: "reading" });
   });
 });

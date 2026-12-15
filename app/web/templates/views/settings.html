@@ -1,36 +1,84 @@
     <!-- ============ settings (with Needs attention) ============ -->
     <section class="view settings-page" x-data="settingsView()" x-show="$store.app.view === 'settings'" x-cloak>
-      <nav class="settings-nav" :class="{ open: navOpen }" @click.outside="navOpen = false" @keydown.escape="navOpen = false">
-        <!-- phones only: shows where you are, tap to open the full list -->
-        <button class="settings-nav-toggle" @click="navOpen = !navOpen" :aria-expanded="navOpen">
-          <span class="ico" x-html="navIcon(current[0])"></span><span class="label" x-text="current[1]"></span>
-          <span class="count alert" x-show="attAlerts && !navOpen" x-text="attAlerts"></span>
-          <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-        </button>
-        <div class="settings-nav-list">
-          <h4>{{ t("Settings") }}</h4>
-          <template x-for="[k, label, icon] in nav" :key="k">
-            <button :class="{ active: section === k || (k === 'plugins' && section === 'plugin') }" @click="go(k)">
-              <span class="ico" x-html="navIcon(icon)"></span><span x-text="label"></span>
-              <!-- Plugins: updates and plugins that failed to load -->
-              <span class="count alert" x-show="k === 'plugins' && pluginLook" x-text="pluginLook"></span></button>
-          </template>
-          <h4 x-show="attNav.length">{{ t("Needs attention") }}</h4>
-          <template x-for="[k, label] in attNav" :key="k">
-            <button :class="{ active: section === 'att-' + k }" @click="go('att-' + k)">
-              <span class="ico dot" aria-hidden="true"></span><span x-text="label"></span>
-              <span class="count" :class="{ zero: !attCount(k), alert: attAlert(k) }"
-                    x-text="attCount(k)"></span></button>
-          </template>
+      <!-- #/settings: an overview (issue #436), a band for each category: its heading on the left (above, on
+           phones), its pages as tiles beside it. #/settings/category-<key> is the same page, at that band -->
+      <div class="settings-overview" x-show="section === 'overview'">
+        <h2>{{ t("Settings") }}</h2>
+        <div class="settings-cats">
+        <template x-for="c in categories" :key="c.key">
+          <section class="settings-cat" :id="'settings-cat-' + c.key" :aria-labelledby="'settings-cat-h-' + c.key">
+            <header>
+              <span class="ico" aria-hidden="true" x-html="navIcon(c.icon)"></span>
+              <div class="settings-cat-title">
+                <h3 :id="'settings-cat-h-' + c.key">
+                  <span x-text="c.label"></span>
+                  <!-- what needs a look in it: Plugins' updates and failures, the problem lists -->
+                  <span class="count alert" x-show="categoryAlerts(c)" x-text="categoryAlerts(c)"></span>
+                </h3>
+                <p x-show="c.description" x-text="c.description"></p>
+              </div>
+            </header>
+            <!-- its pages, one under the other in a panel, a line between them -->
+            <ul class="settings-list" x-show="c.pages.length">
+              <template x-for="[k, label, icon] in c.pages" :key="k">
+                <li>
+                  <a :href="'#/settings/' + k">
+                    <span class="ico" aria-hidden="true" x-html="navIcon(icon)"></span><span class="label" x-text="label"></span>
+                    <span class="count alert" x-show="pageAlerts(k)" x-text="pageAlerts(k)"></span>
+                    <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+              </template>
+            </ul>
+            <!-- Library: the Needs attention lists, each with how many it has -->
+            <template x-if="c.att.length">
+              <div class="settings-att">
+                <h4>{{ t("Needs attention") }}</h4>
+                <ul class="settings-list">
+                  <template x-for="[k, label] in c.att" :key="k">
+                    <li>
+                      <a :href="'#/settings/att-' + k">
+                        <span class="ico" aria-hidden="true" x-html="navIcon('alert')"></span><span class="label" x-text="label"></span>
+                        <span class="count" :class="{ zero: !attCount(k), alert: attAlert(k) }" x-text="attCount(k)"></span>
+                        <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
+                  </template>
+                </ul>
+              </div>
+            </template>
+          </section>
+        </template>
         </div>
+      </div>
+
+      <!-- a section's page: breadcrumbs that stay at the top (Settings › category › section), then the page.
+           The last crumb is this page; it opens a list of the other sections in its category -->
+      <nav class="settings-crumbs" aria-label="{{ t('Breadcrumbs') }}" x-show="section !== 'overview'">
+        <ol>
+          <template x-for="(c, i) in crumbs" :key="i + c.label">
+            <li :class="{ middle: i > 0 && i < crumbs.length - 1 }">
+              <template x-if="c.href"><a :href="c.href" x-text="c.label"></a></template>
+              <template x-if="!c.href && neighbours.length < 2"><span class="here" aria-current="page" x-text="c.label"></span></template>
+              <template x-if="!c.href && neighbours.length > 1">
+                <div class="menu crumb-menu" x-menu>
+                  <button class="here" aria-current="page">
+                    <span x-text="c.label"></span><svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+                  <div class="menu-pop" hidden>
+                    <template x-for="[href, label, icon, k] in neighbours" :key="k">
+                      <a :href="href" :aria-current="k === section ? 'page' : null">
+                        <span class="ico" aria-hidden="true" x-html="navIcon(icon)"></span><span x-text="label"></span></a>
+                    </template>
+                  </div>
+                </div>
+              </template>
+            </li>
+          </template>
+        </ol>
       </nav>
 
-      <div class="settings-content">
+      <div class="settings-content" x-show="section !== 'overview'">
         <!-- plugins' own Settings pages (MangaVibe.settingsPage), e.g. Libraries -->
         {{ slot("settings") }}
 
         <!-- Settings' sections: each a plugin's (settings:<section>, built in: Settings pages). A section whose
-             plugin is off isn't there, and isn't in the menu either -->
+             plugin is off isn't there, and isn't on the overview either -->
         {{ view("settings-library") }}
         {{ view("settings-display") }}
         {{ view("settings-reader") }}

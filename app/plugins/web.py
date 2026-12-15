@@ -177,7 +177,7 @@ def render_index(safe: bool = False, template: str = "page.html") -> str:
     lists = attention_lists_of(plugins)
     return templates.get_template(template).render(
         slot=slot_function(plugins), safe=safe, view=view, plugin_scripts=Markup(scripts),
-        settings_pages=settings_pages(plugins), attention_views=attention_views(lists),
+        settings_pages=settings_pages(plugins), settings_categories=settings_categories(), attention_views=attention_views(lists),
         attention_lists=[{"key": spec["key"], "label": i18n.t(spec["label"]), "help": i18n.t(spec["help"]),
                           "alert": spec["alert"]} for _, spec in lists],
         lang=i18n.current(), i18n={**i18n.catalog(i18n.current()).to_json(), "languages": i18n.languages()})
@@ -210,22 +210,58 @@ def attention_views(lists):
     return draw
 
 
-# Settings' own pages, the core's: Plugins (how a broken plugin is switched off), in the middle of the menu,
-# and Backup (export and import, app/backup.py) at the end: both work whatever the plugins do
-CORE_SETTINGS_PAGES = [{"key": "plugins", "label": N_("Plugins"), "icon": "blocks", "order": 50},
-                       {"key": "backup", "label": N_("Backup"), "icon": "upload", "order": 70}]
+# Settings' categories (issue #436): #/settings is an overview with a card for each, its sections as links.
+# A settings page says which one it's in (its `category`); one that doesn't, or names one that isn't here,
+# goes under Plugins. Everyone sees a category they have a page in (the personal ones); the rest is admins'
+SETTINGS_CATEGORIES = [
+    {"key": "preferences", "label": N_("Preferences"), "icon": "palette",
+     "description": N_("How MangaVibe looks and reads, just for you")},
+    {"key": "reading", "label": N_("My reading"), "icon": "book-open",
+     "description": N_("Your collections, lists and reading, and where it comes from")},
+    {"key": "library", "label": N_("Library"), "icon": "library",
+     "description": N_("Folders, libraries, metadata and what needs a look")},
+    {"key": "server", "label": N_("Server"), "icon": "settings",
+     "description": N_("Accounts, activity, updates and backups")},
+    {"key": "plugins", "label": N_("Plugins"), "icon": "blocks",
+     "description": N_("Add, update and set up plugins")},
+]
+SETTINGS_CATEGORY_KEYS = {c["key"] for c in SETTINGS_CATEGORIES}
+
+# Settings' own pages, the core's: Plugins (how a broken plugin is switched off) and Backup (export and
+# import, app/backup.py): both work whatever the plugins do
+CORE_SETTINGS_PAGES = [{"key": "plugins", "label": N_("Plugins"), "icon": "blocks", "order": 50, "category": "plugins"},
+                       {"key": "backup", "label": N_("Backup"), "icon": "upload", "order": 70, "category": "server"}]
+
+
+def reserved_settings_key(key) -> bool:
+    """Whether a page key is one of Settings' own addresses (#/settings/<key>), so a page with it could never
+    open: the overview, a category's place on it, a plugin's page, a Needs attention list. Or not a key at all."""
+    return not isinstance(key, str) or not key or key == "overview" or key.startswith(("category-", "plugin-", "att-"))
+
+
+def settings_categories() -> list[dict]:
+    """Settings' categories, in their order, with the labels in the page's language (#263)."""
+    return [{**c, "label": i18n.t(c["label"]), "description": i18n.t(c["description"])} for c in SETTINGS_CATEGORIES]
 
 
 def settings_pages(plugins) -> list[dict]:
-    """Settings' menu: the running plugins' `settings_pages` and the core's, by their order (Plugin API
+    """Settings' pages: the running plugins' `settings_pages` and the core's, by their order (Plugin API
     20). Each: key (the section, #/settings/<key>), label, icon, order, plugin, personal (everyone sees it,
-    not only admins), android (only on Android phones). The labels in the page's language (#263)."""
+    not only admins), android (only on Android phones), category (SETTINGS_CATEGORIES, Plugin API 64;
+    "plugins" when it has none). The labels in the page's language (#263)."""
     out = [dict(p) for p in CORE_SETTINGS_PAGES]
     for plugin in plugins:
         for page in getattr(plugin, "settings_pages", None) or []:
+            if reserved_settings_key(page.get("key")):
+                log.warning("Plugin %s: its Settings page %r is left out: that key is one of Settings' own "
+                            "addresses (overview, category-…, plugin-…, att-…)", plugin.id, page.get("key"))
+                continue
             out.append({"order": 100, "personal": False, "android": False, **page, "plugin": plugin.id})
     for page in out:
         page["label"] = i18n.t(str(page.get("label", "")))
+        category = page.get("category")  # anything else (a typo, a list) is Plugins, never a broken page
+        if not isinstance(category, str) or category not in SETTINGS_CATEGORY_KEYS:
+            page["category"] = "plugins"
     return sorted(out, key=lambda x: x["order"])
 
 

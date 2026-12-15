@@ -711,7 +711,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `setListScope(pluginId, params)` | query parameters for every list's API call (grid, tags, Continue, Needs attention), e.g. `{ shelf: 3 }`, for your `series_filter()` to read. The lists reload. Taken away when the plugin is switched off |
 | `listScope()` | what every plugin adds to the lists' API calls (above), as `URLSearchParams`, e.g. `shelf=3`: send it with a call of your own that should see the same series (the built-in Random manga plugin picks from the library shown). Plugin API 28 |
 | `listsChanged()` | the same lists show something else now (e.g. a library was unlocked): they reload |
-| `settingsPage(pluginId, key, label, icon, at)` | a page of your own in Settings at `#/settings/<key>`, at place `at` in the menu (0: first). `icon` is the name of a built-in icon (`"users"`, see Icons below) or any character, e.g. an emoji. Call it in `start`; it goes away when the plugin is switched off |
+| `settingsPage(pluginId, key, label, icon, at, { personal, category })` | a page of your own in Settings at `#/settings/<key>`, at place `at` among the pages (0: first). `icon` is the name of a built-in icon (`"users"`, see Icons below) or any character, e.g. an emoji. `category`: the card on Settings' overview it's listed in (see [Settings' categories](#settings-categories)), Plugins when left out. Call it in `start`; it goes away when the plugin is switched off |
 | `denied(error, retry)` | used by the app when the server answered 403: the `denied` event gets the answer's `detail` |
 | `reader.where()` | what is being read: `{ book, series, page, pages }` (ids; `page` counts from 0), or `null` while no book is open. Plugin API 12 |
 | `reader.redraw()` | the reader asks for the pages' overlays again and draws them, after your script changed what `page_overlay()` gives. Plugin API 12 |
@@ -1273,11 +1273,34 @@ each a plugin's job, `settings:library`, `settings:display`, `settings:reader`, 
   Settings' component: `st` (the settings, as strings), `save(key)`, `rows` (the built-in pages' rows,
   `SETTING_ROWS` in app.js, to reuse with the `setting_rows("rows.reader")` macro), and the rest the
   built-in sections use (`libs`, `providers`, `upd`…).
-- **Its menu entry** is the plugin's `settings_pages`, any plugin can have them:
-  `settings_pages = [{"key": "display", "label": "Display", "icon": "palette", "order": 20, "personal": True}]`.
-  `order` places it (Plugins is 50, Updates 60), `personal` shows it to everyone (else admins only),
-  `android` only on Android phones. A page whose markup is the plugin's `html` in the `settings` slot works
-  the same way, and so does `MangaVibe.settingsPage()` from a script.
+- **Its entry** on Settings' overview is the plugin's `settings_pages`, any plugin can have them:
+  `settings_pages = [{"key": "display", "label": "Display", "icon": "palette", "order": 20, "personal": True,
+  "category": "preferences"}]`. `order` places it among the pages (Plugins is 50, Updates 60), `personal`
+  shows it to everyone (else admins only), `android` only on Android phones, `category` is the card it's
+  listed in (below). A page whose markup is the plugin's `html` in the `settings` slot works the same way,
+  and so does `MangaVibe.settingsPage()` from a script.
+
+#### Settings' categories
+
+Plugin API 64 (issue #436). `#/settings` is an overview: a card for each category, with its pages as links
+and a red count where something needs a look. A page has no menu beside it; it gets the full width and
+breadcrumbs at the top that stay there while it scrolls: `Settings › Library › Metadata` (a plugin's own page
+in Settings → Plugins: `Settings › Plugins › <its name>`). The last crumb opens a list of the other pages in
+the same category. `#/settings/<key>` still opens a page; `#/settings/category-<category>` is the overview,
+scrolled to that card.
+
+| `category` | Shown as | Who sees it | For |
+|---|---|---|---|
+| `preferences` | Preferences | everyone | each person's own look and reading: Display, Reader, Android app, Downloads |
+| `reading` | My reading | everyone | what you read and keep: Reading stats, Collections, Want to read, New books, Releases, Import reading, a sync with a site of your own account |
+| `library` | Library | admins | Libraries, Library folders, Metadata, and the Needs attention lists |
+| `server` | Server | admins | running MangaVibe: Accounts, Activity, Updates, Backup |
+| `plugins` | Plugins | admins (everyone, when a `personal` page lands here) | Plugins, and every page without a category (or with one that isn't in this table): give a `personal` page one |
+
+A category is listed for whoever has a page in it: someone who isn't an admin sees the categories of the
+`personal` pages. Pick the one your page belongs to; there are no categories of a plugin's own. A page's
+`key` can't be `overview`, nor start with `category-`, `plugin-` or `att-`: those are Settings' own addresses,
+and such a page is left out (with a warning in the log, or the browser's console for `settingsPage()`).
 
 ### The attention:list job
 

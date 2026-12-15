@@ -232,7 +232,7 @@ MangaVibe.onStart(() => {
   /* ---- what the app asks (MangaVibe.on): only while the plugin is on ---- */
   MV.on(ID, "start", async () => {
     await lockOnNewTab();
-    MV.settingsPage(ID, "shelves", MV.t("Libraries"), "books", 0);
+    MV.settingsPage(ID, "shelves", MV.t("Libraries"), "books", 0, { category: "library" });
     await store.load().catch(() => {});
   });
   MV.on(ID, "stop", () => {

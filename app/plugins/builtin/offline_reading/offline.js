@@ -280,6 +280,7 @@ MangaVibe.onStart(() => {
 
   MV.on(ID, "start", () => {
     const nav = Alpine.store("app").settingsNav, reader = nav.findIndex(([k]) => k === "reader");
-    MV.settingsPage(ID, "downloads", MV.t("Downloads"), "download", reader < 0 ? Infinity : reader + 1, { personal: true });
+    MV.settingsPage(ID, "downloads", MV.t("Downloads"), "download", reader < 0 ? Infinity : reader + 1,
+      { personal: true, category: "preferences" });
   });
 });

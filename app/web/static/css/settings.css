@@ -1,30 +1,164 @@
-/* Settings page: navigation on the left (a drop-down menu on phones), the chosen section on the right.
+/* Settings (issue #436): #/settings is an overview, a card for each category with its sections as links;
+   a section's page has the full width, with breadcrumbs that stay at the top (Settings › category › page).
    Each setting is a row with a divider (the UI kit's .setting-row, css/kit/rows.css), so a label and its
    control clearly belong together. */
 @layer pages {
   .settings-page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 16px;
 
-    @media (min-width: 800px) {
-      grid-template-columns: 230px minmax(0, 1fr);
-      align-items: start;
-      gap: 24px;
+    /* a jump to an anchor (or a card) stops under the top bar and the breadcrumbs, not behind them */
+    & :is([id], h2, h3) {
+      scroll-margin-top: calc(var(--header-height) + 64px);
     }
   }
 
-  /* the settings nav: the small headings, the icon column and the count pills */
-  .settings-nav h4 {
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  /* ---- the overview ---- */
+  .settings-overview {
+    display: grid;
+    gap: 16px;
+
+    & > h2 {
+      margin: 6px 0 4px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+
+      @media (min-width: 700px) {
+        font-size: 34px;
+      }
+    }
+  }
+
+  /* the cards one under the other, each the width of the page (the owner's choice: rows, never a grid of
+     boxes) */
+  .settings-cats {
+    display: grid;
+    gap: 16px;
+  }
+
+  /* a category: a card, its heading at the top and its pages listed one under the other in a panel */
+  .settings-cat {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-sm);
+
+    @media (max-width: 599.98px) {
+      gap: 14px;
+      padding: 14px;
+    }
+
+    & > header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+
+      & > .ico {
+        width: 36px;
+        height: 36px;
+        color: var(--accent);
+        background: var(--accent-soft);
+        border-radius: 11px;
+
+        & .ic {
+          width: 18px;
+          height: 18px;
+        }
+      }
+    }
+
+    & .settings-cat-title {
+      display: grid;
+      flex: 1;
+      gap: 3px;
+      min-width: 0;
+
+      & h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+      }
+
+      & p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+    }
+
+    /* Library: the Needs attention lists after its pages */
+    & .settings-att h4 {
+      margin: 2px 4px 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+  }
+
+  /* the pages: one panel, a shade apart from the card, with the pages one under the other and a line
+     between them (on top of every row that has one before it: never under the last, CLAUDE.md) */
+  .settings-list {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    background: color-mix(in srgb, var(--text) 4%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
+    border-radius: 14px;
+
+    & > li ~ li {
+      border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    }
+
+    & a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background-color var(--fast);
+
+      @media (hover: hover) {
+        &:hover {
+          background: color-mix(in srgb, var(--text) 5%, transparent);
+
+          & .ico {
+            color: var(--accent);
+          }
+        }
+      }
+    }
+
+    & .label {
+      flex: 1;
+      min-width: 0;
+    }
+
+    & .chev {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      opacity: 0.6;
+    }
   }
 
   /* an icon from the sprite, or a plugin's own character */
-  .settings-nav .ico {
+  :is(.settings-cat, .crumb-menu) .ico {
     display: grid;
     flex: none;
     place-items: center;
@@ -37,23 +171,19 @@
       width: 18px;
       height: 18px;
     }
+  }
 
-    /* Needs attention rows: a small dot */
-    &.dot::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      background: currentColor;
-      border-radius: 50%;
-      opacity: 0.6;
+  /* the page you're on, in the last crumb's list */
+  .crumb-menu .menu-pop a[aria-current] {
+    font-weight: 600;
+
+    & .ic {
+      color: var(--accent);
     }
   }
 
-  .settings-nav .active .ico {
-    color: var(--accent);
-  }
-
-  .settings-nav .count {
+  /* the count pills: how many a Needs attention list has, red for what needs a look */
+  .settings-cat .count {
     min-width: 20px;
     padding: 1px 6px;
     border-radius: 9px;
@@ -66,150 +196,128 @@
     &.zero {
       opacity: 0.5;
     }
-  }
 
-  /* phones: a sticky bar with one "current page ▾" button; tapping it drops down the full list.
-     desktop: the list is a sidebar and the button is hidden. */
-  .settings-nav {
-    position: sticky;
-    top: var(--header-height);
-    z-index: 5;
-    margin: -12px -12px 0;
-    padding: 8px 12px;
-    background: var(--bg);
-    border-bottom: 1px solid var(--border);
-
-    & h4 {
-      margin: 10px 10px 4px;
-
-      &:first-child {
-        margin-top: 4px;
-      }
-    }
-
-    & .count.alert:not(.zero) {
+    &.alert:not(.zero) {
       background: var(--danger);
       color: #fff;
     }
-
-    @media (min-width: 800px) {
-      top: calc(var(--header-height) + 15px);
-      margin: 0;
-      padding: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-panel);
-      box-shadow: var(--shadow-sm);
-    }
-
-    /* phones: see-through like the top bar it sits under */
-    @media (max-width: 799.98px) {
-      background: var(--glass);
-      backdrop-filter: blur(16px) saturate(1.5);
-      -webkit-backdrop-filter: blur(16px) saturate(1.5);
-    }
   }
 
-  .settings-nav-toggle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    padding: 10px 12px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    font-size: 15px;
-    font-weight: 600;
-    text-align: left;
+  /* ---- a section's breadcrumbs: a bar that sticks under the top bar, the width of the page. One line:
+     on a narrow screen the middle crumb shrinks to "…" and the last one is cut short ---- */
+  .settings-crumbs {
+    position: sticky;
+    top: var(--header-height);
+    z-index: 6;
+    margin: -14px -12px 0;
+    padding: 8px 12px;
+    /* solid: the page's text going under it shouldn't show through its words */
+    background: var(--bg);
 
-    & .label {
-      flex: 1;
+    @media (min-width: 700px) {
+      margin-inline: -20px;
+      padding-inline: 20px;
+    }
+
+    & ol {
+      display: flex;
+      align-items: center;
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 14px;
       white-space: nowrap;
     }
 
-    & .chev {
-      width: 18px;
-      height: 18px;
-      color: var(--muted);
-      transition: transform var(--slow) var(--ease);
-    }
+    & li {
+      display: flex;
+      flex: none;
+      align-items: center;
+      min-width: 0;
 
-    .open > & {
-      border-color: var(--accent);
+      /* the separator, before every crumb but the first */
+      & + li::before {
+        content: "›";
+        padding: 0 8px;
+        color: var(--faint, var(--muted));
+        font-size: 16px;
+        line-height: 1;
+      }
 
-      & .chev {
-        transform: rotate(180deg);
+      /* the page itself: may shrink, and is cut short with "…" */
+      &:last-child {
+        flex: 0 1 auto;
       }
     }
 
-    @media (min-width: 800px) {
-      display: none;
+    /* the crumbs that are links (not the items of the last one's list: those are the kit menu's) */
+    & li > a {
+      padding: 6px 4px;
+      color: var(--muted);
+      border-radius: 8px;
+      text-decoration: none;
+
+      &:hover {
+        color: var(--text);
+      }
     }
-  }
 
-  .settings-nav-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-
-    & button {
+    & .here {
       display: flex;
       align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 9px 10px;
+      gap: 4px;
+      min-width: 0;
+      max-width: 100%;
+      padding: 6px 4px;
+      color: var(--text);
+      font-weight: 600;
+
+      & span,
+      &:is(span) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      & .ic {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        color: var(--muted);
+      }
+    }
+
+    & button.here {
+      padding: 6px 8px;
       background: none;
       border: 0;
-      border-radius: var(--radius);
-      font-size: 14px;
-      text-align: left;
+      border-radius: 8px;
+      font: inherit;
+      font-weight: 600;
 
-      &.active {
-        background: var(--accent-soft);
-        color: var(--text);
-        font-weight: 600;
-      }
-
-      & .count {
-        margin-left: auto;
+      @media (hover: hover) {
+        &:hover {
+          background: var(--surface2);
+        }
       }
     }
 
-    /* phones: a panel that drops down under the bar */
-    @media (max-width: 799.98px) {
-      position: absolute;
-      top: calc(100% - 2px);
-      right: 12px;
-      left: 12px;
-      max-height: min(70vh, 560px);
-      padding: 6px;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-panel);
-      box-shadow: var(--shadow-lg);
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(-6px);
-      transition: opacity 0.15s, transform 0.15s, visibility 0s 0.15s;
-
-      .open > & {
-        opacity: 1;
-        visibility: visible;
-        transform: none;
-        transition: opacity 0.15s, transform 0.15s;
-      }
+    & .crumb-menu {
+      min-width: 0;
     }
-  }
 
-  @media (hover: hover) {
-    .settings-nav-list button:not(.active):hover {
-      background: var(--surface2);
+    /* narrow screens: Settings › … › the page (the middle crumb still leads to its category, and screen
+       readers still read its name) */
+    @media (max-width: 479.98px) {
+      & li.middle > a {
+        font-size: 0;
+
+        &::after {
+          content: "…";  /* browsers without the alt-text form below keep this one */
+          content: "…" / "";
+          font-size: 14px;
+        }
+      }
     }
   }
 
@@ -913,21 +1021,8 @@
 
   /* one plugin's page (#/settings/plugin-<id>) */
   .plugin-page {
-    & .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      margin-top: 12px;
-      color: var(--muted);
-      font-size: 13px;
-
-      &:hover {
-        color: var(--text);
-      }
-    }
-
     & h2 {
-      margin: 6px 0;
+      margin: 16px 0 6px;
       font-size: 18px;
     }
 

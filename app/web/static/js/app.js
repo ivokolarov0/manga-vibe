@@ -250,7 +250,8 @@ document.addEventListener("alpine:init", () => {
     listsDirty: 0,       // bumped when what the lists show changed for another reason (MangaVibe.listsChanged)
     // what the lists depend on besides their own filters: they reload when it changes
     get listKey() { return `${JSON.stringify(this.listScope)}:${this.listsDirty}`; },
-    // Settings' pages: [key, label, icon, plugin id (a plugin's own page), personal] (MangaVibe.settingsPage)
+    // Settings' pages: [key, label, icon, plugin id (a plugin's own page), personal, category]
+    // (MangaVibe.settingsPage)
     settingsNav: SETTINGS_NAV.map((x) => [...x]),
     // who is using the app (GET /api/settings "me"): without accounts, the owner, who may do everything
     me: { id: 1, name: "", can_manage: true },
@@ -1212,12 +1213,18 @@ window.MangaVibe = {
     Alpine.store("app").listsDirty++;
     window.refreshAttentionCount?.();
   },
-  // a page of the plugin's own in Settings (#/settings/<key>), at this place in the menu; its markup
-  // goes into the "settings" slot with x-show="section === '<key>'". Add it in the "start" event.
-  // personal: everyone's (e.g. their own preferences); otherwise only admins see it
-  settingsPage(pluginId, key, label, icon, at = Infinity, { personal = false } = {}) {
+  // a page of the plugin's own in Settings (#/settings/<key>), at this place in the list of pages; its
+  // markup goes into the "settings" slot with x-show="section === '<key>'". Add it in the "start" event.
+  // personal: everyone's (e.g. their own preferences); otherwise only admins see it. category: the card on
+  // Settings' overview it's in (Plugin API 64: preferences, reading, library, server; plugins otherwise)
+  settingsPage(pluginId, key, label, icon, at = Infinity, { personal = false, category = "plugins" } = {}) {
+    // Settings' own addresses (the overview, a category on it, a plugin's page, a Needs attention list):
+    // a page with one of them could never open
+    if (!key || key === "overview" || /^(category|plugin|att)-/.test(key)) {
+      return console.warn(`${pluginId}: Settings page "${key}" left out: that key is one of Settings' own addresses`);
+    }
     const app = Alpine.store("app"), nav = app.settingsNav.filter(([k]) => k !== key);
-    nav.splice(Math.min(at, nav.length), 0, [key, label, icon, pluginId, personal]);
+    nav.splice(Math.min(at, nav.length), 0, [key, label, icon, pluginId, personal, settingsCategory(category)]);
     app.settingsNav = nav;
   },
   // the reader, for a plugin that works on the page being read (Plugin API 12): where() gives
@@ -2052,14 +2059,19 @@ function attentionView() {
 
 /* ---------------- settings ---------------- */
 
-// Settings' menu: [key, label, icon, plugin id, personal]. The pages are the running plugins' (their
-// settings_pages, put in the page as MV_SETTINGS_PAGES, Plugin API 20) and the core's (Plugins); plugins can
-// add more from their scripts with MangaVibe.settingsPage (e.g. libraries: Libraries, first). The icon is the
-// name of one in the sprite (templates/shell/icons.html); a plugin may also give any character.
+// Settings' pages: [key, label, icon, plugin id, personal, category]. The pages are the running plugins'
+// (their settings_pages, put in the page as MV_SETTINGS_PAGES, Plugin API 20) and the core's (Plugins);
+// plugins can add more from their scripts with MangaVibe.settingsPage (e.g. libraries: Libraries, first). The
+// icon is the name of one in the sprite (templates/shell/icons.html); a plugin may also give any character.
+// #/settings shows them by category (issue #436): MV_SETTINGS_CATEGORIES, { key, label, icon, description }
 const ANDROID = /Android/i.test(navigator.userAgent);
+const SETTINGS_CATEGORIES = window.MV_SETTINGS_CATEGORIES?.length ? window.MV_SETTINGS_CATEGORIES
+  : [{ key: "plugins", label: t("Plugins"), icon: "blocks", description: "" }];
+// a category that isn't one of them: the page goes under Plugins
+function settingsCategory(c) { return SETTINGS_CATEGORIES.some((x) => x.key === c) ? c : "plugins"; }
 const SETTINGS_NAV = (window.MV_SETTINGS_PAGES || [{ key: "plugins", label: t("Plugins"), icon: "blocks" }])
   .filter((p) => !p.android || ANDROID)  // e.g. the Android app's page: only on Android phones
-  .map((p) => [p.key, p.label, p.icon, p.plugin || "", !!p.personal]);
+  .map((p) => [p.key, p.label, p.icon, p.plugin || "", !!p.personal, settingsCategory(p.category)]);
 /* The plain settings of a page: a label, a hint and a dropdown, saved when changed. Each is
    { key, label, hint, options: [[value, text], ...], show(st) }; show (when there) decides whether
    it's there at all. choices(value) (when there) gives the options for the saved value instead.
@@ -2398,9 +2410,68 @@ function settingsView() {
       }
       return groups;
     },
+    // the open section; "overview" for #/settings and #/settings/category-<key> (the cards, issue #436)
     get section() {
-      const s = this.$store.app.sub || this.nav[0][0];
-      return s.startsWith("plugin-") ? "plugin" : s;
+      const s = this.$store.app.sub || "";
+      return !s || s.startsWith("category-") ? "overview" : s.startsWith("plugin-") ? "plugin" : s;
+    },
+    // ---- the overview: a card for each category with its sections; breadcrumbs on a section's page ----
+    // the categories this person has something in, each { key, label, icon, description, pages, att }
+    // (att: the Needs attention lists, in Library)
+    get categories() {
+      return SETTINGS_CATEGORIES.map((c) => ({
+        ...c, pages: this.nav.filter((x) => x[5] === c.key), att: c.key === "library" ? this.attNav : [],
+      })).filter((c) => c.pages.length || c.att.length);
+    },
+    // what needs a look on a section (the red count next to it): Plugins' updates and failures
+    pageAlerts(k) { return k === "plugins" ? this.pluginLook : 0; },
+    // and on a category's heading: its sections' and its Needs attention lists' that are problems
+    categoryAlerts(c) {
+      return c.pages.reduce((n, [k]) => n + this.pageAlerts(k), 0)
+        + c.att.filter((a) => a[3]).reduce((n, [k]) => n + this.attCount(k), 0);
+    },
+    // the open section's category and its own entry: [key, label, icon] (a plugin's page: its name). Only
+    // what this person may see: an admin's page opened by someone else has none (Settings is the only crumb)
+    get here() {
+      const s = this.section;
+      if (s === "plugin") {
+        return this.nav.some(([k]) => k === "plugins")
+          ? { cat: "plugins", page: ["plugin", this.plugin?.name || t("Plugin"), "blocks"] } : null;
+      }
+      const n = this.nav.find(([k]) => k === s);
+      if (n) return { cat: n[5], page: n };
+      const a = this.attNav.find(([k]) => "att-" + k === s);
+      if (a) return { cat: "library", page: [s, a[1], "alert"] };
+      return null;
+    },
+    // the breadcrumbs: Settings › its category › the page; a plugin's page: Settings › Plugins › its name.
+    // Each { label, href } (no href: this page). A category crumb only when its card is on the overview
+    get crumbs() {
+      const here = this.here;
+      if (!here) return [{ label: t("Settings"), href: "#/settings" }];  // a page that isn't there (for them)
+      const cat = this.categories.find((c) => c.key === here.cat);
+      const out = [{ label: t("Settings"), href: "#/settings" }];
+      if (this.section === "plugin") out.push({ label: t("Plugins"), href: "#/settings/plugins" });
+      else if (cat) out.push({ label: cat.label, href: `#/settings/category-${cat.key}` });
+      out.push({ label: here.page[1] });
+      return out;
+    },
+    // the other sections in the open one's category, for the last crumb's menu: [href, label, icon]
+    get neighbours() {
+      const here = this.here;
+      if (this.section === "plugin") return [];  // a plugin's page: Plugins' other pages aren't its neighbours
+      const c = here && this.categories.find((x) => x.key === here.cat);
+      if (!c) return [];
+      return [...c.pages.map(([k, label, icon]) => [`#/settings/${k}`, label, icon, k]),
+              ...c.att.map(([k, label]) => [`#/settings/att-${k}`, label, "alert", "att-" + k])];
+    },
+    // #/settings/category-<key>: the overview, scrolled to that category's card
+    showCategory() {
+      const s = this.$store.app.sub || "";
+      if (this.$store.app.view !== "settings" || !s.startsWith("category-")) return;
+      // after the route's own scroll to the top (it runs on the next frame too)
+      this.$nextTick(() => requestAnimationFrame(() => requestAnimationFrame(() =>
+        document.getElementById(`settings-cat-${s.slice(9)}`)?.scrollIntoView({ block: "start" }))));
     },
     // the plugin whose page is open (#/settings/plugin-<id>)
     get plugin() {
@@ -2478,20 +2549,7 @@ function settingsView() {
       for (const p of list) await this.putInPluginVersion(p, "install", null, p.update.latest);
     },
     openPlugin(p) { location.hash = `#/settings/plugin-${p.id}`; },
-    go(sec) { this.navOpen = false; location.replace(`#/settings/${sec}`); },
-    // phones: the nav is one "current page ▾" button that opens a menu
-    navOpen: false,
-    get current() {
-      if (this.section === "plugin") return ["blocks", this.plugin?.name || t("Plugin")];
-      const n = this.nav.find(([k]) => k === this.section);
-      if (n) return [n[2], n[1]];
-      const a = ATT_TABS.find(([k]) => "att-" + k === this.section);
-      return a ? ["alert", a[1]] : ["settings", t("Settings")];
-    },
-    // problems worth a look (the red counts), shown on the closed menu button
-    get attAlerts() {
-      return ATT_TABS.filter((t) => t[3]).reduce((n, [k]) => n + this.attCount(k), 0);
-    },
+    go(sec) { location.hash = `#/settings/${sec}`; },
     attAlert(k) { return !!ATT_TABS.find((t) => t[0] === k)?.[3]; },
     // Settings → Android app
     appServer: androidApp?.server() || "",
@@ -2505,9 +2563,9 @@ function settingsView() {
     scan: {}, scanText: "", metaText: "", timers: [],
     init() {
       this.$watch("$store.app.view", (v) => (v === "settings" ? this.load() : this.stop()));
-      // phone: the navigation is a scrolling strip; keep the open section's button in view
-      this.$watch("$store.app.sub", () => this.$nextTick(() =>
-        this.$root.querySelector(".settings-nav .active")?.scrollIntoView({ block: "nearest", inline: "center" })));
+      // #/settings/category-<key>: scrolled to that category's card
+      this.$watch("$store.app.sub", () => this.showCategory());
+      this.showCategory();
       window.addEventListener("libraries-changed", () => this.load());
       this.load();
     },

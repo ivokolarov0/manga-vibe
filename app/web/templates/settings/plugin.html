@@ -1,6 +1,5 @@
-        <!-- one plugin's page (#/settings/plugin-<id>) -->
+        <!-- one plugin's page (#/settings/plugin-<id>); back to Plugins: the breadcrumbs above it -->
         <section class="plugin-page" x-show="section === 'plugin'">
-          <a class="back-link" href="#/settings/plugins"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>{{ t("Plugins") }}</a>
           <template x-if="!plugin">
             <p class="muted" x-text="plugins.length ? t('This plugin is not installed.') : t('Loading…')"></p>
           </template>
