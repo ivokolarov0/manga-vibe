@@ -235,8 +235,10 @@ CORE_SETTINGS_PAGES = [{"key": "plugins", "label": N_("Plugins"), "icon": "block
 
 def reserved_settings_key(key) -> bool:
     """Whether a page key is one of Settings' own addresses (#/settings/<key>), so a page with it could never
-    open: the overview, a category's place on it, a plugin's page, a Needs attention list. Or not a key at all."""
-    return not isinstance(key, str) or not key or key == "overview" or key.startswith(("category-", "plugin-", "att-"))
+    open: the overview, a category's place on it, a plugin's page, Needs attention (Plugin API 65) and the old
+    addresses of its lists (att-…, they go to its tabs). Or not a key at all."""
+    return (not isinstance(key, str) or not key or key in ("overview", "attention")
+            or key.startswith(("category-", "plugin-", "att-")))
 
 
 def settings_categories() -> list[dict]:
@@ -254,7 +256,7 @@ def settings_pages(plugins) -> list[dict]:
         for page in getattr(plugin, "settings_pages", None) or []:
             if reserved_settings_key(page.get("key")):
                 log.warning("Plugin %s: its Settings page %r is left out: that key is one of Settings' own "
-                            "addresses (overview, category-…, plugin-…, att-…)", plugin.id, page.get("key"))
+                            "addresses (overview, category-…, plugin-…, attention, att-…)", plugin.id, page.get("key"))
                 continue
             out.append({"order": 100, "personal": False, "android": False, **page, "plugin": plugin.id})
     for page in out:

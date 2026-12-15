@@ -3329,13 +3329,13 @@ msgstr "Navigationsleiste"
 msgid "Needs a look"
 msgstr "Bitte ansehen"
 
+#: app/plugins/builtin/attention_lists/__init__.py app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/templates/settings/attention.html
+msgid "Needs attention"
+msgstr "Braucht Aufmerksamkeit"
+
 #: app/web/templates/settings/plugins.html
 msgid "needs attention"
 msgstr "braucht Aufmerksamkeit"
-
-#: app/plugins/builtin/attention_lists/__init__.py app/plugins/builtin/library_query/__init__.py app/web/templates/views/settings.html
-msgid "Needs attention"
-msgstr "Braucht Aufmerksamkeit"
 
 #: app/contracts/__init__.py
 msgid "Needs attention lists"

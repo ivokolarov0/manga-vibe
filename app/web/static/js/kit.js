@@ -432,7 +432,9 @@ own.set("tabs", {
     const key = tab.dataset.tab;
     if (key === undefined) return;
     const panel = [...(el.parentElement?.querySelectorAll("[data-tab-panel]") || [])].find((p) => p.dataset.tabPanel === key);
-    if (!panel) return;
+    // none (any more): one panel whose data-tab-panel follows the open tab (Needs attention) belongs to that
+    // tab alone, so the tabs it showed before no longer say they control it
+    if (!panel) return tab.removeAttribute("aria-controls");
     tab.id ||= `kit-tab-${++uid}`;
     panel.id ||= `kit-tab-panel-${++uid}`;
     tab.setAttribute("aria-controls", panel.id);

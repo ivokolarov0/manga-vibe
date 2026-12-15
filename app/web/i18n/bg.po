@@ -3329,13 +3329,13 @@ msgstr "Лента за навигация"
 msgid "Needs a look"
 msgstr "Нужна е проверка"
 
+#: app/plugins/builtin/attention_lists/__init__.py app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/templates/settings/attention.html
+msgid "Needs attention"
+msgstr "Нуждае се от внимание"
+
 #: app/web/templates/settings/plugins.html
 msgid "needs attention"
 msgstr "нуждае се от внимание"
-
-#: app/plugins/builtin/attention_lists/__init__.py app/plugins/builtin/library_query/__init__.py app/web/templates/views/settings.html
-msgid "Needs attention"
-msgstr "Нуждае се от внимание"
 
 #: app/contracts/__init__.py
 msgid "Needs attention lists"

@@ -35,6 +35,18 @@ def test_page_is_put_together(client):
     assert page.rstrip().endswith("</html>")
 
 
+def test_needs_attention_is_one_page_with_tabs(client):
+    """Issue #435: one Needs attention entry in Settings, its lists as tabs of one page; the old per-list
+    entries are gone and their addresses go to the tabs."""
+    page = client.get("/").text
+    assert 'class="tabs scroll att-tabs" x-tabs' in page and ':data-tab-panel="kind"' in page
+    assert 'x-for="[k, label, , alert] in lists"' in page and '@click="pick(k)"' in page
+    assert "settings-att" not in page and "'#/settings/att-'" not in page  # no row per list any more
+    js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    assert 'parts[1]?.startsWith("att-")' in js and "#/settings/attention" in js  # old addresses redirect
+    assert '["attention", t("Needs attention"), "alert", "", false, settingsCategory("library")]' in js
+
+
 def test_every_template_is_used():
     """Each template is included, imported or is the page: a file nobody uses is markup that's lost."""
     used = {"page.html"}
