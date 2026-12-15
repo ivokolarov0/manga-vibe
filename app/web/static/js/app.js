@@ -2450,6 +2450,7 @@ function settingsView() {
     // the other sections in the open one's category, for the last crumb's menu: [href, label, icon]
     get neighbours() {
       const here = this.here;
+      if (this.section === "plugin") return [];  // a plugin's page: Plugins' other pages aren't its neighbours
       const c = here && this.categories.find((x) => x.key === here.cat);
       if (!c) return [];
       return [...c.pages.map(([k, label, icon]) => [`#/settings/${k}`, label, icon, k]),

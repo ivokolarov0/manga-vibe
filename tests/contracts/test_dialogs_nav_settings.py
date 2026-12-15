@@ -203,13 +203,14 @@ def test_settings_categories(client):
 
 
 def test_a_settings_page_without_a_category_is_under_plugins(client, mine):
-    mine("my-page", {}, "x.html", "",
+    mine("my-categories", {}, "x.html", "",
          pages=[{"key": "mine", "label": "Mine", "icon": "star"},
                 {"key": "mine2", "label": "Mine 2", "icon": "star", "category": "nonsense"},
+                {"key": "mine4", "label": "Mine 4", "icon": "star", "category": ["reading"]},
                 {"key": "mine3", "label": "Mine 3", "icon": "star", "category": "reading", "personal": True}])
     pages = settings_pages_of(client.get("/").text)
     assert pages["mine"]["category"] == "plugins" and pages["mine2"]["category"] == "plugins"
-    assert pages["mine3"]["category"] == "reading"
+    assert pages["mine3"]["category"] == "reading" and pages["mine4"]["category"] == "plugins"
 
 
 def test_settings_plugins_cant_be_replaced(client, mine):

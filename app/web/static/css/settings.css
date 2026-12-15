@@ -256,7 +256,8 @@
       }
     }
 
-    & a {
+    /* the crumbs that are links (not the items of the last one's list: those are the kit menu's) */
+    & li > a {
       padding: 6px 4px;
       color: var(--muted);
       border-radius: 8px;

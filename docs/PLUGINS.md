@@ -1298,7 +1298,8 @@ scrolled to that card.
 | `plugins` | Plugins | admins | Plugins, and every page without a category (or with one that isn't in this table) |
 
 A category is listed for whoever has a page in it: someone who isn't an admin sees the categories of the
-`personal` pages. Pick the one your page belongs to; there are no categories of a plugin's own.
+`personal` pages. Pick the one your page belongs to; there are no categories of a plugin's own. A page's
+`key` can't be `overview`, nor start with `category-`, `plugin-` or `att-`: those are Settings' own addresses.
 
 ### The attention:list job
 

@@ -249,7 +249,8 @@ def settings_pages(plugins) -> list[dict]:
             out.append({"order": 100, "personal": False, "android": False, **page, "plugin": plugin.id})
     for page in out:
         page["label"] = i18n.t(str(page.get("label", "")))
-        if page.get("category") not in SETTINGS_CATEGORY_KEYS:
+        category = page.get("category")  # anything else (a typo, a list) is Plugins, never a broken page
+        if not isinstance(category, str) or category not in SETTINGS_CATEGORY_KEYS:
             page["category"] = "plugins"
     return sorted(out, key=lambda x: x["order"])
 
