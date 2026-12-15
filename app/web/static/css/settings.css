@@ -313,6 +313,7 @@
         font-size: 0;
 
         &::after {
+          content: "…";  /* browsers without the alt-text form below keep this one */
           content: "…" / "";
           font-size: 14px;
         }

@@ -1218,6 +1218,11 @@ window.MangaVibe = {
   // personal: everyone's (e.g. their own preferences); otherwise only admins see it. category: the card on
   // Settings' overview it's in (Plugin API 64: preferences, reading, library, server; plugins otherwise)
   settingsPage(pluginId, key, label, icon, at = Infinity, { personal = false, category = "plugins" } = {}) {
+    // Settings' own addresses (the overview, a category on it, a plugin's page, a Needs attention list):
+    // a page with one of them could never open
+    if (!key || key === "overview" || /^(category|plugin|att)-/.test(key)) {
+      return console.warn(`${pluginId}: Settings page "${key}" left out: that key is one of Settings' own addresses`);
+    }
     const app = Alpine.store("app"), nav = app.settingsNav.filter(([k]) => k !== key);
     nav.splice(Math.min(at, nav.length), 0, [key, label, icon, pluginId, personal, settingsCategory(category)]);
     app.settingsNav = nav;
@@ -2425,22 +2430,26 @@ function settingsView() {
       return c.pages.reduce((n, [k]) => n + this.pageAlerts(k), 0)
         + c.att.filter((a) => a[3]).reduce((n, [k]) => n + this.attCount(k), 0);
     },
-    // the open section's category and its own entry: [key, label, icon] (a plugin's page: its name)
+    // the open section's category and its own entry: [key, label, icon] (a plugin's page: its name). Only
+    // what this person may see: an admin's page opened by someone else has none (Settings is the only crumb)
     get here() {
       const s = this.section;
-      if (s === "plugin") return { cat: "plugins", page: ["plugin", this.plugin?.name || t("Plugin"), "blocks"] };
+      if (s === "plugin") {
+        return this.nav.some(([k]) => k === "plugins")
+          ? { cat: "plugins", page: ["plugin", this.plugin?.name || t("Plugin"), "blocks"] } : null;
+      }
       const n = this.nav.find(([k]) => k === s);
       if (n) return { cat: n[5], page: n };
-      const a = ATT_TABS.find(([k]) => "att-" + k === s);
+      const a = this.attNav.find(([k]) => "att-" + k === s);
       if (a) return { cat: "library", page: [s, a[1], "alert"] };
       return null;
     },
     // the breadcrumbs: Settings › its category › the page; a plugin's page: Settings › Plugins › its name.
-    // Each { label, href } (no href: this page)
+    // Each { label, href } (no href: this page). A category crumb only when its card is on the overview
     get crumbs() {
       const here = this.here;
-      if (!here) return [{ label: t("Settings"), href: "#/settings" }];  // a page that isn't there (any more)
-      const cat = SETTINGS_CATEGORIES.find((c) => c.key === here.cat);
+      if (!here) return [{ label: t("Settings"), href: "#/settings" }];  // a page that isn't there (for them)
+      const cat = this.categories.find((c) => c.key === here.cat);
       const out = [{ label: t("Settings"), href: "#/settings" }];
       if (this.section === "plugin") out.push({ label: t("Plugins"), href: "#/settings/plugins" });
       else if (cat) out.push({ label: cat.label, href: `#/settings/category-${cat.key}` });

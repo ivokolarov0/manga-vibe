@@ -213,6 +213,15 @@ def test_a_settings_page_without_a_category_is_under_plugins(client, mine):
     assert pages["mine3"]["category"] == "reading" and pages["mine4"]["category"] == "plugins"
 
 
+def test_a_settings_page_with_one_of_settings_own_addresses_is_left_out(client, mine, caplog):
+    """#/settings/overview, category-…, plugin-…, att-… are Settings' own: such a page could never open."""
+    mine("my-reserved", {}, "x.html", "",
+         pages=[{"key": k, "label": k, "icon": "star"} for k in ("overview", "category-x", "plugin-x", "att-x", "fine")])
+    pages = settings_pages_of(client.get("/").text)
+    assert "fine" in pages and not {"overview", "category-x", "plugin-x", "att-x"} & set(pages)
+    assert "one of Settings' own" in caplog.text
+
+
 def test_settings_plugins_cant_be_replaced(client, mine):
     r = mine("my-plugins", {"settings:plugins": 1}, "x.html", "")
     assert "doesn't have" in info(client, "my-plugins")["blocked"]  # no such job: Plugins is the core's

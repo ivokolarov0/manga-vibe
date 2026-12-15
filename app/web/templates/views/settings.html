@@ -19,7 +19,7 @@
               </div>
             </header>
             <!-- its pages, one under the other in a panel, a line between them -->
-            <ul class="settings-list">
+            <ul class="settings-list" x-show="c.pages.length">
               <template x-for="[k, label, icon] in c.pages" :key="k">
                 <li>
                   <a :href="'#/settings/' + k">

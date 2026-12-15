@@ -1295,11 +1295,12 @@ scrolled to that card.
 | `reading` | My reading | everyone | what you read and keep: Reading stats, Collections, Want to read, New books, Releases, Import reading, a sync with a site of your own account |
 | `library` | Library | admins | Libraries, Library folders, Metadata, and the Needs attention lists |
 | `server` | Server | admins | running MangaVibe: Accounts, Activity, Updates, Backup |
-| `plugins` | Plugins | admins | Plugins, and every page without a category (or with one that isn't in this table) |
+| `plugins` | Plugins | admins (everyone, when a `personal` page lands here) | Plugins, and every page without a category (or with one that isn't in this table): give a `personal` page one |
 
 A category is listed for whoever has a page in it: someone who isn't an admin sees the categories of the
 `personal` pages. Pick the one your page belongs to; there are no categories of a plugin's own. A page's
-`key` can't be `overview`, nor start with `category-`, `plugin-` or `att-`: those are Settings' own addresses.
+`key` can't be `overview`, nor start with `category-`, `plugin-` or `att-`: those are Settings' own addresses,
+and such a page is left out (with a warning in the log, or the browser's console for `settingsPage()`).
 
 ### The attention:list job
 
