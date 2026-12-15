@@ -8,7 +8,10 @@ compared with the plugin's `version`.
   or the whole repo when the plugin is the repo itself (an __init__.py at its top).
 
 A private repo needs a GitHub token (Settings -> Plugins, or the GITHUB_TOKEN variable). It is sent
-only to GitHub.
+only to GitHub, and only for repos that need it: a repo is asked without it first, and again with it
+when it answers 404 (what a private repo answers). The plugin's update state remembers that its repo
+needed the token (`private`), so later requests send it at once; a public repo never gets it, so a
+bad token can't break its updates.
 
 A new version is never installed by itself: the daily check (or Check for updates) only looks, and
 Settings shows it with Update and Skip. A skipped version isn't offered again; a newer one is.
@@ -191,17 +194,75 @@ def set_token(db, value: str):
     from app.db import set_setting
     set_setting(db, TOKEN_KEY, (value or "").strip())
     db.commit()
-    paused_until = 0.0  # the request limit was for the old token (or none): it's another one now
+    paused_until = 0.0  # the owner changed something: try again rather than wait for the reset
 
 
-def _client(db):
+def _client(tok=""):
     headers = {"User-Agent": "MangaVibe-plugin-updater", "Accept": "application/vnd.github+json"}
-    tok = token(db)
     if tok:
         # only GitHub gets it: httpx drops Authorization when a redirect leaves the host (the source
         # zip is redirected to codeload.github.com with a short-lived link of its own)
         headers["Authorization"] = f"Bearer {tok}"
     return httpx.Client(timeout=60, follow_redirects=True, transport=transport, headers=headers)
+
+
+def _status(e):
+    return e.response.status_code if isinstance(e, httpx.HTTPStatusError) else None
+
+
+def ask_github(db, ask, private=False):
+    """Run ask(client) against GitHub, with the token only when the repo needs it. A public repo is
+    asked without it, so a bad token can't break it; a private one answers 404 to that, and is asked
+    again with the token. `private`: the repo needed the token last time, so it goes first (and
+    without it again when the token is refused or can't see the repo: it may be public now).
+    Returns (answer, whether the token was needed). Raises what ask raises."""
+    tok = token(db)
+
+    def run(t):
+        with _client(t) as c:
+            return ask(c)
+
+    if private and tok:
+        try:
+            return run(tok), True
+        except httpx.HTTPStatusError as e:
+            if _status(e) not in (401, 404):
+                raise
+            first = e
+        try:
+            return run(""), False
+        except httpx.HTTPStatusError as e:
+            if _status(e) == 404:
+                raise first from None  # still private: the token's answer says why
+            raise
+    try:
+        return run(""), False
+    except httpx.HTTPStatusError as e:
+        if _status(e) != 404 or not tok:
+            raise
+    return run(tok), True
+
+
+def _content(c, url):
+    r = c.get(url)
+    r.raise_for_status()
+    return r.content
+
+
+def _json(c, url):
+    r = c.get(url)
+    r.raise_for_status()
+    return r.json()
+
+
+def _ask(db, p, ask):
+    """ask_github for a plugin's repo, remembering in its update state whether the repo needs the
+    token (`private`)."""
+    private = bool(_states(db).get(p.id, {}).get("private"))
+    answer, needed = ask_github(db, ask, private)
+    if needed != private:
+        _update_state(db, p.id, private=needed or None)
+    return answer
 
 
 def _why(e, repo):
@@ -213,8 +274,8 @@ def _why(e, repo):
         if code == 401:
             return "GitHub refused the token. Check it in Settings → Plugins."
         if code in (403, 429):
-            return ("GitHub's request limit was reached. Without a token it's 60 requests an hour; "
-                    "a GitHub token (Settings → Plugins) raises it.")
+            return ("GitHub's request limit was reached. Public repos are asked without a token, "
+                    "which GitHub allows 60 times an hour from one network; it resets within the hour.")
         return f"GitHub answered {code}"
     if isinstance(e, httpx.RequestError):
         return "GitHub is not reachable. Is the NAS online?"
@@ -244,10 +305,7 @@ def check(db, p):
     global paused_until
     now = time.time()
     try:
-        with _client(db) as c:
-            r = c.get(f"https://api.github.com/repos/{p.repo}/releases/latest")
-            r.raise_for_status()
-            rel = r.json()
+        rel = _ask(db, p, lambda c: _json(c, f"https://api.github.com/repos/{p.repo}/releases/latest"))
         latest = str(rel["tag_name"])[:50]
     except Exception as e:
         # a traceback for what isn't GitHub's answer or the network (a missing file, a bug)
@@ -257,9 +315,8 @@ def check(db, p):
         reset = _limit_reset(e, now)
         if reset:
             paused_until = max(paused_until, reset)
-        code = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else None
         _update_state(db, p.id, error=f"Could not check for updates. {_why(e, p.repo)}",
-                      needs_owner=code in (401, 404), failures=failures,
+                      needs_owner=_status(e) in (401, 404), failures=failures,
                       failed_since=st.get("failed_since") or now,
                       retry_at=reset or now + min(RETRY_FIRST * 2 ** min(failures - 1, 10), CHECK_EVERY))
         return False
@@ -386,14 +443,12 @@ def _fetch(db, p, path, tag):
     url = (f"https://api.github.com/repos/{p.repo}/zipball/{q}" if folder
            else f"https://raw.githubusercontent.com/{p.repo}/{q}/{quote(path.name)}")
     try:
-        with _client(db) as c:
-            r = c.get(url)
-            r.raise_for_status()
+        data = _ask(db, p, lambda c: _content(c, url))
     except Exception as e:
         raise UpdateError(f"Could not download {_what(path)} {tag}. {_why(e, p.repo)}") from e
-    if len(r.content) > (MAX_ZIP if folder else MAX_SIZE):
+    if len(data) > (MAX_ZIP if folder else MAX_SIZE):
         raise UpdateError(f"The downloaded {_what(path)} is too big to be a plugin")
-    return r.content
+    return data
 
 
 def _put_in(db, p, path, fill, label, accepted):
@@ -539,10 +594,7 @@ def releases(db, p):
     if path_of(p) is None:
         raise UpdateError("MangaVibe can't update this plugin")
     try:
-        with _client(db) as c:
-            r = c.get(f"https://api.github.com/repos/{p.repo}/releases", params={"per_page": 30})
-            r.raise_for_status()
-            rels = r.json()
+        rels = _ask(db, p, lambda c: _json(c, f"https://api.github.com/repos/{p.repo}/releases?per_page=30"))
     except Exception as e:
         raise UpdateError(f"Could not list the releases. {_why(e, p.repo)}") from e
     return [{"version": str(x["tag_name"])[:50], "date": x.get("published_at"), "url": x.get("html_url")}

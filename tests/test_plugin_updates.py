@@ -28,9 +28,21 @@ class FakeGitHub:
         self.tag, self.files, self.requests, self.status = "v1.1.0", {}, [], 200
         self.releases = []  # what /releases lists
         self.headers = {}  # sent with an error (GitHub's rate limit headers)
+        self.private = False  # a private repo: 404 without the token
+        self.good_token = "secret-token"  # any other token gets 401, public repo or not (like GitHub)
+
+    def refused(self, request: httpx.Request):
+        auth = request.headers.get("authorization")
+        if auth and auth != f"Bearer {self.good_token}":
+            return httpx.Response(401, json={"message": "Bad credentials"})
+        if self.private and not auth:
+            return httpx.Response(404, json={"message": "Not Found"})
+        return None
 
     def __call__(self, request: httpx.Request):
         self.requests.append(str(request.url))
+        if (r := self.refused(request)) is not None:
+            return r
         if self.status != 200:
             return httpx.Response(self.status, json={"message": "nope"}, headers=self.headers)
         if request.url.host == "api.github.com" and request.url.path == f"/repos/{REPO}/releases":
@@ -339,6 +351,8 @@ class FakeGitHubZip(FakeGitHub):
         self.auth[request.url.host] = request.headers.get("authorization")
         if request.url.host == "api.github.com" and "/zipball/" in request.url.path:
             self.requests.append(str(request.url))
+            if (r := self.refused(request)) is not None:
+                return r
             tag = request.url.path.rsplit("/", 1)[1]
             return httpx.Response(302, headers={"location": f"https://codeload.github.com/zip/{tag}?token=tmp"})
         if request.url.host == "codeload.github.com":
@@ -438,6 +452,7 @@ def test_private_repo_token(client, ghz, monkeypatch):
     assert r.json() == {"github_token": "settings"}  # where it comes from, never the token
     assert "secret-token" not in client.get("/api/plugins").text
 
+    ghz.private = True
     client.post("/api/plugins/hellopkg/updates/check")
     assert ghz.auth["api.github.com"] == "Bearer secret-token"  # the saved one wins over the variable
     ghz.zips["v1.1.0"] = source_zip(pkg_files("1.1.0"))
@@ -446,11 +461,66 @@ def test_private_repo_token(client, ghz, monkeypatch):
 
     client.put("/api/plugins/github-token", json={"token": ""})
     assert client.get("/api/plugins").json()["github_token"] == "env"
-    gh_status = ghz.status
-    ghz.status = 401
     u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
-    assert "refused the token" in u["error"]
-    ghz.status = gh_status
+    assert "refused the token" in u["error"] and u["alert"]  # "env-token" isn't the right one
+
+
+def _state(plugin_id):
+    from app import plugin_updates
+    from app.db import SessionLocal
+    with SessionLocal() as db:
+        return plugin_updates._states(db).get(plugin_id, {})
+
+
+def test_a_public_repo_never_gets_the_token(client, ghz):
+    client.put("/api/plugins/github-token", json={"token": "secret-token"})
+    client.post("/api/plugins/hellopkg/updates/check")
+    assert ghz.auth["api.github.com"] is None
+    ghz.zips["v1.1.0"] = source_zip(pkg_files("1.1.0"))
+    assert client.post("/api/plugins/hellopkg/updates/install").status_code == 200
+    assert ghz.auth["api.github.com"] is None and ghz.auth["codeload.github.com"] is None
+    assert not _state("hellopkg").get("private")
+
+    # a bad token doesn't break it: GitHub would refuse it even for a public repo
+    client.put("/api/plugins/github-token", json={"token": "expired"})
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert u["error"] is None and ghz.auth["api.github.com"] is None
+
+
+def test_a_private_repo_is_remembered(client, ghz):
+    client.put("/api/plugins/github-token", json={"token": "secret-token"})
+    ghz.private = True
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert u["error"] is None and u["latest"] == "v1.1.0"
+    assert ghz.requests[-2:] == [f"https://api.github.com/repos/{REPO}/releases/latest"] * 2  # without, then with
+    assert _state("hellopkg")["private"] is True
+
+    # later requests send the token at once: the check, the releases list and the download
+    ghz.requests.clear()
+    client.post("/api/plugins/hellopkg/updates/check")
+    assert len(ghz.requests) == 1 and ghz.auth["api.github.com"] == "Bearer secret-token"
+    ghz.releases = [{"tag_name": "v1.1.0", "published_at": "2026-01-01T00:00:00Z"}]
+    ghz.requests.clear()
+    r = client.get("/api/plugins/hellopkg/updates/releases")
+    assert r.status_code == 200 and len(ghz.requests) == 1
+    ghz.zips["v1.1.0"] = source_zip(pkg_files("1.1.0"))
+    ghz.requests.clear()
+    assert client.post("/api/plugins/hellopkg/updates/install").status_code == 200
+    assert [u.split("/")[2] for u in ghz.requests] == ["api.github.com", "codeload.github.com"]
+    assert ghz.auth["codeload.github.com"] is None
+    assert _state("hellopkg")["private"] is True  # an install keeps it
+
+    # no token, or one that can't read it: the 404 text says to add one
+    client.put("/api/plugins/github-token", json={"token": ""})
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert "add a GitHub token" in u["error"]
+
+    # made public: asked without the token again, and the mark goes
+    client.put("/api/plugins/github-token", json={"token": "expired"})
+    ghz.private = False
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert u["error"] is None and ghz.auth["api.github.com"] is None
+    assert not _state("hellopkg").get("private")
 
 
 def test_reload_loads_a_folder_plugins_modules_fresh(client, ghz):
