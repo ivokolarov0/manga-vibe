@@ -147,32 +147,32 @@ def _is_github(url) -> bool:
     return urlparse(url).hostname in ("raw.githubusercontent.com", "api.github.com")
 
 
-class TooBig(Exception):
-    pass
+def _github_repo(url) -> str:
+    """The "owner/name" a GitHub address is in (raw.githubusercontent.com/owner/name/...,
+    api.github.com/repos/owner/name/...), or ""."""
+    u = urlparse(url)
+    parts = [x for x in u.path.split("/") if x]
+    if u.hostname == "api.github.com" and parts[:1] == ["repos"]:
+        parts = parts[1:]
+    repo = "/".join(parts[:2])
+    return repo if len(parts) >= 2 and repo_ok(repo) else ""
 
 
-def download(client, url, limit) -> bytes:
-    """GET url, stopping as soon as the answer passes `limit` bytes (TooBig): a host that sends
-    gigabytes isn't kept in memory first. Raises httpx errors."""
-    with client.stream("GET", url) as r:
-        r.raise_for_status()
-        if int(r.headers.get("content-length") or 0) > limit:
-            raise TooBig()
-        out = bytearray()
-        for chunk in r.iter_bytes():
-            out += chunk
-            if len(out) > limit:
-                raise TooBig()
-        return bytes(out)
+TooBig, download = pu.TooBig, pu.download
+_private = set()  # GitHub sources that needed the token: it's sent at once next time
 
 
 def _get(db, url) -> bytes:
-    # the GitHub token (for private repos) only goes to GitHub; other hosts get a plain client
-    client = (pu._client(db) if _is_github(url) else
-              httpx.Client(timeout=30, follow_redirects=True, transport=transport,
-                           headers={"User-Agent": "MangaVibe-plugin-sources"}))
+    # the GitHub token (for private repos) only goes to GitHub, and only when the repo needs it;
+    # other hosts get a plain client
     try:
-        with client as c:
+        if _is_github(url):
+            data, private = pu.ask_github(db, _github_repo(url), lambda c: download(c, url, MAX_INDEX),
+                                          url in _private)
+            (_private.add if private else _private.discard)(url)
+            return data
+        with httpx.Client(timeout=30, follow_redirects=True, transport=transport,
+                          headers={"User-Agent": "MangaVibe-plugin-sources"}) as c:
             return download(c, url, MAX_INDEX)
     except TooBig as e:
         raise SourceError("The source is too big to be a list of plugins") from e
@@ -319,10 +319,9 @@ def install(db, url, plugin_id, accepted=None) -> str:
             raise pu.UpdateError(f"plugins/{name} is there already. Remove it first, or press Reload plugins.")
         repo = e["repo"]
         try:
-            with pu._client(db) as c:
-                r = c.get(f"https://api.github.com/repos/{repo}/releases/latest")
-                r.raise_for_status()
-                tag = str(r.json()["tag_name"])[:50]
+            rel, private = pu.ask_github(
+                db, repo, lambda c: pu._json(c, f"https://api.github.com/repos/{repo}/releases/latest"))
+            tag = str(rel["tag_name"])[:50]
         except Exception as ex:
             raise pu.UpdateError(f"Could not find {e['name']}'s newest release. {pu._why(ex, repo)}") from ex
         if not pu.TAG_RE.match(tag):
@@ -331,8 +330,8 @@ def install(db, url, plugin_id, accepted=None) -> str:
         dl = (f"https://api.github.com/repos/{repo}/zipball/{q}" if e["folder"]
               else f"https://raw.githubusercontent.com/{repo}/{q}/{quote(name)}")
         try:
-            with pu._client(db) as c:
-                data = download(c, dl, pu.MAX_ZIP if e["folder"] else pu.MAX_SIZE)
+            data, private = pu.ask_github(
+                db, repo, lambda c: download(c, dl, pu.MAX_ZIP if e["folder"] else pu.MAX_SIZE), private)
         except TooBig as ex:
             raise pu.UpdateError(f"The downloaded {name} is too big to be a plugin") from ex
         except Exception as ex:
@@ -391,7 +390,8 @@ def install(db, url, plugin_id, accepted=None) -> str:
         manager.load_switches(db)
         manager.start(db)
         p = manager.plugins.get(plugin_id)
-        pu._update_state(db, plugin_id, latest=tag, checked_at=time.time(), skipped=None, **pu.GOOD)
+        pu._update_state(db, plugin_id, latest=tag, checked_at=time.time(), skipped=None,
+                         private=private or None, **pu.GOOD)
         on = p is not None and plugin_id not in manager.disabled
         return f"{e['name']} {version} installed" + ("" if on else ". Switch it on to use it")
 

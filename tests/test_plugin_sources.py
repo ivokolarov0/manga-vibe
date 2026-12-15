@@ -48,10 +48,15 @@ class Fake:
             "srcfolder/core.py": "VERSION = '0.3.0'\n",
             ".github/x.yml": "junk"})}
         self.requests = []
+        self.private = set()  # repos that answer 404 without the token
 
     def __call__(self, req: httpx.Request):
         url = str(req.url)
         self.requests.append((url, req.headers.get("authorization")))
+        if any(f"/{r}/" in req.url.path + "/" for r in self.private) and not req.headers.get("authorization"):
+            return httpx.Response(404, text="nope")  # a private repo, asked without the token
+        if req.url.host == "api.github.com" and req.url.path.count("/") == 3:
+            return httpx.Response(200, json={})  # /repos/owner/name: a public repo
         if url in self.indexes:
             v = self.indexes[url]
             return httpx.Response(200, content=v if isinstance(v, bytes) else json.dumps(v).encode())
@@ -77,6 +82,7 @@ def src(client):
     old = plugin_updates.transport, plugin_sources.transport
     plugin_updates.transport = plugin_sources.transport = httpx.MockTransport(fake)
     plugin_sources._cache.clear()
+    plugin_sources._private.clear()
     with SessionLocal() as db:
         set_setting(db, "plugin_sources", [])
         set_setting(db, "plugin_github_token", "")
@@ -113,6 +119,30 @@ def test_install_a_file_plugin(client, src):
     # installed already
     r = client.post("/api/plugins/available/install", json={"source": OFFICIAL, "id": "srchello"})
     assert r.status_code == 400 and "installed already" in r.json()["detail"]
+
+
+def test_a_private_repo_gets_the_token(client, src):
+    from app import plugin_sources, plugin_updates
+    from app.db import SessionLocal, set_setting
+    with SessionLocal() as db:
+        set_setting(db, "plugin_github_token", "secret")
+        db.commit()
+    src.private = {"ivokolarov0/manga-vibe", "someone/srchello"}
+    plugin_sources._cache.clear()
+    assert [p["id"] for p in client.get("/api/plugins/available").json()["plugins"]] == ["srchello", "srcfolder"]
+    assert [a for u, a in src.requests if u == OFFICIAL] == [None, "Bearer secret"]  # without, then with
+    # remembered: the next read sends the token at once
+    plugin_sources._cache.clear()
+    src.requests.clear()
+    client.get("/api/plugins/available")
+    assert [a for u, a in src.requests if u == OFFICIAL] == ["Bearer secret"]
+    src.requests.clear()
+    r = client.post("/api/plugins/available/install", json={"source": OFFICIAL, "id": "srchello"})
+    assert r.status_code == 200, r.text
+    # the release: without, the repo itself (not public), with; the download went straight to the token
+    assert [a for u, a in src.requests if "srchello" in u] == [None, None, "Bearer secret", "Bearer secret"]
+    with SessionLocal() as db:
+        assert plugin_updates._states(db)["srchello"]["private"] is True  # for its updates
 
 
 def test_install_a_folder_plugin(client, src):
@@ -224,7 +254,8 @@ def test_add_and_remove_a_source(client, src):
     plugin_sources._cache.clear()
     client.get("/api/plugins/available")
     assert [a for u, a in src.requests if u == OTHER][-1] is None
-    assert [a for u, a in src.requests if u == OFFICIAL][-1] == "Bearer secret"
+    # nor to a public one on GitHub: only a private repo (404 without it) gets it
+    assert [a for u, a in src.requests if u == OFFICIAL][-1] is None
     # its plugin installs from its repo
     r = client.post("/api/plugins/available/install", json={"source": OTHER, "id": "other"})
     assert r.status_code == 200 and (PLUGINS / "other.py").exists()

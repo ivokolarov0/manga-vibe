@@ -8,14 +8,18 @@ compared with the plugin's `version`.
   or the whole repo when the plugin is the repo itself (an __init__.py at its top).
 
 A private repo needs a GitHub token (Settings -> Plugins, or the GITHUB_TOKEN variable). It is sent
-only to GitHub.
+only to GitHub, and only for repos that need it: a repo is asked without it first, and again with it
+when it answers 404 and the repo isn't public (what a private repo answers). The plugin's update
+state remembers that its repo needed the token (`private`), so later requests send it at once. A
+public repo gets it only to get past GitHub's request limit without a token (60 an hour from one
+network), so a bad token can't break its updates (see ask_github).
 
 A new version is never installed by itself: the daily check (or Check for updates) only looks, and
 Settings shows it with Update and Skip. A skipped version isn't offered again; a newer one is.
 
 A check that fails keeps the last good answer and is tried again sooner than a day: in an hour,
-then 2, 4, ... hours. GitHub's request limit (403/429) stops that run, and no plugin is checked
-again before GitHub's reset time. Settings shows the failed check as a red chip only when the owner
+then 2, 4, ... hours. GitHub's request limit (403/429) stops the checks that would hit it (with the
+token or without it: each has its own) until GitHub's reset time. Settings shows the failed check as a red chip only when the owner
 has to do something (401/404: the token or the repo) or it has failed for a day; the reason is
 always on the plugin's page and in the chip's tooltip.
 Only plugins in the data folder's plugins/ are updated; built-in ones come with the app, and a
@@ -62,7 +66,10 @@ TAG_RE = re.compile(r"^[A-Za-z0-9_.+-]{1,50}$")  # a release tag the owner may p
 VERSION_RE = re.compile(r"^v?\d[A-Za-z0-9_.+-]*$")  # the version in a plugins/.backup/ name
 transport = None  # tests put an httpx.MockTransport here
 _lock = threading.Lock()  # one install at a time
-paused_until = 0.0  # GitHub's request limit was reached: the daily run checks nothing before this
+# GitHub's request limit was reached, without the token (one for the whole network) or with it: the
+# daily run doesn't ask GitHub that way before this
+paused_until = 0.0
+token_paused_until = 0.0
 
 
 class UpdateError(Exception):
@@ -187,21 +194,121 @@ def token_source(db) -> str:
 
 
 def set_token(db, value: str):
-    global paused_until
+    global paused_until, token_paused_until
     from app.db import set_setting
     set_setting(db, TOKEN_KEY, (value or "").strip())
     db.commit()
-    paused_until = 0.0  # the request limit was for the old token (or none): it's another one now
+    # another token is another limit, and a token gets past the limit without one
+    paused_until = token_paused_until = 0.0
 
 
-def _client(db):
+def _client(tok=""):
     headers = {"User-Agent": "MangaVibe-plugin-updater", "Accept": "application/vnd.github+json"}
-    tok = token(db)
     if tok:
         # only GitHub gets it: httpx drops Authorization when a redirect leaves the host (the source
         # zip is redirected to codeload.github.com with a short-lived link of its own)
         headers["Authorization"] = f"Bearer {tok}"
     return httpx.Client(timeout=60, follow_redirects=True, transport=transport, headers=headers)
+
+
+def _status(e):
+    return e.response.status_code if isinstance(e, httpx.HTTPStatusError) else None
+
+
+def _with_token(e) -> bool:
+    """Whether the request GitHub refused carried the token."""
+    return isinstance(e, httpx.HTTPStatusError) and bool(e.response.request.headers.get("authorization"))
+
+
+def _is_public(repo) -> bool:
+    """Whether GitHub shows the repo without a token. Anything else (404, the request limit, no
+    network) counts as not known to be public."""
+    try:
+        with _client() as c:
+            return c.get(f"https://api.github.com/repos/{repo}").status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
+def ask_github(db, repo, ask, private=False):
+    """Run ask(client) against GitHub for `repo`, with the token only when it's needed:
+    - a public repo is asked without it, so a bad token can't break it. When that answers 404, the
+      repo itself is looked at (without the token): a private one is asked again with the token,
+      a public one keeps its 404 (no release, no such file) and never gets the token;
+    - GitHub's request limit without a token (60 an hour from one network) is got past with the
+      token, which has a limit of its own. When the token doesn't help, the limit is what's raised;
+    - `private`: the repo needed the token last time, so it goes first. When the token is refused
+      or can't see the repo, it's asked without it once more (it may be public now); when that
+      fails too, the token's answer is raised.
+    Returns (answer, whether the repo needs the token). Raises what ask raises."""
+    tok = token(db)
+
+    def run(t):
+        with _client(t) as c:
+            return ask(c)
+
+    if private and tok:
+        try:
+            return run(tok), True
+        except httpx.HTTPStatusError as e:
+            if _status(e) not in (401, 404):
+                raise
+            first = e
+        try:
+            return run(""), False
+        except httpx.HTTPStatusError:
+            raise first from None  # the token's answer says what the owner can do
+    try:
+        return run(""), False
+    except httpx.HTTPStatusError as e:
+        if not tok:
+            raise
+        if _status(e) == 404:
+            if _is_public(repo):
+                raise
+            return run(tok), True
+        if _limit_reset(e, time.time()) is None:
+            raise
+        first = e
+    try:
+        return run(tok), False  # not known to be private: the token only got past the limit
+    except httpx.HTTPStatusError:
+        raise first from None
+
+
+class TooBig(Exception):
+    pass
+
+
+def download(client, url, limit) -> bytes:
+    """GET url, stopping as soon as the answer passes `limit` bytes (TooBig): a host that sends
+    gigabytes isn't kept in memory first. Raises httpx errors."""
+    with client.stream("GET", url) as r:
+        r.raise_for_status()
+        if int(r.headers.get("content-length") or 0) > limit:
+            raise TooBig()
+        out = bytearray()
+        for chunk in r.iter_bytes():
+            out += chunk
+            if len(out) > limit:
+                raise TooBig()
+        return bytes(out)
+
+
+def _json(c, url):
+    r = c.get(url)
+    r.raise_for_status()
+    return r.json()
+
+
+def _ask(db, p, ask):
+    """ask_github for a plugin's repo, remembering in its update state whether the repo needs the
+    token (`private`)."""
+    private = bool(_states(db).get(p.id, {}).get("private"))
+    answer, needed = ask_github(db, p.repo, ask, private)
+    if needed != private:
+        _update_state(db, p.id, private=needed or None)
+    return answer
 
 
 def _why(e, repo):
@@ -212,9 +319,12 @@ def _why(e, repo):
                     "private, add a GitHub token that can read it (Settings → Plugins).")
         if code == 401:
             return "GitHub refused the token. Check it in Settings → Plugins."
+        if code in (403, 429) and _with_token(e):
+            return (f"GitHub answered {code} to the GitHub token: its request limit was reached, or "
+                    f"it may not read {repo} (an organisation may have to approve the token first).")
         if code in (403, 429):
-            return ("GitHub's request limit was reached. Without a token it's 60 requests an hour; "
-                    "a GitHub token (Settings → Plugins) raises it.")
+            return ("GitHub's request limit was reached. Without a token GitHub allows 60 requests "
+                    "an hour from one network; a GitHub token (Settings → Plugins) raises it.")
         return f"GitHub answered {code}"
     if isinstance(e, httpx.RequestError):
         return "GitHub is not reachable. Is the NAS online?"
@@ -240,14 +350,12 @@ def _limit_reset(e, now):
 def check(db, p):
     """Ask GitHub for the plugin's newest release and save the answer. Never raises. Returns
     whether it worked. A failure keeps the last good answer (`latest`, `checked_at`) and says when
-    to try again (`retry_at`); GitHub's request limit also pauses the daily run (`paused_until`)."""
-    global paused_until
+    to try again (`retry_at`); GitHub's request limit also pauses the daily run's requests without
+    the token (`paused_until`) or with it (`token_paused_until`): each has a limit of its own."""
+    global paused_until, token_paused_until
     now = time.time()
     try:
-        with _client(db) as c:
-            r = c.get(f"https://api.github.com/repos/{p.repo}/releases/latest")
-            r.raise_for_status()
-            rel = r.json()
+        rel = _ask(db, p, lambda c: _json(c, f"https://api.github.com/repos/{p.repo}/releases/latest"))
         latest = str(rel["tag_name"])[:50]
     except Exception as e:
         # a traceback for what isn't GitHub's answer or the network (a missing file, a bug)
@@ -255,11 +363,12 @@ def check(db, p):
         st = _states(db).get(p.id, {})
         failures = int(st.get("failures") or 0) + 1
         reset = _limit_reset(e, now)
-        if reset:
+        if reset and _with_token(e):
+            token_paused_until = max(token_paused_until, reset)
+        elif reset:
             paused_until = max(paused_until, reset)
-        code = e.response.status_code if isinstance(e, httpx.HTTPStatusError) else None
         _update_state(db, p.id, error=f"Could not check for updates. {_why(e, p.repo)}",
-                      needs_owner=code in (401, 404), failures=failures,
+                      needs_owner=_status(e) in (401, 404), failures=failures,
                       failed_since=st.get("failed_since") or now,
                       retry_at=reset or now + min(RETRY_FIRST * 2 ** min(failures - 1, 10), CHECK_EVERY))
         return False
@@ -386,14 +495,11 @@ def _fetch(db, p, path, tag):
     url = (f"https://api.github.com/repos/{p.repo}/zipball/{q}" if folder
            else f"https://raw.githubusercontent.com/{p.repo}/{q}/{quote(path.name)}")
     try:
-        with _client(db) as c:
-            r = c.get(url)
-            r.raise_for_status()
+        return _ask(db, p, lambda c: download(c, url, MAX_ZIP if folder else MAX_SIZE))
+    except TooBig as e:
+        raise UpdateError(f"The downloaded {_what(path)} is too big to be a plugin") from e
     except Exception as e:
         raise UpdateError(f"Could not download {_what(path)} {tag}. {_why(e, p.repo)}") from e
-    if len(r.content) > (MAX_ZIP if folder else MAX_SIZE):
-        raise UpdateError(f"The downloaded {_what(path)} is too big to be a plugin")
-    return r.content
 
 
 def _put_in(db, p, path, fill, label, accepted):
@@ -539,10 +645,7 @@ def releases(db, p):
     if path_of(p) is None:
         raise UpdateError("MangaVibe can't update this plugin")
     try:
-        with _client(db) as c:
-            r = c.get(f"https://api.github.com/repos/{p.repo}/releases", params={"per_page": 30})
-            r.raise_for_status()
-            rels = r.json()
+        rels = _ask(db, p, lambda c: _json(c, f"https://api.github.com/repos/{p.repo}/releases?per_page=30"))
     except Exception as e:
         raise UpdateError(f"Could not list the releases. {_why(e, p.repo)}") from e
     return [{"version": str(x["tag_name"])[:50], "date": x.get("published_at"), "url": x.get("html_url")}
@@ -559,12 +662,19 @@ def _due(st, now):
 
 def run_daily(db):
     """Check each updatable plugin, once a day each (sooner after a failure). Only looks:
-    installing is always a button. GitHub's request limit stops the run: the other plugins'
-    checks would fail the same way."""
+    installing is always a button. GitHub's request limit skips the plugins whose checks would fail
+    the same way: those of private repos (asked with the token) and public ones (asked without it,
+    or with the token once that limit is reached) each have their own."""
+    has_token = bool(token(db))
     for p in list(manager.plugins.values()):
-        if time.time() < paused_until:
+        now = time.time()
+        without_ok = now >= paused_until
+        with_ok = has_token and now >= token_paused_until
+        if not (without_ok or with_ok):
             return
-        if path_of(p) is not None and _due(_states(db).get(p.id, {}), time.time()):
+        st = _states(db).get(p.id, {})
+        can = with_ok if st.get("private") and has_token else without_ok or with_ok
+        if can and path_of(p) is not None and _due(st, now):
             check(db, p)
 
 
