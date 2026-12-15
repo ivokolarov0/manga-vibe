@@ -1,7 +1,8 @@
 """Want to read (built-in plugin, issue #396): a list of series you don't have yet.
 
 Add one from a recommendation (the recommendations plugin's cards have a Want to read button while this
-plugin is on), or from Settings → Want to read, which searches AniList and MangaBaka by name or link. Each
+plugin is on), or from its page (#/p/want, issue #434; Settings → My reading lists it), which searches AniList
+and MangaBaka by name or link. Each
 entry keeps what the page shows (title, cover address, author, status, volumes and chapters, its address
 and its ids), so the list works without asking the sites again.
 
@@ -33,8 +34,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import JSON, Column, DateTime, Index, Integer, MetaData, String, Table, delete, select
 
 from app import users
-from app.plugins import Context, Plugin, manager
-from app.plugins.sdk import (Series, SeriesExternalId, SeriesRead, content_rating, creators, get_setting, http, t,
+from app.plugins import Context, Page, Plugin, manager
+from app.plugins.sdk import (N_, Series, SeriesExternalId, SeriesRead, content_rating, creators, get_setting, http, t,
                              title_lang, visible_series)
 from app.plugins.web import plugin_ctx
 
@@ -338,10 +339,11 @@ class WantToRead(Plugin):
                    "One that turns up in your library leaves the list and becomes Plan to read. Built in.")
     permissions = ["Keeps your list in MangaVibe's database",
                    "Searches AniList and MangaBaka when you look for a series to add"]
+    pages = [Page("want", N_("Want to read"), icon="bookmark", category="reading")]
     router = router
     js = _read("want.js")
     css = _read("want.css")
-    html = {"settings": _read("settings.html")}
+    html = {"page:want": _read("page.html")}
 
     def on_start(self, ctx):
         ensure_table(ctx.db)

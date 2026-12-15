@@ -1,6 +1,6 @@
-<!-- Settings → Reading stats (#/settings/stats, everyone's own; admins can pick an account or everyone):
+<!-- Reading stats, a page of its own (#/p/stats, everyone's, #434; admins can pick an account or everyone):
      readingStats in stats.js. The words: t() (#263) -->
-<section x-show="section === 'stats'" x-data="readingStats" class="stats-page" aria-labelledby="stats-title">
+<section x-data="readingStats" class="stats-page" aria-labelledby="stats-title">
   <h2 id="stats-title" x-text="t('Reading stats')"></h2>
   <p class="muted" x-text="sinceText"></p>
   <p class="muted" x-show="error" x-text="error"></p>

@@ -7,7 +7,8 @@
 @layer kit {
   .settings-card,
   .settings-content > section,
-  .settings-content > .plugin-slot > .plugin-ui > section {
+  .settings-content > .plugin-slot > .plugin-ui > section,
+  .plugin-page > section {  /* a plugin's own page (#/p/<key>, Plugin API 66) looks like one too */
     padding: var(--card-padding, 4px 16px 10px);
     overflow: hidden;  /* the rows' hover tint stays inside the rounded corners */
     background: var(--card-bg, var(--surface));

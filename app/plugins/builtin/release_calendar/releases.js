@@ -1,8 +1,8 @@
-/* Release calendar (built-in plugin, see __init__.py): Settings → Releases (releasesPage): Coming up (the
+/* Release calendar (built-in plugin, see __init__.py): its page, #/p/releases (releasesPage): Coming up (the
    estimated next chapters, by day, as a list or a month) and Out lately. Uses window.MangaVibe (app.js); the
    words: MV.t() (#263). */
 MangaVibe.onStart(() => {
-  const MV = MangaVibe, ID = "release-calendar", API = "/api/plugins/release-calendar/api";
+  const MV = MangaVibe, API = "/api/plugins/release-calendar/api";
   const AHEAD = 92, BACK = 62;  // days asked for: the month view goes a month back and two ahead
   const LIST_BACK = 14;          // the list's Out lately: days back
   const lang = () => document.documentElement.lang || undefined;
@@ -16,8 +16,8 @@ MangaVibe.onStart(() => {
     init() {
       this.scope = ["mine", "favorites", "all"].includes(stored("releases-scope")) ? stored("releases-scope") : "mine";
       this.view = stored("releases-view") === "month" ? "month" : "list";
-      this.$watch("section", (v) => { if (v === "releases") this.load(); });
-      if (this.section === "releases") this.load();
+      this.$watch("page", (v) => { if (v === "releases") this.load(); });
+      if (this.page === "releases") this.load();
     },
     async load() {
       try {
@@ -111,11 +111,4 @@ MangaVibe.onStart(() => {
       return day.items.length ? `${date}: ${day.items.map((r) => r.title).join(", ")}` : date;
     },
   }));
-
-  MV.on(ID, "start", () => {
-    const nav = Alpine.store("app").settingsNav;
-    const after = Math.max(...["new-books", "want", "collections", "stats", "reader"].map((k) => nav.findIndex(([x]) => x === k)));
-    MV.settingsPage(ID, "releases", MV.t("Releases"), "calendar", after < 0 ? Infinity : after + 1,
-      { personal: true, category: "reading" });
-  });
 });

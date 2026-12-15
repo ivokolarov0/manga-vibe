@@ -1,8 +1,8 @@
 <!-- the Sidebar's column (the nav-items slot): New books, with how many came since you last looked. Column
-     only: on phones the bar has no room (Home's "New for you" row and Settings have them) -->
-<a href="#/settings/new-books" class="new-books-nav" x-data
-   :class="{ active: $store.app.view === 'settings' && $store.app.sub === 'new-books' }"
-   :aria-current="$store.app.view === 'settings' && $store.app.sub === 'new-books' ? 'page' : null"
+     only: on phones the bar has no room (Home's "New for you" row and Settings' My reading have it) -->
+<a href="#/p/new-books" class="new-books-nav" x-data
+   :class="{ active: MangaVibe.page() === 'new-books' }"
+   :aria-current="MangaVibe.page() === 'new-books' ? 'page' : null"
    :aria-label="$store.newBooks && $store.newBooks.unseen ? t('New books: {n} you haven\'t seen', { n: $store.newBooks.unseen }) : t('New books')">
   <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></span>
   <span class="nav-label" x-text="t('New books')"></span>

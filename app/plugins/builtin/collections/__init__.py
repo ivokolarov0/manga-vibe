@@ -6,14 +6,15 @@ series in an order of your own.
   The library's Collections button picks one; the series page's Collections menu and the library's
   multi-select add series to one.
 - A **reading list** is books in an order to read them (a crossover, a franchise's reading order). The series
-  page's books each have an "Add to reading list" button. Settings → Collections shows a list's books in order
+  page's books each have an "Add to reading list" button. The Collections page shows a list's books in order
   with your progress; reorder them by dragging or with the arrows. A book opened from a list reads on through
   the list: the reader is opened with ?list=<id>, and book_neighbours() (Plugin API 59) gives it the list's
   next and previous book instead of the series'.
 
 Lists belong to the person who made them (with accounts); "Shared" shows one to everyone, who can read it
 but not change it. A list only ever shows the series this request may see (a locked or hidden library's
-are left out). Settings → Collections (#/settings/collections) is everyone's own page.
+are left out). The Collections page (#/p/collections, Plugin.pages, issue #434) is everyone's; Settings → My
+reading lists it too.
 
 Its API, at /api/plugins/collections/api/:
 - GET lists?kind=collection|list: the lists you see (yours and the shared ones), with how many series or
@@ -32,8 +33,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import false
 
 from app import users
-from app.plugins import Context, Plugin
-from app.plugins.sdk import (Book, Progress, Series, book_label, display_title, get_or_404, poster_version,
+from app.plugins import Context, Page, Plugin
+from app.plugins.sdk import (N_, Book, Progress, Series, book_label, display_title, get_or_404, poster_version,
                              t, title_lang, visible_series)
 from app.plugins.web import plugin_ctx
 
@@ -271,12 +272,13 @@ class Collections(Plugin):
                    "the order to read them; the reader goes on to the list's next book. Yours, or shared with "
                    "everyone. Built in.")
     permissions = ["Keeps your collections and reading lists in MangaVibe's database; connects to nothing",
-                   "Adds Settings → Collections, a Collections button to the library and the series page, and "
+                   "Adds a Collections page, a Collections button to the library and the series page, and "
                    "an Add to reading list button to each book"]
+    pages = [Page("collections", N_("Collections"), icon="books", category="reading")]
     router = router
     js = _read("collections.js")
     css = _read("collections.css")
-    html = {"settings": _read("settings.html"), "nav-items": (_read("nav.html"), 55),
+    html = {"page:collections": _read("page.html"), "nav-items": (_read("nav.html"), 55),
             "library-tools": _read("library_tools.html"), "home-top": _read("banner.html"),
             "series-actions": _read("series_actions.html"), "book-row": _read("book_row.html"),
             "select-menu": _read("select_menu.html"), "sheets": _read("picker.html")}

@@ -1195,6 +1195,27 @@ class Notes(Plugin):
 `category` (Plugin API 64) is the overview's card it's in: `preferences`, `reading`, `library`, `server` or
 `plugins` (the one it's in without a category). See PLUGINS.md, "Settings' categories".
 
+### A page of its own, outside Settings
+
+For something you read or use rather than set (a feed, a calendar, your lists): `pages` adds a page at
+`#/p/<key>`, full width, with no Settings around it. Its markup is `html["page:<key>"]`; inside it, `page` is
+the open page's key, to load when it opens. `category` also lists it on Settings' overview, as a row that opens
+it (that's how phones reach it). Plugin API 66.
+
+```python
+# A page of its own at #/p/notes, listed in Settings → My reading too
+from app.plugins import Page, Plugin
+from app.plugins.sdk import N_
+
+class NotesPage(Plugin):
+    id = "notes-page"
+    pages = [Page("notes", N_("Notes"), icon="pencil", category="reading")]
+    html = {"page:notes": '<section x-data="{ n: 0 }" x-effect="if (page === \'notes\') n++"><h2>Notes</h2></section>'}
+```
+
+A link to it is `#/p/notes` (a Sidebar entry in `nav-items`, a Home row's `see_all`). While its plugin is
+off, the address says the page isn't available. See PLUGINS.md, "A page of its own".
+
 ### Styles
 
 `css` is loaded after the app's own styles, so it wins without `!important`. Changing the design tokens
@@ -1239,6 +1260,7 @@ the same as a string. The names are listed in [PLUGINS.md](PLUGINS.md#icons).
 | `book-row` | each book on the series page (`b` is the book) |
 | `series-edit` | the Edit dialog's fields |
 | `settings` | a Settings page of your own |
+| `page:<key>` | a page of your own at `#/p/<key>`, one of your `pages` (see above) |
 | `folder-row` | each folder in Settings → Library folders |
 | `attention-note` | under a Needs attention list's explanation |
 | `topbar` | the top bar, before Settings |

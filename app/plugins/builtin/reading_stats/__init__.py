@@ -1,5 +1,5 @@
-"""Reading stats (built-in plugin, issue #394): how much each person reads, on Settings → Reading stats
-(#/settings/stats, everyone's own page; on a wide screen also an entry in the Sidebar's column).
+"""Reading stats (built-in plugin, issue #394): how much each person reads, on a page of its own (#/p/stats,
+everyone's, issue #434; listed in Settings → My reading, and on a wide screen an entry in the Sidebar's column).
 
 It keeps reading sessions from the pages people read (on_page_read, Plugin API 58) in a table of its own
 (store.py), so stats start when it's switched on; the page says since when. Switched off, nothing is
@@ -22,8 +22,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 
 from app import users
-from app.plugins import Context, Plugin, manager
-from app.plugins.sdk import (Series, SeriesRead, SeriesTag, SeriesTotal, Tag, creators, display_title,
+from app.plugins import Context, Page, Plugin, manager
+from app.plugins.sdk import (N_, Series, SeriesRead, SeriesTag, SeriesTotal, Tag, creators, display_title,
                              poster_version, title_lang)
 from app.plugins.web import plugin_ctx
 
@@ -161,11 +161,12 @@ class ReadingStats(Plugin):
                    "calendar, streaks, your most read series, genres and authors, and a year in review. "
                    "Counts from when it's switched on. Built in.")
     permissions = ["Keeps when and how much each person reads in MangaVibe's database; connects to nothing",
-                   "Adds Settings → Reading stats (admins also see everyone's)"]
+                   "Adds a Reading stats page (admins also see everyone's)"]
+    pages = [Page("stats", N_("Reading stats"), icon="list", category="reading")]
     router = router
     js = _read("stats.js")
     css = _read("stats.css")
-    html = {"settings": _read("settings.html"), "nav-items": (_read("nav.html"), 60)}
+    html = {"page:stats": _read("page.html"), "nav-items": (_read("nav.html"), 60)}
 
     def on_start(self, ctx):
         store.ensure_table(ctx.db)

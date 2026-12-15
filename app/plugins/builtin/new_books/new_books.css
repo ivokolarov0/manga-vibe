@@ -1,4 +1,4 @@
-/* New books (built-in plugin): Settings → New books, and the Sidebar's entry. */
+/* New books (built-in plugin): its page (#/p/new-books), and the Sidebar's entry. */
 
 /* the Sidebar's entry: in its column only (on phones the bar has no room) */
 @media (max-width: 899px) {

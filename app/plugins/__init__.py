@@ -21,7 +21,8 @@ What a plugin can do:
 - books:              book_badges() labels books in the list; `book_actions` are buttons in the reader
 - long work:          ctx.run_in_thread() runs a worker of the plugin's own; it checks ctx.should_stop()
 - its own API:        set `router` (a FastAPI APIRouter): served at /api/plugins/<id>/api/...
-- its own UI:         `js` runs in the web app; `html` puts markup into the page's slots (see app/plugins/web.py)
+- its own UI:         `js` runs in the web app; `html` puts markup into the page's slots (see app/plugins/web.py);
+                      `pages` are pages of its own outside Settings, at #/p/<key> (Plugin API 66)
 - the app's lists:    series_filter() narrows what a request sees; `middleware` guards every request;
                       reading_mode(), series_info(), on_start(), can_switch_off(), folder hooks
 - assistants (MCP):   `mcp_tools` and run_mcp_tool() add tools to the MCP server (the Remote control
@@ -55,7 +56,7 @@ from app.i18n import N_
 from app.i18n import forget as _forget_translations
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 65
+API_VERSION = 66
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -184,6 +185,21 @@ class HomeSection:
 
 
 @dataclass
+class Page:
+    """A page of the plugin's own, outside Settings (Plugin API 66, issue #434): at #/p/<key>, full width, for
+    something you read or use (a feed, a calendar, your lists) rather than a setting. Its markup is the
+    plugin's `html["page:<key>"]`, shown while the page is open (`page === '<key>'` in it). `key`: lower-case
+    letters, digits and hyphens, starting with a letter. `label` is marked N_() and shown in the person's
+    language (the page's title, Settings' row). `icon`: a built-in icon's name or any character. `category`:
+    the card of Settings' overview that lists it too (a row that opens #/p/<key>, so it's reachable on phones),
+    one of web.SETTINGS_CATEGORIES; "" for none."""
+    key: str
+    label: str
+    icon: str = ""
+    category: str = ""
+
+
+@dataclass
 class Candidate:
     """A search result from a metadata provider."""
     provider_id: str
@@ -260,6 +276,9 @@ class Plugin:
     # rows it adds to the Home page (Plugin API 30): HomeSection(key, title, kind, see_all), filled by
     # home_section(). Everyone can move and hide them in Settings → Display, like the app's own
     home_sections: list["HomeSection"] = []
+    # pages of its own outside Settings, at #/p/<key> (Plugin API 66): Page(key, label, icon, category), each
+    # with its markup in html["page:<key>"]. Old #/settings/<key> addresses of the same key go there
+    pages: list["Page"] = []
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
     def run_mcp_tool(self, ctx, name, args: dict):
@@ -445,7 +464,7 @@ def implements(plugin, hook):
 # what a plugin can set besides css; a plugin with css and none of these is a theme
 _FEATURES = ("fields", "actions", "choices", "settings_fields", "global_actions", "book_actions",
              "overlay_label", "router", "js", "html", "middleware", "is_provider", "mcp_tools", "reads",
-             "provides", "home_sections")
+             "provides", "home_sections", "pages")
 # the hooks that do something, so a theme overriding one isn't only a theme. status() only shows a line,
 # and search()/fetch() count only for providers (is_provider is in _FEATURES)
 _HOOKS = tuple(k for k, v in vars(Plugin).items()

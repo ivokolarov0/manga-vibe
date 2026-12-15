@@ -1,5 +1,5 @@
 /* Want to read (built-in plugin, see __init__.py). $store.wantToRead: the list (so the recommendations'
-   cards know what's on it, and add with toggleRec) and Settings → Want to read (wantPage: the search and
+   cards know what's on it, and add with toggleRec) and its page, #/p/want (wantPage: the search and
    the list). Uses window.MangaVibe (app.js); the words: MV.t() (#263). */
 MangaVibe.onStart(() => {
   const MV = MangaVibe, ID = "want-to-read", API = "/api/plugins/want-to-read/api";
@@ -66,12 +66,12 @@ MangaVibe.onStart(() => {
   });
   MV.on(ID, "stop", () => Alpine.store("wantToRead", null));
 
-  // Settings → Want to read
+  // its page, #/p/want
   Alpine.data("wantPage", () => ({
     q: "", results: [], searching: false, searched: false, errors: [], sort: "added",
     init() {
-      this.$watch("section", (v) => { if (v === "want") S().load(this.sort); });
-      if (this.section === "want") S().load(this.sort);
+      this.$watch("page", (v) => { if (v === "want") S()?.load(this.sort); });
+      if (this.page === "want") S()?.load(this.sort);
     },
     get items() { return S()?.items || []; },
     get loaded() { return !!S()?.loaded; },
@@ -114,11 +114,4 @@ MangaVibe.onStart(() => {
         CANCELLED: MV.t("Cancelled"), NOT_YET_RELEASED: MV.t("Not yet released") }[s] || "";
     },
   }));
-
-  MV.on(ID, "start", () => {
-    const nav = Alpine.store("app").settingsNav;
-    const after = Math.max(...["collections", "stats", "reader"].map((k) => nav.findIndex(([x]) => x === k)));
-    MV.settingsPage(ID, "want", MV.t("Want to read"), "bookmark", after < 0 ? Infinity : after + 1,
-      { personal: true, category: "reading" });
-  });
 });

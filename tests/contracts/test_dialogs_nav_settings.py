@@ -196,7 +196,7 @@ def test_settings_categories(client):
     assert 'class="settings-crumbs" aria-label="Breadcrumbs"' in page and 'aria-current="page"' in page
     assert "settings-nav" not in page  # no side menu any more
     # the plugins' pages in the browser say theirs too
-    for script, category in (("accounts/accounts.js", "server"), ("collections/collections.js", "reading"),
+    for script, category in (("accounts/accounts.js", "server"), ("import_progress/import.js", "reading"),
                              ("offline_reading/offline.js", "preferences"), ("libraries/libraries.js", "library")):
         text = (BUILTIN / script).read_text(encoding="utf-8")
         assert f'category: "{category}"' in text, script

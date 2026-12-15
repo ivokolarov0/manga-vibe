@@ -159,7 +159,7 @@ msgstr "Източникът е списък с добавки (файл plugins
 msgid "A text book (a light novel). Add a reader for text books in Settings → Plugins to read it (e.g. Light novel reader)."
 msgstr "Текстова книга (лека новела). Добавете четец за текстови книги в Настройки → Добавки, за да я четете (напр. Light novel reader)."
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "A title, or an AniList or MangaBaka address"
 msgstr "Заглавие или адрес от AniList или MangaBaka"
 
@@ -237,7 +237,7 @@ msgstr "Действия"
 msgid "Activity log"
 msgstr "Дневник на действията"
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/want_to_read/page.html
 msgid "Add"
 msgstr "Добави"
 
@@ -343,9 +343,17 @@ msgstr[1] "{n} поредици са добавени в любими"
 msgid "Address"
 msgstr "Адрес"
 
+#: app/plugins/builtin/collections/__init__.py
+msgid "Adds a Collections page, a Collections button to the library and the series page, and an Add to reading list button to each book"
+msgstr "Добавя страница „Колекции“, бутон „Колекции“ в библиотеката и на страницата на поредицата и бутон за добавяне в списък за четене на всяка книга"
+
 #: app/plugins/builtin/random_manga/__init__.py
 msgid "Adds a Random series button to the library page, the Sidebar and the picked series' page"
 msgstr "Добавя бутон „Случайна поредица“ в библиотеката, в страничната лента и на страницата на избраната поредица"
+
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Adds a Reading stats page (admins also see everyone's)"
+msgstr "Добавя страница „Статистика за четенето“ (админите виждат и тази на всички)"
 
 #: app/plugins/builtin/offline_reading/__init__.py
 msgid "Adds a service worker so the app opens without a connection"
@@ -354,14 +362,6 @@ msgstr "Добавя service worker, за да се отваря приложе�
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Adds Settings → Activity, for admins only"
 msgstr "Добавя Настройки → Действия, само за администраторите"
-
-#: app/plugins/builtin/collections/__init__.py
-msgid "Adds Settings → Collections, a Collections button to the library and the series page, and an Add to reading list button to each book"
-msgstr "Добавя Настройки → Колекции, бутон „Колекции“ в библиотеката и на страницата на поредицата и бутон за добавяне в списък за четене на всяка книга"
-
-#: app/plugins/builtin/reading_stats/__init__.py
-msgid "Adds Settings → Reading stats (admins also see everyone's)"
-msgstr "Добавя Настройки → Статистика за четенето (админите виждат и тази на всички)"
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
@@ -403,7 +403,7 @@ msgstr "Всичко е прочетено"
 msgid "All selected"
 msgstr "Всички са избрани"
 
-#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/page.html app/plugins/builtin/release_calendar/page.html
 msgid "All series"
 msgstr "Всички поредици"
 
@@ -525,7 +525,7 @@ msgstr "Питай и MangaBaka"
 msgid "Asked for when the library is opened. Its series are hidden everywhere until then."
 msgstr "Иска се при отваряне на библиотеката. Дотогава поредиците ѝ са скрити навсякъде."
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Asking MangaUpdates about {n} series: the first dates come within the hour."
 msgid_plural "Asking MangaUpdates about {n} series: the first dates come within the hour."
 msgstr[0] "MangaUpdates се пита за {n} поредица: първите дати идват до час."
@@ -767,7 +767,7 @@ msgstr "Вградена версия (от Docker образа)"
 msgid "Built-in version (from the installer)"
 msgstr "Вградена версия (от инсталатора)"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Busiest month"
 msgstr "Най-активен месец"
 
@@ -913,7 +913,7 @@ msgstr "Файловете с глави без номер на том още н
 msgid "Chapters"
 msgstr "Глави"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Chapters and volumes"
 msgstr "Глави и томове"
 
@@ -987,7 +987,7 @@ msgstr "Изчисти всички"
 msgid "Clear filters"
 msgstr "Изчисти филтрите"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Clear my stats"
 msgstr "Изчистване на статистиката ми"
 
@@ -1053,7 +1053,7 @@ msgstr "Изчисти {name}"
 msgid "Cleared: the series page shows the path inside Docker"
 msgstr "Изчистено: страницата на поредицата показва пътя в Docker"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Clear…"
 msgstr "Изчистване…"
 
@@ -1073,7 +1073,7 @@ msgstr "Колекция"
 msgid "Collection: {name}"
 msgstr "Колекция: {name}"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/library_tools.html app/plugins/builtin/collections/nav.html app/plugins/builtin/collections/series_actions.html app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/__init__.py app/plugins/builtin/collections/library_tools.html app/plugins/builtin/collections/nav.html app/plugins/builtin/collections/page.html app/plugins/builtin/collections/series_actions.html
 msgid "Collections"
 msgstr "Колекции"
 
@@ -1081,11 +1081,11 @@ msgstr "Колекции"
 msgid "Collections and reading lists"
 msgstr "Колекции и списъци за четене"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Collections group series by hand; open one to see it like the library. Reading lists keep books from any series in the order to read them, and the reader goes on to the next book in the list. Shared ones everyone can see, but only you can change."
 msgstr "Колекциите събират поредици ръчно; отворете една, за да я видите като библиотеката. Списъците за четене пазят книги от всякакви поредици в реда, в който да се четат, а четецът продължава със следващата книга от списъка. Споделените ги виждат всички, но само вие можете да ги променяте."
 
-#: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/page.html
 msgid "Coming up"
 msgstr "Предстоящи"
 
@@ -1273,7 +1273,7 @@ msgstr "Изрязване на полетата: изключено или вк
 msgid "Current password"
 msgstr "Текуща парола"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Current streak: {n} day"
 msgid_plural "Current streak: {n} days"
 msgstr[0] "Поредни дни сега: {n} ден"
@@ -1295,7 +1295,7 @@ msgstr "По-тъмните страници са по-щадящи за очи�
 msgid "Database"
 msgstr "База данни"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Days with reading"
 msgstr "Дни с четене"
 
@@ -1347,7 +1347,7 @@ msgstr "Да се изтрие ли библиотеката „{name}“?"
 msgid "Delete the saved search “{name}”?"
 msgstr "Да се изтрие ли запазеното търсене „{name}“?"
 
-#: app/plugins/builtin/collections/settings.html app/plugins/builtin/saved_searches/sheet.html
+#: app/plugins/builtin/collections/page.html app/plugins/builtin/saved_searches/sheet.html
 msgid "Delete {name}"
 msgstr "Изтрий {name}"
 
@@ -1673,7 +1673,7 @@ msgstr "Грешка"
 msgid "Errors"
 msgstr "Грешки"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Estimate"
 msgstr "Прогноза"
 
@@ -1681,7 +1681,7 @@ msgstr "Прогноза"
 msgid "Every book of the series"
 msgstr "Всички книги от поредицата"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Every day"
 msgstr "Всеки ден"
 
@@ -1725,7 +1725,7 @@ msgstr "Всеки влиза с акаунт. Всеки акаунт има с
 msgid "Everyone logs in; each account has its own progress, favorites, saved searches and reader settings. Admins manage the app and pick the libraries each account sees. Built in."
 msgstr "Всеки влиза с акаунт; всеки акаунт има свой напредък, любими, запазени търсения и настройки на четеца. Администраторите управляват приложението и избират кои библиотеки вижда всеки акаунт. Вградена."
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Everyone together"
 msgstr "Всички заедно"
 
@@ -1757,7 +1757,7 @@ msgstr "Изход от цял екран"
 msgid "Export"
 msgstr "Експорт"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/want_to_read/page.html
 msgid "Export as CSV"
 msgstr "Изнеси като CSV"
 
@@ -1781,7 +1781,7 @@ msgstr "Екстра / бонус"
 msgid "Extra {n}"
 msgstr "Екстра {n}"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Faded covers are estimates; a red edge: out, but not in your library."
 msgstr "Бледите корици са прогнози; червен ръб: излязло, но го няма в библиотеката ви."
 
@@ -1813,7 +1813,7 @@ msgstr "По-бързо"
 msgid "Favorite"
 msgstr "Любима"
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/release_calendar/settings.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/release_calendar/page.html app/web/static/js/app.js
 msgid "Favorites"
 msgstr "Любими"
 
@@ -1893,7 +1893,7 @@ msgstr "Филтър по първа буква"
 msgid "Filter the activity"
 msgstr "Филтрирай действията"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Find a series to add"
 msgstr "Намерете поредица за добавяне"
 
@@ -1921,7 +1921,7 @@ msgstr "Завършена"
 msgid "Finished series with volumes or chapters missing"
 msgstr "Завършена поредица с липсващи томове или глави"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Finished {n} series"
 msgid_plural "Finished {n} series"
 msgstr[0] "Завършена {n} поредица"
@@ -2199,6 +2199,10 @@ msgstr "Върни {version}"
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr "Връщане към {version}? MangaVibe ще се рестартира с нея. {current} няма да се предлага отново, докато не излезе по-нова версия."
 
+#: app/web/templates/page.html
+msgid "Go to Home"
+msgstr "Към началото"
+
 #: app/web/static/js/reader.js
 msgid "Go to page {n}"
 msgstr "Към страница {n}"
@@ -2443,7 +2447,7 @@ msgstr "Използва се"
 msgid "In use: {name}"
 msgstr "Използва се: {name}"
 
-#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/page.html
 msgid "In your library"
 msgstr "Във вашата библиотека"
 
@@ -2747,7 +2751,7 @@ msgstr "Отляво надясно"
 msgid "Length"
 msgstr "Дължина"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/page.html app/web/static/js/app.js
 msgid "Less"
 msgstr "По-малък"
 
@@ -2831,7 +2835,7 @@ msgstr "Като Настройки → Четец"
 msgid "Links"
 msgstr "Връзки"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "List"
 msgstr "Списък"
 
@@ -2903,7 +2907,7 @@ msgstr "Влезе"
 msgid "Logged out"
 msgstr "Излезе"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Longest: {n} day"
 msgid_plural "Longest: {n} days"
 msgstr[0] "Най-дълго: {n} ден"
@@ -3159,7 +3163,7 @@ msgstr "Източниците на метаданни не отговарят; 
 msgid "Min"
 msgstr "Мин."
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Mine"
 msgstr "Моята"
 
@@ -3179,11 +3183,11 @@ msgstr "Липсват глави {chapters}"
 msgid "Missing metadata"
 msgstr "Липсващи метаданни"
 
-#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/page.html app/web/static/js/kit.js
 msgid "Month"
 msgstr "Месец"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/page.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "More"
 msgstr "По-голям"
 
@@ -3215,7 +3219,7 @@ msgstr "Най-голям"
 msgid "Most first"
 msgstr "Първо най-много"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Most read"
 msgstr "Най-четени"
 
@@ -3223,11 +3227,11 @@ msgstr "Най-четени"
 msgid "Move to library…"
 msgstr "Премести в библиотека…"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Move {book} down"
 msgstr "{book} надолу"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Move {book} up"
 msgstr "{book} нагоре"
 
@@ -3353,7 +3357,7 @@ msgstr "Никога"
 msgid "Never match"
 msgstr "Никога да не се свързва"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/__init__.py app/plugins/builtin/new_books/nav.html app/plugins/builtin/new_books/new_books.js app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/__init__.py app/plugins/builtin/new_books/nav.html app/plugins/builtin/new_books/page.html
 msgid "New books"
 msgstr "Нови книги"
 
@@ -3365,7 +3369,7 @@ msgstr "Новите книги ще се съобщават тук."
 msgid "New books: {n} you haven't seen"
 msgstr "Нови книги: {n}, които не сте виждали"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/page.html app/plugins/builtin/collections/picker.html
 msgid "New collection"
 msgstr "Нова колекция"
 
@@ -3397,11 +3401,11 @@ msgstr "Нова парола…"
 msgid "New plugin source"
 msgstr "Нов източник на добавки"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/page.html app/plugins/builtin/collections/picker.html
 msgid "New reading list"
 msgstr "Нов списък за четене"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/page.html
 msgid "New series"
 msgstr "Нови поредици"
 
@@ -3425,7 +3429,7 @@ msgstr "Напред"
 msgid "Next chapter"
 msgstr "Следваща глава"
 
-#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/page.html app/web/static/js/kit.js
 msgid "Next month"
 msgstr "Следващ месец"
 
@@ -3449,13 +3453,13 @@ msgstr "Не"
 msgid "No bookmarks in this book yet. The bookmark button next to the options button marks the page you're on."
 msgstr "Още няма отметки в тази книга. Бутонът за отметка до бутона с опциите отбелязва страницата, на която сте."
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "No books in it yet."
 msgstr "Още няма книги в него."
 
 #: app/plugins/builtin/collections/picker.html
-msgid "No collections yet. Add series to one from a series page, or make one in Settings → Collections."
-msgstr "Още няма колекции. Добавете поредица в колекция от страницата ѝ или направете колекция в Настройки → Колекции."
+msgid "No collections yet. Add series to one from a series page, or make one on the Collections page."
+msgstr "Още няма колекции. Добавете поредица в колекция от страницата ѝ или направете колекция в страницата Колекции."
 
 #: app/web/static/js/app.js
 msgid "No confident match"
@@ -3537,7 +3541,7 @@ msgstr "Няма резултати. Опитайте с друго изписв
 msgid "No saved searches yet"
 msgstr "Още няма запазени търсения"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "No series is matched on MangaUpdates yet. The dates come from there: match your series with MangaUpdates or MangaBaka (Metadata) first."
 msgstr "Още няма поредица, свързана с MangaUpdates. Датите идват оттам: първо свържете поредиците си с MangaUpdates или MangaBaka (Метаданни)."
 
@@ -3589,11 +3593,11 @@ msgstr "Нито една"
 msgid "None in use"
 msgstr "Не се използва нито една"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "None yet. On a series page, the list button next to a book (in the list view) puts it on one."
 msgstr "Още няма. На страницата на поредица бутонът със списък до книга (в изгледа като списък) я добавя в такъв."
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "None yet. The Collections button on a series page adds the series to one."
 msgstr "Още няма. Бутонът „Колекции“ на страницата на поредица я добавя в колекция."
 
@@ -3641,7 +3645,7 @@ msgstr "не е намерена, проверете монтирането на
 msgid "not in a volume yet"
 msgstr "още не са в том"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Not in your library"
 msgstr "Няма го в библиотеката ви"
 
@@ -3705,15 +3709,15 @@ msgstr "Бележки"
 msgid "Nothing counted yet. Stats count what's read from when this plugin was switched on; reading before that isn't known."
 msgstr "Още нищо не е преброено. Статистиката брои прочетеното от включването на този плъгин; четенето преди това не е известно."
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Nothing expected soon for the series you follow (reading, planned, on hold or favorites)."
 msgstr "Скоро не се очаква нищо за поредиците, които следите (четени, „За четене“, на пауза или любими)."
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Nothing expected soon."
 msgstr "Скоро не се очаква нищо."
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Nothing found."
 msgstr "Нищо не е намерено."
 
@@ -3737,15 +3741,15 @@ msgstr "В {library} още няма нищо. Преместете пореди
 msgid "Nothing matches these filters."
 msgstr "Нищо не отговаря на тези филтри."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "Nothing new in the series you follow (reading, planned, on hold or favorites)."
 msgstr "Нищо ново в поредиците, които следите (четени, за четене, на пауза или любими)."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "Nothing new yet."
 msgstr "Още нищо ново."
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Nothing on it yet."
 msgstr "Още няма нищо в него."
 
@@ -3789,7 +3793,7 @@ msgstr "Нищо не е променено"
 msgid "Nothing was installed"
 msgstr "Нищо не е инсталирано"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Nothing yet."
 msgstr "Още нищо."
 
@@ -3865,7 +3869,7 @@ msgstr "На тома, който четете. Където се вижда п�
 msgid "On wide screens"
 msgstr "На широки екрани"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "On your list"
 msgstr "В списъка ви"
 
@@ -4063,7 +4067,7 @@ msgstr "Други заглавия ({n})"
 msgid "Other versions…"
 msgstr "Други версии…"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Out lately"
 msgstr "Излезли наскоро"
 
@@ -4135,7 +4139,7 @@ msgstr "Страница {n} не можа да се запази"
 msgid "Page {page} of {pages}"
 msgstr "Страница {page} от {pages}"
 
-#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/reading_stats/page.html app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Pages"
 msgstr "Страници"
 
@@ -4335,7 +4339,7 @@ msgstr "Назад"
 msgid "Previous chapter"
 msgstr "Предишна глава"
 
-#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/page.html app/web/static/js/kit.js
 msgid "Previous month"
 msgstr "Предишен месец"
 
@@ -4403,7 +4407,7 @@ msgstr "Диапазон"
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr "Прочети отново папката на поредицата, след като поправите файловете на диска"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/page.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr "Прочетена"
 
@@ -4419,7 +4423,7 @@ msgstr "Четене на глас"
 msgid "Read in the MangaVibe app instead of the browser: fullscreen without browser bars, the screen stays on while you read, and the volume buttons turn pages. It shows this same MangaVibe, so your library, progress and settings are the same."
 msgstr "Четете в приложението MangaVibe вместо в браузъра: цял екран без ленти на браузъра, екранът не изгасва, докато четете, а бутоните за звук обръщат страниците. То показва същия MangaVibe, така че библиотеката, напредъкът и настройките ви са същите."
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Read next: {book}"
 msgstr "Следва: {book}"
 
@@ -4457,7 +4461,7 @@ msgstr[1] "Прочетеното офлайн е запазено ({n} книг
 msgid "Reading hand"
 msgstr "Ръка за четене"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Reading lists"
 msgstr "Списъци за четене"
 
@@ -4491,7 +4495,7 @@ msgstr "Опции за четене"
 msgid "Reading speed"
 msgstr "Скорост на четене"
 
-#: app/plugins/builtin/reading_stats/__init__.py app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/reading_stats/stats.js
+#: app/plugins/builtin/reading_stats/__init__.py app/plugins/builtin/reading_stats/page.html
 msgid "Reading stats"
 msgstr "Статистика за четенето"
 
@@ -4527,7 +4531,7 @@ msgstr "Чете том, глава и редакция от имената на
 msgid "Ready to install"
 msgstr "Готова за инсталиране"
 
-#: app/api/home.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/settings.html
+#: app/api/home.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/page.html
 msgid "Recently added"
 msgstr "Наскоро добавени"
 
@@ -4583,7 +4587,7 @@ msgstr "Календар на изданията"
 msgid "Release to install"
 msgstr "Версия за инсталиране"
 
-#: app/plugins/builtin/release_calendar/releases.js app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/page.html
 msgid "Releases"
 msgstr "Издания"
 
@@ -4603,7 +4607,7 @@ msgstr "Презареди добавките"
 msgid "Reload the page to see the change ({error})"
 msgstr "Презаредете страницата, за да видите промяната ({error})"
 
-#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/settings.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/page.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "Премахни"
 
@@ -4695,11 +4699,11 @@ msgid_plural "Removed {n} series from favorites"
 msgstr[0] "{n} поредица е махната от любими"
 msgstr[1] "{n} поредици са махнати от любими"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Removes everything counted for you so far. Counting goes on from now."
 msgstr "Изтрива всичко преброено за вас досега. Броенето продължава от сега."
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/page.html
 msgid "Rename"
 msgstr "Преименуване"
 
@@ -4979,7 +4983,7 @@ msgstr "Сканиране…"
 msgid "Score"
 msgstr "Оценка"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/page.html
 msgid "Search"
 msgstr "Търсене"
 
@@ -5067,7 +5071,7 @@ msgstr "Изпратено"
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
 msgstr "Отделни библиотеки (Манга, Комикси...) с раздели на началния екран, всяка със свой режим на четене и парола по желание. Вградена."
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/page.html
 msgid "Series"
 msgstr "Поредици"
 
@@ -5087,7 +5091,7 @@ msgstr "Корица на поредицата"
 msgid "Series gone"
 msgstr "Изчезнали поредици"
 
-#: app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/new_books/page.html app/plugins/builtin/release_calendar/page.html
 msgid "Series I follow"
 msgstr "Поредиците, които следя"
 
@@ -5119,7 +5123,7 @@ msgstr "Поредици, които някой чете"
 msgid "Series without metadata have no rating yet. Hidden is the safer choice"
 msgstr "Поредиците без метаданни още нямат оценка. Скриването е по-сигурният избор"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Series you don't have yet. Add them here or from the recommendations at the end of a series page. When one turns up in your library it leaves the list and goes on Plan to read."
 msgstr "Поредици, които още нямате. Добавете ги тук или от препоръките в края на страницата на поредица. Щом някоя се появи в библиотеката ви, излиза от списъка и отива в „За четене“."
 
@@ -5227,7 +5231,7 @@ msgstr "Настройки: Четец"
 msgid "Settings: Updates"
 msgstr "Настройки: Обновления"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Shared"
 msgstr "Споделен"
 
@@ -5243,7 +5247,7 @@ msgstr "Настройки на рафта"
 msgid "Shift the pairs by one page"
 msgstr "Измести двойките с една страница"
 
-#: app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/new_books/page.html app/plugins/builtin/release_calendar/page.html app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr "Покажи"
 
@@ -5373,7 +5377,7 @@ msgstr "Някои от тези файлове не са в тази поред
 msgid "Someone not logged in"
 msgstr "Някой, който не е влязъл"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/want_to_read/settings.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/want_to_read/page.html app/web/templates/sheets/library.html
 msgid "Sort"
 msgstr "Подредба"
 
@@ -5465,7 +5469,7 @@ msgstr "Пусна обновяване до {to}"
 msgid "Started going back to {to}"
 msgstr "Пусна връщане към {to}"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Started {n} series"
 msgid_plural "Started {n} series"
 msgstr[0] "Започната {n} поредица"
@@ -5571,11 +5575,11 @@ msgstr "Етикети"
 msgid "Take it out of the app"
 msgstr "Изнасяне от приложението"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Take {book} off the list"
 msgstr "Махане на {book} от списъка"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Take {title} off the list"
 msgstr "Махане на {title} от списъка"
 
@@ -5747,7 +5751,7 @@ msgstr "Най-новият код в main, преди да бъде издад�
 msgid "The next book"
 msgstr "Следващата книга"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "The next chapters of your series, estimated from how often they came out lately on MangaUpdates (no site gives future dates for manga), and what came out lately."
 msgstr "Следващите глави на поредиците ви, изчислени според това колко често са излизали напоследък в MangaUpdates (никой сайт не дава бъдещи дати за манга), и какво е излязло наскоро."
 
@@ -5790,6 +5794,10 @@ msgstr "Страницата ще се презареди сама, когато
 #: app/spines.py
 msgid "The picture couldn't be saved on the server"
 msgstr "Картината не можа да се запази на сървъра"
+
+#: app/web/templates/page.html
+msgid "The plugin that adds it is switched off or was removed."
+msgstr "Плъгинът, който я добавя, е изключен или е премахнат."
 
 #: app/plugins/builtin/import_progress/__init__.py
 msgid "The preview is too old: preview again"
@@ -6051,6 +6059,10 @@ msgstr "Тази библиотека е заключена. Поредицит�
 msgid "This month"
 msgstr "Този месец"
 
+#: app/web/static/js/app.js app/web/templates/page.html
+msgid "This page isn't available"
+msgstr "Тази страница не е достъпна"
+
 #: app/api/system.py
 msgid "This plugin has no web pages"
 msgstr "Тази добавка няма уеб страници"
@@ -6139,15 +6151,15 @@ msgstr "Час (местен)"
 msgid "Time (UTC)"
 msgstr "Час (UTC)"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Time read"
 msgstr "Време за четене"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Time read per month"
 msgstr "Време за четене по месеци"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/page.html
 msgid "Title"
 msgstr "Заглавие"
 
@@ -6207,7 +6219,7 @@ msgstr "Горе"
 msgid "Top bar"
 msgstr "Горна лента"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Top genres"
 msgstr "Най-четени жанрове"
 
@@ -6583,7 +6595,7 @@ msgstr "Вертикално (уебтуни)"
 msgid "Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"
 msgstr "Вертикален режим: бутонът за пускане до контролите (или S на клавиатурата) превърта сам. Също + и − докато превърта, или ↑ и ↓"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/settings.html app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
 msgstr "Изглед"
 
@@ -6655,7 +6667,7 @@ msgstr "Томове"
 msgid "Walnut"
 msgstr "Орех"
 
-#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/settings.html app/plugins/builtin/want_to_read/want.js
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/page.html
 msgid "Want to read"
 msgstr "Искам да прочета"
 
@@ -6695,7 +6707,7 @@ msgstr "По какво и как може да се филтрира и под�
 msgid "What the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job."
 msgstr "По какво може да се филтрира и подрежда библиотеката: състояние на четене, издаване, жанрове и етикети, автор, дължина, любими, първа буква и подредбите. Вградена; заменете я с добавка, която върши същото."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "What turned up in the library over the last 90 days, newest first. Not the books a new library brought when it was added."
 msgstr "Какво се появи в библиотеката през последните 90 дни, най-новото първо. Без книгите, които нова библиотека донесе при добавянето си."
 
@@ -6779,7 +6791,7 @@ msgstr "Кой какво е направил и кога: влизания, а�
 msgid "Whole days, both included. Leave a box empty for no limit."
 msgstr "Цели дни, включително двата. Оставете поле празно за без ограничение."
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Whose stats"
 msgstr "Чия статистика"
 
@@ -6835,11 +6847,11 @@ msgstr "Грешно име или парола"
 msgid "Wrong password"
 msgstr "Грешна парола"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/kit.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/reading_stats/page.html app/web/static/js/app.js app/web/static/js/kit.js
 msgid "Year"
 msgstr "Година"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Year in review"
 msgstr "Годината накратко"
 
@@ -6879,7 +6891,7 @@ msgstr "Пропуснахте версия {version}. По-новата ще с
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr "Ще ви се предлага най-новият код в main, преди да бъде издаден. Може да не работи, а промените, които прави в базата данни, остават: по-късно издание трябва да ги приеме. Ако нещо се счупи, върнете се към по-стара версия."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "You're behind"
 msgstr "Изоставате"
 
@@ -6949,7 +6961,7 @@ msgstr "{book}, прочетен"
 msgid "{book}, {pct}% read"
 msgstr "{book}, прочетен {pct}%"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "{c} chapters, {v} volumes"
 msgstr "{c} глави, {v} тома"
 
@@ -7081,7 +7093,7 @@ msgstr "{n} (бързо)"
 msgid "{n} (slow)"
 msgstr "{n} (бавно)"
 
-#: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/collections/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/collections/page.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} book"
 msgid_plural "{n} books"
 msgstr[0] "{n} книга"
@@ -7129,7 +7141,7 @@ msgid_plural "{n} chapter files are already in this volume’s file, so they are
 msgstr[0] "{n} файл с глава вече е във файла на тома, затова не се показва на рафта."
 msgstr[1] "{n} файла с глави вече са във файла на тома, затова не се показват на рафта."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "{n} chapter out that you don't have"
 msgid_plural "{n} chapters out that you don't have"
 msgstr[0] "{n} излязла глава, която нямате"
@@ -7229,7 +7241,7 @@ msgstr[1] "{n} секунди"
 msgid "{n} selected"
 msgstr "Избрани: {n}"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/page.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js
 msgid "{n} series"
 msgid_plural "{n} series"
 msgstr[0] "{n} поредица"
@@ -7253,7 +7265,7 @@ msgid_plural "{n} series on Plan to read"
 msgstr[0] "{n} поредица в „За четене“"
 msgstr[1] "{n} поредици в „За четене“"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "{n} series on your list"
 msgid_plural "{n} series on your list"
 msgstr[0] "{n} поредица в списъка ви"
@@ -7295,7 +7307,7 @@ msgstr "{n}+ глави"
 msgid "{n}+ volumes"
 msgstr "{n}+ тома"
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "{out} out, you have up to {have}"
 msgstr "Излезли {out}, имате до {have}"
 

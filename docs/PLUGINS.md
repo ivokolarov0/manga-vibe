@@ -133,6 +133,7 @@ class Hello(Plugin):
 | **Tools for assistants and voice control** (MCP) | `mcp_tools = [McpTool(...)]` and `run_mcp_tool(ctx, name, args)` on the server, `MangaVibe.screenCommand()` in the page (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | **A reader of its own** for books the page reader can't show (light novels) | `reads = ["epub-text"]`, `ctx.text_sections(book)` on the server, `MangaVibe.registerReader()` in the page (see [A reader of its own](#a-reader-of-its-own)). Plugin API 14 |
 | **Do a part of the app, replacing the built-in one** (e.g. the filters, a page) | `provides = {"<job>": 1}`, and `requires` for what it needs another plugin to do (see [Jobs](#jobs-replacing-a-part-of-the-app)). Plugin API 15 |
+| **A page of its own** outside Settings (e.g. a feed, a calendar, your lists), at `#/p/<key>` | `pages = [Page("key", N_("Label"), icon="star", category="reading")]` and its markup in `html = {"page:key": "…"}` (see [A page of its own](#a-page-of-its-own)). Plugin API 66 |
 | **A row on the Home page** (e.g. "Unread", "Favourites", a library) | `home_sections = [HomeSection("key", N_("Title"))]` and `home_section(ctx, request, key, limit)` returning series (see [Rows on the Home page](#rows-on-the-home-page)). Plugin API 30 |
 | **Speak the reader's language** | `t("…")` in markup, `MangaVibe.t()` in scripts, `N_()` / `t()` from `app.plugins.sdk` in Python, and `i18n/<lang>.po` files next to its `__init__.py` (see [Translations](#translations)). Plugin API 27 |
 
@@ -403,6 +404,61 @@ class Manhwa(Plugin):
   `home_layout`). Home is always there, at `#/`; the library is `#/library` (an old `#/?genre=…` address
   opens it too), so link to the library with `MangaVibe.ui.libraryUrl(params)`.
 
+## A page of its own
+
+Plugin API 66 (issue #434). Settings is for settings. A page you *read* or *use* day to day (a feed, a
+calendar, your stats, your lists) gets an address of its own, `#/p/<key>`, with the app's usual layout: the
+Sidebar or top bar, the full width, no Settings around it. The built-in New books, Releases, Reading stats,
+Collections and Want to read are such pages.
+
+```python
+from app.plugins import Page, Plugin
+from app.plugins.sdk import N_
+
+
+class Notes(Plugin):
+    id = "notes"
+    name = "Notes"
+    pages = [Page("notes", N_("Notes"), icon="pencil", category="reading")]
+    html = {"page:notes": """
+<section x-data="notesPage" aria-labelledby="notes-title">
+  <h2 id="notes-title" x-text="t('Notes')"></h2>
+  <ul><template x-for="n in notes"><li x-text="n"></li></template></ul>
+</section>"""}
+    js = """
+MangaVibe.onStart(() => {
+  Alpine.data("notesPage", () => ({
+    notes: [],
+    init() {
+      this.$watch("page", (v) => { if (v === "notes") this.load(); });  // loads when it opens
+      if (this.page === "notes") this.load();
+    },
+    async load() { this.notes = await MangaVibe.api("/api/plugins/notes/api/notes"); },
+  }));
+});"""
+```
+
+- `Page(key, label, icon="", category="")`. `key` is the address: lower-case letters, digits and hyphens,
+  starting with a letter (`new-books`), at most 40. `label` is marked `N_()`: the tab's title and Settings'
+  row. `icon` is a built-in icon's name (see [Icons](#icons)) or any character.
+- **Its markup** is `html["page:<key>"]`, one entry per page. It's not inside a component of yours: give it
+  `x-data`. The page puts it in a box shown while that page is open; in it, `page` is the open page's key, so
+  a component loads when its page opens (as above). A page listed without markup, markup for a page that
+  isn't listed, and a key that isn't allowed are left out, with a warning in the log.
+- It looks like a Settings page: your `<section>` is a card, its `<h2>` the title, and the UI kit's rows
+  (`.setting-row`, `.segmented`…) fit in it.
+- **Getting there.** Link to `#/p/<key>`: an entry in the Sidebar (`nav-items`, with
+  `:aria-current="MangaVibe.page() === '<key>' ? 'page' : null"` and the `active` class the same way), a Home
+  row's `see_all`, a button. `category` (one of [Settings' categories](#settings-categories)) also lists it on
+  Settings' overview, as a row that opens the page: that's how it's found on phones, whose bar has no room
+  for more. `""` lists it nowhere.
+- **Its old address.** A page that used to be a Settings page keeps working from bookmarks: `#/settings/<key>`
+  goes to `#/p/<key>` while no Settings page has that key. So keep the key when you move one.
+- **Switched off or removed**, its address says the page isn't available (and how to get Home), never a blank
+  page. Switching the plugin on again shows it without a reload. In safe mode (`/?safe=1`) only the built-in
+  plugins' pages are there.
+- Two plugins with the same key: the first one loaded keeps it, the other's page is left out (logged).
+
 ## Drawing on pages
 
 ## Drawing on pages
@@ -664,6 +720,7 @@ Settings. Plugin API 11.
 | `library-end` | the end of the library page, for its dialogs (same names as `select-menu`) |
 | `series-edit` | the series Edit dialog's fields, saved with its Save button (events `edit-open`, `edit-changed`, `edit-save`) |
 | `settings` | a Settings page of your own: add it with `MangaVibe.settingsPage()` and show it with `x-show="section === '<key>'"` |
+| `page:<key>` | a page of your own at `#/p/<key>`, one of your `pages`: see [A page of its own](#a-page-of-its-own). Not inside a component of yours: give it `x-data`. Plugin API 66 |
 | `folder-row` | each folder in Settings → Library folders; `l` is the folder (`l.id`, `l.name`, `l.root_path`) |
 | `attention-note` | under the explanation of a Needs attention list |
 | `sheets` | the end of the page: sheets and dialogs of your own. Open one with `$store.app.sheet = "<name>"` and show it with `x-show="$store.app.sheet === '<name>'"`. Not inside a component: give it `x-data` |
@@ -712,6 +769,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `listScope()` | what every plugin adds to the lists' API calls (above), as `URLSearchParams`, e.g. `shelf=3`: send it with a call of your own that should see the same series (the built-in Random manga plugin picks from the library shown). Plugin API 28 |
 | `listsChanged()` | the same lists show something else now (e.g. a library was unlocked): they reload |
 | `settingsPage(pluginId, key, label, icon, at, { personal, category })` | a page of your own in Settings at `#/settings/<key>`, at place `at` among the pages (0: first). `icon` is the name of a built-in icon (`"users"`, see Icons below) or any character, e.g. an emoji. `category`: the card on Settings' overview it's listed in (see [Settings' categories](#settings-categories)), Plugins when left out. Call it in `start`; it goes away when the plugin is switched off |
+| `page()` | the key of your page that's open (`#/p/<key>`, see [A page of its own](#a-page-of-its-own)), or `null`; reactive in markup, e.g. a Sidebar entry's `:aria-current="MangaVibe.page() === 'notes' ? 'page' : null"`. Plugin API 66 |
 | `denied(error, retry)` | used by the app when the server answered 403: the `denied` event gets the answer's `detail` |
 | `reader.where()` | what is being read: `{ book, series, page, pages }` (ids; `page` counts from 0), or `null` while no book is open. Plugin API 12 |
 | `reader.redraw()` | the reader asks for the pages' overlays again and draws them, after your script changed what `page_overlay()` gives. Plugin API 12 |
@@ -1292,7 +1350,7 @@ scrolled to that card.
 | `category` | Shown as | Who sees it | For |
 |---|---|---|---|
 | `preferences` | Preferences | everyone | each person's own look and reading: Display, Reader, Android app, Downloads |
-| `reading` | My reading | everyone | what you read and keep: Reading stats, Collections, Want to read, New books, Releases, Import reading, a sync with a site of your own account |
+| `reading` | My reading | everyone | what you read and keep: Import reading, a sync with a site of your own account; and rows that open [pages of their own](#a-page-of-its-own) (Reading stats, Collections, Want to read, New books, Releases) |
 | `library` | Library | admins | Libraries, Library folders, Metadata, and Needs attention |
 | `server` | Server | admins | running MangaVibe: Accounts, Activity, Updates, Backup |
 | `plugins` | Plugins | admins (everyone, when a `personal` page lands here) | Plugins, and every page without a category (or with one that isn't in this table): give a `personal` page one |

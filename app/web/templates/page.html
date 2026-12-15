@@ -70,6 +70,20 @@
 {% endblock %}
 
 {% block settings %}{% include "views/settings.html" %}{% endblock %}
+
+{% block pages %}
+    <!-- ============ plugins' own pages: #/p/<key> (Plugin.pages, Plugin API 66), from pluginPages() ============ -->
+    <section class="view plugin-pages" x-data="pluginPages()" x-show="$store.app.view === 'p'" x-cloak>
+      <!-- an address no running plugin has: its plugin is off or gone (or the address is wrong) -->
+      <div class="page-missing" x-show="!page" role="status">
+        <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+        <h2>{{ t("This page isn't available") }}</h2>
+        <p class="muted">{{ t("The plugin that adds it is switched off or was removed.") }}</p>
+        <a class="btn" href="#/">{{ t("Go to Home") }}</a>
+      </div>
+      {{ slot("pages") }}
+    </section>
+{% endblock %}
   </main>
 
 {% block sheets %}{% include "sheets/library.html" %}{% endblock %}
@@ -91,6 +105,7 @@
   <script>window.MV_I18N = {{ i18n | tojson }};  // the page's language and its texts, for t() (js/common.js, app/i18n.py)
     window.MV_SETTINGS_PAGES = {{ settings_pages | tojson }};
     window.MV_SETTINGS_CATEGORIES = {{ settings_categories | default([]) | tojson }};  // #/settings's cards (#436)
+    window.MV_PLUGIN_PAGES = {{ plugin_pages | default([]) | tojson }};  // plugins' own pages, #/p/<key> (#434)
     window.MV_ATTENTION_LISTS = {{ attention_lists | tojson }};  // the Needs attention lists (#219)</script>
   <script src="/static/js/common.js"></script>
   <script src="/static/js/kit.js"></script>
