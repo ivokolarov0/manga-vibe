@@ -100,6 +100,9 @@ const quickButtons = () => QUICK.filter(([v]) => v === "" || (v === "fav" ? lib(
 // the Needs attention lists: [key, label, help, alert], the plugins' (attention:list, Plugin API 21: the page
 // gets them as MV_ATTENTION_LISTS). alert: its rows count towards the red numbers
 const ATT_TABS = (window.MV_ATTENTION_LISTS || []).map((l) => [l.key, l.label, l.help, !!l.alert]);
+// how many rows a list has (not the ignored ones), from the lists loaded inside Settings ($store.app.att):
+// one count for the overview's row and the page's tabs, so they never disagree
+const attCount = (k) => Alpine.store("app").att?.[k]?.filter((x) => !x.ignored).length || 0;
 
 // a provider's extra value (series_meta) as text for the series page: yes/no, a list joined, objects as JSON
 const extraText = (v) => typeof v === "boolean" ? (v ? t("Yes") : t("No"))
@@ -312,7 +315,10 @@ document.addEventListener("alpine:init", () => {
     app.id = newId;
     app.sub = newSub;
     app.sub2 = parts[2] || null;
-    if (view === "settings" && lastView !== "settings") refreshAttentionCount();  // sidebar counts
+    // Settings loads the full lists; outside it they're dropped, so coming back never works from old ones
+    // (Needs attention would pick its tab from counts that are no longer true)
+    if (view !== "settings") app.att = null;
+    else if (lastView !== "settings") refreshAttentionCount();  // sidebar counts
     app.params = Object.fromEntries(params);
     app.query = view === "library" ? params.toString() : app.query;
     lastView = view;
@@ -334,8 +340,9 @@ document.addEventListener("alpine:init", () => {
     if (document.hidden) return;
     try {
       if (app.view === "settings") {
-        app.att = await api(`/api/attention?${scopeParam()}${app.showIgnored ? "ignored=true" : ""}`);
-        app.attentionCount = app.att.count;
+        const att = await api(`/api/attention?${scopeParam()}${app.showIgnored ? "ignored=true" : ""}`);
+        if (app.view === "settings") app.att = att;  // not if Settings was left while it loaded
+        app.attentionCount = att.count;
       } else {
         app.attentionCount = (await api(`/api/attention/count?${scopeParam()}`)).count;
       }
@@ -1987,14 +1994,12 @@ function attentionView() {
   return {
     get a() { return this.$store.app.att; },
     get lists() { return this.$store.app.admin ? ATT_TABS : []; },
-    get open() {
-      const app = this.$store.app;
-      return app.view === "settings" && app.sub === "attention" && this.lists.length > 0;
-    },
-    // the list the address asks for, if there is one
+    get here() { return this.$store.app.view === "settings" && this.$store.app.sub === "attention"; },
+    get open() { return this.here && this.lists.length > 0; },
+    // the list the address asks for, if there is one (the path's, else ?tab=; one that isn't there is skipped)
     get asked() {
-      const k = this.$store.app.sub2 || this.$store.app.params.tab;
-      return this.lists.some(([key]) => key === k) ? k : null;
+      const app = this.$store.app;
+      return [app.sub2, app.params.tab].find((k) => k && this.lists.some(([key]) => key === k)) || null;
     },
     // the open list: the one asked for, else (while the counts load: none) the one to start with
     get kind() {
@@ -2007,11 +2012,13 @@ function attentionView() {
     },
     // the list picked without asking goes into the address: it stays open while its last rows are fixed
     // (instead of jumping to the next list with rows), and the address can be shared
+    // Nothing to show (not an admin, or no plugin has lists; e.g. an old bookmark of a list): Settings
     pinList() {
+      if (this.here && !this.open) return location.replace("#/settings");
       if (this.open && !this.asked && this.kind) this.pick(this.kind);
     },
     pick(k) { location.replace(`#/settings/attention/${k}`); },  // a tab isn't a step back
-    count(k) { return this.a?.[k]?.filter((x) => !x.ignored).length || 0; },
+    count: attCount,
     // the open tab in sight in a row of tabs that scrolls sideways (a narrow screen)
     // (scrollLeft, not scrollIntoView: that would scroll the page too). .att-tabs is the buttons' offsetParent
     showTab() {
@@ -2439,7 +2446,7 @@ function settingsView() {
     get attNav() { return this.$store.app.admin ? ATT_TABS : []; },
     // the pages and, with any lists, Needs attention: one page in Library, its lists as tabs (issue #435)
     get pages() {
-      return this.attNav.length ? [...this.nav, ["attention", t("Needs attention"), "alert", "", false, "library"]] : this.nav;
+      return this.attNav.length ? [...this.nav, ["attention", t("Needs attention"), "alert", "", false, settingsCategory("library")]] : this.nav;
     },
     rows: SETTING_ROWS,  // the plain dropdown settings of each page
     // Display: all of it for an admin, only the personal rows for others
@@ -2596,7 +2603,7 @@ function settingsView() {
     apkUrl,
     openAndroidApp,
     changeServer() { androidApp?.changeServer(); },
-    attCount(k) { return this.$store.app.att?.[k]?.filter((x) => !x.ignored).length || 0; },
+    attCount,
     st: {}, libs: [], plugins: [], providers: [], pluginErrors: {}, pluginsMoved: [], pluginJobs: [], pageJobs: [],
     get safe() { return Alpine.store("app").safe; },
     scan: {}, scanText: "", metaText: "", timers: [],
