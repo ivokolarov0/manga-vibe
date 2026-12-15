@@ -15,71 +15,65 @@
   }
 
   /* ---- the overview ---- */
-  .settings-overview {
-    display: grid;
-    gap: 22px;
+  .settings-overview > h2 {
+    margin: 6px 0 4px;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
 
-    & > h2 {
-      margin: 6px 0 0;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -0.035em;
-
-      @media (min-width: 700px) {
-        font-size: 34px;
-      }
+    @media (min-width: 700px) {
+      font-size: 34px;
     }
   }
 
-  .settings-cats {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-    align-items: start;
-    gap: 16px;
-  }
-
-  /* a category: its heading and a line about it, then its sections; dividers go between the rows only
-     (CLAUDE.md: never a line under the last one) */
+  /* a category: one band the width of the page. Its heading on the left, its pages as tiles filling the
+     rest; on phones the heading is above them. A line goes between the bands (never under the last one:
+     CLAUDE.md), so nothing leaves holes the way cards of different heights did */
   .settings-cat {
-    overflow: hidden;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-panel);
-    box-shadow: var(--shadow-sm);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 20px 0;
+
+    & ~ & {
+      border-top: 1px solid var(--border);
+    }
+
+    @media (min-width: 900px) {
+      grid-template-columns: 250px minmax(0, 1fr);
+      gap: 28px;
+      padding: 24px 0;
+    }
 
     & > header {
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      padding: 16px 16px 12px;
 
       & > .ico {
-        width: 38px;
-        height: 38px;
+        width: 36px;
+        height: 36px;
         color: var(--accent);
         background: var(--accent-soft);
         border-radius: 11px;
 
         & .ic {
-          width: 19px;
-          height: 19px;
+          width: 18px;
+          height: 18px;
         }
-      }
-
-      & > .count {
-        margin-left: auto;
       }
     }
 
     & .settings-cat-title {
       display: grid;
       flex: 1;
-      gap: 2px;
+      gap: 3px;
       min-width: 0;
 
       & h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         margin: 0;
         font-size: 17px;
         font-weight: 700;
@@ -89,65 +83,85 @@
         margin: 0;
         color: var(--muted);
         font-size: 13px;
+        line-height: 1.4;
       }
     }
 
-    /* Library: the Needs attention lists under its sections */
-    & .settings-att {
-      border-top: 1px solid var(--border);
-
-      & h4 {
-        margin: 12px 16px 2px;
-        color: var(--muted);
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
+    /* Library: the Needs attention lists after its pages */
+    & .settings-att h4 {
+      margin: 16px 0 8px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
     }
   }
 
-  .settings-links {
+  .settings-cat-body {
+    min-width: 0;
+  }
+
+  /* the pages: tiles side by side, as many as fit */
+  .settings-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+    gap: 8px;
+
+    /* phones: two side by side */
+    @media (max-width: 599.98px) {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+    }
     margin: 0;
-    padding: 0 0 6px;
+    padding: 0;
     list-style: none;
   }
 
-  .settings-link {
-    /* a line on top of every row that has a row before it */
-    & ~ & > a {
-      border-top: 1px solid var(--border);
-    }
-
-    & > a {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 0 6px;
-      padding: 11px 10px;
-      color: var(--text);
-      border-radius: var(--radius);
-      font-size: 14.5px;
-      font-weight: 500;
-      text-decoration: none;
-      transition: background-color var(--fast);
-    }
+  .settings-tile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    padding: 12px 14px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--fast), border-color var(--fast), transform 0.08s;
 
     & .label {
       flex: 1;
       min-width: 0;
     }
 
-    & .chev {
-      width: 16px;
-      height: 16px;
-      color: var(--faint, var(--muted));
+    @media (max-width: 599.98px) {
+      gap: 10px;
+      padding: 12px;
+      font-size: 14px;
+    }
+
+    /* a Needs attention list: no icon, the count at the end */
+    &.att {
+      padding-block: 10px;
+      font-weight: 500;
     }
 
     @media (hover: hover) {
-      & > a:hover {
-        background: var(--surface2);
+      &:hover {
+        background: color-mix(in srgb, var(--text) 4%, var(--surface));
+        border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+
+        & .ico {
+          color: var(--accent);
+        }
       }
+    }
+
+    &:active {
+      transform: scale(0.98);
     }
   }
 
@@ -164,16 +178,6 @@
     & .ic {
       width: 18px;
       height: 18px;
-    }
-
-    /* Needs attention rows: a small dot */
-    &.dot::before {
-      content: "";
-      width: 6px;
-      height: 6px;
-      background: currentColor;
-      border-radius: 50%;
-      opacity: 0.6;
     }
   }
 
