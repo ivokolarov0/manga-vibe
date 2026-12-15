@@ -30,11 +30,16 @@ class FakeGitHub:
         self.headers = {}  # sent with an error (GitHub's rate limit headers)
         self.private = False  # a private repo: 404 without the token
         self.good_token = "secret-token"  # any other token gets 401, public repo or not (like GitHub)
+        self.limited = False  # GitHub's request limit without a token was reached (403)
 
     def refused(self, request: httpx.Request):
         auth = request.headers.get("authorization")
         if auth and auth != f"Bearer {self.good_token}":
             return httpx.Response(401, json={"message": "Bad credentials"})
+        if self.limited and not auth:
+            return httpx.Response(403, json={"message": "API rate limit exceeded"},
+                                  headers={"x-ratelimit-remaining": "0",
+                                           "x-ratelimit-reset": str(int(time.time()) + 1800)})
         if self.private and not auth:
             return httpx.Response(404, json={"message": "Not Found"})
         return None
@@ -45,6 +50,8 @@ class FakeGitHub:
             return r
         if self.status != 200:
             return httpx.Response(self.status, json={"message": "nope"}, headers=self.headers)
+        if request.url.host == "api.github.com" and request.url.path == f"/repos/{REPO}":
+            return httpx.Response(200, json={"full_name": REPO, "private": self.private})
         if request.url.host == "api.github.com" and request.url.path == f"/repos/{REPO}/releases":
             return httpx.Response(200, json=self.releases)
         if request.url.host == "api.github.com":
@@ -76,10 +83,10 @@ def gh(client):
     client.post("/api/plugins/reload")
     fake = FakeGitHub()
     old, plugin_updates.transport = plugin_updates.transport, httpx.MockTransport(fake)
-    plugin_updates.paused_until = 0.0
+    plugin_updates.paused_until = plugin_updates.token_paused_until = 0.0
     yield fake
     plugin_updates.transport = old
-    plugin_updates.paused_until = 0.0
+    plugin_updates.paused_until = plugin_updates.token_paused_until = 0.0
     (PLUGINS / "hello.py").unlink(missing_ok=True)
     client.post("/api/plugins/reload")
 
@@ -386,8 +393,10 @@ def ghz(client):
     client.post("/api/plugins/reload")
     fake = FakeGitHubZip()
     old, plugin_updates.transport = plugin_updates.transport, httpx.MockTransport(fake)
+    plugin_updates.paused_until = plugin_updates.token_paused_until = 0.0
     yield fake
     plugin_updates.transport = old
+    plugin_updates.paused_until = plugin_updates.token_paused_until = 0.0
     shutil.rmtree(PLUGINS / PKG, ignore_errors=True)
     for d in (PLUGINS / ".backup").glob(f"{PKG}-*"):
         shutil.rmtree(d, ignore_errors=True)
@@ -492,7 +501,9 @@ def test_a_private_repo_is_remembered(client, ghz):
     ghz.private = True
     u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
     assert u["error"] is None and u["latest"] == "v1.1.0"
-    assert ghz.requests[-2:] == [f"https://api.github.com/repos/{REPO}/releases/latest"] * 2  # without, then with
+    latest = f"https://api.github.com/repos/{REPO}/releases/latest"
+    # without, the repo itself (not public), then with
+    assert ghz.requests[-3:] == [latest, f"https://api.github.com/repos/{REPO}", latest]
     assert _state("hellopkg")["private"] is True
 
     # later requests send the token at once: the check, the releases list and the download
@@ -521,6 +532,87 @@ def test_a_private_repo_is_remembered(client, ghz):
     u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
     assert u["error"] is None and ghz.auth["api.github.com"] is None
     assert not _state("hellopkg").get("private")
+
+
+def test_a_public_repos_404_keeps_its_reason(client, ghz):
+    # no release (or no such file): a public repo's 404, not a reason to send the token
+    client.put("/api/plugins/github-token", json={"token": "expired"})
+    orig = ghz.__call__
+
+    def no_release(request):
+        if request.url.path.endswith("/releases/latest"):
+            ghz.requests.append(str(request.url))
+            ghz.auth[request.url.host] = request.headers.get("authorization")
+            return httpx.Response(404, json={"message": "Not Found"})
+        return orig(request)
+
+    from app import plugin_updates
+    plugin_updates.transport = httpx.MockTransport(no_release)
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert "have a published release" in u["error"] and "refused the token" not in u["error"]
+    assert ghz.auth["api.github.com"] is None  # the token was never sent
+    assert not _state("hellopkg").get("private")
+
+
+def test_the_token_gets_past_the_limit_without_it(client, ghz):
+    from app import plugin_updates
+    client.put("/api/plugins/github-token", json={"token": "secret-token"})
+    ghz.limited = True
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert u["error"] is None and ghz.auth["api.github.com"] == "Bearer secret-token"
+    assert not _state("hellopkg").get("private")  # the token only got past the limit
+    assert plugin_updates.paused_until == 0.0
+
+    # a bad token doesn't help: the limit is what's shown, and only the run without the token pauses
+    client.put("/api/plugins/github-token", json={"token": "expired"})
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert "request limit" in u["error"] and "refused" not in u["error"]
+    assert plugin_updates.paused_until > time.time() and plugin_updates.token_paused_until == 0.0
+
+
+def test_a_private_repos_refused_token_isnt_hidden_by_the_limit(client, ghz):
+    client.put("/api/plugins/github-token", json={"token": "expired"})
+    from app import plugin_updates
+    from app.db import SessionLocal
+    with SessionLocal() as db:
+        plugin_updates._update_state(db, "hellopkg", private=True)
+    ghz.private = ghz.limited = True
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert "refused the token" in u["error"] and u["alert"]
+    assert plugin_updates.paused_until == 0.0
+
+
+def test_a_403_to_the_token_says_so(client, ghz):
+    client.put("/api/plugins/github-token", json={"token": "secret-token"})
+    ghz.private = True
+    client.post("/api/plugins/hellopkg/updates/check")
+    assert _state("hellopkg")["private"] is True
+    ghz.status = 403
+    u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
+    assert "to the GitHub token" in u["error"] and "60 requests" not in u["error"]
+    from app import plugin_updates
+    assert plugin_updates.token_paused_until > time.time() and plugin_updates.paused_until == 0.0
+
+
+def test_each_limit_pauses_only_its_own_checks(client, ghz):
+    from app import plugin_updates
+    from app.db import SessionLocal
+    client.put("/api/plugins/github-token", json={"token": "secret-token"})
+    with SessionLocal() as db:
+        plugin_updates._update_state(db, "hellopkg", private=True)
+    ghz.private = True
+    plugin_updates.paused_until = time.time() + 1800  # the limit without the token
+    with SessionLocal() as db:
+        plugin_updates.run_daily(db)
+    assert ghz.auth["api.github.com"] == "Bearer secret-token"  # the private plugin was checked
+    assert _state("hellopkg")["checked_at"]
+
+    plugin_updates.token_paused_until = time.time() + 1800  # both: nothing is asked
+    ghz.requests.clear()
+    with SessionLocal() as db:
+        plugin_updates._update_state(db, "hellopkg", checked_at=0)
+        plugin_updates.run_daily(db)
+    assert ghz.requests == []
 
 
 def test_reload_loads_a_folder_plugins_modules_fresh(client, ghz):
