@@ -1,5 +1,5 @@
 /* New books (built-in plugin, see __init__.py): $store.newBooks (how many new books in your series since you
-   last looked, for the Sidebar's count) and Settings → New books (newBooksPage: the feed by day). Uses
+   last looked, for the Sidebar's count) and its page, #/p/new-books (newBooksPage: the feed by day). Uses
    window.MangaVibe (app.js); the words: MV.t() (#263). */
 MangaVibe.onStart(() => {
   const MV = MangaVibe, ID = "new-books", API = "/api/plugins/new-books/api";
@@ -32,8 +32,8 @@ MangaVibe.onStart(() => {
     days: [], loaded: false, scope: "mine", behind: [],
     init() {
       try { this.scope = localStorage.getItem("new-books-scope") === "all" ? "all" : "mine"; } catch {}
-      this.$watch("section", (v) => { if (v === "new-books") this.load(); });
-      if (this.section === "new-books") this.load();
+      this.$watch("page", (v) => { if (v === "new-books") this.load(); });
+      if (this.page === "new-books") this.load();
     },
     async load() {
       try {
@@ -64,11 +64,4 @@ MangaVibe.onStart(() => {
       return day.toLocaleDateString(document.documentElement.lang || undefined, { weekday: "long", day: "numeric", month: "long" });
     },
   }));
-
-  MV.on(ID, "start", () => {
-    const nav = Alpine.store("app").settingsNav;
-    const after = Math.max(...["want", "collections", "stats", "reader"].map((k) => nav.findIndex(([x]) => x === k)));
-    MV.settingsPage(ID, "new-books", MV.t("New books"), "download", after < 0 ? Infinity : after + 1,
-      { personal: true, category: "reading" });
-  });
 });

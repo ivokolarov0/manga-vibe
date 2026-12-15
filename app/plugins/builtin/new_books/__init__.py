@@ -4,8 +4,9 @@ It hears each scan's news (on_books_added, Plugin API 61: new books of series th
 series in libraries that were here before; never a new library's first scan) and keeps it in a table of its
 own, `new_book`, for KEEP_DAYS days.
 
-- The feed, Settings → New books (#/settings/new-books, everyone's own): by day ("Today: One Piece, Ch 1101 –
-  Ch 1105"), for the series you follow (reading, planned, on hold or a favorite) or every series you can see.
+- The feed, a page of its own (#/p/new-books, everyone's; listed in Settings → My reading too, issue #434): by
+  day ("Today: One Piece, Ch 1101 – Ch 1105"), for the series you follow (reading, planned, on hold or a
+  favorite) or every series you can see.
   What came since you last looked is counted on the Sidebar's entry, and Home has a "New for you" row.
 - Notifications (the plugin's settings, admins): one message per scan to ntfy, a Discord webhook and an
   Apprise API server (all of them that are filled in), about every series or only the ones someone reads. The
@@ -28,7 +29,7 @@ from pydantic import BaseModel
 from sqlalchemy import Boolean, Column, DateTime, Index, Integer, MetaData, Table, delete, select
 
 from app import users
-from app.plugins import Action, Context, HomeSection, Plugin, SettingDef
+from app.plugins import Action, Context, HomeSection, Page, Plugin, SettingDef
 from app.plugins.sdk import (N_, Book, PluginSeriesData, Series, SeriesRead, book_label, display_title, http,
                              numberings, poster_version, t, title_lang, visible_series)
 from app.plugins.web import plugin_ctx
@@ -329,11 +330,12 @@ class NewBooks(Plugin):
                    options=[("all", N_("Every series")), ("read", N_("Series someone reads"))]),
     ]
     global_actions = [Action("test", N_("Send a test message"))]
-    home_sections = [HomeSection("new", N_("New for you"), see_all="#/settings/new-books")]
+    home_sections = [HomeSection("new", N_("New for you"), see_all="#/p/new-books")]
+    pages = [Page("new-books", N_("New books"), icon="download", category="reading")]
     router = router
     js = _read("new_books.js")
     css = _read("new_books.css")
-    html = {"settings": _read("settings.html"), "nav-items": (_read("nav.html"), 50)}
+    html = {"page:new-books": _read("page.html"), "nav-items": (_read("nav.html"), 50)}
 
     def on_start(self, ctx):
         ensure_tables(ctx.db)

@@ -2316,3 +2316,23 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   the address (Back leaves the page). The old `#/settings/att-<list>` and `#/attention?tab=` redirect.
 - `attention` is one of Settings' own page keys now, like `overview` and `att-…` (still reserved, for
   the redirect).
+
+## Plugin pages of their own, outside Settings (issue #434, Plugin API 66)
+
+- **Settings is for settings.** New books, Releases, Reading stats, Collections and Want to read were Settings
+  pages only because a plugin had nowhere else to put a page; New books' Sidebar entry and Home's "See all"
+  opened Settings. A plugin now declares `pages = [Page(key, label, icon, category)]` with its markup in
+  `html["page:<key>"]`, and the page is at `#/p/<key>`, with the app's normal layout and no Settings around it.
+- **`#/p/<key>`, not `#/<key>`** (owner's choice): a prefix only plugins use, so a plugin's page can never
+  clash with a page the core adds later.
+- **The look:** a plugin page's section is a card like a Settings page, so the markup (and the UI kit's rows
+  in it) moved over unchanged.
+- **Phones** (owner's choice): the bottom bar stays Home / Library / Continue / Settings. A page with a
+  `category` keeps a row on Settings' overview that opens its own address, and Home's rows link to theirs.
+  Those rows aren't in the breadcrumbs' list of neighbours: they're not steps inside Settings.
+- **Old addresses:** `#/settings/<key>` redirects to `#/p/<key>` while a running plugin has that page and no
+  Settings page has that key, so bookmarks keep working. The moved pages kept their keys for that.
+- **Plugin off or gone:** `#/p/<key>` says the page isn't available, with a link Home, never a blank page.
+- **Stayed in Settings:** Downloads (offline reading) and Import reading: they're closer to settings.
+- Two plugins with the same page key: the first loaded keeps it. A plugin can't put markup straight into
+  the `pages` slot: the core wraps each page, so `page` and its visibility are always the same.

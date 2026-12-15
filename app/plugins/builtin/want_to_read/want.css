@@ -1,4 +1,4 @@
-/* Want to read (built-in plugin): Settings → Want to read. Plugin CSS comes after the built-in styles. */
+/* Want to read (built-in plugin): its page (#/p/want). Plugin CSS comes after the built-in styles. */
 .want-page {
   & .want-search {
     display: flex;

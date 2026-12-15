@@ -1,9 +1,9 @@
 /* Collections and reading lists (built-in plugin, see __init__.py). $store.collections: the picker dialog
    (picker.html: add a series, several or a book to lists; or pick a collection to show in the library), the
-   library's bar for the collection shown (banner.html), and Settings → Collections (settings.html,
+   library's bar for the collection shown (banner.html), and its page, #/p/collections (page.html,
    collectionsPage). Uses window.MangaVibe (app.js); the words: MV.t() (#263). */
 MangaVibe.onStart(() => {
-  const MV = MangaVibe, ID = "collections", API = "/api/plugins/collections/api";
+  const MV = MangaVibe, API = "/api/plugins/collections/api";
 
   Alpine.store("collections", {
     // the picker: mode "add" (tick lists to put `ids` in, of `kind`) or "filter" (pick a collection for the
@@ -11,7 +11,7 @@ MangaVibe.onStart(() => {
     picker: { open: false, mode: "add", kind: "collection", ids: [], series: null, title: "", lists: [],
       loading: false, name: "" },
     names: {},  // collection id -> name, for the library's bar
-    version: 0, // goes up when lists change (Settings → Collections reloads)
+    version: 0, // goes up when lists change (the Collections page reloads)
 
     async openFor(kind, ids, { series = null, title = "", url = null } = {}) {
       Object.assign(this.picker, { open: true, mode: "add", kind, ids, series, title, lists: [], loading: true, name: "" });
@@ -124,13 +124,13 @@ MangaVibe.onStart(() => {
     },
   });
 
-  // Settings → Collections: your collections and reading lists, a reading list's books in order
+  // its page, #/p/collections: your collections and reading lists, a reading list's books in order
   Alpine.data("collectionsPage", () => ({
     collections: [], lists: [], open: null, books: [], loading: false, drag: null,
     init() {
-      this.$watch("section", (v) => { if (v === "collections") this.load(); });
-      this.$watch("$store.collections.version", () => { if (this.section === "collections") this.load(); });
-      if (this.section === "collections") this.load();
+      this.$watch("page", (v) => { if (v === "collections") this.load(); });
+      this.$watch("$store.collections.version", () => { if (this.page === "collections") this.load(); });
+      if (this.page === "collections") this.load();
     },
     async load() {
       this.loading = true;
@@ -250,12 +250,4 @@ MangaVibe.onStart(() => {
       }
     },
   }));
-
-  // everyone's own page in Settings, after Reading stats (or Reader)
-  MV.on(ID, "start", () => {
-    const nav = Alpine.store("app").settingsNav;
-    const after = Math.max(nav.findIndex(([k]) => k === "stats"), nav.findIndex(([k]) => k === "reader"));
-    MV.settingsPage(ID, "collections", MV.t("Collections"), "books", after < 0 ? Infinity : after + 1,
-      { personal: true, category: "reading" });
-  });
 });

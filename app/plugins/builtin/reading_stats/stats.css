@@ -1,8 +1,8 @@
-/* Reading stats (built-in plugin): Settings → Reading stats. The app's colours in both themes: one hue (the
+/* Reading stats (built-in plugin): its page (#/p/stats). The app's colours in both themes: one hue (the
    accent) mixed into the card's colour, from a little to all of it, for more time read. Plugin CSS comes
    after the built-in styles, outside their layers (css/main.css). */
 
-/* the Sidebar's entry: in its column only (on phones the bar has no room; Settings has the page) */
+/* the Sidebar's entry: in its column only (on phones the bar has no room; Settings' My reading has the page) */
 @media (max-width: 899px) {
   #bottomnav .stats-nav {
     display: none;

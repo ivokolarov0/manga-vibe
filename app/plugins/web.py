@@ -17,6 +17,7 @@ markup in place (app.js, from GET /api/plugins/<id>/ui); no reload.
 """
 import html as html_lib
 import logging
+import re
 import traceback
 from urllib.parse import quote
 
@@ -147,6 +148,9 @@ SLOTS = {
     "folder-row": "each folder in Settings → Library folders (can use l: the folder)",
     "attention-note": "under the explanation of a Needs attention list",
     "sheets": "the end of the page, for sheets and dialogs of the plugin's own",
+    # filled from plugins' html["page:<key>"] (their `pages`, Plugin API 66), each page in a box of its own
+    # shown while it's open: a plugin doesn't put markup here itself
+    "pages": "plugins' own pages (#/p/<key>): their html['page:<key>'], shown with page === '<key>'",
     # slots in plugins' own markup (a plugin's markup can hold a slot that others fill)
     "account-row": "each account in Settings → Accounts (accounts plugin; can use a: the account)",
 }
@@ -178,6 +182,7 @@ def render_index(safe: bool = False, template: str = "page.html") -> str:
     return templates.get_template(template).render(
         slot=slot_function(plugins), safe=safe, view=view, plugin_scripts=Markup(scripts),
         settings_pages=settings_pages(plugins), settings_categories=settings_categories(), attention_views=attention_views(lists),
+        plugin_pages=plugin_pages(plugins),
         attention_lists=[{"key": spec["key"], "label": i18n.t(spec["label"]), "help": i18n.t(spec["help"]),
                           "alert": spec["alert"]} for _, spec in lists],
         lang=i18n.current(), i18n={**i18n.catalog(i18n.current()).to_json(), "languages": i18n.languages()})
@@ -265,6 +270,96 @@ def settings_pages(plugins) -> list[dict]:
         if not isinstance(category, str) or category not in SETTINGS_CATEGORY_KEYS:
             page["category"] = "plugins"
     return sorted(out, key=lambda x: x["order"])
+
+
+# --- pages of a plugin's own, outside Settings (Plugin API 66, issue #434) -----------------------
+
+PAGE_KEY_RE = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
+
+
+def page_key_ok(key) -> bool:
+    """A plugin page's key: PAGE_KEY_RE, and none of Settings' own addresses (reserved_settings_key): its old
+    #/settings/<key> address goes to #/p/<key>, which mustn't take Needs attention or a category away."""
+    return isinstance(key, str) and PAGE_KEY_RE.fullmatch(key) is not None and not reserved_settings_key(key)
+
+
+def own_pages(plugin, warn: bool = False) -> list:
+    """The plugin's `pages` that can be drawn: a good key (page_key_ok), named once, with markup in its
+    html["page:<key>"]. With `warn`, what's wrong with the others is logged."""
+    out, keys = [], set()
+    for page in getattr(plugin, "pages", None) or []:
+        key = getattr(page, "key", None)
+        if not page_key_ok(key) or key in keys:
+            if warn:
+                log.warning("Plugin %s: its page %r is left out: a key is lower-case letters, digits and hyphens, "
+                            "starting with a letter, named once, and not one of Settings' own (attention, "
+                            "category-…, plugin-…, att-…)", plugin.id, key)
+            continue
+        if not slot_entry(plugin.html.get(f"page:{key}"))[0]:
+            if warn:
+                log.warning("Plugin %s: its page %r is left out: it has no markup (html[\"page:%s\"])", plugin.id, key, key)
+            continue
+        keys.add(key)
+        out.append(page)
+    return out
+
+
+def page_owners(plugins, warn: bool = False) -> dict:
+    """key -> the plugin whose page it is: the first of these plugins that has it."""
+    owners = {}
+    for p in plugins:
+        for page in own_pages(p, warn):
+            if page.key not in owners:
+                owners[page.key] = p
+            elif warn:
+                log.warning("Plugin %s: its page %r is left out: %s has a page with that key",
+                            p.id, page.key, owners[page.key].id)
+    return owners
+
+
+def page_info(plugin, page) -> dict:
+    """A page for the browser (MV_PLUGIN_PAGES, GET /api/plugins/<id>/ui): key, label (in the page's
+    language), icon, category ("" or one of SETTINGS_CATEGORIES: its row on Settings' overview), plugin."""
+    # whatever a plugin put there (a list, None…) never breaks the page: anything else is no category, and
+    # the label and icon are text
+    category = getattr(page, "category", "")
+    category = category if isinstance(category, str) and category in SETTINGS_CATEGORY_KEYS else ""
+    label, icon = getattr(page, "label", ""), getattr(page, "icon", "")
+    return {"key": page.key, "label": i18n.t(label if isinstance(label, str) and label else page.key),
+            "icon": icon if isinstance(icon, str) else "", "category": category, "plugin": plugin.id}
+
+
+def contested_pages(ids) -> bool:
+    """Whether a page of one of these plugins (switched on or off just now) has a key another running plugin
+    has too. Who has it then depends on the order (page_owners), so the page loads again (app.js) instead of
+    adding or taking out markup in place."""
+    keys = {page.key for i in ids if (p := manager.plugins.get(i)) is not None for page in own_pages(p)}
+    return bool(keys) and any(page.key in keys for p in manager.enabled() if p.id not in ids for page in own_pages(p))
+
+
+def plugin_pages(plugins) -> list[dict]:
+    """The running plugins' own pages (page_info), each key once (the first plugin's)."""
+    owners = page_owners(plugins, warn=True)
+    return [page_info(p, page) for p in plugins for page in own_pages(p) if owners.get(page.key) is p]
+
+
+def pages_markup(plugin, owners) -> str:
+    """The plugin's pages for the "pages" slot: each page's html["page:<key>"] in a box shown while it's open
+    (`page` is pluginPages()'s, app.js). Only the pages `owners` gives it (page_owners)."""
+    # the key is checked (PAGE_KEY_RE): safe in the attributes
+    return "\n".join(f'<div class="plugin-page" data-page="{page.key}" x-show="page === \'{page.key}\'">\n'
+                     f'{slot_entry(plugin.html[f"page:{page.key}"])[0].strip()}\n</div>'
+                     for page in own_pages(plugin) if owners.get(page.key) is plugin)
+
+
+def slot_html(plugin, owners=None) -> dict:
+    """The plugin's markup by slot: its html (not the page:<key> entries, nor "pages" given straight) and,
+    in "pages", its pages' (pages_markup; `owners` defaults to the plugin's own)."""
+    out = {slot: value for slot, value in plugin.html.items() if slot in SLOTS and slot != "pages"}
+    markup = pages_markup(plugin, owners if owners is not None else page_owners([plugin]))
+    if markup:
+        out["pages"] = markup
+    return out
 
 
 def slot_function(plugins, used=None):
@@ -392,7 +487,11 @@ def slot_markup(slot: str, plugins, nested: bool = True) -> str:
     (app.js), in their order. The slot stays in the page (display: contents), so a plugin switched on
     later can be added to it. A plugin's markup can hold slots for others (e.g. account-row): with
     `nested`, those are filled too (one level)."""
-    entries = [(p.id, *slot_entry(p.html[slot])) for p in plugins if slot in p.html]
+    if slot == "pages":  # the plugins' own pages (Plugin API 66)
+        owners = page_owners(plugins)
+        entries = [(p.id, pages_markup(p, owners), DEFAULT_ORDER) for p in plugins]
+    else:
+        entries = [(p.id, *slot_entry(p.html[slot])) for p in plugins if slot in p.html]
     parts = [ui_box(pid, fill_slots(m, plugins) if nested else m, order)
              for pid, m, order in sorted(entries, key=lambda e: e[2]) if m]
     return f'<div class="plugin-slot" data-slot="{slot}">{"".join(parts)}</div>'
@@ -428,12 +527,20 @@ def script_url(plugin_id) -> str:
     return html_lib.escape(f"/plugins/{quote(plugin_id)}.js")
 
 
-def ui_of(plugin) -> dict:
-    """What a plugin adds to the page, for switching it on without reloading (app.js)."""
+def ui_of(plugin, safe: bool = False) -> dict:
+    """What a plugin adds to the page, for switching it on without reloading (app.js). safe: the page is in
+    safe mode (/?safe=1), drawn with only the built-in plugins (page_plugins)."""
     others = [p for p in manager.enabled() if p is not plugin]
-    slots = {slot: slot_entry(value) for slot, value in plugin.html.items() if slot in SLOTS}
+    # its pages, unless a plugin before it in the page has one with the same key: the same owners as the
+    # page load gives (switching one of two such plugins on or off reloads the page: contested_pages)
+    running = page_plugins(safe)
+    if not any(p is plugin for p in running):
+        running.append(plugin)
+    owners = page_owners(running)
+    slots = {slot: slot_entry(value) for slot, value in slot_html(plugin, owners).items()}
     return {"html": {slot: fill_slots(markup, others) for slot, (markup, _) in slots.items() if markup},
             "order": {slot: order for slot, (markup, order) in slots.items() if markup},
+            "pages": [page_info(plugin, page) for page in own_pages(plugin) if owners.get(page.key) is plugin],
             "js": f"/plugins/{quote(plugin.id)}.js" if plugin.js else None,
             "css": f"/plugins/{quote(plugin.id)}.css" if plugin.css else None}
 

@@ -161,13 +161,13 @@ Tap a section for the details.
   covers; the ones you already have open here (a built-in plugin you can switch off).
 - **Release calendar**: the next chapters of the series you follow, estimated from how often they
   came out lately on MangaUpdates, as a list or a month, with a "Coming up" row on Home; and what
-  came out lately that your library doesn't have yet (Settings → Releases; a built-in plugin you can
-  switch off).
+  came out lately that your library doesn't have yet (a Releases page of its own; a built-in plugin you
+  can switch off).
 - **Reading status** worked out from your progress (reading, completed, …), or set by hand, plus
   favorites. Mark a book read or unread, or everything before it.
 - **Reading stats**: time read, pages, chapters and volumes by day, week, month and year, a calendar
   of the last year, streaks, your most read series, genres and authors, and a year in review
-  (Settings → Reading stats; a built-in plugin you can switch off).
+  (a Reading stats page of its own; a built-in plugin you can switch off).
 
 </details>
 

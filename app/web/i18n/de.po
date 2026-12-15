@@ -159,7 +159,7 @@ msgstr "Eine Quelle ist eine Liste von Plugins (eine plugins.json-Datei). Füge 
 msgid "A text book (a light novel). Add a reader for text books in Settings → Plugins to read it (e.g. Light novel reader)."
 msgstr "Ein Textbuch (eine Light Novel). Füge unter Einstellungen → Plugins einen Reader für Textbücher hinzu, um es zu lesen (z. B. Light novel reader)."
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "A title, or an AniList or MangaBaka address"
 msgstr "Ein Titel oder eine AniList- oder MangaBaka-Adresse"
 
@@ -237,7 +237,7 @@ msgstr "Aktivität"
 msgid "Activity log"
 msgstr "Aktivitätsprotokoll"
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/want_to_read/page.html
 msgid "Add"
 msgstr "Hinzufügen"
 
@@ -343,9 +343,17 @@ msgstr[1] "{n} Serien zu Favoriten hinzugefügt"
 msgid "Address"
 msgstr "Adresse"
 
+#: app/plugins/builtin/collections/__init__.py
+msgid "Adds a Collections page, a Collections button to the library and the series page, and an Add to reading list button to each book"
+msgstr "Fügt eine Seite „Sammlungen“ hinzu, einen Sammlungen-Knopf in der Bibliothek und auf der Serienseite und bei jedem Buch einen Knopf zum Hinzufügen zu einer Leseliste"
+
 #: app/plugins/builtin/random_manga/__init__.py
 msgid "Adds a Random series button to the library page, the Sidebar and the picked series' page"
 msgstr "Fügt der Bibliothek, der Seitenleiste und der Seite der gezogenen Serie eine Schaltfläche „Zufällige Serie“ hinzu"
+
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Adds a Reading stats page (admins also see everyone's)"
+msgstr "Fügt eine Seite „Lesestatistik“ hinzu (Admins sehen auch die aller anderen)"
 
 #: app/plugins/builtin/offline_reading/__init__.py
 msgid "Adds a service worker so the app opens without a connection"
@@ -354,14 +362,6 @@ msgstr "Fügt einen Service Worker hinzu, damit die App auch ohne Verbindung öf
 #: app/plugins/builtin/activity_log/__init__.py
 msgid "Adds Settings → Activity, for admins only"
 msgstr "Fügt Einstellungen → Aktivität hinzu, nur für Admins"
-
-#: app/plugins/builtin/collections/__init__.py
-msgid "Adds Settings → Collections, a Collections button to the library and the series page, and an Add to reading list button to each book"
-msgstr "Fügt Einstellungen → Sammlungen hinzu, einen Sammlungen-Knopf in der Bibliothek und auf der Serienseite und bei jedem Buch einen Knopf zum Hinzufügen zu einer Leseliste"
-
-#: app/plugins/builtin/reading_stats/__init__.py
-msgid "Adds Settings → Reading stats (admins also see everyone's)"
-msgstr "Fügt Einstellungen → Lesestatistik hinzu (Admins sehen auch die aller anderen)"
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Adds the library tabs, Settings → Libraries and the library pickers"
@@ -403,7 +403,7 @@ msgstr "Alles gelesen"
 msgid "All selected"
 msgstr "Alle ausgewählt"
 
-#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/collections/banner.html app/plugins/builtin/collections/picker.html app/plugins/builtin/new_books/page.html app/plugins/builtin/release_calendar/page.html
 msgid "All series"
 msgstr "Alle Serien"
 
@@ -525,7 +525,7 @@ msgstr "Auch MangaBaka fragen"
 msgid "Asked for when the library is opened. Its series are hidden everywhere until then."
 msgstr "Wird beim Öffnen der Bibliothek abgefragt. Bis dahin sind ihre Serien überall verborgen."
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Asking MangaUpdates about {n} series: the first dates come within the hour."
 msgid_plural "Asking MangaUpdates about {n} series: the first dates come within the hour."
 msgstr[0] "MangaUpdates wird nach {n} Serie gefragt: Die ersten Termine kommen innerhalb einer Stunde."
@@ -767,7 +767,7 @@ msgstr "Eingebaute Version (aus dem Docker-Image)"
 msgid "Built-in version (from the installer)"
 msgstr "Eingebaute Version (aus dem Installer)"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Busiest month"
 msgstr "Lesereichster Monat"
 
@@ -913,7 +913,7 @@ msgstr "Kapiteldateien ohne Bandnummer sind noch in keinem Band."
 msgid "Chapters"
 msgstr "Kapitel"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Chapters and volumes"
 msgstr "Kapitel und Bände"
 
@@ -987,7 +987,7 @@ msgstr "Alle entfernen"
 msgid "Clear filters"
 msgstr "Filter zurücksetzen"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Clear my stats"
 msgstr "Meine Statistik löschen"
 
@@ -1053,7 +1053,7 @@ msgstr "Hat {name} geleert"
 msgid "Cleared: the series page shows the path inside Docker"
 msgstr "Geleert: die Serienseite zeigt den Pfad in Docker"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Clear…"
 msgstr "Löschen…"
 
@@ -1073,7 +1073,7 @@ msgstr "Sammlung"
 msgid "Collection: {name}"
 msgstr "Sammlung: {name}"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/library_tools.html app/plugins/builtin/collections/nav.html app/plugins/builtin/collections/series_actions.html app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/__init__.py app/plugins/builtin/collections/library_tools.html app/plugins/builtin/collections/nav.html app/plugins/builtin/collections/page.html app/plugins/builtin/collections/series_actions.html
 msgid "Collections"
 msgstr "Sammlungen"
 
@@ -1081,11 +1081,11 @@ msgstr "Sammlungen"
 msgid "Collections and reading lists"
 msgstr "Sammlungen und Leselisten"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Collections group series by hand; open one to see it like the library. Reading lists keep books from any series in the order to read them, and the reader goes on to the next book in the list. Shared ones everyone can see, but only you can change."
 msgstr "Sammlungen fassen Serien von Hand zusammen; öffnen Sie eine, um sie wie die Bibliothek zu sehen. Leselisten halten Bücher aus beliebigen Serien in der Reihenfolge, in der sie gelesen werden, und der Reader macht mit dem nächsten Buch der Liste weiter. Geteilte sehen alle, ändern können sie nur Sie."
 
-#: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/page.html
 msgid "Coming up"
 msgstr "Demnächst"
 
@@ -1273,7 +1273,7 @@ msgstr "Ränder abschneiden: aus oder an"
 msgid "Current password"
 msgstr "Aktuelles Passwort"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Current streak: {n} day"
 msgid_plural "Current streak: {n} days"
 msgstr[0] "Aktuelle Serie: {n} Tag"
@@ -1295,7 +1295,7 @@ msgstr "Dunklere Seiten schonen die Augen, z. B. nachts"
 msgid "Database"
 msgstr "Datenbank"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Days with reading"
 msgstr "Tage mit Lesen"
 
@@ -1347,7 +1347,7 @@ msgstr "Die Bibliothek „{name}“ löschen?"
 msgid "Delete the saved search “{name}”?"
 msgstr "Die gespeicherte Suche „{name}“ löschen?"
 
-#: app/plugins/builtin/collections/settings.html app/plugins/builtin/saved_searches/sheet.html
+#: app/plugins/builtin/collections/page.html app/plugins/builtin/saved_searches/sheet.html
 msgid "Delete {name}"
 msgstr "{name} löschen"
 
@@ -1673,7 +1673,7 @@ msgstr "Fehler"
 msgid "Errors"
 msgstr "Fehler"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Estimate"
 msgstr "Schätzung"
 
@@ -1681,7 +1681,7 @@ msgstr "Schätzung"
 msgid "Every book of the series"
 msgstr "Alle Bücher der Serie"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Every day"
 msgstr "Jeder Tag"
 
@@ -1725,7 +1725,7 @@ msgstr "Alle melden sich an. Jedes Konto hat seinen eigenen Lesefortschritt, Fav
 msgid "Everyone logs in; each account has its own progress, favorites, saved searches and reader settings. Admins manage the app and pick the libraries each account sees. Built in."
 msgstr "Alle melden sich an; jedes Konto hat eigenen Fortschritt, Favoriten, gespeicherte Suchen und Reader-Einstellungen. Admins verwalten die App und wählen die Bibliotheken, die jedes Konto sieht. Eingebaut."
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Everyone together"
 msgstr "Alle zusammen"
 
@@ -1757,7 +1757,7 @@ msgstr "Vollbild beenden"
 msgid "Export"
 msgstr "Exportieren"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/want_to_read/page.html
 msgid "Export as CSV"
 msgstr "Als CSV exportieren"
 
@@ -1781,7 +1781,7 @@ msgstr "Extra / Bonus"
 msgid "Extra {n}"
 msgstr "Extra {n}"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Faded covers are estimates; a red edge: out, but not in your library."
 msgstr "Blasse Cover sind Schätzungen; ein roter Rand: erschienen, aber nicht in Ihrer Bibliothek."
 
@@ -1813,7 +1813,7 @@ msgstr "Schneller"
 msgid "Favorite"
 msgstr "Favorit"
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/release_calendar/settings.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/release_calendar/page.html app/web/static/js/app.js
 msgid "Favorites"
 msgstr "Favoriten"
 
@@ -1893,7 +1893,7 @@ msgstr "Nach Anfangsbuchstaben filtern"
 msgid "Filter the activity"
 msgstr "Aktivität filtern"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Find a series to add"
 msgstr "Eine Serie zum Hinzufügen finden"
 
@@ -1921,7 +1921,7 @@ msgstr "Abgeschlossen"
 msgid "Finished series with volumes or chapters missing"
 msgstr "Abgeschlossene Serie mit fehlenden Bänden oder Kapiteln"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Finished {n} series"
 msgid_plural "Finished {n} series"
 msgstr[0] "{n} Serie beendet"
@@ -2199,6 +2199,10 @@ msgstr "Zurück zu {version}"
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr "Zurück zu {version}? MangaVibe startet damit neu. {current} wird erst wieder angeboten, wenn eine neuere Version erscheint."
 
+#: app/web/templates/page.html
+msgid "Go to Home"
+msgstr "Zur Startseite"
+
 #: app/web/static/js/reader.js
 msgid "Go to page {n}"
 msgstr "Zu Seite {n}"
@@ -2443,7 +2447,7 @@ msgstr "In Gebrauch"
 msgid "In use: {name}"
 msgstr "In Gebrauch: {name}"
 
-#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/page.html
 msgid "In your library"
 msgstr "In deiner Bibliothek"
 
@@ -2747,7 +2751,7 @@ msgstr "Links nach rechts"
 msgid "Length"
 msgstr "Länge"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/page.html app/web/static/js/app.js
 msgid "Less"
 msgstr "Weniger"
 
@@ -2831,7 +2835,7 @@ msgstr "Wie Einstellungen → Reader"
 msgid "Links"
 msgstr "Links"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "List"
 msgstr "Liste"
 
@@ -2903,7 +2907,7 @@ msgstr "Hat sich angemeldet"
 msgid "Logged out"
 msgstr "Hat sich abgemeldet"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Longest: {n} day"
 msgid_plural "Longest: {n} days"
 msgstr[0] "Längste: {n} Tag"
@@ -3159,7 +3163,7 @@ msgstr "Metadatenquellen nicht erreichbar; neuer Versuch um {time}"
 msgid "Min"
 msgstr "Min."
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Mine"
 msgstr "Meine"
 
@@ -3179,11 +3183,11 @@ msgstr "Fehlende Kapitel {chapters}"
 msgid "Missing metadata"
 msgstr "Fehlende Metadaten"
 
-#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/page.html app/web/static/js/kit.js
 msgid "Month"
 msgstr "Monat"
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/reading_stats/page.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "More"
 msgstr "Mehr"
 
@@ -3215,7 +3219,7 @@ msgstr "Am meisten"
 msgid "Most first"
 msgstr "Meiste zuerst"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Most read"
 msgstr "Meistgelesen"
 
@@ -3223,11 +3227,11 @@ msgstr "Meistgelesen"
 msgid "Move to library…"
 msgstr "In Bibliothek verschieben…"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Move {book} down"
 msgstr "{book} nach unten"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Move {book} up"
 msgstr "{book} nach oben"
 
@@ -3353,7 +3357,7 @@ msgstr "Nie"
 msgid "Never match"
 msgstr "Nie zuordnen"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/__init__.py app/plugins/builtin/new_books/nav.html app/plugins/builtin/new_books/new_books.js app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/__init__.py app/plugins/builtin/new_books/nav.html app/plugins/builtin/new_books/page.html
 msgid "New books"
 msgstr "Neue Bücher"
 
@@ -3365,7 +3369,7 @@ msgstr "Neue Bücher werden hier gemeldet."
 msgid "New books: {n} you haven't seen"
 msgstr "Neue Bücher: {n}, die Sie noch nicht gesehen haben"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/page.html app/plugins/builtin/collections/picker.html
 msgid "New collection"
 msgstr "Neue Sammlung"
 
@@ -3397,11 +3401,11 @@ msgstr "Neues Passwort…"
 msgid "New plugin source"
 msgstr "Neue Plugin-Quelle"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/page.html app/plugins/builtin/collections/picker.html
 msgid "New reading list"
 msgstr "Neue Leseliste"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/new_books/page.html
 msgid "New series"
 msgstr "Neue Serien"
 
@@ -3425,7 +3429,7 @@ msgstr "Weiter"
 msgid "Next chapter"
 msgstr "Nächstes Kapitel"
 
-#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/page.html app/web/static/js/kit.js
 msgid "Next month"
 msgstr "Nächster Monat"
 
@@ -3449,13 +3453,13 @@ msgstr "Nein"
 msgid "No bookmarks in this book yet. The bookmark button next to the options button marks the page you're on."
 msgstr "Noch keine Lesezeichen in diesem Buch. Der Lesezeichen-Knopf neben dem Optionen-Knopf markiert die Seite, auf der Sie sind."
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "No books in it yet."
 msgstr "Noch keine Bücher darin."
 
 #: app/plugins/builtin/collections/picker.html
-msgid "No collections yet. Add series to one from a series page, or make one in Settings → Collections."
-msgstr "Noch keine Sammlungen. Fügen Sie auf einer Serienseite eine Serie hinzu oder erstellen Sie eine unter Einstellungen → Sammlungen."
+msgid "No collections yet. Add series to one from a series page, or make one on the Collections page."
+msgstr "Noch keine Sammlungen. Fügen Sie auf einer Serienseite eine Serie hinzu oder erstellen Sie eine auf der Seite Sammlungen."
 
 #: app/web/static/js/app.js
 msgid "No confident match"
@@ -3537,7 +3541,7 @@ msgstr "Keine Ergebnisse. Versuch eine andere Schreibweise oder den englischen/j
 msgid "No saved searches yet"
 msgstr "Noch keine gespeicherten Suchen"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "No series is matched on MangaUpdates yet. The dates come from there: match your series with MangaUpdates or MangaBaka (Metadata) first."
 msgstr "Noch keine Serie ist MangaUpdates zugeordnet. Die Termine kommen von dort: Ordnen Sie Ihre Serien zuerst MangaUpdates oder MangaBaka zu (Metadaten)."
 
@@ -3589,11 +3593,11 @@ msgstr "Keins"
 msgid "None in use"
 msgstr "Keins in Gebrauch"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "None yet. On a series page, the list button next to a book (in the list view) puts it on one."
 msgstr "Noch keine. Auf einer Serienseite setzt der Listen-Knopf neben einem Buch (in der Listenansicht) es auf eine."
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "None yet. The Collections button on a series page adds the series to one."
 msgstr "Noch keine. Der Sammlungen-Knopf auf einer Serienseite fügt die Serie einer hinzu."
 
@@ -3641,7 +3645,7 @@ msgstr "nicht gefunden, prüfe das Volume-Mount"
 msgid "not in a volume yet"
 msgstr "noch in keinem Band"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Not in your library"
 msgstr "Nicht in Ihrer Bibliothek"
 
@@ -3705,15 +3709,15 @@ msgstr "Notizen"
 msgid "Nothing counted yet. Stats count what's read from when this plugin was switched on; reading before that isn't known."
 msgstr "Noch nichts gezählt. Die Statistik zählt, was ab dem Einschalten dieses Plugins gelesen wird; was davor gelesen wurde, ist nicht bekannt."
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Nothing expected soon for the series you follow (reading, planned, on hold or favorites)."
 msgstr "Für die Serien, denen Sie folgen (am Lesen, geplant, pausiert oder Favoriten), wird bald nichts erwartet."
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Nothing expected soon."
 msgstr "Bald wird nichts erwartet."
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Nothing found."
 msgstr "Nichts gefunden."
 
@@ -3737,15 +3741,15 @@ msgstr "In {library} ist noch nichts. Verschiebe Serien mit Bearbeiten hierher o
 msgid "Nothing matches these filters."
 msgstr "Nichts passt zu diesen Filtern."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "Nothing new in the series you follow (reading, planned, on hold or favorites)."
 msgstr "Nichts Neues in den Serien, denen Sie folgen (lesend, geplant, pausiert oder Favoriten)."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "Nothing new yet."
 msgstr "Noch nichts Neues."
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Nothing on it yet."
 msgstr "Noch nichts darauf."
 
@@ -3789,7 +3793,7 @@ msgstr "Nichts wurde geändert"
 msgid "Nothing was installed"
 msgstr "Nichts wurde installiert"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Nothing yet."
 msgstr "Noch nichts."
 
@@ -3865,7 +3869,7 @@ msgstr "Am Band, den du gerade liest. Wo mehr zu sehen ist: ab 45° der Buchrüc
 msgid "On wide screens"
 msgstr "Auf breiten Bildschirmen"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "On your list"
 msgstr "Auf Ihrer Liste"
 
@@ -4063,7 +4067,7 @@ msgstr "Weitere Titel ({n})"
 msgid "Other versions…"
 msgstr "Andere Versionen…"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "Out lately"
 msgstr "Kürzlich erschienen"
 
@@ -4135,7 +4139,7 @@ msgstr "Seite {n} konnte nicht gespeichert werden"
 msgid "Page {page} of {pages}"
 msgstr "Seite {page} von {pages}"
 
-#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/reading_stats/page.html app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Pages"
 msgstr "Seiten"
 
@@ -4335,7 +4339,7 @@ msgstr "Zurück"
 msgid "Previous chapter"
 msgstr "Vorheriges Kapitel"
 
-#: app/plugins/builtin/release_calendar/settings.html app/web/static/js/kit.js
+#: app/plugins/builtin/release_calendar/page.html app/web/static/js/kit.js
 msgid "Previous month"
 msgstr "Voriger Monat"
 
@@ -4403,7 +4407,7 @@ msgstr "Bereich"
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr "Den Ordner dieser Serie neu einlesen, nachdem die Dateien auf der Festplatte korrigiert wurden"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/settings.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/new_books/page.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Read"
 msgstr "Gelesen"
 
@@ -4419,7 +4423,7 @@ msgstr "Vorlesen"
 msgid "Read in the MangaVibe app instead of the browser: fullscreen without browser bars, the screen stays on while you read, and the volume buttons turn pages. It shows this same MangaVibe, so your library, progress and settings are the same."
 msgstr "Lies in der MangaVibe-App statt im Browser: Vollbild ohne Browserleisten, der Bildschirm bleibt beim Lesen an und die Lautstärketasten blättern um. Sie zeigt dasselbe MangaVibe, also sind Bibliothek, Fortschritt und Einstellungen gleich."
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Read next: {book}"
 msgstr "Als Nächstes: {book}"
 
@@ -4457,7 +4461,7 @@ msgstr[1] "Offline Gelesenes wurde gespeichert ({n} Bücher)"
 msgid "Reading hand"
 msgstr "Lesehand"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Reading lists"
 msgstr "Leselisten"
 
@@ -4491,7 +4495,7 @@ msgstr "Leseoptionen"
 msgid "Reading speed"
 msgstr "Lesegeschwindigkeit"
 
-#: app/plugins/builtin/reading_stats/__init__.py app/plugins/builtin/reading_stats/settings.html app/plugins/builtin/reading_stats/stats.js
+#: app/plugins/builtin/reading_stats/__init__.py app/plugins/builtin/reading_stats/page.html
 msgid "Reading stats"
 msgstr "Lesestatistik"
 
@@ -4527,7 +4531,7 @@ msgstr "Liest Band, Kapitel und Revision aus Dateinamen (Vol 3, c012-014, c012v2
 msgid "Ready to install"
 msgstr "Bereit zur Installation"
 
-#: app/api/home.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/settings.html
+#: app/api/home.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/page.html
 msgid "Recently added"
 msgstr "Kürzlich hinzugefügt"
 
@@ -4583,7 +4587,7 @@ msgstr "Erscheinungskalender"
 msgid "Release to install"
 msgstr "Zu installierende Version"
 
-#: app/plugins/builtin/release_calendar/releases.js app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/page.html
 msgid "Releases"
 msgstr "Erscheinungen"
 
@@ -4603,7 +4607,7 @@ msgstr "Plugins neu laden"
 msgid "Reload the page to see the change ({error})"
 msgstr "Lade die Seite neu, um die Änderung zu sehen ({error})"
 
-#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/settings.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/want_to_read/page.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -4695,11 +4699,11 @@ msgid_plural "Removed {n} series from favorites"
 msgstr[0] "{n} Serie aus Favoriten entfernt"
 msgstr[1] "{n} Serien aus Favoriten entfernt"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Removes everything counted for you so far. Counting goes on from now."
 msgstr "Entfernt alles, was bisher für Sie gezählt wurde. Ab jetzt wird weiter gezählt."
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/page.html
 msgid "Rename"
 msgstr "Umbenennen"
 
@@ -4979,7 +4983,7 @@ msgstr "Wird gescannt…"
 msgid "Score"
 msgstr "Bewertung"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/page.html
 msgid "Search"
 msgstr "Suche"
 
@@ -5067,7 +5071,7 @@ msgstr "Gesendet"
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
 msgstr "Getrennte Bibliotheken (Manga, Comics...) mit Tabs auf dem Startbildschirm, je mit Lesemodus und optionalem Passwort. Eingebaut."
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/reading_stats/page.html
 msgid "Series"
 msgstr "Serien"
 
@@ -5087,7 +5091,7 @@ msgstr "Serien-Cover"
 msgid "Series gone"
 msgstr "Verschwundene Serien"
 
-#: app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/new_books/page.html app/plugins/builtin/release_calendar/page.html
 msgid "Series I follow"
 msgstr "Serien, denen ich folge"
 
@@ -5119,7 +5123,7 @@ msgstr "Serien, die jemand liest"
 msgid "Series without metadata have no rating yet. Hidden is the safer choice"
 msgstr "Serien ohne Metadaten haben noch keine Einstufung. Ausblenden ist die sicherere Wahl"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Series you don't have yet. Add them here or from the recommendations at the end of a series page. When one turns up in your library it leaves the list and goes on Plan to read."
 msgstr "Serien, die Sie noch nicht haben. Fügen Sie sie hier oder über die Empfehlungen am Ende einer Serienseite hinzu. Taucht eine in Ihrer Bibliothek auf, verlässt sie die Liste und kommt zu „Geplant“."
 
@@ -5227,7 +5231,7 @@ msgstr "Einstellungen: Reader"
 msgid "Settings: Updates"
 msgstr "Einstellungen: Updates"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Shared"
 msgstr "Geteilt"
 
@@ -5243,7 +5247,7 @@ msgstr "Regal-Optionen"
 msgid "Shift the pairs by one page"
 msgstr "Paare um eine Seite verschieben"
 
-#: app/plugins/builtin/new_books/settings.html app/plugins/builtin/release_calendar/settings.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/new_books/page.html app/plugins/builtin/release_calendar/page.html app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr "Zeigen"
 
@@ -5373,7 +5377,7 @@ msgstr "Einige dieser Dateien gehören nicht zu dieser Serie"
 msgid "Someone not logged in"
 msgstr "Jemand, der nicht angemeldet ist"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/want_to_read/settings.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/want_to_read/page.html app/web/templates/sheets/library.html
 msgid "Sort"
 msgstr "Sortieren"
 
@@ -5465,7 +5469,7 @@ msgstr "Hat ein Update auf {to} gestartet"
 msgid "Started going back to {to}"
 msgstr "Hat die Rückkehr zu {to} gestartet"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Started {n} series"
 msgid_plural "Started {n} series"
 msgstr[0] "{n} Serie begonnen"
@@ -5571,11 +5575,11 @@ msgstr "Tags"
 msgid "Take it out of the app"
 msgstr "Aus der App herausholen"
 
-#: app/plugins/builtin/collections/settings.html
+#: app/plugins/builtin/collections/page.html
 msgid "Take {book} off the list"
 msgstr "{book} von der Liste nehmen"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "Take {title} off the list"
 msgstr "{title} von der Liste nehmen"
 
@@ -5747,7 +5751,7 @@ msgstr "Der neueste Code auf main, noch vor dem Release. Er kann fehlerhaft sein
 msgid "The next book"
 msgstr "Das nächste Buch"
 
-#: app/plugins/builtin/release_calendar/settings.html
+#: app/plugins/builtin/release_calendar/page.html
 msgid "The next chapters of your series, estimated from how often they came out lately on MangaUpdates (no site gives future dates for manga), and what came out lately."
 msgstr "Die nächsten Kapitel Ihrer Serien, geschätzt danach, wie oft sie zuletzt auf MangaUpdates erschienen sind (keine Seite nennt künftige Termine für Manga), und was kürzlich erschienen ist."
 
@@ -5790,6 +5794,10 @@ msgstr "Die Seite lädt von selbst neu, sobald die neue Version läuft."
 #: app/spines.py
 msgid "The picture couldn't be saved on the server"
 msgstr "Das Bild konnte auf dem Server nicht gespeichert werden"
+
+#: app/web/templates/page.html
+msgid "The plugin that adds it is switched off or was removed."
+msgstr "Das Plugin, das sie hinzufügt, ist ausgeschaltet oder wurde entfernt."
 
 #: app/plugins/builtin/import_progress/__init__.py
 msgid "The preview is too old: preview again"
@@ -6051,6 +6059,10 @@ msgstr "Diese Bibliothek ist gesperrt. Nach dem Passwort erscheinen ihre Serien 
 msgid "This month"
 msgstr "Diesen Monat"
 
+#: app/web/static/js/app.js app/web/templates/page.html
+msgid "This page isn't available"
+msgstr "Diese Seite ist nicht verfügbar"
+
 #: app/api/system.py
 msgid "This plugin has no web pages"
 msgstr "Dieses Plugin hat keine Webseiten"
@@ -6139,15 +6151,15 @@ msgstr "Zeit (lokal)"
 msgid "Time (UTC)"
 msgstr "Zeit (UTC)"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Time read"
 msgstr "Lesezeit"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Time read per month"
 msgstr "Lesezeit pro Monat"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/page.html
 msgid "Title"
 msgstr "Titel"
 
@@ -6207,7 +6219,7 @@ msgstr "Oben"
 msgid "Top bar"
 msgstr "Obere Leiste"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Top genres"
 msgstr "Top-Genres"
 
@@ -6583,7 +6595,7 @@ msgstr "Vertikal (Webtoons)"
 msgid "Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"
 msgstr "Vertikaler Modus: Der Abspielknopf bei den Bedienelementen (oder S auf der Tastatur) scrollt von selbst. Dabei auch + und − oder ↑ und ↓"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/settings.html app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
 msgstr "Ansicht"
 
@@ -6655,7 +6667,7 @@ msgstr "Bände"
 msgid "Walnut"
 msgstr "Nussbaum"
 
-#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/settings.html app/plugins/builtin/want_to_read/want.js
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/want_to_read/__init__.py app/plugins/builtin/want_to_read/page.html
 msgid "Want to read"
 msgstr "Möchte ich lesen"
 
@@ -6695,7 +6707,7 @@ msgstr "Wonach und wie die Bibliothek gefiltert und sortiert werden kann"
 msgid "What the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job."
 msgstr "Wonach die Bibliothek gefiltert und sortiert werden kann: Lesestatus, Erscheinen, Genres und Tags, Autor, Länge, Favoriten, Anfangsbuchstabe und die Sortierungen. Eingebaut; ersetze es durch ein Plugin, das dieselbe Aufgabe erledigt."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "What turned up in the library over the last 90 days, newest first. Not the books a new library brought when it was added."
 msgstr "Was in den letzten 90 Tagen in der Bibliothek dazugekommen ist, das Neueste zuerst. Ohne die Bücher, die eine neue Bibliothek beim Hinzufügen mitgebracht hat."
 
@@ -6779,7 +6791,7 @@ msgstr "Wer hat was wann getan: Anmeldungen, Konten, Ordner und Scans, gelöscht
 msgid "Whole days, both included. Leave a box empty for no limit."
 msgstr "Ganze Tage, beide eingeschlossen. Lass ein Feld leer für keine Grenze."
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Whose stats"
 msgstr "Wessen Statistik"
 
@@ -6835,11 +6847,11 @@ msgstr "Falscher Name oder falsches Passwort"
 msgid "Wrong password"
 msgstr "Falsches Passwort"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/reading_stats/settings.html app/web/static/js/app.js app/web/static/js/kit.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/reading_stats/page.html app/web/static/js/app.js app/web/static/js/kit.js
 msgid "Year"
 msgstr "Jahr"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "Year in review"
 msgstr "Jahresrückblick"
 
@@ -6879,7 +6891,7 @@ msgstr "Du hast Version {version} übersprungen. Eine neuere wird hier angezeigt
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr "Dir wird der neueste Code auf main angeboten, noch vor dem Release. Er kann fehlerhaft sein, und seine Änderungen an der Datenbank bleiben: Ein späteres Release muss sie übernehmen. Wenn etwas kaputtgeht, geh zu einer früheren Version zurück."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "You're behind"
 msgstr "Sie sind im Rückstand"
 
@@ -6949,7 +6961,7 @@ msgstr "{book}, gelesen"
 msgid "{book}, {pct}% read"
 msgstr "{book}, {pct} % gelesen"
 
-#: app/plugins/builtin/reading_stats/settings.html
+#: app/plugins/builtin/reading_stats/page.html
 msgid "{c} chapters, {v} volumes"
 msgstr "{c} Kapitel, {v} Bände"
 
@@ -7081,7 +7093,7 @@ msgstr "{n} (schnell)"
 msgid "{n} (slow)"
 msgstr "{n} (langsam)"
 
-#: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/collections/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/collections/page.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} book"
 msgid_plural "{n} books"
 msgstr[0] "{n} Buch"
@@ -7129,7 +7141,7 @@ msgid_plural "{n} chapter files are already in this volume’s file, so they are
 msgstr[0] "{n} Kapiteldatei steckt schon in der Datei des Bandes und wird deshalb nicht im Regal gezeigt."
 msgstr[1] "{n} Kapiteldateien stecken schon in der Datei des Bandes und werden deshalb nicht im Regal gezeigt."
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "{n} chapter out that you don't have"
 msgid_plural "{n} chapters out that you don't have"
 msgstr[0] "{n} Kapitel erschienen, das Sie nicht haben"
@@ -7229,7 +7241,7 @@ msgstr[1] "{n} Sekunden"
 msgid "{n} selected"
 msgstr "{n} ausgewählt"
 
-#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html app/plugins/builtin/collections/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js
+#: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/page.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js
 msgid "{n} series"
 msgid_plural "{n} series"
 msgstr[0] "{n} Serie"
@@ -7253,7 +7265,7 @@ msgid_plural "{n} series on Plan to read"
 msgstr[0] "{n} Serie unter „Geplant“"
 msgstr[1] "{n} Serien unter „Geplant“"
 
-#: app/plugins/builtin/want_to_read/settings.html
+#: app/plugins/builtin/want_to_read/page.html
 msgid "{n} series on your list"
 msgid_plural "{n} series on your list"
 msgstr[0] "{n} Serie auf Ihrer Liste"
@@ -7295,7 +7307,7 @@ msgstr "{n}+ Kapitel"
 msgid "{n}+ volumes"
 msgstr "{n}+ Bände"
 
-#: app/plugins/builtin/new_books/settings.html
+#: app/plugins/builtin/new_books/page.html
 msgid "{out} out, you have up to {have}"
 msgstr "{out} erschienen, Sie haben bis {have}"
 

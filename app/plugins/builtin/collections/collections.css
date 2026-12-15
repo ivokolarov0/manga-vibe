@@ -110,7 +110,7 @@
   }
 }
 
-/* Settings → Collections */
+/* the Collections page (#/p/collections) */
 .collections-page {
   & .cl-head {
     display: flex;

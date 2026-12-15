@@ -19,7 +19,7 @@ from app.db import get_db, get_setting, set_setting
 from app.models import Book, Library, Series
 from app.plugins import (CATEGORIES, Context, OpenUrl, SwitchRefused, action_result, implements,
                          job_problem, manager as plugins, plugin_jobs)
-from app.plugins.web import PAGE_JOBS, ui_of, view_warnings, with_ui
+from app.plugins.web import PAGE_JOBS, contested_pages, ui_of, view_warnings, with_ui
 from app.scanner import walker
 from app.scanner.deleting import remove_cached_files
 from app.scanner.parser import natural_key
@@ -515,10 +515,10 @@ def run_global_action(plugin_id: str, action_key: str, db=Depends(get_db)):
 
 
 @router.get("/plugins/{plugin_id}/ui", dependencies=[manage])
-def plugin_ui(plugin_id: str):
+def plugin_ui(plugin_id: str, safe: bool = False):
     """What a switched-on plugin adds to the page (markup per slot, script, style), so the page can add
-    it without reloading (app.js, app/plugins/web.py)."""
-    return ui_of(_enabled_plugin(plugin_id))
+    it without reloading (app.js, app/plugins/web.py). safe: for a page in safe mode (/?safe=1)."""
+    return ui_of(_enabled_plugin(plugin_id), safe=safe)
 
 
 @router.get("/plugins/{plugin_id}/web/{path:path}", dependencies=[manage])
@@ -574,7 +574,10 @@ def toggle_plugin(plugin_id: str, body: PluginToggle, db=Depends(get_db)):
     # ones whose need is met now or no longer (app.js)
     ui = lambda ids: [i for i in ids if with_ui(plugins.plugins[i])]  # noqa: E731
     return {"ok": True, "started": done["started"], "stopped": done["stopped"],
-            "ui_started": ui(done["started"]), "ui_stopped": ui(done["stopped"])}
+            "ui_started": ui(done["started"]), "ui_stopped": ui(done["stopped"]),
+            # a page of its own another running plugin has too (Plugin API 66): who has it is worked out
+            # when the page loads, so it loads again
+            "reload": contested_pages(done["started"] + done["stopped"])}
 
 
 def _installed_plugin(plugin_id):
@@ -728,6 +731,9 @@ def uninstall_plugin(plugin_id: str, db=Depends(get_db)):
     if p is None:
         raise HTTPException(404, "Plugin not found")
     name, version = p.name, p.version
+    # a page of its own another running plugin has too: that one's shows after a reload (Plugin API 66);
+    # worked out while the plugin is still there
+    reload = contested_pages([plugin_id]) if plugin_id not in plugins.disabled else False
     try:
         message = plugin_sources.uninstall(db, plugin_id)
     except SwitchRefused as e:
@@ -735,7 +741,7 @@ def uninstall_plugin(plugin_id: str, db=Depends(get_db)):
     except plugin_updates.UpdateError as e:
         raise HTTPException(400, str(e))
     activity.log("plugin.uninstalled", name, target=("plugin", plugin_id), details={"version": version})
-    return {"message": message, **list_plugins(db)}
+    return {"message": message, "reload": reload, **list_plugins(db)}
 
 
 @router.post("/plugins/reload", dependencies=[manage])

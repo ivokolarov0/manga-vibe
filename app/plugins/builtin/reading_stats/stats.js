@@ -1,8 +1,8 @@
-/* Reading stats (built-in plugin, see __init__.py): Settings → Reading stats, and its entry in the Sidebar's
+/* Reading stats (built-in plugin, see __init__.py): its page (#/p/stats), and its entry in the Sidebar's
    column. Totals per period, a calendar of the last 53 weeks, streaks, the most read, a year in review.
    Uses window.MangaVibe (app.js); the words: MV.t() / MV.tn() (#263). */
 MangaVibe.onStart(() => {
-  const MV = MangaVibe, ID = "reading-stats", API = "/api/plugins/reading-stats/api";
+  const MV = MangaVibe, API = "/api/plugins/reading-stats/api";
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { return ""; } })();
   // a day's square: how long was read that day (minutes) for each step up
   const LEVELS = [1, 15, 30, 60];
@@ -19,8 +19,8 @@ MangaVibe.onStart(() => {
     tipText: "", tipStyle: "",
 
     init() {
-      this.$watch("section", (v) => { if (v === "stats") this.load(); });
-      if (this.section === "stats") this.load();
+      this.$watch("page", (v) => { if (v === "stats") this.load(); });
+      if (this.page === "stats") this.load();
     },
 
     query(extra = {}) {
@@ -142,11 +142,4 @@ MangaVibe.onStart(() => {
       }
     },
   }));
-
-  // everyone's own page in Settings, after Reader
-  MV.on(ID, "start", () => {
-    const nav = Alpine.store("app").settingsNav, reader = nav.findIndex(([k]) => k === "reader");
-    MV.settingsPage(ID, "stats", MV.t("Reading stats"), "list", reader < 0 ? Infinity : reader + 1,
-      { personal: true, category: "reading" });
-  });
 });

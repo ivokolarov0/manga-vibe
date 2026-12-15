@@ -23,7 +23,7 @@
             <ul class="settings-list" x-show="c.pages.length">
               <template x-for="[k, label, icon] in c.pages" :key="k">
                 <li>
-                  <a :href="'#/settings/' + k">
+                  <a :href="pageHref(k)">
                     <span class="ico" aria-hidden="true" x-html="navIcon(icon)"></span><span class="label" x-text="label"></span>
                     <span class="count alert" x-show="k !== 'attention' && pageAlerts(k)" x-text="pageAlerts(k)"></span>
                     <template x-if="k === 'attention'">

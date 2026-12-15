@@ -7,7 +7,8 @@
      #/library?genre=..   library (filters in the URL)   #/series/12?tab=files  series page
      #/continue           continue reading               #/read/34?page=5       reader
      #/settings           settings                       #/settings/attention/gaps  needs attention, a list
-     #/settings/plugin-mal_profile_sync  one plugin's settings page                                   */
+     #/settings/plugin-mal_profile_sync  one plugin's settings page
+     #/p/new-books        a plugin's own page (Plugin.pages, Plugin API 66)                            */
 "use strict";
 
 const STATUS_LABELS = { unread: t("Unread"), reading: t("Reading"), completed: t("Completed"),
@@ -102,6 +103,9 @@ const quickButtons = () => QUICK.filter(([v]) => v === "" || (v === "fav" ? lib(
 const ATT_TABS = (window.MV_ATTENTION_LISTS || []).map((l) => [l.key, l.label, l.help, !!l.alert]);
 // how many rows a list has (not the ignored ones), from the lists loaded inside Settings ($store.app.att):
 // one count for the overview's row and the page's tabs, so they never disagree
+// the built-in plugins' pages that were Settings pages before they had their own (#434): #/settings/<key>
+// goes to #/p/<key> whether or not their plugin is on
+const MOVED_PAGES = ["new-books", "collections", "stats", "releases", "want"];
 const attCount = (k) => Alpine.store("app").att?.[k]?.filter((x) => !x.ignored).length || 0;
 
 // a provider's extra value (series_meta) as text for the series page: yes/no, a list joined, objects as JSON
@@ -203,7 +207,7 @@ document.addEventListener("alpine:init", () => {
   alpineStarted = true;  // plugin scripts loaded from now on run MangaVibe.onStart() at once
   Alpine.store("app", {
     pluginSlots: filledSlots(),  // the page's slots plugins put something in (see window.MangaVibe)
-    view: null,          // home | library | series | continue | settings | read
+    view: null,          // home | library | series | continue | settings | read | p (a plugin's page)
     id: null,            // series id for the series page
     params: {},          // query params of the current route
     query: "",           // raw query string (library filters)
@@ -257,6 +261,8 @@ document.addEventListener("alpine:init", () => {
     // Settings' pages: [key, label, icon, plugin id (a plugin's own page), personal, category]
     // (MangaVibe.settingsPage)
     settingsNav: SETTINGS_NAV.map((x) => [...x]),
+    // the running plugins' own pages, #/p/<key> (Plugin API 66): { key, label, icon, category, plugin }
+    pages: (window.MV_PLUGIN_PAGES || []).map((p) => ({ ...p })),
     // who is using the app (GET /api/settings "me"): without accounts, the owner, who may do everything
     me: { id: 1, name: "", can_manage: true },
     get admin() { return this.me.can_manage; },  // settings, folders, metadata, deleting...
@@ -284,6 +290,13 @@ document.addEventListener("alpine:init", () => {
       const list = parts[0] === "attention" ? params.get("tab") : parts[1].slice(4);
       return location.replace(`#/settings/attention${list ? "/" + list : ""}`);
     }
+    // a plugin's page that was in Settings before it had one of its own (#434, e.g. #/settings/new-books):
+    // its own address now, with the rest of the old one. The built-in pages that moved go there even while
+    // their plugin is off, where the page says it isn't available (not an empty Settings page)
+    if (parts[0] === "settings" && parts[1] && !app.settingsNav.some(([k]) => k === parts[1])
+        && (MOVED_PAGES.includes(parts[1]) || app.pages.some((p) => p.key === parts[1]))) {
+      return location.replace(`#/p/${parts.slice(1).join("/")}${query ? "?" + query : ""}`);
+    }
     // #/ is Home and the library is #/library: an old library address with filters (#/?genre=…, a bookmark or
     // a plugin's link) opens the library with them
     if (!parts[0] && query) return location.replace(libraryAt(params));
@@ -301,7 +314,7 @@ document.addEventListener("alpine:init", () => {
     const newId = parts[1] && /^\d+$/.test(parts[1]) ? +parts[1] : null;
     const newSub = parts[1] || null;
     let scrollTarget = null;
-    if (view !== lastView || newId !== app.id || (view === "settings" && newSub !== app.sub)) {
+    if (view !== lastView || newId !== app.id || ((view === "settings" || view === "p") && newSub !== app.sub)) {
       if (lastView === "library") libraryScroll = scrollY;
       if (lastView === "home") homeScroll = scrollY;  // back from a series opened on Home: the same row
       scrollTarget = view === "library" ? libraryScroll : view === "home" ? homeScroll : 0;
@@ -1225,6 +1238,9 @@ window.MangaVibe = {
     Alpine.store("app").listsDirty++;
     window.refreshAttentionCount?.();
   },
+  // the plugin page that's open (#/p/<key>, Plugin API 66): its key, or null (another page, or one no running
+  // plugin has). Reactive in markup, e.g. a Sidebar entry's :aria-current="MangaVibe.page() === 'new-books' ? 'page' : null"
+  page: openPluginPage,
   // a page of the plugin's own in Settings (#/settings/<key>), at this place in the list of pages; its
   // markup goes into the "settings" slot with x-show="section === '<key>'". Add it in the "start" event.
   // personal: everyone's (e.g. their own preferences); otherwise only admins see it. category: the card on
@@ -1289,6 +1305,29 @@ window.MangaVibe = {
     return (await emitPlugins("denied", [err.detail, retry])).length > 0;
   },
 };
+
+/* ---------------- plugins' own pages (#/p/<key>, Plugin API 66, issue #434) ----------------
+   Each running plugin's Plugin.pages, its markup in the "pages" slot (app/plugins/web.py pages_markup), shown
+   while `page` is its key. An address no running plugin has says the page isn't available. */
+function openPluginPage() {
+  const app = Alpine.store("app");
+  return app.view === "p" && app.pages.some((p) => p.key === app.sub) ? app.sub : null;
+}
+
+function pluginPages() {
+  return {
+    // the open page's key (null: none of the running plugins has it); the pages' markup shows by it, and
+    // their components can watch it: this.$watch("page", (v) => { if (v === "my-page") this.load(); })
+    get page() { return openPluginPage(); },
+    // the tab's title: the open page's name, or that it isn't there. An x-effect, so it follows the plugin
+    // being switched on or off while its page is open (a page may set a better one once it has loaded)
+    title() {
+      const app = this.$store.app;
+      if (app.view !== "p") return;
+      document.title = app.pages.find((p) => p.key === app.sub)?.label || t("This page isn't available");
+    },
+  };
+}
 
 function liveHandlers(event, only = null) {
   return pluginHandlers.filter(([id, e]) => e === event && !stoppedPlugins.has(id) && (!only || id === only))
@@ -1366,7 +1405,8 @@ function addMarkup(id, slot, markup, order = 50) {
 }
 
 async function addPluginUi(id) {
-  const ui = await api(`/api/plugins/${encodeURIComponent(id)}/ui`);
+  // safe mode: the page has only the built-in plugins, so their pages' owners are worked out among them
+  const ui = await api(`/api/plugins/${encodeURIComponent(id)}/ui${Alpine.store("app").safe ? "?safe=1" : ""}`);
   if (ui.css && !document.querySelector(`link[href="${ui.css}"]`)) {
     // before the app's stylesheet: still outside its layers, and the owner's custom.css comes after it
     const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: ui.css });
@@ -1377,8 +1417,11 @@ async function addPluginUi(id) {
       Object.assign(document.createElement("script"), { src: ui.js, onload: ok, onerror: fail })));
   }
   removeMarkup(id);  // never twice
+  // its own pages first, so their markup starts knowing whether it's open (an open #/p/<key> of it shows)
+  const app = Alpine.store("app");
+  app.pages = [...app.pages.filter((p) => p.plugin !== id), ...(ui.pages || [])];
   for (const [slot, markup] of Object.entries(ui.html)) addMarkup(id, slot, markup, ui.order?.[slot] ?? 50);
-  Alpine.store("app").pluginSlots = filledSlots();
+  app.pluginSlots = filledSlots();
   stoppedPlugins.delete(id);
   await emitPlugins("start", [], { only: id });
 }
@@ -1393,6 +1436,7 @@ async function removePluginUi(id) {
     app.listScope = rest;
   }
   app.settingsNav = app.settingsNav.filter((x) => x[3] !== id);
+  app.pages = app.pages.filter((p) => p.plugin !== id);  // an open one says it isn't available
   app.pluginSlots = filledSlots();
   window.refreshAttentionCount?.();
 }
@@ -2446,8 +2490,19 @@ function settingsView() {
     get attNav() { return this.$store.app.admin ? ATT_TABS : []; },
     // the pages and, with any lists, Needs attention: one page in Library, its lists as tabs (issue #435)
     get pages() {
-      return this.attNav.length ? [...this.nav, ["attention", t("Needs attention"), "alert", "", false, settingsCategory("library")]] : this.nav;
+      const pages = this.attNav.length ? [...this.nav, ["attention", t("Needs attention"), "alert", "", false, settingsCategory("library")]] : this.nav;
+      return [...this.outside, ...pages];  // in a category: the pages you use first, then its settings
     },
+    // plugins' own pages (#/p/<key>, Plugin API 66) listed in a category: rows that open them, so they can be
+    // found on phones too (#434), by name. Everyone's; a Settings page with the same key wins
+    get outside() {
+      const own = new Set(this.$store.app.settingsNav.map(([k]) => k));
+      return this.$store.app.pages.filter((p) => p.category && !own.has(p.key))
+        .sort((a, b) => a.label.localeCompare(b.label, LANG))
+        .map((p) => [p.key, p.label, p.icon, p.plugin, true, settingsCategory(p.category), true]);
+    },
+    // where a row of the overview goes: its Settings page, or a plugin's own page
+    pageHref(k) { return this.outside.some(([key]) => key === k) ? `#/p/${k}` : `#/settings/${k}`; },
     rows: SETTING_ROWS,  // the plain dropdown settings of each page
     // Display: all of it for an admin, only the personal rows for others
     get displayRows() { return this.$store.app.admin ? SETTING_ROWS.display : SETTING_ROWS.display.filter((r) => r.personal); },
@@ -2510,7 +2565,8 @@ function settingsView() {
       if (this.section === "plugin") return [];  // a plugin's page: Plugins' other pages aren't its neighbours
       const c = here && this.categories.find((x) => x.key === here.cat);
       if (!c) return [];
-      return c.pages.map(([k, label, icon]) => [`#/settings/${k}`, label, icon, k]);
+      // Settings' own pages: a plugin's page of its own isn't a step inside Settings
+      return c.pages.filter((x) => !x[6]).map(([k, label, icon]) => [`#/settings/${k}`, label, icon, k]);
     },
     // #/settings/category-<key>: the overview, scrolled to that category's card
     showCategory() {
@@ -2898,8 +2954,9 @@ function settingsView() {
       }
       // a view (the cards, a page, a dialog, a Settings section...) is drawn when the page is put together:
       // load the page again to show the other one
+      // so is a page of its own that another running plugin has too (r.reload): who has it is worked out then
       const ids = [...(r.started || []), ...(r.stopped || [])];
-      if (ids.some((id) => Object.keys(this.plugins.find((x) => x.id === id)?.provides || {})
+      if (r.reload || ids.some((id) => Object.keys(this.plugins.find((x) => x.id === id)?.provides || {})
         .some((j) => this.pageJobs.includes(j)))) {
         return location.reload();
       }
@@ -3039,6 +3096,8 @@ function settingsView() {
         if (this.avail.loaded) this.loadAvailable();  // Get more shows it as not installed again
         location.hash = "#/settings/plugins";
         toast(r.message);
+        // a page of its own another running plugin has too: that one's shows after a reload (Plugin API 66)
+        if (r.reload) return location.reload();
         if (hadUi) {
           try { await removePluginUi(p.id); } catch { return location.reload(); }
         }

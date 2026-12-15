@@ -11,7 +11,7 @@ how often chapters came lately (cadence.py), always shown as one.
   give way to the owner's own searches (metadata.http's background share). Kept in two tables of its own:
   `release` (the latest releases of each series, RELEASES_KEPT) and `release_series` (when it was asked,
   the estimate).
-- Settings → Releases (#/settings/releases, everyone's own): Coming up (by day, list or month) and Out
+- Releases, a page of its own (#/p/releases, everyone's, issue #434; Settings → My reading lists it): Coming up (by day, list or month) and Out
   lately (with "not in your library" for chapters or volumes past the last one here); series you follow,
   favorites or all, of the libraries you can see. Home has a "Coming up" row.
 
@@ -27,7 +27,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import Column, Date, DateTime, Float, Index, Integer, MetaData, String, Table, delete, select
 
 from app import users
-from app.plugins import Action, Context, HomeSection, Plugin
+from app.plugins import Action, Context, HomeSection, Page, Plugin
 from app.plugins.sdk import (N_, Series, SeriesExternalId, SeriesRead, SeriesState, display_title, http, numberings,
                              poster_version, t, title_lang, tn, visible_series)
 from app.plugins.web import plugin_ctx
@@ -322,11 +322,12 @@ class ReleaseCalendar(Plugin):
     permissions = ["Connects to api.mangaupdates.com for the series matched there (about once a day each)",
                    "Keeps each series' latest releases in MangaVibe's database"]
     global_actions = [Action("check", N_("Check for releases now"))]
-    home_sections = [HomeSection("coming", N_("Coming up"), kind="tiles", see_all="#/settings/releases", order=45)]
+    home_sections = [HomeSection("coming", N_("Coming up"), kind="tiles", see_all="#/p/releases", order=45)]
+    pages = [Page("releases", N_("Releases"), icon="calendar", category="reading")]
     router = router
     js = _read("releases.js")
     css = _read("releases.css")
-    html = {"settings": _read("settings.html")}
+    html = {"page:releases": _read("page.html")}
 
     def on_start(self, ctx):
         ensure_tables(ctx.db)

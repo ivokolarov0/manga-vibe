@@ -192,6 +192,35 @@
     font-size: 20px;
   }
 
+  /* plugins' own pages (#/p/<key>, Plugin API 66): a card each (css/kit/rows.css), fading in when one opens */
+  .plugin-page > section {
+    animation: view-in var(--slow) var(--ease);
+  }
+
+  /* #/p/<key> that no running plugin has: a short message in the middle */
+  .page-missing {
+    display: grid;
+    gap: 8px;
+    justify-items: center;
+    padding: 48px 16px;
+    text-align: center;
+
+    & > .ic {
+      width: 32px;
+      height: 32px;
+      color: var(--muted);
+    }
+
+    & h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    & p {
+      margin: 0 0 8px;
+    }
+  }
+
   /* the bar at the bottom: a rounded glass bar floating over the page, clear of the edges (redesign #303) */
   #bottomnav {
     position: fixed;
