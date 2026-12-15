@@ -89,16 +89,18 @@ def mine(client, tmp_path):
         assert r.status_code == 200, r.text
     yield install
     for name in made:
-        shutil.rmtree(PLUGINS_DIR / name)
+        shutil.rmtree(PLUGINS_DIR / name, ignore_errors=True)  # a test may have uninstalled it
     client.post("/api/plugins/reload")
 
 
 def test_a_plugin_of_ones_own(client, mine, caplog):
     mine("pages-own", '[Page("pages-feed", "My feed", icon="star", category="reading"), '
                       'Page("pages-plain", "Plain"), Page("Bad Key", "Bad"), Page("pages-bare", "No markup"), '
+                      'Page("pages-odd", None, icon=3, category=["reading"]), '
                       'Page("pages-feed", "Twice"), Page("new-books", "Taken")]',
          {"page:pages-feed": '<section x-data class="my-feed"><h2>Feed</h2></section>',
           "page:pages-plain": ('<section class="my-plain"></section>', 10),
+          "page:pages-odd": "<section class='my-odd'></section>",
           "page:Bad Key": "<section>bad</section>", "page:pages-stray": "<section>not listed</section>",
           "page:new-books": "<section class='not-mine'></section>",
           "pages": "<p class='straight-in'></p>"})
@@ -107,6 +109,9 @@ def test_a_plugin_of_ones_own(client, mine, caplog):
     assert pages["pages-feed"] == {"key": "pages-feed", "label": "My feed", "icon": "star", "category": "reading",
                                    "plugin": "pages-own"}
     assert pages["pages-plain"]["category"] == "" and pages["pages-plain"]["icon"] == ""
+    # a label, icon or category that isn't text doesn't break the page: the key, no icon, no category
+    assert pages["pages-odd"] == {"key": "pages-odd", "label": "pages-odd", "icon": "", "category": "",
+                                  "plugin": "pages-own"}
     assert pages["new-books"]["plugin"] == "new-books"  # the first plugin with a key keeps it
     for key in ("Bad Key", "pages-bare", "pages-stray"):
         assert key not in pages
@@ -118,7 +123,7 @@ def test_a_plugin_of_ones_own(client, mine, caplog):
 
     # switched on later (GET /ui): the same, and a key another running plugin has stays theirs
     ui = client.get("/api/plugins/pages-own/ui").json()
-    assert [p["key"] for p in ui["pages"]] == ["pages-feed", "pages-plain"]
+    assert [p["key"] for p in ui["pages"]] == ["pages-feed", "pages-plain", "pages-odd"]
     assert "my-feed" in ui["html"]["pages"] and "not-mine" not in ui["html"]["pages"]
 
     # safe mode: only the built-in plugins' pages
@@ -153,3 +158,20 @@ def test_two_plugins_with_one_key_reload_the_page(client, mine):
     # a plugin whose pages nobody else has switches in place
     assert client.put("/api/plugins/want-to-read", json={"enabled": False}).json()["reload"] is False
     assert client.put("/api/plugins/want-to-read", json={"enabled": True}).json()["reload"] is False
+    # uninstalling the owner: the other's page shows after a reload
+    r = client.post(f"/api/plugins/{owner}/uninstall")
+    assert r.status_code == 200, r.text
+    assert r.json()["reload"] is True
+    assert plugin_pages(client.get("/").text)["pages-shared"]["plugin"] == other
+
+
+def test_safe_mode_owners_are_the_built_in_ones(client, mine):
+    """In safe mode the page has only the built-in plugins: a plugin of one's own with the same key (drawn
+    nowhere there) doesn't take a built-in page away from GET /ui?safe=1."""
+    from app.plugins import manager
+    mine("pages-safe", '[Page("stats", "Mine")]', {"page:stats": "<section class='mine-stats'></section>"})
+    # whichever comes first in the full page, the safe one is the built-in plugin's
+    owner = plugin_pages(client.get("/").text)["stats"]["plugin"]
+    assert owner in ("reading-stats", "pages-safe")
+    assert [p["key"] for p in client.get("/api/plugins/reading-stats/ui?safe=1").json()["pages"]] == ["stats"]
+    assert web.ui_of(manager.get("reading-stats"), safe=True)["pages"][0]["plugin"] == "reading-stats"

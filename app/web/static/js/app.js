@@ -103,6 +103,9 @@ const quickButtons = () => QUICK.filter(([v]) => v === "" || (v === "fav" ? lib(
 const ATT_TABS = (window.MV_ATTENTION_LISTS || []).map((l) => [l.key, l.label, l.help, !!l.alert]);
 // how many rows a list has (not the ignored ones), from the lists loaded inside Settings ($store.app.att):
 // one count for the overview's row and the page's tabs, so they never disagree
+// the built-in plugins' pages that were Settings pages before they had their own (#434): #/settings/<key>
+// goes to #/p/<key> whether or not their plugin is on
+const MOVED_PAGES = ["new-books", "collections", "stats", "releases", "want"];
 const attCount = (k) => Alpine.store("app").att?.[k]?.filter((x) => !x.ignored).length || 0;
 
 // a provider's extra value (series_meta) as text for the series page: yes/no, a list joined, objects as JSON
@@ -288,9 +291,10 @@ document.addEventListener("alpine:init", () => {
       return location.replace(`#/settings/attention${list ? "/" + list : ""}`);
     }
     // a plugin's page that was in Settings before it had one of its own (#434, e.g. #/settings/new-books):
-    // its own address now, with the rest of the old one
-    if (parts[0] === "settings" && parts[1] && app.pages.some((p) => p.key === parts[1])
-        && !app.settingsNav.some(([k]) => k === parts[1])) {
+    // its own address now, with the rest of the old one. The built-in pages that moved go there even while
+    // their plugin is off, where the page says it isn't available (not an empty Settings page)
+    if (parts[0] === "settings" && parts[1] && !app.settingsNav.some(([k]) => k === parts[1])
+        && (MOVED_PAGES.includes(parts[1]) || app.pages.some((p) => p.key === parts[1]))) {
       return location.replace(`#/p/${parts.slice(1).join("/")}${query ? "?" + query : ""}`);
     }
     // #/ is Home and the library is #/library: an old library address with filters (#/?genre=…, a bookmark or
@@ -1234,13 +1238,13 @@ window.MangaVibe = {
     Alpine.store("app").listsDirty++;
     window.refreshAttentionCount?.();
   },
+  // the plugin page that's open (#/p/<key>, Plugin API 66): its key, or null (another page, or one no running
+  // plugin has). Reactive in markup, e.g. a Sidebar entry's :aria-current="MangaVibe.page() === 'new-books' ? 'page' : null"
+  page: openPluginPage,
   // a page of the plugin's own in Settings (#/settings/<key>), at this place in the list of pages; its
   // markup goes into the "settings" slot with x-show="section === '<key>'". Add it in the "start" event.
   // personal: everyone's (e.g. their own preferences); otherwise only admins see it. category: the card on
   // Settings' overview it's in (Plugin API 64: preferences, reading, library, server; plugins otherwise)
-  // the plugin page that's open (#/p/<key>, Plugin API 66): its key, or null (another page, or one no running
-  // plugin has). Reactive in markup, e.g. a Sidebar entry's :aria-current="MangaVibe.page() === 'new-books' ? 'page' : null"
-  page: openPluginPage,
   settingsPage(pluginId, key, label, icon, at = Infinity, { personal = false, category = "plugins" } = {}) {
     // Settings' own addresses (the overview, a category on it, a plugin's page, Needs attention and the old
     // addresses of its lists): a page with one of them could never open
@@ -1401,7 +1405,8 @@ function addMarkup(id, slot, markup, order = 50) {
 }
 
 async function addPluginUi(id) {
-  const ui = await api(`/api/plugins/${encodeURIComponent(id)}/ui`);
+  // safe mode: the page has only the built-in plugins, so their pages' owners are worked out among them
+  const ui = await api(`/api/plugins/${encodeURIComponent(id)}/ui${Alpine.store("app").safe ? "?safe=1" : ""}`);
   if (ui.css && !document.querySelector(`link[href="${ui.css}"]`)) {
     // before the app's stylesheet: still outside its layers, and the owner's custom.css comes after it
     const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: ui.css });
@@ -3091,6 +3096,8 @@ function settingsView() {
         if (this.avail.loaded) this.loadAvailable();  // Get more shows it as not installed again
         location.hash = "#/settings/plugins";
         toast(r.message);
+        // a page of its own another running plugin has too: that one's shows after a reload (Plugin API 66)
+        if (r.reload) return location.reload();
         if (hadUi) {
           try { await removePluginUi(p.id); } catch { return location.reload(); }
         }

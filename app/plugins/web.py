@@ -320,9 +320,13 @@ def page_owners(plugins, warn: bool = False) -> dict:
 def page_info(plugin, page) -> dict:
     """A page for the browser (MV_PLUGIN_PAGES, GET /api/plugins/<id>/ui): key, label (in the page's
     language), icon, category ("" or one of SETTINGS_CATEGORIES: its row on Settings' overview), plugin."""
-    category = page.category if page.category in SETTINGS_CATEGORY_KEYS else ""
-    return {"key": page.key, "label": i18n.t(str(page.label or page.key)), "icon": str(page.icon or ""),
-            "category": category, "plugin": plugin.id}
+    # whatever a plugin put there (a list, None…) never breaks the page: anything else is no category, and
+    # the label and icon are text
+    category = getattr(page, "category", "")
+    category = category if isinstance(category, str) and category in SETTINGS_CATEGORY_KEYS else ""
+    label, icon = getattr(page, "label", ""), getattr(page, "icon", "")
+    return {"key": page.key, "label": i18n.t(label if isinstance(label, str) and label else page.key),
+            "icon": icon if isinstance(icon, str) else "", "category": category, "plugin": plugin.id}
 
 
 def contested_pages(ids) -> bool:
@@ -523,12 +527,13 @@ def script_url(plugin_id) -> str:
     return html_lib.escape(f"/plugins/{quote(plugin_id)}.js")
 
 
-def ui_of(plugin) -> dict:
-    """What a plugin adds to the page, for switching it on without reloading (app.js)."""
+def ui_of(plugin, safe: bool = False) -> dict:
+    """What a plugin adds to the page, for switching it on without reloading (app.js). safe: the page is in
+    safe mode (/?safe=1), drawn with only the built-in plugins (page_plugins)."""
     others = [p for p in manager.enabled() if p is not plugin]
-    # its pages, unless a plugin before it that's on has one with the same key: the same owners as the page
-    # load gives (switching one of two such plugins on or off reloads the page: contested_pages)
-    running = list(manager.enabled())
+    # its pages, unless a plugin before it in the page has one with the same key: the same owners as the
+    # page load gives (switching one of two such plugins on or off reloads the page: contested_pages)
+    running = page_plugins(safe)
     if not any(p is plugin for p in running):
         running.append(plugin)
     owners = page_owners(running)
