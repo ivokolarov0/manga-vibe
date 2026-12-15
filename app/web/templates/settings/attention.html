@@ -1,20 +1,33 @@
-{#- Needs attention: the frame, the core's (title, help, Show ignored, the attention-note slot, "All good");
-    the lists are the plugins' (attention:list, app/api/attention.py), each drawn by attention_views(). -#}
+{#- Needs attention: the frame, the core's (title, the tabs, help, Show ignored, the attention-note slot, "All good");
+    the lists are the plugins' (attention:list, app/api/attention.py), each drawn by attention_views().
+    One page, #/settings/attention, with a tab for each list (issue #435). -#}
         <!-- needs attention -->
-        <section class="att" x-data="attentionView()" x-show="kind" x-cloak>
+        <section class="att" x-data="attentionView()" x-show="open" x-cloak
+                 x-effect="pinList()" x-init="$watch('kind', () => showTab())">
           <div class="att-head">
-            <h2 x-text="title"></h2>
-            <button class="link-btn" x-show="ignoredCount || $store.app.showIgnored" @click="toggleIgnored()"
+            <h2>{{ t("Needs attention") }}</h2>
+            <button class="link-btn" x-show="kind && (ignoredCount || $store.app.showIgnored)" @click="toggleIgnored()"
                     x-text="$store.app.showIgnored ? t('Hide ignored rows') : t('Show {n} ignored', { n: ignoredCount })"></button>
           </div>
-          <p class="muted" x-text="help"></p>
-          <!-- what plugins say about these lists, e.g. "only Manga, the library picked on the home screen" -->
-          {{ slot("attention-note") }}
-          <div class="empty" x-show="a && !rows.length">
-            <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>
-            <span>{{ t("Nothing here. All good.") }}</span>
+          <!-- a tab for each list with how many it has: dimmed at 0, red for a list that's a problem (alert) -->
+          <div class="tabs scroll att-tabs" x-tabs aria-label="{{ t('Needs attention') }}">
+            <template x-for="[k, label, , alert] in lists" :key="k">
+              <button :data-tab="k" :class="{ active: kind === k }" @click="pick(k)">
+                <span x-text="label"></span>
+                <span class="count" :class="{ zero: !count(k), alert }" x-text="count(k)"></span>
+              </button>
+            </template>
           </div>
+          <div :data-tab-panel="kind" x-show="kind">
+            <p class="muted" x-text="help"></p>
+            <!-- what plugins say about these lists, e.g. "only Manga, the library picked on the home screen" -->
+            {{ slot("attention-note") }}
+            <div class="empty" x-show="a && !rows.length">
+              <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>
+              <span>{{ t("Nothing here. All good.") }}</span>
+            </div>
 
-          <!-- the lists, each its plugin's template (or the plain one): rows is the open list's rows -->
-          {{ attention_views() }}
+            <!-- the lists, each its plugin's template (or the plain one): rows is the open list's rows -->
+            {{ attention_views() }}
+          </div>
         </section>

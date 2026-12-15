@@ -28,6 +28,37 @@
     }
   }
 
+  /* a tab for each list (issue #435), scrolling sideways when they don't fit; each with its count, dimmed
+     at 0 and red for a list that's a problem, like on Settings' overview. position: the buttons'
+     offsetParent (attentionView's showTab) */
+  .att-tabs {
+    position: relative;
+    margin: 6px 0 12px;
+
+    & button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    & .count {
+      min-width: 20px;
+      margin: 0;
+      padding: 1px 6px;
+      font-size: 11px;
+      text-align: center;
+    }
+
+    & .count.zero {
+      opacity: 0.5;
+    }
+
+    & button .count.alert:not(.zero) {
+      background: var(--danger);
+      color: #fff;
+    }
+  }
+
   /* errors: one card per series, one bordered row per file with its own Ignore button */
   .att-list {
     display: grid;

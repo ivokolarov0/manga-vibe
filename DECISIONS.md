@@ -2303,3 +2303,16 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   distribution; a package can come if people ask), a system-wide service under its own user
   (Docker covers servers), 32-bit and musl builds, a frozen binary (it would stop updates and
   plugins, as on Windows).
+
+## Needs attention: one Settings page with tabs (issue #435, Plugin API 65)
+
+- **One entry instead of one per list.** The lists are usually empty, and plugins can add more (#219), so
+  six or more rows of Settings were mostly zeros. Library's card now has one "Needs attention" row with the
+  total, dimmed at 0 and red when a list that is an alert (Errors) has rows. The page has a tab per list
+  (the kit's `x-tabs`), each with its own count in the same styles; on a narrow screen they scroll sideways.
+- **Addresses:** `#/settings/attention`, `#/settings/attention/<list>` or `?tab=<list>`. Without a list it
+  opens the first one with rows, alerts first (all empty: the first), and puts it in the address, so that
+  tab stays open while its last rows are fixed instead of jumping to the next list. Switching tabs replaces
+  the address (Back leaves the page). The old `#/settings/att-<list>` and `#/attention?tab=` redirect.
+- `attention` is one of Settings' own page keys now, like `overview` and `att-…` (still reserved, for
+  the redirect).

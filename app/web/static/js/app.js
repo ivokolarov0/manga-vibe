@@ -5,8 +5,8 @@
    Routes use the URL hash:
      #/                   Home (rows of what's new)
      #/library?genre=..   library (filters in the URL)   #/series/12?tab=files  series page
-     #/continue           continue reading               #/attention?tab=..     needs attention
-     #/settings           settings                       #/read/34?page=5       reader
+     #/continue           continue reading               #/read/34?page=5       reader
+     #/settings           settings                       #/settings/attention/gaps  needs attention, a list
      #/settings/plugin-mal_profile_sync  one plugin's settings page                                   */
 "use strict";
 
@@ -213,6 +213,7 @@ document.addEventListener("alpine:init", () => {
     att: null,           // the Needs attention lists (loaded by refreshAttentionCount)
     showIgnored: false,
     sub: null,           // second part of the route, e.g. "display" in #/settings/display
+    sub2: null,          // and the third, e.g. "gaps" in #/settings/attention/gaps
     providers: [],
     providerName(id) { return this.providers.find((p) => p.id === id)?.name || id; },
     meta: null,          // GET /api/metadata/status, polled while Settings is open
@@ -274,8 +275,11 @@ document.addEventListener("alpine:init", () => {
     const [path, query] = location.hash.slice(1).split("?");
     const parts = (path || "/").split("/").filter(Boolean);
     const params = new URLSearchParams(query || "");
-    if (parts[0] === "attention") {  // old address: Needs attention now lives in Settings
-      return location.replace(`#/settings/att-${params.get("tab") || "unreadable"}`);
+    // old addresses of the Needs attention lists: #/attention?tab=<list> (before Settings had it) and
+    // #/settings/att-<list> (one Settings page per list, before issue #435): now tabs of one page
+    if (parts[0] === "attention" || (parts[0] === "settings" && parts[1]?.startsWith("att-"))) {
+      const list = parts[0] === "attention" ? params.get("tab") : parts[1].slice(4);
+      return location.replace(`#/settings/attention${list ? "/" + list : ""}`);
     }
     // #/ is Home and the library is #/library: an old library address with filters (#/?genre=…, a bookmark or
     // a plugin's link) opens the library with them
@@ -307,6 +311,7 @@ document.addEventListener("alpine:init", () => {
     app.view = view;
     app.id = newId;
     app.sub = newSub;
+    app.sub2 = parts[2] || null;
     if (view === "settings" && lastView !== "settings") refreshAttentionCount();  // sidebar counts
     app.params = Object.fromEntries(params);
     app.query = view === "library" ? params.toString() : app.query;
@@ -1218,9 +1223,9 @@ window.MangaVibe = {
   // personal: everyone's (e.g. their own preferences); otherwise only admins see it. category: the card on
   // Settings' overview it's in (Plugin API 64: preferences, reading, library, server; plugins otherwise)
   settingsPage(pluginId, key, label, icon, at = Infinity, { personal = false, category = "plugins" } = {}) {
-    // Settings' own addresses (the overview, a category on it, a plugin's page, a Needs attention list):
-    // a page with one of them could never open
-    if (!key || key === "overview" || /^(category|plugin|att)-/.test(key)) {
+    // Settings' own addresses (the overview, a category on it, a plugin's page, Needs attention and the old
+    // addresses of its lists): a page with one of them could never open
+    if (!key || key === "overview" || key === "attention" || /^(category|plugin|att)-/.test(key)) {
       return console.warn(`${pluginId}: Settings page "${key}" left out: that key is one of Settings' own addresses`);
     }
     const app = Alpine.store("app"), nav = app.settingsNav.filter(([k]) => k !== key);
@@ -1975,14 +1980,48 @@ function fixMatch() {
 
 /* ---------------- needs attention (a part of Settings) ---------------- */
 
+// One Settings page (#/settings/attention, issue #435) with a tab for each list: #/settings/attention/<list>
+// (or ?tab=<list>) opens one. Without one (or with a list that isn't there, e.g. its plugin is off), the
+// first list with rows, alerts first, once the counts are in; all empty: the first list.
 function attentionView() {
   return {
     get a() { return this.$store.app.att; },
-    get kind() {
-      const s = this.$store.app.view === "settings" ? (this.$store.app.sub || "") : "";
-      return s.startsWith("att-") ? s.slice(4) : null;
+    get lists() { return this.$store.app.admin ? ATT_TABS : []; },
+    get open() {
+      const app = this.$store.app;
+      return app.view === "settings" && app.sub === "attention" && this.lists.length > 0;
     },
-    get title() { return ATT_TABS.find(([k]) => k === this.kind)?.[1] || ""; },
+    // the list the address asks for, if there is one
+    get asked() {
+      const k = this.$store.app.sub2 || this.$store.app.params.tab;
+      return this.lists.some(([key]) => key === k) ? k : null;
+    },
+    // the open list: the one asked for, else (while the counts load: none) the one to start with
+    get kind() {
+      if (!this.open) return null;
+      return this.asked || (this.a ? this.firstList() : null);
+    },
+    firstList() {
+      const has = ([k]) => this.count(k) > 0;
+      return (this.lists.find((l) => l[3] && has(l)) || this.lists.find(has) || this.lists[0])[0];
+    },
+    // the list picked without asking goes into the address: it stays open while its last rows are fixed
+    // (instead of jumping to the next list with rows), and the address can be shared
+    pinList() {
+      if (this.open && !this.asked && this.kind) this.pick(this.kind);
+    },
+    pick(k) { location.replace(`#/settings/attention/${k}`); },  // a tab isn't a step back
+    count(k) { return this.a?.[k]?.filter((x) => !x.ignored).length || 0; },
+    // the open tab in sight in a row of tabs that scrolls sideways (a narrow screen)
+    // (scrollLeft, not scrollIntoView: that would scroll the page too). .att-tabs is the buttons' offsetParent
+    showTab() {
+      this.$nextTick(() => {
+        const row = this.$root.querySelector(".att-tabs"), b = row?.querySelector(".active");
+        if (b && (b.offsetLeft < row.scrollLeft || b.offsetLeft + b.offsetWidth > row.scrollLeft + row.clientWidth)) {
+          row.scrollLeft = b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2;
+        }
+      });
+    },
     get help() { return ATT_TABS.find(([k]) => k === this.kind)?.[2] || ""; },
     get rows() { return this.a?.[this.kind] || []; },
     get ignoredCount() { return this.a?.ignored_counts?.[this.kind] || 0; },
@@ -2398,6 +2437,10 @@ function settingsView() {
       return app.admin ? app.settingsNav : app.settingsNav.filter((x) => x[4] || PERSONAL_PAGES.has(x[0]));
     },
     get attNav() { return this.$store.app.admin ? ATT_TABS : []; },
+    // the pages and, with any lists, Needs attention: one page in Library, its lists as tabs (issue #435)
+    get pages() {
+      return this.attNav.length ? [...this.nav, ["attention", t("Needs attention"), "alert", "", false, "library"]] : this.nav;
+    },
     rows: SETTING_ROWS,  // the plain dropdown settings of each page
     // Display: all of it for an admin, only the personal rows for others
     get displayRows() { return this.$store.app.admin ? SETTING_ROWS.display : SETTING_ROWS.display.filter((r) => r.personal); },
@@ -2416,20 +2459,21 @@ function settingsView() {
       return !s || s.startsWith("category-") ? "overview" : s.startsWith("plugin-") ? "plugin" : s;
     },
     // ---- the overview: a card for each category with its sections; breadcrumbs on a section's page ----
-    // the categories this person has something in, each { key, label, icon, description, pages, att }
-    // (att: the Needs attention lists, in Library)
+    // the categories this person has something in, each { key, label, icon, description, pages }
     get categories() {
-      return SETTINGS_CATEGORIES.map((c) => ({
-        ...c, pages: this.nav.filter((x) => x[5] === c.key), att: c.key === "library" ? this.attNav : [],
-      })).filter((c) => c.pages.length || c.att.length);
+      return SETTINGS_CATEGORIES.map((c) => ({ ...c, pages: this.pages.filter((x) => x[5] === c.key) }))
+        .filter((c) => c.pages.length);
     },
-    // what needs a look on a section (the red count next to it): Plugins' updates and failures
-    pageAlerts(k) { return k === "plugins" ? this.pluginLook : 0; },
-    // and on a category's heading: its sections' and its Needs attention lists' that are problems
-    categoryAlerts(c) {
-      return c.pages.reduce((n, [k]) => n + this.pageAlerts(k), 0)
-        + c.att.filter((a) => a[3]).reduce((n, [k]) => n + this.attCount(k), 0);
+    // what needs a look on a section (the red count next to it): Plugins' updates and failures, the rows of
+    // the Needs attention lists that are problems (alert)
+    pageAlerts(k) {
+      return k === "plugins" ? this.pluginLook
+        : k === "attention" ? this.attNav.filter((a) => a[3]).reduce((n, [key]) => n + this.attCount(key), 0) : 0;
     },
+    // the rows of all the Needs attention lists (its count on the overview)
+    get attTotal() { return this.attNav.reduce((n, [k]) => n + this.attCount(k), 0); },
+    // and on a category's heading: its sections'
+    categoryAlerts(c) { return c.pages.reduce((n, [k]) => n + this.pageAlerts(k), 0); },
     // the open section's category and its own entry: [key, label, icon] (a plugin's page: its name). Only
     // what this person may see: an admin's page opened by someone else has none (Settings is the only crumb)
     get here() {
@@ -2438,11 +2482,8 @@ function settingsView() {
         return this.nav.some(([k]) => k === "plugins")
           ? { cat: "plugins", page: ["plugin", this.plugin?.name || t("Plugin"), "blocks"] } : null;
       }
-      const n = this.nav.find(([k]) => k === s);
-      if (n) return { cat: n[5], page: n };
-      const a = this.attNav.find(([k]) => "att-" + k === s);
-      if (a) return { cat: "library", page: [s, a[1], "alert"] };
-      return null;
+      const n = this.pages.find(([k]) => k === s);
+      return n ? { cat: n[5], page: n } : null;
     },
     // the breadcrumbs: Settings › its category › the page; a plugin's page: Settings › Plugins › its name.
     // Each { label, href } (no href: this page). A category crumb only when its card is on the overview
@@ -2462,8 +2503,7 @@ function settingsView() {
       if (this.section === "plugin") return [];  // a plugin's page: Plugins' other pages aren't its neighbours
       const c = here && this.categories.find((x) => x.key === here.cat);
       if (!c) return [];
-      return [...c.pages.map(([k, label, icon]) => [`#/settings/${k}`, label, icon, k]),
-              ...c.att.map(([k, label]) => [`#/settings/att-${k}`, label, "alert", "att-" + k])];
+      return c.pages.map(([k, label, icon]) => [`#/settings/${k}`, label, icon, k]);
     },
     // #/settings/category-<key>: the overview, scrolled to that category's card
     showCategory() {
@@ -2550,7 +2590,6 @@ function settingsView() {
     },
     openPlugin(p) { location.hash = `#/settings/plugin-${p.id}`; },
     go(sec) { location.hash = `#/settings/${sec}`; },
-    attAlert(k) { return !!ATT_TABS.find((t) => t[0] === k)?.[3]; },
     // Settings → Android app
     appServer: androidApp?.server() || "",
     appVersion: androidApp?.version() || "",

@@ -1293,13 +1293,13 @@ scrolled to that card.
 |---|---|---|---|
 | `preferences` | Preferences | everyone | each person's own look and reading: Display, Reader, Android app, Downloads |
 | `reading` | My reading | everyone | what you read and keep: Reading stats, Collections, Want to read, New books, Releases, Import reading, a sync with a site of your own account |
-| `library` | Library | admins | Libraries, Library folders, Metadata, and the Needs attention lists |
+| `library` | Library | admins | Libraries, Library folders, Metadata, and Needs attention |
 | `server` | Server | admins | running MangaVibe: Accounts, Activity, Updates, Backup |
 | `plugins` | Plugins | admins (everyone, when a `personal` page lands here) | Plugins, and every page without a category (or with one that isn't in this table): give a `personal` page one |
 
 A category is listed for whoever has a page in it: someone who isn't an admin sees the categories of the
 `personal` pages. Pick the one your page belongs to; there are no categories of a plugin's own. A page's
-`key` can't be `overview`, nor start with `category-`, `plugin-` or `att-`: those are Settings' own addresses,
+`key` can't be `overview` or `attention` (Plugin API 65), nor start with `category-`, `plugin-` or `att-`: those are Settings' own addresses,
 and such a page is left out (with a warning in the log, or the browser's console for `settingsPage()`).
 
 ### The attention:list job
@@ -1307,6 +1307,10 @@ and such a page is left out (with a warning in the log, or the browser's console
 Plugin API 21. **Lists in Settings → Needs attention**, a shared job: every plugin doing it adds lists.
 The app's own (Errors, Missing metadata, Same match, Duplicates, Missing chapters, Not supported) are the
 built-in "Needs attention" plugin's (`app/plugins/builtin/attention_lists/`).
+
+Since Plugin API 65 (issue #435) they are tabs of one page, `#/settings/attention`, each tab with its
+count; `#/settings/attention/<key>` opens your list's tab (link to it from your own markup this way). The
+older `#/settings/att-<key>` still works: it redirects there.
 
 ```python
 class NoCover(Plugin):

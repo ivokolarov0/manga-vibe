@@ -3327,12 +3327,12 @@ msgstr ""
 msgid "Needs a look"
 msgstr ""
 
-#: app/web/templates/settings/plugins.html
-msgid "needs attention"
+#: app/plugins/builtin/attention_lists/__init__.py app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/templates/settings/attention.html
+msgid "Needs attention"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/__init__.py app/plugins/builtin/library_query/__init__.py app/web/templates/views/settings.html
-msgid "Needs attention"
+#: app/web/templates/settings/plugins.html
+msgid "needs attention"
 msgstr ""
 
 #: app/contracts/__init__.py

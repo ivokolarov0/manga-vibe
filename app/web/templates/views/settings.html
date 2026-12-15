@@ -18,31 +18,20 @@
                 <p x-show="c.description" x-text="c.description"></p>
               </div>
             </header>
-            <!-- its pages, one under the other in a panel, a line between them -->
+            <!-- its pages, one under the other in a panel, a line between them. Needs attention (in Library)
+                 has the count of all its lists, dimmed at 0, red when a list that's a problem has rows -->
             <ul class="settings-list" x-show="c.pages.length">
               <template x-for="[k, label, icon] in c.pages" :key="k">
                 <li>
                   <a :href="'#/settings/' + k">
                     <span class="ico" aria-hidden="true" x-html="navIcon(icon)"></span><span class="label" x-text="label"></span>
-                    <span class="count alert" x-show="pageAlerts(k)" x-text="pageAlerts(k)"></span>
+                    <span class="count alert" x-show="k !== 'attention' && pageAlerts(k)" x-text="pageAlerts(k)"></span>
+                    <template x-if="k === 'attention'">
+                      <span class="count" :class="{ zero: !attTotal, alert: pageAlerts(k) }" x-text="attTotal"></span>
+                    </template>
                     <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
               </template>
             </ul>
-            <!-- Library: the Needs attention lists, each with how many it has -->
-            <template x-if="c.att.length">
-              <div class="settings-att">
-                <h4>{{ t("Needs attention") }}</h4>
-                <ul class="settings-list">
-                  <template x-for="[k, label] in c.att" :key="k">
-                    <li>
-                      <a :href="'#/settings/att-' + k">
-                        <span class="ico" aria-hidden="true" x-html="navIcon('alert')"></span><span class="label" x-text="label"></span>
-                        <span class="count" :class="{ zero: !attCount(k), alert: attAlert(k) }" x-text="attCount(k)"></span>
-                        <svg class="ic chev" aria-hidden="true"><use href="#i-chevron-right"/></svg></a></li>
-                  </template>
-                </ul>
-              </div>
-            </template>
           </section>
         </template>
         </div>
