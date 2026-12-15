@@ -55,7 +55,7 @@ from app.i18n import N_
 from app.i18n import forget as _forget_translations
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 63
+API_VERSION = 64
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -252,7 +252,9 @@ class Plugin:
     requires: dict[str, int] = {}
     # pages it adds to Settings' menu while it runs (Plugin API 20), each a dict: key (the section,
     # #/settings/<key>), label, icon, order (Plugins is 50; lower comes first), personal (everyone sees it,
-    # not only admins), android (only on Android phones). The section's markup is the plugin's own: a
+    # not only admins), android (only on Android phones), category (Plugin API 64: "preferences", "reading",
+    # "library", "server" or "plugins", the card of #/settings it's on; "plugins" when it has none,
+    # app/plugins/web.py SETTINGS_CATEGORIES). The section's markup is the plugin's own: a
     # settings:<section> view, or its html in the "settings" slot
     settings_pages: list[dict] = []
     # rows it adds to the Home page (Plugin API 30): HomeSection(key, title, kind, see_all), filled by

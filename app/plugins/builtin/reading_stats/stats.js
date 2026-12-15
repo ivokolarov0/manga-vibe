@@ -146,6 +146,7 @@ MangaVibe.onStart(() => {
   // everyone's own page in Settings, after Reader
   MV.on(ID, "start", () => {
     const nav = Alpine.store("app").settingsNav, reader = nav.findIndex(([k]) => k === "reader");
-    MV.settingsPage(ID, "stats", MV.t("Reading stats"), "list", reader < 0 ? Infinity : reader + 1, { personal: true });
+    MV.settingsPage(ID, "stats", MV.t("Reading stats"), "list", reader < 0 ? Infinity : reader + 1,
+      { personal: true, category: "reading" });
   });
 });

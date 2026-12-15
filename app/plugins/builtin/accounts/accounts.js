@@ -111,7 +111,7 @@ MangaVibe.onStart(() => {
       store.gate = true;
       return new Promise(() => {});
     }
-    if (store.me.admin) MV.settingsPage(ID, "accounts", MV.t("Accounts"), "users", 1);
+    if (store.me.admin) MV.settingsPage(ID, "accounts", MV.t("Accounts"), "users", 1, { category: "server" });
   });
   // switched off: everyone is the owner again, with the first admin's reading
   MV.on(ID, "stop", () => location.reload());

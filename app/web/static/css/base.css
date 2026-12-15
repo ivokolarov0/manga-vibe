@@ -145,7 +145,7 @@
   .quick button,
   .links a,
   .folder-list button,
-  .settings-nav button {
+  .settings-crumbs :is(a, button) {
     transition: background-color var(--fast), border-color var(--fast), color var(--fast),
       filter var(--fast), box-shadow var(--fast), transform 0.08s;
   }

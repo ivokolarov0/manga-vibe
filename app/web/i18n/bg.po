@@ -221,6 +221,10 @@ msgstr "Профилите с ограничение на съдържаниет
 msgid "Accounts with a lower limit don't see this series. Change it in Edit."
 msgstr "Профилите с по-ниско ограничение не виждат тази поредица. Променя се в „Редактиране“."
 
+#: app/plugins/web.py
+msgid "Accounts, activity, updates and backups"
+msgstr "Акаунти, действия, обновления и резервни копия"
+
 #: app/api/books.py app/api/series.py app/api/system.py
 msgid "Action not found"
 msgstr "Действието не е намерено"
@@ -296,6 +300,10 @@ msgstr "Добави в любими"
 #: app/plugins/builtin/collections/book_row.html
 msgid "Add {book} to a reading list"
 msgstr "Добавяне на {book} в списък за четене"
+
+#: app/plugins/web.py
+msgid "Add, update and set up plugins"
+msgstr "Добавяне, обновяване и настройка на добавки"
 
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/__init__.py
 msgid "Added"
@@ -706,6 +714,10 @@ msgstr "Полето е скрито. Опции за четене → Пока�
 #: app/web/static/js/reader.js
 msgid "Boxes on the page"
 msgstr "Полета върху страницата"
+
+#: app/web/templates/views/settings.html
+msgid "Breadcrumbs"
+msgstr "Път до страницата"
 
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Brightness"
@@ -1967,6 +1979,10 @@ msgstr "Папката е премахната"
 msgid "Folder {path} does not exist inside the container. Mount it as a volume first."
 msgstr "Папката {path} не съществува в контейнера. Първо я монтирайте като том."
 
+#: app/plugins/web.py
+msgid "Folders, libraries, metadata and what needs a look"
+msgstr "Папки, библиотеки, метаданни и какво трябва да се провери"
+
 #: app/web/static/js/app.js
 msgid "Follow main"
 msgstr "Следвай main"
@@ -2322,6 +2338,10 @@ msgstr "Как изглежда поредица в библиотеката и 
 #: app/contracts/__init__.py
 msgid "How a series looks in the library grid, its list view and Continue reading"
 msgstr "Как изглежда поредица в решетката на библиотеката, в списъка и в Продължи четенето"
+
+#: app/plugins/web.py
+msgid "How MangaVibe looks and reads, just for you"
+msgstr "Как изглежда и чете MangaVibe, само за вас"
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/anilist_recommendations/__init__.py app/plugins/builtin/offline_reading/save_dialog.html
 msgid "How many"
@@ -2747,7 +2767,7 @@ msgstr "Буква"
 msgid "Libraries"
 msgstr "Библиотеки"
 
-#: app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
 msgid "Library"
 msgstr "Библиотека"
 
@@ -3272,6 +3292,10 @@ msgstr[1] "Премести {n} поредици в {to}"
 #: app/web/static/js/app.js
 msgid "Moved: {row} is number {n} now"
 msgstr "Преместено: {row} вече е номер {n}"
+
+#: app/plugins/web.py
+msgid "My reading"
+msgstr "Моето четене"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/collections/collections.js app/plugins/builtin/import_progress/settings.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/saved_searches/saved_searches.js
 msgid "Name"
@@ -4255,7 +4279,7 @@ msgstr "Източниците на добавки са обновени"
 msgid "Plugin tools"
 msgstr "Инструменти от добавки"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
 msgid "Plugins"
 msgstr "Добавки"
 
@@ -4286,6 +4310,10 @@ msgstr "Корицата е сменена"
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Pre-release"
 msgstr "Предварителни издания"
+
+#: app/plugins/web.py
+msgid "Preferences"
+msgstr "Предпочитания"
 
 #: app/web/templates/settings/backup.html
 msgid "Preparing…"
@@ -5095,7 +5123,7 @@ msgstr "Поредиците без метаданни още нямат оце�
 msgid "Series you don't have yet. Add them here or from the recommendations at the end of a series page. When one turns up in your library it leaves the list and goes on Plan to read."
 msgstr "Поредици, които още нямате. Добавете ги тук или от препоръките в края на страницата на поредица. Щом някоя се появи в библиотеката ви, излиза от списъка и отива в „За четене“."
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/plugins/web.py
 msgid "Server"
 msgstr "Сървър"
 
@@ -6858,6 +6886,10 @@ msgstr "Изоставате"
 #: app/web/static/js/kit.js
 msgid "Your answer"
 msgstr "Вашият отговор"
+
+#: app/plugins/web.py
+msgid "Your collections, lists and reading, and where it comes from"
+msgstr "Вашите колекции, списъци и четене, и откъде идва то"
 
 #: app/plugins/builtin/attention_lists/templates/attention/matches.html
 msgid "Your copy · folder: {folder}"

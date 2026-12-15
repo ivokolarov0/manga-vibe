@@ -51,6 +51,7 @@ MangaVibe.onStart(() => {
 
   MV.on(ID, "start", () => {
     const nav = Alpine.store("app").settingsNav, backup = nav.findIndex(([k]) => k === "backup");
-    MV.settingsPage(ID, "import", MV.t("Import reading"), "upload", backup < 0 ? Infinity : backup + 1, { personal: true });
+    MV.settingsPage(ID, "import", MV.t("Import reading"), "upload", backup < 0 ? Infinity : backup + 1,
+      { personal: true, category: "reading" });
   });
 });
