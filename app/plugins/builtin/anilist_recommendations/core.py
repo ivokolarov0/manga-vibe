@@ -248,7 +248,7 @@ def mb_view(i):
             "url": i.get("url"), "adult": bool(i.get("adult")), "sites": ["MangaBaka"]}
 
 
-def _fill(row, other):
+def _fill(row, other) -> None:
     """What `row` lacks, from `other` (the same series, named by the other site): e.g. the chapters so
     far of a series still coming out, which AniList leaves empty and MangaBaka counts."""
     for k in DETAILS:

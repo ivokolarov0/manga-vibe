@@ -8,18 +8,18 @@ Replace it with a plugin of your own that provides {"book:label": 1} and has boo
 from pathlib import Path
 
 from app.plugins import Plugin
-from app.plugins.sdk import t
+from app.plugins.sdk import Book, t
 
 
-def _fmt(n):
+def _fmt(n: float) -> str:
     return str(int(n)) if float(n).is_integer() else f"{n:g}"
 
 
-def label(b):
+def label(b: Book) -> str:
     """b: a Book. Its numbers with the owner's changes (eff_*), in the language of the person asking (#263)."""
     if b.eff_extra and b.eff_chapter is None and b.eff_volume is None:
         return t("Extra") if b.extra_index is None else t("Extra {n}", n=_fmt(b.extra_index))
-    parts = []
+    parts: list[str] = []
     if b.eff_volume is not None:
         parts.append(t("Vol {n}", n=_fmt(b.eff_volume)))
     if b.eff_chapter is not None:
@@ -40,5 +40,5 @@ class BookLabels(Plugin):
     permissions = ["Reads book numbers; connects to nothing"]
     provides = {"book:label": 1}
 
-    def book_label(self, book):
+    def book_label(self, book: Book) -> str:
         return label(book)

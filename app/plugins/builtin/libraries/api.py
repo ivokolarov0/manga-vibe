@@ -17,7 +17,7 @@ places = APIRouter(dependencies=[manage])  # where series and folders show: admi
 access_router = APIRouter(prefix="/access", dependencies=[manage])  # who sees which: admins
 
 
-def _set_cookie(response, value):
+def _set_cookie(response, value) -> None:
     # no max-age: the browser forgets it when it closes; each token also runs out (UNLOCK_HOURS)
     if value:
         response.set_cookie(shelves.COOKIE, value, httponly=True, samesite="lax", path="/")
@@ -103,7 +103,7 @@ def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db=Depends(ge
     return {"ok": True}
 
 
-def _unlocked_or_403(db, request, shelf):
+def _unlocked_or_403(db, request, shelf) -> None:
     if shelf.id in shelves.locked_for(db, request):
         raise HTTPException(403, t("Unlock {name} first", name=shelf.name))
 
@@ -133,7 +133,7 @@ class PasswordBody(BaseModel):
     password: str = Field(default="", max_length=200)  # "": no password any more
 
 
-def _verify_or_403(shelf, password):
+def _verify_or_403(shelf, password) -> None:
     try:
         if not shelves.verify(shelf, password):
             activity.log("library.unlock_failed", shelf.name, target=("library", shelf.id),

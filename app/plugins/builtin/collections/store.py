@@ -48,7 +48,7 @@ def now():
     return datetime.now(UTC).replace(tzinfo=None)
 
 
-def ensure_tables(db):
+def ensure_tables(db) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
 
 
@@ -74,11 +74,11 @@ def create(db, user_id, kind, name, shared=False) -> int:
                                             created_at=t, updated_at=t)).inserted_primary_key[0]
 
 
-def change(db, list_id, **values):
+def change(db, list_id, **values) -> None:
     db.execute(update(lists).where(L.id == list_id).values(updated_at=now(), **values))
 
 
-def remove(db, list_id):
+def remove(db, list_id) -> None:
     db.execute(delete(items).where(I.collection_id == list_id))
     db.execute(delete(lists).where(L.id == list_id))
 
@@ -115,7 +115,7 @@ def take_out(db, list_id, kind, ids) -> int:
     return n
 
 
-def reorder(db, list_id, item_ids):
+def reorder(db, list_id, item_ids) -> None:
     """Put the items in this order (ids of collection_item); ones left out go after them, as they were."""
     rest = [r.id for r in entries(db, list_id) if r.id not in set(item_ids)]
     mine = {r.id for r in entries(db, list_id)}

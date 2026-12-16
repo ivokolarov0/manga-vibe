@@ -2,7 +2,7 @@
 import re
 
 from app.plugins.sdk import clean_html, get_setting, http
-from app.plugins import Candidate, Plugin
+from app.plugins import Candidate, Context, Plugin
 
 URL = "https://graphql.anilist.co"
 FIELDS = """
@@ -18,14 +18,15 @@ BY_ID = "query ($id: Int) { Media(id: $id, type: MANGA) {" + FIELDS + "} }"
 URL_ID = re.compile(r"anilist\.co/manga/(\d+)")
 
 
-def normalize(m):
+def normalize(m: dict) -> dict:
     links = [{"site": "AniList", "url": m["siteUrl"]}]
     if m.get("idMal"):
         links.append({"site": "MyAnimeList", "url": f"https://myanimelist.net/manga/{m['idMal']}"})
     for l in m.get("externalLinks") or []:
         if l.get("url") and l.get("type") in ("INFO", "STREAMING", None):
             links.append({"site": l["site"], "url": l["url"]})
-    authors, seen = [], {}
+    authors: list[dict] = []
+    seen: dict[str, dict] = {}
     for e in (m.get("staff") or {}).get("edges", []):
         name = e["node"]["name"]["full"]
         role = re.sub(r"\s*\(.*\)", "", e.get("role") or "")
@@ -53,7 +54,7 @@ def normalize(m):
     }
 
 
-def to_candidate(m):
+def to_candidate(m: dict) -> Candidate:
     d = normalize(m)
     titles = [d["title_romaji"], d["title_english"], d["title_native"], *d["synonyms"]]
     return Candidate(provider_id=str(m["id"]), title=d["title_romaji"] or d["title_english"] or "?",
@@ -61,7 +62,7 @@ def to_candidate(m):
                      status=d["publication_status"], other_titles=[x for x in titles[1:] if x], data=d)
 
 
-def _gql(query, variables):
+def _gql(query: str, variables: dict) -> dict:
     r = http.post_json(URL, {"query": query, "variables": variables})
     if r.get("errors"):
         raise http.ProviderError("AniList: " + "; ".join(e.get("message", "?") for e in r["errors"]))
@@ -77,14 +78,14 @@ class AniList(Plugin):
     url = "https://anilist.co"
     permissions = ["Connects to graphql.anilist.co", "Fills in series metadata and covers"]
 
-    def search(self, ctx, query, year=None):
+    def search(self, ctx: Context, query: str, year: int | None = None, /) -> list[Candidate]:
         adult = None if get_setting(ctx.db, "include_adult", False) else False
         media = _gql(SEARCH, {"s": query, "adult": adult})["Page"]["media"]
         return [to_candidate(m) for m in media]
 
-    def fetch(self, ctx, provider_id):
+    def fetch(self, ctx: Context, provider_id: str, /) -> dict:
         return normalize(_gql(BY_ID, {"id": int(provider_id)})["Media"])
 
-    def id_from_url(self, url):
+    def id_from_url(self, url: str, /) -> str | None:
         m = URL_ID.search(url)
         return m.group(1) if m else None

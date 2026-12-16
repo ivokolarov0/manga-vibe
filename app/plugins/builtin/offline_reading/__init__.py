@@ -22,18 +22,19 @@ from fastapi import APIRouter
 from fastapi.responses import Response
 
 from app.plugins import Plugin
+from app.plugins.sdk import Route
 
 HERE = Path(__file__).parent
 ID = "offline-reading"
-router = APIRouter()
+router = APIRouter(route_class=Route)
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
 @router.get("/sw.js")
-def service_worker():
+def service_worker() -> Response:
     """The service worker: allowed to cover the whole app, never cached (a new version takes over at once)."""
     return Response(_read("sw.js"), media_type="application/javascript",
                     headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})

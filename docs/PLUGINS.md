@@ -1568,7 +1568,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
   | reading | `READING_MODES` (`paged`, `vertical`), `natural_key` (the parser's sort: Vol 2 before Vol 10), `BOOK_FORMATS`, `TEXT_BOOK`, `TEXT_EPUB` |
   | titles and numbers | `display_title(series, lang)`, `title_lang(db)`, `book_label(book)`, `numberings(db, series)`, `chapter_gaps`, `poster_version(series)` |
-  | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see) |
+  | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see), `Route` (Plugin API 69: `APIRouter(route_class=Route)`, so a route's return annotation, `-> dict`, is a type for the checker and not a response model FastAPI checks every answer against) |
   | changing reading (Plugin API 62) | `raise_progress(db, user_id, book, page, completed)` moves someone's progress forward only (never marks a read book unread or a page back; `"read"`, `"page"` or `None`), `safety_copy()` copies the database to `/data/backups/before-import-<date>.db` before a big change (the built-in Import reading plugin does both) |
   | metadata | `creators(authors)` (Plugin API 58: the writers and artists, each name once with its roles), `http` (also `ctx.http`; `http.ProviderError`), `clean_query(folder_name)` (what a folder name is searched as: `(query, year)`, Plugin API 68), `normalize_title`, `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
   | languages | `N_`, `t`, `tn` (see [Translations](#translations)) |
@@ -1593,7 +1593,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 68 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 69 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

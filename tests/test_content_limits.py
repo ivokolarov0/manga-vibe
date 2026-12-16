@@ -47,7 +47,7 @@ def test_limit_condition(client, kid):
     ids, user = kid
     with SessionLocal() as db:
         limit = cl.limit_of(db, user)
-        assert limit == (["safe"], False)
+        assert limit is not None and limit == (["safe"], False)
         seen = {sid for (sid,) in db.query(Series.id).filter(Series.id.in_(ids), cl.condition(limit))}
         assert seen == {ids[0]}  # not mature, not unrated
         seen = {sid for (sid,) in db.query(Series.id).filter(Series.id.in_(ids), cl.condition((["safe"], True)))}
@@ -64,7 +64,9 @@ def test_limit_condition(client, kid):
         users._current.reset(token)
     assert client.put(f"{API}/series/{ids[1]}", json={"rating": "safe"}).json()["content_rating"] == "safe"
     with SessionLocal() as db:
-        seen = {sid for (sid,) in db.query(Series.id).filter(Series.id.in_(ids), cl.condition(cl.limit_of(db, user)))}
+        limit = cl.limit_of(db, user)
+        assert limit is not None
+        seen = {sid for (sid,) in db.query(Series.id).filter(Series.id.in_(ids), cl.condition(limit))}
         assert seen == {ids[0], ids[1]}
     client.put(f"{API}/series/{ids[1]}", json={"rating": None})
 

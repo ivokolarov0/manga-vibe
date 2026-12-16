@@ -24,6 +24,7 @@ import csv
 import hashlib
 import io
 import re
+from collections.abc import Iterable
 from datetime import datetime, UTC
 from pathlib import Path
 from urllib.parse import quote, urlparse
@@ -31,11 +32,12 @@ from urllib.parse import quote, urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import JSON, Column, DateTime, Index, Integer, MetaData, String, Table, delete, select
+from sqlalchemy import JSON, Column, DateTime, Index, Integer, MetaData, Row, String, Table, delete, select
+from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import Context, Page, Plugin, manager
-from app.plugins.sdk import (N_, Series, SeriesExternalId, SeriesRead, content_rating, creators, get_setting, http, t,
+from app.plugins.sdk import (N_, Route, Series, SeriesExternalId, SeriesRead, content_rating, creators, get_setting, http, t,
                              title_lang, visible_series)
 from app.plugins.web import plugin_ctx
 
@@ -63,20 +65,20 @@ table = Table(
     Index("ix_want_to_read_user", "user_id", "added_at"),
 )
 T = table.c
-router = APIRouter()
+router = APIRouter(route_class=Route)
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
-def ensure_table(db):
+def ensure_table(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
 
 
-def clean_ids(ids) -> dict:
+def clean_ids(ids: dict | None) -> dict[str, str]:
     """{site: id as text} for the sites the list matches by, from {"anilist": 1}, {"anilist_id": 1}..."""
-    out = {}
+    out: dict[str, str] = {}
     for k, v in (ids or {}).items():
         site = str(k).removesuffix("_id")
         if site in SITES and v not in (None, "") and str(v).strip().isdigit():
@@ -91,7 +93,7 @@ def title_of(title: dict, lang: str) -> str:
     return next((title[k] for k in order if title.get(k)), "?")
 
 
-def _in_library(db, request, ids_list) -> dict:
+def _in_library(db: Session, request: Request, ids_list: Iterable[dict[str, str]]) -> dict[tuple[str, str], int]:
     """{(site, id): series id} of the series in the library (that this request may see) with these ids."""
     wanted = {(s, v) for ids in ids_list for s, v in ids.items()}
     if not wanted:
@@ -104,32 +106,33 @@ def _in_library(db, request, ids_list) -> dict:
     return {(site, value): sid for site, value, sid in rows if (site, value) in wanted}
 
 
-def _found(have, ids):
+def _found(have: dict[tuple[str, str], int], ids: dict[str, str]) -> int | None:
     return next((have[(s, v)] for s, v in ids.items() if (s, v) in have), None)
 
 
-def _row(r, lang):
+def _row(r: Row, lang: str) -> dict:
     return {"id": r.id, "title": title_of(r.title, lang), "titles": r.title, "cover": r.cover,
             "shown_cover": cover_url(r.cover), "authors": r.authors,
             "status": r.status, "volumes": r.volumes, "chapters": r.chapters, "url": r.url, "site": r.site,
             "ids": r.ids, "added_at": r.added_at.replace(tzinfo=UTC).isoformat()}
 
 
-def arrivals(ctx, request) -> list[dict]:
+def arrivals(ctx: Context, request: Request) -> list[dict]:
     """The person's entries that turned up in the library: taken off the list, and Plan to read for them
     unless they already have a status or started it. Not committed."""
     db, uid = ctx.db, users.current_id()
     rows = db.execute(select(table).where(T.user_id == uid)).all()
     have = _in_library(db, request, [r.ids for r in rows])
-    out, lang = [], title_lang(db)
+    out: list[dict] = []
+    lang = title_lang(db)
     for r in rows:
         sid = _found(have, r.ids)
         if sid is None:
             continue
         # taken off first: of two loads at once, only the one that really took it off says so
-        if not db.execute(delete(table).where(T.id == r.id)).rowcount:
+        if db.execute(delete(table).where(T.id == r.id).returning(T.id)).first() is None:
             continue
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         read = db.query(SeriesRead).filter_by(user_id=uid, series_id=sid).one_or_none()
         if s.reading_status is None and not (read and (read.done or read.started)):
             s.reading_status = "plan_to_read"  # the current person's (SeriesState)
@@ -138,7 +141,8 @@ def arrivals(ctx, request) -> list[dict]:
 
 
 @router.get("/items")
-def items(request: Request, sort: str = Query("added", pattern="^(added|title)$"), ctx: Context = Depends(plugin_ctx)):
+def items(request: Request, sort: str = Query("added", pattern="^(added|title)$"),
+          ctx: Context = Depends(plugin_ctx)) -> dict:
     arrived = arrivals(ctx, request)
     ctx.db.commit()
     lang = title_lang(ctx.db)
@@ -161,7 +165,7 @@ class Entry(BaseModel):
 
 
 @router.post("/items")
-def add(body: Entry, request: Request, ctx: Context = Depends(plugin_ctx)):
+def add(body: Entry, request: Request, ctx: Context = Depends(plugin_ctx)) -> dict:
     ids = clean_ids(body.ids)
     if not ids:
         raise HTTPException(400, "A series to want needs its AniList or MangaBaka id")
@@ -182,11 +186,11 @@ def add(body: Entry, request: Request, ctx: Context = Depends(plugin_ctx)):
         chapters=body.chapters, url=body.url, site=body.site, ids=ids,
         added_at=datetime.now(UTC).replace(tzinfo=None)).returning(T.id)).scalar_one()
     ctx.db.commit()
-    return _row(ctx.db.execute(select(table).where(T.id == new)).first(), title_lang(ctx.db))
+    return _row(ctx.db.execute(select(table).where(T.id == new)).one(), title_lang(ctx.db))
 
 
 @router.delete("/items/{item_id}")
-def remove(item_id: int, ctx: Context = Depends(plugin_ctx)):
+def remove(item_id: int, ctx: Context = Depends(plugin_ctx)) -> dict:
     n = len(ctx.db.execute(delete(table).where(T.id == item_id, T.user_id == users.current_id()).returning(T.id)).all())
     ctx.db.commit()
     if not n:
@@ -194,7 +198,8 @@ def remove(item_id: int, ctx: Context = Depends(plugin_ctx)):
     return {"ok": True}
 
 
-def _from_data(d, pid, site, provider_id, url, cover=None) -> dict:
+def _from_data(d: dict | None, pid: str, site: str, provider_id: str, url: str | None,
+               cover: str | None = None) -> dict:
     """A search result from a provider's normalized series data (what fetch() gives, a candidate's data).
     The data's own ids win over the one asked for (MangaBaka gives the entry a merged one went into)."""
     d = d or {}
@@ -210,7 +215,7 @@ def _from_data(d, pid, site, provider_id, url, cover=None) -> dict:
             "rating": rating, "ids": clean_ids({pid: provider_id, **(d.get("ids") or {})})}
 
 
-def _limit(db):
+def _limit(db: Session) -> list[str] | None:
     """The content ratings the current account may see (#404: the Content rating limits plugin), or None:
     any."""
     if users.current().can_manage or ID_LIMITS not in {p.id for p in manager.enabled()}:
@@ -221,16 +226,18 @@ def _limit(db):
     return content_rating.allowed(rule["max"])
 
 
-def cover_url(url):
+def cover_url(url: str | None) -> str | None:
     """The address the page shows a cover from: this server's copy (cover below), not the site's."""
     return f"/api/plugins/{ID}/api/cover?u={quote(url, safe='')}" if url else None
 
 
 @router.get("/search")
 def search(request: Request, q: str = Query(..., min_length=1, max_length=300),
-           ctx: Context = Depends(plugin_ctx)):
+           ctx: Context = Depends(plugin_ctx)) -> dict:
     """Series on AniList and MangaBaka for words, or the one an address of theirs names."""
-    found, errors, q = [], [], q.strip()
+    found: list[dict] = []
+    errors: list[str] = []
+    q = q.strip()
     on = {p.id: p for p in manager.enabled()}  # not one switched off or blocked
     for pid in PROVIDERS:
         p = on.get(pid)
@@ -249,7 +256,7 @@ def search(request: Request, q: str = Query(..., min_length=1, max_length=300),
         except (KeyError, TypeError, ValueError, AttributeError) as e:  # an answer of a shape not expected
             errors.append(f"{site}: {e!r}")
     # the same series from both sites: once, with the ids both know (so it's found in the library by either)
-    merged = []
+    merged: list[dict] = []
     for f in found:
         if not f["ids"]:
             continue
@@ -263,7 +270,7 @@ def search(request: Request, q: str = Query(..., min_length=1, max_length=300),
     have = _in_library(ctx.db, request, [f["ids"] for f in merged])
     wanted = [r.ids for r in ctx.db.execute(select(table.c.ids).where(T.user_id == users.current_id()))]
     lang = title_lang(ctx.db)
-    out = []
+    out: list[dict] = []
     for f in merged:
         if allowed is not None and f["rating"] not in allowed:
             continue  # above this account's content limit (#404)
@@ -281,7 +288,7 @@ IMAGE_TYPES = {b"\xff\xd8\xff": ("image/jpeg", ".jpg"), b"\x89PNG": ("image/png"
 
 
 @router.get("/cover")
-def cover(u: str = Query(..., max_length=2000), ctx: Context = Depends(plugin_ctx)):
+def cover(u: str = Query(..., max_length=2000), ctx: Context = Depends(plugin_ctx)) -> FileResponse:
     """A cover from AniList's or MangaBaka's image server, through this server: downloaded once, then
     kept, so the browser only ever talks to MangaVibe (as the recommendations' covers)."""
     host = urlparse(u).hostname or ""
@@ -307,14 +314,14 @@ def cover(u: str = Query(..., max_length=2000), ctx: Context = Depends(plugin_ct
     return FileResponse(path, media_type=media, headers={"Cache-Control": "public, max-age=604800"})
 
 
-def _cell(v) -> str:
+def _cell(v: object) -> str:
     """A CSV cell that a spreadsheet can't take for a formula (text from other sites)."""
     v = "" if v is None else str(v)
     return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
 
 
 @router.get("/export.csv")
-def export(ctx: Context = Depends(plugin_ctx)):
+def export(ctx: Context = Depends(plugin_ctx)) -> StreamingResponse:
     lang = title_lang(ctx.db)
     rows = [_row(r, lang) for r in ctx.db.execute(select(table).where(T.user_id == users.current_id())
                                                   .order_by(T.added_at))]
@@ -345,5 +352,5 @@ class WantToRead(Plugin):
     css = _read("want.css")
     html = {"page:want": _read("page.html")}
 
-    def on_start(self, ctx):
+    def on_start(self, ctx: Context, /) -> None:
         ensure_table(ctx.db)

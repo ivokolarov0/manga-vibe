@@ -65,7 +65,7 @@ def _tops(db, totals: dict) -> dict:
                       for sid in series[:TOP]]}
     names = {"genre": {}, "tag": {}, "author": {}}
 
-    def add(kind, name, sid):
+    def add(kind, name, sid) -> None:
         w = names[kind].setdefault(name, [0.0, 0])
         w[0] += weight[sid][0]
         w[1] += weight[sid][1]
@@ -168,8 +168,8 @@ class ReadingStats(Plugin):
     css = _read("stats.css")
     html = {"page:stats": _read("page.html"), "nav-items": (_read("nav.html"), 60)}
 
-    def on_start(self, ctx):
+    def on_start(self, ctx) -> None:
         store.ensure_table(ctx.db)
 
-    def on_page_read(self, ctx, event):
+    def on_page_read(self, ctx, event) -> None:
         store.record(ctx.db, event)

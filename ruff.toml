@@ -64,7 +64,7 @@ ignore = [
 # Type annotations (ANN) are required in the files listed here and nowhere else yet: the list grows a
 # folder at a time, each in a pull request that annotates it (docs/developers.md, Python rules), until the
 # line goes. Tests don't need them (a test returns nothing; fixtures are found by name).
-"!{app/{__init__,activity,backup,bookcase,config,db,direction,i18n,images,lanes,main,models,passwords,plugin_sources,plugin_updates,posters,spines,updater,users,volume_lists}.py,app/contracts/**,app/plugins/{__init__,sdk,check,query,web}.py,app/api/**,app/metadata/**,app/scanner/**}" = ["ANN"]
+"!{app/{__init__,activity,backup,bookcase,config,db,direction,i18n,images,lanes,main,models,passwords,plugin_sources,plugin_updates,posters,spines,updater,users,volume_lists}.py,app/contracts/**,app/plugins/{__init__,sdk,check,query,web}.py,app/plugins/builtin/{anilist,mangabaka,mangaupdates}.py,app/plugins/builtin/{accounts,activity_log,attention_lists,book_labels,cards,content_limits,continue_page,dialogs,filename_parser,home_page,image_reader,library_page,library_query,mcp,nav,nav_sidebar,new_books,offline_reading,random_manga,release_calendar,saved_searches,series_page,settings_pages,title_matcher,want_to_read}/**,app/api/**,app/metadata/**,app/scanner/**}" = ["ANN"]
 # pytest fixtures are imported and then named as test arguments, which looks like a redefinition
 "tests/**" = ["F811"]
 # the started app's output file stays open while it runs, so it can't be a `with`

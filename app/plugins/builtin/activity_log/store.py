@@ -6,10 +6,14 @@ name at the time, so the entries of an account that was removed still read well.
 `user_id` and on `kind`: the page lists the newest first and filters by person and by kind; the
 clean-up removes by `at`.
 """
+from collections.abc import Iterator
 from datetime import datetime, timedelta, UTC
+from typing import Any
 
-from sqlalchemy import JSON, Column, DateTime, Index, Integer, MetaData, String, Table, cast, func, or_, select
+from sqlalchemy import (JSON, Column, ColumnElement, CursorResult, DateTime, Index, Integer, MetaData, Row, Select, String, Table,
+                        cast, func, or_, select)
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from app.plugins import activity
 
@@ -36,7 +40,7 @@ table = Table(
 )
 
 
-def ensure_table(db):
+def ensure_table(db: Session) -> None:
     """Make the table if this database doesn't have it yet."""
     metadata.create_all(db.get_bind(), checkfirst=True)
 
@@ -50,7 +54,7 @@ def _row(entry: dict) -> dict:
             "target_type": target[0], "target_id": target[1], "details": entry.get("details") or {}}
 
 
-def add(db, entry: dict):
+def add(db: Session, entry: dict) -> None:
     """Keep one entry. Not committed (the plugin worker commits; its session has nothing else)."""
     row = _row(entry)
     try:
@@ -61,7 +65,7 @@ def add(db, entry: dict):
         db.execute(table.insert().values(**row))
 
 
-def as_dict(row) -> dict:
+def as_dict(row: Row) -> dict:
     return {"id": row.id, "at": row.at.isoformat(timespec="seconds") + "Z",
             "user_id": row.user_id, "user_name": row.user_name, "ip": row.ip, "via": row.via,
             "kind": row.kind, "group": row.grp, "summary": row.summary,
@@ -69,7 +73,7 @@ def as_dict(row) -> dict:
             "details": row.details or {}}
 
 
-def _utc(value: datetime | None):
+def _utc(value: datetime | None) -> datetime | None:
     """A time as the table keeps it: UTC, without a time zone."""
     if value is None:
         return None
@@ -80,7 +84,8 @@ class NoMatch(Exception):
     """A filter nothing can match (e.g. a user that isn't a number)."""
 
 
-def filtered(user=None, kind=None, group=None, q_text=None, since=None, until=None):
+def filtered(user: str | int | None = None, kind: str | None = None, group: str | None = None,
+             q_text: str | None = None, since: datetime | None = None, until: datetime | None = None) -> Select:
     """The entries the filters let through, as a query. `user` an id or "system"; `kind` one kind, or a
     prefix ending in "." ("account."); `group` one or more, comma-separated; `q_text` words that must all be
     in the summary, the name, the kind, the address or the details; `since` / `until` times (from, and
@@ -110,7 +115,7 @@ def filtered(user=None, kind=None, group=None, q_text=None, since=None, until=No
     return q
 
 
-def page(db, before=None, limit=50, **filters) -> dict:
+def page(db: Session, before: int | None = None, limit: int = 50, **filters: Any) -> dict:
     """Entries, newest first: {"entries": [...], "more": whether there are older ones}. `before` an
     entry id; the filters as filtered() takes them."""
     try:
@@ -126,7 +131,7 @@ def page(db, before=None, limit=50, **filters) -> dict:
     return {"entries": [as_dict(r) for r in rows[:limit]], "more": len(rows) > limit}
 
 
-def each(db, batch=500, **filters):
+def each(db: Session, batch: int = 500, **filters: Any) -> Iterator[Row]:
     """Every entry the filters let through, newest first, a batch at a time (an export of a long log
     never holds it all in memory)."""
     try:
@@ -146,24 +151,28 @@ def each(db, batch=500, **filters):
         before = rows[-1].id
 
 
-def remove_older_than(db, days: int) -> int:
+def _deleted(db: Session, cond: ColumnElement[bool] | None = None) -> int:
+    """Remove the entries (all of them, without `cond`). Not committed. Returns how many went."""
+    try:
+        done = db.execute(table.delete() if cond is None else table.delete().where(cond))
+    except OperationalError:
+        return 0
+    assert isinstance(done, CursorResult)  # a DELETE's result (typed as a plain Result) counts its rows
+    return done.rowcount or 0
+
+
+def remove_older_than(db: Session, days: int) -> int:
     """Remove the entries older than `days` days. Not committed. Returns how many went."""
     cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
-    try:
-        return db.execute(table.delete().where(table.c.at < cutoff)).rowcount or 0
-    except OperationalError:
-        return 0
+    return _deleted(db, table.c.at < cutoff)
 
 
-def clear(db) -> int:
+def clear(db: Session) -> int:
     """Remove every entry. Not committed. Returns how many went."""
-    try:
-        return db.execute(table.delete()).rowcount or 0
-    except OperationalError:
-        return 0
+    return _deleted(db)
 
 
-def people(db) -> list[dict]:
+def people(db: Session) -> list[dict]:
     """Everyone with entries, for the page's filter: [{id, name}], the latest name each had; System
     (id None) and not logged in (id 0) included when they have entries."""
     latest = (select(table.c.user_id, func.max(table.c.id).label("last"))

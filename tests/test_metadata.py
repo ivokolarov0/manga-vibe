@@ -424,12 +424,14 @@ def test_old_id_columns_move_to_their_table(tmp_path):
 
 
 def test_mangabaka_merge_loop_is_an_error_not_empty_metadata():
+    from app.db import SessionLocal
+    from app.plugins import Context
     from app.plugins.builtin import mangabaka
     loop = {"5": {"id": 5, "state": "merged", "merged_with": 6}, "6": {"id": 6, "state": "merged", "merged_with": 5}}
     p = mangabaka.MangaBaka()
     p._get = lambda ctx, path, **kw: loop[path.rsplit("/", 1)[-1]]
-    with pytest.raises(http.ProviderError):
-        p.fetch(None, "5")
+    with SessionLocal() as db, pytest.raises(http.ProviderError):
+        p.fetch(Context(p, db), "5")
 
 
 def test_all_providers_down_keeps_unmatched(client):

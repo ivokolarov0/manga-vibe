@@ -3,7 +3,7 @@ fallback for titles not on AniList (or while AniList is down)."""
 import re
 
 from app.plugins.sdk import clean_html, editions, has_script, http
-from app.plugins import Candidate, Plugin
+from app.plugins import Candidate, Context, Plugin
 
 API = "https://api.mangaupdates.com/v1"
 URL_ID = re.compile(r"mangaupdates\.com/series/([0-9a-z]+)", re.I)
@@ -14,7 +14,7 @@ NATIVE_SCRIPT = {"JP": "ja", "KR": "ko", "CN": "zh"}
 MAX_TAGS = 20
 
 
-def status_of(s):
+def status_of(s: dict) -> str:
     text = (s.get("status") or "").lower()
     if "hiatus" in text:
         return "HIATUS"
@@ -27,17 +27,18 @@ def status_of(s):
     return "UNKNOWN"
 
 
-def year_of(s):
+def year_of(s: dict) -> int | None:
     m = re.match(r"\d{4}", str(s.get("year") or ""))
     return int(m.group()) if m else None
 
 
-def normalize(s):
-    fmt, country = TYPES.get(s.get("type"), (None, None))
+def normalize(s: dict) -> dict:
+    fmt, country = TYPES.get(s.get("type") or "", (None, None))
     assoc = [a["title"] for a in s.get("associated") or [] if a.get("title")]
-    script = NATIVE_SCRIPT.get(country)
+    script = NATIVE_SCRIPT.get(country) if country else None
     native = next((a for a in assoc if script and has_script(a, script)), None)
-    authors, by_name = [], {}
+    authors: list[dict] = []
+    by_name: dict[str, dict] = {}
     for a in s.get("authors") or []:
         if a["name"] in by_name:
             by_name[a["name"]]["role"] += ", " + a.get("type", "")
@@ -71,9 +72,9 @@ class MangaUpdates(Plugin):
     url = "https://www.mangaupdates.com"
     permissions = ["Connects to api.mangaupdates.com", "Fills in series metadata"]
 
-    def search(self, ctx, query, year=None):
+    def search(self, ctx: Context, query: str, year: int | None = None, /) -> list[Candidate]:
         r = http.post_json(f"{API}/series/search", {"search": query, "perpage": 10})
-        out = []
+        out: list[Candidate] = []
         for res in r.get("results") or []:
             rec = res["record"]
             others = [res["hit_title"]] if res.get("hit_title") and res["hit_title"] != rec["title"] else []
@@ -83,10 +84,10 @@ class MangaUpdates(Plugin):
                 year=year_of(rec), format=rec.get("type"), other_titles=others))
         return out
 
-    def fetch(self, ctx, provider_id):
+    def fetch(self, ctx: Context, provider_id: str, /) -> dict:
         return normalize(http.get_json(f"{API}/series/{provider_id}"))
 
-    def id_from_url(self, url):
+    def id_from_url(self, url: str, /) -> str | None:
         m = URL_ID.search(url)
         if not m:
             return None

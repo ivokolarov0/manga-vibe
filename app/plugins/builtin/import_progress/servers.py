@@ -32,7 +32,7 @@ class Direct:
     about one request a second per site would make a big Kavita library take many minutes."""
 
     class ProviderError(Exception):
-        def __init__(self, message, status=None):
+        def __init__(self, message, status=None) -> None:
             super().__init__(message)
             self.status = status
 

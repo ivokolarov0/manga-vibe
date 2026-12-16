@@ -22,15 +22,17 @@ import threading
 import time
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import users
 from app.plugins import Context, Plugin, activity, manager
-from app.plugins.sdk import (Book, Link, SessionLocal, Series, content_rating, get_or_404, get_setting,
+from app.plugins.sdk import (Book, Link, Route, SessionLocal, Series, content_rating, get_or_404, get_setting,
                              set_setting)
 from app.users import manage
 from app.plugins.web import plugin_ctx
@@ -44,19 +46,20 @@ _cache = {"rules": None, "at": 0.0, "rating_of": {}}
 _lock = threading.Lock()
 # False: no account has a limit, so ContentGuard has nothing to check (None: not known yet)
 limits_hint = None
-router = APIRouter(dependencies=[manage])
+router = APIRouter(dependencies=[manage], route_class=Route)
+type Limit = tuple[list[str], bool]  # (allowed ratings, show unrated)
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
-def invalidate():
+def invalidate() -> None:
     with _lock:
         _cache.update(rules=None, at=0.0, rating_of={})
 
 
-def rules(db) -> dict:
+def rules(db: Session) -> dict:
     """{user id (str): {"max", "unrated"}} (cached)."""
     global limits_hint
     with _lock:
@@ -69,7 +72,7 @@ def rules(db) -> dict:
     return found
 
 
-def limit_of(db, user=None):
+def limit_of(db: Session, user: users.User | None = None) -> Limit | None:
     """(allowed ratings, show unrated) for this user (the current one), or None: no limit (admins too)."""
     user = user or users.current()
     if user.can_manage:
@@ -80,14 +83,14 @@ def limit_of(db, user=None):
     return content_rating.allowed(rule["max"]), rule.get("unrated") == "show"
 
 
-def condition(limit):
+def condition(limit: Limit) -> ColumnElement[bool]:
     """SQL on Series: within this limit."""
     allowed, show_unrated = limit
     col = content_rating.effective()
     return or_(col.in_(allowed), col.is_(None)) if show_unrated else col.in_(allowed)
 
 
-def _series_rating(db, kind, item_id):
+def _series_rating(db: Session, kind: str, item_id: int) -> tuple[bool, str | None]:
     """(found, rating) of the series this series, book or link belongs to (cached a moment)."""
     key = (kind, item_id)
     with _lock:
@@ -107,7 +110,7 @@ def _series_rating(db, kind, item_id):
     return found
 
 
-def _refused(kind, item_id) -> bool:
+def _refused(kind: str, item_id: int) -> bool:
     """Is this series, book or link above the current account's limit?"""
     with SessionLocal() as db:
         limit = limit_of(db)
@@ -125,10 +128,10 @@ class ContentGuard:
     account's limit: its page, books, pages, pictures and progress, as for a library it may not see. Costs
     nothing while no account has a limit."""
 
-    def __init__(self, app):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and limits_hint is not False:
             m = _PATH.match(scope["path"])
             if m and await run_in_threadpool(_refused, m[1], int(m[2])):
@@ -138,7 +141,7 @@ class ContentGuard:
 
 
 @router.get("/limits")
-def get_limits(ctx: Context = Depends(plugin_ctx)):
+def get_limits(ctx: Context = Depends(plugin_ctx)) -> dict:
     return rules(ctx.db)
 
 
@@ -148,7 +151,7 @@ class LimitBody(BaseModel):
 
 
 @router.put("/limits/{user_id}")
-def put_limit(user_id: int, body: LimitBody, ctx: Context = Depends(plugin_ctx)):
+def put_limit(user_id: int, body: LimitBody, ctx: Context = Depends(plugin_ctx)) -> dict:
     """An account's highest content rating (None: no limit), and whether it sees unrated series."""
     global limits_hint
     if body.max is not None and body.max not in content_rating.RATINGS:
@@ -178,7 +181,7 @@ class RatingBody(BaseModel):
 
 
 @router.put("/series/{series_id}")
-def put_rating(series_id: int, body: RatingBody, ctx: Context = Depends(plugin_ctx)):
+def put_rating(series_id: int, body: RatingBody, ctx: Context = Depends(plugin_ctx)) -> dict:
     """The owner's own rating for a series (None: its metadata's again)."""
     if body.rating is not None and body.rating not in content_rating.RATINGS:
         raise HTTPException(400, "Content rating: safe, suggestive or mature")
@@ -210,10 +213,10 @@ class ContentLimits(Plugin):
     html = {"account-row": _read("account_row.html"), "series-edit": _read("edit_field.html"),
             "series-panels": _read("series_panel.html")}
 
-    def on_start(self, ctx):
+    def on_start(self, ctx: Context, /) -> None:
         invalidate()
         rules(ctx.db)  # sets limits_hint: with no limits at all, the guard checks nothing
 
-    def series_filter(self, ctx, request):
+    def series_filter(self, ctx: Context, request: Request, /) -> list:
         limit = limit_of(ctx.db)
         return [condition(limit)] if limit else []

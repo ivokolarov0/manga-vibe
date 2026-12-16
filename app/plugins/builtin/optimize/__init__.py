@@ -54,7 +54,7 @@ class Optimize(Plugin):
         Action("stop", "Stop"),
     ]
 
-    def on_start(self, ctx):
+    def on_start(self, ctx) -> None:
         if core.queue():  # the app restarted (or plugins were reloaded) during "Optimize all": carry on
             core.start(ctx)
 

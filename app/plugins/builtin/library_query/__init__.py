@@ -8,11 +8,14 @@ query_schema(), so a plugin that replaces this one (provides = {"library-query":
 A copy of this file is a good start for your own: keep the parameter names you keep (saved searches and
 links store them), and see docs/PLUGINS.md, "The library-query job".
 """
-from sqlalchemy import String, and_, cast, exists, func, or_
+from collections.abc import Iterable
+
+from sqlalchemy import ColumnElement, String, and_, cast, exists, func, or_
+from starlette.datastructures import QueryParams
 
 from app.plugins.sdk import N_, Series, SeriesTag, Tag, content_rating
-from app.plugins import Plugin
-from app.plugins.query import day_range, flag, number, values
+from app.plugins import Context, Plugin
+from app.plugins.query import ListQuery, day_range, flag, number, values
 
 # The labels stay English in the schema (assistants read it too); N_() marks them, and the page shows them
 # in its language (t() in app.js, issue #263)
@@ -50,7 +53,7 @@ SORTS = [("title", N_("Title"), "asc", ["A → Z", "Z → A"]), ("added", N_("Re
          ("unread", N_("Unread count"), "desc", [N_("Fewest first"), N_("Most first")])]
 
 
-def choice(key, label, options):
+def choice(key: str, label: str, options: Iterable[tuple[str, str]]) -> dict:
     return {"key": key, "label": label, "kind": "choice", "params": [key], "options": [list(o) for o in options]}
 
 
@@ -84,14 +87,14 @@ SCHEMA = {
 }
 
 
-def by_author(name):
+def by_author(name: str) -> ColumnElement[bool]:
     """SQL condition: one of the series' authors (Series.authors, a JSON list of {name, role}) is
     called exactly `name`."""
     people = func.json_each(Series.authors).table_valued("value").alias("people")
     return exists().select_from(people).where(func.json_extract(people.c.value, "$.name") == name)
 
 
-def have_filter(lq, wanted):
+def have_filter(lq: ListQuery, wanted: list[str]) -> ColumnElement[bool]:
     """SQL condition for the Collection filter. Only finished series (and ones the owner marked
     complete) can be complete or incomplete, so those are worked out (in Python, like the chapter-gap
     check) and everything else is unknown."""
@@ -121,10 +124,10 @@ class LibraryQuery(Plugin):
     permissions = ["Decides which series the library lists and in what order; connects to nothing"]
     provides = {"library-query": 1}
 
-    def query_schema(self, ctx):
+    def query_schema(self, ctx: Context) -> dict:
         return SCHEMA
 
-    def filter_query(self, ctx, lq, params):
+    def filter_query(self, ctx: Context, lq: ListQuery, params: QueryParams) -> None:
         """The GET /api/series filters (q, genre, exclude, author, pub, read, match, format, have, fav, year_min,
         year_max, score_min, chapters_min/max, volumes_min/max, length_unknown, letter, added_from, added_to
         with tz).
@@ -193,7 +196,7 @@ class LibraryQuery(Plugin):
             q = q.filter(lq.reading_status().in_(values(params, "read")))
         lq.query = q
 
-    def sort_order(self, ctx, lq, params):
+    def sort_order(self, ctx: Context, lq: ListQuery, params: QueryParams) -> list:
         """sort=title|added|updated|read|score|year|unread, order=asc|desc (else the sort's own)."""
         sort = params.get("sort") or "title"
         found = next((s for s in SORTS if s[0] == sort), SORTS[0])

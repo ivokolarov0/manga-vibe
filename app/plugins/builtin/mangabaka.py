@@ -6,9 +6,10 @@ Public endpoints need no key. An optional personal access token (mb-..., from th
 settings) is sent as x-api-key; with "Include adult titles" on, it lets the search return the
 entries MangaBaka hides from anonymous requests."""
 import re
+from typing import Any
 
 from app.plugins.sdk import clean_html, get_setting, http
-from app.plugins import Candidate, FieldDef, Plugin, SettingDef
+from app.plugins import Candidate, Context, FieldDef, Plugin, SettingDef
 
 API = "https://api.mangabaka.org/v1"
 URL_ID = re.compile(r"mangabaka\.(?:org|dev)/(?:manga/)?(\d+)", re.I)
@@ -22,35 +23,38 @@ MAX_TAGS = 20
 MAX_MERGES = 3  # a merged entry points to the one it became; don't follow a loop forever
 
 
-def _int(value):
+def _int(value: object) -> int | None:
     """'43' or 43.0 -> 43; None for '', None or text that isn't a number."""
+    if not isinstance(value, str | int | float):
+        return None
     try:
         return int(float(value))
-    except (TypeError, ValueError):
+    except ValueError:
         return None
 
 
-def _cover(s, size="raw"):
+def _cover(s: dict, size: str = "raw") -> str | None:
     c = s.get("cover") or {}
     if size == "raw":
         return (c.get("raw") or {}).get("url")
     return (c.get(size) or {}).get("x2") or (c.get("raw") or {}).get("url")
 
 
-def _titles(s):
+def _titles(s: dict) -> list[str]:
     """All the other titles: secondary_titles is {language: [{"title": ...}]}."""
-    out = []
+    out: list[str] = []
     for items in (s.get("secondary_titles") or {}).values():
         out += [x["title"] for x in items or [] if x.get("title")]
     return out
 
 
-def _genre(slug):
+def _genre(slug: str) -> str:
     return slug.replace("_", " ").title()  # "slice_of_life" -> "Slice Of Life"
 
 
-def _authors(s):
-    out, by_name = [], {}
+def _authors(s: dict) -> list[dict]:
+    out: list[dict] = []
+    by_name: dict[str, dict] = {}
     for role, names in (("Author", s.get("authors")), ("Artist", s.get("artists"))):
         for name in names or []:
             if name in by_name:
@@ -61,18 +65,19 @@ def _authors(s):
     return out
 
 
-def _tags(s):
+def _tags(s: dict) -> list[dict]:
     if s.get("tags_v2"):
         return [{"name": x["name"], "rank": None, "spoiler": bool(x.get("is_spoiler"))}
                 for x in s["tags_v2"][:MAX_TAGS] if x.get("name")]
     return [{"name": x, "rank": None, "spoiler": False} for x in (s.get("tags") or [])[:MAX_TAGS]]
 
 
-def _sources(s):
+def _sources(s: dict) -> tuple[dict, list[dict]]:
     """The ids MangaBaka knows on the other sites, and links to them."""
     src = s.get("source") or {}
     sid = lambda key: (src.get(key) or {}).get("id")
-    ids, links = {}, []
+    ids: dict[str, int | str] = {}
+    links: list[dict] = []
     al, mal = _int(sid("anilist")), _int(sid("my_anime_list"))  # None for a malformed id: left out
     if al:
         ids["anilist"] = al
@@ -91,7 +96,7 @@ def _sources(s):
     return ids, links
 
 
-def _base36(n):
+def _base36(n: int) -> str:
     digits = "0123456789abcdefghijklmnopqrstuvwxyz"
     out = ""
     while n:
@@ -100,7 +105,7 @@ def _base36(n):
     return out or "0"
 
 
-def normalize(s):
+def normalize(s: dict) -> dict:
     lang = (s.get("original_language") or "").lower()
     kind = s.get("type")
     ids, links = _sources(s)
@@ -112,7 +117,7 @@ def normalize(s):
         "title_english": english, "title_romaji": romaji, "title_native": native,
         "synonyms": [t for t in dict.fromkeys(_titles(s)) if t not in (native, romaji, english)],
         "description": clean_html(s.get("description")),
-        "publication_status": STATUSES.get(s.get("status"), "UNKNOWN"),
+        "publication_status": STATUSES.get(s.get("status") or "", "UNKNOWN"),
         "start_year": _int(s.get("year")), "format": "NOVEL" if kind == "novel" else "MANGA",
         "country_of_origin": COUNTRIES.get(lang), "chapters_total": _int(s.get("total_chapters")),
         "volumes_total": _int(s.get("final_volume")),
@@ -142,18 +147,18 @@ class MangaBaka(Plugin):
                         "account lets the search find adult entries too, when Include adult titles is on."),
     ]
 
-    def _get(self, ctx, path, **params):
+    def _get(self, ctx: Context, path: str, **params: object) -> Any:
         key = (ctx.setting("api_key") or "").strip()
         r = http.get_json(f"{API}{path}", params=params or None, headers={"x-api-key": key} if key else None)
         return r.get("data") if isinstance(r, dict) else None
 
-    def search(self, ctx, query, year=None):
-        params = {"q": query, "limit": 10}
+    def search(self, ctx: Context, query: str, year: int | None = None, /) -> list[Candidate]:
+        params: dict[str, object] = {"q": query, "limit": 10}
         if not get_setting(ctx.db, "include_adult", False):
             # what AniList's isAdult marks. Not "erotica" too: MangaBaka gives that to mainstream
             # seinen like Berserk, which AniList doesn't count as adult and the owner expects to match
             params["not_content_rating"] = "pornographic"
-        out = []
+        out: list[Candidate] = []
         for s in self._get(ctx, "/series/search", **params) or []:
             if s.get("state") not in (None, "active"):
                 continue
@@ -166,7 +171,7 @@ class MangaBaka(Plugin):
                 other_titles=[t for t in titles[1:] if t], data=d))
         return out
 
-    def fetch(self, ctx, provider_id):
+    def fetch(self, ctx: Context, provider_id: str, /) -> dict:
         s = self._get(ctx, f"/series/{int(provider_id)}")
         for _ in range(MAX_MERGES):  # an entry merged into another: use that one
             if not s or s.get("state") != "merged" or not s.get("merged_with"):
@@ -178,6 +183,6 @@ class MangaBaka(Plugin):
             raise http.ProviderError(f"MangaBaka series {provider_id} is {s.get('state')}, not an entry to use")
         return normalize(s)
 
-    def id_from_url(self, url):
+    def id_from_url(self, url: str, /) -> str | None:
         m = URL_ID.search(url)
         return m.group(1) if m else None

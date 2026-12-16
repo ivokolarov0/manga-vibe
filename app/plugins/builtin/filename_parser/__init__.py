@@ -28,12 +28,12 @@ TRAILING_NUM = re.compile(r"(\d+(?:\.\d+)?)([a-z])?\s*$", re.I)
 LONE_NUM = re.compile(r"(?<![a-z\d.])(\d+(?:\.\d+)?)(?![a-z\d])", re.I)
 
 
-def _suffix(letter):
+def _suffix(letter: str | None) -> float:
     """'a' -> +0.1, 'b' -> +0.2 so 15a sorts between 15 and 16."""
     return 0.1 * (ord(letter.lower()) - 96) if letter else 0
 
 
-def _clean(s):
+def _clean(s: str) -> str:
     """Without [groups], {tags}, (2020) (Digital) and the like, underscores and extra spaces."""
     s = PARENS.sub(" ", BRACKETS.sub(" ", s)).replace("_", " ")
     return re.sub(r"\s+", " ", s).strip()
@@ -100,5 +100,5 @@ class FilenameParser(Plugin):
     permissions = ["Reads book file names; connects to nothing"]
     provides = {"scanner:parser": 1}
 
-    def parse_name(self, filename, series_title=""):
+    def parse_name(self, filename: str, series_title: str = "") -> Parsed:
         return parse(filename, series_title)

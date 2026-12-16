@@ -20,15 +20,17 @@ Its API, at /api/plugins/release-calendar/api/:
 """
 import threading
 import time
+from collections.abc import Collection
 from datetime import date, datetime, timedelta, UTC
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import Column, Date, DateTime, Float, Index, Integer, MetaData, String, Table, delete, select
+from sqlalchemy import Column, Date, DateTime, Float, Index, Integer, MetaData, Row, String, Table, delete, select
+from sqlalchemy.orm import Session
 
 from app import users
-from app.plugins import Action, Context, HomeSection, Page, Plugin
-from app.plugins.sdk import (N_, Series, SeriesExternalId, SeriesRead, SeriesState, display_title, http, numberings,
+from app.plugins import Action, ActionResult, Context, HomeSection, Page, Plugin
+from app.plugins.sdk import (N_, Route, Series, SeriesExternalId, SeriesRead, SeriesState, display_title, http, numberings,
                              poster_version, t, title_lang, tn, visible_series)
 from app.plugins.web import plugin_ctx
 
@@ -65,24 +67,24 @@ release_series = Table(
     Column("next_chapter", Integer),
     Column("every", Float),        # the usual days between chapters
 )
-router = APIRouter()
+router = APIRouter(route_class=Route)
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
-def ensure_tables(db):
+def ensure_tables(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
 
 
-def _now():
+def _now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
 # ---------------------------------------------------------------- asking MangaUpdates
 
-def followed_ids(db) -> set:
+def followed_ids(db: Session) -> set[int]:
     """The series anyone follows: reading, planned or on hold, a favorite, or read in (every account's)."""
     out = {sid for (sid,) in db.query(SeriesState.series_id).filter(
         (SeriesState.favorite.is_(True)) | SeriesState.reading_status.in_(FOLLOWED))}
@@ -90,15 +92,15 @@ def followed_ids(db) -> set:
     return out
 
 
-def checked_series(db) -> list[tuple[int, str]]:
+def checked_series(db: Session) -> list[tuple[int, str]]:
     """[(series id, MangaUpdates id)] of the series the plugin looks after: matched on MangaUpdates, here, and
     not finished or cancelled."""
-    return db.query(Series.id, SeriesExternalId.value).join(SeriesExternalId, SeriesExternalId.series_id == Series.id).filter(
+    return [(sid, mu) for sid, mu in db.query(Series.id, SeriesExternalId.value).join(SeriesExternalId, SeriesExternalId.series_id == Series.id).filter(
         SeriesExternalId.site == "mangaupdates", Series.missing_since.is_(None),
-        Series.publication_status.not_in(DONE)).all()
+        Series.publication_status.not_in(DONE))]
 
 
-def prune(db) -> int:
+def prune(db: Session) -> int:
     """Forget the series it doesn't look after any more (finished, unmatched, gone, deleted): their releases
     and estimates would otherwise stay on the page for ever. Not committed; how many went."""
     keep = {sid for sid, _ in checked_series(db)}
@@ -112,14 +114,14 @@ def prune(db) -> int:
     return len(gone)
 
 
-def due(db, now=None) -> list[tuple[int, str]]:
+def due(db: Session, now: datetime | None = None) -> list[tuple[int, str]]:
     """[(series id, MangaUpdates id)] to ask now, the ones followed first: never asked, or asked long enough
     ago; finished, cancelled and missing series never."""
     now = now or _now()
     rows = checked_series(db)
     checked = {r.series_id: (r.checked_at, r.mu_id) for r in db.execute(select(release_series)).all()}
     followed = followed_ids(db)
-    out = []
+    out: list[tuple[bool, datetime, int, str]] = []
     for sid, mu in rows:
         at, was = checked.get(sid, (None, None))
         every = FOLLOWED_EVERY if sid in followed else OTHERS_EVERY
@@ -128,7 +130,7 @@ def due(db, now=None) -> list[tuple[int, str]]:
     return [(sid, mu) for _, _, sid, mu in sorted(out)]
 
 
-def store(db, series_id: int, mu_id: str, rows: list[dict], today: date):
+def store(db: Session, series_id: int, mu_id: str, rows: list[dict], today: date) -> None:
     """Keep one series' releases and its estimate (not committed)."""
     db.execute(delete(release).where(release.c.series_id == series_id))
     if rows:
@@ -143,7 +145,7 @@ def store(db, series_id: int, mu_id: str, rows: list[dict], today: date):
         db.execute(release_series.insert().values(series_id=series_id, **values))
 
 
-def check(ctx, series_id: int, mu_id: str) -> bool:
+def check(ctx: Context, series_id: int, mu_id: str) -> bool:
     """Ask MangaUpdates about one series and keep the answer; False when it couldn't be reached."""
     try:
         rows = cadence.releases(http, mu_id)
@@ -158,7 +160,7 @@ def check(ctx, series_id: int, mu_id: str) -> bool:
     return True
 
 
-def round_(ctx) -> int:
+def round_(ctx: Context) -> int:
     """One round: every series that's due, until the plugin stops or MangaUpdates stops answering."""
     prune(ctx.db)
     ctx.db.commit()
@@ -173,7 +175,7 @@ def round_(ctx) -> int:
 _wake = threading.Event()  # "Check for releases now": the next round starts at once
 
 
-def _loop(ctx, delay):
+def _loop(ctx: Context, delay: float) -> None:
     http.run_in_background()  # the owner's own searches and matches go first
     until = time.monotonic() + delay
     while not ctx.should_stop():
@@ -192,7 +194,7 @@ def _loop(ctx, delay):
 
 # ---------------------------------------------------------------- what a person sees
 
-def _series(db, request, scope, ids):
+def _series(db: Session, request: Request, scope: str, ids: Collection[int]) -> dict[int, Series]:
     """{id: Series} of these ids this request may see, narrowed to the scope: "mine" (followed by the person),
     "favorites" or "all"."""
     if not ids:
@@ -210,7 +212,7 @@ def _series(db, request, scope, ids):
         return {k: s for k, s in found.items() if own.get(k, (False, None))[0]}
     started = {sid for (sid,) in db.query(SeriesRead.series_id).filter(
         SeriesRead.user_id == uid, SeriesRead.series_id.in_(list(found)), (SeriesRead.started + SeriesRead.done) > 0)}
-    out = {}
+    out: dict[int, Series] = {}
     for k, s in found.items():
         fav, status = own.get(k, (False, None))
         if fav or status in FOLLOWED or (status not in ("completed", "dropped") and k in started):
@@ -218,12 +220,12 @@ def _series(db, request, scope, ids):
     return out
 
 
-def _card(s, lang):
+def _card(s: Series, lang: str) -> dict:
     return {"series": s.id, "title": display_title(s, lang),
             "poster": f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}"}
 
 
-def _have(num, chapter, volume) -> bool | None:
+def _have(num: dict, chapter: str | None, volume: str | None) -> bool | None:
     """Is this release here? True / False by the series' numbering (the last chapter or volume here), None
     when it can't be told (the library counts in the other unit, or no number)."""
     c, v = cadence.number(chapter), cadence.number(volume)
@@ -236,11 +238,11 @@ def _have(num, chapter, volume) -> bool | None:
     return None
 
 
-def upcoming(db, request, scope, days: int, today: date | None = None) -> list[dict]:
+def upcoming(db: Session, request: Request, scope: str, days: int, today: date | None = None) -> list[dict]:
     """The estimated next chapters in the next `days` days, the soonest first. An estimate that passed before
     its series was asked again moves on by its usual gap (no release yet: the next one is later)."""
     today = today or date.today()
-    rows = []
+    rows: list[tuple[date, Row]] = []
     for r in db.execute(select(release_series).where(release_series.c.next_date.is_not(None))).all():
         day = cadence.roll(r.next_date, r.every, today)
         if day <= today + timedelta(days=days):
@@ -252,7 +254,7 @@ def upcoming(db, request, scope, days: int, today: date | None = None) -> list[d
             for day, r in rows if r.series_id in series]
 
 
-def recent(db, request, scope, back: int, today: date | None = None) -> list[dict]:
+def recent(db: Session, request: Request, scope: str, back: int, today: date | None = None) -> list[dict]:
     """The releases of the last `back` days, newest first, one row per series and day (several groups or
     chapters on one day together)."""
     today = today or date.today()
@@ -260,7 +262,8 @@ def recent(db, request, scope, back: int, today: date | None = None) -> list[dic
                       .order_by(release.c.date.desc(), release.c.id)).all()
     series, lang = _series(db, request, scope, list({r.series_id for r in rows})), title_lang(db)
     nums = numberings(db, list(series.values()))
-    out, by = [], {}
+    out: list[dict] = []
+    by: dict[tuple[int, date], dict] = {}
     for r in rows:
         s = series.get(r.series_id)
         if s is None:
@@ -291,7 +294,7 @@ def recent(db, request, scope, back: int, today: date | None = None) -> list[dic
 @router.get("/releases")
 def releases(request: Request, scope: str = Query("mine", pattern="^(mine|favorites|all)$"),
              days: int = Query(60, ge=1, le=366), back: int = Query(30, ge=0, le=366),
-             ctx: Context = Depends(plugin_ctx)):
+             ctx: Context = Depends(plugin_ctx)) -> dict:
     """Coming up in the next `days` days (estimates) and out in the last `back` days, of the series this
     person follows (scope "mine"), their favorites or all they can see."""
     db = ctx.db
@@ -329,16 +332,16 @@ class ReleaseCalendar(Plugin):
     css = _read("releases.css")
     html = {"page:releases": _read("page.html")}
 
-    def on_start(self, ctx):
+    def on_start(self, ctx: Context, /) -> None:
         ensure_tables(ctx.db)
         ctx.run_in_thread(_loop, START_DELAY)
 
-    def on_series_deleted(self, ctx, series):
+    def on_series_deleted(self, ctx: Context, series: Series, /) -> None:
         # its id may come back on a new series: that one mustn't show these
         ctx.db.execute(delete(release).where(release.c.series_id == series.id))
         ctx.db.execute(delete(release_series).where(release_series.c.series_id == series.id))
 
-    def run_global_action(self, ctx, key):
+    def run_global_action(self, ctx: Context, key: str, /) -> ActionResult:
         if key != "check":
             return None
         todo = len(due(ctx.db))
@@ -347,10 +350,10 @@ class ReleaseCalendar(Plugin):
         _wake.set()
         return tn("Checking {n} series in the background", "Checking {n} series in the background", todo)
 
-    def home_section(self, ctx, request, key, limit):
+    def home_section(self, ctx: Context, request: Request, key: str, limit: int, /) -> list:
         """The next releases of the series you follow, the soonest first."""
         today = date.today()
-        out = []
+        out: list[dict] = []
         for r in upcoming(ctx.db, request, "mine", 14, today)[:limit]:
             parts = [t("Ch {n}", n=r["chapter"])] if r["chapter"] else []
             parts.append(when(date.fromisoformat(r["date"]), today))

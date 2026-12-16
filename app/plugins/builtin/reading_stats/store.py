@@ -52,7 +52,7 @@ T = table.c
 REAL = or_(T.seconds > 0, T.pages > 0, T.chapters > 0, T.volumes > 0)
 
 
-def ensure_table(db):
+def ensure_table(db) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
 
 
@@ -62,7 +62,7 @@ def _utc(iso: str) -> datetime:
     return (at.astimezone(UTC) if at.tzinfo else at).replace(tzinfo=None)
 
 
-def record(db, ev: dict):
+def record(db, ev: dict) -> None:
     """One page read (the on_page_read event). Not committed."""
     try:
         _record(db, ev)
@@ -72,7 +72,7 @@ def record(db, ev: dict):
         _record(db, ev)
 
 
-def _record(db, ev):
+def _record(db, ev) -> None:
     at, uid, book = _utc(ev["at"]), ev["user_id"], ev["book_id"]
     page, previous = int(ev["page"]), ev.get("previous")
     forward = max(0, page - previous) if previous is not None else 0
@@ -135,7 +135,7 @@ def _empty():
     return {"seconds": 0.0, "pages": 0, "chapters": 0, "volumes": 0, "sessions": 0}
 
 
-def _add(total, s):
+def _add(total, s) -> None:
     total["seconds"] += s.seconds
     total["pages"] += s.pages
     total["chapters"] += s.chapters
