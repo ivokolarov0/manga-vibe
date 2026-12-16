@@ -7,7 +7,9 @@ often chapters came out lately (an estimate: no site gives future dates for mang
 import re
 import statistics
 from datetime import date, timedelta
+from collections.abc import Iterable
 from itertools import pairwise
+from types import ModuleType
 
 API = "https://api.mangaupdates.com/v1"
 MIN_RELEASES = 3     # fewer chapters with a date: no estimate
@@ -18,16 +20,16 @@ BREAK_DAYS = 45
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
 
-def number(text) -> float | None:
+def number(text: object) -> float | None:
     """The last number of a chapter or volume text: "1201" -> 1201, "10-12" -> 12, "Extra" -> None."""
     found = NUMBER.findall(str(text or ""))
     return float(found[-1]) if found else None
 
 
-def parse(results) -> list[dict]:
+def parse(results: list[dict] | None) -> list[dict]:
     """MangaUpdates' release search results as [{chapter, volume, groups, date}], newest first; rows without a
     usable date are left out."""
-    out = []
+    out: list[dict] = []
     for item in results or []:
         r = item.get("record") or {}
         try:
@@ -42,13 +44,13 @@ def parse(results) -> list[dict]:
     return out
 
 
-def releases(http, mu_id: str) -> list[dict]:
+def releases(http: ModuleType, mu_id: str) -> list[dict]:
     """The series' latest releases (MangaUpdates gives up to 40 a page, the newest first)."""
     body = {"search": str(mu_id), "search_type": "series", "orderby": "date", "asc": "desc", "perpage": 40}
     return parse(http.post_json(f"{API}/releases/search", body).get("results"))
 
 
-def firsts(rows) -> list[tuple[date, float]]:
+def firsts(rows: Iterable[dict]) -> list[tuple[date, float]]:
     """[(date, chapter)] of each chapter's first release (several groups put out the same one), oldest first,
     only chapters going up."""
     first: dict[float, date] = {}
@@ -56,7 +58,8 @@ def firsts(rows) -> list[tuple[date, float]]:
         n = number(r.get("chapter"))
         if n is not None and (n not in first or r["date"] < first[n]):
             first[n] = r["date"]
-    out, top = [], None
+    out: list[tuple[date, float]] = []
+    top = None
     for n, day in sorted(first.items(), key=lambda x: (x[1], x[0])):
         if top is None or n > top:
             out.append((day, n))
@@ -64,7 +67,7 @@ def firsts(rows) -> list[tuple[date, float]]:
     return out
 
 
-def estimate(rows, today: date) -> dict | None:
+def estimate(rows: Iterable[dict], today: date) -> dict | None:
     """{date, chapter, every} for the next chapter: the last one's date plus the usual (median) gap between
     the recent ones, moved on by whole gaps while it's in the past; chapter: the last one's whole number plus
     one (after 51.5: 52).

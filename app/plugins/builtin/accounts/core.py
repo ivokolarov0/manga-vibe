@@ -14,10 +14,13 @@ import re
 import secrets
 import threading
 import time
+from typing import Any
 
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import users
 from app.plugins.sdk import SessionLocal, Throttle, get_setting, hash_password, set_setting
@@ -29,25 +32,26 @@ NOBODY = users.User(0, "", can_manage=False)  # not logged in: only the login pa
 throttle = Throttle()  # wrong passwords per account name
 
 CACHE_SECONDS = 10  # the guard runs for every page and image: the accounts are kept this long
-_cache = {"data": None, "at": 0.0}
+_cache: dict[str, Any] = {"data": None, "at": 0.0}
 _lock = threading.Lock()
 setup_lock = threading.Lock()  # making the first admin: one at a time
-_dummy = []
+_dummy: list[str] = []
+type Account = dict[str, Any]  # {id, name, admin, password, version}: one of the setting's "list"
 
 
-def dummy_hash():
+def dummy_hash() -> str:
     """A hash to check unknown names against, so they take as long as a wrong password."""
     if not _dummy:
         _dummy.append(hash_password(secrets.token_hex(8)))
     return _dummy[0]
 
 
-def invalidate():
+def invalidate() -> None:
     with _lock:
         _cache.update(data=None, at=0.0)
 
 
-def load(db) -> dict:
+def load(db: Session) -> dict:
     """The accounts setting (cached; don't change what it returns, use save())."""
     with _lock:
         if _cache["data"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
@@ -60,50 +64,50 @@ def load(db) -> dict:
     return data
 
 
-def save(db, data):
+def save(db: Session, data: dict) -> None:
     """Store a changed copy of the accounts setting. Not committed."""
     set_setting(db, KEY, data)
     invalidate()
 
 
-def copy(db) -> dict:
+def copy(db: Session) -> dict:
     """A copy of the accounts setting to change and save()."""
     data = load(db)
     return {**data, "list": [dict(a) for a in data["list"]]}
 
 
-def find(data, account_id):
+def find(data: dict, account_id: int) -> Account | None:
     return next((a for a in data["list"] if a["id"] == account_id), None)
 
 
-def by_name(data, name):
+def by_name(data: dict, name: str) -> Account | None:
     return next((a for a in data["list"] if a["name"].lower() == name.strip().lower()), None)
 
 
-def user_of(account) -> users.User:
+def user_of(account: Account) -> users.User:
     return users.User(account["id"], account["name"], can_manage=bool(account["admin"]))
 
 
-def public(account) -> dict:
+def public(account: Account) -> dict:
     return {"id": account["id"], "name": account["name"], "admin": bool(account["admin"])}
 
 
 # ---------------------------------------------------------------- the session cookie
 
-def _sign(secret, body):
+def _sign(secret: str, body: str) -> str:
     return hmac.new(bytes.fromhex(secret), body.encode(), hashlib.sha256).hexdigest()[:32]
 
 
-def make_token(data, account) -> str:
+def make_token(data: dict, account: Account) -> str:
     body = f"{account['id']}.{account.get('version', 0)}.{int(time.time()) + SESSION_DAYS * 86400}"
     return f"{body}.{_sign(data['secret'], body)}"
 
 
-def account_of_token(data, token):
+def account_of_token(data: dict, token: str | None) -> Account | None:
     """The account a (valid, current) token belongs to, else None."""
     try:
-        aid, ver, exp, sig = (token or "").split(".")
-        aid, ver, exp = int(aid), int(ver), int(exp)
+        aid_text, ver_text, exp_text, sig = (token or "").split(".")
+        aid, ver, exp = int(aid_text), int(ver_text), int(exp_text)
     except ValueError:
         return None
     account = find(data, aid)
@@ -113,12 +117,12 @@ def account_of_token(data, token):
     return account
 
 
-def set_cookie(response, data, account):
+def set_cookie(response: Response, data: dict, account: Account) -> None:
     response.set_cookie(COOKIE, make_token(data, account), max_age=SESSION_DAYS * 86400, httponly=True,
                         samesite="lax", path="/")
 
 
-def session_user(cookie):
+def session_user(cookie: str) -> users.User | None:
     """The logged-in user for this cookie, or None."""
     with SessionLocal() as db:
         account = account_of_token(load(db), cookie)
@@ -136,10 +140,10 @@ class AccountsGuard:
     """Every request but the login page needs a logged-in account; it then runs as that user
     (app/users.py), so it sees and changes that person's reading. A plain ASGI middleware."""
 
-    def __init__(self, app):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         # a request whose user is already known: one that came with a key (the MCP server checked it,

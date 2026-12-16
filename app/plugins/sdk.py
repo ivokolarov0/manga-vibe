@@ -44,6 +44,8 @@ from app.api.common import book_label, chapter_gaps, display_title, numberings, 
 
 # For a plugin's own API (router): a row or 404, and the series the person asking may see
 from app.api.common import get_or_404
+# APIRouter(route_class=Route): a route's return annotation is a type, not a response model (Plugin API 69)
+from app.api.common import Route
 # someone's progress in a book, only ever forward: an import's (Plugin API 62, #405)
 from app.api.common import raise_progress
 # tell plugins about reading changed by your plugin: status_of(db, series) before, then
@@ -107,7 +109,7 @@ __all__ = [
     "MAX_TRIES", "Throttle", "TooManyTries", "check_password", "hash_password",
     "READING_MODES", "Parsed", "natural_key", "normalize_title", "BOOK_FORMATS", "TEXT_BOOK", "TEXT_EPUB",
     "book_label", "chapter_gaps", "display_title", "numberings", "poster_version", "title_lang",
-    "get_or_404", "visible_series", "raise_progress", "safety_copy", "emit_reading_events", "status_of",
+    "get_or_404", "Route", "visible_series", "raise_progress", "safety_copy", "emit_reading_events", "status_of",
     "editions", "http", "ID_FIELDS", "ID_SITES", "clean_html", "has_script",
     "N_", "t", "tn",
     "READING_STATUSES", "DEFAULT_SETTINGS", "PERSONAL_SETTINGS", "ScanBusy", "scan_folder", "read_only_mount",

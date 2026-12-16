@@ -11,28 +11,31 @@ only when nothing else is left); the UI is random_manga.js and the markup in *.h
 """
 from pathlib import Path
 
+from collections.abc import Collection
+
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func
+from sqlalchemy.orm import Query, Session
 
-from app.plugins import McpTool, Plugin, SettingDef
+from app.plugins import Context, McpTool, Plugin, SettingDef
 from app.plugins.query import ListQuery, values
-from app.plugins.sdk import Series, display_title, t, title_lang, visible_series
+from app.plugins.sdk import Route, Series, display_title, t, title_lang, visible_series
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent
 YES_NO = [("yes", "Yes"), ("no", "No")]
 MAX_RECENT = 50
 
-router = APIRouter()
+router = APIRouter(route_class=Route)
 
 
-def excluded(ctx) -> list[str]:
+def excluded(ctx: Context) -> list[str]:
     """The reading statuses the settings leave out."""
     return [status for key, status in (("exclude_completed", "completed"), ("exclude_dropped", "dropped"))
             if ctx.setting(key) != "no"]
 
 
-def _candidates(db, base, leave_out):
+def _candidates(db: Session, base: Query[Series], leave_out: list[str]) -> Query[Series]:
     """The series of `base` whose reading status isn't one of `leave_out`."""
     lq = ListQuery(db, base, title_lang(db))
     if leave_out:
@@ -40,7 +43,7 @@ def _candidates(db, base, leave_out):
     return lq.result()
 
 
-def pick(ctx, request, current: int | None = None, recent=()) -> dict:
+def pick(ctx: Context, request: Request, current: int | None = None, recent: Collection[int] = ()) -> dict:
     """A random series this request may see, by the settings: {"series": {id, title}, "message": ""},
     or {"series": None, "message": why there's nothing to pick}."""
     db, leave_out = ctx.db, excluded(ctx)
@@ -68,7 +71,7 @@ def pick(ctx, request, current: int | None = None, recent=()) -> dict:
 
 
 @router.get("/pick")
-def pick_route(request: Request, current: int | None = None, ctx=Depends(plugin_ctx)):
+def pick_route(request: Request, current: int | None = None, ctx: Context = Depends(plugin_ctx)) -> dict:
     """Pick a series. The lists' scope comes along (e.g. the libraries plugin's shelf=3), so it picks
     from the library shown."""
     recent = [int(x) for x in values(request.query_params, "recent") if x.isdigit()][:MAX_RECENT]
@@ -95,7 +98,7 @@ class RandomManga(Plugin):
                                  "read next (read and dropped series are left out, unless the plugin's settings "
                                  "say otherwise)")]
 
-    def run_mcp_tool(self, ctx, name, args):
+    def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> dict:
         if name == "pick":
             # no browser behind it: locked libraries stay locked
             return pick(ctx, Request({"type": "http", "query_string": b"", "headers": []}))

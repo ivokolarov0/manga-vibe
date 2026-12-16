@@ -119,7 +119,7 @@ class Libraries(Plugin):
         return None
 
     # --- folders and switching on/off ----------------------------------------------------------------
-    def on_start(self, ctx):
+    def on_start(self, ctx) -> None:
         """Every folder gets a library (also the ones added while the plugin was off)."""
         global _cleared
         if not _cleared:
@@ -127,10 +127,10 @@ class Libraries(Plugin):
             core.clear_from_env(ctx.db, config.CLEAR_LIBRARY_PASSWORD)
         core.ensure_folder_shelves(ctx.db)
 
-    def on_folders_changed(self, ctx):
+    def on_folders_changed(self, ctx) -> None:
         core.ensure_folder_shelves(ctx.db)
 
-    def on_folder_removed(self, ctx, folder):
+    def on_folder_removed(self, ctx, folder) -> None:
         """The library the app made for this folder goes too, if the owner never set it up and it's
         empty now."""
         db = ctx.db
@@ -142,7 +142,7 @@ class Libraries(Plugin):
             db.delete(shelf)
         core.invalidate()
 
-    def can_switch_off(self, ctx):
+    def can_switch_off(self, ctx) -> str | None:
         """Not while a library has a password: with libraries off, its series would show to everyone."""
         names = [n for (n,) in ctx.db.query(Shelf.name).filter(Shelf.password_hash.is_not(None))
                  .order_by(func.lower(Shelf.name))]

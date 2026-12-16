@@ -9,8 +9,11 @@ order mark, so spreadsheet programs read it as UTF-8. A cell that a spreadsheet 
 import csv
 import io
 import json
+from collections.abc import Iterator
 from datetime import timedelta, timezone, tzinfo, UTC
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from sqlalchemy import Row
 
 from app.plugins.sdk import SessionLocal, t
 
@@ -30,7 +33,7 @@ def zone(name: str | None, offset_minutes: int) -> tzinfo:
     return timezone(timedelta(minutes=offset_minutes))
 
 
-def safe(value) -> str:
+def safe(value: object) -> str:
     """A cell's text, harmless in a spreadsheet."""
     text = "" if value is None else str(value)
     return "'" + text if text.startswith(FORMULA) else text
@@ -41,7 +44,7 @@ def header() -> list[str]:
             t("Kind"), t("Group"), t("Summary"), t("Target"), t("Target ID"), t("Details")]
 
 
-def row_of(r, tz, words) -> list[str]:
+def row_of(r: Row, tz: tzinfo, words: dict[str, str]) -> list[str]:
     at = r.at.replace(tzinfo=UTC)
     who = words["system"] if r.user_id is None else r.user_name
     return [safe(v) for v in (
@@ -51,12 +54,12 @@ def row_of(r, tz, words) -> list[str]:
         json.dumps(r.details or {}, ensure_ascii=False, sort_keys=True))]
 
 
-def csv_rows(filters: dict, tz):
+def csv_rows(filters: dict, tz: tzinfo) -> Iterator[str]:
     """The file, a piece at a time: the header (in the language of the request, worked out now), then
     the rows, read in batches from a database session of the export's own."""
     head, words = header(), {"system": t("System"), "yes": t("Yes")}
 
-    def lines():
+    def lines() -> Iterator[str]:
         buf = io.StringIO()
         out = csv.writer(buf, lineterminator="\r\n")
         buf.write(BOM)

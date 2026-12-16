@@ -18,7 +18,7 @@ NOISE = re.compile(r"\((?:digital|official|complete|[^)]*scan[^)]*|[^)]*rip[^)]*
 PARENS = re.compile(r"\([^)]*\)")
 
 
-def clean_query(folder_name):
+def clean_query(folder_name: str) -> tuple[str, int | None]:
     """'[Group] Berserk (1989) (Digital)' -> ('Berserk', 1989)"""
     m = YEAR.search(folder_name)
     year = int(m.group(1)) if m else None
@@ -31,9 +31,9 @@ def clean_query(folder_name):
     return (re.sub(r"\s+", " ", stripped) if stripped else s), year
 
 
-def title_similarity(query, titles):
+def title_similarity(query: str, titles: list[str]) -> float:
     q = normalize_title(query)
-    best = 0
+    best: float = 0
     for t in titles:
         n = normalize_title(t)
         if not n:
@@ -42,7 +42,8 @@ def title_similarity(query, titles):
     return best
 
 
-def score(query, titles, year=None, cand_year=None, cand_format=None, novel=False):
+def score(query: str, titles: list[str], year: int | None = None, cand_year: int | None = None,
+          cand_format: str | None = None, novel: bool = False) -> int:
     """novel: the series' books are light novels (text EPUBs), so the novel is the right match."""
     s = title_similarity(query, titles)
     if year and cand_year:
@@ -56,7 +57,7 @@ def score(query, titles, year=None, cand_year=None, cand_format=None, novel=Fals
     return max(0, min(100, round(s)))
 
 
-def pick(scored, threshold=90, lead=10):
+def pick[T](scored: list[tuple[int, T]], threshold: int = 90, lead: int = 10) -> T | None:
     """scored: list of (score, item), best first. The best item if confident, else None."""
     if not scored or scored[0][0] < threshold:
         return None
@@ -75,11 +76,12 @@ class TitleMatcher(Plugin):
     permissions = ["Reads series folder names; connects to nothing (the providers do)"]
     provides = {"metadata:matcher": 1}
 
-    def match_query(self, folder_name):
+    def match_query(self, folder_name: str) -> tuple[str, int | None]:
         return clean_query(folder_name)
 
-    def match_score(self, query, titles, year=None, cand_year=None, cand_format=None, novel=False):
+    def match_score(self, query: str, titles: list[str], year: int | None = None, cand_year: int | None = None,
+                    cand_format: str | None = None, novel: bool = False) -> int:
         return score(query, titles, year, cand_year, cand_format, novel)
 
-    def match_pick(self, scored, threshold=90, lead=10):
+    def match_pick[T](self, scored: list[tuple[int, T]], threshold: int = 90, lead: int = 10) -> T | None:
         return pick(scored, threshold, lead)

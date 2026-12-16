@@ -14,11 +14,12 @@ from urllib.parse import parse_qsl, urlencode
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import Context, McpTool, Plugin
 from app.plugins.query import search_params
-from app.plugins.sdk import get_setting, set_setting, t
+from app.plugins.sdk import Route, get_setting, set_setting, t
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent
@@ -27,19 +28,19 @@ MAX = 200
 # never kept: where the list was, not what it shows
 NOT_KEPT = {"page", "cursor", "limit"}
 
-router = APIRouter(prefix="/searches")
+router = APIRouter(prefix="/searches", route_class=Route)
 
 
-def _key():
+def _key() -> str:
     """Each user's own list (app/users.py); the owner's is jobs:saved-searches itself."""
     return users.personal_key(KEY)
 
 
-def _all(db):
+def _all(db: Session) -> list[dict]:
     return list(get_setting(db, _key(), []) or [])
 
 
-def _clean(db, query: str) -> str:
+def _clean(db: Session, query: str) -> str:
     """What a saved search keeps: the library's filters and sort, the parameters the library-query
     plugin names (#204), so a replacement's own filters are kept too. Not the page."""
     keep = search_params(db)
@@ -48,7 +49,7 @@ def _clean(db, query: str) -> str:
 
 
 @router.get("")
-def list_saved(ctx: Context = Depends(plugin_ctx)):
+def list_saved(ctx: Context = Depends(plugin_ctx)) -> list[dict]:
     return _all(ctx.db)
 
 
@@ -58,7 +59,7 @@ class SavedBody(BaseModel):
 
 
 @router.post("")
-def add_saved(body: SavedBody, ctx: Context = Depends(plugin_ctx)):
+def add_saved(body: SavedBody, ctx: Context = Depends(plugin_ctx)) -> dict:
     """Save a search. The same name again replaces that one's filters."""
     name, query = body.name.strip(), _clean(ctx.db, body.query)
     if not name:
@@ -80,7 +81,7 @@ def add_saved(body: SavedBody, ctx: Context = Depends(plugin_ctx)):
 
 
 @router.delete("/{saved_id}")
-def delete_saved(saved_id: int, ctx: Context = Depends(plugin_ctx)):
+def delete_saved(saved_id: int, ctx: Context = Depends(plugin_ctx)) -> dict:
     items = _all(ctx.db)
     if not any(x["id"] == saved_id for x in items):
         raise HTTPException(404, "Saved search not found")
@@ -89,7 +90,7 @@ def delete_saved(saved_id: int, ctx: Context = Depends(plugin_ctx)):
     return {"ok": True}
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
@@ -110,7 +111,7 @@ class SavedSearches(Plugin):
     # for assistants (the Remote control plugin); "show" is a screen command in saved_searches.js
     mcp_tools = [McpTool("list", "Your saved searches: each one's name, its filters as words, and its query")]
 
-    def run_mcp_tool(self, ctx, name, args):
+    def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> dict:
         if name == "list":
             return {"saved_searches": [{"name": x["name"], "query": x["query"]} for x in _all(ctx.db)]}
         raise ValueError(f"No tool {name}")

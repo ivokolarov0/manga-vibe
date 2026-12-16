@@ -14,14 +14,15 @@ the first admin's reading.
 """
 from pathlib import Path
 
-from app.plugins import Plugin
+from app.plugins import Context, Plugin
+from app.users import User
 
 from . import api, core
 
 HERE = Path(__file__).parent
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
@@ -44,7 +45,7 @@ class Accounts(Plugin):
             "settings": _read("settings.html"),
             "sheets": _read("login.html")}
 
-    def find_user(self, ctx, user_id):
+    def find_user(self, ctx: Context, user_id: int, /) -> User | None:
         """The account with this id as a user (e.g. for an MCP key), or None once it was deleted."""
         account = core.find(core.load(ctx.db), user_id)
         return core.user_of(account) if account else None

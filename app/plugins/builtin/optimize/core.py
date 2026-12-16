@@ -162,7 +162,7 @@ def candidate(book):
     return book.format in BOOK_FORMATS and not book.error and book.missing_since is None
 
 
-def writable(folder: Path):
+def writable(folder: Path) -> None:
     """Raise Blocked when files in this folder can't be replaced."""
     if read_only_mount(folder):
         raise Blocked(READ_ONLY)
@@ -309,7 +309,7 @@ def swap_in(db, book, result, before, should_stop=lambda: False):
     return before[0], book.file_size  # the whole book (for a folder: all its pages)
 
 
-def _swap_pages(db, book, folder: Path, result):
+def _swap_pages(db, book, folder: Path, result) -> None:
     """A folder book: each new page in, then its old one out. A page whose old file can't be removed
     loses its new one again, so no page is ever there twice. If that happens after some pages were
     swapped, the book's row is updated to the folder as it is (those pages stay converted)."""
@@ -343,7 +343,7 @@ def _retry(fn, *args, tries=5):
             time.sleep(1)
 
 
-def _discard(result):
+def _discard(result) -> None:
     if result["format"] == "folder":
         for temp, _ in result["pages"].values():
             temp.unlink(missing_ok=True)
@@ -351,7 +351,7 @@ def _discard(result):
         result["temp"].unlink(missing_ok=True)
 
 
-def clean_leftovers(folder: Path):
+def clean_leftovers(folder: Path) -> None:
     """Hidden files a crash left behind in a series folder."""
     for dirpath, _, files in os.walk(folder):
         for f in files:
@@ -428,7 +428,7 @@ def series_to_optimize(db):
     return out
 
 
-def start(plugin_ctx):
+def start(plugin_ctx) -> None:
     """Start the worker. One that is still running may be past its last look at the queue, or
     stopping (Stop, Reload plugins): it starts a new one for the queue when it ends."""
     with _state_lock:
@@ -441,7 +441,7 @@ def start(plugin_ctx):
         state["thread"] = plugin_ctx.run_in_thread(_work)
 
 
-def stop():
+def stop() -> None:
     with _state_lock:
         state["stop"], state["restart"] = True, False
     _edit_queue(lambda q: [])
@@ -452,7 +452,7 @@ def running():
     return t is not None and t.is_alive()
 
 
-def _work(ctx):
+def _work(ctx) -> None:
     should_stop = lambda: state["stop"] or ctx.should_stop()  # noqa: E731
     try:
         while not should_stop():
@@ -486,7 +486,7 @@ def plugins_manager():
     return manager
 
 
-def _optimize_series(ctx, series_id, should_stop):
+def _optimize_series(ctx, series_id, should_stop) -> bool:
     """Optimize the series' books that need it. True when the owner asked for it again while it ran
     (Optimize this series, to retry failed books): it is then done once more."""
     from app.plugins.builtin.optimize import settings_of
@@ -557,7 +557,7 @@ def _optimize_one(ctx, book, fmt, quality, should_stop):
     return {"size": book.file_size, "mtime": book.mtime, "before": old, "after": new}
 
 
-def _size(n):
+def _size(n) -> str | None:
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
             return f"{n:.0f} {unit}" if unit in ("B", "KB") else f"{n:.1f} {unit}"

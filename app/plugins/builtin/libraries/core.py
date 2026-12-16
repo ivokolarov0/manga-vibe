@@ -116,7 +116,7 @@ _cache = {"versions": None, "at": 0.0, "shelf_of": {}, "access": None, "access_a
 _cache_lock = threading.Lock()
 
 
-def invalidate():
+def invalidate() -> None:
     with _cache_lock:
         _cache.update(versions=None, at=0.0, shelf_of={}, access=None, ids=None)
 
@@ -168,7 +168,7 @@ def _all_shelf_ids(db) -> set[int]:
     return ids
 
 
-def set_access(db, user_id, shelf_ids):
+def set_access(db, user_id, shelf_ids) -> None:
     """Which libraries an account sees: a list of ids, or None for all. Not committed."""
     global access_hint
     rules = dict(get_setting(db, ACCESS_KEY, {}) or {})
@@ -262,7 +262,7 @@ def shelf_for_folder(db, folder):
     return shelf
 
 
-def ensure_folder_shelves(db):
+def ensure_folder_shelves(db) -> None:
     """Every folder gets a shelf: after the upgrade one per folder, so nothing looks different."""
     for folder in db.query(Library).filter(Library.shelf_id.is_(None)).order_by(Library.id).all():
         folder.shelf_id = shelf_for_folder(db, folder).id
@@ -326,7 +326,7 @@ class LockGuard:
     locked shelf: details, pages, thumbnails, posters, progress, link icons, changes. Costs nothing
     while no shelf has a password. A plain ASGI middleware, like RememberAddress in app/main.py."""
 
-    def __init__(self, app):
+    def __init__(self, app) -> None:
         self.app = app
 
     async def __call__(self, scope, receive, send):
@@ -365,7 +365,7 @@ def clear_passwords(db, which: str) -> list[str]:
     return names
 
 
-def clear_from_env(db, which):
+def clear_from_env(db, which) -> None:
     """CLEAR_LIBRARY_PASSWORD at start."""
     if not which:
         return
@@ -377,7 +377,7 @@ def clear_from_env(db, which):
         log.warning("CLEAR_LIBRARY_PASSWORD=%s: no library with that name has a password", which)
 
 
-def main(argv):
+def main(argv) -> int:
     """python -m app.plugins.builtin.libraries.core clear-password <name | id | all>"""
     if len(argv) != 2 or argv[0] != "clear-password":
         print("Usage: python -m app.plugins.builtin.libraries.core clear-password <library name | all>")

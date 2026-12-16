@@ -90,7 +90,7 @@ def _books(ctx, request, ids) -> dict:
     return {b.id: (b, s) for b, s in rows}
 
 
-def _poster(s):
+def _poster(s) -> str:
     return f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}"
 
 
@@ -283,7 +283,7 @@ class Collections(Plugin):
             "series-actions": _read("series_actions.html"), "book-row": _read("book_row.html"),
             "select-menu": _read("select_menu.html"), "sheets": _read("picker.html")}
 
-    def on_start(self, ctx):
+    def on_start(self, ctx) -> None:
         store.ensure_tables(ctx.db)
 
     def series_filter(self, ctx, request):

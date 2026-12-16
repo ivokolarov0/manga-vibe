@@ -27,26 +27,27 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from app.plugins import Context, Plugin, activity, manager
-from app.plugins.sdk import Library, Series, Shelf
+from app.plugins.sdk import Library, Route, Series, Shelf
 from app.plugins.web import plugin_ctx
 from app.users import manage
 
 from . import export, store
 
 HERE = Path(__file__).parent
-router = APIRouter(dependencies=[manage])
+router = APIRouter(dependencies=[manage], route_class=Route)
 KEEP_CHOICES = (30, 90, 365, 0)  # days; 0: forever
 KEEP_DEFAULT = 90
 CLEAN_EVERY = 24 * 3600  # seconds
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
-def keep_days(ctx) -> int:
+def keep_days(ctx: Context) -> int:
     """How many days entries are kept (0: forever)."""
     try:
         days = int(ctx.settings.get("keep_days", KEEP_DEFAULT))
@@ -55,13 +56,13 @@ def keep_days(ctx) -> int:
     return days if days in KEEP_CHOICES else KEEP_DEFAULT
 
 
-def clean_up(ctx) -> int:
+def clean_up(ctx: Context) -> int:
     """Remove the entries older than the time they're kept. Not committed. Returns how many went."""
     days = keep_days(ctx)
     return store.remove_older_than(ctx.db, days) if days else 0
 
 
-def _cleaner(ctx):
+def _cleaner(ctx: Context) -> None:
     """The plugin's thread: clean up now, then once a day, until the plugin stops (reloaded, switched off)."""
     while not ctx.should_stop():
         try:
@@ -77,18 +78,20 @@ def _cleaner(ctx):
             time.sleep(1)  # short: stopping (a backup import waits for it) mustn't wait long
 
 
-def _ids(entries, kind):
-    out = set()
+def _ids(entries: list[dict], kind: str) -> set[int]:
+    out: set[int] = set()
     for e in entries:
         if e["target"] and e["target"][0] == kind and str(e["target"][1] or "").isdigit():
             out.add(int(e["target"][1]))
     return out
 
 
-def mark_targets(db, entries):
+def mark_targets(db: Session, entries: list[dict]) -> list[dict]:
     """Set `target_exists` on each entry: its series, account, plugin, folder or library is still there."""
-    there = {}
-    for kind, model in (("series", Series), ("folder", Library), ("library", Shelf)):
+    there: dict[str, set[str]] = {}
+    models: tuple[tuple[str, type[Series | Library | Shelf]], ...] = (
+        ("series", Series), ("folder", Library), ("library", Shelf))
+    for kind, model in models:
         ids = _ids(entries, kind)
         there[kind] = {str(i) for (i,) in db.query(model.id).filter(model.id.in_(ids))} if ids else set()
     there["plugin"] = set(manager.plugins)
@@ -108,7 +111,7 @@ def _filters(user: str | None = None, kind: str | None = None, group: str | None
 
 @router.get("/entries")
 def entries(before: int | None = Query(None, ge=1), limit: int = Query(50, ge=1, le=store.MAX_PAGE),
-            filters: dict = Depends(_filters), ctx: Context = Depends(plugin_ctx)):
+            filters: dict = Depends(_filters), ctx: Context = Depends(plugin_ctx)) -> dict:
     """A page of entries, newest first. `user`: an id, or "system" for the app's own work; `kind` one kind
     ("series.deleted") or a prefix ending in a dot ("account."); `group` one or more of activity.GROUPS
     (comma-separated); `q` words to find; `since` / `until` ISO times (from, and before)."""
@@ -118,7 +121,7 @@ def entries(before: int | None = Query(None, ge=1), limit: int = Query(50, ge=1,
 
 
 @router.get("/people")
-def people(ctx: Context = Depends(plugin_ctx)):
+def people(ctx: Context = Depends(plugin_ctx)) -> list[dict]:
     """Who has entries: [{id, name}] (id None: System, 0: not logged in)."""
     return store.people(ctx.db)
 
@@ -128,12 +131,12 @@ class Options(BaseModel):
 
 
 @router.get("/options")
-def get_options(ctx: Context = Depends(plugin_ctx)):
+def get_options(ctx: Context = Depends(plugin_ctx)) -> dict:
     return {"keep_days": keep_days(ctx), "choices": list(KEEP_CHOICES)}
 
 
 @router.put("/options")
-def put_options(body: Options, ctx: Context = Depends(plugin_ctx)):
+def put_options(body: Options, ctx: Context = Depends(plugin_ctx)) -> dict:
     """How long entries are kept. A shorter time removes the older entries at once."""
     if body.keep_days not in KEEP_CHOICES:
         raise HTTPException(400, "Keep entries for 30, 90 or 365 days, or forever (0)")
@@ -148,7 +151,7 @@ def put_options(body: Options, ctx: Context = Depends(plugin_ctx)):
 
 
 @router.post("/clear")
-def clear(ctx: Context = Depends(plugin_ctx)):
+def clear(ctx: Context = Depends(plugin_ctx)) -> dict:
     """Remove every entry. The clearing is the log's next entry, so it's never silently empty."""
     gone = store.clear(ctx.db)
     ctx.db.commit()
@@ -158,7 +161,7 @@ def clear(ctx: Context = Depends(plugin_ctx)):
 
 @router.get("/export.csv")
 def export_csv(filters: dict = Depends(_filters), tz: str | None = Query(None, max_length=60),
-               offset: int = Query(0, ge=-900, le=900)):
+               offset: int = Query(0, ge=-900, le=900)) -> StreamingResponse:
     """What the filters show, as CSV (newest first): the time in UTC and in the person's time zone (`tz`, an
     IANA name, else `offset`: minutes east of UTC), who, what, the target and the details as JSON. Streamed
     from a session of its own, so a long log never sits in memory."""
@@ -183,9 +186,9 @@ class ActivityLog(Plugin):
     css = _read("activity_log.css")
     html = {"settings": _read("settings.html")}
 
-    def on_start(self, ctx):
+    def on_start(self, ctx: Context, /) -> None:
         store.ensure_table(ctx.db)
         ctx.run_in_thread(_cleaner)
 
-    def on_activity(self, ctx, entry):
+    def on_activity(self, ctx: Context, entry: dict, /) -> None:
         store.add(ctx.db, entry)

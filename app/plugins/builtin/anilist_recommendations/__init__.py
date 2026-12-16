@@ -72,7 +72,7 @@ class AniListRecommendations(Plugin):
         return " · ".join([tn("Saved for {n} series", "Saved for {n} series", series),
                            tn("{n} cover ({size} MB)", "{n} covers ({size} MB)", covers, size=f"{size / 1048576:.1f}")])
 
-    def run_global_action(self, ctx, action_key):
+    def run_global_action(self, ctx, action_key) -> str | None:
         if action_key == "clear":
             ctx.db.query(PluginSeriesData).filter_by(plugin=self.id).delete(synchronize_session=False)
             shutil.rmtree(core.covers_dir(ctx), ignore_errors=True)
