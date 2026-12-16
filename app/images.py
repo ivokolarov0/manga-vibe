@@ -4,6 +4,7 @@ import io
 import logging
 import os
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from PIL import Image, ImageOps
@@ -39,10 +40,10 @@ _WHITE = bytes(range(255 - CROP_TOLERANCE, 256))  # the grey values that count a
 _BLACK = bytes(range(CROP_TOLERANCE + 1))          # ... and as near-black
 
 
-def _border(lines) -> int:
+def _border(lines: list[bytes]) -> int:
     """How many of `lines` (rows or columns of grey bytes), from the first on, are a plain border: all
     near-white, or all near-black, the same as the first one (but for a few specks)."""
-    def specks(line, plain):  # the pixels that aren't plain (counted in C: the plain ones deleted)
+    def specks(line: bytes, plain: bytes) -> int:  # the pixels that aren't plain (counted in C: the plain ones deleted)
         return len(line.translate(None, plain))
     allowed = int(len(lines[0]) * CROP_SPECKS)
     plain = next((p for p in (_WHITE, _BLACK) if specks(lines[0], p) <= allowed), None)
@@ -56,7 +57,7 @@ def _border(lines) -> int:
     return n
 
 
-def border_box(im: Image.Image, mode: str = "all"):
+def border_box(im: Image.Image, mode: str = "all") -> tuple[int, int, int, int]:
     """(left, top, right, bottom) of `im` without its plain white or black borders: the box to crop
     to. The whole picture when there's nothing to crop. Never cuts into the art: it stops at the first
     row or column with something in it, and leaves a side alone that would lose more than CROP_MAX."""
@@ -69,14 +70,14 @@ def border_box(im: Image.Image, mode: str = "all"):
     rows = [data[y * w:(y + 1) * w] for y in range(h)]
     cols = [data[x::w] for x in range(w)]
 
-    def cut(lines):
+    def cut(lines: list[bytes]) -> int:
         n = _border(lines)
         # all plain (a blank page), or too much: leave the side as it is
         return 0 if n >= len(lines) or n > len(lines) * CROP_MAX else n
 
     W, H = im.size
 
-    def back(n, size, full):  # n sample pixels cut from the far edge, in the picture's own pixels
+    def back(n: int, size: int, full: int) -> int:  # n sample pixels cut from the far edge, in the picture's own pixels
         return full if n == 0 else min(full, round((size - n) / scale))
 
     left, right = cut(cols), cut(cols[::-1])
@@ -112,7 +113,7 @@ class PageView:
 PLAIN = PageView()
 
 
-def resize(data: bytes, width: int, quality=82, crop: str | None = None, view: PageView = PLAIN) -> bytes:
+def resize(data: bytes, width: int, quality: int = 82, crop: str | None = None, view: PageView = PLAIN) -> bytes:
     """Shrink to `width` (never enlarge) and return WebP bytes. crop (or view.crop): "all" or "sides"
     first cuts the page's plain borders off (border_box); then view.half keeps that half, view.turn
     turns it a quarter clockwise. The width is the result's."""
@@ -146,13 +147,14 @@ def resize(data: bytes, width: int, quality=82, crop: str | None = None, view: P
         return out.getvalue()
 
 
-def make_thumbnail(data: bytes, book_id: int):
+def make_thumbnail(data: bytes, book_id: int) -> str:
     path = config.THUMBS_DIR / f"{book_id}.webp"
     path.write_bytes(resize(data, THUMB_WIDTH, quality=75))
     return str(path)
 
 
-def cached_resized_page(book_id: int, index: int, width: int, mtime: float, load, view: PageView = PLAIN):
+def cached_resized_page(book_id: int, index: int, width: int, mtime: float, load: Callable[[], bytes],
+                        view: PageView = PLAIN) -> bytes:
     """Return resized page bytes, from the cache when possible. `load()` gives original bytes. A page
     with a view (cropped, a half, turned) is cached on its own, so a border is found only once. width
     0 with a view: the page that way at its own size, for a big zoom (kept sharper: quality 90)."""
@@ -180,7 +182,7 @@ def cached_resized_page(book_id: int, index: int, width: int, mtime: float, load
 _trimming = threading.Lock()
 
 
-def trim_page_cache():
+def trim_page_cache() -> None:
     """Delete least recently used cached pages until under CACHE_MAX_GB. One trim at a time."""
     if not _trimming.acquire(blocking=False):
         return
@@ -190,7 +192,7 @@ def trim_page_cache():
         _trimming.release()
 
 
-def _trim():
+def _trim() -> None:
     limit = config.CACHE_MAX_GB * 1024 ** 3
     files = []
     for p in config.PAGES_DIR.rglob("*.webp"):

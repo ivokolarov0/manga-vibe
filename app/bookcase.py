@@ -19,19 +19,23 @@ on the shelf:
 Only the numbers are read (the owner's own numbers win, as everywhere), so it is the same for every
 reader; reading progress is joined in the page."""
 import math
+from collections.abc import Callable, Sequence
 
 from app.api.common import _ranges, edition_of
+from app.models import Book, Series
+
+type Span = list[float] | None  # [first, last] chapter
 
 GAP_MARGIN = 20  # empty slots stop this far past the edition's count (or the volumes here): a wrong number
 #                  such as a year read as volume 2019 mustn't fill the shelf with 2000 empty slots
 
 
-def _num(v):
+def _num(v: float) -> float:
     """3.0 -> 3, 10.5 -> 10.5: volume numbers as the page shows them."""
     return int(v) if float(v).is_integer() else v
 
 
-def _chapter_span(books):
+def _chapter_span(books: Sequence[Book]) -> Span:
     """[first, last] chapter of chapter files, ranges ("ch 10-18") included; None without chapters."""
     firsts = [b.eff_chapter for b in books if b.eff_chapter is not None]
     if not firsts:
@@ -41,27 +45,31 @@ def _chapter_span(books):
     return [_num(min(firsts)), _num(max(lasts))]
 
 
-def _inside(book, span):
+def _inside(book: Book, span: Span) -> bool:
     """The whole of the book's chapters (a range too) lies within the span. One that only overlaps
     stays loose: putting it in the volume would hide its chapters past the span."""
-    if span is None:
+    first = book.eff_chapter
+    if span is None or first is None:
         return False
-    end = book.eff_chapter_end if book.eff_chapter_end is not None else book.eff_chapter
-    return span[0] <= book.eff_chapter and end <= span[1]
+    end = book.eff_chapter_end if book.eff_chapter_end is not None else first
+    return span[0] <= first and end <= span[1]
 
 
-def _covers(book, c):
-    end = book.eff_chapter_end if book.eff_chapter_end is not None else book.eff_chapter
-    return book.eff_chapter is not None and book.eff_chapter <= c <= end
+def _covers(book: Book, c: float) -> bool:
+    first = book.eff_chapter
+    end = book.eff_chapter_end if book.eff_chapter_end is not None else first
+    return first is not None and end is not None and first <= c <= end
 
 
-def _listed_home(book, listed):
+def _listed_home(book: Book, listed: list[dict]) -> dict | None:
     """The listed volume a chapter file belongs to, or None. When the source lists the chapter numbers
     (MangaDex), the file's first and last chapter must be among them: a stray number in the list
     ("volume 1: 1-6 and 150") can't pull chapters 7-149 in. Ranges (the owner's, the guess) run up to
     the next volume's first chapter, so a 6.5 between volumes 1-6 and 7-12 goes into volume 1."""
+    if book.eff_chapter is None:
+        return None
     first = float(book.eff_chapter)
-    last = float(book.eff_chapter_end if book.eff_chapter_end is not None else book.eff_chapter)
+    last = float(book.eff_chapter_end if book.eff_chapter_end is not None else first)
     for i, e in enumerate(listed):
         if e["chapters"]:
             have = {float(c) for c in e["chapters"]}
@@ -76,7 +84,7 @@ def _listed_home(book, listed):
     return None
 
 
-def _expected(entry):
+def _expected(entry: dict) -> list[float]:
     """The chapters a listed volume should have: the source's own numbers, else the whole numbers
     from its first to its last chapter."""
     if entry["chapters"]:
@@ -84,9 +92,8 @@ def _expected(entry):
     return [float(c) for c in range(math.ceil(entry["first"]), math.floor(entry["last"]) + 1)]
 
 
-def bookcase(series, books, vmap=None):
-    """{"total": the edition's volume count or None, "items": [...]} for these visible books (Book rows
-    or anything with id, eff_volume, eff_chapter, eff_chapter_end, eff_extra and page_count), in
+def bookcase(series: Series, books: Sequence[Book], vmap: dict | None = None) -> dict:
+    """{"total": the edition's volume count or None, "items": [...]} for these visible books, in
     reading order. See the module docstring for the items. `vmap` (app/volume_lists.volume_map())
     says which chapters make up each volume, for chapter files without a volume number (step 4)."""
     main = [b for b in books if not b.eff_extra]
@@ -151,10 +158,13 @@ def bookcase(series, books, vmap=None):
         rest, guess = [], vmap["source"] == "estimate"
         for b in still_loose:
             entry = _listed_home(b, listed)
-            v = float(entry["number"]) if entry else None
+            if entry is None:
+                rest.append(b)
+                continue
+            v = float(entry["number"])
             # a guess never hides a file inside a whole volume's file: if it's wrong, the chapters would
             # be gone from the shelf; they stay loose instead
-            if entry is None or (guess and v in volumes and volumes[v]["source"] == "file"):
+            if guess and v in volumes and volumes[v]["source"] == "file":
                 rest.append(b)
                 continue
             if v not in volumes:
@@ -210,12 +220,12 @@ def bookcase(series, books, vmap=None):
     return {"total": total, "items": items}
 
 
-def _reading_order(books):
+def _reading_order(books: Sequence[Book]) -> Callable[[Book], int]:
     pos = {id(b): i for i, b in enumerate(books)}
     return lambda b: pos[id(b)]
 
 
-def spine_of(series, book, poster_version=0):
+def spine_of(series: Series, book: Book, poster_version: int = 0) -> dict:
     """What the spine of the item that `book` opens shows (step 3): its own picture when it has one,
     else the cover it is cut from, the book's choice or the series' ("volume": the book's first page,
     the default; "series": the series' poster). {"from", "chosen" (the book's own choice or None),
@@ -230,7 +240,7 @@ def spine_of(series, book, poster_version=0):
             "ratio": own["ratio"] if own else None}
 
 
-def front_of(series, book, poster_version=0):
+def front_of(series: Series, book: Book, poster_version: int = 0) -> dict:
     """What the front of the item that `book` opens shows (#351, step 3), chosen apart from its spine:
     its own cover picture when it has one, else the book's choice or the series' ("volume": the book's
     first page, the default; "series": the series' poster). {"from", "chosen", "cover" (the picture it
@@ -244,13 +254,14 @@ def front_of(series, book, poster_version=0):
             "picture": f"/api/books/{book.id}/cover?v={own['v']}" if own else None}
 
 
-def as_json(case, series=None, poster_version=0, vmap=None, pending=False):
+def as_json(case: dict, series: Series | None = None, poster_version: int = 0, vmap: dict | None = None,
+            pending: bool = False) -> dict:
     """bookcase() with the books as their ids, for the API; with the series, each spine's picture
     (spine_of(), from the item's first file) and each front's (front_of()), the series' own choices,
     `spine_from` and `cover_from`, and `volumes`: the
     volume list in use ({"source", "list": [[volume, first, last]], "split": the owner's,
     "pending": MangaDex is being asked})."""
-    def ids(item):
+    def ids(item: dict) -> dict:
         out = dict(item)
         for key in ("books", "also"):
             if key in out:

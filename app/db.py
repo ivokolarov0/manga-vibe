@@ -1,10 +1,12 @@
 """SQLite engine, sessions, first-start setup and small hand-written migrations."""
 import logging
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy import Connection, Engine, create_engine, event, text
+from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import config
@@ -139,7 +141,7 @@ MIGRATIONS = [
 ]
 
 
-def add_content_rating(conn):
+def add_content_rating(conn: Connection) -> None:
     """Migration 26."""
     from app.metadata import rating
     add_columns(conn, {"series": {"content_rating": "VARCHAR", "content_rating_manual": "VARCHAR"}})
@@ -147,7 +149,7 @@ def add_content_rating(conn):
     rating.fill_all(conn)
 
 
-def add_columns(conn, tables):
+def add_columns(conn: Connection, tables: dict[str, dict[str, str]]) -> None:
     """{table: {column: type}}: the columns a table doesn't have yet (a database create_all made at an
     older version may have them already)."""
     for table, columns in tables.items():
@@ -160,7 +162,7 @@ OLD_ID_COLUMNS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "
                   "mangadex_id": "mangadex"}
 
 
-def move_external_ids(conn):
+def move_external_ids(conn: Connection) -> None:
     """Migration 21. Only the columns that are there (a database made by create_all has none)."""
     cols = {row[1] for row in conn.execute(text("PRAGMA table_info(series)"))}
     for col, site in OLD_ID_COLUMNS.items():
@@ -177,7 +179,7 @@ def move_external_ids(conn):
                       "AND json_extract(metadata_source, '$.id') IS NOT NULL"))
 
 
-def add_books_added_at(conn):
+def add_books_added_at(conn: Connection) -> None:
     """Migration 20. Only adds the column when it isn't there: a database made by create_all (or a test that
     winds the version back) has it already."""
     cols = {row[1] for row in conn.execute(text("PRAGMA table_info(series)"))}
@@ -190,28 +192,28 @@ def add_books_added_at(conn):
 # ---------------------------------------------------------------- reading counts (series_total, series_read)
 # What a book adds to its series' counts, as SQL on a book row (`b` is new, old or an alias): it's shown,
 # and it isn't an extra. What a progress row adds: the book is read, or started and not read.
-def _shown(b):
+def _shown(b: str) -> str:
     return f"({b}.missing_since IS NULL AND {b}.hidden IS 0)"
 
 
-def _main(b):
+def _main(b: str) -> str:
     return f"({_shown(b)} AND coalesce({b}.override_extra, {b}.extra) IS 0)"
 
 
-def _done(p):
+def _done(p: str) -> str:
     return f"({p}.completed IS 1)"
 
 
-def _started(p):
+def _started(p: str) -> str:
     return f"({p}.completed IS NOT 1 AND {p}.page > 0)"
 
 
-def _book_of(p, what):
+def _book_of(p: str, what: str) -> str:
     """`what` (SQL on book row b) for the progress row p's book."""
     return f"(SELECT {what} FROM book b WHERE b.id = {p}.book_id)"
 
 
-def _add_progress(p, sign):
+def _add_progress(p: str, sign: str) -> list[str]:
     """Statements adding (sign "+") or taking off ("-") progress row p's share of its series' counts.
     Taking off never makes a row: the series may be going (a cascade), and its rows with it."""
     made = [] if sign == "-" else [
@@ -224,7 +226,7 @@ def _add_progress(p, sign):
         f"WHERE user_id = {p}.user_id AND series_id = {_book_of(p, 'b.series_id')}"]
 
 
-def _add_book(b, sign):
+def _add_book(b: str, sign: str) -> list[str]:
     """Statements adding or taking off book row b's share: of its series' totals, and of each reader's
     counts (one progress row per reader)."""
     reader = f"(SELECT {{}} FROM progress p WHERE p.book_id = {b}.id AND p.user_id = series_read.user_id)"
@@ -241,7 +243,7 @@ def _add_book(b, sign):
         f"WHERE series_id = {b}.series_id AND user_id IN (SELECT user_id FROM progress WHERE book_id = {b}.id)"]
 
 
-def _trigger(name, when, body):
+def _trigger(name: str, when: str, body: list[str]) -> tuple[str, str]:
     return name, f"CREATE TRIGGER {name} {when} BEGIN {'; '.join(body)}; END"
 
 
@@ -264,7 +266,7 @@ READING_COUNT_TRIGGERS = [
 ]
 
 
-def rebuild_reading_counts(conn):
+def rebuild_reading_counts(conn: Connection) -> None:
     """Count everything again (the migration that added the counts, and after rebuilding a table)."""
     conn.execute(text("DELETE FROM series_total"))
     conn.execute(text("DELETE FROM series_read"))
@@ -297,7 +299,7 @@ CUSTOM_CSS_TEMPLATE = """/*
 """
 
 
-def ensure_data_dir():
+def ensure_data_dir() -> None:
     """Create /data folders. Exit with a plain-English hint if /data is not writable."""
     try:
         for d in (config.DATA_DIR, config.COVERS_DIR, config.THUMBS_DIR, config.PAGES_DIR,
@@ -318,7 +320,7 @@ def ensure_data_dir():
         sys.exit(1)
 
 
-def _adopt_old_database():
+def _adopt_old_database() -> None:
     """The app used to be called MangaShelf: keep its database (progress, metadata) on upgrade."""
     old = config.DATA_DIR / "mangashelf.db"
     if config.DB_PATH.exists() or not old.exists():
@@ -330,7 +332,7 @@ def _adopt_old_database():
     log.info("Renamed the old MangaShelf database to %s", config.DB_PATH.name)
 
 
-def init_db():
+def init_db() -> None:
     global engine
     ensure_data_dir()
     _adopt_old_database()
@@ -345,7 +347,7 @@ def init_db():
                            connect_args={"check_same_thread": False, "timeout": 30})
 
     @event.listens_for(engine, "connect")
-    def _pragmas(conn, _):
+    def _pragmas(conn: DBAPIConnection, _: object) -> None:
         cur = conn.cursor()
         cur.execute("PRAGMA journal_mode=WAL")
         cur.execute("PRAGMA foreign_keys=ON")
@@ -358,7 +360,7 @@ def init_db():
     log.info("%s database at %s", "Created" if first else "Opened", config.DB_PATH)
 
 
-def refresh_stats():
+def refresh_stats() -> None:
     """Numbers about the tables and indexes for SQLite's query planner (ANALYZE, from a sample of each
     index, so it takes milliseconds even on a big library). Without them it picks the progress index
     that isn't covering, and the reading-status filters and sorts took ~40% longer. Run at start and
@@ -373,7 +375,7 @@ def refresh_stats():
         log.warning("Could not update the database statistics", exc_info=True)
 
 
-def migrate(eng):
+def migrate(eng: Engine) -> None:
     """Bring a database up to date: the tables from the models, then the migrations it hasn't had.
     Also used on an imported database before it replaces this one (app/backup.py)."""
     Base.metadata.create_all(eng)
@@ -408,7 +410,7 @@ def db_file() -> Path:
     return Path(name)
 
 
-def dispose():
+def dispose() -> None:
     """Close the pooled connections, so the next query opens the database file anew."""
     if engine is not None:
         engine.dispose()
@@ -428,7 +430,7 @@ def set_setting(db: Session, key: str, value: Any) -> None:
         row.value = value
 
 
-def get_db():
+def get_db() -> Iterator[Session]:
     db = SessionLocal()
     try:
         yield db

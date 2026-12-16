@@ -1,20 +1,20 @@
 """bookcase(): a series' books as a shelf holds them, one spine per volume (issue #337)."""
 from itertools import count
-from types import SimpleNamespace
 
 from app.bookcase import as_json, bookcase
+from app.models import Book, Series
 
 _ids = count(1)
 
 
 def book(volume=None, chapter=None, chapter_end=None, extra=False, pages=20):
-    return SimpleNamespace(id=next(_ids), eff_volume=volume, eff_chapter=chapter, eff_chapter_end=chapter_end,
-                           eff_extra=extra, hidden=False, page_count=pages)
+    return Book(id=next(_ids), volume=volume, chapter=chapter, chapter_end=chapter_end, extra=extra, hidden=False,
+                page_count=pages)
 
 
 def series(volumes=None, chapters=None, status="FINISHED", editions=None, picked=None):
-    return SimpleNamespace(volumes_total=volumes, chapters_total=chapters, publication_status=status,
-                           collection_complete=False, editions=editions, edition_volumes=picked)
+    return Series(volumes_total=volumes, chapters_total=chapters, publication_status=status,
+                  collection_complete=False, editions=editions, edition_volumes=picked)
 
 
 def kinds(case):
@@ -136,8 +136,8 @@ def test_the_series_page_has_the_shelf_next_to_grid_and_list():
 
 def test_spine_of_picks_the_books_choice_then_the_series():
     from app.bookcase import spine_of
-    s = SimpleNamespace(id=7, spine_from=None)
-    b = SimpleNamespace(id=3, mtime=12.5, spine_from=None, spine_picture=None)
+    s = Series(id=7, spine_from=None)
+    b = Book(id=3, mtime=12.5, spine_from=None, spine_picture=None)
     assert spine_of(s, b, 99) == {"from": "volume", "chosen": None, "cover": "/api/books/3/thumbnail?v=12",
                                   "picture": None, "ratio": None}
     s.spine_from = "series"
@@ -151,9 +151,9 @@ def test_spine_of_picks_the_books_choice_then_the_series():
 def test_front_of_is_chosen_apart_from_the_spine():
     """The book's front (#351 step 3): its own choices, whatever the spine's are."""
     from app.bookcase import front_of
-    s = SimpleNamespace(id=7, spine_from="series", cover_from=None)
-    b = SimpleNamespace(id=3, mtime=12.5, spine_from="series", spine_picture={"ratio": 0.1, "v": 1},
-                        cover_from=None, cover_picture=None)
+    s = Series(id=7, spine_from="series", cover_from=None)
+    b = Book(id=3, mtime=12.5, spine_from="series", spine_picture={"ratio": 0.1, "v": 1},
+             cover_from=None, cover_picture=None)
     assert front_of(s, b, 99) == {"from": "volume", "chosen": None, "cover": "/api/books/3/thumbnail?v=12",
                                   "picture": None}
     s.cover_from = "series"

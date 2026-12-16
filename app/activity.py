@@ -22,6 +22,9 @@ import logging
 import re
 from contextvars import ContextVar
 from datetime import datetime, UTC
+from typing import Any
+
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import users
 
@@ -69,7 +72,7 @@ MAX_DETAILS = 8000  # characters of JSON; bigger details are cut down to a note 
 MAX_TEXT = 300      # characters of the summary
 
 # the ASGI scope of the request being served (the Requests middleware); unset outside requests: System
-_request: ContextVar[dict | None] = ContextVar("mangavibe_activity_request", default=None)
+_request: ContextVar[Scope | None] =ContextVar("mangavibe_activity_request", default=None)
 
 
 def group_of(kind: str) -> str:
@@ -81,7 +84,7 @@ def in_request() -> bool:
     return _request.get() is not None
 
 
-def clean(value, depth=0):
+def clean(value: object, depth: int = 0) -> Any:
     """`value` without anything whose name says it's secret, as JSON can hold it."""
     if depth > 5:
         return "…"
@@ -94,7 +97,7 @@ def clean(value, depth=0):
     return str(value)
 
 
-def entry_of(kind, summary="", target=None, details=None) -> dict:
+def entry_of(kind: str, summary: str = "", target: tuple | None = None, details: object = None) -> dict:
     """The entry log() sends: the time, who, and what."""
     if not isinstance(kind, str) or not KIND.match(kind):
         raise ValueError(f"Not a kind of activity: {kind!r} (like 'series.deleted')")
@@ -105,9 +108,10 @@ def entry_of(kind, summary="", target=None, details=None) -> dict:
         client = scope.get("client")
         keyed = scope.get(users.SCOPE_KEY) is not None or scope.get("mangavibe.internal")
         who, ip, via = users.current(), client[0] if client else None, "key" if keyed else None
+    where = None
     if target is not None:
         kind_of, target_id = target
-        target = [str(kind_of), None if target_id is None else str(target_id)]
+        where = [str(kind_of), None if target_id is None else str(target_id)]
     details = clean(details or {})
     if not isinstance(details, dict):
         details = {"value": details}
@@ -120,12 +124,12 @@ def entry_of(kind, summary="", target=None, details=None) -> dict:
         "ip": ip, "via": via,
         "kind": kind, "group": group_of(kind),
         "summary": str(summary or "")[:MAX_TEXT],
-        "target": target,
+        "target": where,
         "details": details,
     }
 
 
-def log(kind: str, summary: str = "", target: tuple | None = None, details: dict | None = None):
+def log(kind: str, summary: str = "", target: tuple | None = None, details: dict | None = None) -> None:
     """Write an entry: `kind` like "series.deleted" (KINDS), `summary` the name of what it's about,
     `target` (type, id) like ("series", 42) so the page can link to it, `details` a small JSON object
     (never a password, key or token). Sends on_activity in the background; never raises."""
@@ -141,10 +145,10 @@ class Requests:
     MCP server sets the user in the scope, app/users.py SCOPE_KEY) or is the server's own call on someone's
     behalf. A plain ASGI middleware."""
 
-    def __init__(self, app):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         token = _request.set(scope)

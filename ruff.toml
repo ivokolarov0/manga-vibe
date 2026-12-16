@@ -61,7 +61,7 @@ ignore = [
 # Type annotations (ANN) are required in the files listed here and nowhere else yet: the list grows a
 # folder at a time, each in a pull request that annotates it (docs/developers.md, Python rules), until the
 # line goes. Tests don't need them (a test returns nothing; fixtures are found by name).
-"!{app/contracts/**,app/plugins/{__init__,sdk,check,query,web}.py,app/api/**,app/metadata/**,app/scanner/**}" = ["ANN"]
+"!{app/{activity,backup,bookcase,config,db,direction,i18n,images,lanes,main,models,passwords,posters,spines,users,volume_lists}.py,app/contracts/**,app/plugins/{__init__,sdk,check,query,web}.py,app/api/**,app/metadata/**,app/scanner/**}" = ["ANN"]
 # pytest fixtures are imported and then named as test arguments, which looks like a redefinition
 "tests/**" = ["F811"]
 # the started app's output file stays open while it runs, so it can't be a `with`

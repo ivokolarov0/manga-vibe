@@ -10,10 +10,14 @@ Every poster, whatever its source, goes through save_poster_bytes():
 import io
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PIL import Image, ImageOps
 
 from app import config, images  # noqa: F401  (images registers JPEG XL)
+
+if TYPE_CHECKING:
+    from app.models import Series
 
 MAX_UPLOAD = 10 * 1024 * 1024
 MAX_PIXELS = 40_000_000           # e.g. 5000 x 8000
@@ -45,7 +49,7 @@ def _decode(data: bytes) -> Image.Image:
     return im
 
 
-def save_poster_bytes(series, data: bytes, source: str):
+def save_poster_bytes(series: Series, data: bytes, source: str) -> None:
     """Validate, re-encode and store `data` as the poster of `series`."""
     im = _decode(data)
     try:
@@ -68,7 +72,7 @@ def save_poster_bytes(series, data: bytes, source: str):
     series.poster_source = source
 
 
-def remove_poster(series):
+def remove_poster(series: Series) -> None:
     for p in (config.COVERS_DIR / f"{int(series.id)}.jpg", config.COVERS_DIR / f"{int(series.id)}_sm.webp"):
         Path(p).unlink(missing_ok=True)
     series.poster_path = None

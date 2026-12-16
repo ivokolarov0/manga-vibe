@@ -10,13 +10,18 @@ import logging
 import os
 import tempfile
 import time
+from collections.abc import Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from PIL import Image, ImageOps
 
 from app import config
 from app.i18n import N_
 from app.posters import PosterError, _decode
+
+if TYPE_CHECKING:
+    from app.models import Book
 
 log = logging.getLogger("mangavibe.spines")
 MAX_HEIGHT = 900
@@ -43,7 +48,7 @@ def path_of(book_id: int, kind: str = "spine") -> Path:
     return config.COVERS_DIR / f"{kind}-{int(book_id)}.webp"
 
 
-def save_spine_bytes(book, data: bytes, kind="spine"):
+def save_spine_bytes(book: Book, data: bytes, kind: str = "spine") -> None:
     """Validate, re-encode and store `data` as the spine (or the cover) picture of `book`."""
     k = KINDS[kind]
     try:
@@ -83,12 +88,12 @@ def save_spine_bytes(book, data: bytes, kind="spine"):
                               "v": max(int(time.time() * 1000), int(old) + 1)})
 
 
-def remove_spine(book, kind="spine"):
+def remove_spine(book: Book, kind: str = "spine") -> None:
     path_of(book.id, kind).unlink(missing_ok=True)
     setattr(book, KINDS[kind]["attr"], None)
 
 
-def remove_spine_files(book_ids):
+def remove_spine_files(book_ids: Iterable[int]) -> None:
     """Every picture of these books (they're gone)."""
     for b in book_ids:
         for kind in KINDS:

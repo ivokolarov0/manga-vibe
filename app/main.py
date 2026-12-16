@@ -5,6 +5,7 @@ import mimetypes
 import re
 import threading
 import time
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
@@ -15,7 +16,9 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader
+from sqlalchemy.orm import Session
 from starlette.datastructures import Headers
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import activity, config, db as database, i18n, plugin_updates, updater
 from app.api import attention, backup, bookmarks, books, edit, home, series, system, update
@@ -33,13 +36,13 @@ for _type, _ext in (("image/webp", ".webp"), ("image/avif", ".avif"), ("applicat
     mimetypes.add_type(_type, _ext)
 
 
-def _periodic_rescan():
+def _periodic_rescan() -> None:
     while True:
         time.sleep(config.RESCAN_HOURS * 3600)
         walker.start_scan_in_background()
 
 
-def _stop_when_asked():
+def _stop_when_asked() -> None:
     """The desktop apps: desktop/launcher.py writes "stop" to stdin for Quit (the tray, the installer).
     Then the app stops as on Ctrl+C (uvicorn finishes what it's sending and runs the end of the
     lifespan) instead of being killed in the middle of a write."""
@@ -56,7 +59,7 @@ def _stop_when_asked():
 
 
 @asynccontextmanager
-async def lifespan(app):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     log.info("Starting MangaVibe. Data folder: %s, libraries: %s", config.DATA_DIR,
              ", ".join(config.LIBRARY_PATHS))
     database.init_db()
@@ -88,7 +91,7 @@ async def lifespan(app):
 RUNNING_VERSION = "running_version"  # the version the app started with last time: {sha, version}
 
 
-def log_update_finished(db):
+def log_update_finished(db: Session) -> None:
     """Another version runs than at the last start (an update, going back, a new Docker image): the
     activity log says from which to which."""
     try:
@@ -117,10 +120,10 @@ class UploadSizeLimit:
     """Refuse oversized poster uploads before the multipart body is parsed and spooled to disk
     (the handler's own size check only runs after Starlette has stored the whole upload)."""
 
-    def __init__(self, app, limit):
+    def __init__(self, app: ASGIApp, limit: int) -> None:
         self.app, self.limit = app, limit
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or not scope["path"].endswith("/poster/upload"):
             return await self.app(scope, receive, send)
         length = dict(scope["headers"]).get(b"content-length")
@@ -131,7 +134,7 @@ class UploadSizeLimit:
             return await self._reject(send)
         received, too_large, replied = 0, False, False
 
-        async def limited_receive():
+        async def limited_receive() -> Message:
             nonlocal received, too_large
             message = await receive()
             if message["type"] == "http.request":
@@ -141,7 +144,7 @@ class UploadSizeLimit:
                     raise _TooLarge()      # stop reading here; nothing more is spooled
             return message
 
-        async def guarded_send(message):
+        async def guarded_send(message: Message) -> None:
             # FastAPI turns the error above into a 400 "error parsing the body": answer 413 instead
             nonlocal replied
             if too_large:
@@ -158,7 +161,7 @@ class UploadSizeLimit:
                 await self._reject(send)
 
     @staticmethod
-    async def _reject(send):
+    async def _reject(send: Send) -> None:
         body = b'{"detail":"The image is larger than 10 MB"}'
         await send({"type": "http.response.start", "status": 413,
                     "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
@@ -175,10 +178,10 @@ class CrossSiteGuard:
 
     SAFE = {"GET", "HEAD", "OPTIONS"}
 
-    def __init__(self, app):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and scope["method"] not in self.SAFE and not scope.get("mangavibe.internal"):
             headers = Headers(scope=scope)
             site = headers.get("sec-fetch-site")
@@ -188,7 +191,7 @@ class CrossSiteGuard:
         return await self.app(scope, receive, send)
 
     @staticmethod
-    def foreign_origin(headers) -> bool:
+    def foreign_origin(headers: Headers) -> bool:
         """Whether the Origin header names another site than the one asked (a browser without
         Sec-Fetch-Site). Behind a reverse proxy the address asked can be in X-Forwarded-Host."""
         origin = headers.get("origin")
@@ -204,10 +207,10 @@ class RememberAddress:
     A plain ASGI middleware: @app.middleware("http") wrapped every response (every thumbnail and
     page) in an extra task and stream for this one line."""
 
-    def __init__(self, app):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         # not the server's own calls (the MCP plugin calls the API on someone's behalf): no address there
         if scope["type"] == "http" and scope["path"].startswith("/api/") and not scope.get("mangavibe.internal"):
             plugins.base_url = str(Request(scope).base_url).rstrip("/")
@@ -223,10 +226,10 @@ class Language:
 
     SKIP = re.compile(r"^/static/|^/api/books/\d+/(pages|thumbnail)|^/api/series/\d+/poster|^/api/links/\d+/icon")
 
-    def __init__(self, app):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope.get("mangavibe.internal") or self.SKIP.match(scope["path"]):
             return await self.app(scope, receive, send)
         # worked out when something is translated, not for every request (saving progress, polling a
@@ -250,7 +253,7 @@ app = FastAPI(title="MangaVibe", lifespan=lifespan)
 
 
 @app.exception_handler(StarletteHTTPException)
-async def translated_error(request: Request, exc: StarletteHTTPException):
+async def translated_error(request: Request, exc: StarletteHTTPException) -> Response:
     """An error's message in the language of the person asking (#263): HTTPException(404, "…") texts are in
     messages.pot (python -m app.i18n finds them); one with a {"message": …} keeps its other fields. A text
     that isn't a known one (with values in it) is shown as it is."""
@@ -296,7 +299,7 @@ class StaticNoCache(StaticFiles):
     """The browser re-checks static files on every load (a quick 304 when unchanged),
     so a new version of the app shows up without ?v= numbers in the HTML."""
 
-    async def get_response(self, path, scope):
+    async def get_response(self, path: str, scope: Scope) -> Response:
         response = await super().get_response(path, scope)
         response.headers["Cache-Control"] = "no-cache"
         return response
@@ -309,7 +312,7 @@ SAFE_COOKIE = "mv_safe"  # set by /?safe=1: the page's styles leave out the owne
 
 
 @app.get("/custom.css")
-def custom_css(request: Request):
+def custom_css(request: Request) -> Response:
     """Plugin CSS, then the owner's /data/custom.css. Served unlayered so it overrides built-in styles.
     In safe mode only the built-in plugins' CSS (main.css imports this file, so the page can't leave
     it out: the cookie the safe page set says so)."""
@@ -336,7 +339,7 @@ def checked_text(request: Request, body: str, media_type: str) -> Response:
 
 
 @app.get("/manifest.json")
-def manifest():
+def manifest() -> FileResponse:
     return FileResponse(config.STATIC_DIR / "manifest.json", media_type="application/manifest+json")
 
 
@@ -346,14 +349,14 @@ KIT_PAGE = Environment(loader=FileSystemLoader([config.WEB_DIR / "kit", plugin_w
 
 
 @app.get("/kit")
-def kit_page():
+def kit_page() -> HTMLResponse:
     """Every piece of the UI kit in its variants, for plugin authors and for working on the look
     (docs/UI-KIT.md). The app's CSS, with plugins' and custom.css, and js/kit.js; no data."""
     return HTMLResponse(KIT_PAGE.get_template("kit.html").render(), headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/")
-def index(request: Request, safe: str = ""):
+def index(request: Request, safe: str = "") -> HTMLResponse:
     """The app's page, with the switched-on plugins' markup and scripts (app/plugins/web.py).
     /?safe=1: safe mode, without the owner's own plugins in the page (only the built-in ones), so a
     plugin that breaks the page can still be switched off in Settings -> Plugins."""
@@ -374,7 +377,7 @@ def index(request: Request, safe: str = ""):
 
 
 @app.get("/plugins/{plugin_id}.js")
-def plugin_script(plugin_id: str, request: Request):
+def plugin_script(plugin_id: str, request: Request) -> Response:
     # a switched-on plugin's, or a built-in fallback's even while another does its job (web.fallback_scripts)
     p = plugins.get(plugin_id) or next((b for b in plugin_web.fallback_scripts() if b.id == plugin_id), None)
     if p is None or not p.js:
@@ -383,7 +386,7 @@ def plugin_script(plugin_id: str, request: Request):
 
 
 @app.get("/plugins/{plugin_id}.css")
-def plugin_style(plugin_id: str, request: Request):
+def plugin_style(plugin_id: str, request: Request) -> Response:
     """One plugin's CSS, for a plugin switched on after the page loaded (it's in /custom.css too)."""
     p = plugins.get(plugin_id)
     if p is None or not p.css:
