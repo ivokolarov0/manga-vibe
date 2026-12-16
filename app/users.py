@@ -9,11 +9,13 @@ Progress.user_id). Background work (scans, metadata, plugin events) runs as the 
 `manage` guards what only an admin may do (settings, folders, scans, plugins, metadata, deleting,
 updates): FastAPI routes add `dependencies=[manage]`.
 """
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException
+from sqlalchemy.orm import Session
 
 
 @dataclass(frozen=True)
@@ -39,7 +41,7 @@ def current_id() -> int:
 
 
 @contextmanager
-def acting_as(user: User):
+def acting_as(user: User) -> Iterator[User]:
     """Run the code inside as this user (a request in the accounts middleware, a test)."""
     token = _current.set(user)
     try:
@@ -48,7 +50,7 @@ def acting_as(user: User):
         _current.reset(token)
 
 
-def _require_manage():
+def _require_manage() -> None:
     if not current().can_manage:
         raise HTTPException(403, "Only an admin can do this")
 
@@ -56,7 +58,7 @@ def _require_manage():
 manage = Depends(_require_manage)  # dependencies=[manage] on a route: admins only
 
 
-def forget(db, user_id: int):
+def forget(db: Session, user_id: int) -> None:
     """Delete a user's own data (an account was removed). Not committed."""
     from app.models import Bookmark, Progress, Setting, SeriesState
     db.query(Progress).filter(Progress.user_id == user_id).delete()
@@ -65,8 +67,9 @@ def forget(db, user_id: int):
     # (#392; a shared one goes too: it was theirs)
     from sqlalchemy import text
 
-    def has(table):
-        return db.execute(text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :t"), {"t": table}).first()
+    def has(table: str) -> bool:
+        return db.execute(text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :t"),
+                          {"t": table}).first() is not None
     if has("reading_session"):
         db.execute(text("DELETE FROM reading_session WHERE user_id = :u"), {"u": user_id})
     if has("want_to_read"):  # #396

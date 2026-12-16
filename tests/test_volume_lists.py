@@ -1,28 +1,28 @@
 """Which chapters make up each volume (issue #337, step 4): app/volume_lists.py and the shelf using it."""
 from itertools import count
-from types import SimpleNamespace
 
 import pytest
 
 from app import volume_lists
 from app.bookcase import bookcase
+from app.models import Book, Series
 
 _ids = count(1000)
 
 
 def book(volume=None, chapter=None, chapter_end=None, pages=30, extra=False):
-    return SimpleNamespace(id=next(_ids), eff_volume=volume, eff_chapter=chapter, eff_chapter_end=chapter_end,
-                           eff_extra=extra, hidden=False, page_count=pages)
+    return Book(id=next(_ids), volume=volume, chapter=chapter, chapter_end=chapter_end, extra=extra, hidden=False,
+                page_count=pages)
 
 
 MDX = "6b8f2a1e-1111-4222-8333-944455556666"
 
 
 def series(volumes=None, chapters=None, split=None, listed=None, status="FINISHED", mdx: str | None = MDX):
-    return SimpleNamespace(id=1, volumes_total=volumes, chapters_total=chapters, publication_status=status,
-                           collection_complete=False, editions=None, edition_volumes=None,
-                           volume_split=split, volume_list=listed,
-                           external_id=lambda site: mdx if site == "mangadex" else None)
+    s = Series(id=1, volumes_total=volumes, chapters_total=chapters, publication_status=status,
+               collection_complete=False, editions=None, edition_volumes=None, volume_split=split, volume_list=listed)
+    s.set_external_id("mangadex", mdx)
+    return s
 
 
 def kinds(case):

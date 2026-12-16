@@ -11,6 +11,7 @@ import hmac
 import secrets
 import threading
 import time
+from collections.abc import Hashable
 
 SCRYPT = (2 ** 14, 8, 1)  # n, r, p: about 50 ms and 16 MB per try
 MAX_TRIES = 5             # wrong passwords before each try has to wait (30 s, then doubling, up to 15 min)
@@ -43,7 +44,7 @@ def check_password(password: str, stored: str | None) -> bool:
 
 
 class TooManyTries(Exception):
-    def __init__(self, seconds):
+    def __init__(self, seconds: int) -> None:
         super().__init__(f"Too many wrong passwords. Try again in {seconds} seconds.")
         self.seconds = seconds
 
@@ -53,11 +54,11 @@ class Throttle:
     in a row, each further try must wait (TooManyTries), so it can't be guessed quickly. The right one
     resets the count."""
 
-    def __init__(self):
-        self.fails = {}  # key -> (wrong tries in a row, no tries before this time)
+    def __init__(self) -> None:
+        self.fails: dict[Hashable, tuple[int, float]] = {}  # key -> (wrong tries in a row, no tries before this time)
         self._lock = threading.Lock()
 
-    def verify(self, key, password: str, stored: str | None) -> bool:
+    def verify(self, key: Hashable, password: str, stored: str | None) -> bool:
         with self._lock:
             count, until = self.fails.get(key, (0, 0.0))
             if until > time.time():
@@ -72,6 +73,6 @@ class Throttle:
                 self.fails[key] = (count, time.time() + wait)
         return ok
 
-    def clear(self):
+    def clear(self) -> None:
         with self._lock:
             self.fails.clear()

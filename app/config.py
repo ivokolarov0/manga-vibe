@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 
-def _env(name, default):
+def _env(name: str, default: str) -> str:
     value = os.environ.get(name, "").strip()
     return value or default
 

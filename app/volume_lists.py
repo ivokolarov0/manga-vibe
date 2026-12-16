@@ -18,9 +18,12 @@ import math
 import re
 import threading
 import time
+from collections.abc import Iterable
+from typing import Any
 
 from app.i18n import N_
 from app.metadata import editions, http
+from app.models import Book, Series
 
 log = logging.getLogger("mangavibe.volumes")
 LIST_DAYS = 30        # MangaDex's list is asked again after this
@@ -34,7 +37,7 @@ _failed: dict[int, float] = {}  # series id -> when the last ask failed
 _lock = threading.Lock()
 
 
-def _num(v):
+def _num(v: float) -> float:
     return int(v) if float(v).is_integer() else v
 
 
@@ -42,16 +45,17 @@ def _num(v):
 
 class SplitError(ValueError):
     """Why the owner's split can't be used: a text to translate (t(text, **values))."""
-    def __init__(self, text, **values):
+    def __init__(self, text: str, **values: object) -> None:
         super().__init__(text.format(**values))
         self.text, self.values = text, values
 
 
-def check_split(ranges):
+def check_split(ranges: object) -> list[list[float]]:
     """The owner's split as [[first, last], ...], or SplitError with a plain reason."""
     if not isinstance(ranges, list) or len(ranges) > MAX_VOLUMES:
         raise SplitError(N_("Give at most {n} volumes"), n=MAX_VOLUMES)
-    out, last = [], None
+    out: list[list[float]] = []
+    last = None
     for i, r in enumerate(ranges, 1):
         if not (isinstance(r, (list, tuple)) and len(r) == 2) or not all(isinstance(x, (int, float)) for x in r):
             raise SplitError(N_("Volume {n}: give its first and last chapter"), n=i)
@@ -69,7 +73,7 @@ def check_split(ranges):
 
 # ---------------------------------------------------------------- MangaDex
 
-def parse_aggregate(data) -> list:
+def parse_aggregate(data: Any) -> list:
     """MangaDex's aggregate answer -> [[volume, [chapter numbers]], ...] by volume. Volumes and
     chapters that aren't numbers ("none", "Extra") are left out."""
     vols = data.get("volumes") if isinstance(data, dict) else None
@@ -93,17 +97,17 @@ def parse_aggregate(data) -> list:
     return out[:MAX_VOLUMES]
 
 
-def _fresh(lst, mdx_id):
+def _fresh(lst: dict | None, mdx_id: str) -> bool:
     return bool(lst and lst.get("id") == mdx_id and time.time() - (lst.get("at") or 0) < LIST_DAYS * 86400)
 
 
-def mangadex_id(series):
+def mangadex_id(series: Series) -> str | None:
     """The series' MangaDex id when it is a real one (it goes into the address), else None."""
     mdx = series.external_id("mangadex") if hasattr(series, "external_id") else None
     return mdx if mdx and UUID.match(mdx) else None
 
 
-def maybe_fetch(series, needed: bool) -> bool:
+def maybe_fetch(series: Series, needed: bool) -> bool:
     """Ask MangaDex for the series' volume list in the background when it's needed (chapter files
     no volume holds), there's a MangaDex id, and no fresh list. True while an ask is on its way."""
     mdx = mangadex_id(series)
@@ -119,11 +123,11 @@ def maybe_fetch(series, needed: bool) -> bool:
     return True
 
 
-def _start(series_id, mdx_id):
+def _start(series_id: int, mdx_id: str) -> None:
     threading.Thread(target=_fetch, args=(series_id, mdx_id), daemon=True, name="volume-list").start()
 
 
-def _fetch(series_id, mdx_id):
+def _fetch(series_id: int, mdx_id: str) -> None:
     from app.db import SessionLocal
     from app.models import Series
     try:
@@ -146,7 +150,7 @@ def _fetch(series_id, mdx_id):
 
 # ---------------------------------------------------------------- the guess
 
-def estimate(series, loose):
+def estimate(series: Series, loose: Iterable[Book]) -> list[dict] | None:
     """Volumes guessed from the series' counts, for chapter files (`loose`): None unless the series
     has both a volume count and a chapter count. Split by the files' pages when every chapter from 1
     to the count is here (volumes are about as thick as each other), else evenly by chapter number."""
@@ -177,7 +181,7 @@ def estimate(series, loose):
 
 # ---------------------------------------------------------------- which one
 
-def volume_map(series, loose):
+def volume_map(series: Series, loose: Iterable[Book]) -> dict | None:
     """{"source", "volumes": [{"number", "first", "last", "chapters"}]} for these chapter files with no
     volume number, or None when there's nothing to go by."""
     if series.volume_split:

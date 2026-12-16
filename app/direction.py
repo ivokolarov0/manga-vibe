@@ -6,14 +6,17 @@ In this order:
   2. a plugin's default (Plugin.reading_mode), e.g. the libraries plugin: its library's mode
   3. Settings → Reader → Default reading mode (paged unless changed)
 """
+from sqlalchemy.orm import Session
+
 from app import users
 from app.db import get_setting
 from app.i18n import t
+from app.models import Series
 
 MODES = ("paged", "vertical")
 
 
-def reading_direction(db, series) -> tuple[str, str, str]:
+def reading_direction(db: Session, series: Series) -> tuple[str, str, str]:
     """(mode, source, why): source is series, plugin or default (what decided it), why says it in
     words for the series page, e.g. "the mode of Webtoons"."""
     if series.reader_mode in MODES:

@@ -24,6 +24,7 @@ import gettext as gettext_lib
 import re
 import sys
 import time
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -58,7 +59,7 @@ def parse_po(text: str) -> list[dict]:
     "ctx"}. The header is the entry with id "". Obsolete entries (#~) are left out."""
     entries, cur, key = [], None, None
 
-    def finish():
+    def finish() -> None:
         if cur is not None and "id" in cur:
             entries.append(cur)
 
@@ -113,7 +114,7 @@ def parse_po(text: str) -> list[dict]:
     return entries
 
 
-def header_fields(entries) -> dict:
+def header_fields(entries: list[dict]) -> dict:
     head = next((e for e in entries if e["id"] == "" and "ctx" not in e), None)
     out = {}
     for line in (head["strs"].get(0, "") if head else "").splitlines():
@@ -142,16 +143,17 @@ def plural_parts(forms: str) -> tuple[int, str]:
 class Catalog:
     """One language's translations: msgid -> msgstr, or msgid -> [forms] for plurals."""
 
-    def __init__(self, lang: str, messages=None, plural: str = DEFAULT_PLURAL):
+    def __init__(self, lang: str, messages: dict[str, str | list[str]] | None = None,
+                 plural: str = DEFAULT_PLURAL) -> None:
         self.lang = lang
         self.messages: dict[str, str | list[str]] = dict(messages or {})
         self.nplurals, self.plural_expr = plural_parts(plural)
         self._plural = gettext_lib.c2py(self.plural_expr)
 
     @classmethod
-    def from_po(cls, lang: str, text: str):
+    def from_po(cls, lang: str, text: str) -> "Catalog":
         entries = parse_po(text)
-        messages = {}
+        messages: dict[str, str | list[str]] = {}
         for e in entries:
             if e["id"] == "" or "ctx" in e:  # the header; contexts aren't used (yet)
                 continue
@@ -163,12 +165,12 @@ class Catalog:
                 messages[e["id"]] = e["strs"][0]
         return cls(lang, messages, header_fields(entries).get("Plural-Forms", DEFAULT_PLURAL))
 
-    def plural_index(self, n) -> int:
+    def plural_index(self, n: float) -> int:
         """The form for n. A fraction takes the form of 2, as in English and German ("1.5 seconds") and the
         Slavic languages; gettext's rules only count whole things."""
         try:
-            n = abs(float(n))
-            i = int(self._plural(int(n) if n.is_integer() else 2))
+            x = abs(float(n))
+            i = int(self._plural(int(x) if x.is_integer() else 2))
         except (TypeError, ValueError):
             i = 0
         return i if 0 <= i < self.nplurals else 0
@@ -177,7 +179,7 @@ class Catalog:
         v = self.messages.get(msgid)
         return v if isinstance(v, str) else msgid
 
-    def ngettext(self, singular: str, plural: str, n) -> str:
+    def ngettext(self, singular: str, plural: str, n: float) -> str:
         forms = self.messages.get(singular)
         if isinstance(forms, list):
             i = self.plural_index(n)
@@ -200,7 +202,7 @@ _catalogs: dict[str, tuple[float, tuple, Catalog]] = {}
 _languages: tuple = (None, [])  # (I18N_DIR's mtime, languages()) - the folder changes when a .po is added
 
 
-def _stamp(path: Path):
+def _stamp(path: Path) -> int | None:
     try:
         return path.stat().st_mtime_ns
     except OSError:
@@ -272,12 +274,12 @@ def catalog(lang: str) -> Catalog:
     return cat
 
 
-def forget():
+def forget() -> None:
     """Make the catalogs again at the next t() (plugins were loaded, or switched on or off)."""
     _catalogs.clear()
 
 
-def _make_catalog(lang: str, plugin_files) -> Catalog:
+def _make_catalog(lang: str, plugin_files: Iterable[Path]) -> Catalog:
     base = _load(lang, I18N_DIR / f"{lang}.po") if lang != SOURCE else None
     if base is None:
         base = _ENGLISH if lang == SOURCE else Catalog(lang)
@@ -292,7 +294,7 @@ def _make_catalog(lang: str, plugin_files) -> Catalog:
     return merged
 
 
-def match_language(accept: str | None, available=None) -> str:
+def match_language(accept: str | None, available: list[str] | None = None) -> str:
     """The first of the browser's languages (an Accept-Language header) the app has, else English.
     "de-AT" matches "de"; quality values are respected."""
     available = available or languages()
@@ -332,8 +334,9 @@ class Lazy:
     """A language worked out the first time it's needed (a request's: the person's setting needs the
     database, and most requests, like saving progress, never translate anything). Then kept."""
 
-    def __init__(self, find):
-        self._find, self._lang = find, None
+    def __init__(self, find: Callable[[], str]) -> None:
+        self._find: Callable[[], str] = find
+        self._lang: str | None = None
 
     def get(self) -> str:
         if self._lang is None:
@@ -347,7 +350,7 @@ def current() -> str:
 
 
 @contextmanager
-def using(lang: "str | Lazy"):
+def using(lang: "str | Lazy") -> "Iterator[str | Lazy]":
     """Translate into this language inside (a page being drawn), or a Lazy one (a request)."""
     token = _lang.set(lang)
     try:
@@ -363,11 +366,11 @@ def fill(text: str, values: dict) -> str:
     return PLACEHOLDER.sub(lambda m: str(values[m[1]]) if m[1] in values else m[0], text)
 
 
-def t(msgid: str, **values) -> str:
+def t(msgid: str, **values: object) -> str:
     return fill(catalog(current()).gettext(msgid), values)
 
 
-def tn(singular: str, plural: str, n, **values) -> str:
+def tn(singular: str, plural: str, n: float, **values: object) -> str:
     return fill(catalog(current()).ngettext(singular, plural, n), {"n": n, **values})
 
 
@@ -384,12 +387,12 @@ CALL_T = re.compile(_START + r"(?:t|th|N_)\(\s*" + _STR)
 CALL_TN = re.compile(_START + r"tn\(\s*" + _STR + r"\s*,\s*" + _STR)
 
 
-def _literal(m, first: int) -> str:
+def _literal(m: re.Match[str], first: int) -> str:
     s = m[first] if m[first] is not None else m[first + 1]
     return re.sub(r"\\(.)", lambda x: {"n": "\n", "t": "\t"}.get(x[1], x[1]), s)
 
 
-def source_files():
+def source_files() -> Iterator[Path]:
     for folder, patterns in SCAN:
         for pattern in patterns:
             for path in sorted((ROOT / folder).rglob(pattern)):
@@ -423,16 +426,16 @@ PLUGIN_TEXTS = {"name", "description", "permissions", "overlay_label"}
 LABELLED = {"SettingDef": ("help",), "Action": ("confirm",), "FieldDef": (), "Choice": ()}
 
 
-def python_texts(text: str):
+def python_texts(text: str) -> list[tuple[str | None, str | None]]:
     import ast
 
-    def const(node):
+    def const(node: ast.expr) -> str | None:
         return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
 
-    def name_of(func):
+    def name_of(func: ast.expr) -> str:
         return func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else ""
 
-    out = []
+    out: list[tuple[str | None, str | None]] = []
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -477,7 +480,7 @@ def _quote(s: str) -> str:
     return '""\n' + "\n".join(f'"{p}"' for p in parts)
 
 
-def render_po(header: dict, entries) -> str:
+def render_po(header: dict, entries: Iterable[tuple[str, str | None, list[str], dict[int, str]]]) -> str:
     """A .po/.pot file's text. entries: [(msgid, plural or None, refs, strs {index: text})]."""
     head = "".join(f"{k}: {v}\\n" for k, v in header.items())
     out = ['msgid ""', 'msgstr ""'] + [f'"{line}\\n"' for line in head.split("\\n") if line]
@@ -500,13 +503,16 @@ POT_HEADER = {"Project-Id-Version": "MangaVibe", "MIME-Version": "1.0",
               "Content-Type": "text/plain; charset=UTF-8", "Content-Transfer-Encoding": "8bit"}
 
 
-def make_pot(found=None) -> str:
+type Found = dict[tuple[str, str | None], list[str]]  # extract(): (msgid, plural) -> the files it's in
+
+
+def make_pot(found: Found | None = None) -> str:
     found = extract() if found is None else found
     entries = [(mid, pl, refs, {}) for (mid, pl), refs in sorted(found.items(), key=lambda kv: kv[0][0].lower())]
     return render_po(POT_HEADER, entries)
 
 
-def update_po(po_text: str, found) -> str:
+def update_po(po_text: str, found: Found) -> str:
     """A language's .po for the texts the code has now: the translations kept, new texts added empty,
     texts no longer in the code left out (git has them)."""
     old = parse_po(po_text)
@@ -526,7 +532,7 @@ def placeholders(text: str) -> set[str]:
     return set(PLACEHOLDER.findall(text))
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None = None) -> int:
     """python -m app.i18n: write messages.pot from the code and bring each <lang>.po up to date.
     python -m app.i18n new <lang>: start a language (an empty <lang>.po; set its Plural-Forms)."""
     argv = sys.argv[1:] if argv is None else argv

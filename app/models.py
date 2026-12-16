@@ -1,13 +1,15 @@
 """Database tables (SPEC section 5). All fields exist now; later phases fill them."""
+from collections.abc import Callable, Iterable
 from datetime import datetime, UTC
+from typing import Any, NoReturn
 
-from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text,
+from sqlalchemy import (JSON, Boolean, ColumnElement, DateTime, Float, ForeignKey, Index, Integer, String, Text,
                         UniqueConstraint, cast, select, text)
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, object_session, relationship
 
 
-def now():
+def now() -> datetime:
     return datetime.now(UTC)
 
 
@@ -134,7 +136,7 @@ class Series(Base):
             out.setdefault(x.source, {})[x.key] = x.value
         return out
 
-    def meta_value(self, key, source=None):
+    def meta_value(self, key: str, source: str | None = None) -> Any:
         """The value one source gave under `key`, or None. Without `source`: the metadata source's, else
         (a locked one kept from an earlier match) the first source's by name."""
         rows = sorted((x for x in self.meta_rows if x.key == key and source in (None, x.source)),
@@ -146,11 +148,11 @@ class Series(Base):
     def ids(self) -> dict:
         return {x.site: x.value for x in self.external_ids}
 
-    def external_id(self, site):
+    def external_id(self, site: str) -> str | None:
         """Its id on `site` ("anilist", "mal", "mangaupdates", "mangadex", "mangabaka"...), a string, or None."""
         return next((x.value for x in self.external_ids if x.site == site), None)
 
-    def set_external_id(self, site, value):
+    def set_external_id(self, site: str, value: object) -> None:
         """Set (or with None or "", remove) its id on `site`."""
         value = None if value is None else str(value).strip()
         row = next((x for x in self.external_ids if x.site == site), None)
@@ -163,7 +165,7 @@ class Series(Base):
             row.value = value
 
     @classmethod
-    def has_external_id(cls, site, values=None):
+    def has_external_id(cls, site: str, values: Iterable[object] | None = None) -> ColumnElement[bool]:
         """In SQL: it has an id on `site`, or one of `values` (compared as strings), e.g.
         db.query(Series).filter(Series.has_external_id("anilist", [30013, 30002]))."""
         q = select(SeriesExternalId.series_id).where(SeriesExternalId.site == site)
@@ -173,7 +175,7 @@ class Series(Base):
 
     # --- the current user's own (SeriesState, app/users.py): read and set like columns. In SQL, join
     # SeriesState for the user instead (filters.my_state()).
-    def state(self, create=False):
+    def state(self, create: bool = False) -> "SeriesState | None":
         """The current user's SeriesState row for this series, or None (made when create=True).
         Kept on the object per user, so a list asks the database once (filters.load_states())."""
         from app import users
@@ -191,12 +193,12 @@ class Series(Base):
 
     # (staticmethods only while the class body runs: they make the properties below, then go)
     @staticmethod
-    def _get(name, empty=None):
+    def _get(name: str, empty: object = None) -> Callable[["Series"], Any]:
         return lambda self: getattr(self.state(), name) if self.state() is not None else empty
 
     @staticmethod
-    def _set(name):
-        def setter(self, value):
+    def _set(name: str) -> Callable[["Series", Any], None]:
+        def setter(self: "Series", value: Any) -> None:  # quoted: Series isn't made yet (3.12 reads it now)
             st = self.state(create=value not in (None, False))  # clearing needs no row (bulk unread)
             if st is not None:
                 setattr(st, name, value)
@@ -213,22 +215,22 @@ class Series(Base):
     # query.update(): with the name as a string that says what to use instead (with Series.mal_id as the
     # key, SQLAlchemy's own error, as the label hides the name). New code uses ids and external_id().
     @staticmethod
-    def _old_id(site, as_int):
-        def get(self):
+    def _old_id(site: str, as_int: bool) -> hybrid_property[Any]:
+        def get(self: "Series") -> int | str | None:
             v = self.external_id(site)
             if as_int:
                 return int(v) if v and v.isdigit() else None  # a number, as the column was
             return v
 
-        def put(self, value):
+        def put(self: "Series", value: object) -> None:
             self.set_external_id(site, value)
 
-        def expr(cls):
+        def expr(cls: "type[Series]") -> ColumnElement[Any]:
             q = (select(SeriesExternalId.value)
                  .where(SeriesExternalId.series_id == cls.id, SeriesExternalId.site == site).scalar_subquery())
             return (cast(q, Integer) if as_int else q).label(f"{site}_id")
 
-        def update(cls, value):
+        def update(cls: "type[Series]", value: object) -> NoReturn:
             raise NotImplementedError(f"Series.{site}_id is no column since Plugin API 42: set "
                                       f"series.set_external_id({site!r}, value) on each series instead")
         return hybrid_property(get, put, expr=expr).update_expression(update)
@@ -336,23 +338,23 @@ class Book(Base):
 
     # what ordering and labels use: the owner's manual values win over the parsed file name
     @property
-    def eff_volume(self):
+    def eff_volume(self) -> float | None:
         return self.override_volume if self.override_volume is not None else self.volume
 
     @property
-    def eff_chapter(self):
+    def eff_chapter(self) -> float | None:
         return self.override_chapter if self.override_chapter is not None else self.chapter
 
     @property
-    def eff_chapter_end(self):
+    def eff_chapter_end(self) -> float | None:
         return self.override_chapter_end if self.override_chapter is not None else self.chapter_end
 
     @property
-    def eff_extra(self):
+    def eff_extra(self) -> bool:
         return self.override_extra if self.override_extra is not None else self.extra
 
     @property
-    def has_override(self):
+    def has_override(self) -> bool:
         return any(v is not None for v in (self.override_volume, self.override_chapter,
                                             self.override_extra)) or self.hidden_by_owner
 

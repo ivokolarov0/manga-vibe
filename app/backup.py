@@ -32,6 +32,7 @@ import shutil
 import sqlite3
 import tempfile
 import zipfile
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, UTC
 from pathlib import Path
@@ -40,6 +41,8 @@ from sqlalchemy import create_engine, text
 
 from app import config
 from app.i18n import N_
+
+type StrPath = str | Path
 
 log = logging.getLogger("mangavibe")
 
@@ -58,7 +61,7 @@ class _Message(Exception):
     """An error for the owner: an English text marked with N_() (in messages.pot) and its {values}, so
     app/api/backup.py says it in the language of the person asking."""
 
-    def __init__(self, text, **values):
+    def __init__(self, text: str, **values: object) -> None:
         super().__init__(text.format(**values) if values else text)
         self.text, self.values = text, values
 
@@ -76,7 +79,7 @@ def backups_dir() -> Path:
 
 
 @contextmanager
-def _work_dir():
+def _work_dir() -> Iterator[Path]:
     """A folder on the data volume (an export can be big; /tmp may be small) that is removed after."""
     root = config.DATA_DIR / ".backup-work"
     root.mkdir(parents=True, exist_ok=True)
@@ -87,7 +90,7 @@ def _work_dir():
         shutil.rmtree(d, ignore_errors=True)
 
 
-def _copy_db(src, dst):
+def _copy_db(src: StrPath, dst: StrPath) -> None:
     """SQLite's own backup: a consistent copy even while the app writes. Replaces what dst holds."""
     a = sqlite3.connect(src, timeout=30)
     try:
@@ -113,7 +116,7 @@ def _version() -> str | None:
 
 # ---------------------------------------------------------------- export
 
-def _secret_keys():
+def _secret_keys() -> dict[str, list[str]]:
     """{settings key: [keys inside it]} of the plugin settings marked secret, for the loaded plugins."""
     from app.plugins import manager as plugins
     out = {}
@@ -124,7 +127,7 @@ def _secret_keys():
     return out
 
 
-def _strip_tokens(path):
+def _strip_tokens(path: StrPath) -> None:
     """Take the tokens out of an exported copy (and VACUUM, so they aren't left in free pages). The
     settings of a plugin that isn't loaded (it failed to load, or was removed) go entirely: which of
     them are secret is only known from the plugin itself."""
@@ -152,7 +155,7 @@ def _strip_tokens(path):
         conn.close()
 
 
-def _counts(path) -> dict:
+def _counts(path: StrPath) -> dict:
     conn = sqlite3.connect(path)
     try:
         return {name: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
@@ -161,7 +164,7 @@ def _counts(path) -> dict:
         conn.close()
 
 
-def _strip_activity(path) -> bool:
+def _strip_activity(path: StrPath) -> bool:
     """Empty the activity log in an exported copy (the Activity log plugin's table, `activity`). True when
     there was one to empty."""
     conn = sqlite3.connect(path)
@@ -176,7 +179,7 @@ def _strip_activity(path) -> bool:
         conn.close()
 
 
-def _vacuum(path):
+def _vacuum(path: StrPath) -> None:
     conn = sqlite3.connect(path)
     try:
         conn.execute("VACUUM")
@@ -184,7 +187,7 @@ def _vacuum(path):
         conn.close()
 
 
-def export_to(dest: Path, include_tokens=False, include_activity=False) -> dict:
+def export_to(dest: Path, include_tokens: bool = False, include_activity: bool = False) -> dict:
     """Write the export to `dest` (a .zip). Returns its manifest. The activity log (who did what, with
     addresses) stays out unless `include_activity`."""
     from app import db as database
@@ -242,7 +245,7 @@ def _newer(manifest: dict) -> ImportRefused:
                             "first, then import it."), version=str(version))
 
 
-def _check_db(path: Path, manifest: dict):
+def _check_db(path: Path, manifest: dict) -> None:
     """The file's database opens, isn't damaged and isn't newer than this app."""
     try:
         conn = sqlite3.connect(path)
@@ -260,7 +263,7 @@ def _check_db(path: Path, manifest: dict):
         raise _newer(manifest)
 
 
-def _migrate_copy(path: Path):
+def _migrate_copy(path: Path) -> None:
     """Bring the file's database up to this version's tables, on its own (not the running one)."""
     from app.db import migrate
     eng = create_engine(f"sqlite:///{path}")
@@ -303,7 +306,7 @@ def _unpack_files(z: zipfile.ZipFile, work: Path) -> Path:
     return new
 
 
-def _swap_files(new: Path, old: Path):
+def _swap_files(new: Path, old: Path) -> None:
     """Put the posters and custom.css from `new` in place; this server's go to `old`, for _put_back().
     The old posters go: series ids now mean the file's series. No custom.css in the file: none after."""
     (old / "covers").mkdir(parents=True)
@@ -319,7 +322,7 @@ def _swap_files(new: Path, old: Path):
         shutil.move(new / CSS_NAME, config.CUSTOM_CSS)
 
 
-def _put_back(old: Path):
+def _put_back(old: Path) -> None:
     """Undo _swap_files() (as far as it got): this server's posters and custom.css again."""
     if not (old / "covers").is_dir():
         return
@@ -333,7 +336,7 @@ def _put_back(old: Path):
         shutil.move(old / CSS_NAME, config.CUSTOM_CSS)
 
 
-def _clear_caches():
+def _clear_caches() -> None:
     """Thumbnails and resized pages are kept by book id, which now means other books."""
     for d in (config.THUMBS_DIR, config.PAGES_DIR):
         shutil.rmtree(d, ignore_errors=True)

@@ -14,6 +14,7 @@ it while doing nothing. Pages of a book have their own limit (app/api/books.py P
 import re
 
 import anyio
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 QUICK_SLOTS = 2
 
@@ -30,11 +31,11 @@ QUICK["HEAD"] = QUICK["GET"]
 class QuickLane:
     """ASGI middleware: the QUICK requests take one of QUICK_SLOTS slots while they're worked out."""
 
-    def __init__(self, app, slots: int = QUICK_SLOTS):
+    def __init__(self, app: ASGIApp, slots: int = QUICK_SLOTS) -> None:
         self.app = app
         self.slots = anyio.CapacityLimiter(slots)
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         paths = QUICK.get(scope.get("method", "")) if scope["type"] == "http" else None
         # not the server's own calls on someone's behalf: one may come from a request holding a slot
         if paths is None or not paths.match(scope["path"]) or scope.get("mangavibe.internal"):
@@ -44,13 +45,13 @@ class QuickLane:
         await self.slots.acquire_on_behalf_of(borrower)
         held = True
 
-        def free():
+        def free() -> None:
             nonlocal held
             if held:
                 held = False
                 self.slots.release_on_behalf_of(borrower)
 
-        async def sending(message):
+        async def sending(message: Message) -> None:
             if message["type"] == "http.response.start":
                 free()  # worked out: sending it (a poster to a slow phone) needs no slot
             await send(message)
