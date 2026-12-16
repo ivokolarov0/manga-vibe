@@ -21,6 +21,7 @@ import time
 import warnings
 import zipfile
 from pathlib import Path, PurePosixPath
+from typing import cast
 
 from PIL import Image, ImageChops, ImageCms, ImageOps
 
@@ -81,9 +82,12 @@ def _prepare(im):
         try:
             if im.mode not in ("RGB", "RGBA", "L", "CMYK"):
                 im = im.convert("RGBA" if alpha else "RGB")
-            im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)),
-                                           ImageCms.createProfile("sRGB"),
-                                           outputMode="RGBA" if alpha and im.mode == "RGBA" else "RGB")
+            converted = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)),
+                                                  ImageCms.createProfile("sRGB"),
+                                                  outputMode="RGBA" if alpha and im.mode == "RGBA" else "RGB")
+            if converted is None:  # only with inPlace=True, which this isn't
+                return None
+            im = converted
         except Exception as e:  # a broken or unusual profile: keep the page rather than guess
             log.info("Page not converted: its colour profile can't be used (%s)", e)
             return None
@@ -94,10 +98,16 @@ def _prepare(im):
     if im.mode == "RGB":
         # every pixel, not a thumbnail: a small coloured title must not be averaged away
         r, g, b = im.split()
-        if max(ImageChops.difference(r, g).getextrema()[1], ImageChops.difference(g, b).getextrema()[1],
-               ImageChops.difference(r, b).getextrema()[1]) <= 8:
+        if max(_most_apart(r, g), _most_apart(g, b), _most_apart(r, b)) <= 8:
             im = im.convert("L")
     return im
+
+
+def _most_apart(a, b) -> int:
+    """How far apart two colour channels (mode L) are at the pixel where they differ most."""
+    # (low, high) for a one-channel image; a tuple of such pairs only for images of several channels
+    _, high = cast("tuple[int, int]", ImageChops.difference(a, b).getextrema())
+    return high
 
 
 def convert_page(data: bytes, fmt: str, quality: int) -> bytes | None:

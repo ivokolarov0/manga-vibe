@@ -1,0 +1,8 @@
+// Type checks for the plugin contract: app/plugins (Plugin, Context, the SDK and the built-in plugins) and the
+// examples. Run `python -m pyright` with the venv active (docs/developers.md, Python rules). More folders join
+// one at a time, each in a PR that makes it pass.
+{
+  "include": ["app/plugins", "examples/plugins"],
+  "pythonVersion": "3.12",
+  "typeCheckingMode": "standard"
+}

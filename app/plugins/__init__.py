@@ -40,7 +40,14 @@ Plugins get read-only access to books through `ctx`. They must never write to th
 library; their data goes into the database. The one exception is the built-in Optimize plugin,
 which replaces books with smaller ones when the owner asks (builtin/optimize/core.py).
 See docs/PLUGINS.md and examples/plugins/.
+
+The hooks' and Context's arguments are typed, so an editor (and pyright) knows what a plugin gets: a hook
+that leaves its arguments untyped gets the ones of Plugin's version. Hook arguments are positional-only
+(the `/`): the app always passes them in order, so a plugin may call them what it likes (`key` for
+`action_key`).
 """
+from __future__ import annotations
+
 import importlib.util
 import logging
 import queue
@@ -48,15 +55,26 @@ import sys
 import threading
 import time
 import traceback
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from app import activity, config  # noqa: F401 - activity: plugins log with `from app.plugins import activity`
 from app.i18n import N_
 from app.i18n import forget as _forget_translations
 
+if TYPE_CHECKING:  # types only: importing these here, while the app starts, would import half of it
+    from fastapi import APIRouter
+    from sqlalchemy.orm import Session
+    from starlette.requests import Request
+
+    from app.models import Book, Library, Series
+    from app.scanner.parser import Parsed
+    from app.users import User
+
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 66
+API_VERSION = 67
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -121,6 +139,11 @@ class OpenUrl:
     (for example a login page). `message` is shown as a toast first."""
     url: str
     message: str = ""
+
+
+# What an action (run_action, set_choice, run_global_action, run_book_action) or handle_web() returns: a
+# short message shown as a toast, OpenUrl to send the browser somewhere, or None for "Done"
+type ActionResult = str | OpenUrl | None
 
 
 @dataclass
@@ -241,7 +264,7 @@ class Plugin:
     # page instead of run_book_action(), with a "book-action" handler (e.g. open an editor; Plugin API 12)
     book_actions: list[Action] = []
     # --- its own API and UI (Plugin API 7, see app/plugins/web.py) ---
-    router = None        # a FastAPI APIRouter, served at /api/plugins/<id>/api/<its paths>
+    router: APIRouter | None = None  # served at /api/plugins/<id>/api/<its paths>
     js = ""              # JavaScript run in the web app before it starts (window.MangaVibe is there)
     # slot name -> markup put into that slot of the page (web.SLOTS), or (markup, order): lower goes first
     # among the plugins in that slot, 50 when not given (Plugin API 11)
@@ -250,7 +273,7 @@ class Plugin:
     enabled_by_default = True
     # an ASGI middleware class, middleware(app), put in front of every request while the plugin is on,
     # e.g. to refuse what a request may not see (Plugin API 8; app/plugins/web.py PluginMiddleware)
-    middleware = None
+    middleware: Callable[[Any], Any] | None = None
     # lower runs first (outermost). Who is asking is known from 0 on (accounts), so guards that look at
     # the user (e.g. libraries' LockGuard) need a higher number; equal ones keep the plugins' order
     middleware_order = 100
@@ -275,26 +298,26 @@ class Plugin:
     settings_pages: list[dict] = []
     # rows it adds to the Home page (Plugin API 30): HomeSection(key, title, kind, see_all), filled by
     # home_section(). Everyone can move and hide them in Settings → Display, like the app's own
-    home_sections: list["HomeSection"] = []
+    home_sections: list[HomeSection] = []
     # pages of its own outside Settings, at #/p/<key> (Plugin API 66): Page(key, label, icon, category), each
     # with its markup in html["page:<key>"]. Old #/settings/<key> addresses of the same key go there
-    pages: list["Page"] = []
+    pages: list[Page] = []
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
-    def run_mcp_tool(self, ctx, name, args: dict):
+    def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> Any:
         """Run one of `mcp_tools` for an assistant, as the person whose key it uses (users.current()).
         Return text, or anything JSON can hold; raise (e.g. HTTPException or ValueError) to report an
         error to the assistant."""
         return "Not implemented"
 
-    def find_user(self, ctx, user_id):
+    def find_user(self, ctx: Context, user_id: int, /) -> User | None:
         """Who user `user_id` is (a users.User), or None if there is no such user any more. Asked for a
         request that comes with a key instead of a login (the MCP server): the accounts plugin answers.
         Without any plugin answering, only the owner (id 1) exists."""
         return None
 
     # --- shaping the app's lists and pages (Plugin API 8): how features like libraries plug in ---
-    def series_filter(self, ctx, request) -> list:
+    def series_filter(self, ctx: Context, request: Request, /) -> list:
         """SQL conditions on models.Series for what this request may see in every list and count (the
         grid, tags, Continue reading, Needs attention, folder counts, multi-select). Read your own query
         parameters from `request.query_params` (e.g. shelf=3). Raise HTTPException to refuse. Not called
@@ -302,16 +325,16 @@ class Plugin:
         for every list."""
         return []
 
-    def series_info(self, ctx, series) -> dict | None:
+    def series_info(self, ctx: Context, series: Series, /) -> dict | None:
         """Extra data for the series page, as `plugin_data[<plugin id>]` in GET /api/series/<id>."""
         return None
 
-    def reading_mode(self, ctx, series) -> tuple[str, str] | None:
+    def reading_mode(self, ctx: Context, series: Series, /) -> tuple[str, str] | None:
         """A default reading mode for a series that has none of its own: (mode, why), e.g.
         ("vertical", "the mode of Webtoons"). mode is paged or vertical; None: no opinion."""
         return None
 
-    def book_neighbours(self, ctx, book, request) -> dict | None:
+    def book_neighbours(self, ctx: Context, book: Book, request: Request, /) -> dict | None:
         """The books before and after `book` when it's read some other way than its series' order (Plugin
         API 59, e.g. a reading list: the reader opened with #/read/<id>?list=5, so request.query_params
         has list=5; the request also says what may be seen, for series_conditions()). Return None (no
@@ -321,35 +344,35 @@ class Plugin:
         The first plugin with an answer wins."""
         return None
 
-    def home_section(self, ctx, request, key, limit) -> list:
+    def home_section(self, ctx: Context, request: Request, key: str, limit: int, /) -> list:
         """What one of `home_sections` shows to the person asking (users.current()), at most `limit`: Series
         rows for a "series" section (the app leaves out what this request may not see, and draws the
         cards), dicts {id, title, subtitle, image, href} for "tiles". [] hides the row. A failure is
         logged and hides the row; keep it fast (GET /api/home asks every row at once). Plugin API 30."""
         return []
 
-    def on_start(self, ctx):
+    def on_start(self, ctx: Context, /) -> None:
         """The plugin starts working: at app start, after Reload plugins and when switched on."""
 
-    def can_switch_off(self, ctx) -> str | None:
+    def can_switch_off(self, ctx: Context, /) -> str | None:
         """Why the plugin can't be switched off right now (shown to the owner), or None."""
         return None
 
-    def on_folders_changed(self, ctx):
+    def on_folders_changed(self, ctx: Context, /) -> None:
         """A library folder was added (at start too, for the LIBRARY_PATHS folders)."""
 
-    def on_folder_removed(self, ctx, folder):
+    def on_folder_removed(self, ctx: Context, folder: Library, /) -> None:
         """A library folder was just removed (flushed, not committed): clean up what was made for it."""
 
     # --- scan hooks -------------------------------------------------------
-    def on_book_scanned(self, ctx, book, parsed):
+    def on_book_scanned(self, ctx: Context, book: Book, parsed: Parsed, /) -> None:
         """Called for each new/changed book. May change `parsed` (volume, chapter,
         chapter_end, extra, extra_index, version) to fix ordering."""
 
-    def on_series_scanned(self, ctx, series, books):
+    def on_series_scanned(self, ctx: Context, series: Series, books: list[Book], /) -> None:
         """Called after a series was scanned and ordered."""
 
-    def on_series_deleted(self, ctx, series):
+    def on_series_deleted(self, ctx: Context, series: Series, /) -> None:
         """The owner is deleting this series (its folder and everything about it). Called just
         before, so the series, its books and the plugin's own data for it can still be read.
         Plugin API 6."""
@@ -358,18 +381,18 @@ class Plugin:
     # Called in the background after the change is saved, one event at a time, so a slow
     # website never slows the reader. Only changes made by the owner fire them (reading,
     # the Read/Unread buttons, picking a status), not scans and not other plugins.
-    def on_book_started(self, ctx, book, series):
+    def on_book_started(self, ctx: Context, book: Book, series: Series, /) -> None:
         """The owner opened a book for the first time (or again after marking it unread)."""
 
-    def on_book_completed(self, ctx, book, series):
+    def on_book_completed(self, ctx: Context, book: Book, series: Series, /) -> None:
         """A book became read: its last page was reached or it was marked read."""
 
-    def on_series_status_changed(self, ctx, series, old, new):
+    def on_series_status_changed(self, ctx: Context, series: Series, old: str, new: str, /) -> None:
         """The series' reading status changed. Values: unread, reading, completed,
         plan_to_read, on_hold, dropped. `series.publication_status` says whether it has ended."""
 
     # --- reading, page by page (Plugin API 58, issue #394) --------------------
-    def on_page_read(self, ctx, event: dict):
+    def on_page_read(self, ctx: Context, event: dict, /) -> None:
         """Someone's reader showed a page (it saved their place): every account, not only the owner's.
         `event` is a dict: at (UTC, ISO: when it happened, not when this runs), user_id, book_id,
         series_id, page (from 0), previous (the page saved before, or None: the book was new to them),
@@ -378,7 +401,7 @@ class Plugin:
         order, like the reading events. For stats: the Reading stats plugin keeps sessions from these."""
 
     # --- new books (Plugin API 61, issue #395) ---------------------------------
-    def on_books_added(self, ctx, event: dict):
+    def on_books_added(self, ctx: Context, event: dict, /) -> None:
         """A scan (or a folder change the watcher saw) added books: once per scan, after it's saved.
         `event` is a dict: at (UTC, ISO) and books: [{book, series, new_series}] (ids; new_series: the book
         came with a series new to the library). Only news: the new books of series that were here
@@ -386,7 +409,7 @@ class Plugin:
         nothing. In the background, in order. The New books plugin keeps a feed and sends notifications."""
 
     # --- the activity log (Plugin API 29, issue #279) ------------------------
-    def on_activity(self, ctx, entry: dict):
+    def on_activity(self, ctx: Context, entry: dict, /) -> None:
         """Someone (or the app itself) did something an admin may want to know: activity.log() was
         called. `entry` is a dict: at (UTC, ISO), user_id (None: System, the app's own background
         work; 0: not logged in), user_name, ip, via ("key": a request that came with a key), kind
@@ -394,65 +417,70 @@ class Plugin:
         background, in order, like the reading events; every entry, whoever's it is."""
 
     # --- custom actions ---------------------------------------------------
-    def run_action(self, ctx, action_key, series):
+    def run_action(self, ctx: Context, action_key: str, series: Series, /) -> ActionResult:
         """Run a button action on the series page. Return a short message, or OpenUrl."""
         return "Not implemented"
 
     # --- dropdowns on the series page --------------------------------------
-    def get_choice(self, ctx, key, series):
+    def get_choice(self, ctx: Context, key: str, series: Series, /) -> str | bool | None:
         """The selected value of dropdown `key` for this series: one of its option values,
         None when it isn't known yet, or False to hide the dropdown for this series.
         Called each time the series page opens, so keep it fast (no website calls).
         By default it's the plugin field with the same key."""
         return ctx.get_field(series, key)
 
-    def set_choice(self, ctx, key, series, value):
+    def set_choice(self, ctx: Context, key: str, series: Series, value: str, /) -> ActionResult:
         """The owner picked `value` (always one of the option values). Return a short message,
         or OpenUrl. Raise or return an error message if it couldn't be done."""
         return "Not implemented"
 
-    def run_global_action(self, ctx, action_key):
+    def run_global_action(self, ctx: Context, action_key: str, /) -> ActionResult:
         """Run a button from the plugin's page in Settings. Return a short message, or OpenUrl.
         For long work, start it with ctx.run_in_background() and return right away."""
         return "Not implemented"
 
     # --- settings page ------------------------------------------------------
-    def status(self, ctx) -> str:
+    def status(self, ctx: Context, /) -> str:
         """A short line shown under the plugin in Settings, e.g. "Connected as Ivo"."""
         return ""
 
     # --- web callback -------------------------------------------------------
-    def handle_web(self, ctx, path, params):
+    def handle_web(self, ctx: Context, path: str, params: dict[str, str], /) -> ActionResult:
         """Answer GET /api/plugins/<id>/web/<path> (ctx.web_url(path) builds the full address).
         `params` is a dict of the query string. Return a message (shown on a small page with a
         link back to the app) or OpenUrl to redirect."""
         return None
 
     # --- reader pages and books ---------------------------------------------
-    def page_overlay(self, ctx, book, page):
+    def page_overlay(self, ctx: Context, book: Book, page: int, /) -> Overlay | None:
         """Boxes to draw over page `page` (0-based) of `book`, asked for while the owner reads it
         with the plugin's overlay switched on. Return an Overlay, or None for nothing. Called as
         pages are shown, so keep it fast: read what was saved (ctx.get_page_data), and do slow work
         in a thread (ctx.run_in_thread) while returning Overlay(pending=True)."""
         return None
 
-    def book_badges(self, ctx, books) -> dict:
+    def book_badges(self, ctx: Context, books: list[Book], /) -> dict[int, str]:
         """Short labels for the books in a series list, e.g. {12: "Translated", 13: "4/20"}.
         Called once for the whole list; keep it fast (no website calls)."""
         return {}
 
-    def run_book_action(self, ctx, action_key, book):
+    def run_book_action(self, ctx: Context, action_key: str, book: Book, /) -> ActionResult:
         """Run a button from `book_actions` for the book open in the reader. Return a short
         message, or OpenUrl."""
         return "Not implemented"
 
     # --- metadata provider (phase 2) --------------------------------------
-    def search(self, ctx, query, year=None) -> list[Candidate]:
+    def search(self, ctx: Context, query: str, year: int | None = None, /) -> list[Candidate]:
         return []
 
-    def fetch(self, ctx, provider_id) -> dict:
+    def fetch(self, ctx: Context, provider_id: str, /) -> dict:
         """Return a dict of series fields (title_english, description, ...)."""
         return {}
+
+    def id_from_url(self, url: str, /) -> str | None:
+        """The provider's id for a link to one of its series pages (e.g. https://anilist.co/manga/30002 ->
+        "30002"), or None: not a link of this site. Matching with a pasted link asks it. Plugin API 67."""
+        return None
 
 
 def implements(plugin, hook):
@@ -466,9 +494,9 @@ _FEATURES = ("fields", "actions", "choices", "settings_fields", "global_actions"
              "overlay_label", "router", "js", "html", "middleware", "is_provider", "mcp_tools", "reads",
              "provides", "home_sections", "pages")
 # the hooks that do something, so a theme overriding one isn't only a theme. status() only shows a line,
-# and search()/fetch() count only for providers (is_provider is in _FEATURES)
+# and search()/fetch()/id_from_url() count only for providers (is_provider is in _FEATURES)
 _HOOKS = tuple(k for k, v in vars(Plugin).items()
-               if callable(v) and not k.startswith("_") and k not in ("status", "search", "fetch"))
+               if callable(v) and not k.startswith("_") and k not in ("status", "search", "fetch", "id_from_url"))
 
 
 def categories_of(plugin) -> list[str]:
@@ -496,14 +524,14 @@ def categories_of(plugin) -> list[str]:
 class Context:
     """What plugins may use. Read-only for library files."""
 
-    def __init__(self, plugin, db):
+    def __init__(self, plugin: Plugin, db: Session):
         from app.metadata import http
         self.plugin = plugin
         self.db = db
         self.log = logging.getLogger(f"mangavibe.plugin.{plugin.id}")
         self.http = http  # http.request/get_json/...: throttled, retries; raises http.ProviderError
 
-    def web_url(self, path=""):
+    def web_url(self, path: str = "") -> str:
         """Full address of this plugin's handle_web() page as the browser reaches the app
         (taken from the last request), e.g. for an OAuth redirect address."""
         return f"{manager.base_url}/api/plugins/{self.plugin.id}/web/{path.lstrip('/')}"
@@ -516,23 +544,23 @@ class Context:
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    def run_in_background(self, fn, *args):
+    def run_in_background(self, fn: Callable[..., object], *args: object) -> None:
         """Run fn(ctx, *args) later on the plugin worker, with its own database session that
         is committed afterwards. Pass ids, not database rows."""
         manager.submit(self.plugin, fn, args)
 
     # reading status: what the app shows (manual choice, else worked out from progress)
-    def reading_direction(self, series):
+    def reading_direction(self, series: Series) -> str:
         """paged or vertical (webtoons): the way the reader shows the series (its own setting, its
         library's default, then Settings → Reader). Paged always turns forward to the right. Plugin API 5."""
         from app.direction import reading_direction
         return reading_direction(self.db, series)[0]
 
-    def reading_status(self, series):
+    def reading_status(self, series: Series) -> str:
         from app.api.common import derived_status, series_counts
         return derived_status(series, series_counts(self.db, [series.id])[series.id])
 
-    def set_reading_status(self, series, status):
+    def set_reading_status(self, series: Series, status: str | None) -> None:
         """Set the series' status by hand (None = work it out from progress again).
         Does not fire on_series_status_changed, so a sync can't loop back to itself."""
         from app.api.common import READING_STATUSES
@@ -542,22 +570,22 @@ class Context:
 
     # settings stored in the DB under "plugin:<id>"
     @property
-    def settings(self) -> dict:
+    def settings(self) -> dict[str, Any]:
         from app.db import get_setting
         return get_setting(self.db, f"plugin:{self.plugin.id}", {}) or {}
 
-    def setting(self, key):
+    def setting(self, key: str) -> Any:
         """One saved setting, or its SettingDef default while nothing is saved."""
         value = self.settings.get(key)
         if value in (None, ""):
             value = next((f.default for f in self.plugin.settings_fields if f.key == key), None)
         return value
 
-    def save_settings(self, values: dict):
+    def save_settings(self, values: dict[str, Any]) -> None:
         from app.db import set_setting
         set_setting(self.db, f"plugin:{self.plugin.id}", values)
 
-    def set_field(self, series, key, value):
+    def set_field(self, series: Series, key: str, value: Any) -> None:
         from app.models import PluginField
         labels = {f.key: f.label for f in self.plugin.fields}
         row = self.db.query(PluginField).filter_by(series_id=series.id, plugin=self.plugin.id,
@@ -572,33 +600,33 @@ class Context:
         row.label = labels.get(key, key)
         row.value = value
 
-    def get_field(self, series, key, default=None):
+    def get_field(self, series: Series, key: str, default: Any = None) -> Any:
         from app.models import PluginField
         row = self.db.query(PluginField).filter_by(series_id=series.id, plugin=self.plugin.id,
                                                    key=key).one_or_none()
         return default if row is None else row.value
 
-    def list_pages(self, book):
+    def list_pages(self, book: Book) -> list[str]:
         from app.scanner import archives
         return archives.list_pages(book.path, book.format)
 
-    def read_entry(self, book, name) -> bytes:
+    def read_entry(self, book: Book, name: str) -> bytes:
         """Read any entry inside a book, e.g. 'ComicInfo.xml'."""
         from app.scanner import archives
         return archives.read_entry(book.path, book.format, name)
 
-    def list_entries(self, book):
+    def list_entries(self, book: Book) -> list[str]:
         """All entry names inside a book (not only images)."""
         from app.scanner import archives
         return archives.list_entries(book.path, book.format)
 
-    def text_sections(self, book):
+    def text_sections(self, book: Book) -> list[str]:
         """The sections of a text book (format "epub-text"): its spine documents in reading order,
         entry names for read_entry(). Section n is page n of the book's progress. Plugin API 14."""
         from app.scanner import archives
         return archives.text_sections(book.path)
 
-    def read_series_file(self, series, name) -> bytes | None:
+    def read_series_file(self, series: Series, name: str) -> bytes | None:
         """Read a sidecar file in the series folder (e.g. 'series.json'), or None."""
         root = Path(series.folder_path).resolve()
         p = (root / name).resolve()
@@ -607,7 +635,7 @@ class Context:
         return p.read_bytes()
 
     # --- page images and per-page data ---------------------------------------
-    def read_page(self, book, index, max_width=None) -> bytes:
+    def read_page(self, book: Book, index: int, max_width: int | None = None) -> bytes:
         """Page `index` (0-based) as image bytes, for every book format (PDF and EPUB pages come
         rendered). With `max_width`, larger pages are shrunk to that width and returned as WebP,
         e.g. to send less over the network; pages that already fit come back untouched (each
@@ -632,7 +660,7 @@ class Context:
         from app.models import PluginPage
         return self.db.query(PluginPage).filter_by(plugin=self.plugin.id, book_id=book.id)
 
-    def set_page_data(self, book, page, value):
+    def set_page_data(self, book: Book, page: int, value: Any) -> None:
         """Save a value (anything JSON can hold) for one page; None removes it."""
         from app.models import PluginPage, now
         row = self._page_rows(book).filter_by(page=page).one_or_none()
@@ -645,15 +673,15 @@ class Context:
             self.db.add(row)
         row.value, row.updated_at = value, now()
 
-    def get_page_data(self, book, page, default=None):
+    def get_page_data(self, book: Book, page: int, default: Any = None) -> Any:
         row = self._page_rows(book).filter_by(page=page).one_or_none()
         return default if row is None else row.value
 
-    def page_data(self, book) -> dict:
+    def page_data(self, book: Book) -> dict[int, Any]:
         """All saved pages of a book: {page: value}."""
         return {r.page: r.value for r in self._page_rows(book)}
 
-    def page_data_counts(self, books) -> dict:
+    def page_data_counts(self, books: Iterable[Book]) -> dict[int, int]:
         """How many pages have saved data, per book: {book_id: count} (books with none are left out).
         One query for a whole list, e.g. for book_badges()."""
         from sqlalchemy import func
@@ -666,7 +694,7 @@ class Context:
                 .group_by(PluginPage.book_id))
         return dict(rows.all())
 
-    def clear_page_data(self, book=None):
+    def clear_page_data(self, book: Book | None = None) -> None:
         """Remove the saved pages of one book, or of every book with book=None."""
         from app.models import PluginPage
         q = self.db.query(PluginPage).filter_by(plugin=self.plugin.id)
@@ -675,12 +703,12 @@ class Context:
         q.delete(synchronize_session=False)
 
     # --- per-series data (never shown in the app) --------------------------------
-    def _series_rows(self, series):
+    def _series_rows(self, series: Series | int):
         from app.models import PluginSeriesData
         series_id = getattr(series, "id", series)  # a Series or its id (e.g. book.series_id)
         return self.db.query(PluginSeriesData).filter_by(plugin=self.plugin.id, series_id=series_id)
 
-    def set_series_data(self, series, key, value):
+    def set_series_data(self, series: Series | int, key: str, value: Any) -> None:
         """Save a value (anything JSON can hold) under `key` for a series (a Series or its id);
         None removes it. For the plugin's own use: unlike set_field(), nothing is shown."""
         from app.models import PluginSeriesData, now
@@ -694,15 +722,15 @@ class Context:
             self.db.add(row)
         row.value, row.updated_at = value, now()
 
-    def get_series_data(self, series, key, default=None):
+    def get_series_data(self, series: Series | int, key: str, default: Any = None) -> Any:
         row = self._series_rows(series).filter_by(key=key).one_or_none()
         return default if row is None else row.value
 
-    def series_data(self, series) -> dict:
+    def series_data(self, series: Series | int) -> dict[str, Any]:
         """All saved values of a series: {key: value}."""
         return {r.key: r.value for r in self._series_rows(series)}
 
-    def clear_series_data(self, series, key=None):
+    def clear_series_data(self, series: Series | int, key: str | None = None) -> None:
         """Remove one key of a series, or all of them with key=None."""
         q = self._series_rows(series)
         if key is not None:
@@ -710,7 +738,7 @@ class Context:
         q.delete(synchronize_session=False)
 
     # --- a worker thread of the plugin's own -----------------------------------
-    def run_in_thread(self, fn, *args):
+    def run_in_thread(self, fn: Callable[..., object], *args: object) -> threading.Thread:
         """Run fn(ctx, *args) in a new thread of its own, with its own database session (committed
         when fn returns; call ctx.db.commit() yourself to save along the way). Unlike
         run_in_background(), it doesn't wait behind other plugins' work, so it suits a queue that
@@ -742,7 +770,7 @@ class Context:
         """True once the plugin was reloaded, updated or switched off: a thread should return."""
         return (self._stop or manager.stop_event(self.plugin)).is_set()
 
-    _stop = None
+    _stop: threading.Event | None = None
 
 
 class PluginManager:
@@ -866,6 +894,8 @@ class PluginManager:
                 for name in [m for m in sys.modules if m.startswith(mod_name + ".")]:
                     del sys.modules[name]
                 spec = importlib.util.spec_from_file_location(mod_name, path, submodule_search_locations=folder)
+                if spec is None or spec.loader is None:
+                    raise ImportError(f"Can't load {path}")
                 module = importlib.util.module_from_spec(spec)
                 sys.modules[mod_name] = module
                 spec.loader.exec_module(module)

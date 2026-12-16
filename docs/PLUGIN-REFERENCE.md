@@ -932,6 +932,24 @@ class RatedProvider(Plugin):
 
 `magazine` has no `FieldDef`, so it's kept (`series.meta_value("magazine")`) but not shown.
 
+When the owner matches a series by pasting a link, each provider's `id_from_url` is asked whose it is
+(Plugin API 67; the built-in providers had it before, now it's part of `Plugin`):
+
+```python
+# A provider that knows its own links: https://example.com/series/42 -> "42"
+import re
+
+from app.plugins import Plugin
+
+class LinkedProvider(Plugin):
+    id = "linked-provider"
+    is_provider = True
+
+    def id_from_url(self, url):
+        m = re.match(r"https://example\.com/series/(\d+)", url)
+        return m.group(1) if m else None
+```
+
 ---
 
 ## Your own API

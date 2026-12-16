@@ -96,6 +96,12 @@ class Hello(Plugin):
         ctx.log.info("New book: %s", book.file_name)
 ```
 
+The hooks are typed in `app/plugins/__init__.py` (Plugin API 67): in an editor with a type checker
+(pyright, Pylance in VS Code), `ctx`, `book` and `parsed` above are a `Context`, a `Book` and a `Parsed`
+without you typing them, and a hook that returns the wrong thing is marked. The app passes a hook's arguments
+in order, never by name, so call them what you like (`key` for `action_key`); take the ones it passes, no
+more.
+
 ## What a plugin can do
 
 | Feature | How |

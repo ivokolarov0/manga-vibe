@@ -180,14 +180,14 @@ def add(body: Entry, request: Request, ctx: Context = Depends(plugin_ctx)):
     new = ctx.db.execute(table.insert().values(
         user_id=uid, title=title, cover=body.cover, authors=body.authors, status=body.status, volumes=body.volumes,
         chapters=body.chapters, url=body.url, site=body.site, ids=ids,
-        added_at=datetime.now(UTC).replace(tzinfo=None))).inserted_primary_key[0]
+        added_at=datetime.now(UTC).replace(tzinfo=None)).returning(T.id)).scalar_one()
     ctx.db.commit()
     return _row(ctx.db.execute(select(table).where(T.id == new)).first(), title_lang(ctx.db))
 
 
 @router.delete("/items/{item_id}")
 def remove(item_id: int, ctx: Context = Depends(plugin_ctx)):
-    n = ctx.db.execute(delete(table).where(T.id == item_id, T.user_id == users.current_id())).rowcount
+    n = len(ctx.db.execute(delete(table).where(T.id == item_id, T.user_id == users.current_id()).returning(T.id)).all())
     ctx.db.commit()
     if not n:
         raise HTTPException(404, "Not on your list")
