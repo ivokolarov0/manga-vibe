@@ -28,8 +28,8 @@ from pydantic import BaseModel, Field
 
 from app import users
 from app.plugins import Context, Plugin, activity
-from app.plugins.sdk import (Book, Progress, Series, SeriesRead, display_title, emit_reading_events, raise_progress,
-                             safety_copy, status_of, title_lang)
+from app.plugins.sdk import (Book, Progress, Route, Series, SeriesRead, display_title, emit_reading_events,
+                             raise_progress, safety_copy, status_of, title_lang)
 from app.plugins.web import plugin_ctx
 
 from . import match, mihon, servers
@@ -39,19 +39,22 @@ ID = "import-progress"
 PLAN_MINUTES = 30
 MAX_BACKUP = 64 * 1024 * 1024
 _plans: dict = {}  # token -> {user, at, source, actions: [(book, page, completed)], want: [series ids], series}
-CLIENT = servers.direct  # how the person's Komga or Kavita server is asked (the tests swap it)
-router = APIRouter()
+CLIENT: servers.Http = servers.direct  # how the person's Komga or Kavita server is asked (the tests swap it)
+router = APIRouter(route_class=Route)
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
-def _plan(ctx, request, source, entries) -> dict:
+def _plan(ctx: Context, request: Request, source: str, entries: list[dict]) -> dict:
     """Match the entries, keep the plan, and say what it would do."""
     index = match.series_index(ctx.db, request)
     lang = title_lang(ctx.db)
-    merged, want, rows = {}, [], []  # merged: book id -> (book id, page, completed), over every entry
+    # merged: book id -> (book id, page, completed), over every entry
+    merged: dict[int, tuple[int, int, bool]] = {}
+    want: list[int] = []
+    rows: list[dict] = []
     for e in entries:
         s = match.find_series(e, index)
         if s is None:
@@ -73,7 +76,7 @@ def _plan(ctx, request, source, entries) -> dict:
     uid = users.current_id()
     started = {sid for (sid,) in ctx.db.query(SeriesRead.series_id).filter(
         SeriesRead.user_id == uid, SeriesRead.series_id.in_(want), (SeriesRead.started + SeriesRead.done) > 0)}
-    want = [sid for sid in want if sid not in started and ctx.db.get(Series, sid).reading_status is None]
+    want = [sid for sid in want if sid not in started and ctx.db.get_one(Series, sid).reading_status is None]
     # what's matched first, then the rest, each by title
     rows.sort(key=lambda r: (r["match"] is None, r["title"].lower()))
     for token, p in list(_plans.items()):
@@ -97,7 +100,7 @@ class Server(BaseModel):
 
 
 @router.post("/preview/komga")
-def preview_komga(body: Server, request: Request, ctx: Context = Depends(plugin_ctx)):
+def preview_komga(body: Server, request: Request, ctx: Context = Depends(plugin_ctx)) -> dict:
     if not body.key and not (body.user and body.password):
         raise HTTPException(400, "Give an API key, or a name and password")
     try:
@@ -108,7 +111,7 @@ def preview_komga(body: Server, request: Request, ctx: Context = Depends(plugin_
 
 
 @router.post("/preview/kavita")
-def preview_kavita(body: Server, request: Request, ctx: Context = Depends(plugin_ctx)):
+def preview_kavita(body: Server, request: Request, ctx: Context = Depends(plugin_ctx)) -> dict:
     if not body.key:
         raise HTTPException(400, "Give the API key from your Kavita account's settings")
     try:
@@ -119,7 +122,7 @@ def preview_kavita(body: Server, request: Request, ctx: Context = Depends(plugin
 
 
 @router.post("/preview/mihon")
-def preview_mihon(request: Request, file: UploadFile = File(...), ctx: Context = Depends(plugin_ctx)):
+def preview_mihon(request: Request, file: UploadFile = File(...), ctx: Context = Depends(plugin_ctx)) -> dict:
     data = file.file.read(MAX_BACKUP + 1)
     if len(data) > MAX_BACKUP:
         raise HTTPException(413, "The backup is too big")
@@ -135,7 +138,7 @@ class Apply(BaseModel):
 
 
 @router.post("/apply")
-def apply(body: Apply, ctx: Context = Depends(plugin_ctx)):
+def apply(body: Apply, ctx: Context = Depends(plugin_ctx)) -> dict:
     """Bring the previewed reading over, into the person's own account (only forward)."""
     plan = _plans.get(body.token)
     uid = users.current_id()
@@ -146,7 +149,8 @@ def apply(body: Apply, ctx: Context = Depends(plugin_ctx)):
     safety_copy("before-reading-import")
     read = pages = wanted = 0
     books = {b.id: b for b in ctx.db.query(Book).filter(Book.id.in_([a[0] for a in plan["actions"]]))}
-    by_series = {}  # series id -> (status before, started book ids, completed book ids), for plugins
+    # series id -> (status before, started book ids, completed book ids), for plugins
+    by_series: dict[int, tuple[str, list[int], list[int]]] = {}
     for book_id, page, completed in plan["actions"]:
         b = books.get(book_id)
         if b is None:

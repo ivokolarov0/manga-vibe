@@ -16,6 +16,9 @@ want-to-read list (POST /api/want-to-read/v2).
 import base64
 import re
 from pathlib import PurePosixPath, PureWindowsPath
+from typing import Any, Protocol
+
+import httpx
 
 from app.plugins.sdk import N_  # the messages: the app's error handler shows them in the person's language
 
@@ -32,31 +35,43 @@ class Direct:
     about one request a second per site would make a big Kavita library take many minutes."""
 
     class ProviderError(Exception):
-        def __init__(self, message, status=None) -> None:
+        def __init__(self, message: str, status: int | None = None) -> None:
             super().__init__(message)
             self.status = status
 
-    def request(self, method, url, retries=1, **kw):
-        import httpx
+    def request(self, method: str, url: str, retries: int = 1, **kw: Any) -> httpx.Response:
         try:
             with httpx.Client(timeout=30, follow_redirects=True) as c:
                 r = c.request(method, url, **kw)
         except httpx.HTTPError as e:
-            raise self.ProviderError(f"{url.split('/api/')[0]} unreachable: {e}") from None
+            raise self.ProviderError(f"{_server(url)} unreachable: {e}") from None
         if r.status_code >= 400:
-            raise self.ProviderError(f"{url.split('/api/')[0]} answered {r.status_code}", r.status_code)
+            raise self.ProviderError(f"{_server(url)} answered {r.status_code}", r.status_code)
         return r
+
+
+def _server(url: str) -> str:
+    """The server's address, without the API path."""
+    return url.split("/api/", maxsplit=1)[0]
 
 
 direct = Direct()
 
 
-def _name(path) -> str:
+class Http(Protocol):
+    """What the servers are asked through: Direct, or the tests' stand-in."""
+    @property
+    def ProviderError(self) -> type[Exception]: ...  # Direct's nested class, by its name
+
+    def request(self, method: str, url: str, retries: int = 1, **kw: Any) -> Any: ...
+
+
+def _name(path: object) -> str:
     path = str(path or "")
     return (PureWindowsPath(path) if "\\" in path else PurePosixPath(path)).name
 
 
-def _number(v):
+def _number(v: object) -> float | None:
     """A volume or chapter number from "12", "12.5", 12 or "Vol 3" (the first number in it), else None."""
     if isinstance(v, (int, float)):
         return float(v)
@@ -64,15 +79,15 @@ def _number(v):
     return float(m.group()) if m else None
 
 
-def _call(http, method, url, **kw):
+def _call(http: Http, method: str, url: str, **kw: Any) -> Any:
     try:
         r = http.request(method, url, retries=1, **kw)
     except http.ProviderError as e:  # unreachable, or an error status
-        if e.status in (401, 403):
+        if getattr(e, "status", None) in (401, 403):
             raise ServerError(N_("The server refused the login: check the key (or name and password)")) from None
         raise ServerError(str(e)) from None
     except Exception as e:  # noqa: BLE001 - e.g. a malformed address: what went wrong, not a trace
-        raise ServerError(f"{url.split('/api/')[0]}: {e}") from None
+        raise ServerError(f"{_server(url)}: {e}") from None
     try:
         return r.json()
     except ValueError:
@@ -81,11 +96,12 @@ def _call(http, method, url, **kw):
 
 # ---------------------------------------------------------------- Komga
 
-def komga(http, url, key=None, user=None, password=None) -> list[dict]:
+def komga(http: Http, url: str, key: str | None = None, user: str | None = None,
+          password: str | None = None) -> list[dict]:
     base = url.rstrip("/")
     headers = {"X-API-Key": key} if key else {
         "Authorization": "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()}
-    series = {}
+    series: dict[str, dict] = {}
     for page in range(MAX_PAGES):
         data = _call(http, "GET", f"{base}/api/v1/books", headers=headers,
                      params=[("read_status", "READ"), ("read_status", "IN_PROGRESS"), ("page", page), ("size", PAGE)])
@@ -106,7 +122,7 @@ def komga(http, url, key=None, user=None, password=None) -> list[dict]:
 
 # ---------------------------------------------------------------- Kavita
 
-def kavita(http, url, key) -> list[dict]:
+def kavita(http: Http, url: str, key: str) -> list[dict]:
     base = url.rstrip("/")
     auth = _call(http, "POST", f"{base}/api/Plugin/authenticate", params={"apiKey": key, "pluginName": "MangaVibe"})
     token = auth.get("token") if isinstance(auth, dict) else None
@@ -139,7 +155,7 @@ def kavita(http, url, key) -> list[dict]:
     return out
 
 
-def _kavita_books(vol) -> list[dict]:
+def _kavita_books(vol: dict) -> list[dict]:
     """A Kavita volume's chapters with progress. A volume without real chapters (one file for the volume)
     is a volume; loose chapters are chapters."""
     books = []

@@ -8,10 +8,13 @@ items behind, which the lists skip (and clean up when they're read).
 
 The plugin's own tables, made when it starts.
 """
+from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime, UTC
+from typing import Any
 
-from sqlalchemy import (Boolean, Column, DateTime, Index, Integer, MetaData, String, Table, delete, func, or_,
-                        select, update)
+from sqlalchemy import (Boolean, Column, ColumnElement, CursorResult, DateTime, Index, Integer, MetaData, Row, String,
+                        Table, delete, func, or_, select, update)
+from sqlalchemy.orm import Session
 
 KINDS = ("collection", "list")
 NAME_MAX = 80
@@ -44,57 +47,58 @@ items = Table(
 L, I = lists.c, items.c
 
 
-def now():
+def now() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
-def ensure_tables(db) -> None:
+def ensure_tables(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
 
 
-def visible(user_id):
+def visible(user_id: int) -> ColumnElement[bool]:
     """The lists someone sees: their own and the shared ones."""
     return or_(L.user_id == user_id, L.shared.is_(True))
 
 
-def get(db, list_id):
+def get(db: Session, list_id: int) -> Row | None:
     return db.execute(select(lists).where(L.id == list_id)).first()
 
 
-def of_user(db, user_id, kind=None):
+def of_user(db: Session, user_id: int, kind: str | None = None) -> Sequence[Row]:
     q = select(lists).where(visible(user_id)).order_by(func.lower(L.name), L.id)
     if kind:
         q = q.where(L.kind == kind)
     return db.execute(q).all()
 
 
-def create(db, user_id, kind, name, shared=False) -> int:
+def create(db: Session, user_id: int, kind: str, name: str, shared: bool = False) -> int:
     t = now()
     return db.execute(lists.insert().values(user_id=user_id, kind=kind, name=name, shared=bool(shared),
-                                            created_at=t, updated_at=t)).inserted_primary_key[0]
+                                            created_at=t, updated_at=t).returning(L.id)).scalar_one()
 
 
-def change(db, list_id, **values) -> None:
+def change(db: Session, list_id: int, **values: Any) -> None:
     db.execute(update(lists).where(L.id == list_id).values(updated_at=now(), **values))
 
 
-def remove(db, list_id) -> None:
+def remove(db: Session, list_id: int) -> None:
     db.execute(delete(items).where(I.collection_id == list_id))
     db.execute(delete(lists).where(L.id == list_id))
 
 
-def entries(db, list_id):
+def entries(db: Session, list_id: int) -> Sequence[Row]:
     """Its items in order: rows with id, series_id, book_id, position."""
     return db.execute(select(items).where(I.collection_id == list_id).order_by(I.position, I.id)).all()
 
 
-def add(db, list_id, kind, ids) -> list[int]:
+def add(db: Session, list_id: int, kind: str, ids: Iterable[int]) -> list[int]:
     """Add series (a collection) or books (a reading list) at the end; ones already in it stay where they
     are. Returns the ids added."""
     col = I.series_id if kind == "collection" else I.book_id
     have = {v for (v,) in db.execute(select(col).where(I.collection_id == list_id))}
-    pos = db.execute(select(func.coalesce(func.max(I.position), -1)).where(I.collection_id == list_id)).scalar()
-    added, t = [], now()
+    pos = db.execute(select(func.coalesce(func.max(I.position), -1)).where(I.collection_id == list_id)).scalar_one()
+    added: list[int] = []
+    t = now()
     for i in dict.fromkeys(ids):
         if i in have:
             continue
@@ -107,15 +111,16 @@ def add(db, list_id, kind, ids) -> list[int]:
     return added
 
 
-def take_out(db, list_id, kind, ids) -> int:
+def take_out(db: Session, list_id: int, kind: str, ids: Iterable[int]) -> int:
     col = I.series_id if kind == "collection" else I.book_id
-    n = db.execute(delete(items).where(I.collection_id == list_id, col.in_(list(ids)))).rowcount
-    if n:
+    done = db.execute(delete(items).where(I.collection_id == list_id, col.in_(list(ids))))
+    assert isinstance(done, CursorResult)  # a DELETE's result (typed as a plain Result) counts its rows
+    if done.rowcount:
         change(db, list_id)
-    return n
+    return done.rowcount
 
 
-def reorder(db, list_id, item_ids) -> None:
+def reorder(db: Session, list_id: int, item_ids: list[int]) -> None:
     """Put the items in this order (ids of collection_item); ones left out go after them, as they were."""
     rest = [r.id for r in entries(db, list_id) if r.id not in set(item_ids)]
     mine = {r.id for r in entries(db, list_id)}
@@ -124,7 +129,8 @@ def reorder(db, list_id, item_ids) -> None:
     change(db, list_id)
 
 
-def containing(db, user_id, kind, series_id=None, book_id=None) -> list[int]:
+def containing(db: Session, user_id: int, kind: str, series_id: int | None = None,
+               book_id: int | None = None) -> list[int]:
     """The ids of someone's own lists of `kind` that hold this series (or book)."""
     col, val = (I.series_id, series_id) if series_id is not None else (I.book_id, book_id)
     q = (select(L.id).join(items, I.collection_id == L.id)
@@ -132,7 +138,7 @@ def containing(db, user_id, kind, series_id=None, book_id=None) -> list[int]:
     return [i for (i,) in db.execute(q)]
 
 
-def counts(db, list_ids) -> dict:
+def counts(db: Session, list_ids: Collection[int]) -> dict[int, int]:
     if not list_ids:
         return {}
     q = select(I.collection_id, func.count(I.id)).where(I.collection_id.in_(list(list_ids))).group_by(I.collection_id)
