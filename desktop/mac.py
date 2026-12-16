@@ -495,7 +495,8 @@ class Desktop:
         if not self.set_up.is_set():  # closing the first-run page: nothing runs yet, so MangaVibe quits
             self.quit()
             return False
-        threading.Thread(target=self.window.hide, daemon=True).start()
+        if self.window is not None:  # always: it's the window that is closing
+            threading.Thread(target=self.window.hide, daemon=True).start()
         return False  # cancel the close: the window is only hidden
 
     def on_up(self, url):

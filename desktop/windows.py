@@ -351,7 +351,8 @@ class Desktop:
         if self.quitting or (window is not None and id(window) in self.discarded):
             return True
         self._remember_place()
-        threading.Thread(target=self.window.hide, daemon=True).start()
+        if self.window is not None:  # always: it's the window that is closing
+            threading.Thread(target=self.window.hide, daemon=True).start()
         if not self.prefs.get("told_tray") and self.icon is not None:
             self.prefs["told_tray"] = True
             self._save_prefs()

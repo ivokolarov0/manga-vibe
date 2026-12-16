@@ -1,9 +1,21 @@
-// Type checks for the app (app/, with the plugin contract in app/plugins) and the example plugins. Run
-// `python -m pyright` with the venv active (docs/developers.md, Python rules). More folders join one at a
-// time, each in a PR that makes it pass. Linux, because that's where the app mostly runs (os.statvfs).
+// Type checks for the repo's Python but the tests: the app (app/, with the plugin contract in app/plugins), the
+// example plugins, the desktop apps, the demo and the build scripts. Run `python -m pyright` with the venv
+// active (docs/developers.md, Python rules). Linux by default, because that's where the app mostly runs
+// (os.statvfs). tests/ joins in a pull request of its own that makes it pass.
 {
-  "include": ["app", "examples/plugins"],
+  "include": ["app", "examples/plugins", "desktop", "demo", "linux", "mac", "windows",
+              "build.py", "dev.py", "preview.py"],
+  // checked on its own, as on Windows: pyrightconfig.windows.json says why
+  "exclude": ["desktop/windows.py"],
   "pythonVersion": "3.12",
   "pythonPlatform": "Linux",
-  "typeCheckingMode": "standard"
+  "typeCheckingMode": "standard",
+  // Each desktop app runs on one system and imports its window and tray packages (pywebview, pystray,
+  // PyObjC, GObject, pythonnet) only there, so they can't be installed where pyright runs: their imports
+  // aren't errors. Everything else in those files is checked as on their own system.
+  "executionEnvironments": [
+    {"root": "desktop/mac.py", "pythonPlatform": "Darwin", "reportMissingImports": "none"},
+    {"root": "desktop/linux.py", "pythonPlatform": "Linux", "reportMissingImports": "none"},
+    {"root": "."}
+  ]
 }

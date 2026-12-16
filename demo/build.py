@@ -27,7 +27,10 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from typing import Any, Literal, overload
 from urllib.parse import parse_qsl, urlencode, urlsplit
+
+import httpx
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -139,8 +142,14 @@ class Recorder:
         (self.files / name).write_bytes(body)
         self.manifest[key] = {"f": name, "t": ctype, "s": status}
 
-    def get(self, url, must=False):
-        """Record GET url; returns the response (or None when it failed and must is False)."""
+    @overload
+    def get(self, url: str, must: Literal[True]) -> httpx.Response: ...
+    @overload
+    def get(self, url: str, must: bool = False) -> httpx.Response | None: ...
+
+    def get(self, url: str, must: bool = False) -> httpx.Response | None:
+        """Record GET url; returns the response (or None when it failed and must is False: with must,
+        ok() stops the build first)."""
         key = key_of("GET", url)
         r = self.c.get(url)
         if must:
@@ -152,7 +161,8 @@ class Recorder:
             self.save(key, r.status_code, r.headers.get("content-type", "application/octet-stream"), r.content)
         return r
 
-    def json(self, url, must=True):
+    def json(self, url: str, must: bool = True) -> Any:
+        """The answer's JSON (None for a 204 and such, or a failure when must is False)."""
         r = self.get(url, must)
         return r.json() if r is not None and r.status_code == 200 else None
 

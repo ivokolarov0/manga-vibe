@@ -26,7 +26,10 @@ KIT_DOC = "docs/UI-KIT.md"  # its page shows the kit's pieces live (write_kit)
 def api_version() -> int:
     """The plugin API's version, read from the code (importing the app would start it)."""
     text = (ROOT / "app" / "plugins" / "__init__.py").read_text(encoding="utf-8")
-    return int(re.search(r"^API_VERSION = (\d+)", text, re.M).group(1))
+    m = re.search(r"^API_VERSION = (\d+)", text, re.M)
+    if m is None:
+        raise SystemExit("app/plugins/__init__.py has no API_VERSION line")
+    return int(m.group(1))
 
 
 def fill(template: str, path: str, **config) -> str:
