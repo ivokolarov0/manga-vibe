@@ -10,16 +10,14 @@ import shutil
 import stat
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from sqlalchemy.orm import Session
 
 from app import activity, config
 from app.db import SessionLocal, get_setting, set_setting
 from app.models import Library, Series
 from app.plugins import manager as plugins
 from app.scanner import walker
-
-if TYPE_CHECKING:
-    from sqlalchemy.orm import Session
 
 log = logging.getLogger("mangavibe.delete")
 

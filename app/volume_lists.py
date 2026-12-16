@@ -19,13 +19,11 @@ import re
 import threading
 import time
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 from app.i18n import N_
 from app.metadata import editions, http
-
-if TYPE_CHECKING:
-    from app.models import Book, Series
+from app.models import Book, Series
 
 log = logging.getLogger("mangavibe.volumes")
 LIST_DAYS = 30        # MangaDex's list is asked again after this

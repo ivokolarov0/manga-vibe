@@ -6,16 +6,12 @@ In this order:
   2. a plugin's default (Plugin.reading_mode), e.g. the libraries plugin: its library's mode
   3. Settings → Reader → Default reading mode (paged unless changed)
 """
-from typing import TYPE_CHECKING
+from sqlalchemy.orm import Session
 
 from app import users
 from app.db import get_setting
 from app.i18n import t
-
-if TYPE_CHECKING:
-    from sqlalchemy.orm import Session
-
-    from app.models import Series
+from app.models import Series
 
 MODES = ("paged", "vertical")
 

@@ -25,6 +25,9 @@ select = [
   "RUF",     # ruff's own
   "BLE",     # catching every Exception
   "ANN",     # type annotations on functions: so far only where per-file-ignores below doesn't turn them off
+  # a name imported under `if TYPE_CHECKING:` and used in an annotation: Python 3.12 (Docker, the apps) evaluates
+  # annotations at import and stops with a NameError, though 3.14 (which may be your venv's) doesn't
+  "TC004",
 ]
 
 ignore = [

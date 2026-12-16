@@ -10,14 +10,11 @@ Every poster, whatever its source, goes through save_poster_bytes():
 import io
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from PIL import Image, ImageOps
 
 from app import config, images  # noqa: F401  (images registers JPEG XL)
-
-if TYPE_CHECKING:
-    from app.models import Series
+from app.models import Series
 
 MAX_UPLOAD = 10 * 1024 * 1024
 MAX_PIXELS = 40_000_000           # e.g. 5000 x 8000

@@ -12,16 +12,13 @@ import tempfile
 import time
 from collections.abc import Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from PIL import Image, ImageOps
 
 from app import config
 from app.i18n import N_
+from app.models import Book
 from app.posters import PosterError, _decode
-
-if TYPE_CHECKING:
-    from app.models import Book
 
 log = logging.getLogger("mangavibe.spines")
 MAX_HEIGHT = 900

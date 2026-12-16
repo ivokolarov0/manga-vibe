@@ -7,7 +7,8 @@ import time
 from collections.abc import Iterable, Iterator
 from datetime import datetime, timedelta, UTC
 from pathlib import Path
-from typing import TYPE_CHECKING
+
+from sqlalchemy.orm import Session
 
 from app import activity, config, images
 from app.api.common import book_numbers, numbering
@@ -16,9 +17,6 @@ from app.models import Book, Library, PluginPage, Series
 from app.plugins import manager as plugins
 from app.scanner import archives
 from app.scanner.parser import Parsed, natural_key, order_parsed, parse
-
-if TYPE_CHECKING:
-    from sqlalchemy.orm import Session
 
 log = logging.getLogger("mangavibe.scan")
 
