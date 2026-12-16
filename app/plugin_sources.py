@@ -280,10 +280,14 @@ def declared_permissions(path, plugin_id) -> list[str] | None:
                 continue
             values = {}
             for st in node.body:
-                target = (st.targets[0] if isinstance(st, ast.Assign) and len(st.targets) == 1
-                          else st.target if isinstance(st, ast.AnnAssign) and st.value is not None else None)
+                if isinstance(st, ast.Assign) and len(st.targets) == 1:
+                    target, value = st.targets[0], st.value
+                elif isinstance(st, ast.AnnAssign) and st.value is not None:
+                    target, value = st.target, st.value
+                else:
+                    continue
                 if isinstance(target, ast.Name):
-                    values[target.id] = st.value
+                    values[target.id] = value
             pid = values.get("id")
             if not (isinstance(pid, ast.Constant) and pid.value == plugin_id):
                 continue

@@ -39,7 +39,7 @@ class SpineError(Exception):
     """Plain-English reason an image can't be a spine or cover picture."""
 
 
-def path_of(book_id, kind="spine") -> "os.PathLike":
+def path_of(book_id: int, kind: str = "spine") -> Path:
     return config.COVERS_DIR / f"{kind}-{int(book_id)}.webp"
 
 
@@ -60,7 +60,7 @@ def save_spine_bytes(book, data: bytes, kind="spine"):
     if not lo <= ratio <= hi:
         raise SpineError(k["bad"])
     if im.height > MAX_HEIGHT:
-        im = im.resize((max(1, round(im.width * MAX_HEIGHT / im.height)), MAX_HEIGHT), Image.LANCZOS)
+        im = im.resize((max(1, round(im.width * MAX_HEIGHT / im.height)), MAX_HEIGHT), Image.Resampling.LANCZOS)
     path = path_of(book.id, kind)
     tmp = None
     try:

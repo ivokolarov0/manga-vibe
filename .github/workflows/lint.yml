@@ -1,8 +1,8 @@
 # The Python house rules, on every pull request that changes Python:
 # - ruff: ruff.toml, the whole repo (tests/test_lint.py runs the same check with the tests). Only ruff is
 #   installed: it needs nothing else and takes seconds.
-# - pyright: pyrightconfig.json, the type checks of the plugin contract (app/plugins and the examples). It needs
-#   the app's own requirements, to know what the plugins import.
+# - pyright: pyrightconfig.json, the type checks of the app (app/, with the plugin contract) and the example
+#   plugins. It needs the app's own requirements, to know what the code imports.
 name: Lint
 
 on:

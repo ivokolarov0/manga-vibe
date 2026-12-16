@@ -63,7 +63,7 @@ def border_box(im: Image.Image, mode: str = "all"):
     g = im.convert("L")
     scale = min(1.0, CROP_SAMPLE / max(g.size))
     if scale < 1:
-        g = g.resize((max(1, round(g.width * scale)), max(1, round(g.height * scale))), Image.BOX)
+        g = g.resize((max(1, round(g.width * scale)), max(1, round(g.height * scale))), Image.Resampling.BOX)
     w, h = g.size
     data = g.tobytes()
     rows = [data[y * w:(y + 1) * w] for y in range(h)]
@@ -139,7 +139,7 @@ def resize(data: bytes, width: int, quality=82, crop: str | None = None, view: P
         if view.turn:
             im = im.transpose(Image.Transpose.ROTATE_270)  # a quarter clockwise
         if im.width > width:
-            im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
+            im = im.resize((width, round(im.height * width / im.width)), Image.Resampling.LANCZOS)
         out = io.BytesIO()
         # method 2 encodes about twice as fast as Pillow's default 4, for files <1% bigger
         im.save(out, "WEBP", quality=quality, method=2)

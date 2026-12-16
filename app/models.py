@@ -178,20 +178,23 @@ class Series(Base):
         Kept on the object per user, so a list asks the database once (filters.load_states())."""
         from app import users
         uid = users.current_id()
-        cache = self.__dict__.setdefault("_mv_states", {})
+        cache = vars(self).setdefault("_mv_states", {})
         if uid in cache and (cache[uid] is not None or not create):
             return cache[uid]
         db = object_session(self)
         st = db.get(SeriesState, (uid, self.id)) if db is not None and self.id is not None else None
-        if st is None and create:
+        if st is None and create and db is not None:  # a series in no session has no row to make
             st = SeriesState(user_id=uid, series_id=self.id, favorite=False)
             db.add(st)
         cache[uid] = st
         return st
 
+    # (staticmethods only while the class body runs: they make the properties below, then go)
+    @staticmethod
     def _get(name, empty=None):
         return lambda self: getattr(self.state(), name) if self.state() is not None else empty
 
+    @staticmethod
     def _set(name):
         def setter(self, value):
             st = self.state(create=value not in (None, False))  # clearing needs no row (bulk unread)
@@ -209,6 +212,7 @@ class Series(Base):
     # then, and in queries' filters and columns (Series.mal_id.is_not(None)). Not in a bulk
     # query.update(): with the name as a string that says what to use instead (with Series.mal_id as the
     # key, SQLAlchemy's own error, as the label hides the name). New code uses ids and external_id().
+    @staticmethod
     def _old_id(site, as_int):
         def get(self):
             v = self.external_id(site)

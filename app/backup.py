@@ -190,7 +190,7 @@ def export_to(dest: Path, include_tokens=False, include_activity=False) -> dict:
     from app import db as database
     with _work_dir() as work:
         copy = work / DB_NAME
-        _copy_db(Path(database.engine.url.database), copy)
+        _copy_db(database.db_file(), copy)
         emptied = not include_activity and _strip_activity(copy)
         if not include_tokens:
             _strip_tokens(copy)  # VACUUMs too
@@ -280,7 +280,7 @@ def safety_copy(prefix: str = "before-import") -> Path:
     d.mkdir(parents=True, exist_ok=True)
     dest = d / f"{prefix}-{datetime.now().strftime('%Y-%m-%d-%H%M%S')}.db"
     tmp = dest.with_name(dest.name + ".tmp")
-    _copy_db(Path(database.engine.url.database), tmp)
+    _copy_db(database.db_file(), tmp)
     tmp.replace(dest)
     stamp = re.compile(re.escape(prefix) + r"-\d{4}-\d{2}-\d{2}-\d{6}\.db")
     for old in sorted((p for p in d.glob(f"{prefix}-*.db") if stamp.fullmatch(p.name)), reverse=True)[KEEP_SAFETY_COPIES:]:
@@ -368,12 +368,12 @@ def import_from(src: Path) -> dict:
                 try:
                     if not plugins.stop_all_threads(timeout=60):
                         raise Busy(N_("A plugin is still busy. Try again in a minute."))
-                    live = Path(database.engine.url.database)
+                    live = database.db_file()
                     saved = safety_copy()
                     try:
-                        database.engine.dispose()
+                        database.dispose()
                         _copy_db(copy, live)
-                        database.engine.dispose()  # no connection keeps what it read of the old one
+                        database.dispose()  # no connection keeps what it read of the old one
                         worker.clear()
                         plugins.drop_queued()
                         _swap_files(new, work / "old")
@@ -386,9 +386,9 @@ def import_from(src: Path) -> dict:
                     except BaseException:
                         # half done: this server's database, posters and custom.css again
                         log.exception("The import failed; putting back the database from before it (%s)", saved)
-                        database.engine.dispose()
+                        database.dispose()
                         _copy_db(saved, live)
-                        database.engine.dispose()
+                        database.dispose()
                         worker.clear()
                         _put_back(work / "old")
                         raise

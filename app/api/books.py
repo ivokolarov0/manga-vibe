@@ -2,7 +2,7 @@
 import logging
 import traceback
 from datetime import datetime, UTC
-from typing import Literal
+from typing import Literal, TypeGuard
 
 import anyio
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
@@ -357,7 +357,8 @@ def _utc(d: datetime | None) -> datetime | None:
 
 
 def _stamp(d: datetime | None) -> str | None:
-    return _utc(d).isoformat() if d else None
+    u = _utc(d)
+    return u.isoformat() if u else None
 
 
 def _since(value: str | None) -> datetime | None:
@@ -383,8 +384,11 @@ def _further_elsewhere(db, b: Book, page: int, since: datetime | None, device: s
     further in this book, or on in a later one. A save from no device (offline reading sent later, a Read
     button) counts as another device's. The reader goes there when it's back on screen, and its saves of
     an older page are refused meanwhile (the same rule, so the two never disagree)."""
-    def elsewhere(row):
-        return row is not None and row.device != device and (since is None or _utc(row.updated_at) > since)
+    def elsewhere(row: Progress | None) -> TypeGuard[Progress]:
+        if row is None or row.device == device:
+            return False
+        saved = _utc(row.updated_at)
+        return since is None or (saved is not None and saved > since)
 
     def at(book, pg):
         return {"book_id": book.id, "label": book_label(book), "page": pg}
@@ -481,7 +485,7 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
         # reading on in a dropped series (the reader turning a page; not opening it, not marking books
         # read) picks it back up: Reading again, so it's on Continue reading again
         series.reading_status = "reading"
-    previous = None if started else p.page
+    previous = None if p is None else p.page
     if p is None:
         p = Progress(book_id=book_id, user_id=users.current_id())
         db.add(p)

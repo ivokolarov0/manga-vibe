@@ -629,7 +629,7 @@ def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody, db=De
     s = get_or_404(db, Series, series_id)
     p = plugins.get(plugin_id)
     c = next((c for c in p.choices if c.key == key), None) if p else None
-    if c is None:
+    if p is None or c is None:
         raise HTTPException(404, "Dropdown not found")
     if body.value not in {str(v) for v, _ in c.options}:
         raise HTTPException(400, "Not one of the options")

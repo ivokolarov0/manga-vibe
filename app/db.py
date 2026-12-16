@@ -1,9 +1,10 @@
 """SQLite engine, sessions, first-start setup and small hand-written migrations."""
 import logging
 import sys
+from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from app import config
@@ -11,7 +12,7 @@ from app.models import BOOK_NUMBERS_COLUMNS, Base, Setting
 
 log = logging.getLogger("mangavibe")
 
-engine = None
+engine: Engine | None = None
 SessionLocal = sessionmaker(expire_on_commit=False)
 
 # Each entry runs once, in order. Add new ones at the end, never edit old ones.
@@ -390,6 +391,20 @@ def migrate(eng):
         for name, trigger in READING_COUNT_TRIGGERS:  # a brand-new database gets them here too
             conn.execute(text(f"DROP TRIGGER IF EXISTS {name}"))
             conn.execute(text(trigger))
+
+
+def db_file() -> Path:
+    """The SQLite database's file, once init() made the engine."""
+    name = engine.url.database if engine is not None else None
+    if not name:
+        raise RuntimeError("The database isn't set up yet")
+    return Path(name)
+
+
+def dispose():
+    """Close the pooled connections, so the next query opens the database file anew."""
+    if engine is not None:
+        engine.dispose()
 
 
 def get_setting(db: Session, key: str, default: Any = None) -> Any:

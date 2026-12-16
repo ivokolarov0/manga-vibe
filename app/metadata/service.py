@@ -376,6 +376,8 @@ def manual_match(db, series, provider_id_name=None, item_id=None, url=None):
     p = provider(provider_id_name)
     if p is None:
         raise ValueError(f"Unknown provider {provider_id_name}")
+    if not item_id:
+        raise ValueError("Give a link, or the provider's id of the series")
     data = p.fetch(Context(p, db), item_id)
     extras = prepare(db, series, data, p.id, fresh=True)
     clear_metadata(db, series)

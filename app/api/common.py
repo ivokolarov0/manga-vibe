@@ -9,6 +9,7 @@ from typing import NamedTuple
 from fastapi import HTTPException
 from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from app import users
 from app.db import get_setting
@@ -284,7 +285,8 @@ def continue_targets(db, series_ids):
     return out
 
 
-def get_or_404(db, model, id_):
+def get_or_404[M](db: Session, model: type[M], id_: int) -> M:
+    """The row of `model` with that id, or a 404 that says what wasn't found."""
     obj = db.get(model, id_)
     if obj is None:
         # whole sentences for the usual ones (a translation can't decline an English class name)
