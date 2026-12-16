@@ -102,7 +102,7 @@ def test_the_sidebar(client):
     sidebar off."""
     from app.plugins import manager
     assert info(client, "nav-sidebar")["enabled"] is True and info(client, "nav")["enabled"] is False
-    assert manager.builtin_for("view:nav").id == "nav-sidebar"
+    assert getattr(manager.builtin_for("view:nav"), "id", None) == "nav-sidebar"
     page = client.get("/").text
     assert 'class="sidebar"' in page and 'class="with-sidebar"' in page
     assert page.count('id="settings-link"') == 1 and 'class="nav-label">Settings' in page
@@ -120,7 +120,7 @@ def test_the_sidebar(client):
         page = client.get("/").text
         assert 'class="sidebar"' not in page and 'id="settings-link"' in page
         assert "nav-libraries" not in page  # the top bar leaves the nav-items slot out
-        assert manager.builtin_for("view:nav").id == "nav-sidebar"  # still the fallback
+        assert getattr(manager.builtin_for("view:nav"), "id", None) == "nav-sidebar"  # still the fallback
     finally:
         client.put("/api/plugins/nav-sidebar", json={"enabled": True})
     assert info(client, "nav")["enabled"] is False
@@ -129,10 +129,12 @@ def test_the_sidebar(client):
 def test_the_sidebar_takes_over_once_on_the_update(monkeypatch):
     """NEW_DEFAULTS: an install from before the redesign, where the top bar did the job nobody picked, gets
     the sidebar once; not when the owner picked the top bar, nor over a plugin they installed, nor twice."""
+    from sqlalchemy.orm import Session
+
     import app.db
     from app.plugins import PluginManager, manager
 
-    class FakeDb:
+    class FakeDb(Session):  # settings in a dict (get_setting and set_setting are swapped below), no database
         def __init__(self, **settings):
             self.settings = settings
 

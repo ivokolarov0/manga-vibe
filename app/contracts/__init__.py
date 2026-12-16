@@ -15,9 +15,16 @@ version this MangaVibe doesn't have, or a need no switched-on plugin meets.
 
 Jobs are added here as parts of the app become plugins (#204 the library filters, #205 the views...).
 """
+from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from app.i18n import N_  # labels and descriptions are shown in the page's language (#263)
+
+if TYPE_CHECKING:
+    from app.plugins import Context
+    from app.scanner.parser import Parsed
 
 
 @dataclass(frozen=True)
@@ -106,6 +113,31 @@ register(Job("reader:images", N_("Image reader"), required=True,
 # book_label(book) -> str. Off: books are called by their file names.
 register(Job("book:label", N_("Book labels"),
              description=N_("What a book is called in the lists, the reader and Continue (Vol 3, Ch 12-14)")))
+
+
+# The hooks a plugin doing a server job has, as types: `isinstance(p, FileNameParser)` tells the type checker
+# (and the app) that this plugin has them. Plugin doesn't declare them: only the plugins doing the job do.
+@runtime_checkable
+class LibraryQuery(Protocol):
+    """library-query: the filters and sort the library page shows (docs/PLUGINS.md)."""
+    def query_schema(self, ctx: Context) -> dict: ...
+
+
+@runtime_checkable
+class FileNameParser(Protocol):
+    """scanner:parser."""
+    def parse_name(self, filename: str, series_title: str = "") -> Parsed: ...
+
+
+@runtime_checkable
+class TitleMatcher(Protocol):
+    """metadata:matcher."""
+    def match_query(self, folder_name: str) -> tuple[str, int | None]: ...
+
+    def match_score(self, query: str, titles: list[str], year: int | None = None, cand_year: int | None = None,
+                    cand_format: str | None = None, novel: bool = False) -> int: ...
+
+    def match_pick[T](self, scored: list[tuple[int, T]], threshold: int = 90, lead: int = 10) -> T | None: ...
 
 
 def job_label(key: str) -> str:

@@ -109,11 +109,11 @@ def test_switching_on_a_replacement(jobs, db):
     mine = make("mine", provides={"page": 1})
     user = make("user", requires={"page": 1})
     m = manager(builtin, mine, user, off={"mine"})
-    assert m.provider_of("page").id == "builtin"
+    assert getattr(m.provider_of("page"), "id", None) == "builtin"
     done = m.switch(db, "mine", True)
     assert done == {"started": ["mine"], "stopped": ["builtin"]}  # user keeps running: its need is met
     assert m.disabled == {"builtin"} and m.chosen == {"page": "mine"}
-    assert m.provider_of("page").id == "mine"
+    assert getattr(m.provider_of("page"), "id", None) == "mine"
     from app.db import get_setting
     assert get_setting(db, "plugins_disabled") == ["builtin"]
     assert get_setting(db, "jobs_chosen") == {"page": "mine"}

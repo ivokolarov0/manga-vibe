@@ -24,6 +24,7 @@ select = [
   "PL",      # pylint
   "RUF",     # ruff's own
   "BLE",     # catching every Exception
+  "ANN",     # type annotations on functions: so far only where per-file-ignores below doesn't turn them off
 ]
 
 ignore = [
@@ -45,6 +46,7 @@ ignore = [
   "RUF059",   # `r, g, b = pixel` names every part even when one isn't used
   "RUF001", "RUF002", "RUF003",  # typographic characters (– ’ …) are written on purpose
   "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917",  # counts of returns/branches/arguments/statements
+  "ANN401",   # `Any`: a plugin's settings and saved data are whatever JSON it keeps, so Any is the honest type
 
   # Later: the existing code breaks these in many places. Fix all of one, then take it out of this list.
   "BLE001",   # `except Exception` (93): fine around plugin code; elsewhere catch what's expected
@@ -56,6 +58,10 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
+# Type annotations (ANN) are required in the files listed here and nowhere else yet: the list grows a
+# folder at a time, each in a pull request that annotates it (docs/developers.md, Python rules), until the
+# line goes. Tests don't need them (a test returns nothing; fixtures are found by name).
+"!{app/plugins/__init__.py,app/plugins/sdk.py,app/plugins/check.py}" = ["ANN"]
 # pytest fixtures are imported and then named as test arguments, which looks like a redefinition
 "tests/**" = ["F811"]
 # the started app's output file stays open while it runs, so it can't be a `with`
