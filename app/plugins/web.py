@@ -52,13 +52,13 @@ class PageLoader(BaseLoader):
     def __init__(self, folder):
         self.core = FileSystemLoader(folder)
 
-    def get_source(self, environment, name):
-        if not name.startswith("@"):
-            return self.core.get_source(environment, name)
-        plugin_id, _, rest = name[1:].partition("/")
+    def get_source(self, environment, template):
+        if not template.startswith("@"):
+            return self.core.get_source(environment, template)
+        plugin_id, _, rest = template[1:].partition("/")
         folder = plugin_templates(plugin_id)
         if folder is None or not rest:
-            raise TemplateNotFound(name)
+            raise TemplateNotFound(template)
         return FileSystemLoader(folder).get_source(environment, rest)
 
 
@@ -562,13 +562,13 @@ class PluginMiddleware:
         self._key, self._chain = (), app
 
     async def __call__(self, scope, receive, send):
-        found = tuple(sorted((p for p in manager.enabled() if p.middleware is not None),
-                             key=lambda p: p.middleware_order))  # e.g. accounts (0) first: who is asking
-        key = tuple(id(p) for p in found)
+        found = sorted(((p, p.middleware) for p in manager.enabled() if p.middleware is not None),
+                       key=lambda pm: pm[0].middleware_order)  # e.g. accounts (0) first: who is asking
+        key = tuple(id(p) for p, _ in found)
         if key != self._key:
             chain = self.app
-            for p in reversed(found):
-                chain = p.middleware(chain)
+            for _, middleware in reversed(found):
+                chain = middleware(chain)
             self._key, self._chain = key, chain
         await self._chain(scope, receive, send)
 

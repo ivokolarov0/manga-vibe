@@ -179,10 +179,10 @@ def behind(db, request, scope="mine") -> list[dict]:
     out_of = {}
     for sid, value in rows:  # another plugin's data: anything unexpected is skipped, not an error
         best = value.get("best") if isinstance(value, dict) else None
-        if not isinstance(best, dict):
+        if not isinstance(best, dict) or best.get("chapters") is None:
             continue
         try:
-            n = int(float(best.get("chapters")))
+            n = int(float(best["chapters"]))
         except (TypeError, ValueError, OverflowError):
             continue
         if n > 0:

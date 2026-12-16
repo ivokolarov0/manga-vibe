@@ -168,7 +168,7 @@ def _mb_ids(s):
     (MangaUpdates: MangaBaka gives its base-36 link id, the app the API's decimal one)."""
     src = s.get("source") or {}
     sid = lambda key: (src.get(key) or {}).get("id")
-    ids = {"anilist_id": _int(sid("anilist")), "mal_id": _int(sid("my_anime_list"))}
+    ids: dict[str, int | str | None] = {"anilist_id": _int(sid("anilist")), "mal_id": _int(sid("my_anime_list"))}
     mu = str(sid("manga_updates") or "").strip().lower()
     if MU_SLUG.fullmatch(mu):
         ids["mangaupdates_id"] = str(int(mu, 36))
@@ -191,7 +191,7 @@ def mb_row(entry):
         "title": {"english": english, "romaji": romaji, "native": s.get("native_title")},
         "format": "NOVEL" if s.get("type") == "novel" else "MANGA",
         "country": MB_COUNTRIES.get((s.get("original_language") or "").lower()), "year": _int(s.get("year")),
-        "status": MB_STATUSES.get(s.get("status")), "chapters": _int(s.get("total_chapters")),
+        "status": MB_STATUSES.get(s.get("status") or ""), "chapters": _int(s.get("total_chapters")),
         "volumes": _int(s.get("final_volume")),
         "cover": (cover.get("x350") or {}).get("x2") or (cover.get("raw") or {}).get("url"),
         "url": s.get("canonical_url"),

@@ -49,6 +49,20 @@ on every pull request.
 written, and "later" ones the existing code still breaks in many places. Take a "later" rule out of the
 list in a pull request that fixes all of its places. A `# noqa: CODE` on a line needs a reason after it.
 
+The plugin contract is typed: `Plugin`'s hooks and `Context` in `app/plugins/__init__.py` say what each
+argument is, so a plugin's untyped hook gets those types in an editor. [pyright](https://microsoft.github.io/pyright/)
+checks `app/plugins` (the built-in plugins too) and `examples/plugins` ([`pyrightconfig.json`](../pyrightconfig.json)),
+in the Lint workflow. It runs with the venv active, so it sees the app's packages (the first run downloads Node):
+
+```bash
+source .venv/Scripts/activate && python -m pyright
+```
+
+Hook arguments are positional-only (the `/` in `Plugin`'s hooks): the app always passes them in order, so
+a plugin may name them as it likes. `tests/contracts/test_plugin_hooks.py` checks that every built-in
+plugin's and example's hooks take what the app passes. More folders join pyright one at a time, each in a
+pull request that makes it pass.
+
 ## Docker image
 
 - `python build.py` builds `mangavibe:latest` locally, `--run` starts it with `docker-compose.yml`,

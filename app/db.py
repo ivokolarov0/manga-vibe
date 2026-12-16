@@ -1,9 +1,10 @@
 """SQLite engine, sessions, first-start setup and small hand-written migrations."""
 import logging
 import sys
+from typing import Any
 
 from sqlalchemy import create_engine, event, text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from app import config
 from app.models import BOOK_NUMBERS_COLUMNS, Base, Setting
@@ -391,12 +392,13 @@ def migrate(eng):
             conn.execute(text(trigger))
 
 
-def get_setting(db, key, default=None):
+def get_setting(db: Session, key: str, default: Any = None) -> Any:
+    """A saved setting (anything JSON can hold: what was saved under `key`), or `default`."""
     row = db.get(Setting, key)
     return default if row is None else row.value
 
 
-def set_setting(db, key, value):
+def set_setting(db: Session, key: str, value: Any) -> None:
     row = db.get(Setting, key)
     if row is None:
         db.add(Setting(key=key, value=value))

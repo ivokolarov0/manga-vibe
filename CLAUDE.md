@@ -6,6 +6,9 @@
   and the Lint workflow fail on any hit.
 - Fix the code rather than silencing it. A `# noqa: CODE` needs a reason after it (`# noqa: SIM115 - kept open`),
   and don't add rules to `ignore` to get a change through.
+- When you change `app/plugins` or `examples/plugins`, run pyright there too (`pyrightconfig.json`; with the
+  venv first on PATH: `PATH="$(pwd)/.venv/Scripts:$PATH" python -m pyright`). The Lint workflow fails on any error.
+  Plugin hooks stay typed and positional-only (`tests/contracts/test_plugin_hooks.py`).
 - Don't run `ruff check --fix` with import sorting (`I`) or `RUF022`: they reorder hand-grouped imports and
   `__all__`, such as `app/plugins/sdk.py`'s, whose comments are the SDK's documentation.
 

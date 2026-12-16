@@ -315,7 +315,10 @@ def _locked_shelf(kind, item_id, cookie):
         shelf = _shelf_of(db, kind, item_id)
         if shelf in hidden:
             return shelf, "", True
-        return (shelf, db.get(Shelf, shelf).name, False) if shelf in locked else None
+        if shelf not in locked:
+            return None
+        row = db.get(Shelf, shelf)
+        return shelf, row.name if row else "", False
 
 
 class LockGuard:

@@ -367,7 +367,7 @@ def search(db, series, provider_id_name, query):
 def manual_match(db, series, provider_id_name=None, item_id=None, url=None):
     if url:
         for p in plugins.providers():
-            found = getattr(p, "id_from_url", lambda u: None)(url)
+            found = p.id_from_url(url)
             if found:
                 provider_id_name, item_id = p.id, found
                 break

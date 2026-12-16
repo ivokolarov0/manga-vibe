@@ -1,3 +1,4 @@
 -r requirements.txt
 pytest==9.1.1
 ruff==0.17.6              # the Python house rules in ruff.toml (tests/test_lint.py runs it)
+pyright==1.1.414          # type checks of the plugin contract, pyrightconfig.json (the Lint workflow runs it)

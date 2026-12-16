@@ -242,8 +242,8 @@ def year_bounds(year: int, tz):
     return utc(date(year, 1, 1)), utc(date(year + 1, 1, 1))
 
 
-def months(db, user, year: int, tz) -> list[dict]:
-    """Twelve entries: the time and pages of each month of the year, and the days with reading."""
+def months(db, user, year: int, tz) -> tuple[list[dict], int]:
+    """Twelve entries: the time and pages of each month of the year; and how many days had reading."""
     start, end = year_bounds(year, tz)
     out = [{"month": m, "seconds": 0.0, "pages": 0} for m in range(1, 13)]
     days = set()

@@ -103,7 +103,7 @@ def tracking(buf) -> tuple[str, str, float] | None:
             media = v
         elif num == 6:
             last = _float(wire, v) or 0.0
-    site = TRACKERS.get(sync)
+    site = TRACKERS.get(sync) if isinstance(sync, int) else None
     media = media or old
     return (site, str(media), last) if site and media else None
 
