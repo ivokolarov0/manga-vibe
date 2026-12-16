@@ -3,7 +3,7 @@ import logging
 import queue
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from app.db import SessionLocal, get_setting
 from app.metadata import service
@@ -49,12 +49,12 @@ def enqueue_unmatched():
 
 
 def enqueue_stale_releasing():
-    cutoff = datetime.now(timezone.utc) - timedelta(days=REFRESH_DAYS)
+    cutoff = datetime.now(UTC) - timedelta(days=REFRESH_DAYS)
     with SessionLocal() as db:
         rows = db.query(Series.id, Series.matched_at).filter(
             Series.publication_status == "RELEASING", Series.metadata_source.is_not(None)).all()
     for sid, at in rows:
-        if at is None or (at if at.tzinfo else at.replace(tzinfo=timezone.utc)) < cutoff:
+        if at is None or (at if at.tzinfo else at.replace(tzinfo=UTC)) < cutoff:
             enqueue("refresh", sid)
 
 
@@ -142,7 +142,7 @@ def _pause(kind, sid):
     is the only thread doing this work, so while it waits, everything queued meanwhile (e.g. after
     a scan) just stays in the queue, once each, instead of failing and starting pauses of its own."""
     enqueue(kind, sid)
-    until = datetime.now(timezone.utc) + timedelta(minutes=RETRY_MINUTES)
+    until = datetime.now(UTC) + timedelta(minutes=RETRY_MINUTES)
     status["providers_down_until"] = until.isoformat()
     log.warning("No metadata provider reachable; retrying in %d minutes", RETRY_MINUTES)
     _resume.wait(RETRY_MINUTES * 60)

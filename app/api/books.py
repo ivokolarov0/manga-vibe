@@ -1,7 +1,7 @@
 """Book info, page images, thumbnails, reading progress and plugin overlays."""
 import logging
 import traceback
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from typing import Literal
 
 import anyio
@@ -353,7 +353,7 @@ class ProgressBody(BaseModel):
 
 def _utc(d: datetime | None) -> datetime | None:
     """A stored time with its time zone (SQLite gives them back without one; they're UTC)."""
-    return d if d is None or d.tzinfo else d.replace(tzinfo=timezone.utc)
+    return d if d is None or d.tzinfo else d.replace(tzinfo=UTC)
 
 
 def _stamp(d: datetime | None) -> str | None:

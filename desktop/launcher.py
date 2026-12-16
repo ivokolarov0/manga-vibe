@@ -226,7 +226,7 @@ class LogFile:
         except OSError:
             pass
         try:
-            self.f = open(self.path, "a", encoding="utf-8", errors="replace")
+            self.f = open(self.path, "a", encoding="utf-8", errors="replace")  # noqa: SIM115 - kept open, closed by close()
             self.limit = max(LOG_MAX, self.f.tell() + LOG_MAX // 5)
         except OSError:
             self.f = None

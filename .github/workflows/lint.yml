@@ -1,0 +1,26 @@
+# The Python house rules in ruff.toml, on every pull request that changes Python (tests/test_lint.py runs the
+# same check with the tests). Only ruff is installed: it needs nothing else and takes seconds.
+name: Lint
+
+on:
+  pull_request:
+    paths:
+      - "**.py"
+      - "ruff.toml"
+      - "requirements-dev.txt"
+      - ".github/workflows/lint.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install "$(grep '^ruff==' requirements-dev.txt | cut -d' ' -f1)"
+      - run: python -m ruff check --output-format github .

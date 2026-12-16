@@ -93,7 +93,7 @@ def page_image(title, palette, book_label, n, rng, size=PAGE):
             boxes = [top, (m, lower, int(mid) - gap // 2, h - m - 40), (int(mid) + gap // 2, lower, w - m, h - m - 40)]
         else:
             boxes = [top, (m, lower, w - m, h - m - 40)]
-    for i, box in enumerate(boxes):
+    for box in boxes:
         sky = _mix(palette[0], (255, 255, 255), rng.uniform(0.2, 0.6))
         panel = _gradient((box[2] - box[0], box[3] - box[1]), sky, _mix(palette[0], (0, 0, 0), 0.15))
         img.paste(panel, box[:2])

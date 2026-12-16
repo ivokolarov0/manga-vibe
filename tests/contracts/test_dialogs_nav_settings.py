@@ -223,5 +223,5 @@ def test_a_settings_page_with_one_of_settings_own_addresses_is_left_out(client, 
 
 
 def test_settings_plugins_cant_be_replaced(client, mine):
-    r = mine("my-plugins", {"settings:plugins": 1}, "x.html", "")
+    mine("my-plugins", {"settings:plugins": 1}, "x.html", "")
     assert "doesn't have" in info(client, "my-plugins")["blocked"]  # no such job: Plugins is the core's

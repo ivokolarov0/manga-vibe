@@ -66,7 +66,7 @@ def test_built_in_plugins_import_only_the_sdk():
 
 
 def test_sdk_names_exist():
-    import app.plugins.sdk as sdk
+    from app.plugins import sdk
     assert all(hasattr(sdk, n) for n in sdk.__all__)
 
 
@@ -131,7 +131,7 @@ def test_built_in_scripts_use_only_window_mangavibe():
         code = _code_only(path.read_text(encoding="utf-8"))
         for n in names:
             # a use, not a property (x.n), an object key (n: ...) or a method of its own (n() {)
-            for m in re.finditer(r"(?<![\w$.])" + re.escape(n) + r"(?![\w$])(?!\s*:)(?!\s*\([^()]*\)\s*\{)", code):
+            for _ in re.finditer(r"(?<![\w$.])" + re.escape(n) + r"(?![\w$])(?!\s*:)(?!\s*\([^()]*\)\s*\{)", code):
                 wrong.append(f"{path.relative_to(BUILTIN).as_posix()}: {n}")
                 break
     assert not wrong, "Built-in scripts use app.js globals instead of window.MangaVibe:\n" + "\n".join(wrong)

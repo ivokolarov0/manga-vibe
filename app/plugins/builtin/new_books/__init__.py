@@ -19,7 +19,7 @@ Its API, at /api/plugins/new-books/api/:
   plugin's counts (its own repo; nothing without it): {series: [{series, title, out, have, behind, ...}]}
 """
 from collections import OrderedDict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -67,7 +67,7 @@ def ensure_tables(db):
 
 def _utc(iso: str) -> datetime:
     at = datetime.fromisoformat(iso.replace("Z", "+00:00"))
-    return (at.astimezone(timezone.utc) if at.tzinfo else at).replace(tzinfo=None)
+    return (at.astimezone(UTC) if at.tzinfo else at).replace(tzinfo=None)
 
 
 def record(db, event) -> list:
@@ -124,9 +124,9 @@ def books_text(books) -> str:
 
 def _zone(tz):
     try:
-        return ZoneInfo(tz) if tz else timezone.utc
+        return ZoneInfo(tz) if tz else UTC
     except Exception:  # noqa: BLE001 - an unknown name: UTC
-        return timezone.utc
+        return UTC
 
 
 def _seen_at(db):
@@ -139,10 +139,10 @@ def feed(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"), t
          ctx: Context = Depends(plugin_ctx)):
     """The news by day (in the person's time zone), each day's series with their new books."""
     zone, lang = _zone(tz), title_lang(ctx.db)
-    at = datetime.now(timezone.utc).replace(tzinfo=None)  # what POST seen marks as seen: up to here
+    at = datetime.now(UTC).replace(tzinfo=None)  # what POST seen marks as seen: up to here
     days = OrderedDict()
     for r, s, b in _entries(ctx.db, request, scope):
-        day = r.added_at.replace(tzinfo=timezone.utc).astimezone(zone).date().isoformat()
+        day = r.added_at.replace(tzinfo=UTC).astimezone(zone).date().isoformat()
         group = days.setdefault(day, OrderedDict()).setdefault(s.id, {"series": s.id, "title": display_title(s, lang),
             "poster": f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}", "books": [], "new_series": False})
         group["books"].append(b)
@@ -151,7 +151,7 @@ def feed(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"), t
                                    "first": sorted(g["books"], key=lambda b: b.sort_index or 0)[0].id}
                                   for g in groups.values()]} for d, groups in days.items()]
     return {"days": out, "unseen": _unseen(ctx, request), "scope": scope,
-            "at": at.replace(tzinfo=timezone.utc).isoformat()}
+            "at": at.replace(tzinfo=UTC).isoformat()}
 
 
 # ---------------------------------------------------------------- you're behind (#395)
@@ -222,7 +222,7 @@ def get_behind(request: Request, scope: str = Query("mine", pattern="^(mine|all)
 def _unseen(ctx, request) -> int:
     since = _seen_at(ctx.db)
     return len(_entries(ctx.db, request, "mine", since)) if since is not None else \
-        len(_entries(ctx.db, request, "mine", datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=7)))
+        len(_entries(ctx.db, request, "mine", datetime.now(UTC).replace(tzinfo=None) - timedelta(days=7)))
 
 
 @router.get("/unseen")
@@ -236,7 +236,7 @@ class Seen(BaseModel):
 
 @router.post("/seen")
 def mark_seen(body: Seen | None = None, ctx: Context = Depends(plugin_ctx)):
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     if body is not None and body.at:
         try:
             now = min(now, _utc(body.at))

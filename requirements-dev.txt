@@ -1,2 +1,3 @@
 -r requirements.txt
 pytest==9.1.1
+ruff==0.17.6              # the Python house rules in ruff.toml (tests/test_lint.py runs it)

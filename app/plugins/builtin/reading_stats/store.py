@@ -16,7 +16,7 @@ The plugin's own table, made when the plugin starts. It keeps the ids of the boo
 were (no foreign keys), so a deleted book's reading still counts in the totals.
 """
 from collections import defaultdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, UTC
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import (Column, DateTime, Float, Index, Integer, MetaData, Table, delete, func, or_, select,
@@ -59,7 +59,7 @@ def ensure_table(db):
 def _utc(iso: str) -> datetime:
     """An ISO time as naive UTC (how the table keeps it)."""
     at = datetime.fromisoformat(iso.replace("Z", "+00:00"))
-    return (at.astimezone(timezone.utc) if at.tzinfo else at).replace(tzinfo=None)
+    return (at.astimezone(UTC) if at.tzinfo else at).replace(tzinfo=None)
 
 
 def record(db, ev: dict):
@@ -107,9 +107,9 @@ def clear(db, user_id: int) -> int:
 def zone(tz: str | None):
     """The time zone named, or UTC for none or one that isn't known (any error: a folder's name, …)."""
     try:
-        return ZoneInfo(tz) if tz else timezone.utc
+        return ZoneInfo(tz) if tz else UTC
     except Exception:  # noqa: BLE001 - ZoneInfoNotFoundError, ValueError, OSError on Windows
-        return timezone.utc
+        return UTC
 
 
 def _who(q, user):
@@ -128,7 +128,7 @@ def _sessions(db, user, since_utc: datetime | None = None, until_utc: datetime |
 
 
 def _local_day(at: datetime, tz) -> date:
-    return at.replace(tzinfo=timezone.utc).astimezone(tz).date()
+    return at.replace(tzinfo=UTC).astimezone(tz).date()
 
 
 def _empty():
@@ -165,12 +165,12 @@ def streaks(days: set[date], today: date) -> dict:
 def summary(db, user, tz, now: datetime | None = None) -> dict:
     """Totals for today, this week (from Monday), this month, this year and all time; the calendar (a
     day per entry with reading, the last DAYS days); the streaks; since when there are stats."""
-    now = now or datetime.now(timezone.utc)
+    now = now or datetime.now(UTC)
     today = now.astimezone(tz).date()
     first = db.execute(_who(select(func.min(T.started_at)), user)).scalar()
     starts = {"today": today, "week": today - timedelta(days=today.weekday()),
               "month": today.replace(day=1), "year": today.replace(month=1, day=1)}
-    oldest = min(min(starts.values()), today - timedelta(days=DAYS))
+    oldest = min(*starts.values(), today - timedelta(days=DAYS))
     since = datetime.combine(oldest - timedelta(days=1), datetime.min.time())  # a day early: time zones
     periods = {k: _empty() for k in starts}
     by_day = defaultdict(lambda: {"seconds": 0.0, "pages": 0})
@@ -194,7 +194,7 @@ def summary(db, user, tz, now: datetime | None = None) -> dict:
     all_days = {_local_day(datetime.strptime(m, "%Y-%m-%d %H:%M"), tz) for m in minutes if m}
     calendar_start = today - timedelta(days=DAYS - 1)
     return {
-        "since": first.replace(tzinfo=timezone.utc).isoformat() if first else None,
+        "since": first.replace(tzinfo=UTC).isoformat() if first else None,
         "today": today.isoformat(),
         "periods": {k: _round(v) for k, v in periods.items()},
         "days": [{"date": d.isoformat(), "seconds": round(v["seconds"]), "pages": v["pages"]}
@@ -238,7 +238,7 @@ def last_finished(db, user) -> dict:
 def year_bounds(year: int, tz):
     """The UTC times a local calendar year starts and ends (naive)."""
     def utc(d):
-        return datetime.combine(d, datetime.min.time(), tz).astimezone(timezone.utc).replace(tzinfo=None)
+        return datetime.combine(d, datetime.min.time(), tz).astimezone(UTC).replace(tzinfo=None)
     return utc(date(year, 1, 1)), utc(date(year + 1, 1, 1))
 
 

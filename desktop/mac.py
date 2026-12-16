@@ -644,7 +644,7 @@ def _menu_target_class():
 
     class MangaVibeMenuTarget(AppKit.NSObject):
         def initWithDesktop_(self, desktop):
-            self = objc.super(MangaVibeMenuTarget, self).init()
+            self = objc.super(MangaVibeMenuTarget, self).init()  # noqa: PLW0642 - PyObjC's init pattern
             if self is not None:
                 self.desktop = desktop
             return self
@@ -714,7 +714,7 @@ def _app_delegate_class():
 
     class MangaVibeAppDelegate(AppKit.NSObject):
         def initWithDesktop_(self, desktop):
-            self = objc.super(MangaVibeAppDelegate, self).init()
+            self = objc.super(MangaVibeAppDelegate, self).init()  # noqa: PLW0642 - PyObjC's init pattern
             if self is not None:
                 self.desktop = desktop
             return self

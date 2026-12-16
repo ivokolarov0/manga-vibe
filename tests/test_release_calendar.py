@@ -1,5 +1,5 @@
 """Release calendar (#403): MangaUpdates' release lists, the next chapter estimated from them, and the page."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, UTC
 
 from app.db import SessionLocal
 from app.models import Series, SeriesExternalId
@@ -100,7 +100,7 @@ def test_series_are_asked_and_shown(client, monkeypatch):
             assert "12345" in asked
             assert (sid, "12345") not in rc.due(db)  # asked: not again today
             # tomorrow: due again if someone follows it, else in a week
-            later = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(days=2)
+            later = datetime.now(UTC).replace(tzinfo=None) + timedelta(days=2)
             assert ((sid, "12345") in rc.due(db, later)) == (sid in rc.followed_ids(db))
         r = client.get(f"{API}/releases", params={"scope": "all"}).json()
         up = [x for x in r["upcoming"] if x["series"] == sid]

@@ -92,7 +92,7 @@ def test_old_addresses_still_work(tmp_path):
     write_site(tmp_path)
     for path in OLD_PATHS:
         assert (tmp_path / path / "index.html").is_file(), path
-    for old, target in REDIRECTS.items():
+    for target in REDIRECTS.values():
         if "://" in target:
             continue
         page, _, anchor = target.partition("#")

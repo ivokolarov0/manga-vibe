@@ -239,7 +239,7 @@ def load_girepository(cdll=None, fallback=None):
         spec = importlib.util.find_spec("gi")
         if spec is None or not spec.submodule_search_locations:
             return None
-        fallback = Path(list(spec.submodule_search_locations)[0]) / "fallback" / GIREPOSITORY
+        fallback = Path(next(iter(spec.submodule_search_locations))) / "fallback" / GIREPOSITORY
     if not Path(fallback).is_file():
         return None
     if not os.environ.get("GI_TYPELIB_PATH"):

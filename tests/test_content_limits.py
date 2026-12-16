@@ -27,7 +27,7 @@ def kid(client):
     with SessionLocal() as db:
         ids = [s.id for s in db.query(Series).order_by(Series.id).limit(3)]
         old = {s.id: (s.content_rating, s.content_rating_manual) for s in db.query(Series).filter(Series.id.in_(ids))}
-        for sid, r in zip(ids, ["safe", "mature", None]):
+        for sid, r in zip(ids, ["safe", "mature", None], strict=True):
             s = db.get(Series, sid)
             s.content_rating, s.content_rating_manual = r, None
         db.commit()

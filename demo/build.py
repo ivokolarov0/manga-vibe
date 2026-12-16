@@ -210,8 +210,8 @@ def set_up(c: TestClient):
         db.commit()
         # Home's Recently updated (#291): the demo's library comes from one scan, so nothing got new books
         # after it was added. A few long series did here: added a month ago, a new book in the last days
-        from datetime import datetime, timedelta, timezone
-        now = datetime.now(timezone.utc)
+        from datetime import UTC, datetime, timedelta
+        now = datetime.now(UTC)
         longest = sorted(db.query(Series), key=lambda s: (-len(s.books), s.folder_name))[:4]
         for days, s in enumerate(longest, start=1):
             s.added_at = now - timedelta(days=30 + days)
@@ -225,7 +225,7 @@ def set_up_plugins(c: TestClient, by_folder, books_of, updated):
     """What the plugins since #392 show: collections and a reading list, bookmarks, want to read, and what
     they'd have gathered over time (reading stats, releases, new books), put straight into their tables."""
     import random
-    from datetime import date, datetime, timedelta, timezone
+    from datetime import UTC, date, datetime, timedelta
 
     from app import config
     from app.models import SeriesExternalId
@@ -252,7 +252,7 @@ def set_up_plugins(c: TestClient, by_folder, books_of, updated):
             "ids": {"anilist": str(990000001 + i)}}))  # far past AniList's real ids
         time.sleep(0.01)  # distinct "added" times
 
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     today = date.today()
     rng = random.Random(394)
     with SessionLocal() as db:

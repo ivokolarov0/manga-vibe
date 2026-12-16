@@ -416,7 +416,7 @@ def browser_dialogs(text):
         code = re.sub(r"(?<![:\"'\w])//.*$", "", line)
         if METHOD.match(code):
             continue
-        for m in BROWSER_DIALOG.finditer(code):
+        for _ in BROWSER_DIALOG.finditer(code):
             yield f"{n}: {line.strip()[:100]}"
 
 

@@ -55,7 +55,7 @@ def sample(f, client):
         return {params[0]: "2000-01-01", params[1]: "2099-12-31"}  # from, to (whole days)
     if kind == "text":
         return {params[0]: "a"}
-    return {p: "1" for p in params}  # length, range, toggle: a number or an on
+    return dict.fromkeys(params, "1")  # length, range, toggle: a number or an on
 
 
 def ids(client, **params):

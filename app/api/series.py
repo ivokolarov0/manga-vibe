@@ -3,7 +3,7 @@ import logging
 import math
 import traceback
 from collections import Counter
-from datetime import timezone
+from datetime import UTC
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -129,7 +129,7 @@ def _utc_seconds(t):
     """Unix seconds of a stored time (SQLite gives them back without a timezone: they are UTC)."""
     if t is None:
         return None
-    return int((t if t.tzinfo else t.replace(tzinfo=timezone.utc)).timestamp())
+    return int((t if t.tzinfo else t.replace(tzinfo=UTC)).timestamp())
 
 
 @router.get("/tags")

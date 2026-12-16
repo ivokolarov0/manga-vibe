@@ -77,7 +77,7 @@ def test_delete_removes_folder_and_everything_in_the_database(client):
     assert client.delete(f"/api/series/{sid}").json() == {"deleted": True}
 
     assert not folder.exists()
-    assert rows(sid, book_ids) == {k: 0 for k in rows(sid, book_ids)}   # nothing left behind
+    assert rows(sid, book_ids) == dict.fromkeys(rows(sid, book_ids), 0)   # nothing left behind
     assert client.get(f"/api/series/{sid}").status_code == 404
     assert not (config.COVERS_DIR / f"{sid}.jpg").exists()
     assert not (config.COVERS_DIR / f"{sid}_sm.webp").exists()

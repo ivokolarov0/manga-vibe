@@ -119,7 +119,7 @@ def jobs_of(value) -> dict[str, int]:
     if not value:
         return {}
     if isinstance(value, (list, tuple, set)):
-        value = {k: 1 for k in value}
+        value = dict.fromkeys(value, 1)
     if not isinstance(value, dict):
         raise ValueError("must be a dict of job -> contract version, e.g. {\"library-query\": 1}")
     out = {}

@@ -2,7 +2,7 @@
 import json
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from app import config
 from app.db import get_setting
@@ -61,7 +61,7 @@ class AllProvidersDown(Exception):
 
 
 def now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def provider(pid):

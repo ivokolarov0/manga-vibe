@@ -157,5 +157,5 @@ def test_the_libraries_row(client, comics):  # noqa: F811
 def test_one_library_has_its_card_at_the_top(client):
     """Even with a single library, Home starts with the Libraries row and that library's card."""
     found = rows(client)
-    assert list(found)[0] == "libraries:libraries"
+    assert next(iter(found)) == "libraries:libraries"
     assert [t["title"] for t in found["libraries:libraries"]["items"]] == ["manga"]
