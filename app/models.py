@@ -198,7 +198,7 @@ class Series(Base):
 
     @staticmethod
     def _set(name: str) -> Callable[["Series", Any], None]:
-        def setter(self: Series, value: Any) -> None:
+        def setter(self: "Series", value: Any) -> None:  # quoted: Series isn't made yet (3.12 reads it now)
             st = self.state(create=value not in (None, False))  # clearing needs no row (bulk unread)
             if st is not None:
                 setattr(st, name, value)
@@ -216,21 +216,21 @@ class Series(Base):
     # key, SQLAlchemy's own error, as the label hides the name). New code uses ids and external_id().
     @staticmethod
     def _old_id(site: str, as_int: bool) -> hybrid_property[Any]:
-        def get(self: Series) -> int | str | None:
+        def get(self: "Series") -> int | str | None:
             v = self.external_id(site)
             if as_int:
                 return int(v) if v and v.isdigit() else None  # a number, as the column was
             return v
 
-        def put(self: Series, value: object) -> None:
+        def put(self: "Series", value: object) -> None:
             self.set_external_id(site, value)
 
-        def expr(cls: type[Series]) -> ColumnElement[Any]:
+        def expr(cls: "type[Series]") -> ColumnElement[Any]:
             q = (select(SeriesExternalId.value)
                  .where(SeriesExternalId.series_id == cls.id, SeriesExternalId.site == site).scalar_subquery())
             return (cast(q, Integer) if as_int else q).label(f"{site}_id")
 
-        def update(cls: type[Series], value: object) -> NoReturn:
+        def update(cls: "type[Series]", value: object) -> NoReturn:
             raise NotImplementedError(f"Series.{site}_id is no column since Plugin API 42: set "
                                       f"series.set_external_id({site!r}, value) on each series instead")
         return hybrid_property(get, put, expr=expr).update_expression(update)
