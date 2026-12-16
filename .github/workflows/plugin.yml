@@ -1,0 +1,65 @@
+# The checks for a MangaVibe plugin's own repo, the same for every plugin (the Python house rules' step 4). A
+# plugin's repo runs them on its pull requests with a workflow of three lines:
+#
+#   on: [pull_request, workflow_dispatch]
+#   jobs:
+#     checks:
+#       uses: ivokolarov0/manga-vibe/.github/workflows/plugin.yml@main
+#
+# It checks the plugin out next to MangaVibe (plugin/ and manga-vibe/, the way they sit on a computer), then:
+# - imports: only the SDK (python -m app.plugins.check, Plugin API 68)
+# - ruff: MangaVibe's ruff.toml, the core's own rules
+# - tests: the plugin's pytest, against that MangaVibe (MANGAVIBE_DIR, which the plugins' conftest.py reads)
+# `mangavibe-ref` tests against another branch or tag of MangaVibe; `tests: false` for a plugin without tests.
+# Only workflow_call: it never runs on MangaVibe's own pushes.
+name: Plugin checks
+
+on:
+  workflow_call:
+    inputs:
+      mangavibe-ref:
+        description: "The MangaVibe branch or tag to check against"
+        type: string
+        default: main
+      tests:
+        description: "Run the plugin's tests (pytest)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      - uses: actions/checkout@v4
+        with:
+          repository: ivokolarov0/manga-vibe
+          ref: ${{ inputs.mangavibe-ref }}
+          path: manga-vibe
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: manga-vibe/requirements*.txt
+      - name: Install MangaVibe's requirements (and the plugin's, if it has a requirements.txt)
+        run: |
+          python -m pip install -r manga-vibe/requirements-dev.txt
+          if [ -f plugin/requirements.txt ]; then python -m pip install -r plugin/requirements.txt; fi
+      - name: Imports only the SDK
+        working-directory: manga-vibe
+        run: python -m app.plugins.check ../plugin
+      - name: ruff
+        working-directory: plugin
+        run: python -m ruff check --config ../manga-vibe/ruff.toml --output-format github .
+      - name: Tests
+        if: inputs.tests
+        working-directory: plugin
+        env:
+          MANGAVIBE_DIR: ${{ github.workspace }}/manga-vibe
+        run: python -m pytest -q
