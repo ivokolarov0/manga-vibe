@@ -11,18 +11,21 @@ A row's id is its key for the app's own, "<plugin id>:<key>" for a plugin's.
 """
 import logging
 import traceback
+from collections.abc import Iterable
+from typing import Any
 
 from fastapi import APIRouter, Depends, Request
+from sqlalchemy.orm import Session
 
 from app.api import filters
-from app.api.common import latest_labels, load_states, series_card, series_counts, title_lang
+from app.api.common import Route, latest_labels, load_states, series_card, series_counts, title_lang
 from app.api.filters import visible_series
 from app.db import get_db
 from app.i18n import N_, t
 from app.models import Series
-from app.plugins import Context, HomeSection, implements, manager as plugins
+from app.plugins import Context, HomeSection, Plugin, implements, manager as plugins
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
 
 LIMIT = 10  # cards per row
@@ -35,10 +38,10 @@ SHAPES = ("poster", "wide")  # how a tiles row's cards look: as tall as a series
 TILE_KEYS = ("id", "title", "subtitle", "image", "href", "icon")
 
 
-def all_sections() -> list[tuple[str, object, HomeSection]]:
+def all_sections() -> list[tuple[str, Plugin | None, HomeSection]]:
     """[(id, plugin or None, section)] of every row there is, in the default order: by each row's `order`
     (the libraries first, then the app's own, then the plugins' that say nothing)."""
-    out: list[tuple[str, object, HomeSection]] = [(s.key, None, s) for s in CORE]
+    out: list[tuple[str, Plugin | None, HomeSection]] = [(s.key, None, s) for s in CORE]
     seen = {s.key for s in CORE}
     for p in plugins.enabled():
         for s in getattr(p, "home_sections", None) or []:
@@ -54,18 +57,18 @@ def all_sections() -> list[tuple[str, object, HomeSection]]:
     return sorted(out, key=lambda x: x[2].order)  # stable: the same order keeps the plugins' order
 
 
-def clean_layout(value) -> dict:
+def clean_layout(value: Any) -> dict:
     """A saved home_layout as {"order": [ids], "hidden": [ids]}; anything else in it is dropped."""
     value = value if isinstance(value, dict) else {}
 
-    def ids(key):
+    def ids(key: str) -> list[str]:
         found = value.get(key)
         return list(dict.fromkeys(x for x in found if isinstance(x, str) and 0 < len(x) <= 120))[:200] \
             if isinstance(found, list) else []
     return {"order": ids("order"), "hidden": ids("hidden")}
 
 
-def ordered(db) -> list[tuple[str, object, HomeSection, bool]]:
+def ordered(db: Session) -> list[tuple[str, Plugin | None, HomeSection, bool]]:
     """[(id, plugin, section, hidden)] in this person's order: the ones they put in order first, then the
     rest (e.g. a plugin's switched on since) in the default order."""
     from app.api.system import personal_setting
@@ -76,7 +79,7 @@ def ordered(db) -> list[tuple[str, object, HomeSection, bool]]:
     return [(sid, p, s, sid in hidden) for _, (sid, p, s) in found]
 
 
-def section_info(sid, plugin, s) -> dict:
+def section_info(sid: str, plugin: Plugin | None, s: HomeSection) -> dict:
     """What the page and Settings get of a row. layout: how its series cards are drawn (the card view's
     "continue", with the book and page to go on with, or "library")."""
     return {"id": sid, "plugin": plugin.id if plugin else None, "title": t(s.title), "kind": s.kind,
@@ -84,7 +87,7 @@ def section_info(sid, plugin, s) -> dict:
             "see_all": s.see_all if s.see_all.startswith("#/") else ""}
 
 
-def series_cards(db, request, rows) -> list[dict]:
+def series_cards(db: Session, request: Request, rows: Iterable[Any]) -> list[dict]:
     """The library's cards for these series, in their order, leaving out what this request may not see."""
     ids = list(dict.fromkeys(s.id for s in rows if s is not None and getattr(s, "id", None)))[:LIMIT]
     if not ids:
@@ -107,7 +110,7 @@ def series_cards(db, request, rows) -> list[dict]:
     return out
 
 
-def core_items(db, request, key) -> list[dict]:
+def core_items(db: Session, request: Request, key: str) -> list[dict]:
     if key == "continue":
         from app.api.series import continue_cards
         return continue_cards(db, request, LIMIT)
@@ -119,10 +122,11 @@ def core_items(db, request, key) -> list[dict]:
     return series_cards(db, request, q.limit(LIMIT).all())
 
 
-def tiles(found) -> list[dict]:
+def tiles(found: Iterable[Any] | None) -> list[dict]:
     """A plugin's tiles, with only the keys the page draws, as text. One without a title or an id (the page
     tells the tiles apart by it), or with an id seen before, is left out."""
-    out, ids = [], set()
+    out: list[dict] = []
+    ids: set[str] = set()
     for x in list(found or []):
         if not isinstance(x, dict) or not x.get("title") or x.get("id") in (None, "") or str(x["id"]) in ids:
             continue
@@ -133,7 +137,7 @@ def tiles(found) -> list[dict]:
     return out
 
 
-def items_of(db, request, plugin, s) -> list[dict]:
+def items_of(db: Session, request: Request, plugin: Plugin | None, s: HomeSection) -> list[dict]:
     """The row's cards. A plugin's that fails is logged and its row left out: Home still shows."""
     if plugin is None:
         return core_items(db, request, s.key)
@@ -149,11 +153,12 @@ def items_of(db, request, plugin, s) -> list[dict]:
 
 
 @router.get("/home")
-def home(request: Request, db=Depends(get_db)):
+def home(request: Request, db: Session = Depends(get_db)) -> dict:
     """Every row this person shows on Home, in their order, with up to LIMIT cards each, of the series the
     request may see (e.g. not a locked library's). Rows with nothing in them are left out. all_hidden: the
     person hid every row (Settings → Display), so an empty Home says so instead of "no series"."""
-    out, rows = [], ordered(db)
+    out: list[dict] = []
+    rows = ordered(db)
     for sid, plugin, s, hidden in rows:
         if hidden:
             continue
@@ -164,6 +169,6 @@ def home(request: Request, db=Depends(get_db)):
 
 
 @router.get("/home/sections")
-def home_sections(db=Depends(get_db)):
+def home_sections(db: Session = Depends(get_db)) -> list[dict]:
     """Every row there is, in this person's order, and whether they hid it (Settings → Display)."""
     return [{**section_info(sid, plugin, s), "hidden": hidden} for sid, plugin, s, hidden in ordered(db)]

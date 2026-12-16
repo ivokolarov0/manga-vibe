@@ -1,14 +1,12 @@
 """A library folder's path outside Docker: set in Settings → Library folders, shown and copied on
 the series page with the series' own folder added."""
-from types import SimpleNamespace
-
 from app.api.series import host_path
 from app.db import SessionLocal
-from app.models import Series
+from app.models import Library, Series
 
 
 def lib(root, host):
-    return SimpleNamespace(root_path=root, host_path=host)
+    return Library(name="Manga", root_path=root, host_path=host)
 
 
 def test_host_path_joins_the_folder_under_the_root():

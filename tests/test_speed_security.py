@@ -14,6 +14,13 @@ def status(client, sid):
     return client.get(f"/api/series/{sid}").json()["reading_status"]
 
 
+def book_of(target):
+    """The book id of a continue_target(), which must have one."""
+    book, _ = target
+    assert book is not None
+    return book.id
+
+
 def test_changes_from_another_website_are_refused(client):
     sid = series_ids()["Series B"]
     client.post(f"/api/series/{sid}/mark-unread")
@@ -66,17 +73,17 @@ def test_continue_reading_goes_on_after_the_last_book_read(client):
         client.put(f"/api/books/{books[1]['id']}/progress", json={"page": 0, "completed": True})
         with SessionLocal() as db:
             found = continue_targets(db, [hana, b])
-            assert found[hana][0].id == books[3]["id"] and found[hana][1] == 0
-            assert found[b][0].id == client.get(f"/api/series/{b}/books").json()[0]["id"]  # nothing read: the first
-            assert continue_target(db, hana)[0].id == books[3]["id"]
+            assert book_of(found[hana]) == books[3]["id"] and found[hana][1] == 0
+            assert book_of(found[b]) == client.get(f"/api/series/{b}/books").json()[0]["id"]  # nothing read: the first
+            assert book_of(continue_target(db, hana)) == books[3]["id"]
         cont = {c["id"]: c["continue"] for c in client.get("/api/continue-reading").json()}
         assert cont[hana]["book_id"] == books[3]["id"]
 
         # the last one started again: back to it, on its page
         client.put(f"/api/books/{books[0]['id']}/progress", json={"page": 5})
         with SessionLocal() as db:
-            book, page = continue_target(db, hana)
-            assert (book.id, page) == (books[0]["id"], 5)
+            target = continue_target(db, hana)
+            assert (book_of(target), target[1]) == (books[0]["id"], 5)
 
         client.post(f"/api/series/{hana}/mark-read")
         with SessionLocal() as db:

@@ -2,7 +2,12 @@
 never a locked one), and the SQL pieces the library filters use. The filters themselves are the
 `library-query` job's (issue #204): app/plugins/builtin/library_query/, reached through
 app/plugins/query.py."""
-from sqlalchemy import and_, case, func, or_, select
+from collections.abc import Iterable
+from typing import Any
+
+from fastapi import Request
+from sqlalchemy import ColumnElement, Subquery, and_, case, func, or_, select
+from sqlalchemy.orm import Session
 
 from app import users
 from app.api.common import TITLE_FIELDS, collection_of, my_state, numberings
@@ -10,14 +15,14 @@ from app.models import Series, SeriesRead, SeriesTotal
 from app.plugins import manager as plugins
 
 
-def collections(db, series):
+def collections(db: Session, series: Iterable[Any]) -> dict[int, dict]:
     """{series_id: collection} for these series (rows with id, numbering, totals and publication
     status), from the numbering stored on each series."""
     nums = numberings(db, series)
     return {s.id: collection_of(s, nums[s.id]) for s in series}
 
 
-def reading_aggregates():
+def reading_aggregates() -> Subquery:
     """Per-series counts of visible books (sid, total, done, started, total_main, done_main), used for
     reading status, unread count and sorting: the stored ones (SeriesTotal, and the current user's
     SeriesRead, kept by the database's triggers), not a count of every book."""
@@ -30,14 +35,14 @@ def reading_aggregates():
             .outerjoin(SeriesRead, mine).subquery())
 
 
-def title_expr(lang):
+def title_expr(lang: str) -> ColumnElement[str]:
     """The displayed title (empty fields skipped, like display_title), lower case for sorting."""
     return func.lower(func.coalesce(*[func.nullif(getattr(Series, f), "")
                                       for f in TITLE_FIELDS.get(lang, TITLE_FIELDS["english"])],
                                     Series.folder_name))
 
 
-def status_expr(agg):
+def status_expr(agg: Subquery) -> ColumnElement[str]:
     total_c, done_c = func.coalesce(agg.c.total, 0), func.coalesce(agg.c.done, 0)
     manual = my_state("reading_status")
     return case(
@@ -47,13 +52,13 @@ def status_expr(agg):
         else_="unread")
 
 
-def visible_series(db, request) -> list:
+def visible_series(db: Session, request: Request) -> list:
     """SQL conditions on Series for what this request may see, from the plugins' series_filter()
     (e.g. libraries: only the picked library, never a locked one). [] with no such plugin on."""
     return plugins.series_conditions(db, request)
 
 
-def hidden_from(db, request, series_ids) -> bool:
+def hidden_from(db: Session, request: Request, series_ids: Iterable[int | None]) -> bool:
     """Whether any of these series is hidden from this request (e.g. in a locked library)."""
     conds = visible_series(db, request)
     ids = {i for i in series_ids if i is not None}

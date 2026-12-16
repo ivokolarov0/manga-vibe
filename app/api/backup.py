@@ -12,10 +12,11 @@ from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
 from app import activity, backup, config
+from app.api.common import Route
 from app.i18n import t
 from app.users import manage
 
-router = APIRouter(prefix="/api/backup", dependencies=[manage])  # admins only
+router = APIRouter(prefix="/api/backup", dependencies=[manage], route_class=Route)  # admins only
 
 READY_PREFIX = "export-"
 READY_NAME = re.compile(r"^export-[\w-]+\.zip$")
@@ -28,7 +29,7 @@ def _work() -> Path:
     return d
 
 
-def _temp_file(suffix, prefix="tmp") -> Path:
+def _temp_file(suffix: str, prefix: str = "tmp") -> Path:
     """A file on the data volume (an export can be big; /tmp may be small)."""
     fd, name = tempfile.mkstemp(suffix=suffix, prefix=prefix, dir=_work())
     os.close(fd)
@@ -39,7 +40,7 @@ def _file_name() -> str:
     return f"mangavibe-backup-{date.today().isoformat()}.zip"
 
 
-def _build(tokens: bool, activity_log: bool, prefix="tmp") -> Path:
+def _build(tokens: bool, activity_log: bool, prefix: str = "tmp") -> Path:
     path = _temp_file(".zip", prefix)
     try:
         backup.export_to(path, include_tokens=tokens, include_activity=activity_log)
@@ -50,7 +51,7 @@ def _build(tokens: bool, activity_log: bool, prefix="tmp") -> Path:
 
 
 @router.get("/export")
-def export(tokens: bool = False, activity_log: bool = False):
+def export(tokens: bool = False, activity_log: bool = False) -> FileResponse:
     """The export as a download. `tokens`: the GitHub token and the plugins' secret settings go along;
     `activity_log`: the activity log does (Settings → Activity, #283)."""
     path = _build(tokens, activity_log)
@@ -60,7 +61,7 @@ def export(tokens: bool = False, activity_log: bool = False):
 
 
 @router.post("/export")
-def prepare_export(tokens: bool = False, activity_log: bool = False):
+def prepare_export(tokens: bool = False, activity_log: bool = False) -> dict:
     """Make the export and say where to download it (GET /download/<id>). The page shows that it's
     working while this runs (it can take a while), then the browser downloads the ready file at once."""
     now = time.time()
@@ -75,7 +76,7 @@ def prepare_export(tokens: bool = False, activity_log: bool = False):
     return {"id": path.name, "file": _file_name(), "size": path.stat().st_size}
 
 
-def _exported(path, tokens, activity_log):
+def _exported(path: Path, tokens: bool, activity_log: bool) -> None:
     # whether the tokens went along is worth knowing (named so the log's secret filter keeps it: it isn't one)
     activity.log("backup.exported", _file_name(), details={"private_settings_included": bool(tokens),
                                                            "activity_log": bool(activity_log),
@@ -83,7 +84,7 @@ def _exported(path, tokens, activity_log):
 
 
 @router.get("/download/{export_id}")
-def download(export_id: str):
+def download(export_id: str) -> FileResponse:
     """A prepared export (POST /export), once: it's removed after it was sent."""
     path = _work() / export_id
     if not READY_NAME.match(export_id) or not path.is_file():
@@ -93,7 +94,7 @@ def download(export_id: str):
 
 
 @router.post("/import")
-async def import_(request: Request):
+async def import_(request: Request) -> dict:
     """Replace the database, posters and custom.css with an export, sent as the request's body (the
     file itself, not a form: it goes straight to the data volume). The database before it is kept in
     /data/backups."""

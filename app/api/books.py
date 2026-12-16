@@ -2,48 +2,49 @@
 import logging
 import traceback
 from datetime import datetime, UTC
-from typing import Literal, TypeGuard
+from typing import Any, Literal, TypeGuard
 
 import anyio
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app import images, spines, users
 from app.posters import MAX_UPLOAD
 from app.i18n import t
-from app.api.common import (book_dict, book_label, continue_target, display_title, emit_reading_events,
+from app.api.common import (Route, book_dict, book_label, continue_target, display_title, emit_reading_events,
                             ensure_inside_library, get_or_404, my_progress, now, retry_on_conflict, status_of,
                             title_lang, visible_books_query)
 from app.users import manage
 from app.db import SessionLocal, get_db
 from app.direction import reading_direction
 from app.models import Book, OverlayHidden, Progress, Series
-from app.plugins import Box, Context, Overlay, action_result, implements, manager as plugins
+from app.plugins import Box, Context, Overlay, Plugin, action_result, implements, manager as plugins
 from app.scanner import archives
 from app.scanner.walker import apply_order
 
-router = APIRouter(prefix="/api/books")
+router = APIRouter(prefix="/api/books", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
 IMMUTABLE = "private, max-age=31536000, immutable"  # URLs carry ?v=<mtime>
 
 
-def _neighbour_label(db, other: Book, book: Book) -> str:
+def _neighbour_label(db: Session, other: Book, book: Book) -> str:
     """The next or previous book's label; from another series (a reading list), with the series' title."""
     label = book_dict(other)["label"]
     if other.series_id == book.series_id:
         return label
-    return f"{display_title(db.get(Series, other.series_id), title_lang(db))} · {label}"
+    return f"{display_title(db.get_one(Series, other.series_id), title_lang(db))} · {label}"
 
 
 @router.get("/{book_id}")
-def get_book(book_id: int, request: Request, db=Depends(get_db)):
+def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> dict:
     """The book, for the reader. Its next and previous book are the series' (in reading order), unless a
     plugin's book_neighbours() says otherwise for the reader's query (e.g. ?list=5, a reading list: then
     `keep` is the query to keep on those books' addresses and `follows` what it follows)."""
     b = get_or_404(db, Book, book_id)
-    s = db.get(Series, b.series_id)
+    s = db.get_one(Series, b.series_id)
     other = plugins.book_neighbours(db, b, request) if request.query_params else None
     if other:
         nxt, prev = other.get("next"), other.get("prev")
@@ -78,11 +79,11 @@ def get_book(book_id: int, request: Request, db=Depends(get_db)):
                         for p in plugins.enabled() for a in p.book_actions]}
 
 
-def overlay_plugins():
+def overlay_plugins() -> list[Plugin]:
     return [p for p in plugins.enabled() if p.overlay_label and implements(p, "page_overlay")]
 
 
-def _box_dict(b):
+def _box_dict(b: Box | dict) -> dict:
     if isinstance(b, dict):
         b = Box(**{k: b[k] for k in ("x", "y", "w", "h", "text", "title", "cls") if k in b})
     clamp = lambda v: max(0.0, min(1.0, float(v)))  # noqa: E731
@@ -93,7 +94,8 @@ def _box_dict(b):
 
 
 @router.get("/{book_id}/overlays/{n}")
-def page_overlays(book_id: int, n: int, plugins_: str = Query("", alias="plugins"), db=Depends(get_db)):
+def page_overlays(book_id: int, n: int, plugins_: str = Query("", alias="plugins"),
+                  db: Session = Depends(get_db)) -> dict:
     """What the plugins draw over page n. `plugins` (comma-separated ids) limits it to the
     overlays the reader has switched on. A plugin that fails gives a layer with only a message."""
     b = get_or_404(db, Book, book_id)
@@ -101,7 +103,7 @@ def page_overlays(book_id: int, n: int, plugins_: str = Query("", alias="plugins
         raise HTTPException(404, "No such page")
     wanted = {x for x in plugins_.split(",") if x}
     hidden = {(h.plugin, h.box) for h in db.query(OverlayHidden).filter_by(book_id=b.id, page=n)}
-    layers = []
+    layers: list[dict] = []
     for p in overlay_plugins():
         if wanted and p.id not in wanted:
             continue
@@ -134,7 +136,7 @@ class HideBody(BaseModel):
 
 
 @router.put("/{book_id}/overlays/{n}/hidden")
-def hide_box(book_id: int, n: int, body: HideBody, db=Depends(get_db)):
+def hide_box(book_id: int, n: int, body: HideBody, db: Session = Depends(get_db)) -> dict:
     """Hide (or show again) one overlay box on page n. Returns how many are hidden in the book."""
     b = get_or_404(db, Book, book_id)
     if not 0 <= n < b.page_count:
@@ -149,7 +151,7 @@ def hide_box(book_id: int, n: int, body: HideBody, db=Depends(get_db)):
 
 
 @router.delete("/{book_id}/overlays/hidden")
-def show_hidden_boxes(book_id: int, db=Depends(get_db)):
+def show_hidden_boxes(book_id: int, db: Session = Depends(get_db)) -> dict:
     """Show every hidden box of the book again."""
     b = get_or_404(db, Book, book_id)
     count = db.query(OverlayHidden).filter_by(book_id=b.id).delete()
@@ -158,7 +160,7 @@ def show_hidden_boxes(book_id: int, db=Depends(get_db)):
 
 
 @router.post("/{book_id}/actions/{plugin_id}/{action_key}", dependencies=[manage])
-def run_book_action(book_id: int, plugin_id: str, action_key: str, db=Depends(get_db)):
+def run_book_action(book_id: int, plugin_id: str, action_key: str, db: Session = Depends(get_db)) -> dict:
     b = get_or_404(db, Book, book_id)
     p = plugins.get(plugin_id)
     if p is None or action_key not in {a.key for a in p.book_actions}:
@@ -173,7 +175,8 @@ def run_book_action(book_id: int, plugin_id: str, action_key: str, db=Depends(ge
 
 
 @router.get("/{book_id}/thumbnail")
-def thumbnail(book_id: int, db=Depends(get_db, scope="function")):  # closed before the file is sent
+def thumbnail(book_id: int,
+              db: Session = Depends(get_db, scope="function")) -> FileResponse:  # closed before the file is sent
     b = get_or_404(db, Book, book_id)
     if not b.thumbnail_path:
         raise HTTPException(404, "No thumbnail")
@@ -183,7 +186,7 @@ def thumbnail(book_id: int, db=Depends(get_db, scope="function")):  # closed bef
 # ---------------------------------------------------------------- the shelf's spine (#337, step 3)
 
 @router.get("/{book_id}/spine")
-def spine_picture(book_id: int, db=Depends(get_db, scope="function")):
+def spine_picture(book_id: int, db: Session = Depends(get_db, scope="function")) -> FileResponse:
     """The book's own spine picture (app/spines.py); 404 when it has none."""
     b = get_or_404(db, Book, book_id)
     path = spines.path_of(b.id)
@@ -193,7 +196,7 @@ def spine_picture(book_id: int, db=Depends(get_db, scope="function")):
 
 
 @router.post("/{book_id}/spine", dependencies=[manage])
-def upload_spine(book_id: int, file: UploadFile = File(...), db=Depends(get_db)):
+def upload_spine(book_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
     """A picture of the book's spine, for the shelf: checked and re-encoded, the original isn't kept."""
     b = get_or_404(db, Book, book_id)
     data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
@@ -206,7 +209,7 @@ def upload_spine(book_id: int, file: UploadFile = File(...), db=Depends(get_db))
 
 
 @router.delete("/{book_id}/spine", dependencies=[manage])
-def delete_spine(book_id: int, db=Depends(get_db)):
+def delete_spine(book_id: int, db: Session = Depends(get_db)) -> dict:
     b = get_or_404(db, Book, book_id)
     spines.remove_spine(b)
     db.commit()
@@ -218,7 +221,7 @@ class SpineFrom(BaseModel):
 
 
 @router.patch("/{book_id}/spine", dependencies=[manage])
-def set_spine_from(book_id: int, body: SpineFrom, db=Depends(get_db)):
+def set_spine_from(book_id: int, body: SpineFrom, db: Session = Depends(get_db)) -> dict:
     """Which cover the book's spine is cut from when it has no picture of its own."""
     b = get_or_404(db, Book, book_id)
     b.spine_from = body.spine_from
@@ -230,7 +233,7 @@ def set_spine_from(book_id: int, body: SpineFrom, db=Depends(get_db)):
 # the same as its spine, a choice of its own: an upright picture of the front, or which cover it shows
 
 @router.get("/{book_id}/cover")
-def cover_picture(book_id: int, db=Depends(get_db, scope="function")):
+def cover_picture(book_id: int, db: Session = Depends(get_db, scope="function")) -> FileResponse:
     """The book's own cover picture for the shelf (app/spines.py); 404 when it has none. Not the
     thumbnail: that's the first page."""
     b = get_or_404(db, Book, book_id)
@@ -241,7 +244,7 @@ def cover_picture(book_id: int, db=Depends(get_db, scope="function")):
 
 
 @router.post("/{book_id}/cover", dependencies=[manage])
-def upload_cover(book_id: int, file: UploadFile = File(...), db=Depends(get_db)):
+def upload_cover(book_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
     """A picture of the book's front, for the shelf: checked and re-encoded, the original isn't kept."""
     b = get_or_404(db, Book, book_id)
     data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
@@ -254,7 +257,7 @@ def upload_cover(book_id: int, file: UploadFile = File(...), db=Depends(get_db))
 
 
 @router.delete("/{book_id}/cover", dependencies=[manage])
-def delete_cover(book_id: int, db=Depends(get_db)):
+def delete_cover(book_id: int, db: Session = Depends(get_db)) -> dict:
     b = get_or_404(db, Book, book_id)
     spines.remove_spine(b, "cover")
     db.commit()
@@ -266,7 +269,7 @@ class CoverFrom(BaseModel):
 
 
 @router.patch("/{book_id}/cover", dependencies=[manage])
-def set_cover_from(book_id: int, body: CoverFrom, db=Depends(get_db)):
+def set_cover_from(book_id: int, body: CoverFrom, db: Session = Depends(get_db)) -> dict:
     """Which cover the book's front shows when it has no picture of its own."""
     b = get_or_404(db, Book, book_id)
     b.cover_from = body.cover_from
@@ -281,7 +284,7 @@ def set_cover_from(book_id: int, body: CoverFrom, db=Depends(get_db)):
 PAGE_THREADS = anyio.CapacityLimiter(4)
 
 
-def _page_source(book_id: int):
+def _page_source(book_id: int) -> tuple[int, str, str, float]:
     """(id, path, format, mtime) of a readable book, with its own short database session."""
     with SessionLocal() as db:
         b = get_or_404(db, Book, book_id)
@@ -291,12 +294,13 @@ def _page_source(book_id: int):
         return b.id, path, b.format, b.mtime
 
 
-def _page_bytes(book_id, path, fmt, mtime, n, w, view=images.PLAIN):
+def _page_bytes(book_id: int, path: str, fmt: str, mtime: float, n: int, w: int | None,
+                view: images.PageView = images.PLAIN) -> tuple[bytes, str]:
     """(bytes, mime) of page n, resized to width w when given; with a view (images.PageView: cropped,
     a half, turned), made that way, at width w or, without one, at the page's own size."""
     if w or view != images.PLAIN:
         return images.cached_resized_page(
-            book_id, n, w, mtime, lambda: archives.read_page(path, fmt, n)[0], view), "image/webp"
+            book_id, n, w or 0, mtime, lambda: archives.read_page(path, fmt, n)[0], view), "image/webp"
     data, mime = archives.read_page(path, fmt, n)
     if mime not in archives.WEB_MIME:  # e.g. TIFF, JPEG XL: browsers can't show it, convert
         data, mime = images.resize(data, 100_000), "image/webp"
@@ -306,7 +310,7 @@ def _page_bytes(book_id, path, fmt, mtime, n, w, view=images.PLAIN):
 @router.get("/{book_id}/pages/{n}")
 async def page(book_id: int, n: int, request: Request, w: int | None = None,
                crop: Literal["all", "sides"] | None = None, half: Literal["left", "right"] | None = None,
-               turn: bool = False):
+               turn: bool = False) -> Response:
     """Page n of the book. w: resized to that width (WebP). crop: the page's plain white or black
     borders cut off first, all four sides or only left and right (the reader's Crop borders, #397).
     half: only that half of a double page; turn: turned a quarter clockwise (the reader's Wide pages,
@@ -369,7 +373,7 @@ def _since(value: str | None) -> datetime | None:
         return None
 
 
-def _latest_in_series(db, series_id: int) -> Progress | None:
+def _latest_in_series(db: Session, series_id: int) -> Progress | None:
     """The current user's place saved last in the series, in a book that can be read (as Continue's)."""
     return (db.query(Progress).join(Book, Book.id == Progress.book_id)
             .filter(Book.series_id == series_id, my_progress(), Book.missing_since.is_(None),
@@ -377,8 +381,8 @@ def _latest_in_series(db, series_id: int) -> Progress | None:
             .order_by(Progress.updated_at.desc()).first())
 
 
-def _further_elsewhere(db, b: Book, page: int, since: datetime | None, device: str | None,
-                       p: Progress | None, latest: Progress | None):
+def _further_elsewhere(db: Session, b: Book, page: int, since: datetime | None, device: str | None,
+                       p: Progress | None, latest: Progress | None) -> dict | None:
     """Where another device read on to, past page `page` of book b, after `since` (the newest place this
     reader knew of; None: nothing) (#430): {book_id, label, page} to continue at, or None. Only forward:
     further in this book, or on in a later one. A save from no device (offline reading sent later, a Read
@@ -390,10 +394,10 @@ def _further_elsewhere(db, b: Book, page: int, since: datetime | None, device: s
         saved = _utc(row.updated_at)
         return since is None or (saved is not None and saved > since)
 
-    def at(book, pg):
+    def at(book: Book, pg: int) -> dict:
         return {"book_id": book.id, "label": book_label(book), "page": pg}
 
-    def finished(row):
+    def finished(row: Progress) -> bool:
         """Read to the end, or marked read; not a finished book read again from a page. A text book's reader
         says when it's read, from any section (its last is long): read is finished there."""
         return row.completed and (row.page >= b.page_count - 1 or row.device is None
@@ -415,18 +419,18 @@ def _further_elsewhere(db, b: Book, page: int, since: datetime | None, device: s
     return None
 
 
-def _read_at(latest: Progress | None):
+def _read_at(latest: Progress | None) -> str | None:
     return _stamp(latest.updated_at) if latest else None
 
 
-def _progress_out(p: Progress | None, **extra):
+def _progress_out(p: Progress | None, **extra: Any) -> dict:
     return {"page": p.page if p else 0, "completed": bool(p and p.completed),
             "updated_at": _stamp(p.updated_at) if p else None, **extra}
 
 
 @router.get("/{book_id}/progress")
 def get_progress(book_id: int, since: str | None = None, page: int | None = None, device: str | None = None,
-                 db=Depends(get_db)):
+                 db: Session = Depends(get_db)) -> dict:
     """The place saved in the book. With `page` (the reader, back on screen, #430): also `read_at`, the
     newest place saved in the series, and `moved`, where another device read on to after `since`, or None."""
     b = get_or_404(db, Book, book_id)
@@ -440,7 +444,7 @@ def get_progress(book_id: int, since: str | None = None, page: int | None = None
 
 @router.put("/{book_id}/progress")
 @retry_on_conflict
-def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
+def put_progress(book_id: int, body: ProgressBody, db: Session = Depends(get_db)) -> dict:
     b = get_or_404(db, Book, book_id)
     page = max(0, min(body.page, max(b.page_count - 1, 0)))
     p = db.query(Progress).filter_by(book_id=book_id, user_id=users.current_id()).one_or_none()
@@ -452,7 +456,7 @@ def put_progress(book_id: int, body: ProgressBody, db=Depends(get_db)):
             return _progress_out(p, saved=False, kept=True, moved=moved, read_at=_read_at(latest))
     if body.only_forward and p is not None and (p.completed or (p.page >= page and not body.completed)):
         return _progress_out(p, saved=False)  # further already (read on another device)
-    series = db.get(Series, b.series_id)
+    series = db.get_one(Series, b.series_id)
     old_status = status_of(db, series)
     if body.completed is False and page == 0:
         # "mark unread": forget the book entirely, so Continue doesn't jump to it
@@ -519,7 +523,7 @@ class BookOverride(BaseModel):
 
 
 @router.patch("/{book_id}", dependencies=[manage])
-def patch_book(book_id: int, body: BookOverride, db=Depends(get_db)):
+def patch_book(book_id: int, body: BookOverride, db: Session = Depends(get_db)) -> dict:
     """Set the volume/chapter (or chapter range) of a file by hand, mark it extra or hidden.
     Stored in the database only: the file is never renamed. Survives rescans."""
     b = get_or_404(db, Book, book_id)
@@ -541,7 +545,7 @@ def patch_book(book_id: int, body: BookOverride, db=Depends(get_db)):
             b.override_extra = body.extra
         if "hidden" in fields:
             b.hidden_by_owner = bool(body.hidden)
-    series = db.get(Series, b.series_id)
+    series = db.get_one(Series, b.series_id)
     apply_order(series)  # re-sort the series with the new numbers
     db.commit()
     p = db.query(Progress).filter_by(book_id=b.id, user_id=users.current_id()).one_or_none()

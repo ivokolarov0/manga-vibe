@@ -3,29 +3,32 @@ import html
 import math
 import os
 import string
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import BaseModel
 
 from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 from app import activity, config, plugin_sources, plugin_updates, users
 from app.i18n import t
-from app.api.common import get_or_404
+from app.api.common import Route, get_or_404
 from app.users import manage
 from app.api.filters import visible_series
 from app.db import get_db, get_setting, set_setting
 from app.models import Book, Library, Series
-from app.plugins import (CATEGORIES, Context, OpenUrl, SwitchRefused, action_result, implements,
+from app.plugins import (CATEGORIES, Context, OpenUrl, Plugin, SwitchRefused, action_result, implements,
                          job_problem, manager as plugins, plugin_jobs)
 from app.plugins.web import PAGE_JOBS, contested_pages, ui_of, view_warnings, with_ui
 from app.scanner import walker
 from app.scanner.deleting import remove_cached_files
 from app.scanner.parser import natural_key
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", route_class=Route)
 
 DEFAULT_SETTINGS = {
     "language": "auto",            # the app's language: auto (the browser's) | en | bg | de | ja ... (app/i18n.py)
@@ -79,12 +82,12 @@ DEFAULT_SETTINGS = {
 
 
 @router.get("/health")
-def health():
+def health() -> dict:
     return {"ok": True}
 
 
 @router.get("/libraries")
-def libraries(request: Request, db=Depends(get_db)):
+def libraries(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """The library folders. series: how many of the folder's series the request may see (e.g. a
     locked library's aren't counted)."""
     counts = dict(db.query(Series.library_id, func.count(Series.id))
@@ -99,7 +102,7 @@ class LibraryPatch(BaseModel):
 
 
 @router.patch("/libraries/{lib_id}", dependencies=[manage])
-def patch_library(lib_id: int, body: LibraryPatch, db=Depends(get_db)):
+def patch_library(lib_id: int, body: LibraryPatch, db: Session = Depends(get_db)) -> dict:
     """The folder's path outside Docker (shown and copied on the series page)."""
     lib = get_or_404(db, Library, lib_id)
     was = lib.host_path
@@ -118,7 +121,7 @@ class LibraryBody(BaseModel):
 
 
 @router.post("/libraries", dependencies=[manage])
-def add_library(body: LibraryBody, db=Depends(get_db)):
+def add_library(body: LibraryBody, db: Session = Depends(get_db)) -> dict:
     """Add a folder and scan it. Plugins hear about it (on_folders_changed), e.g. the libraries plugin
     gives it the library named like it."""
     root = Path(body.root_path)
@@ -145,7 +148,7 @@ def add_library(body: LibraryBody, db=Depends(get_db)):
 
 
 @router.delete("/libraries/{lib_id}", dependencies=[manage])
-def delete_library(lib_id: int, request: Request, db=Depends(get_db)):
+def delete_library(lib_id: int, request: Request, db: Session = Depends(get_db)) -> dict:
     """Removes the library folder from the app's database only (its series and their progress go
     with it). Files are never touched. Remembered, so a folder from LIBRARY_PATHS isn't added back on
     the next start. Refused while some of its series are hidden from the request (e.g. in a locked
@@ -179,7 +182,7 @@ SYSTEM_DIRS = {"bin", "boot", "dev", "etc", "lib", "lib32", "lib64", "libx32", "
 
 
 @router.get("/folders", dependencies=[manage])
-def folders(path: str = "", db=Depends(get_db)):
+def folders(path: str = "", db: Session = Depends(get_db)) -> dict:
     """Folders inside the container, for the 'Add folder' picker. Only names of folders, nothing else."""
     libs = {l.root_path for l in db.query(Library)}
     data = config.DATA_DIR.resolve()
@@ -192,7 +195,7 @@ def folders(path: str = "", db=Depends(get_db)):
     base = Path(path)
     if not base.is_absolute() or not base.is_dir():
         raise HTTPException(400, "Folder not found")
-    out = []
+    out: list[dict] = []
     try:
         entries = sorted(os.scandir(base), key=lambda e: natural_key(e.name))
     except OSError as e:
@@ -214,19 +217,19 @@ def folders(path: str = "", db=Depends(get_db)):
 
 
 @router.post("/scan", dependencies=[manage])
-def scan():
+def scan() -> dict:
     return {"started": walker.start_scan_in_background(), **walker.status}
 
 
 @router.post("/libraries/{lib_id}/scan", dependencies=[manage])
-def scan_one_library(lib_id: int, db=Depends(get_db)):
+def scan_one_library(lib_id: int, db: Session = Depends(get_db)) -> dict:
     """Scan only this library folder. Only one scan runs at a time: started is False if one is running."""
     get_or_404(db, Library, lib_id)
     return {"started": walker.start_scan_in_background(lib_id), **walker.status}
 
 
 @router.get("/scan/status")
-def scan_status():
+def scan_status() -> dict:
     return walker.status
 
 
@@ -251,7 +254,7 @@ PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_s
 PAGE_SIZES = (40, 80, 120)
 
 
-def _page_size(v):
+def _page_size(v: Any) -> int:
     try:
         v = int(v)
     except (TypeError, ValueError):
@@ -264,7 +267,7 @@ def _page_size(v):
 AUTOHIDE_MIN, AUTOHIDE_MAX = 0.5, 3600
 
 
-def _autohide_number(v):
+def _autohide_number(v: Any) -> float | None:
     """reader_autohide as a number (int when whole), or None when it isn't one."""
     if isinstance(v, bool):
         return None
@@ -277,7 +280,7 @@ def _autohide_number(v):
     return int(n) if n.is_integer() else n
 
 
-def _autohide(v):
+def _autohide(v: Any) -> float:
     """A saved reader_autohide as the reader uses it: anything not a positive number is never (0), and
     a time too short or too long is brought into range."""
     n = _autohide_number(v)
@@ -303,7 +306,7 @@ SHELF_RIBBONS = ("auto", "spine", "cover")
 OLD_SPINE_SIZES = {"small": 196, "medium": 368, "large": 490}
 
 
-def _shelf_height(db):
+def _shelf_height(db: Session) -> Any:
     """The person's book height: theirs, else the spine size they picked before, else the same from the
     shared settings (the owner's), else the default."""
     for prefix in dict.fromkeys((users.personal_key(""), "")):  # theirs, then the shared ones (once for the owner)
@@ -316,7 +319,7 @@ def _shelf_height(db):
     return DEFAULT_SETTINGS["shelf_height"]
 
 
-def _check_shelf(known):
+def _check_shelf(known: dict) -> None:
     for k, (lo, hi) in SHELF_LIMITS.items():
         if k in known:
             v = known[k]
@@ -331,7 +334,7 @@ def _check_shelf(known):
         raise HTTPException(400, "Unknown ribbon place")
 
 
-def personal_setting(db, key):
+def personal_setting(db: Session, key: str) -> Any:
     """A Settings → Reader value for the current user: their own, else the shared one, else the default."""
     shared = get_setting(db, key, DEFAULT_SETTINGS[key])
     v = get_setting(db, users.personal_key(key), shared)
@@ -343,7 +346,7 @@ def personal_setting(db, key):
 
 
 @router.get("/settings")
-def get_settings(db=Depends(get_db)):
+def get_settings(db: Session = Depends(get_db)) -> dict:
     """The settings as the current user sees them, and who that is ("me": with accounts, a person;
     without, the owner who may do everything)."""
     out = {k: personal_setting(db, k) if k in PERSONAL_SETTINGS else get_setting(db, k, v)
@@ -353,7 +356,7 @@ def get_settings(db=Depends(get_db)):
 
 
 @router.put("/settings")
-def put_settings(body: dict, db=Depends(get_db)):
+def put_settings(body: dict, db: Session = Depends(get_db)) -> dict:
     """Settings → Reader and the theme are saved for the current user; the others only by an admin."""
     known = {k: v for k, v in body.items() if k in DEFAULT_SETTINGS}
     if any(k not in PERSONAL_SETTINGS for k in known) and not users.current().can_manage:
@@ -397,7 +400,7 @@ def put_settings(body: dict, db=Depends(get_db)):
     return get_settings(db)
 
 
-def _plugin_status(p, db):
+def _plugin_status(p: Plugin, db: Session) -> str:
     if plugins.get(p.id) is None or not implements(p, "status"):
         return ""
     try:
@@ -406,7 +409,7 @@ def _plugin_status(p, db):
         return f"Error: {type(e).__name__}: {e}"
 
 
-def _plugin_dict(p, db):
+def _plugin_dict(p: Plugin, db: Session) -> dict:
     ctx = Context(p, db)
     saved = ctx.settings
     categories = plugins.categories_of(p)
@@ -440,7 +443,7 @@ def _plugin_dict(p, db):
 
 
 @router.get("/plugins", dependencies=[manage])
-def list_plugins(db=Depends(get_db)):
+def list_plugins(db: Session = Depends(get_db)) -> dict:
     return {"plugins": [_plugin_dict(p, db) for p in plugins.plugins.values()],
             "errors": plugins.errors, "categories": CATEGORIES,
             "jobs": plugins.jobs_info(),  # the parts of the app plugins do, and which do them now
@@ -457,7 +460,7 @@ class GitHubToken(BaseModel):
 
 
 @router.put("/plugins/github-token", dependencies=[manage])
-def save_github_token(body: GitHubToken, db=Depends(get_db)):
+def save_github_token(body: GitHubToken, db: Session = Depends(get_db)) -> dict:
     """The GitHub token updates use for private plugin repos. "" removes it (GITHUB_TOKEN, if set,
     is used then). It is never sent back."""
     plugin_updates.set_token(db, body.token)
@@ -467,7 +470,7 @@ def save_github_token(body: GitHubToken, db=Depends(get_db)):
     return {"github_token": plugin_updates.token_source(db)}
 
 
-def _enabled_plugin(plugin_id):
+def _enabled_plugin(plugin_id: str) -> Plugin:
     p = plugins.get(plugin_id)
     if p is None:
         raise HTTPException(404, "Plugin not found or switched off")
@@ -475,7 +478,7 @@ def _enabled_plugin(plugin_id):
 
 
 @router.put("/plugins/{plugin_id}/settings", dependencies=[manage])
-def save_plugin_settings(plugin_id: str, body: dict, db=Depends(get_db)):
+def save_plugin_settings(plugin_id: str, body: dict, db: Session = Depends(get_db)) -> dict:
     """Save the plugin's Settings boxes. Only the keys it declared; "" clears a value."""
     p = _enabled_plugin(plugin_id)
     ctx = Context(p, db)
@@ -502,7 +505,7 @@ def save_plugin_settings(plugin_id: str, body: dict, db=Depends(get_db)):
 
 
 @router.post("/plugins/{plugin_id}/actions/{action_key}", dependencies=[manage])
-def run_global_action(plugin_id: str, action_key: str, db=Depends(get_db)):
+def run_global_action(plugin_id: str, action_key: str, db: Session = Depends(get_db)) -> dict:
     p = _enabled_plugin(plugin_id)
     if action_key not in {a.key for a in p.global_actions}:
         raise HTTPException(404, "Action not found")
@@ -516,14 +519,14 @@ def run_global_action(plugin_id: str, action_key: str, db=Depends(get_db)):
 
 
 @router.get("/plugins/{plugin_id}/ui", dependencies=[manage])
-def plugin_ui(plugin_id: str, safe: bool = False):
+def plugin_ui(plugin_id: str, safe: bool = False) -> dict:
     """What a switched-on plugin adds to the page (markup per slot, script, style), so the page can add
     it without reloading (app.js, app/plugins/web.py). safe: for a page in safe mode (/?safe=1)."""
     return ui_of(_enabled_plugin(plugin_id), safe=safe)
 
 
 @router.get("/plugins/{plugin_id}/web/{path:path}", dependencies=[manage])
-def plugin_web(plugin_id: str, path: str, request: Request, db=Depends(get_db)):
+def plugin_web(plugin_id: str, path: str, request: Request, db: Session = Depends(get_db)) -> Response:
     """A page a plugin answers itself, e.g. where a website sends you back after logging in."""
     p = _enabled_plugin(plugin_id)
     if not implements(p, "handle_web"):
@@ -541,7 +544,7 @@ def plugin_web(plugin_id: str, path: str, request: Request, db=Depends(get_db)):
     return HTMLResponse(_message_page(p.name, str(result)))
 
 
-def _message_page(title, message):
+def _message_page(title: str, message: str) -> str:
     t, m = html.escape(title), html.escape(message)
     return (f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
             f"<title>{t}</title><body style='font:16px system-ui;max-width:32rem;margin:3rem auto;"
@@ -554,7 +557,7 @@ class PluginToggle(BaseModel):
 
 
 @router.put("/plugins/{plugin_id}", dependencies=[manage])
-def toggle_plugin(plugin_id: str, body: PluginToggle, db=Depends(get_db)):
+def toggle_plugin(plugin_id: str, body: PluginToggle, db: Session = Depends(get_db)) -> dict:
     """Switch a plugin on or off. Off is refused while the plugin says it can't be (e.g. libraries
     while one has a password: its series would show to everyone)."""
     if plugin_id not in plugins.plugins:
@@ -581,7 +584,7 @@ def toggle_plugin(plugin_id: str, body: PluginToggle, db=Depends(get_db)):
             "reload": contested_pages(done["started"] + done["stopped"])}
 
 
-def _installed_plugin(plugin_id):
+def _installed_plugin(plugin_id: str) -> Plugin:
     p = plugins.plugins.get(plugin_id)  # switched-off plugins can be updated too
     if p is None:
         raise HTTPException(404, "Plugin not found")
@@ -592,41 +595,42 @@ def _installed_plugin(plugin_id):
 
 
 @router.post("/plugins/{plugin_id}/updates/skip", dependencies=[manage])
-def skip_plugin_update(plugin_id: str, db=Depends(get_db)):
+def skip_plugin_update(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     p = _installed_plugin(plugin_id)
     plugin_updates.skip(db, p.id)
     return _plugin_dict(p, db)
 
 
 @router.delete("/plugins/{plugin_id}/updates/skip", dependencies=[manage])
-def unskip_plugin_update(plugin_id: str, db=Depends(get_db)):
+def unskip_plugin_update(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     p = _installed_plugin(plugin_id)
     plugin_updates.unskip(db, p.id)
     return _plugin_dict(p, db)
 
 
 @router.post("/plugins/{plugin_id}/updates/check", dependencies=[manage])
-def check_plugin_update(plugin_id: str, db=Depends(get_db)):
+def check_plugin_update(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     p = _installed_plugin(plugin_id)
     plugin_updates.check(db, p)
     return _plugin_dict(p, db)
 
 
-def _accepted(body):
+def _accepted(body: dict | None) -> list[str]:
     accepted = (body or {}).get("accept_permissions") or []
     if not isinstance(accepted, list):
         raise HTTPException(400, "accept_permissions must be a list")
     return [str(x) for x in accepted]
 
 
-def _version(body):
+def _version(body: dict | None) -> str | None:
     v = (body or {}).get("version")
     if v is not None and not isinstance(v, str):
         raise HTTPException(400, "version must be a text")
     return v
 
 
-def _put_in_version(db, run, kind: str, plugin_id: str, details: dict | None = None):
+def _put_in_version(db: Session, run: Callable[[], object], kind: str, plugin_id: str,
+                    details: dict | None = None) -> dict:
     """Run an install, update or restore; then log `kind` for `plugin_id`, with the versions."""
     was = plugins.plugins.get(plugin_id)
     old = was.version if was else None
@@ -645,7 +649,7 @@ def _put_in_version(db, run, kind: str, plugin_id: str, details: dict | None = N
 
 
 @router.post("/plugins/{plugin_id}/updates/install", dependencies=[manage])
-def install_plugin_update(plugin_id: str, body: dict | None = None, db=Depends(get_db)):
+def install_plugin_update(plugin_id: str, body: dict | None = None, db: Session = Depends(get_db)) -> dict:
     """The newest release, or the release tagged `version` (older ones too)."""
     _installed_plugin(plugin_id)
     accepted, version = _accepted(body), _version(body)
@@ -654,7 +658,7 @@ def install_plugin_update(plugin_id: str, body: dict | None = None, db=Depends(g
 
 
 @router.post("/plugins/{plugin_id}/updates/restore", dependencies=[manage])
-def restore_plugin_version(plugin_id: str, body: dict | None = None, db=Depends(get_db)):
+def restore_plugin_version(plugin_id: str, body: dict | None = None, db: Session = Depends(get_db)) -> dict:
     """Put back the version `version` kept in plugins/.backup/."""
     _installed_plugin(plugin_id)
     accepted, version = _accepted(body), _version(body)
@@ -665,7 +669,7 @@ def restore_plugin_version(plugin_id: str, body: dict | None = None, db=Depends(
 
 
 @router.get("/plugins/{plugin_id}/updates/releases", dependencies=[manage])
-def plugin_releases(plugin_id: str, db=Depends(get_db)):
+def plugin_releases(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     p = _installed_plugin(plugin_id)
     try:
         return {"releases": plugin_updates.releases(db, p)}
@@ -674,7 +678,7 @@ def plugin_releases(plugin_id: str, db=Depends(get_db)):
 
 
 @router.get("/plugins/available", dependencies=[manage])
-def available_plugins(refresh: bool = False, db=Depends(get_db)):
+def available_plugins(refresh: bool = False, db: Session = Depends(get_db)) -> dict:
     """The plugin sources and the plugins they list (Settings → Plugins → Get plugins)."""
     return plugin_sources.available(db, refresh)
 
@@ -684,7 +688,7 @@ class PluginSource(BaseModel):
 
 
 @router.post("/plugins/sources", dependencies=[manage])
-def add_plugin_source(body: PluginSource, db=Depends(get_db)):
+def add_plugin_source(body: PluginSource, db: Session = Depends(get_db)) -> dict:
     """Add a source: a GitHub repo (owner/name, its plugins.json) or a .json file's address."""
     try:
         plugin_sources.add(db, body.url)
@@ -694,13 +698,13 @@ def add_plugin_source(body: PluginSource, db=Depends(get_db)):
     return plugin_sources.available(db)
 
 
-def _address(url):
+def _address(url: str) -> str:
     """A source's address for the log, without a query string (it could carry a key)."""
     return url.strip().split("?", 1)[0].split("#", 1)[0]
 
 
 @router.post("/plugins/sources/remove", dependencies=[manage])
-def remove_plugin_source(body: PluginSource, db=Depends(get_db)):
+def remove_plugin_source(body: PluginSource, db: Session = Depends(get_db)) -> dict:
     """Stop listing a source. Plugins installed from it stay."""
     try:
         plugin_sources.remove(db, body.url)
@@ -711,7 +715,7 @@ def remove_plugin_source(body: PluginSource, db=Depends(get_db)):
 
 
 @router.post("/plugins/available/install", dependencies=[manage])
-def install_available_plugin(body: dict | None = None, db=Depends(get_db)):
+def install_available_plugin(body: dict | None = None, db: Session = Depends(get_db)) -> dict:
     """Install a plugin a source lists ({source, id}), into the data folder's plugins/. A 409 lists
     its permissions; send them back as accept_permissions once the owner agrees."""
     body = body or {}
@@ -726,7 +730,7 @@ def install_available_plugin(body: dict | None = None, db=Depends(get_db)):
 
 
 @router.post("/plugins/{plugin_id}/uninstall", dependencies=[manage])
-def uninstall_plugin(plugin_id: str, db=Depends(get_db)):
+def uninstall_plugin(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     """Delete a plugin the owner added (its file or folder in plugins/). Its settings stay."""
     p = plugins.plugins.get(plugin_id)
     if p is None:
@@ -746,7 +750,7 @@ def uninstall_plugin(plugin_id: str, db=Depends(get_db)):
 
 
 @router.post("/plugins/reload", dependencies=[manage])
-def reload_plugins(db=Depends(get_db)):
+def reload_plugins(db: Session = Depends(get_db)) -> dict:
     plugins.load()
     plugins.load_switches(db)
     plugins.start(db)

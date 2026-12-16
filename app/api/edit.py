@@ -1,13 +1,15 @@
 """Editing a series by hand: metadata fields (locked against refresh), poster, link icons."""
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import Row
+from sqlalchemy.orm import Session
 
 from app import activity
-from app.api.common import ensure_inside_library, get_or_404
+from app.api.common import Route, ensure_inside_library, get_or_404
 from app.db import get_db
 from app.i18n import t
 from app.metadata import favicon, http, rating, service as metadata
@@ -17,7 +19,7 @@ from app.posters import MAX_UPLOAD, PosterError, remove_poster, save_poster_byte
 from app.scanner import archives
 from app.users import manage
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", route_class=Route)
 
 Short = Field(default=None, max_length=300)
 
@@ -33,7 +35,7 @@ class LinkIn(BaseModel):
 
     @field_validator("url")
     @classmethod
-    def http_only(cls, v):
+    def http_only(cls, v: str) -> str:
         p = urlparse(v.strip())
         if p.scheme not in ("http", "https") or not p.netloc:
             raise ValueError("Links must start with http:// or https://")
@@ -74,7 +76,7 @@ SIMPLE = ["title_english", "title_romaji", "title_native", "synonyms", "descript
           "start_year", "format", "country_of_origin", "volumes_total", "chapters_total", "average_score"]
 
 
-def _clean(v):
+def _clean(v: Any) -> Any:
     if isinstance(v, str):
         v = v.strip()
         return v or None
@@ -84,7 +86,7 @@ def _clean(v):
 
 
 @router.put("/series/{series_id}/metadata", dependencies=[manage])
-def edit_metadata(series_id: int, body: MetadataEdit, db=Depends(get_db)):
+def edit_metadata(series_id: int, body: MetadataEdit, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     locked = set(s.locked_fields or [])
     sent = body.model_fields_set - {"unlock", "lock", "collection_complete", "edition_volumes"}
@@ -128,12 +130,12 @@ def edit_metadata(series_id: int, body: MetadataEdit, db=Depends(get_db)):
     return {"ok": True, "locked_fields": s.locked_fields}
 
 
-def _poster_changed(s, source):
+def _poster_changed(s: Series, source: str) -> None:
     activity.log("metadata.changed", s.folder_name, target=("series", s.id),
                  details={"fields": ["poster"], "poster": source})
 
 
-def _tags(db, s):
+def _tags(db: Session, s: Series) -> list[Row[str, str]]:
     """[(name, kind)] of the series' current genres and tags."""
     return (db.query(Tag.name, Tag.kind).join(SeriesTag, SeriesTag.tag_id == Tag.id)
             .filter(SeriesTag.series_id == s.id).all())
@@ -141,14 +143,14 @@ def _tags(db, s):
 
 # ---------------------------------------------------------------- poster
 
-def _lock_poster(s, lock: bool):
+def _lock_poster(s: Series, lock: bool) -> None:
     locked = set(s.locked_fields or [])
     (locked.add if lock else locked.discard)("poster")
     s.locked_fields = sorted(locked)
 
 
 @router.post("/series/{series_id}/poster/upload", dependencies=[manage])
-def upload_poster(series_id: int, file: UploadFile = File(...), db=Depends(get_db)):
+def upload_poster(series_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
     """Upload an image as the poster. It is checked and re-encoded; the original is not kept."""
     s = get_or_404(db, Series, series_id)
     data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
@@ -169,7 +171,7 @@ class PosterChoice(BaseModel):
 
 
 @router.post("/series/{series_id}/poster", dependencies=[manage])
-def choose_poster(series_id: int, body: PosterChoice, db=Depends(get_db)):
+def choose_poster(series_id: int, body: PosterChoice, db: Session = Depends(get_db)) -> dict:
     """Poster from a page of one of this series' books, from the metadata provider, or automatic."""
     s = get_or_404(db, Series, series_id)
     if body.source == "page":
@@ -211,7 +213,7 @@ def choose_poster(series_id: int, body: PosterChoice, db=Depends(get_db)):
 # ---------------------------------------------------------------- link icons
 
 @router.get("/links/{link_id}/icon")
-def link_icon(link_id: int, db=Depends(get_db)):
+def link_icon(link_id: int, db: Session = Depends(get_db)) -> Response:
     url = get_or_404(db, Link, link_id).url
     db.close()  # the icon may come from the site (seconds): don't hold a database connection meanwhile
     png = favicon.icon_png(url)

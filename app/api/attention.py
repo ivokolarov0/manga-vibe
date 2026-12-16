@@ -15,15 +15,19 @@ row keys in the `attention_ignored` setting), the count, and the frame in Settin
 import logging
 import re
 import traceback
+from collections.abc import Iterable
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
+from app.api.common import Route
+from app.contracts import AttentionCounter, AttentionList
 from app.db import get_db, get_setting, set_setting
-from app.plugins import Context, manager as plugins
+from app.plugins import Context, Plugin, manager as plugins
 from app.users import manage
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
 JOB = "attention:list"
 KEY_RE = re.compile(r"^[a-z0-9-]{1,30}:[0-9a-z:._-]{1,80}$")
@@ -32,10 +36,11 @@ RESERVED = {"count", "lists", "ignored_counts"}  # names in GET /api/attention's
 MAX_IGNORED = 5000
 
 
-def attention_lists(running=None):
+def attention_lists(running: Iterable[Plugin] | None = None) -> list[tuple[Plugin, dict]]:
     """[(plugin, list)] of the plugins doing the job, in their order. A list key another plugin has
     already, or that isn't a plain name, is left out (and logged)."""
-    out, seen = [], set()
+    out: list[tuple[Plugin, dict]] = []
+    seen: set[str] = set()
     for p in (running if running is not None else plugins.providers_of(JOB)):
         for spec in getattr(p, "attention_lists", None) or []:
             key = spec.get("key", "")
@@ -47,9 +52,11 @@ def attention_lists(running=None):
     return out
 
 
-def _rows(p, spec, db, request):
+def _rows(p: Plugin, spec: dict, db: Session, request: Request) -> list[dict]:
     """One list's rows, or [] when the plugin fails (logged): one broken list doesn't take the others."""
     try:
+        if not isinstance(p, AttentionList):
+            raise TypeError("it lists attention_lists but has no attention_rows()")
         return list(p.attention_rows(Context(p, db), spec["key"], request) or [])
     except HTTPException:
         raise
@@ -58,17 +65,19 @@ def _rows(p, spec, db, request):
         return []
 
 
-def _ignored(db):
+def _ignored(db: Session) -> set[str]:
     return set(get_setting(db, "attention_ignored", []) or [])
 
 
 @router.get("/attention")
-def attention(request: Request, ignored: bool = False, db=Depends(get_db)):
+def attention(request: Request, ignored: bool = False, db: Session = Depends(get_db)) -> dict:
     """Every list's rows, of the series the request may see (e.g. one library, never a locked one): the
     list key -> its rows. With ignored=true, ignored rows are included (marked "ignored": true).
     `lists` describes them, `count` is the badge, `ignored_counts` how many each list hides."""
     skip = _ignored(db)
-    out, hidden, lists = {}, {}, []
+    out: dict = {}
+    hidden: dict[str, int] = {}
+    lists: list[dict] = []
     for p, spec in attention_lists():
         key = spec["key"]
         rows = _rows(p, spec, db, request)
@@ -85,14 +94,14 @@ def attention(request: Request, ignored: bool = False, db=Depends(get_db)):
 
 
 @router.get("/attention/count")
-def attention_count(request: Request, db=Depends(get_db)):
+def attention_count(request: Request, db: Session = Depends(get_db)) -> dict:
     """Just the badge number (the alert lists' rows not ignored), from each plugin's attention_count()
     when it has one, so polling it every minute stays cheap on a big library."""
     skip, total = _ignored(db), 0
     for p, spec in attention_lists():
         if not spec["alert"]:
             continue
-        if hasattr(p, "attention_count"):
+        if isinstance(p, AttentionCounter):
             try:
                 total += int(p.attention_count(Context(p, db), spec["key"], request, skip))
                 continue
@@ -111,7 +120,7 @@ class IgnoreBody(BaseModel):
 
 
 @router.post("/attention/ignore", dependencies=[manage])
-def ignore_row(body: IgnoreBody, request: Request, db=Depends(get_db)):
+def ignore_row(body: IgnoreBody, request: Request, db: Session = Depends(get_db)) -> dict:
     """Hide one row as a false alarm (or bring it back with ignore=false). Only a row this request can see
     in a list (so not one about a series in a locked library): the row is looked up, not guessed from its key."""
     if not KEY_RE.match(body.key):
