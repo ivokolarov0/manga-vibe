@@ -1765,6 +1765,10 @@ from app.plugins.sdk import Book, Series, SessionLocal, display_title, get_setti
 | `app.users` | `current()`, `manage`, `personal_key()` |
 | `window.MangaVibe` | everything in the page: `api`, `toast`, `on`, `onStart`, `reader`, `ui`, `series`, `library`… |
 
+Check that a plugin imports nothing else (Plugin API 68): with this MangaVibe checked out,
+`PYTHONPATH=path/to/manga-vibe python -m app.plugins.check path/to/your-plugin` lists each import from outside
+the SDK and fails if there is one.
+
 ## The `ctx` object
 
 | | |

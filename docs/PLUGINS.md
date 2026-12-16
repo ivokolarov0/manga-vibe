@@ -1532,18 +1532,37 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's) |
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)` |
+  | the app (Plugin API 68) | `app_version()` (e.g. `"1.12.0"`, `"dev"` from a checkout), `asgi_app()` (the app itself, to send it a request of your own: the MCP server calls the app's API this way), `DEFAULT_SETTINGS` (every setting of Settings with its default), `PERSONAL_SETTINGS` (the ones each person has of their own), `READING_STATUSES` (the ones a person can pick) |
+  | files in a library (Plugin API 68) | `scan_folder(library_id, folder)` shows files you added at once (raises `ScanBusy` while a full scan runs, which picks them up), `read_only_mount(folder)` (nothing can be written there) |
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
   | reading | `READING_MODES` (`paged`, `vertical`), `natural_key` (the parser's sort: Vol 2 before Vol 10), `BOOK_FORMATS`, `TEXT_BOOK`, `TEXT_EPUB` |
   | titles and numbers | `display_title(series, lang)`, `title_lang(db)`, `book_label(book)`, `numberings(db, series)`, `chapter_gaps`, `poster_version(series)` |
   | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see) |
   | changing reading (Plugin API 62) | `raise_progress(db, user_id, book, page, completed)` moves someone's progress forward only (never marks a read book unread or a page back; `"read"`, `"page"` or `None`), `safety_copy()` copies the database to `/data/backups/before-import-<date>.db` before a big change (the built-in Import reading plugin does both) |
-  | metadata | `creators(authors)` (Plugin API 58: the writers and artists, each name once with its roles), `http` (also `ctx.http`), `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
+  | metadata | `creators(authors)` (Plugin API 58: the writers and artists, each name once with its roles), `http` (also `ctx.http`; `http.ProviderError`), `clean_query(folder_name)` (what a folder name is searched as: `(query, year)`, Plugin API 68), `normalize_title`, `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
   | languages | `N_`, `t`, `tn` (see [Translations](#translations)) |
 
-  Anything else in `app` is the app's inside and may change in any version.
+  Anything else in `app` is the app's inside and may change in any version. Check a plugin of yours with
+  this MangaVibe checked out (Plugin API 68); it lists every import from outside the SDK and fails if there is one
+  (your tests are left out: they may start the whole app):
+
+  ```bash
+  PYTHONPATH=path/to/manga-vibe python -m app.plugins.check path/to/your-plugin
+  ```
+
+  If the SDK doesn't have something you need, ask for it in an issue rather than importing it from inside.
+  A name the SDK got later can fall back to its old place for an older MangaVibe; the check leaves an
+  `except ImportError:` block alone:
+
+  ```python
+  try:
+      from app.plugins.sdk import scan_folder
+  except ImportError:  # MangaVibe before Plugin API 68
+      from app.scanner.walker import scan_folder
+  ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 49 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 68 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

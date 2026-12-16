@@ -92,13 +92,13 @@ def test_delete_removes_folder_and_everything_in_the_database(client):
 def test_read_only_mount_is_explained_and_nothing_is_touched(client, monkeypatch):
     from app.scanner import deleting
     folder, sid = make_series(client, "Read Only Series")
-    monkeypatch.setattr(deleting, "_read_only_mount", lambda path: True)
+    monkeypatch.setattr(deleting, "read_only_mount", lambda path: True)
     info = client.get(f"/api/series/{sid}/delete-info").json()
     assert info["can_delete"] is False and ":ro" in info["reason"] and info["files"] == 3
     r = client.delete(f"/api/series/{sid}")
     assert r.status_code == 400 and "read-only" in r.json()["detail"]
     # a writable mount, but the app's user may not write there: a different fix
-    monkeypatch.setattr(deleting, "_read_only_mount", lambda path: False)
+    monkeypatch.setattr(deleting, "read_only_mount", lambda path: False)
     monkeypatch.setattr(deleting.os, "access", lambda path, mode: False)
     r = client.delete(f"/api/series/{sid}")
     assert r.status_code == 400 and "PUID" in r.json()["detail"]

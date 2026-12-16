@@ -25,12 +25,15 @@ NO_PERMISSION = ("MangaVibe's user can't delete files in this folder. Give it wr
                  "folder, or set PUID/PGID to the user that owns it, and restart the container.")
 
 
-def _read_only_mount(path):
+def read_only_mount(path) -> bool:
     """True when the folder is on a read-only mount (Linux: the container's `:ro`)."""
     try:
         return bool(os.statvfs(path).f_flag & os.ST_RDONLY)
     except (AttributeError, OSError):  # Windows has no statvfs
         return False
+
+
+_read_only_mount = read_only_mount  # its old name, which plugins imported before the SDK had it (Plugin API 68)
 
 
 class CannotDelete(Exception):
@@ -50,7 +53,7 @@ def series_folder(db, series):
     folder, root = raw.resolve(), Path(lib.root_path).resolve()
     if folder.parent != root:  # series are always folders directly inside a library folder
         raise CannotDelete("Only a series folder directly inside a library folder can be deleted.")
-    if _read_only_mount(folder):
+    if read_only_mount(folder):
         raise CannotDelete(READ_ONLY)
     if not (os.access(root, os.W_OK) and os.access(folder, os.W_OK)):
         raise CannotDelete(NO_PERMISSION)

@@ -53,11 +53,24 @@ from app.api.common import emit_reading_events, status_of
 # a copy of the running database in /data/backups (before-import-<date>.db), before a big change (Plugin API 62)
 from app.backup import safety_copy
 from app.api.filters import visible_series
+# the reading statuses a person can pick for a series (besides "unread", worked out from progress)
+from app.api.common import READING_STATUSES
+# The app's settings (Settings, GET /api/settings): every one with its default, and the ones each person has of
+# their own (theme, reader...); the rest are the admins' (Plugin API 68)
+from app.api.system import DEFAULT_SETTINGS, PERSONAL_SETTINGS
+
+# Files a plugin adds to a library folder (e.g. downloaded chapters; Plugin API 68): scan_folder(library_id,
+# folder) shows them at once, raising ScanBusy while a full scan runs (it picks them up); read_only_mount(folder)
+# is True for a folder mounted read-only, where nothing can be written
+from app.scanner.walker import Busy as ScanBusy, scan_folder
+from app.scanner.deleting import read_only_mount
 
 # For metadata plugins: throttled HTTP with retries (also ctx.http), text clean-up, editions, the ids
 from app.metadata import editions, http
 from app.metadata.service import ID_FIELDS, ID_SITES  # ID_FIELDS: the old id columns (deprecated, API 42)
 from app.metadata.text import clean_html, has_script, normalize_title
+# what a folder name is searched as: (query, year), the metadata:matcher job's answer (Plugin API 68)
+from app.metadata.matcher import clean_query
 # Series.authors' writers and artists, each name once with its roles: [{"name", "roles"}] (Plugin API 58)
 from app.metadata.creators import creators
 # a series' content rating (Plugin API 60, #404): RATINGS (safe, suggestive, mature), effective() the one that
@@ -66,6 +79,21 @@ from app.metadata import rating as content_rating
 # the app in other languages (Plugin API 27, issue #263): N_() marks a text (e.g. a Settings page's label)
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
+
+
+# The app itself (Plugin API 68): asked when called, since the app loads the plugins while it starts
+def app_version() -> str:
+    """The running MangaVibe's version, e.g. "1.12.0"; "dev" when it runs from a checkout."""
+    from app import updater
+    return updater.current().get("version") or "dev"
+
+
+def asgi_app():
+    """The app as an ASGI application, to send it a request of its own (e.g. the MCP server calls the app's API
+    as the person asking, through every plugin's middleware)."""
+    from app.main import app
+    return app
+
 
 __all__ = [
     "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesExternalId", "SeriesMeta", "SeriesTag", "Shelf",
@@ -77,4 +105,6 @@ __all__ = [
     "get_or_404", "visible_series", "raise_progress", "safety_copy", "emit_reading_events", "status_of",
     "editions", "http", "ID_FIELDS", "ID_SITES", "clean_html", "has_script",
     "N_", "t", "tn",
+    "READING_STATUSES", "DEFAULT_SETTINGS", "PERSONAL_SETTINGS", "ScanBusy", "scan_folder", "read_only_mount",
+    "clean_query", "app_version", "asgi_app",
 ]
