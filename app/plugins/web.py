@@ -19,17 +19,25 @@ import html as html_lib
 import logging
 import re
 import traceback
+from collections.abc import Callable, Iterable, Iterator
+from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 from jinja2 import (BaseLoader, Environment, FileSystemLoader, StrictUndefined, TemplateNotFound, pass_context,
                     select_autoescape)
+from jinja2.runtime import Context as TemplateContext
 from markupsafe import Markup
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import config, i18n
 from app.i18n import N_  # written as N_( so `python -m app.i18n` finds the texts
-from app.plugins import Context, manager, plugin_jobs
+from app.plugins import Context, Page, Plugin, manager, plugin_jobs
+
+type SourceInfo = tuple[str, str | None, Callable[[], bool] | None]  # what a jinja loader's get_source() gives
+type Attention = list[tuple[Plugin, dict]]  # [(plugin, its Needs attention list)]
 
 log = logging.getLogger("mangavibe.plugins")
 
@@ -37,7 +45,7 @@ log = logging.getLogger("mangavibe.plugins")
 TEMPLATES_DIR = config.WEB_DIR / "templates"
 
 
-def plugin_templates(plugin_id):
+def plugin_templates(plugin_id: str) -> Path | None:
     """A folder plugin's templates/ folder (next to its __init__.py), or None."""
     path = manager.paths.get(plugin_id)
     folder = path.parent / "templates" if path is not None and path.name == "__init__.py" else None
@@ -49,10 +57,10 @@ class PageLoader(BaseLoader):
     plugin's templates/ folder (Plugin API 17), e.g. "@cards/views/card.html". A plugin's template can
     extend another plugin's, e.g. the built-in card: {% extends "@cards/views/card.html" %}."""
 
-    def __init__(self, folder):
+    def __init__(self, folder: Path) -> None:
         self.core = FileSystemLoader(folder)
 
-    def get_source(self, environment, template):
+    def get_source(self, environment: Environment, template: str) -> SourceInfo:
         if not template.startswith("@"):
             return self.core.get_source(environment, template)
         plugin_id, _, rest = template[1:].partition("/")
@@ -76,11 +84,11 @@ def _markup(text: str, values: dict) -> Markup:
                             {k: Markup.escape(v) for k, v in values.items()}))
 
 
-def _t(msgid, **values):
+def _t(msgid: str, **values: object) -> Markup:
     return _markup(i18n.catalog(i18n.current()).gettext(msgid), values)
 
 
-def _tn(singular, plural, n, **values):
+def _tn(singular: str, plural: str, n: int, **values: object) -> Markup:
     return _markup(i18n.catalog(i18n.current()).ngettext(singular, plural, n), {"n": n, **values})
 
 
@@ -156,11 +164,11 @@ SLOTS = {
 }
 
 
-def with_ui(plugin) -> bool:
+def with_ui(plugin: Plugin) -> bool:
     return bool(plugin.js or plugin.html)
 
 
-def page_plugins(safe: bool = False):
+def page_plugins(safe: bool = False) -> list[Plugin]:
     """The plugins whose markup, scripts and styles the page gets. Safe mode (/?safe=1, Plugin API 15):
     only the built-in ones, so a broken plugin of the owner's own can be switched off. On the server
     every plugin keeps running."""
@@ -188,18 +196,18 @@ def render_index(safe: bool = False, template: str = "page.html") -> str:
         lang=i18n.current(), i18n={**i18n.catalog(i18n.current()).to_json(), "languages": i18n.languages()})
 
 
-def attention_lists_of(plugins):
+def attention_lists_of(plugins: Iterable[Plugin]) -> Attention:
     """[(plugin, list)]: the Needs attention lists of these plugins (the attention:list job, #219)."""
     from app.api.attention import JOB, attention_lists
     return attention_lists([p for p in plugins if JOB in plugin_jobs(p, "provides")])
 
 
-def attention_views(lists):
+def attention_views(lists: Attention) -> Callable[[TemplateContext], Markup]:
     """attention_views() for Settings' attention frame: each list's rows, drawn by its plugin's template
     (templates/attention/<view>.html) or the plain one, shown while that list is open. A template that
     fails is logged and the plain one is drawn."""
     @pass_context
-    def draw(ctx):
+    def draw(ctx: TemplateContext) -> Markup:
         out = []
         for p, spec in lists:
             plain = "settings/attention-plain.html"
@@ -238,7 +246,7 @@ CORE_SETTINGS_PAGES = [{"key": "plugins", "label": N_("Plugins"), "icon": "block
                        {"key": "backup", "label": N_("Backup"), "icon": "upload", "order": 70, "category": "server"}]
 
 
-def reserved_settings_key(key) -> bool:
+def reserved_settings_key(key: object) -> bool:
     """Whether a page key is one of Settings' own addresses (#/settings/<key>), so a page with it could never
     open: the overview, a category's place on it, a plugin's page, Needs attention (Plugin API 65) and the old
     addresses of its lists (att-…, they go to its tabs). Or not a key at all."""
@@ -251,7 +259,7 @@ def settings_categories() -> list[dict]:
     return [{**c, "label": i18n.t(c["label"]), "description": i18n.t(c["description"])} for c in SETTINGS_CATEGORIES]
 
 
-def settings_pages(plugins) -> list[dict]:
+def settings_pages(plugins: Iterable[Plugin]) -> list[dict]:
     """Settings' pages: the running plugins' `settings_pages` and the core's, by their order (Plugin API
     20). Each: key (the section, #/settings/<key>), label, icon, order, plugin, personal (everyone sees it,
     not only admins), android (only on Android phones), category (SETTINGS_CATEGORIES, Plugin API 64;
@@ -277,19 +285,20 @@ def settings_pages(plugins) -> list[dict]:
 PAGE_KEY_RE = re.compile(r"^[a-z][a-z0-9-]{0,39}$")
 
 
-def page_key_ok(key) -> bool:
+def page_key_ok(key: object) -> bool:
     """A plugin page's key: PAGE_KEY_RE, and none of Settings' own addresses (reserved_settings_key): its old
     #/settings/<key> address goes to #/p/<key>, which mustn't take Needs attention or a category away."""
     return isinstance(key, str) and PAGE_KEY_RE.fullmatch(key) is not None and not reserved_settings_key(key)
 
 
-def own_pages(plugin, warn: bool = False) -> list:
+def own_pages(plugin: Plugin, warn: bool = False) -> list[Page]:
     """The plugin's `pages` that can be drawn: a good key (page_key_ok), named once, with markup in its
     html["page:<key>"]. With `warn`, what's wrong with the others is logged."""
-    out, keys = [], set()
+    out: list[Page] = []
+    keys: set[str] = set()
     for page in getattr(plugin, "pages", None) or []:
         key = getattr(page, "key", None)
-        if not page_key_ok(key) or key in keys:
+        if not isinstance(key, str) or not page_key_ok(key) or key in keys:
             if warn:
                 log.warning("Plugin %s: its page %r is left out: a key is lower-case letters, digits and hyphens, "
                             "starting with a letter, named once, and not one of Settings' own (attention, "
@@ -304,9 +313,9 @@ def own_pages(plugin, warn: bool = False) -> list:
     return out
 
 
-def page_owners(plugins, warn: bool = False) -> dict:
+def page_owners(plugins: Iterable[Plugin], warn: bool = False) -> dict[str, Plugin]:
     """key -> the plugin whose page it is: the first of these plugins that has it."""
-    owners = {}
+    owners: dict[str, Plugin] = {}
     for p in plugins:
         for page in own_pages(p, warn):
             if page.key not in owners:
@@ -317,7 +326,7 @@ def page_owners(plugins, warn: bool = False) -> dict:
     return owners
 
 
-def page_info(plugin, page) -> dict:
+def page_info(plugin: Plugin, page: Page) -> dict:
     """A page for the browser (MV_PLUGIN_PAGES, GET /api/plugins/<id>/ui): key, label (in the page's
     language), icon, category ("" or one of SETTINGS_CATEGORIES: its row on Settings' overview), plugin."""
     # whatever a plugin put there (a list, None…) never breaks the page: anything else is no category, and
@@ -329,7 +338,7 @@ def page_info(plugin, page) -> dict:
             "icon": icon if isinstance(icon, str) else "", "category": category, "plugin": plugin.id}
 
 
-def contested_pages(ids) -> bool:
+def contested_pages(ids: Iterable[str]) -> bool:
     """Whether a page of one of these plugins (switched on or off just now) has a key another running plugin
     has too. Who has it then depends on the order (page_owners), so the page loads again (app.js) instead of
     adding or taking out markup in place."""
@@ -337,13 +346,13 @@ def contested_pages(ids) -> bool:
     return bool(keys) and any(page.key in keys for p in manager.enabled() if p.id not in ids for page in own_pages(p))
 
 
-def plugin_pages(plugins) -> list[dict]:
+def plugin_pages(plugins: list[Plugin]) -> list[dict]:
     """The running plugins' own pages (page_info), each key once (the first plugin's)."""
     owners = page_owners(plugins, warn=True)
     return [page_info(p, page) for p in plugins for page in own_pages(p) if owners.get(page.key) is p]
 
 
-def pages_markup(plugin, owners) -> str:
+def pages_markup(plugin: Plugin, owners: dict[str, Plugin]) -> str:
     """The plugin's pages for the "pages" slot: each page's html["page:<key>"] in a box shown while it's open
     (`page` is pluginPages()'s, app.js). Only the pages `owners` gives it (page_owners)."""
     # the key is checked (PAGE_KEY_RE): safe in the attributes
@@ -352,7 +361,7 @@ def pages_markup(plugin, owners) -> str:
                      for page in own_pages(plugin) if owners.get(page.key) is plugin)
 
 
-def slot_html(plugin, owners=None) -> dict:
+def slot_html(plugin: Plugin, owners: dict[str, Plugin] | None = None) -> dict[str, str | tuple[str, int]]:
     """The plugin's markup by slot: its html (not the page:<key> entries, nor "pages" given straight) and,
     in "pages", its pages' (pages_markup; `owners` defaults to the plugin's own)."""
     out = {slot: value for slot, value in plugin.html.items() if slot in SLOTS and slot != "pages"}
@@ -362,11 +371,11 @@ def slot_html(plugin, owners=None) -> dict:
     return out
 
 
-def slot_function(plugins, used=None):
+def slot_function(plugins: list[Plugin], used: set[str] | None = None) -> Callable[[str], Markup]:
     """slot("<name>") for the templates: the slot with these plugins' markup in it. A name that isn't
     in SLOTS is an error, so a typo in a template fails the page (and its test) instead of leaving a
     slot nobody fills. `used` collects the names asked for (a view's missing slots)."""
-    def slot(name):
+    def slot(name: str) -> Markup:
         if name not in SLOTS:
             raise ValueError(f"No slot {name!r}: add it to SLOTS in app/plugins/web.py")
         if used is not None:
@@ -377,14 +386,14 @@ def slot_function(plugins, used=None):
 
 # --- views a plugin can replace (Plugin API 17, issue #205) -------------------------------------
 
-def base_views():
+def base_views() -> list[Plugin]:
     """The built-in plugins that draw the views, on or off: the fallback, and what other views extend.
     Their scripts are always in the page (and served: /plugins/<id>.js)."""
     found = [manager.builtin_for(spec["job"]) for spec in VIEWS.values()]
     return [p for i, p in enumerate(found) if p is not None and not any(p is q for q in found[:i])]
 
 
-def fallback_scripts():
+def fallback_scripts() -> list[Plugin]:
     """The built-in plugins whose scripts are in the page on or off: the view plugins (base_views) and the
     image reader (#211), the fallback when the plugin doing reader:images fails."""
     found = base_views()
@@ -392,7 +401,7 @@ def fallback_scripts():
     return found + [reader] if reader is not None and not any(reader is p for p in found) else found
 
 
-def view_plugins(name, safe=False):
+def view_plugins(name: str, safe: bool = False) -> list[Plugin]:
     """Who draws view `name`, in order: the running plugin doing its job (not in safe mode, unless it's
     built in), then the built-in one as the fallback. An optional view (a Settings section) nobody does
     isn't drawn at all."""
@@ -402,24 +411,25 @@ def view_plugins(name, safe=False):
     return [p for p in manager.doing(spec["job"]) if not safe or manager.is_builtin(p.id)]
 
 
-def part_functions(spec, used: set) -> dict:
+def part_functions(spec: dict, used: set[str]) -> dict[str, Callable[..., Any]]:
     """The parts the page gives a view (e.g. settings_link()), each noting in `used` that it was drawn."""
     macros = templates.get_template("ui/macros.html").module
 
-    def part(name):
-        def draw(*args, **kwargs):  # e.g. settings_link(nav=True)
+    def part(name: str) -> Callable[..., Any]:
+        def draw(*args: Any, **kwargs: Any) -> Any:  # e.g. settings_link(nav=True)
             used.add(name)
             return getattr(macros, f"{name}_markup")(*args, **kwargs)
         return draw
     return {name: part(name) for name in spec.get("parts", {})}
 
 
-def draw_view(plugin, spec, context) -> tuple[Markup, set, set]:
+def draw_view(plugin: Plugin, spec: dict, context: dict) -> tuple[Markup, set[str], set[str]]:
     """The view's markup from this plugin, and the slots and parts it drew. Raises what the template does."""
-    slots, parts = set(), set()
-    page_slot = context.get("slot")
+    slots: set[str] = set()
+    parts: set[str] = set()
+    page_slot = context["slot"]
 
-    def slot(name):  # the page's slots, noting which this view keeps
+    def slot(name: str) -> Markup:  # the page's slots, noting which this view keeps
         slots.add(name)
         return page_slot(name)
     markup = templates.get_template(f"@{plugin.id}/{spec['template']}").render(
@@ -428,7 +438,7 @@ def draw_view(plugin, spec, context) -> tuple[Markup, set, set]:
 
 
 @pass_context
-def view(ctx, name, **values):
+def view(ctx: TemplateContext, name: str, **values: object) -> Markup:
     """{{ view("card", layout="library") }} in the page's templates: the view's markup from the plugin
     doing its job (its templates/views/<name>.html), rendered with the page's context and `values`. A
     template that's missing or fails, or leaves out a part it must keep (the top bar's Settings button),
@@ -450,15 +460,16 @@ def view(ctx, name, **values):
     raise RuntimeError(f"No plugin could draw the {name} view (tried {', '.join(tried)})")
 
 
-def view_warnings(plugin) -> list[str]:
+def view_warnings(plugin: Plugin) -> list[str]:
     """What's wrong with the views this plugin draws, for Settings -> Plugins: a template that's
     missing or doesn't render, or a slot it leaves out (other plugins' markup there won't show)."""
-    out = []
+    out: list[str] = []
     jobs = plugin_jobs(plugin, "provides")
     for name, spec in VIEWS.items():
         if spec["job"] not in jobs:
             continue
-        used, parts = set(), set()
+        used: set[str] = set()
+        parts: set[str] = set()
         try:
             for layout in spec.get("layouts", (None,)):
                 _, slots, drawn = draw_view(plugin, spec, {"slot": slot_function([]), "safe": False, "view": view,
@@ -482,7 +493,7 @@ def view_warnings(plugin) -> list[str]:
     return out
 
 
-def slot_markup(slot: str, plugins, nested: bool = True) -> str:
+def slot_markup(slot: str, plugins: list[Plugin], nested: bool = True) -> str:
     """One slot with the plugins' markup in it, each in a box of its own so it can be taken out
     (app.js), in their order. The slot stays in the page (display: contents), so a plugin switched on
     later can be added to it. A plugin's markup can hold slots for others (e.g. account-row): with
@@ -497,7 +508,7 @@ def slot_markup(slot: str, plugins, nested: bool = True) -> str:
     return f'<div class="plugin-slot" data-slot="{slot}">{"".join(parts)}</div>'
 
 
-def fill_slots(markup: str, plugins) -> str:
+def fill_slots(markup: str, plugins: list[Plugin]) -> str:
     """Put the plugins' markup into the slots of a plugin's own markup: `<!-- slot:<name> -->` there
     (the page's templates use slot() instead). The markup put in isn't searched again."""
     for slot in SLOTS:
@@ -506,7 +517,7 @@ def fill_slots(markup: str, plugins) -> str:
     return markup
 
 
-def ui_box(plugin_id, markup, order) -> str:
+def ui_box(plugin_id: str, markup: str, order: int) -> str:
     return (f'\n<div class="plugin-ui" data-plugin="{html_lib.escape(plugin_id)}" data-order="{order}">'
             f'\n{markup.strip()}\n</div>')
 
@@ -514,7 +525,7 @@ def ui_box(plugin_id, markup, order) -> str:
 DEFAULT_ORDER = 50
 
 
-def slot_entry(value) -> tuple[str, int]:
+def slot_entry(value: str | tuple[str, int] | None) -> tuple[str, int]:
     """A plugin's html for a slot: "<markup>", or ("<markup>", order) to choose where it goes among the
     other plugins' (lower first; DEFAULT_ORDER when not given). The same order keeps the plugins' order."""
     if isinstance(value, (tuple, list)):
@@ -523,11 +534,11 @@ def slot_entry(value) -> tuple[str, int]:
     return value or "", DEFAULT_ORDER
 
 
-def script_url(plugin_id) -> str:
+def script_url(plugin_id: str) -> str:
     return html_lib.escape(f"/plugins/{quote(plugin_id)}.js")
 
 
-def ui_of(plugin, safe: bool = False) -> dict:
+def ui_of(plugin: Plugin, safe: bool = False) -> dict:
     """What a plugin adds to the page, for switching it on without reloading (app.js). safe: the page is in
     safe mode (/?safe=1), drawn with only the built-in plugins (page_plugins)."""
     others = [p for p in manager.enabled() if p is not plugin]
@@ -545,7 +556,7 @@ def ui_of(plugin, safe: bool = False) -> dict:
             "css": f"/plugins/{quote(plugin.id)}.css" if plugin.css else None}
 
 
-def plugin_ctx(request: Request):
+def plugin_ctx(request: Request) -> Iterator[Context]:
     """FastAPI dependency for a plugin's own routes: its `ctx`, with a database session."""
     from app.db import SessionLocal
     with SessionLocal() as db:
@@ -557,11 +568,12 @@ class PluginMiddleware:
     plugin's password check). The chain is rebuilt only when that set of plugins changes, so switching
     one off takes effect at once and costs nothing per request otherwise."""
 
-    def __init__(self, app):
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
-        self._key, self._chain = (), app
+        self._key: tuple[int, ...] = ()
+        self._chain = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         found = sorted(((p, p.middleware) for p in manager.enabled() if p.middleware is not None),
                        key=lambda pm: pm[0].middleware_order)  # e.g. accounts (0) first: who is asking
         key = tuple(id(p) for p, _ in found)
@@ -577,7 +589,7 @@ class PluginApi:
     """Mounted at /api/plugins/{plugin_id}/api: hands the request to that plugin's router.
     Looked up on every request, so "Reload plugins" and switching one off take effect at once."""
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         plugin = manager.get(scope.get("path_params", {}).get("plugin_id", ""))
         if plugin is None or plugin.router is None:
             response = JSONResponse({"detail": "No such plugin, or it is switched off"}, status_code=404)

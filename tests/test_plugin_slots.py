@@ -3,7 +3,7 @@ plugin's own markup; SLOTS in app/plugins/web.py)."""
 import re
 from types import SimpleNamespace
 
-from app.plugins import BUILTIN, web
+from app.plugins import BUILTIN, Plugin, web
 
 SLOT_CALL = re.compile(r"""slot\(["']([a-z0-9-]+)["']\)""")
 SLOT_COMMENT = re.compile(r"<!-- slot:([a-z0-9-]+) -->")
@@ -40,8 +40,10 @@ def test_repeated_slots_are_filled_everywhere(client, monkeypatch):  # client: t
 
 def test_a_slot_in_plugin_markup_is_filled():
     """The accounts plugin's markup holds account-row for other plugins."""
-    host = SimpleNamespace(id="host", html={"settings": "<ul><!-- slot:account-row --></ul>"})
-    guest = SimpleNamespace(id="guest", html={"account-row": "<li>key</li>"})
+    host, guest = Plugin(), Plugin()
+    host.id, guest.id = "host", "guest"
+    host.html = {"settings": "<ul><!-- slot:account-row --></ul>"}
+    guest.html = {"account-row": "<li>key</li>"}
     out = web.slot_markup("settings", [host, guest])
     assert '<div class="plugin-slot" data-slot="account-row">' in out and "<li>key</li>" in out
     assert "<!-- slot:" not in out

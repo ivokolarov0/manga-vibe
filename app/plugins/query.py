@@ -16,11 +16,14 @@ The core does the rest: what the person may see at all (plugins' `series_filter(
 library; a filter plugin never sees or changes those conditions), the last sort on the title and the
 series' id (paging needs a stable order), paging, counts and the cards.
 """
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime, time, timedelta, tzinfo, UTC
+from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException
-from sqlalchemy import func
+from sqlalchemy import ColumnElement, ScalarSelect, Subquery, func
+from sqlalchemy.orm import Query, Session
 
 from app.api import filters as _core
 from app.i18n import t
@@ -34,15 +37,15 @@ __all__ = ["ListQuery", "values", "number", "day", "day_range", "time_zone", "fl
 class ListQuery:
     """The library list being built. Change `query` (filter, join); don't take conditions away."""
 
-    def __init__(self, db, query, lang):
+    def __init__(self, db: Session, query: Query[Series], lang: str) -> None:
         self.db = db
         self.query = query    # on models.Series
         self.lang = lang      # the title language picked in Settings -> Display
         # the displayed title in lower case (as the cards show it), for sorting and the first letter
         self.title = _core.title_expr(lang)
-        self._reading = None
+        self._reading: Subquery | None = None
 
-    def reading(self):
+    def reading(self) -> Subquery:
         """The current user's per-series reading counts (a subquery with sid, total, done, started,
         total_main, done_main). The core joins it onto the query once the plugin is done (result()), so
         use it anywhere in a filter or sort. The counts are stored (the database keeps them up to date),
@@ -51,39 +54,42 @@ class ListQuery:
             self._reading = _core.reading_aggregates()
         return self._reading
 
-    def result(self):
+    def result(self) -> Query[Series]:
         """The query with what the plugin asked for joined (the core calls this)."""
         if self._reading is None:
             return self.query
         return self.query.outerjoin(self._reading, self._reading.c.sid == Series.id)
 
-    def reading_status(self):
+    def reading_status(self) -> ColumnElement[str]:
         """The reading status the app shows (unread, reading, completed, plan_to_read, on_hold, dropped)
         as SQL. Joins the reading counts."""
         return _core.status_expr(self.reading())
 
-    def unread_count(self):
+    def unread_count(self) -> ColumnElement[Any]:
         """How many visible books aren't read yet, as SQL. Joins the reading counts."""
         r = self.reading()
         return func.coalesce(r.c.total, 0) - func.coalesce(r.c.done, 0)
 
-    def my_state(self, name):
+    def my_state(self, name: str) -> ScalarSelect[Any]:
         """The current user's own value for a series as SQL: favorite, last_read_at, reading_status (the
         one picked by hand)."""
         return my_state(name)
 
-    def collections(self, series):
+    def collections(self, series: Iterable[Any]) -> dict[int, dict]:
         """{series_id: collection} for these series (rows with id, numbering, totals, publication status):
         collection["state"] is complete, incomplete or unknown."""
         return _core.collections(self.db, series)
 
 
-def values(params, key) -> list[str]:
+type Params = Mapping[str, str]  # a request's query parameters (Starlette's QueryParams)
+
+
+def values(params: Params, key: str) -> list[str]:
     """A comma-separated parameter as a list: read=unread,reading -> ["unread", "reading"]."""
     return [x for x in (params.get(key) or "").split(",") if x]
 
 
-def number(params, key) -> int | None:
+def number(params: Params, key: str) -> int | None:
     """A whole-number parameter, None when it isn't given. Anything else is refused (422)."""
     raw = params.get(key)
     if raw is None or raw == "":
@@ -94,7 +100,7 @@ def number(params, key) -> int | None:
         raise HTTPException(422, t("{key} must be a whole number", key=key))
 
 
-def day(params, key) -> date | None:
+def day(params: Params, key: str) -> date | None:
     """A day parameter (2026-11-27), None when it isn't given. Anything else is refused (422)."""
     raw = (params.get(key) or "").strip()
     if not raw:
@@ -107,7 +113,7 @@ def day(params, key) -> date | None:
         raise HTTPException(422, t("{key} must be a day like 2026-11-27", key=key))
 
 
-def time_zone(params) -> tzinfo:
+def time_zone(params: Params) -> tzinfo:
     """The person's time zone: the page sends its own (tz=Europe/Sofia) with the library's requests. UTC
     when there's none or this server doesn't know it (an assistant's request)."""
     name = (params.get("tz") or "").strip()
@@ -119,26 +125,26 @@ def time_zone(params) -> tzinfo:
     return UTC
 
 
-def day_range(params, start_key, end_key):
+def day_range(params: Params, start_key: str, end_key: str) -> tuple[datetime | None, datetime | None]:
     """The two days of a "from … to …" filter as times to compare a stored (UTC) time with: (from, until),
     where `from` is the start of the first day and `until` the start of the day after the last one, in the
     person's time zone (time_zone()), so whole days count: stored >= from and stored < until. Each is None
     when that day isn't given."""
     tz = time_zone(params)
 
-    def start(d):
+    def start(d: date) -> datetime:
         return datetime.combine(d, time(), tz).astimezone(UTC).replace(tzinfo=None)
 
     first, last = day(params, start_key), day(params, end_key)
     return (start(first) if first else None, start(last + timedelta(days=1)) if last else None)
 
 
-def flag(params, key) -> bool:
+def flag(params: Params, key: str) -> bool:
     """An on/off parameter: 1, true, yes or on."""
     return (params.get(key) or "").lower() in ("1", "true", "yes", "on")
 
 
-def search_params(db) -> set[str] | None:
+def search_params(db: Session) -> set[str] | None:
     """The query parameters of the library's filters and sort, from the plugin doing the library-query
     job (e.g. what a saved search keeps). None if no plugin can say."""
     from app.contracts import LibraryQuery
@@ -156,7 +162,7 @@ def search_params(db) -> set[str] | None:
 def schema_params(schema: dict) -> list[str]:
     """Every query parameter a schema's filters read, in order: what saved searches keep (plus sort and
     order)."""
-    out = []
+    out: list[str] = []
     for f in schema.get("filters") or []:
         for p in f.get("params") or []:
             if p not in out:

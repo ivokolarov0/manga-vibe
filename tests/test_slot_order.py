@@ -1,11 +1,11 @@
 """The order of plugins' markup in a slot: html = {"slot": ("<markup>", order)} (app/plugins/web.py)."""
-from types import SimpleNamespace
-
-from app.plugins import web
+from app.plugins import Plugin, web
 
 
 def plugin(pid, **html):
-    return SimpleNamespace(id=pid, html={k.replace("_", "-"): v for k, v in html.items()}, js="", css="")
+    p = Plugin()
+    p.id, p.html, p.js, p.css = pid, {k.replace("_", "-"): v for k, v in html.items()}, "", ""
+    return p
 
 
 def boxes(markup, slot):
