@@ -187,8 +187,8 @@ def choose_poster(series_id: int, body: PosterChoice, db=Depends(get_db)):
         _lock_poster(s, True)
     elif body.source == "provider":
         src = s.metadata_source
-        p = src and metadata.provider(src["provider"])
-        if not p:
+        p = metadata.provider(src["provider"]) if src else None
+        if src is None or p is None:
             raise HTTPException(400, "This series has no metadata source; use Fix match first")
         try:
             url = p.fetch(Context(p, db), src["id"]).get("cover_url")

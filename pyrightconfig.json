@@ -1,8 +1,9 @@
-// Type checks for the plugin contract: app/plugins (Plugin, Context, the SDK and the built-in plugins) and the
-// examples. Run `python -m pyright` with the venv active (docs/developers.md, Python rules). More folders join
-// one at a time, each in a PR that makes it pass.
+// Type checks for the app (app/, with the plugin contract in app/plugins) and the example plugins. Run
+// `python -m pyright` with the venv active (docs/developers.md, Python rules). More folders join one at a
+// time, each in a PR that makes it pass. Linux, because that's where the app mostly runs (os.statvfs).
 {
-  "include": ["app/plugins", "examples/plugins"],
+  "include": ["app", "examples/plugins"],
   "pythonVersion": "3.12",
+  "pythonPlatform": "Linux",
   "typeCheckingMode": "standard"
 }

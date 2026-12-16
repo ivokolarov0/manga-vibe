@@ -626,7 +626,7 @@ def _version(body):
     return v
 
 
-def _put_in_version(db, run, kind=None, plugin_id=None, details=None):
+def _put_in_version(db, run, kind: str, plugin_id: str, details: dict | None = None):
     """Run an install, update or restore; then log `kind` for `plugin_id`, with the versions."""
     was = plugins.plugins.get(plugin_id)
     old = was.version if was else None

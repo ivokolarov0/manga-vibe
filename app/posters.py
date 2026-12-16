@@ -56,13 +56,13 @@ def save_poster_bytes(series, data: bytes, source: str):
     config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     big = im.copy()
     if big.width > BIG_WIDTH:
-        big = big.resize((BIG_WIDTH, round(big.height * BIG_WIDTH / big.width)), Image.LANCZOS)
+        big = big.resize((BIG_WIDTH, round(big.height * BIG_WIDTH / big.width)), Image.Resampling.LANCZOS)
     path = config.COVERS_DIR / f"{int(series.id)}.jpg"
     tmp = path.with_suffix(".tmp")
     big.save(tmp, "JPEG", quality=88)  # write then rename: a failed save never leaves half a file
     os.replace(tmp, path)
     small = im.copy()
-    small.thumbnail(SMALL_BOX, Image.LANCZOS)
+    small.thumbnail(SMALL_BOX, Image.Resampling.LANCZOS)
     small.save(config.COVERS_DIR / f"{int(series.id)}_sm.webp", "WEBP", quality=80)
     series.poster_path = str(path)
     series.poster_source = source

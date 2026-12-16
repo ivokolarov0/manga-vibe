@@ -406,6 +406,8 @@ def _plugins_in_folder(folder):
     try:
         spec = importlib.util.spec_from_file_location(name, folder / "__init__.py",
                                                       submodule_search_locations=[str(folder)])
+        if spec is None or spec.loader is None:
+            raise ImportError(f"Can't load {folder}")
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         spec.loader.exec_module(module)
@@ -479,7 +481,7 @@ def reload_plugins(db):
 def _plugin(plugin_id):
     p = manager.plugins.get(plugin_id)
     path = path_of(p) if p else None
-    if path is None:
+    if p is None or path is None:
         raise UpdateError("MangaVibe can't update this plugin")
     return p, path
 

@@ -103,7 +103,8 @@ def bookcase(series, books, vmap=None):
 
     # the edition's volume count, from what is numbered by volume here (whole files and chapter files
     # with a volume number alike); a series that is only chapters has none
-    listed = (vmap or {}).get("volumes") or []
+    vmap = vmap or {}
+    listed = vmap.get("volumes") or []
     if loose and not whole and not by_volume and not listed:
         total = None
     else:

@@ -79,7 +79,9 @@ def _wait_turn(host):
             _cond.notify_all()
 
 
-def request(method, url, retries=4, **kw):
+def request(method, url, retries=4, **kw) -> httpx.Response:
+    """The answer to one request, retried on a network error, 429 or 5xx (waiting longer each time);
+    raises ProviderError when it can't be had or the site refuses (4xx)."""
     host = urlparse(url).hostname
     delay = 5
     for attempt in range(retries + 1):
@@ -111,6 +113,7 @@ def request(method, url, retries=4, **kw):
         if transport is None:
             time.sleep(delay)
         delay = min(delay * 2, 120)
+    raise ProviderError(f"{host} unreachable")  # not reached: the last attempt returns or raises
 
 
 def _short_error(r):

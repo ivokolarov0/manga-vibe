@@ -259,7 +259,8 @@ async def translated_error(request: Request, exc: StarletteHTTPException):
         detail = i18n.t(detail)
     elif isinstance(detail, dict) and isinstance(detail.get("message"), str):
         detail = {**detail, "message": i18n.t(detail["message"])}
-    return await http_exception_handler(request, StarletteHTTPException(exc.status_code, detail, exc.headers))
+    # FastAPI's HTTPException (a Starlette one) takes any detail, a dict too
+    return await http_exception_handler(request, HTTPException(exc.status_code, detail, exc.headers))
 
 
 # innermost: once the guards let a request through, the quick ones queue for a slot (app/lanes.py)

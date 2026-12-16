@@ -38,7 +38,7 @@ TILE_KEYS = ("id", "title", "subtitle", "image", "href", "icon")
 def all_sections() -> list[tuple[str, object, HomeSection]]:
     """[(id, plugin or None, section)] of every row there is, in the default order: by each row's `order`
     (the libraries first, then the app's own, then the plugins' that say nothing)."""
-    out = [(s.key, None, s) for s in CORE]
+    out: list[tuple[str, object, HomeSection]] = [(s.key, None, s) for s in CORE]
     seen = {s.key for s in CORE}
     for p in plugins.enabled():
         for s in getattr(p, "home_sections", None) or []:

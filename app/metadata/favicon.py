@@ -40,7 +40,7 @@ def _public_ip(host: str) -> str | None:
         ip = ipaddress.ip_address(info[4][0])
         if not ip.is_global or ip.is_multicast:
             return None
-    return infos[0][4][0] if infos else None
+    return str(infos[0][4][0]) if infos else None
 
 
 def _get(url: str, limit: int, seen: dict) -> bytes | None:
@@ -51,10 +51,11 @@ def _get(url: str, limit: int, seen: dict) -> bytes | None:
     seen["answered"] becomes True when the site gave a real (non-5xx) answer."""
     for _ in range(4):
         parts = urlparse(url)
-        ip = parts.hostname and _public_ip(parts.hostname)
-        if parts.scheme != "https" or not ip:
+        hostname = parts.hostname
+        ip = _public_ip(hostname) if hostname else None
+        if parts.scheme != "https" or not hostname or not ip:
             return None
-        host = parts.hostname + (f":{parts.port}" if parts.port else "")
+        host = hostname + (f":{parts.port}" if parts.port else "")
         pinned = parts._replace(netloc=(f"[{ip}]" if ":" in ip else ip) + (f":{parts.port}" if parts.port else ""))
         try:
             with httpx.Client(timeout=6, transport=http.transport, follow_redirects=False,  # noqa: SIM117 - clearer
@@ -94,15 +95,16 @@ def _svg_to_raster(data: bytes) -> bytes | None:
 def _to_png(data: bytes) -> bytes | None:
     head = data[:300].lstrip().lower()
     if head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in data[:2000].lower()):
-        data = _svg_to_raster(data)
-        if not data:
+        raster = _svg_to_raster(data)
+        if not raster:
             return None
+        data = raster
     try:
         with Image.open(io.BytesIO(data)) as im:
             if im.width * im.height > 4096 * 4096:
                 return None
             im = im.convert("RGBA")  # for .ico Pillow already picks the largest size
-            im.thumbnail((32, 32), Image.LANCZOS)
+            im.thumbnail((32, 32), Image.Resampling.LANCZOS)
             out = io.BytesIO()
             im.save(out, "PNG")
             return out.getvalue()

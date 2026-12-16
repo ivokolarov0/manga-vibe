@@ -131,6 +131,8 @@ PLURAL_CHARS = re.compile(r"^[n0-9\s?:%<>=!&|()+\-*/]+$")
 
 def plural_parts(forms: str) -> tuple[int, str]:
     m = PLURAL_RE.search(forms or DEFAULT_PLURAL) or PLURAL_RE.search(DEFAULT_PLURAL)
+    if m is None:  # never: DEFAULT_PLURAL is one
+        raise ValueError("DEFAULT_PLURAL isn't a Plural-Forms line")
     expr = m[2].strip()
     if not PLURAL_CHARS.match(expr):
         raise ValueError(f"Plural-Forms: {expr!r} isn't a plural expression")

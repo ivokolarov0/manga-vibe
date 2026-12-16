@@ -473,8 +473,10 @@ def _reuse_deps(extra, deps):
     version), so an update doesn't install them again. Returns the lines it brings, lowercased.
     Only for the same image: packages are built for its Python."""
     cur = _read(code_dir() / "current")
-    src = code_dir() / cur / "deps" if cur else None
-    if not extra or not src or not (src / DEPS_LIST).is_file():
+    if not cur or not extra:
+        return set()
+    src = code_dir() / cur / "deps"
+    if not (src / DEPS_LIST).is_file():
         return set()
     if _read(code_dir() / cur / ".image") != image_sha():
         return set()
@@ -546,7 +548,7 @@ def install(sha=None, downloader=_download, meta=None, db_choice=None):
     if latest and latest.get("sha") == sha and latest.get("needs_image"):
         raise RuntimeError(needs_new_text())
     final = _prepare(sha, downloader, meta)
-    _go(sha, _read_json(final / ".info.json").get("migrations"), db_choice)
+    _go(sha, (_read_json(final / ".info.json") or {}).get("migrations"), db_choice)
     log.info("Installed version %s", sha[:7])
     return final
 
@@ -598,9 +600,17 @@ def _prepare(sha, downloader, meta=None):
 
 # ---------------- the database across versions ----------------
 
-def _db_file():
+def _db_file() -> Path | None:
     from app import db as database
-    return Path(database.engine.url.database) if database.engine is not None else None
+    return database.db_file() if database.engine is not None else None
+
+
+def _live_db() -> Path:
+    """The database's file, for a copy made or put back; an error before the database is set up."""
+    f = _db_file()
+    if f is None:
+        raise RuntimeError("The database isn't set up yet")
+    return f
 
 
 def db_schema():
@@ -631,7 +641,7 @@ def backup_info(schema):
     return _read_json(d / f"schema-{schema}.json") or {"date": None, "version": None}
 
 
-def _copy_db(src, dst):
+def _copy_db(src: Path, dst: Path):
     """SQLite's own backup: a consistent copy even while the app writes."""
     a = sqlite3.connect(src, timeout=30)
     try:
@@ -651,7 +661,7 @@ def backup_db(schema, version):
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / f"schema-{schema}.db.tmp"
     tmp.unlink(missing_ok=True)
-    _copy_db(_db_file(), tmp)
+    _copy_db(_live_db(), tmp)
     os.replace(tmp, d / f"schema-{schema}.db")
     (d / f"schema-{schema}.json").write_text(json.dumps(
         {"date": datetime.now(UTC).isoformat(), "version": version}))
@@ -666,9 +676,9 @@ def restore_db(schema):
     """Put back the copy made at `schema` migrations. Run right before the restart."""
     from app import db as database
     src = _backups() / f"schema-{schema}.db"
-    if database.engine is not None:
-        database.engine.dispose()
-    _copy_db(src, _db_file())
+    dst = _live_db()  # raises before anything is touched when there's no database yet
+    database.dispose()
+    _copy_db(src, dst)
     log.info("Database put back as it was at %s migrations", schema)
 
 

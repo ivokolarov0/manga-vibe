@@ -397,7 +397,10 @@ def _epub_package(z):
     """(manifest {id: (path, media type, properties)}, spine [(path, media type)], cover id) of an
     open EPUB. Raises KeyError, AttributeError or ParseError when it isn't a well-formed one."""
     container = ElementTree.fromstring(z.read("META-INF/container.xml"))
-    opf_path = container.find(".//{*}rootfile").get("full-path")
+    rootfile = container.find(".//{*}rootfile")
+    opf_path = rootfile.get("full-path") if rootfile is not None else None
+    if not opf_path:
+        raise KeyError("META-INF/container.xml names no package")
     opf = ElementTree.fromstring(z.read(opf_path))
     base = posixpath.dirname(opf_path)
     manifest = {i.get("id"): (_epub_join(base, i.get("href")), i.get("media-type") or "", i.get("properties") or "")
