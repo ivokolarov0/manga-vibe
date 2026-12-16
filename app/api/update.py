@@ -3,22 +3,24 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 
 from app import activity, updater
+from app.api.common import Route
 from app.db import get_db, get_setting, set_setting
 from app.users import manage
 
-router = APIRouter(prefix="/api/update", dependencies=[manage])  # admins only
+router = APIRouter(prefix="/api/update", dependencies=[manage], route_class=Route)  # admins only
 
 
-def _info(db):
+def _info(db: Session) -> dict:
     chan = get_setting(db, "update_channel", "stable")
     return updater.info(skipped=get_setting(db, "update_skipped"),
                         chan=chan if chan in updater.CHANNELS else "stable")
 
 
 @router.get("")
-def update_info(db=Depends(get_db)):
+def update_info(db: Session = Depends(get_db)) -> dict:
     return _info(db)
 
 
@@ -27,7 +29,7 @@ class ChannelBody(BaseModel):
 
 
 @router.put("/channel")
-def set_channel(body: ChannelBody, db=Depends(get_db)):
+def set_channel(body: ChannelBody, db: Session = Depends(get_db)) -> dict:
     """Which versions are offered (issue #354): releases, also pre-releases, or main's newest commit.
     Stored on the server for all devices; asks GitHub again right away."""
     old = get_setting(db, "update_channel", "stable")
@@ -47,7 +49,7 @@ def set_channel(body: ChannelBody, db=Depends(get_db)):
 
 
 @router.post("/check")
-def check_now(db=Depends(get_db)):
+def check_now(db: Session = Depends(get_db)) -> dict:
     if not updater.supported():
         raise HTTPException(400, "Updates only work in the MangaVibe Docker image")
     updater.check(force=True)
@@ -64,7 +66,7 @@ class InstallBody(ShaBody):
 
 
 @router.post("/install")
-def install(body: InstallBody):
+def install(body: InstallBody) -> dict:
     if not updater.supported():
         raise HTTPException(400, "Updates only work in the MangaVibe Docker image")
     latest = updater.latest or {}
@@ -82,7 +84,7 @@ def install(body: InstallBody):
     return {"ok": True}
 
 
-def _started(to, db_choice, rollback=False):
+def _started(to: str, db_choice: str | None, rollback: bool = False) -> None:
     have = updater.current()
     activity.log("update.started", to, details={"from": have.get("version") or (have.get("sha") or "")[:7] or None,
                                                 "to": to, **({"rollback": True} if rollback else {}),
@@ -90,7 +92,7 @@ def _started(to, db_choice, rollback=False):
 
 
 @router.get("/versions")
-def versions():
+def versions() -> dict:
     """Earlier versions to go back to (asks GitHub: only when the owner opens the list)."""
     if not updater.supported():
         raise HTTPException(400, "Updates only work in the MangaVibe Docker image")
@@ -103,7 +105,7 @@ class RollbackBody(BaseModel):
 
 
 @router.post("/rollback")
-def rollback(body: RollbackBody):
+def rollback(body: RollbackBody) -> dict:
     if not updater.supported():
         raise HTTPException(400, "Updates only work in the MangaVibe Docker image")
     try:
@@ -119,7 +121,7 @@ def rollback(body: RollbackBody):
 
 
 @router.post("/skip")
-def skip(body: ShaBody, db=Depends(get_db)):
+def skip(body: ShaBody, db: Session = Depends(get_db)) -> dict:
     """Don't offer this version again (a newer one is offered as usual)."""
     set_setting(db, "update_skipped", body.sha)
     db.commit()
@@ -127,7 +129,7 @@ def skip(body: ShaBody, db=Depends(get_db)):
 
 
 @router.delete("/skip")
-def unskip(db=Depends(get_db)):
+def unskip(db: Session = Depends(get_db)) -> dict:
     set_setting(db, "update_skipped", None)
     db.commit()
     return _info(db)

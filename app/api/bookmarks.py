@@ -8,29 +8,31 @@ file was replaced), so the page may have moved.
 """
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from sqlalchemy import ColumnElement
+from sqlalchemy.orm import Session
 
 from app import users
-from app.api.common import book_label, display_title, get_or_404, retry_on_conflict, title_lang
+from app.api.common import Route, book_label, display_title, get_or_404, retry_on_conflict, title_lang
 from app.api.filters import visible_series
 from app.db import get_db
 from app.models import Book, Bookmark, Series, now
 
-router = APIRouter()
+router = APIRouter(route_class=Route)
 NOTE_MAX = 500
 
 
-def _mine():
+def _mine() -> ColumnElement[bool]:
     return Bookmark.user_id == users.current_id()
 
 
-def bookmark_dict(m: Bookmark, b: Book):
+def bookmark_dict(m: Bookmark, b: Book) -> dict:
     return {"id": m.id, "book": b.id, "page": m.page, "note": m.note or "",
             "created_at": m.created_at.isoformat() if m.created_at else None,
             "moved": bool(m.page_count and b.page_count and m.page_count != b.page_count)}
 
 
 @router.get("/api/books/{book_id}/bookmarks")
-def book_bookmarks(book_id: int, db=Depends(get_db)):
+def book_bookmarks(book_id: int, db: Session = Depends(get_db)) -> list[dict]:
     """The person's bookmarks in this book, by page."""
     b = get_or_404(db, Book, book_id)
     rows = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id).order_by(Bookmark.page)
@@ -43,7 +45,8 @@ class BookmarkBody(BaseModel):
 
 @router.put("/api/books/{book_id}/bookmarks/{page}")
 @retry_on_conflict  # the same page marked twice at once (a double tap, two tabs)
-def put_bookmark(book_id: int, page: int, body: BookmarkBody | None = None, db=Depends(get_db)):
+def put_bookmark(book_id: int, page: int, body: BookmarkBody | None = None,
+                 db: Session = Depends(get_db)) -> dict:
     """Mark page `page` (from 0); again: change its note (left out: the note stays as it is). A page
     past the book's end can't be marked, but one marked before the file got shorter keeps its note."""
     b = get_or_404(db, Book, book_id)
@@ -61,7 +64,7 @@ def put_bookmark(book_id: int, page: int, body: BookmarkBody | None = None, db=D
 
 
 @router.delete("/api/books/{book_id}/bookmarks/{page}")
-def delete_bookmark(book_id: int, page: int, db=Depends(get_db)):
+def delete_bookmark(book_id: int, page: int, db: Session = Depends(get_db)) -> dict:
     b = get_or_404(db, Book, book_id)
     n = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).delete()
     db.commit()
@@ -69,13 +72,13 @@ def delete_bookmark(book_id: int, page: int, db=Depends(get_db)):
 
 
 @router.get("/api/series/{series_id}/bookmarks")
-def series_bookmarks(series_id: int, db=Depends(get_db)):
+def series_bookmarks(series_id: int, db: Session = Depends(get_db)) -> list[dict]:
     """The person's bookmarks in the series, by book in reading order: [{book, label, pages, bookmarks}].
     Books hidden since (an older revision of a file) keep theirs here; missing files' are left out."""
     get_or_404(db, Series, series_id)
     books = (db.query(Book).filter(Book.series_id == series_id, Book.missing_since.is_(None))
              .order_by(Book.sort_index).all())
-    marks = {}
+    marks: dict[int, list[Bookmark]] = {}
     for m in (db.query(Bookmark).filter(_mine(), Bookmark.book_id.in_([b.id for b in books]))
               .order_by(Bookmark.page)):
         marks.setdefault(m.book_id, []).append(m)
@@ -84,7 +87,7 @@ def series_bookmarks(series_id: int, db=Depends(get_db)):
 
 
 @router.get("/api/bookmarks")
-def all_bookmarks(request: Request, limit: int = 200, db=Depends(get_db)):
+def all_bookmarks(request: Request, limit: int = 200, db: Session = Depends(get_db)) -> list[dict]:
     """Every bookmark of the person, newest first, with its series and book (the series this request may
     see; books whose file is missing left out)."""
     lang = title_lang(db)

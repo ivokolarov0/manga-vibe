@@ -152,7 +152,7 @@ def apply(body: Apply, ctx: Context = Depends(plugin_ctx)):
         if b is None:
             continue
         if b.series_id not in by_series:
-            by_series[b.series_id] = (status_of(ctx.db, ctx.db.get(Series, b.series_id)), [], [])
+            by_series[b.series_id] = (status_of(ctx.db, b.series), [], [])
         had = ctx.db.query(Progress.id).filter_by(book_id=b.id, user_id=uid).first() is not None
         done = raise_progress(ctx.db, uid, b, page, completed)
         if done and not had:
@@ -170,7 +170,7 @@ def apply(body: Apply, ctx: Context = Depends(plugin_ctx)):
     # plugins hear it like reading in the reader (e.g. a tracker sync; only the owner's reading reaches them)
     for sid, (old, started, completed) in by_series.items():
         if started or completed:
-            emit_reading_events(ctx.db, ctx.db.get(Series, sid), old, started=started, completed=completed)
+            emit_reading_events(ctx.db, ctx.db.get_one(Series, sid), old, started=started, completed=completed)
     _plans.pop(body.token, None)
     result = {"read": read, "pages": pages, "wanted": wanted, "series": plan["series"]}
     activity.log("reading.imported", plan["source"], details={"source": plan["source"], **result})

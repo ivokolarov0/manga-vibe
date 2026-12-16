@@ -23,7 +23,13 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 from app.i18n import N_  # labels and descriptions are shown in the page's language (#263)
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from fastapi import Request
+    from starlette.datastructures import QueryParams
+
     from app.plugins import Context
+    from app.plugins.query import ListQuery
     from app.scanner.parser import Parsed
 
 
@@ -122,6 +128,10 @@ class LibraryQuery(Protocol):
     """library-query: the filters and sort the library page shows (docs/PLUGINS.md)."""
     def query_schema(self, ctx: Context) -> dict: ...
 
+    def filter_query(self, ctx: Context, lq: ListQuery, params: QueryParams) -> None: ...
+
+    def sort_order(self, ctx: Context, lq: ListQuery, params: QueryParams) -> Iterable | None: ...
+
 
 @runtime_checkable
 class FileNameParser(Protocol):
@@ -138,6 +148,18 @@ class TitleMatcher(Protocol):
                     cand_format: str | None = None, novel: bool = False) -> int: ...
 
     def match_pick[T](self, scored: list[tuple[int, T]], threshold: int = 90, lead: int = 10) -> T | None: ...
+
+
+@runtime_checkable
+class AttentionList(Protocol):
+    """attention:list: one list's rows (app/api/attention.py)."""
+    def attention_rows(self, ctx: Context, key: str, request: Request) -> Iterable[dict]: ...
+
+
+@runtime_checkable
+class AttentionCounter(Protocol):
+    """attention:list, optional: a list's badge count, cheaper than its rows."""
+    def attention_count(self, ctx: Context, key: str, request: Request, ignored: set[str]) -> int: ...
 
 
 def job_label(key: str) -> str:

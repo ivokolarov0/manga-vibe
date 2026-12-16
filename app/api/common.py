@@ -1,15 +1,18 @@
 """Shared helpers for the API: titles, reading status, serialisation."""
 import functools
 import os
+from collections.abc import Callable, Collection, Iterable, Sequence
 from datetime import datetime, UTC
 from itertools import pairwise
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from fastapi import HTTPException
-from sqlalchemy import and_, case, func, or_, select
+from fastapi.datastructures import Default, DefaultPlaceholder
+from fastapi.routing import APIRoute
+from sqlalchemy import ColumnElement, ScalarSelect, and_, case, func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 
 from app import users
 from app.db import get_setting
@@ -18,18 +21,30 @@ from app.metadata import editions
 from app.models import Book, Library, Progress, Series, SeriesRead, SeriesState, SeriesTotal
 
 
+class Route(APIRoute):
+    """A route whose return annotation is a type for pyright, not a response model: FastAPI would check and
+    convert every answer against it (slower, and `dict | FileResponse` is refused at start). Give the
+    routers `route_class=Route`; a route that wants a response model still says response_model=."""
+
+    def __init__(self, path: str, endpoint: Callable[..., Any], *, response_model: Any = Default(None),
+                 **kwargs: Any) -> None:
+        if isinstance(response_model, DefaultPlaceholder):
+            response_model = None
+        super().__init__(path, endpoint, response_model=response_model, **kwargs)
+
+
 # ---- the current user's own (app/users.py) in SQL
-def my_progress_join():
+def my_progress_join() -> ColumnElement[bool]:
     """Join condition for Book -> the current user's Progress row."""
     return and_(Progress.book_id == Book.id, Progress.user_id == users.current_id())
 
 
-def my_progress():
+def my_progress() -> ColumnElement[bool]:
     """Filter for Progress rows: the current user's."""
     return Progress.user_id == users.current_id()
 
 
-def my_state(name):
+def my_state(name: str) -> ScalarSelect[Any]:
     """The current user's SeriesState column (reading_status, favorite, last_read_at) for each Series row,
     as SQL (NULL without a row)."""
     return (select(getattr(SeriesState, name))
@@ -37,23 +52,24 @@ def my_state(name):
             .scalar_subquery())
 
 
-def retry_on_conflict(route):
+def retry_on_conflict[**P, R](route: Callable[P, R]) -> Callable[P, R]:
     """Run a route once more when another request made the same per-user row (Progress, SeriesState)
     at the same moment, e.g. pages turned quickly in two tabs: the second insert fails, and the second
     run finds the row. For routes that get the session as `db`."""
     @functools.wraps(route)
-    def run(*args, **kwargs):
+    def run(*args: P.args, **kwargs: P.kwargs) -> R:
         try:
             return route(*args, **kwargs)
         except IntegrityError:
             db = kwargs["db"]
+            assert isinstance(db, Session)
             db.rollback()
             db.expunge_all()  # fresh rows (and no per-user cache) for the second run
             return route(*args, **kwargs)
     return run
 
 
-def load_states(db, series_list):
+def load_states(db: Session, series_list: Sequence[Series]) -> None:
     """Fetch the current user's SeriesState of many series at once, so reading series.favorite etc. on
     each doesn't ask the database again."""
     uid = users.current_id()
@@ -61,7 +77,7 @@ def load_states(db, series_list):
     found = {st.series_id: st for st in db.query(SeriesState).filter(SeriesState.user_id == uid,
                                                                       SeriesState.series_id.in_(ids))} if ids else {}
     for s in series_list:
-        s.__dict__.setdefault("_mv_states", {})[uid] = found.get(s.id)
+        vars(s).setdefault("_mv_states", {})[uid] = found.get(s.id)
 
 READING_STATUSES = {"plan_to_read", "reading", "completed", "on_hold", "dropped"}  # manual choices
 TITLE_FIELDS = {"english": ["title_english", "title_romaji", "title_native"],
@@ -69,7 +85,7 @@ TITLE_FIELDS = {"english": ["title_english", "title_romaji", "title_native"],
                 "native": ["title_native", "title_romaji", "title_english"]}
 
 
-def raise_progress(db, user_id: int, book: Book, page: int = 0, completed: bool = False) -> str | None:
+def raise_progress(db: Session, user_id: int, book: Book, page: int = 0, completed: bool = False) -> str | None:
     """Someone's progress in a book, only ever forward (an import, #405): read now (completed), or further
     than they are (page, from 0). Never marks a read book unread or moves a page back. "read", "page" or
     None (nothing changed). Not committed; the series' last read time follows."""
@@ -98,28 +114,28 @@ def raise_progress(db, user_id: int, book: Book, page: int = 0, completed: bool 
     return "read" if completed else "page"
 
 
-def now():
+def now() -> datetime:
     return datetime.now(UTC)
 
 
-def display_title(series, lang="english"):
+def display_title(series: Series, lang: str = "english") -> str:
     for f in TITLE_FIELDS.get(lang, TITLE_FIELDS["english"]):
         if getattr(series, f):
             return getattr(series, f)
     return series.folder_name
 
 
-def title_lang(db):
+def title_lang(db: Session) -> str:
     return get_setting(db, "title_language", "english")
 
 
-def visible_books_query(db, series_id):
+def visible_books_query(db: Session, series_id: int) -> Query[Book]:
     return (db.query(Book)
             .filter(Book.series_id == series_id, Book.missing_since.is_(None), Book.hidden.is_(False))
             .order_by(Book.sort_index))
 
 
-def series_counts(db, series_ids):
+def series_counts(db: Session, series_ids: Collection[int]) -> dict[int, list[int]]:
     """{series_id: (total, completed, in_progress, completed_non_extra, total_non_extra)}"""
     if not series_ids:
         return {}
@@ -136,7 +152,7 @@ def series_counts(db, series_ids):
     return out
 
 
-def latest_labels(db, series_ids):
+def latest_labels(db: Session, series_ids: Collection[int]) -> dict[int, str]:
     """{series_id: label of its last book in reading order, e.g. "Vol 12 Ch 120"} (the library's list
     view). Extras and books without a volume or chapter number are skipped unless a series has
     nothing else."""
@@ -154,7 +170,7 @@ def latest_labels(db, series_ids):
     return {b.series_id: book_label(b) for b in books}
 
 
-def derived_status(series, counts):
+def derived_status(series: Series, counts: Sequence[int]) -> str:
     if series.reading_status:
         return series.reading_status
     total, done, started, done_main, total_main = counts
@@ -165,12 +181,13 @@ def derived_status(series, counts):
     return "unread"
 
 
-def status_of(db, series):
+def status_of(db: Session, series: Series) -> str:
     """The reading status the app shows for one series."""
     return derived_status(series, series_counts(db, [series.id])[series.id])
 
 
-def emit_reading_events(db, series, old_status, started=(), completed=()):
+def emit_reading_events(db: Session, series: Series, old_status: str, started: Iterable[int] = (),
+                        completed: Iterable[int] = ()) -> None:
     """Tell plugins what the owner just changed. Call after commit; plugins run in the background.
     Only the owner's reading (user 1, the first admin with accounts): plugins like tracker syncs are set
     up once for the app, so another account's reading must not go to the owner's tracker."""
@@ -186,7 +203,7 @@ def emit_reading_events(db, series, old_status, started=(), completed=()):
         plugins.emit("on_series_status_changed", series.id, old_status, new)
 
 
-def poster_version(series):
+def poster_version(series: Series) -> int:
     """Changes whenever the poster file changes, so browsers fetch the new one."""
     if series.poster_path:
         try:
@@ -197,7 +214,7 @@ def poster_version(series):
     return int(t.timestamp()) if t else 0
 
 
-def series_card(series, counts, lang):
+def series_card(series: Series, counts: Sequence[int], lang: str) -> dict:
     total, done = counts[0], counts[1]
     v = poster_version(series)  # a look at the poster file: once per card
     return {
@@ -215,7 +232,7 @@ def series_card(series, counts, lang):
     }
 
 
-def book_label(b: Book):
+def book_label(b: Book) -> str:
     """What the lists, the reader and Continue call a book ("Vol 3", "Ch 12-14"): the `book:label` job
     (#210), built in app/plugins/builtin/book_labels/. With that job off, the file's name."""
     from app.plugins import ask_job
@@ -223,11 +240,11 @@ def book_label(b: Book):
     return label if isinstance(label, str) and label else _file_label(b)
 
 
-def _file_label(b: Book):
+def _file_label(b: Book) -> str:
     return Path(b.file_name).stem
 
 
-def book_dict(b: Book, progress: Progress | None = None):
+def book_dict(b: Book, progress: Progress | None = None) -> dict:
     return {
         "id": b.id, "series_id": b.series_id, "label": book_label(b), "file_name": b.file_name,
         "format": b.format, "page_count": b.page_count, "error": b.error,
@@ -244,12 +261,12 @@ def book_dict(b: Book, progress: Progress | None = None):
     }
 
 
-def continue_target(db, series_id):
+def continue_target(db: Session, series_id: int) -> tuple[Book | None, int]:
     """(book, page) to continue reading, or (None, 0) when everything is read."""
     return continue_targets(db, [series_id])[series_id]
 
 
-def continue_targets(db, series_ids):
+def continue_targets(db: Session, series_ids: Iterable[int]) -> dict[int, tuple[Book | None, int]]:
     """{series id: (book, page)} to continue reading in each, (None, 0) when everything is read: the book
     last read if it isn't finished, else the next one not read yet; nothing read yet, the first. Of the
     readable books (visible, no error), in reading order. A few queries for any number of series, without
@@ -265,7 +282,7 @@ def continue_targets(db, series_ids):
         .join(Progress, my_progress_join()).filter(Book.series_id.in_(ids), readable)
         .group_by(Book.series_id))}
     books = {b.id: b for b in db.query(Book).filter(Book.id.in_([v[0] for v in latest.values()]))} if latest else {}
-    out = {}
+    out: dict[int, tuple[Book | None, int]] = {}
     for sid in ids:
         found = latest.get(sid)
         if found is None:  # nothing read yet: the first book
@@ -296,7 +313,7 @@ def get_or_404[M](db: Session, model: type[M], id_: int) -> M:
     return obj
 
 
-def ensure_inside_library(db, path: str):
+def ensure_inside_library(db: Session, path: str) -> Path:
     """Path safety: refuse any file outside configured library roots."""
     p = Path(path).resolve()
     for (root,) in db.query(Library.root_path):
@@ -316,7 +333,10 @@ class BookNumbers(NamedTuple):
     page_count: int = 0
 
 
-def book_numbers(db, *conditions):
+type Numbered = Book | BookNumbers  # a book's numbers, as numbering() reads them
+
+
+def book_numbers(db: Session, *conditions: ColumnElement[bool]) -> dict[int, list[BookNumbers]]:
     """{series id: [BookNumbers]} for the visible books matching the conditions. Reads only the
     number columns: much cheaper than loading whole Book rows for many series."""
     chapter = func.coalesce(Book.override_chapter, Book.chapter)
@@ -324,15 +344,15 @@ def book_numbers(db, *conditions):
                   case((Book.override_chapter.is_not(None), Book.override_chapter_end), else_=Book.chapter_end),
                   func.coalesce(Book.override_extra, Book.extra), Book.page_count)
          .filter(Book.missing_since.is_(None), Book.hidden.is_(False), *conditions))
-    out = {}
+    out: dict[int, list[BookNumbers]] = {}
     for sid, vol, ch, end, extra, pages in q:
         out.setdefault(sid, []).append(BookNumbers(vol, ch, end, bool(extra), page_count=pages or 0))
     return out
 
 
-def covered_chapters(books):
+def covered_chapters(books: Iterable[Numbered]) -> set[int]:
     """The whole chapter numbers the visible, non-extra books cover (ranges included)."""
-    covered = set()
+    covered: set[int] = set()
     for b in books:
         ch = b.eff_chapter
         if ch is None or b.eff_extra or b.hidden:
@@ -342,9 +362,9 @@ def covered_chapters(books):
     return covered
 
 
-def _ranges(nums):
+def _ranges(nums: Iterable[int]) -> list[list[int]]:
     """Sorted whole numbers as [[first, last], ...] runs: {1, 2, 3, 7} -> [[1, 3], [7, 7]]."""
-    out = []
+    out: list[list[int]] = []
     for n in sorted(nums):
         if out and n == out[-1][1] + 1:
             out[-1][1] = n
@@ -353,7 +373,7 @@ def _ranges(nums):
     return out
 
 
-def numbering(books):
+def numbering(books: Iterable[Numbered]) -> dict:
     """What the visible books' numbers say about the series, apart from its metadata. Worked out
     when the books change (walker.apply_order) and stored on the series, so lists of many series
     don't read every book: {"unit": "volume" | "chapter" | None, "have": [[first, last], ...] of
@@ -370,7 +390,7 @@ def numbering(books):
         unit, have = "chapter", chapters
     elif by_volume and not by_chapter:
         unit = "volume"
-        have = _ranges({int(b.eff_volume) for b in by_volume if float(b.eff_volume).is_integer()})
+        have = _ranges({int(v) for b in by_volume if (v := b.eff_volume) is not None and v.is_integer()})
     else:
         unit, have = None, []
     out = {"unit": unit, "have": have, "chapters": chapters}
@@ -382,7 +402,7 @@ def numbering(books):
     return out
 
 
-def numberings(db, series):
+def numberings(db: Session, series: Iterable[Any]) -> dict[int, dict]:
     """{series id: numbering()} for these series (objects or rows with id and numbering): the stored
     one, or worked out now for a series that has none yet."""
     out = {s.id: s.numbering for s in series if s.numbering is not None}
@@ -393,13 +413,13 @@ def numberings(db, series):
     return out
 
 
-def chapter_gaps(num):
+def chapter_gaps(num: dict) -> list[tuple[int, int]]:
     """[(after, before)] where whole chapters are missing, e.g. [(14, 52)], from a numbering()."""
     runs = num.get("chapters") or []
     return [(a[1], b[0]) for a, b in pairwise(runs)]
 
 
-def collection_of(series, num):
+def collection_of(series: Series, num: dict) -> dict:
     """How much of the series is here, compared with the source's (or the owner's) total. Best effort:
     {"unit": "volume" | "chapter" | None, "owned": n, "total": N | None,
      "state": "complete" | "incomplete" | "unknown", "manual": bool}. num is the series' numbering().
@@ -414,7 +434,7 @@ def collection_of(series, num):
     return out
 
 
-def edition_of(series, num):
+def edition_of(series: Series, num: dict) -> int | None:
     """The volume count of the edition the files are from: the owner's pick, or the MangaUpdates
     edition the pages per file point to, or the regular count (editions.regular_of())."""
     picked = getattr(series, "edition_volumes", None)
@@ -426,7 +446,7 @@ def edition_of(series, num):
                          have[-1][1] if have else 0)
 
 
-def _single_file_unit(series, num):
+def _single_file_unit(series: Series, num: dict) -> str | None:
     """A series that is one file without a number ("Title (2025) (Digital).cbz") is its one volume
     (or chapter) when the metadata says it has just one: "volume" | "chapter" | None."""
     if not num.get("single"):
@@ -438,7 +458,7 @@ def _single_file_unit(series, num):
     return None
 
 
-def _counted(series, num):
+def _counted(series: Series, num: dict) -> dict:
     unit, have = num.get("unit"), num.get("have") or []
     if unit is None and (unit := _single_file_unit(series, num)):
         have = [[1, 1]]
@@ -464,6 +484,6 @@ def _counted(series, num):
     return {"unit": unit, "owned": owned, "total": total, "state": state, **extra}
 
 
-def collection(series, books):
+def collection(series: Series, books: Iterable[Numbered]) -> dict:
     """collection_of() from the books themselves."""
     return collection_of(series, numbering(books))

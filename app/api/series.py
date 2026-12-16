@@ -3,17 +3,20 @@ import logging
 import math
 import traceback
 from collections import Counter
-from datetime import UTC
-from typing import Literal
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 from sqlalchemy import and_, func, or_
+from sqlalchemy.orm import Session
 
 from app.api import filters
+from app.contracts import LibraryQuery
 from app.i18n import t
-from app.api.common import (READING_STATUSES, book_dict, continue_target, continue_targets, emit_reading_events,
+from app.api.common import (READING_STATUSES, Route, book_dict, continue_target, continue_targets, emit_reading_events,
                             get_or_404, now, poster_version,
                             latest_labels, series_card, series_counts, status_of, title_lang,
                             visible_books_query)
@@ -32,7 +35,7 @@ from app.plugins import Context, action_result, implements, manager as plugins
 from app.plugins.query import ListQuery, schema_params
 from app.scanner.walker import apply_order
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
 
 # 1x1 transparent PNG for series without any readable page
@@ -43,13 +46,15 @@ BLANK_PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060
 JOB = "library-query"
 
 
-def _ask_query_plugin(db, what, run):
+def _ask_query_plugin[T](db: Session, what: str, run: Callable[[LibraryQuery, Context], T]) -> T | None:
     """run(plugin, ctx) with the plugin doing the library-query job (#204). One of the owner's own that
     fails (not an HTTPException: that's its answer) is logged and the built-in one is asked instead,
     so a broken replacement never leaves the library empty. None when no plugin does it."""
     found = plugins.doing(JOB)
     for i, p in enumerate(found):
         try:
+            if not isinstance(p, LibraryQuery):
+                raise TypeError("it does the library-query job without query_schema, filter_query and sort_order")
             return run(p, Context(p, db))
         except HTTPException:
             raise
@@ -62,11 +67,11 @@ def _ask_query_plugin(db, what, run):
 
 
 @router.get("/library/schema")
-def library_schema(db=Depends(get_db)):
+def library_schema(db: Session = Depends(get_db)) -> dict:
     """What the library can be filtered and sorted by: the library-query plugin's query_schema(), and
     `params`, every query parameter its filters read (what saved searches keep, with sort and order).
     The page's filter, sort and letter sheets, its chips and saved searches are built from it."""
-    schema = _ask_query_plugin(db, "query_schema", lambda p, ctx: (p.id, p.query_schema(ctx)))
+    schema = _ask_query_plugin(db, "query_schema", lambda p, ctx: (ctx.plugin.id, p.query_schema(ctx)))
     if schema is None:
         return {"plugin": None, "filters": [], "sorts": [], "default_sort": "", "params": []}
     pid, found = schema
@@ -76,7 +81,7 @@ def library_schema(db=Depends(get_db)):
 
 @router.get("/series")
 def list_series(request: Request, cursor: int = 0, limit: int = 60, library: int | None = None,
-                ids_only: bool = False, db=Depends(get_db)):
+                ids_only: bool = False, db: Session = Depends(get_db)) -> dict:
     """Library grid. What it can be filtered and sorted by is the library-query plugin's (#204; the
     built-in one: q, genre, exclude, read, pub, match, format, have, fav, letter, chapters_min/max,
     volumes_min/max, length_unknown, year_min/max, score_min, sort, order; GET /api/library/schema).
@@ -91,7 +96,7 @@ def list_series(request: Request, cursor: int = 0, limit: int = 60, library: int
     base = db.query(Series).filter(*core)
     lq = ListQuery(db, base, title_lang(db))
 
-    def run(plugin, ctx):
+    def run(plugin: LibraryQuery, ctx: Context) -> list:
         lq.query, lq._reading = base, None  # from the start again if the one before failed
         plugin.filter_query(ctx, lq, request.query_params)
         return list(plugin.sort_order(ctx, lq, request.query_params) or [])
@@ -114,7 +119,7 @@ def list_series(request: Request, cursor: int = 0, limit: int = 60, library: int
     nxt = cursor + len(rows)
     have_of = filters.collections(db, [s for s, _ in page if s.publication_status == "FINISHED"])
     latest_of = latest_labels(db, ids)  # for the list view
-    items = []
+    items: list[dict] = []
     for s, counts in page:
         card = series_card(s, counts, lq.lang)
         card["incomplete"] = have_of.get(s.id, {}).get("state") == "incomplete"
@@ -125,7 +130,7 @@ def list_series(request: Request, cursor: int = 0, limit: int = 60, library: int
             "next_cursor": nxt if nxt < total else None, "total": total}
 
 
-def _utc_seconds(t):
+def _utc_seconds(t: datetime | None) -> int | None:
     """Unix seconds of a stored time (SQLite gives them back without a timezone: they are UTC)."""
     if t is None:
         return None
@@ -133,7 +138,7 @@ def _utc_seconds(t):
 
 
 @router.get("/tags")
-def list_tags(request: Request, db=Depends(get_db)):
+def list_tags(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """Genres and tags with the number of series using them (for the filter panel), of the series the
     request may see (e.g. one library)."""
     rows = (db.query(Tag.name, Tag.kind, func.count(SeriesTag.series_id))
@@ -145,18 +150,18 @@ def list_tags(request: Request, db=Depends(get_db)):
 
 
 @router.get("/authors")
-def list_authors(request: Request, db=Depends(get_db)):
+def list_authors(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """Author names with the number of series by them (the filter panel's Author group), of the series
     the request may see. Only the creators (story, art), as on the series page: not translators and
     other staff. A name listed twice on a series (Author and Artist) counts it once."""
-    counts = Counter()
+    counts: Counter[str] = Counter()
     for (people,) in (db.query(Series.authors)
                       .filter(Series.missing_since.is_(None), *visible_series(db, request))):
         counts.update(p["name"] for p in creators(people))
     return [{"name": n, "count": counts[n]} for n in sorted(counts)]
 
 
-def host_path(lib, folder):
+def host_path(lib: Library | None, folder: str) -> str | None:
     """A series folder as seen outside Docker: the library's host_path plus the part of the folder
     under the library's root, with the host path's own separator (\\ for a Windows or SMB path).
     None when the library has no host_path or the folder isn't under its root."""
@@ -171,7 +176,7 @@ def host_path(lib, folder):
 
 
 @router.get("/series/{series_id}")
-def get_series(series_id: int, db=Depends(get_db)):
+def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     counts = series_counts(db, [s.id])[s.id]
     lang = title_lang(db)
@@ -238,14 +243,14 @@ class SeriesPatch(BaseModel):
 READER_MODES = set(MODES)
 
 
-def book_view_default(db):
+def book_view_default(db: Session) -> str:
     v = personal_setting(db, "series_book_view")
     return v if v in BOOK_VIEWS else "grid"
 
 
 @router.patch("/series/{series_id}")
 @retry_on_conflict
-def patch_series(series_id: int, body: SeriesPatch, db=Depends(get_db)):
+def patch_series(series_id: int, body: SeriesPatch, db: Session = Depends(get_db)) -> dict:
     """The current user's reading status, favorite and books view; the series' reading mode (for everyone:
     admins)."""
     s = get_or_404(db, Series, series_id)
@@ -279,7 +284,7 @@ def patch_series(series_id: int, body: SeriesPatch, db=Depends(get_db)):
 
 
 @router.get("/series/{series_id}/books")
-def series_books(series_id: int, all: bool = False, db=Depends(get_db)):
+def series_books(series_id: int, all: bool = False, db: Session = Depends(get_db)) -> list[dict]:
     get_or_404(db, Series, series_id)
     q = db.query(Book).filter(Book.series_id == series_id, Book.missing_since.is_(None))
     if not all:
@@ -303,7 +308,7 @@ class BooksPatch(BaseModel):
 
 
 @router.patch("/series/{series_id}/books", dependencies=[manage])
-def patch_series_books(series_id: int, body: BooksPatch, db=Depends(get_db)):
+def patch_series_books(series_id: int, body: BooksPatch, db: Session = Depends(get_db)) -> dict:
     """Set the volume of several files at once, mark them extra or hidden, or reset their numbers. One
     request and one activity entry for all of them; the series is re-sorted once. Chapter numbers stay
     per file (PATCH /api/books/<id>). As there, a value the file name already says isn't kept as the
@@ -341,7 +346,7 @@ def patch_series_books(series_id: int, body: BooksPatch, db=Depends(get_db)):
 
 
 @router.get("/series/{series_id}/bookcase")
-def series_bookcase(series_id: int, db=Depends(get_db)):
+def series_bookcase(series_id: int, db: Session = Depends(get_db)) -> dict:
     """The books as a shelf holds them, one spine per volume (app/bookcase.py, issue #337): items with
     book ids, in reading order; join them with GET /series/<id>/books for titles and progress."""
     s = get_or_404(db, Series, series_id)
@@ -366,7 +371,7 @@ class BookcasePatch(BaseModel):
 
 
 @router.patch("/series/{series_id}/bookcase", dependencies=[manage])
-def patch_bookcase(series_id: int, body: BookcasePatch, db=Depends(get_db)):
+def patch_bookcase(series_id: int, body: BookcasePatch, db: Session = Depends(get_db)) -> dict:
     """The series' spines show each volume's cover or the series' poster (#337, step 3), so do its
     books' fronts (`cover_from`, #351), and the owner's own split of chapters into volumes (step 4),
     each only when sent."""
@@ -386,7 +391,7 @@ def patch_bookcase(series_id: int, body: BookcasePatch, db=Depends(get_db)):
 
 
 @router.get("/series/{series_id}/badges")
-def series_badges(series_id: int, all: bool = False, db=Depends(get_db)):
+def series_badges(series_id: int, all: bool = False, db: Session = Depends(get_db)) -> dict:
     """Only the plugins' labels on the books, so the series page can keep them live (e.g. a translation
     going "Translated 12/40", "13/40", …) without reloading the whole list. `live` is False when no
     plugin labels books, so there's nothing to keep asking for."""
@@ -399,9 +404,9 @@ def series_badges(series_id: int, all: bool = False, db=Depends(get_db)):
     return {"live": live, "badges": {str(k): v for k, v in badges.items()}}
 
 
-def _book_badges(db, books):
+def _book_badges(db: Session, books: list[Book]) -> dict[int, list[dict]]:
     """{book_id: [{"plugin", "text"}]} from the plugins' book_badges(). A broken one shows no badges."""
-    out = {}
+    out: dict[int, list[dict]] = {}
     for p in plugins.enabled():
         if not implements(p, "book_badges"):
             continue
@@ -417,7 +422,7 @@ def _book_badges(db, books):
 
 
 @router.get("/series/{series_id}/poster")
-def series_poster(series_id: int, size: str = "", db=Depends(get_db, scope="function")):
+def series_poster(series_id: int, size: str = "", db: Session = Depends(get_db, scope="function")) -> Response:
     # the session closes when this returns, not after the file is sent: a page of posters to a
     # slow phone held a database connection each and ran the pool dry
     s = get_or_404(db, Series, series_id)
@@ -433,7 +438,7 @@ def series_poster(series_id: int, size: str = "", db=Depends(get_db, scope="func
     return FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
 
 
-def _set_read(db, series_id, completed: bool, up_to_book: int | None = None):
+def _set_read(db: Session, series_id: int, completed: bool, up_to_book: int | None = None) -> dict:
     series = get_or_404(db, Series, series_id)
     old_status = status_of(db, series)
     books, newly_read = _apply_read(db, series, completed, up_to_book)
@@ -442,10 +447,11 @@ def _set_read(db, series_id, completed: bool, up_to_book: int | None = None):
     return {"ok": True, "count": len(books)}
 
 
-def _apply_read(db, series, completed: bool, up_to_book: int | None = None):
+def _apply_read(db: Session, series: Series, completed: bool,
+                up_to_book: int | None = None) -> tuple[list[Book], list[int]]:
     """Mark the series' visible books read (or unread), all or those before up_to_book. Doesn't commit.
     Returns (the books, ids of the ones that weren't read before)."""
-    newly_read = []
+    newly_read: list[int] = []
     books = visible_books_query(db, series.id).all()
     if up_to_book is not None:
         idx = next((i for i, b in enumerate(books) if b.id == up_to_book), None)
@@ -472,14 +478,14 @@ def _apply_read(db, series, completed: bool, up_to_book: int | None = None):
 
 @router.post("/series/{series_id}/mark-read")
 @retry_on_conflict
-def mark_read(series_id: int, before_book: int | None = None, db=Depends(get_db)):
+def mark_read(series_id: int, before_book: int | None = None, db: Session = Depends(get_db)) -> dict:
     """Mark all books read, or only those before `before_book` ("mark previous as read")."""
     return _set_read(db, series_id, True, before_book)
 
 
 @router.post("/series/{series_id}/mark-unread")
 @retry_on_conflict
-def mark_unread(series_id: int, db=Depends(get_db)):
+def mark_unread(series_id: int, db: Session = Depends(get_db)) -> dict:
     """Clear all progress; the series also drops out of Continue reading."""
     s = get_or_404(db, Series, series_id)
     s.last_read_at = None
@@ -496,7 +502,7 @@ BULK_ACTIONS = ("read", "unread", "favorite", "unfavorite", "refresh")
 
 @router.post("/series/bulk")
 @retry_on_conflict
-def bulk(body: BulkBody, request: Request, db=Depends(get_db)):
+def bulk(body: BulkBody, request: Request, db: Session = Depends(get_db)) -> dict:
     """One action for many series (the library's multi-select). Deleting goes one series at a time
     through DELETE /api/series/{id}, so the page can show progress and stop on a read-only folder.
     refresh queues the series that have a metadata source for the background worker.
@@ -509,7 +515,8 @@ def bulk(body: BulkBody, request: Request, db=Depends(get_db)):
     visible = visible_series(db, request)
     found = {s.id: s for s in db.query(Series).filter(Series.id.in_(ids), *visible)} if ids else {}
     load_states(db, list(found.values()))  # the user's statuses and favorites in one go, not one each
-    done, events = 0, []
+    done = 0
+    events: list[tuple[Series, str, list[int]]] = []
     for sid in ids:
         s = found.get(sid)
         if s is None:
@@ -536,13 +543,13 @@ def bulk(body: BulkBody, request: Request, db=Depends(get_db)):
 
 
 @router.get("/continue-reading")
-def continue_reading(request: Request, limit: int = 30, db=Depends(get_db)):
+def continue_reading(request: Request, limit: int = 30, db: Session = Depends(get_db)) -> list[dict]:
     """Series the current user is reading, the last read first, of the series the request may see (e.g.
     one library)."""
     return continue_cards(db, request, limit)
 
 
-def continue_cards(db, request, limit):
+def continue_cards(db: Session, request: Request, limit: int) -> list[dict]:
     """Continue reading's cards (also the Home page's row, app/api/home.py), each with the book and page
     to go on with. A series the user marked Dropped is left out; its progress is kept, so it comes back
     when the status is changed."""
@@ -557,7 +564,7 @@ def continue_cards(db, request, limit):
     lang = title_lang(db)
     counts = series_counts(db, [s.id for s in rows])
     targets = continue_targets(db, [s.id for s in rows])
-    out = []
+    out: list[dict] = []
     for s in rows:
         book, page = targets[s.id]
         if book is None:
@@ -571,11 +578,11 @@ def continue_cards(db, request, limit):
     return out
 
 
-def _extra(series):
+def _extra(series: Series) -> list[dict]:
     """[{source, key, label, value, text}] of the series' meta that its provider labels (extra_fields), in
     the provider's order; text is the label of the value when the provider gives one, else None."""
     by_source = series.meta
-    out = []
+    out: list[dict] = []
     for p in plugins.providers():
         values = by_source.get(p.id) or {}
         for f in getattr(p, "extra_fields", None) or []:
@@ -587,9 +594,9 @@ def _extra(series):
     return out
 
 
-def _series_info(db, series):
+def _series_info(db: Session, series: Series) -> dict[str, dict]:
     """{plugin id: what its series_info() adds}; a broken one is left out."""
-    out = {}
+    out: dict[str, dict] = {}
     for p in plugins.enabled():
         if implements(p, "series_info"):
             try:
@@ -602,9 +609,9 @@ def _series_info(db, series):
     return out
 
 
-def _series_choices(db, series):
+def _series_choices(db: Session, series: Series) -> list[dict]:
     """The plugins' dropdowns for the series page. A broken get_choice() only hides its dropdown."""
-    out = []
+    out: list[dict] = []
     for p in plugins.enabled():
         for c in p.choices:
             try:
@@ -625,7 +632,8 @@ class ChoiceBody(BaseModel):
 
 
 @router.put("/series/{series_id}/choices/{plugin_id}/{key}", dependencies=[manage])
-def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody, db=Depends(get_db)):
+def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody,
+               db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     p = plugins.get(plugin_id)
     c = next((c for c in p.choices if c.key == key), None) if p else None
@@ -643,7 +651,7 @@ def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody, db=De
 
 
 @router.post("/series/{series_id}/actions/{plugin_id}/{action_key}", dependencies=[manage])
-def run_action(series_id: int, plugin_id: str, action_key: str, db=Depends(get_db)):
+def run_action(series_id: int, plugin_id: str, action_key: str, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     p = next((p for p in plugins.enabled() if p.id == plugin_id), None)
     if p is None or action_key not in {a.key for a in p.actions}:
@@ -660,13 +668,13 @@ def run_action(series_id: int, plugin_id: str, action_key: str, db=Depends(get_d
 # ---------------------------------------------------------------- metadata matching
 
 @router.get("/providers")
-def providers():
+def providers() -> list[dict]:
     return [{"id": p.id, "name": p.name, "available": not metadata._is_down(p.id)}
             for p in metadata.ordered_providers()]
 
 
 @router.get("/metadata/providers")
-def metadata_providers():
+def metadata_providers() -> list[dict]:
     """All provider plugins for the Settings page: enabled ones in the order they are tried
     (the first is the main source, the rest are fallbacks), then disabled ones."""
     out = [{"id": p.id, "name": p.name, "description": t(p.description), "url": p.url or None,
@@ -680,7 +688,7 @@ def metadata_providers():
 
 
 @router.get("/metadata/status")
-def metadata_status():
+def metadata_status() -> dict:
     return metadata_worker.status
 
 
@@ -690,7 +698,7 @@ class SearchBody(BaseModel):
 
 
 @router.post("/series/{series_id}/match/search", dependencies=[manage])
-def match_search(series_id: int, body: SearchBody, db=Depends(get_db)):
+def match_search(series_id: int, body: SearchBody, db: Session = Depends(get_db)) -> list[dict]:
     s = get_or_404(db, Series, series_id)
     try:
         return metadata.search(db, s, body.provider, body.query.strip() or s.folder_name)
@@ -707,7 +715,7 @@ class MatchBody(BaseModel):
     url: str | None = None
 
 
-def _metadata_call(db, fn, *args, **kw):
+def _metadata_call(db: Session, fn: Callable[..., object], *args: Any, **kw: Any) -> None:
     try:
         fn(db, *args, **kw)
         db.commit()
@@ -720,7 +728,7 @@ def _metadata_call(db, fn, *args, **kw):
 
 
 @router.post("/series/{series_id}/match", dependencies=[manage])
-def match(series_id: int, body: MatchBody, db=Depends(get_db)):
+def match(series_id: int, body: MatchBody, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     if not body.url and not (body.provider and body.provider_id):
         raise HTTPException(400, "Give a provider and id, or a URL")
@@ -733,7 +741,7 @@ def match(series_id: int, body: MatchBody, db=Depends(get_db)):
 
 
 @router.post("/series/{series_id}/unmatch", dependencies=[manage])
-def unmatch(series_id: int, db=Depends(get_db)):
+def unmatch(series_id: int, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     _metadata_call(db, metadata.unmatch, s)
     activity.log("metadata.unmatched", s.folder_name, target=("series", s.id))
@@ -741,7 +749,7 @@ def unmatch(series_id: int, db=Depends(get_db)):
 
 
 @router.post("/series/{series_id}/ignore-match", dependencies=[manage])
-def ignore_match(series_id: int, db=Depends(get_db)):
+def ignore_match(series_id: int, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     _metadata_call(db, metadata.unmatch, s, ignore=True)
     activity.log("metadata.unmatched", s.folder_name, target=("series", s.id), details={"ignore": True})
@@ -749,7 +757,7 @@ def ignore_match(series_id: int, db=Depends(get_db)):
 
 
 @router.post("/series/{series_id}/auto-match", dependencies=[manage])
-def retry_auto_match(series_id: int, db=Depends(get_db)):
+def retry_auto_match(series_id: int, db: Session = Depends(get_db)) -> dict:
     """Queue an automatic match again (e.g. after 'Unmatch')."""
     s = get_or_404(db, Series, series_id)
     s.match_status = "unmatched"
@@ -759,7 +767,7 @@ def retry_auto_match(series_id: int, db=Depends(get_db)):
 
 
 @router.post("/series/{series_id}/refresh", dependencies=[manage])
-def refresh(series_id: int, db=Depends(get_db)):
+def refresh(series_id: int, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     _metadata_call(db, metadata.refresh, s)
     activity.log("metadata.refetched", s.folder_name, target=("series", s.id),
@@ -768,14 +776,14 @@ def refresh(series_id: int, db=Depends(get_db)):
 
 
 @router.get("/series/{series_id}/delete-info", dependencies=[manage])
-def delete_info(series_id: int, db=Depends(get_db)):
+def delete_info(series_id: int, db: Session = Depends(get_db)) -> dict:
     """For the confirmation: the folder, how many files and bytes, and whether it can be deleted."""
     from app.scanner import deleting
     return deleting.info(db, get_or_404(db, Series, series_id))
 
 
 @router.delete("/series/{series_id}", dependencies=[manage])
-def delete_series(series_id: int, db=Depends(get_db)):
+def delete_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     """Delete the series' folder from the drive, then the series from the library."""
     get_or_404(db, Series, series_id)
     db.close()  # the delete uses its own session
@@ -795,7 +803,7 @@ def delete_series(series_id: int, db=Depends(get_db)):
 
 
 @router.post("/series/{series_id}/rescan", dependencies=[manage])
-def rescan(series_id: int, db=Depends(get_db)):
+def rescan(series_id: int, db: Session = Depends(get_db)) -> dict:
     """Re-read this series' folder now: new files, removed files, changed names, errors.
     If the folder itself was deleted, the series is removed from the library."""
     get_or_404(db, Series, series_id)

@@ -1,17 +1,15 @@
 """collection(): owned vs. total volumes/chapters, and complete / incomplete / unknown."""
-from types import SimpleNamespace
-
 from app.api.common import collection
+from app.models import Book, Series
 
 
 def book(volume=None, chapter=None, chapter_end=None, extra=False, hidden=False, pages=0):
-    return SimpleNamespace(eff_volume=volume, eff_chapter=chapter, eff_chapter_end=chapter_end,
-                           eff_extra=extra, hidden=hidden, page_count=pages)
+    return Book(volume=volume, chapter=chapter, chapter_end=chapter_end, extra=extra, hidden=hidden, page_count=pages)
 
 
 def series(volumes=None, chapters=None, status="FINISHED", marked=False, editions=None, picked=None):
-    return SimpleNamespace(volumes_total=volumes, chapters_total=chapters, publication_status=status,
-                           collection_complete=marked, editions=editions, edition_volumes=picked)
+    return Series(volumes_total=volumes, chapters_total=chapters, publication_status=status,
+                  collection_complete=marked, editions=editions, edition_volumes=picked)
 
 
 def state(s, books):
