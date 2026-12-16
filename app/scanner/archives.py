@@ -23,12 +23,20 @@ import threading
 import time
 import zipfile
 from collections import OrderedDict, Counter
+from collections.abc import Callable, Iterable
 from functools import lru_cache
+from typing import IO, TYPE_CHECKING
 from urllib.parse import unquote
 from xml.etree import ElementTree
 from pathlib import Path, PurePosixPath
 
 from app.scanner.parser import natural_key
+
+if TYPE_CHECKING:
+    import pymupdf
+
+type StrPath = str | os.PathLike[str]
+type Manifest = dict[str | None, tuple[str, str, str]]
 
 IMAGE_EXT = {".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".webp", ".gif", ".avif", ".bmp", ".tif", ".tiff", ".jxl"}
 ARCHIVE_FORMATS = {".cbz": "zip", ".zip": "zip", ".cbr": "rar", ".rar": "rar",
@@ -60,12 +68,12 @@ class TextBook(UnsupportedFormat):
     """An EPUB that is text, not pictures (a light novel). `sections` are its spine documents in
     reading order: the reader for text books shows them, and progress counts them like pages."""
 
-    def __init__(self, sections):
+    def __init__(self, sections: list[str]) -> None:
         super().__init__(f"{TEXT_EPUB} (a novel, not a comic): it needs a reader for text books")
         self.sections = sections
 
 
-def not_yet_supported(fmt, error):
+def not_yet_supported(fmt: str | None, error: str | None) -> bool:
     """A book this version can't read at all (a light novel, an unknown format), as opposed to a
     damaged file. Unchanged, it reads the same way on every scan, so scans leave it alone. The
     version that adds support resets these with a migration (UPDATE book SET mtime = -1 ...)."""
@@ -74,7 +82,7 @@ def not_yet_supported(fmt, error):
 
 # ---------------------------------------------------------------- helpers
 
-def _find_7zip():
+def _find_7zip() -> str | None:
     for name in ("7zz", "7z"):
         if shutil.which(name):
             return shutil.which(name)
@@ -103,14 +111,14 @@ def mime_for(name: str) -> str:
     return MIME.get(PurePosixPath(name.replace("\\", "/")).suffix.lower(), "application/octet-stream")
 
 
-def sniff_bytes(head: bytes):
+def sniff_bytes(head: bytes) -> str | None:
     for magic, fmt in MAGIC:
         if head.startswith(magic):
             return fmt
     return None
 
 
-def sniff(path: Path, ext_format=None):
+def sniff(path: Path, ext_format: str | None = None) -> str | None:
     """Real format of a book file from its first bytes; falls back to the extension."""
     if path.is_dir():
         return "folder"
@@ -124,13 +132,13 @@ def sniff(path: Path, ext_format=None):
     return found or ext_format
 
 
-def _sorted_pages(names):
+def _sorted_pages(names: Iterable[str]) -> list[str]:
     return sorted((n for n in names if is_image(n)), key=natural_key)
 
 
 # ---------------------------------------------------------------- 7-Zip program
 
-def _7z_run(args, timeout=120):
+def _7z_run(args: list[StrPath], timeout: float = 120) -> bytes:
     if not SEVENZIP:
         raise ArchiveError("This file needs the 7-Zip program, which is not installed")
     r = subprocess.run([SEVENZIP, *args], capture_output=True, timeout=timeout)
@@ -140,7 +148,7 @@ def _7z_run(args, timeout=120):
     return r.stdout
 
 
-def _7z_list(path):
+def _7z_list(path: StrPath) -> list[str]:
     out = _7z_run(["l", "-slt", "-ba", "-sccUTF-8", path]).decode("utf-8", "replace")
     names = []
     for block in out.replace("\r\n", "\n").split("\n\n"):
@@ -150,7 +158,7 @@ def _7z_list(path):
     return names
 
 
-def _7z_read_one(path, name):
+def _7z_read_one(path: StrPath, name: str) -> bytes:
     return _7z_run(["x", "-so", "-spd", "-sccUTF-8", path, "--", name])
 
 
@@ -164,20 +172,23 @@ UNPACK_KEEP = 3
 UNPACK_MAX_BYTES = 1024 * 1024 * 1024
 
 
+type _Key = tuple[StrPath, float]
+
+
 class _Unpacked:
-    def __init__(self):
-        self.dirs = OrderedDict()   # (path, mtime) -> folder, most recently used last
-        self.recent = {}            # (path, mtime) -> when a page was last read without unpacking
-        self.failed = set()         # (path, mtime) that 7-Zip couldn't unpack: page by page from then on
+    def __init__(self) -> None:
+        self.dirs: OrderedDict[_Key, Path] = OrderedDict()  # (path, mtime) -> folder, most recently used last
+        self.recent: dict[_Key, float] = {}  # (path, mtime) -> when a page was last read without unpacking
+        self.failed: set[_Key] = set()  # (path, mtime) that 7-Zip couldn't unpack: page by page from then on
         self.lock = threading.Lock()
-        self.locks = {}             # (path, mtime) -> lock while that book is being unpacked
+        self.locks: dict[_Key, threading.Lock] = {}  # (path, mtime) -> lock while that book is being unpacked
         self.cleared = False
 
-    def root(self):
+    def root(self) -> Path:
         from app import config
         return config.CACHE_DIR / "unpacked"
 
-    def read(self, path, name):
+    def read(self, path: StrPath, name: str) -> bytes:
         key = (path, os.path.getmtime(path))
         folder = self._folder(key)
         if folder is None:
@@ -190,7 +201,7 @@ class _Unpacked:
         except FileNotFoundError:  # removed meanwhile, or the name differs: read it directly
             return _7z_read_one(path, name)
 
-    def _folder(self, key):
+    def _folder(self, key: _Key) -> Path | None:
         """The book's unpacked folder, unpacking it now if it's being read page after page."""
         now = time.monotonic()
         with self.lock:
@@ -225,7 +236,7 @@ class _Unpacked:
                 shutil.rmtree(d, ignore_errors=True)
             return folder
 
-    def _unpack(self, key):
+    def _unpack(self, key: _Key) -> Path:
         path, mtime = key
         root = self.root()
         if not self.cleared:  # folders left from before a restart
@@ -247,13 +258,13 @@ class _Unpacked:
 _unpacked = _Unpacked()
 
 
-def _7z_read(path, name):
+def _7z_read(path: StrPath, name: str) -> bytes:
     return _unpacked.read(path, name)
 
 
 # ---------------------------------------------------------------- one archive level
 
-def _entries(path, fmt):
+def _entries(path: StrPath, fmt: str | None) -> list[str]:
     """All file names inside a book (not only images)."""
     if fmt in ("epub", TEXT_BOOK):
         fmt = "zip"
@@ -290,7 +301,7 @@ def _entries(path, fmt):
     raise UnsupportedFormat(f"{(fmt or 'unknown').upper()} files are not supported yet")
 
 
-def _read(path, fmt, name) -> bytes:
+def _read(path: StrPath, fmt: str | None, name: str) -> bytes:
     if fmt in ("epub", TEXT_BOOK):
         fmt = "zip"
     if fmt == "pdf":
@@ -324,10 +335,11 @@ class _InnerCache:
     """The last few inner archives (bytes), so turning pages doesn't re-extract them.
     Kept small: it stays in RAM, and a NAS may only have 1-2 GB."""
 
-    def __init__(self, max_bytes=48 * 1024 * 1024):
-        self.items, self.max, self.lock = OrderedDict(), max_bytes, threading.Lock()
+    def __init__(self, max_bytes: int = 48 * 1024 * 1024) -> None:
+        self.items: OrderedDict[tuple[StrPath, float, str], bytes] = OrderedDict()
+        self.max, self.lock = max_bytes, threading.Lock()
 
-    def get(self, key, load):
+    def get(self, key: tuple[StrPath, float, str], load: Callable[[], bytes]) -> bytes:
         with self.lock:
             if key in self.items:
                 self.items.move_to_end(key)
@@ -343,12 +355,12 @@ class _InnerCache:
 _inner = _InnerCache()
 
 
-def _inner_bytes(path, fmt, inner_name):
+def _inner_bytes(path: StrPath, fmt: str | None, inner_name: str) -> bytes:
     key = (path, os.path.getmtime(path), inner_name)
     return _inner.get(key, lambda: _read(path, fmt, inner_name))
 
 
-def _with_inner(data, fn):
+def _with_inner[T](data: bytes, fn: Callable[[str | IO[bytes], str], T]) -> T:
     """Run fn(inner_path_or_file, inner_fmt) on an inner archive given as bytes."""
     ifmt = sniff_bytes(data[:8]) or "zip"
     if ifmt == "zip":
@@ -364,16 +376,16 @@ def _with_inner(data, fn):
         os.unlink(t.name)
 
 
-def _inner_entries(src, ifmt):
-    if ifmt == "zip-bytes":
+def _inner_entries(src: str | IO[bytes], ifmt: str) -> list[str]:
+    if not isinstance(src, str):  # "zip-bytes"
         with zipfile.ZipFile(src) as z:
             return [i.filename for i in z.infolist() if not i.is_dir()]
     return _entries(src, ifmt)
 
 
-def _inner_read(name):
-    def fn(src, ifmt):
-        if ifmt == "zip-bytes":
+def _inner_read(name: str) -> Callable[[str | IO[bytes], str], bytes]:
+    def fn(src: str | IO[bytes], ifmt: str) -> bytes:
+        if not isinstance(src, str):  # "zip-bytes"
             with zipfile.ZipFile(src) as z:
                 return z.read(name)
         return _read(src, ifmt, name)
@@ -389,11 +401,11 @@ _BODY = re.compile(r"<body\b.*?>(.*)</body>", re.I | re.S)
 _TAGS = re.compile(r"<[^>]+>")
 
 
-def _epub_join(d, href):
-    return posixpath.normpath(posixpath.join(d, unquote(href.split("#")[0])))
+def _epub_join(d: str, href: str) -> str:
+    return posixpath.normpath(posixpath.join(d, unquote(href.partition("#")[0])))
 
 
-def _epub_package(z):
+def _epub_package(z: zipfile.ZipFile) -> tuple[Manifest, list[tuple[str, str]], str | None]:
     """(manifest {id: (path, media type, properties)}, spine [(path, media type)], cover id) of an
     open EPUB. Raises KeyError, AttributeError or ParseError when it isn't a well-formed one."""
     container = ElementTree.fromstring(z.read("META-INF/container.xml"))
@@ -403,7 +415,8 @@ def _epub_package(z):
         raise KeyError("META-INF/container.xml names no package")
     opf = ElementTree.fromstring(z.read(opf_path))
     base = posixpath.dirname(opf_path)
-    manifest = {i.get("id"): (_epub_join(base, i.get("href")), i.get("media-type") or "", i.get("properties") or "")
+    # an item without href raises KeyError: not a well-formed EPUB
+    manifest = {i.get("id"): (_epub_join(base, i.attrib["href"]), i.get("media-type") or "", i.get("properties") or "")
                 for i in opf.findall(".//{*}manifest/{*}item")}
     spine = [manifest[r.get("idref")][:2] for r in opf.findall(".//{*}spine/{*}itemref")
              if r.get("idref") in manifest]
@@ -414,7 +427,7 @@ def _epub_package(z):
     return manifest, spine, cover
 
 
-def _epub_pages(path):
+def _epub_pages(path: StrPath) -> list[str]:
     """Images of an EPUB in reading order (the book's spine). Raises TextBook for text books."""
     try:
         with zipfile.ZipFile(path) as z:
@@ -451,7 +464,7 @@ def _epub_pages(path):
 
 
 @lru_cache(maxsize=64)
-def _sections_cached(path: str, mtime: float):
+def _sections_cached(path: str, mtime: float) -> tuple[str, ...]:
     try:
         _epub_pages(path)
     except TextBook as e:
@@ -459,7 +472,7 @@ def _sections_cached(path: str, mtime: float):
     raise ArchiveError("This EPUB is a comic (pictures), not a text book")
 
 
-def text_sections(path: str):
+def text_sections(path: str) -> list[str]:
     """The spine documents of a text EPUB in reading order, e.g. ["OEBPS/text/ch01.xhtml", ...]. Book
     progress counts them like pages: section n is "page" n. Raises ArchiveError for anything else."""
     return list(_sections_cached(path, os.path.getmtime(path)))
@@ -490,7 +503,7 @@ def epub_cover(path: str) -> bytes | None:
 
 # ---------------------------------------------------------------- PDF
 
-def _pdf_open(path):
+def _pdf_open(path: StrPath) -> "pymupdf.Document":
     import pymupdf  # PyMuPDF renders PDF pages to images
     try:
         doc = pymupdf.open(path)
@@ -502,12 +515,12 @@ def _pdf_open(path):
     return doc
 
 
-def _pdf_count(path):
+def _pdf_count(path: StrPath) -> int:
     with _pdf_open(path) as doc:
         return doc.page_count
 
 
-def _pdf_page(path, index):
+def _pdf_page(path: StrPath, index: int) -> bytes:
     import pymupdf
     with _pdf_open(path) as doc:
         page = doc[index]
@@ -517,7 +530,7 @@ def _pdf_page(path, index):
 
 
 @lru_cache(maxsize=256)
-def _pages_cached(path: str, fmt: str, mtime: float):
+def _pages_cached(path: str, fmt: str, mtime: float) -> tuple[str, ...]:
     if fmt == TEXT_BOOK:
         raise ArchiveError("This is a text book (a light novel): it has no page pictures. "
                            "A reader for text books (a plugin) shows it.")
@@ -526,7 +539,7 @@ def _pages_cached(path: str, fmt: str, mtime: float):
     if fmt == "pdf":
         return tuple(_entries(path, "pdf"))
     entries = _entries(path, fmt)
-    pages = [n for n in entries if is_image(n)]
+    found = [n for n in entries if is_image(n)]
     if fmt != "folder":
         for inner in (n for n in entries if is_archive_name(n)):
             data = _inner_bytes(path, fmt, inner)
@@ -534,14 +547,14 @@ def _pages_cached(path: str, fmt: str, mtime: float):
                 names = _with_inner(data, _inner_entries)
             except Exception:
                 continue  # a broken inner archive: skip it, keep the rest
-            pages += [f"{inner}{NESTED}{n}" for n in names if is_image(n)]
-    pages = tuple(sorted(pages, key=natural_key))
+            found += [f"{inner}{NESTED}{n}" for n in names if is_image(n)]
+    pages = tuple(sorted(found, key=natural_key))
     if not pages:
         raise ArchiveError(_no_images_message(entries))
     return pages
 
 
-def _no_images_message(entries):
+def _no_images_message(entries: list[str]) -> str:
     if not entries:
         return "The archive is empty"
     kinds = Counter((PurePosixPath(n.replace("\\", "/")).suffix.lower() or "(no extension)") for n in entries)
@@ -549,12 +562,12 @@ def _no_images_message(entries):
     return f"No pictures found in this file. It contains: {summary} (e.g. '{entries[0]}')"
 
 
-def list_pages(path: str, fmt: str):
+def list_pages(path: str, fmt: str) -> list[str]:
     """Image entries in reading order (natural sort of their path). Raises ArchiveError."""
     return list(_pages_cached(path, fmt, os.path.getmtime(path)))
 
 
-def list_entries(path: str, fmt: str):
+def list_entries(path: str, fmt: str) -> list[str]:
     """All file names inside a book, e.g. to find ComicInfo.xml."""
     return _entries(path, fmt)
 
@@ -567,7 +580,7 @@ def read_entry(path: str, fmt: str, name: str) -> bytes:
     return _read(path, fmt, name)
 
 
-def read_page(path: str, fmt: str, index: int):
+def read_page(path: str, fmt: str, index: int) -> tuple[bytes, str]:
     """(bytes, mime) of page number `index` (0-based)."""
     pages = list_pages(path, fmt)
     if not 0 <= index < len(pages):

@@ -15,10 +15,12 @@ import os
 import re
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 
-from watchdog.events import FileSystemEventHandler
+from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
+from watchdog.observers.api import BaseObserver
 from watchdog.observers.polling import PollingObserver
 
 from app import config
@@ -36,9 +38,10 @@ CHANGES = {"created", "deleted", "modified", "moved", "closed"}
 # Docker Desktop's Windows folders (9p, which it may show as fakeowner)
 NO_EVENTS = {"9p", "fakeowner", "cifs", "smb3", "nfs", "nfs4", "fuse.sshfs"}
 MOUNTINFO = Path("/proc/self/mountinfo")
+type _Key = tuple[int, Path]  # (library id, series folder)
 
 
-def file_system(path) -> str | None:
+def file_system(path: str | os.PathLike[str]) -> str | None:
     """The type of file system a folder is on, e.g. "ext4" or "cifs" (Linux only, else None)."""
     try:
         lines = MOUNTINFO.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -70,19 +73,19 @@ def series_folder(root: Path, path: str) -> Path | None:
     return root / parts[0]
 
 
-class Pending:
+class Pending[K]:
     """Series folders that changed, each with the time of its last change."""
 
-    def __init__(self, delay, clock=time.monotonic):
+    def __init__(self, delay: float, clock: Callable[[], float] = time.monotonic) -> None:
         self.delay, self.clock = delay, clock
-        self._changed = {}  # (library id, series folder) -> time of the last change
+        self._changed: dict[K, float] = {}  # (library id, series folder) -> time of the last change
         self._lock = threading.Lock()
 
-    def touch(self, key):
+    def touch(self, key: K) -> None:
         with self._lock:
             self._changed[key] = self.clock()
 
-    def ready(self):
+    def ready(self) -> list[K]:
         """The folders without changes for `delay` seconds, taken off the list."""
         now = self.clock()
         with self._lock:
@@ -93,10 +96,10 @@ class Pending:
 
 
 class _Handler(FileSystemEventHandler):
-    def __init__(self, pending, lib_id, root: Path):
+    def __init__(self, pending: Pending[_Key], lib_id: int, root: Path) -> None:
         self.pending, self.lib_id, self.root = pending, lib_id, root
 
-    def on_any_event(self, event):
+    def on_any_event(self, event: FileSystemEvent) -> None:
         if event.event_type not in CHANGES:
             return
         for path in (event.src_path, getattr(event, "dest_path", "")):  # a move changes both places
@@ -106,12 +109,12 @@ class _Handler(FileSystemEventHandler):
 
 
 class Watcher:
-    def __init__(self, mode=None, delay=None):
+    def __init__(self, mode: str | None = None, delay: float | None = None) -> None:
         self.mode = mode or config.WATCH_FOLDERS
-        self.pending = Pending(config.WATCH_DELAY if delay is None else delay)
-        self.watches = {}  # library id -> (root path, observer)
+        self.pending = Pending[_Key](config.WATCH_DELAY if delay is None else delay)
+        self.watches: dict[int, tuple[str, BaseObserver]] = {}  # library id -> (root path, observer)
 
-    def sync(self):
+    def sync(self) -> None:
         """Watch every library folder that exists; stop watching removed or unmounted ones."""
         with SessionLocal() as db:
             roots = {lib.id: lib.root_path for lib in db.query(Library)}
@@ -124,7 +127,7 @@ class Watcher:
                 if observer is not None:
                     self.watches[lib_id] = (root, observer)
 
-    def _watch(self, lib_id, root):
+    def _watch(self, lib_id: int, root: str) -> BaseObserver | None:
         handler = _Handler(self.pending, lib_id, Path(root))
         kind = file_system(root) if self.mode != "poll" else None
         if kind in NO_EVENTS:
@@ -153,17 +156,17 @@ class Watcher:
             log.info("Checking %s for changes every %d seconds", root, POLL_SECONDS)
         return observer
 
-    def _stop(self, lib_id):
+    def _stop(self, lib_id: int) -> None:
         root, observer = self.watches.pop(lib_id)
         observer.stop()
         observer.join(timeout=5)
         log.info("Stopped watching %s", root)
 
-    def stop(self):
+    def stop(self) -> None:
         for lib_id in list(self.watches):
             self._stop(lib_id)
 
-    def scan_ready(self):
+    def scan_ready(self) -> None:
         """Scan the folders that have been quiet long enough. One that can't be scanned yet
         (another scan is running) waits for the next round."""
         for lib_id, folder in self.pending.ready():
@@ -175,7 +178,7 @@ class Watcher:
             except Exception:
                 log.exception("Failed to scan series folder %s", folder)
 
-    def run(self):
+    def run(self) -> None:
         last_sync = 0.0
         while True:
             if time.monotonic() - last_sync >= SYNC_SECONDS:
@@ -188,7 +191,7 @@ class Watcher:
             time.sleep(1)
 
 
-def start():
+def start() -> Watcher | None:
     """Start watching in the background (from app.main), unless WATCH_FOLDERS=0."""
     if config.WATCH_FOLDERS == "0":
         return None

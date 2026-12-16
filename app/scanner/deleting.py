@@ -8,13 +8,18 @@ import logging
 import os
 import shutil
 import stat
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from app import activity, config
 from app.db import SessionLocal, get_setting, set_setting
 from app.models import Library, Series
 from app.plugins import manager as plugins
 from app.scanner import walker
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 log = logging.getLogger("mangavibe.delete")
 
@@ -25,7 +30,7 @@ NO_PERMISSION = ("MangaVibe's user can't delete files in this folder. Give it wr
                  "folder, or set PUID/PGID to the user that owns it, and restart the container.")
 
 
-def read_only_mount(path) -> bool:
+def read_only_mount(path: str | os.PathLike[str]) -> bool:
     """True when the folder is on a read-only mount (Linux: the container's `:ro`)."""
     try:
         return bool(os.statvfs(path).f_flag & os.ST_RDONLY)
@@ -40,7 +45,7 @@ class CannotDelete(Exception):
     """Why this series' folder can't be deleted, in words the owner can act on."""
 
 
-def series_folder(db, series):
+def series_folder(db: Session, series: Series) -> Path:
     """The folder to delete, or raise CannotDelete."""
     lib = db.get(Library, series.library_id)
     if lib is None:
@@ -60,7 +65,7 @@ def series_folder(db, series):
     return folder
 
 
-def _size(folder: Path):
+def _size(folder: Path) -> tuple[int, int]:
     files = size = 0
     for dirpath, _, filenames in os.walk(folder):
         for f in filenames:
@@ -72,7 +77,7 @@ def _size(folder: Path):
     return files, size
 
 
-def info(db, series):
+def info(db: Session, series: Series) -> dict:
     """What the confirmation shows: the folder, its files and size, and whether it can be deleted."""
     out = {"folder": series.folder_path, "files": 0, "size": 0, "can_delete": True, "reason": None}
     try:
@@ -86,7 +91,7 @@ def info(db, series):
     return out
 
 
-def delete_series(series_id: int):
+def delete_series(series_id: int) -> dict:
     """Delete the series' folder, then the series from the database.
     Returns {"deleted": True} or, when some files couldn't be removed, {"deleted": False, "left": n,
     "error": "..."}: the series then stays, rescanned, so what is left still shows up."""
@@ -103,7 +108,7 @@ def delete_series(series_id: int):
             # plugins see the series (and their own data for it) one last time
             plugins.run_hook(db, "on_series_deleted", series)
             db.commit()
-            errors = []
+            errors: list[str] = []
             shutil.rmtree(folder, onexc=lambda f, p, e: _collect(errors, f, p, e))
             if folder.exists():
                 left, _ = _size(folder)
@@ -131,7 +136,7 @@ def delete_series(series_id: int):
                 log.exception("Rescan after a partial delete failed")
 
 
-def _collect(errors, func, path, exc):
+def _collect(errors: list[str], func: Callable[[str], object], path: str, exc: BaseException) -> None:
     """rmtree error handler: a file marked read-only (common on Windows shares) is made writable
     and tried once more; anything else is noted and the rest of the folder is still deleted."""
     if isinstance(exc, PermissionError):
@@ -144,12 +149,12 @@ def _collect(errors, func, path, exc):
     errors.append(f"{Path(path).name}: {getattr(exc, 'strerror', None) or exc}")
 
 
-def forget(db, series_id, book_ids):
+def forget(db: Session, series_id: int, book_ids: Iterable[int]) -> None:
     """Drop the series' rows from the Needs attention ignore list (they would never match again)."""
     keys = set(get_setting(db, "attention_ignored", []) or [])
     sid, books = str(series_id), {f"err:{b}" for b in book_ids}
 
-    def belongs(k):
+    def belongs(k: str) -> bool:
         kind, _, rest = k.partition(":")
         if kind in ("dup", "gap"):
             return rest.split(":")[0] == sid
@@ -162,7 +167,7 @@ def forget(db, series_id, book_ids):
         set_setting(db, "attention_ignored", sorted(kept))
 
 
-def remove_cached_files(series_id, book_ids):
+def remove_cached_files(series_id: int, book_ids: list[int]) -> None:
     """The poster, book thumbnails and resized pages the app made in /data."""
     for p in (config.COVERS_DIR / f"{series_id}.jpg", config.COVERS_DIR / f"{series_id}_sm.webp"):
         p.unlink(missing_ok=True)
