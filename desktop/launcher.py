@@ -429,7 +429,7 @@ def start_app(app_dir, data, opts):
     _kill_with_launcher(proc)
 
     def copy():
-        for raw in proc.stdout:
+        for raw in proc.stdout or ():  # always there: stdout=PIPE
             line = raw.decode("utf-8", "replace")
             if _log is not None:
                 _log.write(line)
@@ -660,7 +660,7 @@ def run(argv=None):
     desktop = None if args.headless else _desktop()
     window = desktop is not None and not args.browser and desktop.window_available()
     first_run = window and first_run_needed(data, desktop)
-    if first_run:  # the first-run page checks the port it is given; one may already be open
+    if first_run and desktop is not None:  # the first-run page checks the port it is given; one may be open
         if desktop.ask_running_to_show(data):
             return 0
     elif answers(host, port):

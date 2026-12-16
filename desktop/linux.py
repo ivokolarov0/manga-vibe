@@ -689,10 +689,11 @@ class Desktop:
     def _exit_anyway(self):
         import faulthandler
         self.log(f"MangaVibe didn't end {EXIT_WAIT} s after quitting, so it is ended now")
-        try:
-            faulthandler.dump_traceback(file=sys.__stderr__, all_threads=True)
-        except Exception:
-            pass
+        if sys.__stderr__ is not None:  # None when started without a terminal
+            try:
+                faulthandler.dump_traceback(file=sys.__stderr__, all_threads=True)
+            except Exception:
+                pass
         os._exit(self.rc if isinstance(self.rc, int) else 0)
 
     def _end_loops(self):
@@ -745,7 +746,8 @@ class Desktop:
         if not self.with_tray or not self.set_up.is_set():  # closing the first-run page: nothing runs yet
             self.quit()
             return False  # the window goes once the app has stopped
-        threading.Thread(target=self.window.hide, daemon=True).start()
+        if self.window is not None:  # always: it's the window that is closing
+            threading.Thread(target=self.window.hide, daemon=True).start()
         if not self.prefs.get("told_tray") and self.icon is not None:
             self.prefs["told_tray"] = True
             self._save_prefs()
@@ -857,8 +859,9 @@ class Desktop:
             if not self.with_window:
                 self.log("No window: MangaVibe opens in the browser"
                          + (", and its tray icon has the rest" if self.icon else ""))
-                if self.icon is not None:  # pystray's GLib loop owns the main thread until Quit
-                    return main_loop(lambda: self.icon.run(start_supervising))
+                icon = self.icon
+                if icon is not None:  # pystray's GLib loop owns the main thread until Quit
+                    return main_loop(lambda: icon.run(start_supervising))
                 self.loop = GLib.MainLoop()  # --browser on a desktop without a tray: until SIGTERM or Ctrl+C
                 start_supervising()
                 return main_loop(self.loop.run)

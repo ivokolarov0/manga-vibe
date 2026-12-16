@@ -1,8 +1,9 @@
 # The Python house rules, on every pull request that changes Python:
 # - ruff: ruff.toml, the whole repo (tests/test_lint.py runs the same check with the tests). Only ruff is
 #   installed: it needs nothing else and takes seconds.
-# - pyright: pyrightconfig.json, the type checks of the app (app/, with the plugin contract) and the example
-#   plugins. It needs the app's own requirements, to know what the code imports.
+# - pyright: pyrightconfig.json, the type checks of the app (app/, with the plugin contract), the example
+#   plugins, the desktop apps and the demo; then pyrightconfig.windows.json, the Windows app as on Windows.
+#   It needs the app's own requirements, to know what the code imports.
 name: Lint
 
 on:
@@ -10,7 +11,7 @@ on:
     paths:
       - "**.py"
       - "ruff.toml"
-      - "pyrightconfig.json"
+      - "pyrightconfig*.json"
       - "requirements.txt"
       - "requirements-dev.txt"
       - ".github/workflows/lint.yml"
@@ -40,3 +41,4 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements.txt "$(grep '^pyright==' requirements-dev.txt | cut -d' ' -f1)"
       - run: python -m pyright
+      - run: python -m pyright -p pyrightconfig.windows.json

@@ -200,8 +200,8 @@ def add_tools(dest, arch):
         with tarfile.open(fileobj=io.BytesIO(fetch(url, sha256))) as tar:
             for m in tar.getmembers():  # by file name, wherever the archive keeps it
                 name = m.name.rsplit("/", 1)[-1]
-                if m.isfile() and name in want:
-                    (tools / want[name]).write_bytes(tar.extractfile(m).read())
+                if m.isfile() and name in want and (f := tar.extractfile(m)) is not None:
+                    (tools / want[name]).write_bytes(f.read())
         if not (tools / next(iter(want.values()))).is_file():
             sys.exit(f"{url.rsplit('/', 1)[1]} has no {next(iter(want))}")
     for name in ("uv", "7zz"):
@@ -421,8 +421,9 @@ def app_version():
 def main():
     if not sys.platform.startswith("linux"):
         sys.exit("This builds the Linux app; run it on Linux (WSL works too).")
-    sys.stdout.reconfigure(line_buffering=True)  # in order with uv's output
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    if isinstance(sys.stdout, io.TextIOWrapper):  # in order with uv's output
+        sys.stdout.reconfigure(line_buffering=True)
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     ap.add_argument("--dest", type=Path, default=BUILD / "MangaVibe", help="the folder to build")
     ap.add_argument("--version", help="the app's version (default: from git describe, e.g. 3.19.0-4-gabc1234)")
     ap.add_argument("--no-window", action="store_true",

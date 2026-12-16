@@ -174,8 +174,8 @@ def add_tools(res, arch):
         with tarfile.open(fileobj=io.BytesIO(fetch(url, sha256))) as tar:
             for m in tar.getmembers():  # by file name, wherever the archive keeps it
                 name = m.name.rsplit("/", 1)[-1]
-                if m.isfile() and name in want:
-                    (tools / want[name]).write_bytes(tar.extractfile(m).read())
+                if m.isfile() and name in want and (f := tar.extractfile(m)) is not None:
+                    (tools / want[name]).write_bytes(f.read())
         if not (tools / next(iter(want.values()))).is_file():
             sys.exit(f"{url.rsplit('/', 1)[1]} has no {next(iter(want))}")
     for name in ("uv", "7zz"):
