@@ -7,6 +7,7 @@ often chapters came out lately (an estimate: no site gives future dates for mang
 import re
 import statistics
 from datetime import date, timedelta
+from itertools import pairwise
 
 API = "https://api.mangaupdates.com/v1"
 MIN_RELEASES = 3     # fewer chapters with a date: no estimate
@@ -76,7 +77,7 @@ def estimate(rows, today: date) -> dict | None:
     for day, n in days:
         by_day[day] = max(n, by_day.get(day, n))
     dates = sorted(by_day)[-(GAPS + 1):]
-    gaps = [(b - a).days for a, b in zip(dates, dates[1:]) if (b - a).days >= MIN_GAP]
+    gaps = [(b - a).days for a, b in pairwise(dates) if (b - a).days >= MIN_GAP]
     if len(gaps) < MIN_RELEASES - 1:
         return None
     every = statistics.median(gaps)

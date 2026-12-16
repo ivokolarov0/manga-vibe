@@ -1,6 +1,6 @@
 """New books (#395): what a scan adds, as a feed and as a message."""
 import zipfile
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from app.db import SessionLocal
 from app.models import Book, Series
@@ -28,7 +28,7 @@ def test_a_scan_tells_what_it_added(client, monkeypatch):
     monkeypatch.setattr(nb, "send", lambda ctx, title, body: sent.append((title, body)) or [])
     with SessionLocal() as db:
         s = db.query(Series).filter(Series.folder_name == "Hana to Akuma").one()
-        s.added_at = datetime.now(timezone.utc) - timedelta(days=3)  # settled: here before
+        s.added_at = datetime.now(UTC) - timedelta(days=3)  # settled: here before
         db.commit()
     folder = TMP / "manga" / "Hana to Akuma"
     new = folder / "Hana_to_Akuma_v09_ch99_[OT].zip"

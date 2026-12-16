@@ -34,6 +34,21 @@ prints a LAN address for testing on a phone. Several worktrees can run at once.
 .venv/Scripts/python -m pytest
 ```
 
+## Python rules
+
+The house rules for Python are in [`ruff.toml`](../ruff.toml), checked by [ruff](https://docs.astral.sh/ruff/)
+(installed with `requirements-dev.txt`). `tests/test_lint.py` runs it with the tests, and the Lint workflow
+on every pull request.
+
+```bash
+.venv/Scripts/python -m ruff check .         # what's wrong
+.venv/Scripts/python -m ruff check --fix .   # fix what it can by itself
+```
+
+`ruff.toml` turns rules off in two groups, each with its reason: ones that don't fit how MangaVibe is
+written, and "later" ones the existing code still breaks in many places. Take a "later" rule out of the
+list in a pull request that fixes all of its places. A `# noqa: CODE` on a line needs a reason after it.
+
 ## Docker image
 
 - `python build.py` builds `mangavibe:latest` locally, `--run` starts it with `docker-compose.yml`,

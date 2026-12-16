@@ -675,8 +675,8 @@ def test_desktop_needs_new_installer(desktop):
     same = {p: t.replace("\n", "\r\n") for p, t in desktop_files(desktop).items()
             if p in updater.INSTALLER_FILES[desktop]}
     assert not updater.needs_new_image(same)
-    for path in same:  # the launcher, the window and tray, the build script: each one counts
-        assert updater.needs_new_image({**same, path: same[path] + "X = 1\n"}), path
+    for path, text in same.items():  # the launcher, the window and tray, the build script: each one counts
+        assert updater.needs_new_image({**same, path: text + "X = 1\n"}), path
     assert updater.needs_new_image({})  # an older version without desktop/ can't run in the app
 
 
@@ -697,7 +697,7 @@ def test_desktop_install(desktop):
     d = updater.install(SHA1, downloader=downloader(desktop_files(desktop)))
     assert (d / "desktop" / "launcher.py").read_text() == LAUNCHER  # kept from the download
     assert (config.DATA_DIR / "code" / "current").read_text() == SHA1
-    with pytest.raises(RuntimeError, match="new installer|new download"):
+    with pytest.raises(RuntimeError, match=r"new installer|new download"):
         updater.install(SHA2, downloader=downloader(desktop_files(desktop, launcher=LAUNCHER + "X = 1\n")))
 
 

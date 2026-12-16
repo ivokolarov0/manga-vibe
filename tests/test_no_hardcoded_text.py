@@ -20,7 +20,7 @@ APP = ROOT / "app"
 
 # words that are the same in every language: names, symbols, units, examples of what to type
 ALLOWED = {"MangaVibe", "A", "z", "Az", "…", "‹", "›", "×", "–", "·", "#", "/volume1/manga", "github_pat_…",
-           "https://anilist.co/manga/…", "https://www.mangaupdates.com/series/…", "–"}
+           "https://anilist.co/manga/…", "https://www.mangaupdates.com/series/…"}
 
 MARKUP = sorted([*(APP / "web" / "templates").rglob("*.html"), *(APP / "plugins" / "builtin").rglob("*.html")])
 SCRIPTS = sorted([APP / "web" / "static" / "js" / "app.js", APP / "web" / "static" / "js" / "reader.js",

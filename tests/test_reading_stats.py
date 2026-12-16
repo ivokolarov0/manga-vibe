@@ -1,5 +1,5 @@
 """Reading stats (#394): sessions from the pages read, and the numbers the Stats page shows."""
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, UTC
 
 from app.db import SessionLocal
 from app.plugins import manager as plugins
@@ -24,7 +24,7 @@ def rows(db):
 
 
 def test_sessions_from_pages(client):  # client: the database is set up
-    t0 = datetime(2026, 3, 2, 20, 0, tzinfo=timezone.utc)
+    t0 = datetime(2026, 3, 2, 20, 0, tzinfo=UTC)
     with SessionLocal() as db:
         fresh(db)
         store.record(db, ev(t0, 0, None))                               # opened
@@ -61,7 +61,7 @@ def test_streaks():
 def test_summary_and_year(client):
     sid = next(s["id"] for s in client.get("/api/series", params={"q": "Hana to Akuma"}).json()["items"])
     book = client.get(f"/api/series/{sid}/books").json()[0]["id"]
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with SessionLocal() as db:
         fresh(db)
         for page in range(5):  # five pages a minute apart, today
@@ -102,18 +102,18 @@ def test_empty_sessions_and_finished_by_year(client):
     """A book opened and closed without reading counts nowhere; a series read over two years is finished
     in the second."""
     sid = next(s["id"] for s in client.get("/api/series", params={"q": "Hana to Akuma"}).json()["items"])
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with SessionLocal() as db:
         fresh(db)
         store.record(db, ev(now - timedelta(days=1), 3, 3, series=sid))  # nothing read
         db.commit()
-        assert store.summary(db, 1, timezone.utc)["streak"]["current"] == 0
-        assert store.summary(db, 1, timezone.utc)["periods"]["all"]["sessions"] == 0
+        assert store.summary(db, 1, UTC)["streak"]["current"] == 0
+        assert store.summary(db, 1, UTC)["periods"]["all"]["sessions"] == 0
         assert store.first_sessions(db, 1) == {}
         # finished: chapters in an earlier year, the last one this year
-        store.record(db, ev(datetime(now.year - 1, 6, 1, tzinfo=timezone.utc), 39, 38, book=901, series=sid,
+        store.record(db, ev(datetime(now.year - 1, 6, 1, tzinfo=UTC), 39, 38, book=901, series=sid,
                             completed=True))
-        store.record(db, ev(datetime(now.year, 1, 2, tzinfo=timezone.utc), 39, 38, book=902, series=sid,
+        store.record(db, ev(datetime(now.year, 1, 2, tzinfo=UTC), 39, 38, book=902, series=sid,
                             completed=True))
         db.commit()
         last = store.last_finished(db, 1)[sid]

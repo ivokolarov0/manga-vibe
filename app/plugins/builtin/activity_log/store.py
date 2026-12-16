@@ -6,7 +6,7 @@ name at the time, so the entries of an account that was removed still read well.
 `user_id` and on `kind`: the page lists the newest first and filters by person and by kind; the
 clean-up removes by `at`.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 
 from sqlalchemy import JSON, Column, DateTime, Index, Integer, MetaData, String, Table, cast, func, or_, select
 from sqlalchemy.exc import OperationalError
@@ -73,7 +73,7 @@ def _utc(value: datetime | None):
     """A time as the table keeps it: UTC, without a time zone."""
     if value is None:
         return None
-    return value.astimezone(timezone.utc).replace(tzinfo=None) if value.tzinfo else value
+    return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
 
 
 class NoMatch(Exception):
@@ -148,7 +148,7 @@ def each(db, batch=500, **filters):
 
 def remove_older_than(db, days: int) -> int:
     """Remove the entries older than `days` days. Not committed. Returns how many went."""
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
+    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
     try:
         return db.execute(table.delete().where(table.c.at < cutoff)).rowcount or 0
     except OperationalError:

@@ -188,7 +188,7 @@ def test_auto_match_anilist(client):
     sites = {l["site"] for l in s["links"]}
     assert {"AniList", "MyAnimeList", "MangaUpdates", "Official Site"} <= sites
     assert {"Romance", "Shoujo"} <= {t["name"] for t in s["tags"]}
-    assert [t for t in s["tags"] if t["name"] == "Twist Ending"][0]["spoiler"] is True
+    assert next(t for t in s["tags"] if t["name"] == "Twist Ending")["spoiler"] is True
     assert client.get(s["poster"]).headers["content-type"] == "image/webp"
     assert client.get(s["poster_large"]).headers["content-type"] == "image/jpeg"
 

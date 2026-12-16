@@ -129,7 +129,7 @@ def kinds(client, **params):
 
 
 def one(client, kind):
-    found = [e for e in entries(client, kind=kind)]
+    found = list(entries(client, kind=kind))
     assert len(found) == 1, found
     return found[0]
 
@@ -265,7 +265,7 @@ def test_no_entry_keeps_a_password_key_or_token(client, fresh, accounts_on):
 # ---------------------------------------------------------------- step 3 (#282): Settings → Activity
 
 def test_search_dates_people_and_targets(client, fresh):
-    from datetime import datetime, timedelta, timezone
+    from datetime import UTC, datetime, timedelta
     sid = next(s["id"] for s in client.get("/api/series").json()["items"] if s["title"] == "Series B")
     activity.log("series.moved", "Series B", target=("series", sid), details={"to": "Comics 100%"})
     activity.log("series.deleted", "Long Gone", target=("series", 999999))
@@ -283,7 +283,7 @@ def test_search_dates_people_and_targets(client, fresh):
     assert entries(client, q="_x_") == [] and entries(client, q="Comics Gone") == []
     assert [e["summary"] for e in entries(client, q="deleted gone")] == ["Long Gone"]  # the kind counts too
     # dates: from (inclusive) and before
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     assert len(entries(client, since=(now - timedelta(minutes=5)).isoformat())) == 4
     assert entries(client, until=(now - timedelta(minutes=5)).isoformat()) == []
     # the targets still there get a link on the page
@@ -342,13 +342,13 @@ O = "/api/plugins/activity-log/api/options"
 
 def _aged(summaries_days: dict):
     """Entries `days` old, one per summary (written, then moved into the past)."""
-    from datetime import datetime, timedelta, timezone
+    from datetime import UTC, datetime, timedelta
     from app.db import SessionLocal
     from app.plugins.builtin.activity_log import store
     for summary in summaries_days:
         activity.log("folder.changed", summary)
     manager.wait_idle()
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = datetime.now(UTC).replace(tzinfo=None)
     with SessionLocal() as db:
         for summary, days in summaries_days.items():
             db.execute(store.table.update().where(store.table.c.summary == summary)

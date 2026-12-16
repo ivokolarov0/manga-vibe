@@ -321,7 +321,7 @@ def test_hidden_only_with_a_tray(tmp_path, monkeypatch):
     """--tray (or "open_browser": false) on a desktop without a tray would leave MangaVibe running
     with nothing to see or quit: the window shows."""
     for tray, hidden in ((False, False), (True, True)):
-        monkeypatch.setattr(linux, "indicator_available", lambda: tray)
+        monkeypatch.setattr(linux, "indicator_available", lambda tray=tray: tray)
         assert linux.Desktop(tmp_path, tmp_path, "u", print, start_hidden=True).start_hidden is hidden
     monkeypatch.setattr(linux, "indicator_available", lambda: False)
     assert linux.Desktop(tmp_path, tmp_path, "u", print, start_hidden=True, with_window=False).start_hidden

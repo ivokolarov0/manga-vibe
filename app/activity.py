@@ -21,7 +21,7 @@ import json
 import logging
 import re
 from contextvars import ContextVar
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from app import users
 
@@ -114,7 +114,7 @@ def entry_of(kind, summary="", target=None, details=None) -> dict:
     if len(json.dumps(details, ensure_ascii=False)) > MAX_DETAILS:
         details = {"note": "too long to keep"}
     return {
-        "at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "at": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "user_id": None if who is None else who.id,
         "user_name": "" if who is None else who.name,
         "ip": ip, "via": via,

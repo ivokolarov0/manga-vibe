@@ -158,7 +158,7 @@ def _enc_varint(n):
 
 def field(num, value):
     """One encoded field: int (varint), float (fixed32), str/bytes (length-delimited)."""
-    if isinstance(value, bool) or isinstance(value, int):
+    if isinstance(value, int):  # bool too
         return _enc_varint(num << 3) + _enc_varint(int(value))
     if isinstance(value, float):
         return _enc_varint((num << 3) | 5) + struct.pack("<f", value)

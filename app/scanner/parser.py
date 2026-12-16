@@ -2,7 +2,6 @@
 is the `scanner:parser` job (#210): parse() asks the plugin doing it, built in
 app/plugins/builtin/filename_parser/. The order stays the core's."""
 from dataclasses import dataclass
-from typing import Optional
 
 from natsort import natsort_keygen, ns
 
@@ -24,12 +23,12 @@ def _builtin_parse(filename, series_title=""):
 @dataclass
 class Parsed:
     name: str
-    volume: Optional[float] = None
-    chapter: Optional[float] = None
-    chapter_end: Optional[float] = None
+    volume: float | None = None
+    chapter: float | None = None
+    chapter_end: float | None = None
     version: int = 1
     extra: bool = False
-    extra_index: Optional[float] = None
+    extra_index: float | None = None
     ref: object = None  # caller's object (e.g. a Book row), carried through order()
 
     def sort_key(self):

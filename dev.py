@@ -63,4 +63,4 @@ if __name__ == "__main__":
     if not lib.exists() and lib == HERE / "dev-library":
         make_sample_library(lib)
     import uvicorn
-    uvicorn.run("app.main:app", host="0.0.0.0", port=int(os.environ.get("PORT", 8090)))
+    uvicorn.run("app.main:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8090")))

@@ -1,5 +1,6 @@
 """Health, libraries, scanning, settings and plugins."""
 import html
+import math
 import os
 import string
 from pathlib import Path
@@ -271,7 +272,7 @@ def _autohide_number(v):
         n = float(v)
     except (TypeError, ValueError):
         return None
-    if n != n or n in (float("inf"), float("-inf")):
+    if not math.isfinite(n):  # nan, inf, -inf
         return None
     return int(n) if n.is_integer() else n
 

@@ -43,7 +43,7 @@ import tarfile
 import tempfile
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from urllib.parse import quote
 
@@ -160,7 +160,7 @@ def mark_started():
     d = running_dir()
     if d is not None and not (d / ".ok").exists():
         try:
-            (d / ".ok").write_text(datetime.now(timezone.utc).isoformat())
+            (d / ".ok").write_text(datetime.now(UTC).isoformat())
         except OSError as e:
             log.warning("Could not mark version %s as started: %s", d.name, e)
 
@@ -654,7 +654,7 @@ def backup_db(schema, version):
     _copy_db(_db_file(), tmp)
     os.replace(tmp, d / f"schema-{schema}.db")
     (d / f"schema-{schema}.json").write_text(json.dumps(
-        {"date": datetime.now(timezone.utc).isoformat(), "version": version}))
+        {"date": datetime.now(UTC).isoformat(), "version": version}))
     copies = sorted(d.glob("schema-*.json"), key=lambda f: (_read_json(f) or {}).get("date") or "", reverse=True)
     for f in copies[KEEP_DB_BACKUPS:]:
         f.unlink(missing_ok=True)

@@ -9,7 +9,7 @@ order mark, so spreadsheet programs read it as UTF-8. A cell that a spreadsheet 
 import csv
 import io
 import json
-from datetime import timedelta, timezone, tzinfo
+from datetime import timedelta, timezone, tzinfo, UTC
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.plugins.sdk import SessionLocal, t
@@ -42,7 +42,7 @@ def header() -> list[str]:
 
 
 def row_of(r, tz, words) -> list[str]:
-    at = r.at.replace(tzinfo=timezone.utc)
+    at = r.at.replace(tzinfo=UTC)
     who = words["system"] if r.user_id is None else r.user_name
     return [safe(v) for v in (
         at.strftime("%Y-%m-%d %H:%M:%S"), at.astimezone(tz).strftime("%Y-%m-%d %H:%M:%S"),

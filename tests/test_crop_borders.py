@@ -27,7 +27,7 @@ def png(im):
 
 
 def close(box, want, slack=3):
-    return all(abs(a - b) <= slack for a, b in zip(box, want))
+    return all(abs(a - b) <= slack for a, b in zip(box, want, strict=True))
 
 
 def test_white_and_black_borders_are_found():

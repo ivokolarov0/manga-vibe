@@ -16,7 +16,7 @@ def added(client):
         rows = db.query(Series).order_by(Series.id).limit(3).all()
         assert len(rows) == 3
         before = [(s.id, s.added_at) for s in rows]
-        for s, at in zip(rows, times):
+        for s, at in zip(rows, times, strict=True):
             s.added_at = at
         others = db.query(Series).filter(~Series.id.in_([s.id for s in rows])).all()
         kept = [(s.id, s.added_at) for s in others]

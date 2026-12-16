@@ -8,6 +8,7 @@ Shows the plugin features:
 """
 import json
 import re
+from itertools import pairwise
 
 from app.plugins import Action, FieldDef, Plugin
 
@@ -39,5 +40,5 @@ class TranslationGroups(Plugin):
     def run_action(self, ctx, action_key, series):
         chapters = sorted({int(b.chapter) for b in series.books
                            if b.chapter is not None and not b.hidden and b.missing_since is None})
-        gaps = [f"{a} -> {b}" for a, b in zip(chapters, chapters[1:]) if b - a > 1]
+        gaps = [f"{a} -> {b}" for a, b in pairwise(chapters) if b - a > 1]
         return "Missing chapters between: " + "; ".join(gaps) if gaps else "No gaps found"

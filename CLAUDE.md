@@ -1,5 +1,14 @@
 # Notes for AI agents working on MangaVibe
 
+## Python rules
+
+- Python follows `ruff.toml`. Run `.venv/Scripts/python -m ruff check .` before you finish; `tests/test_lint.py`
+  and the Lint workflow fail on any hit.
+- Fix the code rather than silencing it. A `# noqa: CODE` needs a reason after it (`# noqa: SIM115 - kept open`),
+  and don't add rules to `ignore` to get a change through.
+- Don't run `ruff check --fix` with import sorting (`I`) or `RUF022`: they reorder hand-grouped imports and
+  `__all__`, such as `app/plugins/sdk.py`'s, whose comments are the SDK's documentation.
+
 ## Settings cards and lists
 
 - Settings cards and lists (plugin pages too) must never show a divider under their last row.

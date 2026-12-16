@@ -20,7 +20,7 @@ Its API, at /api/plugins/release-calendar/api/:
 """
 import threading
 import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, UTC
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -77,7 +77,7 @@ def ensure_tables(db):
 
 
 def _now():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 # ---------------------------------------------------------------- asking MangaUpdates

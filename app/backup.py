@@ -33,7 +33,7 @@ import sqlite3
 import tempfile
 import zipfile
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 
 from sqlalchemy import create_engine, text
@@ -202,7 +202,7 @@ def export_to(dest: Path, include_tokens=False, include_activity=False) -> dict:
         finally:
             conn.close()
         manifest = {"app": "MangaVibe", "format": FORMAT, "schema": schema, "version": _version(),
-                    "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "created": datetime.now(UTC).isoformat(timespec="seconds"),
                     "tokens": bool(include_tokens), "activity_log": bool(include_activity), **_counts(copy)}
         with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr(MANIFEST, json.dumps(manifest, indent=2))

@@ -4,7 +4,7 @@ import os
 import shutil
 import threading
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
 from app import activity, config, images
@@ -66,7 +66,7 @@ def _tell_news():
 
 
 def now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _skip(name):
@@ -238,7 +238,7 @@ def _settled(series) -> bool:
     added = series.added_at
     if added is None:
         return False
-    return now() - (added if added.tzinfo else added.replace(tzinfo=timezone.utc)) > JUST_ADDED
+    return now() - (added if added.tzinfo else added.replace(tzinfo=UTC)) > JUST_ADDED
 
 
 def scan_series(db, lib, folder: Path, recheck_errors=True, reparse=False) -> Series | None:
@@ -543,7 +543,7 @@ def _remove_purged_files(gone_series, gone_books):
 
 
 def _aware(dt):
-    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def ensure_libraries(db, paths):

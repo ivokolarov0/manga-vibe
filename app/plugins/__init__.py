@@ -1021,7 +1021,7 @@ class PluginManager:
         the plugin says so (can_switch_off), or while it's the only one doing a job the app needs.
         Raises SwitchRefused. Returns {"started": [...], "stopped": [...]}: the plugins that run, or
         stopped running, because of it (a plugin whose need is met now starts too), each started once."""
-        from app.contracts import JOBS, job_label
+        from app.contracts import job_label
         from app.db import set_setting
         p = self.plugins.get(plugin_id)
         if p is None:

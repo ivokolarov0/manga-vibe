@@ -24,7 +24,7 @@ import csv
 import hashlib
 import io
 import re
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -112,7 +112,7 @@ def _row(r, lang):
     return {"id": r.id, "title": title_of(r.title, lang), "titles": r.title, "cover": r.cover,
             "shown_cover": cover_url(r.cover), "authors": r.authors,
             "status": r.status, "volumes": r.volumes, "chapters": r.chapters, "url": r.url, "site": r.site,
-            "ids": r.ids, "added_at": r.added_at.replace(tzinfo=timezone.utc).isoformat()}
+            "ids": r.ids, "added_at": r.added_at.replace(tzinfo=UTC).isoformat()}
 
 
 def arrivals(ctx, request) -> list[dict]:
@@ -180,7 +180,7 @@ def add(body: Entry, request: Request, ctx: Context = Depends(plugin_ctx)):
     new = ctx.db.execute(table.insert().values(
         user_id=uid, title=title, cover=body.cover, authors=body.authors, status=body.status, volumes=body.volumes,
         chapters=body.chapters, url=body.url, site=body.site, ids=ids,
-        added_at=datetime.now(timezone.utc).replace(tzinfo=None))).inserted_primary_key[0]
+        added_at=datetime.now(UTC).replace(tzinfo=None))).inserted_primary_key[0]
     ctx.db.commit()
     return _row(ctx.db.execute(select(table).where(T.id == new)).first(), title_lang(ctx.db))
 

@@ -459,7 +459,7 @@ def _work(ctx):
             if should_stop():
                 break
             if not again:
-                _edit_queue(lambda q: [x for x in q if x != sid])
+                _edit_queue(lambda q, sid=sid: [x for x in q if x != sid])
     finally:
         state.update(series=None, series_id=None, book_id=None, book=0, books=0)
         with _state_lock:

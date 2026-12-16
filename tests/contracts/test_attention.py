@@ -4,7 +4,6 @@ only the others' show.
 """
 import json
 import re
-import shutil
 
 import pytest
 

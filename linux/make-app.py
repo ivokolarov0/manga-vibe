@@ -173,7 +173,7 @@ def clear(dest):
     others = [n for n in names if n not in known]
     # ours: a finished build (base/sha), or one that stopped after its first step (the Python)
     ours = (dest / "base" / "sha").is_file() or (dest / "python" / "bin" / "python3").exists()
-    if names and not ours or others and not (dest / "base" / "sha").is_file():
+    if (names and not ours) or (others and not (dest / "base" / "sha").is_file()):
         sys.exit(f"{dest} is not empty and isn't a MangaVibe folder. Choose another --dest.")
     if others:
         print(f"Keeping what else is in {dest}: {', '.join(sorted(others))}")

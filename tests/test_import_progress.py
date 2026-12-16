@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.db import SessionLocal
-from app.models import Book, Progress, Series
+from app.models import Book, Progress
 from app.plugins.builtin.import_progress import mihon, servers
 
 API = "/api/plugins/import-progress/api"

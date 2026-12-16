@@ -16,7 +16,7 @@ The core does the rest: what the person may see at all (plugins' `series_filter(
 library; a filter plugin never sees or changes those conditions), the last sort on the title and the
 series' id (paging needs a stable order), paging, counts and the cards.
 """
-from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from datetime import date, datetime, time, timedelta, tzinfo, UTC
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException
@@ -116,7 +116,7 @@ def time_zone(params) -> tzinfo:
             return ZoneInfo(name)
         except (ZoneInfoNotFoundError, ValueError):
             pass
-    return timezone.utc
+    return UTC
 
 
 def day_range(params, start_key, end_key):
@@ -127,7 +127,7 @@ def day_range(params, start_key, end_key):
     tz = time_zone(params)
 
     def start(d):
-        return datetime.combine(d, time(), tz).astimezone(timezone.utc).replace(tzinfo=None)
+        return datetime.combine(d, time(), tz).astimezone(UTC).replace(tzinfo=None)
 
     first, last = day(params, start_key), day(params, end_key)
     return (start(first) if first else None, start(last + timedelta(days=1)) if last else None)

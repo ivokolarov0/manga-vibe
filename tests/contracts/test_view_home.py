@@ -128,7 +128,7 @@ def test_rows_from_a_plugin(client, install, caplog):
     assert listed.index("my-rows:az") > listed.index("updated")
     client.put("/api/settings", json={"home_layout": {"order": ["my-rows:links"], "hidden": ["my-rows:az"]}})
     try:
-        assert list(rows(client))[0] == "my-rows:links" and "my-rows:az" not in rows(client)
+        assert next(iter(rows(client))) == "my-rows:links" and "my-rows:az" not in rows(client)
     finally:
         client.put("/api/settings", json={"home_layout": {}})
     # switched off: its rows are gone

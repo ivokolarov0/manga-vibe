@@ -1,7 +1,8 @@
 """Shared helpers for the API: titles, reading status, serialisation."""
 import functools
 import os
-from datetime import datetime, timezone
+from datetime import datetime, UTC
+from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple
 
@@ -97,7 +98,7 @@ def raise_progress(db, user_id: int, book: Book, page: int = 0, completed: bool 
 
 
 def now():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def display_title(series, lang="english"):
@@ -393,7 +394,7 @@ def numberings(db, series):
 def chapter_gaps(num):
     """[(after, before)] where whole chapters are missing, e.g. [(14, 52)], from a numbering()."""
     runs = num.get("chapters") or []
-    return [(a[1], b[0]) for a, b in zip(runs, runs[1:])]
+    return [(a[1], b[0]) for a, b in pairwise(runs)]
 
 
 def collection_of(series, num):

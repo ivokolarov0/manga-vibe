@@ -8,7 +8,7 @@ items behind, which the lists skip (and clean up when they're read).
 
 The plugin's own tables, made when it starts.
 """
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 
 from sqlalchemy import (Boolean, Column, DateTime, Index, Integer, MetaData, String, Table, delete, func, or_,
                         select, update)
@@ -45,7 +45,7 @@ L, I = lists.c, items.c
 
 
 def now():
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def ensure_tables(db):
