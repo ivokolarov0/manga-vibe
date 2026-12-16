@@ -393,11 +393,18 @@ def migrate(eng):
             conn.execute(text(trigger))
 
 
-def db_file() -> Path:
-    """The SQLite database's file, once init() made the engine."""
-    name = engine.url.database if engine is not None else None
-    if not name:
+def get_engine() -> Engine:
+    """The engine init_db() made; an error before that."""
+    if engine is None:
         raise RuntimeError("The database isn't set up yet")
+    return engine
+
+
+def db_file() -> Path:
+    """The SQLite database's file, once init_db() made the engine."""
+    name = get_engine().url.database
+    if not name:
+        raise RuntimeError("The database has no file")
     return Path(name)
 
 

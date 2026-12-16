@@ -4,13 +4,12 @@ slot, in a box shown while it's open, and MV_PLUGIN_PAGES says which there are (
 isn't available" message, Settings' rows that open them).
 """
 import json
-import re
 import shutil
 
 import pytest
 
 from app.plugins import Page, web
-from tests.conftest import TMP
+from tests.conftest import TMP, found
 
 PLUGINS_DIR = TMP / "data" / "plugins"
 MOVED = {"new-books": "new-books", "collections": "collections", "stats": "reading-stats",
@@ -18,11 +17,11 @@ MOVED = {"new-books": "new-books", "collections": "collections", "stats": "readi
 
 
 def plugin_pages(page):
-    return {p["key"]: p for p in json.loads(re.search(r"window\.MV_PLUGIN_PAGES = (.*?);\s", page).group(1))}
+    return {p["key"]: p for p in json.loads(found(r"window\.MV_PLUGIN_PAGES = (.*?);\s", page).group(1))}
 
 
 def settings_keys(page):
-    return [p["key"] for p in json.loads(re.search(r"window\.MV_SETTINGS_PAGES = (.*?);\s", page).group(1))]
+    return [p["key"] for p in json.loads(found(r"window\.MV_SETTINGS_PAGES = (.*?);\s", page).group(1))]
 
 
 def test_the_built_in_pages_left_settings(client):
@@ -40,7 +39,7 @@ def test_the_built_in_pages_left_settings(client):
     assert 'class="page-missing"' in page and "This page isn&#x27;t available" in page
     # Home's See all and the Sidebar's entries go to the new addresses
     from app.plugins import manager
-    see_all = {s.key: s.see_all for pid in ("new-books", "release-calendar") for s in manager.get(pid).home_sections}
+    see_all = {s.key: s.see_all for pid in ("new-books", "release-calendar") for s in manager.plugins[pid].home_sections}
     assert see_all == {"new": "#/p/new-books", "coming": "#/p/releases"}
     for key in ("new-books", "collections", "stats"):
         assert f'href="#/p/{key}"' in page and f"MangaVibe.page() === '{key}'" in page, key

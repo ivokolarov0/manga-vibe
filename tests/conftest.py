@@ -1,10 +1,13 @@
-"""Test setup: a temporary /data and a small generated library."""
+"""Test setup: a temporary /data and a small generated library, and helpers the tests share."""
+import importlib.util
 import io
 import os
+import re
 import shutil
 import tempfile
 import zipfile
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -22,6 +25,39 @@ def png(color, size=(400, 600)):
     buf = io.BytesIO()
     Image.new("RGB", size, color).save(buf, "PNG")
     return buf.getvalue()
+
+
+def pixel(im: Image.Image, xy: tuple[int, int]) -> tuple[int, ...]:
+    """The pixel at xy as a tuple, whatever the image's mode (getpixel gives one number for a grey image)."""
+    px = im.getpixel(xy)
+    return tuple(int(v) for v in px) if isinstance(px, tuple) else (int(px or 0),)
+
+
+def found(pattern: str, text: str, flags: int = 0) -> re.Match[str]:
+    """re.search that fails the test when the pattern isn't there."""
+    m = re.search(pattern, text, flags)
+    assert m is not None, f"{pattern!r} isn't in the text"
+    return m
+
+
+def connections_in_use() -> int:
+    """How many of the app's database connections are taken from the pool right now."""
+    from sqlalchemy.pool import QueuePool
+
+    from app import db
+    pool = db.get_engine().pool
+    assert isinstance(pool, QueuePool), "app/db.py makes a pool of connections (pool_size)"
+    return pool.checkedout()
+
+
+def load_file(name: str, path: Path) -> ModuleType:
+    """A Python file that isn't importable by name (desktop/launcher.py, windows/make-folder.py), as module `name`."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"{path} can't be loaded")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def make_zip(path: Path, pages=3, extra_files=()):

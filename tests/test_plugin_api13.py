@@ -58,7 +58,7 @@ def test_find_user(client):
         assert client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1", "admin": False}).status_code == 200
         with SessionLocal() as db:
             kid = manager.find_user(db, 2)
-        assert (kid.id, kid.name, kid.can_manage) == (2, "Kid", False)
+        assert kid is not None and (kid.id, kid.name, kid.can_manage) == (2, "Kid", False)
         # the kid's own request, by the scope: runs as the kid, and may not manage the app
         assert call_guard("/api/series", kid) == (200, kid)
         assert client.delete(f"{A}/accounts/2").status_code == 200

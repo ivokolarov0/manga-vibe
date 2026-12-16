@@ -1,15 +1,14 @@
 """desktop/launcher.py (issues #365, #375, #376): which code it runs, the same rules as
 docker/entrypoint.sh, on Windows, Mac and Linux."""
-import importlib.util
 import sys
 from pathlib import Path
 
 import pytest
 
+from tests.conftest import load_file
+
 ROOT = Path(__file__).resolve().parent.parent
-_spec = importlib.util.spec_from_file_location("mangavibe_launcher", ROOT / "desktop" / "launcher.py")
-launcher = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(launcher)
+launcher = load_file("mangavibe_launcher", ROOT / "desktop" / "launcher.py")
 
 BASE = "b" * 40
 SHA1, SHA2 = "1" * 40, "2" * 40
@@ -20,7 +19,7 @@ def code(tmp_path):
     return tmp_path / "code"
 
 
-def version(code, sha, image=BASE, ok=False, tries=None):
+def version(code, sha, image: str | None = BASE, ok=False, tries=None):
     d = code / sha
     (d / "app").mkdir(parents=True)
     (d / "app" / "main.py").write_text("")
@@ -222,10 +221,7 @@ def test_log_file_starts_again_when_full(tmp_path, monkeypatch):
 
 
 def _make_folder():
-    spec = importlib.util.spec_from_file_location("mv_make_folder", ROOT / "windows" / "make-folder.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return load_file("mv_make_folder", ROOT / "windows" / "make-folder.py")
 
 
 def test_make_folder_runs_again_after_a_failed_build(tmp_path):

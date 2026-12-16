@@ -1,9 +1,9 @@
-// The Windows app, checked as on Windows: `python -m pyright -p pyrightconfig.windows.json`. It can't be in
-// pyrightconfig.json's run, because pyright reads the standard library's stubs (winreg, os.startfile,
-// ctypes.windll) for the run's system, not for each file.
+// The Windows app and its tests, checked as on Windows: `python -m pyright -p pyrightconfig.windows.json`.
+// They can't be in pyrightconfig.json's run, because pyright reads the standard library's stubs (winreg,
+// os.startfile, ctypes.windll) for the run's system, not for each file.
 {
   "extends": "./pyrightconfig.json",
-  "include": ["desktop/windows.py"],
+  "include": ["desktop/windows.py", "tests/test_windows_desktop.py"],
   "exclude": [],
   "pythonPlatform": "Windows",
   "executionEnvironments": [

@@ -1,5 +1,4 @@
 """desktop/windows.py and launcher.supervise() (issue #365 step 3): the window and tray, without a screen."""
-import importlib.util
 import json
 import sys
 import threading
@@ -7,14 +6,13 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import load_file
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load(name, file, folder="desktop"):
-    spec = importlib.util.spec_from_file_location(name, ROOT / folder / file)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return load_file(name, ROOT / folder / file)
 
 
 desktop = _load("mv_desktop", "windows.py")

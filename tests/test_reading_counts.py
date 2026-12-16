@@ -16,7 +16,7 @@ def stored_and_counted():
     from app import db as database
     read = lambda c: (set(c.execute(text("SELECT * FROM series_total WHERE total OR main")).all()),  # noqa: E731
                       set(c.execute(text("SELECT * FROM series_read WHERE done OR started OR done_main")).all()))
-    with database.engine.connect() as c:
+    with database.get_engine().connect() as c:
         stored = read(c)
         database.rebuild_reading_counts(c)
         counted = read(c)

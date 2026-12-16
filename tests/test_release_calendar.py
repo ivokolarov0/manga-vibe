@@ -41,7 +41,7 @@ def test_a_weekly_series_comes_a_week_after_its_last_chapter():
 
 def test_an_estimate_in_the_past_moves_on_by_whole_gaps():
     guess = cadence.estimate(weekly(date(2026, 11, 26), 10, 6), TODAY)  # 17 days ago, still within a break's limit
-    assert guess["date"] == date(2026, 12, 17) and guess["chapter"] == 16
+    assert guess is not None and guess["date"] == date(2026, 12, 17) and guess["chapter"] == 16
 
 
 def test_no_estimate_for_a_break_or_too_little():
@@ -55,7 +55,7 @@ def test_no_estimate_for_a_break_or_too_little():
 def test_after_a_half_chapter_comes_the_next_whole_one():
     rows = weekly(date(2026, 12, 3), 48, 4)  # 48 ... 51
     rows.insert(0, {"chapter": "51.5", "volume": None, "groups": "", "date": date(2026, 12, 10)})
-    assert cadence.estimate(rows, TODAY)["chapter"] == 52
+    assert (cadence.estimate(rows, TODAY) or {}).get("chapter") == 52
     assert cadence.roll(date(2026, 12, 1), 7, TODAY) == date(2026, 12, 15)
     assert cadence.roll(date(2026, 12, 20), 7, TODAY) == date(2026, 12, 20)
 
@@ -127,7 +127,7 @@ def test_series_are_asked_and_shown(client, monkeypatch):
         assert up[0]["date"] == (today + timedelta(days=4)).isoformat()
         # finished: never asked again, and forgotten at the next round
         with SessionLocal() as db:
-            db.get(Series, sid).publication_status = "FINISHED"
+            db.get_one(Series, sid).publication_status = "FINISHED"
             db.commit()
             assert all(x[0] != sid for x in rc.due(db, later))
             assert rc.prune(db) >= 1
@@ -137,7 +137,7 @@ def test_series_are_asked_and_shown(client, monkeypatch):
     finally:
         client.patch(f"/api/series/{sid}", json={"favorite": False})
         with SessionLocal() as db:
-            db.get(Series, sid).publication_status = status
+            db.get_one(Series, sid).publication_status = status
             db.query(SeriesExternalId).filter_by(series_id=sid, site="mangaupdates").delete()
             db.execute(rc.release.delete())
             db.execute(rc.release_series.delete())

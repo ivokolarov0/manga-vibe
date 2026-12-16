@@ -26,7 +26,7 @@ def added(client):
     yield [sid for sid, _ in before]
     with SessionLocal() as db:
         for sid, at in before + kept:
-            db.get(Series, sid).added_at = at
+            db.get_one(Series, sid).added_at = at
         db.commit()
 
 

@@ -293,7 +293,7 @@ def test_older_version_is_not_offered(image, monkeypatch, client):
     """Back on Stable after following main: the newest release is older than the running commit."""
     github_channels(monkeypatch, compare_status="behind")
     updater.check(force=True)
-    assert updater.latest["behind"]
+    assert updater.latest and updater.latest["behind"]
     info = client.get("/api/update").json()
     assert info["available"] is None and info["channel"] == "stable"
     assert client.post("/api/update/install", json={"sha": SHA2}).status_code == 409
@@ -343,7 +343,7 @@ def test_prerelease_with_only_drafts_falls_back(image, monkeypatch):
 def test_channel_change_and_the_cached_check(image, monkeypatch, client):
     github_channels(monkeypatch)
     client.put("/api/update/channel", json={"channel": "main"})
-    assert updater.latest["channel"] == "main"
+    assert updater.latest and updater.latest["channel"] == "main"
     github_channels(monkeypatch, compare_code=403)  # the check after switching back fails
     client.put("/api/update/channel", json={"channel": "stable"})
     updater.load_cached()  # a restart: main's offer doesn't come back on Stable
@@ -398,10 +398,12 @@ def test_update_api(client, image, monkeypatch):
     assert client.post("/api/update/install", json={"sha": SHA2}).json() == {"ok": True}
     assert started == [SHA2]
 
-    updater.latest["needs_image"] = True
+    latest = updater.latest  # what the check above found
+    assert latest is not None
+    latest["needs_image"] = True
     assert client.post("/api/update/install", json={"sha": SHA2}).status_code == 409
 
-    updater.latest["version"] = "v1.4.0"
+    latest["version"] = "v1.4.0"
     assert client.get("/api/update").json()["available"]["short"] == "v1.4.0"
 
 
@@ -747,8 +749,6 @@ def test_desktop_fetch_latest_checks_the_launcher(desktop, monkeypatch):
 
 def test_launcher_restart_code_matches():
     """desktop/launcher.py starts the app again on the code updater.restart() exits with."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("mv_launcher", ROOT / "desktop" / "launcher.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    from tests.conftest import load_file
+    mod = load_file("mv_launcher", ROOT / "desktop" / "launcher.py")
     assert mod.RESTART_EXIT == updater.RESTART_EXIT

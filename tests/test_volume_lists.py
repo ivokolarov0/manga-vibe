@@ -18,7 +18,7 @@ def book(volume=None, chapter=None, chapter_end=None, pages=30, extra=False):
 MDX = "6b8f2a1e-1111-4222-8333-944455556666"
 
 
-def series(volumes=None, chapters=None, split=None, listed=None, status="FINISHED", mdx=MDX):
+def series(volumes=None, chapters=None, split=None, listed=None, status="FINISHED", mdx: str | None = MDX):
     return SimpleNamespace(id=1, volumes_total=volumes, chapters_total=chapters, publication_status=status,
                            collection_complete=False, editions=None, edition_volumes=None,
                            volume_split=split, volume_list=listed,
@@ -53,27 +53,33 @@ def test_the_guess_needs_both_counts():
     assert volume_lists.estimate(series(volumes=3), loose) is None
     assert volume_lists.estimate(series(chapters=17), loose) is None
     # 17 chapters, all here, of equal pages: split by pages
-    guess = volume_lists.estimate(series(volumes=3, chapters=17), loose)
+    guess = volume_lists.estimate(series(volumes=3, chapters=17), loose) or []
     assert [(g["first"], g["last"]) for g in guess] == [(1, 6), (7, 12), (13, 17)]
     # a chapter missing: evenly by number
-    guess = volume_lists.estimate(series(volumes=3, chapters=17), loose[1:])
+    guess = volume_lists.estimate(series(volumes=3, chapters=17), loose[1:]) or []
     assert [(g["first"], g["last"]) for g in guess] == [(1, 5), (6, 11), (12, 17)]
     # thick early chapters: the first volume has fewer of them
     thick = [book(chapter=c, pages=90 if c <= 3 else 30) for c in range(1, 13)]
     guess = volume_lists.estimate(series(volumes=2, chapters=12), thick)
-    assert guess[0]["last"] < 6
+    assert guess and guess[0]["last"] < 6
 
 
 def test_which_list_wins():
     loose = [book(chapter=c) for c in range(1, 18)]
     mdx = {"source": "mangadex", "id": MDX, "volumes": [[1, [1, 2, 3]]]}
-    assert volume_lists.volume_map(series(volumes=3, chapters=17, split=[[1, 9]], listed=mdx), loose)["source"] == "owner"
-    assert volume_lists.volume_map(series(volumes=3, chapters=17, listed=mdx), loose)["source"] == "mangadex"
-    assert volume_lists.volume_map(series(volumes=3, chapters=17), loose)["source"] == "estimate"
+
+    def source(s):
+        """Whose volume list the series gets, or None without one."""
+        m = volume_lists.volume_map(s, loose)
+        return m and m["source"]
+
+    assert source(series(volumes=3, chapters=17, split=[[1, 9]], listed=mdx)) == "owner"
+    assert source(series(volumes=3, chapters=17, listed=mdx)) == "mangadex"
+    assert source(series(volumes=3, chapters=17)) == "estimate"
     assert volume_lists.volume_map(series(), loose) is None
     # a list kept from another MangaDex entry (a fixed match) or after the id went isn't used
     other = "7c9e3b2f-2222-4333-8444-a55566667777"
-    assert volume_lists.volume_map(series(volumes=3, chapters=17, listed=mdx, mdx=other), loose)["source"] == "estimate"
+    assert source(series(volumes=3, chapters=17, listed=mdx, mdx=other)) == "estimate"
     assert volume_lists.volume_map(series(listed=mdx, mdx=None), loose) is None
 
 
@@ -197,7 +203,7 @@ def test_mangadex_list_is_asked_in_the_background(client, monkeypatch):
     monkeypatch.setattr(http, "get_json", fake_get_json)
     monkeypatch.setattr(volume_lists, "_start", lambda *a: volume_lists._fetch(*a))  # at once, not in a thread
     with SessionLocal() as db:
-        db.get(Series, sid).set_external_id("mangadex", mdx)
+        db.get_one(Series, sid).set_external_id("mangadex", mdx)
         db.commit()
     url = f"/api/series/{sid}/bookcase"
     try:
@@ -209,7 +215,7 @@ def test_mangadex_list_is_asked_in_the_background(client, monkeypatch):
         assert v9["source"] == "mangadex" and v9["partial"] == {"have": 1, "of": 7}
         # a failed ask isn't repeated at once
         with SessionLocal() as db:
-            db.get(Series, sid).volume_list = None
+            db.get_one(Series, sid).volume_list = None
             db.commit()
         monkeypatch.setattr(http, "get_json", lambda u, **kw: (_ for _ in ()).throw(http.ProviderError("down")))
         assert client.get(url).json()["volumes"]["pending"] is True
@@ -217,7 +223,7 @@ def test_mangadex_list_is_asked_in_the_background(client, monkeypatch):
     finally:
         volume_lists._failed.clear()
         with SessionLocal() as db:
-            s = db.get(Series, sid)
+            s = db.get_one(Series, sid)
             s.set_external_id("mangadex", None)
             s.volume_list = None
             db.commit()

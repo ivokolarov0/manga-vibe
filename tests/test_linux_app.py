@@ -1,6 +1,5 @@
 """linux/make-app.py and the start script (issue #376), the parts that run anywhere. The folder itself
 is built and tried on Linux runners (.github/workflows/linux.yml, linux/try-app.py)."""
-import importlib.util
 import json
 import os
 import subprocess
@@ -10,15 +9,13 @@ from pathlib import Path
 import pytest
 
 from app import updater
+from tests.conftest import load_file
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load(name, path):
-    spec = importlib.util.spec_from_file_location(name, ROOT / path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return load_file(name, ROOT / path)
 
 
 make_app = _load("mv_linux_make_app", "linux/make-app.py")

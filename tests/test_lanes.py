@@ -52,7 +52,7 @@ def test_other_requests_are_not_held_up():
     for s in (scope("/api/links/3/icon"),  # may ask another website
               scope("/api/plugins/x/api/y"),  # a plugin's own
               scope("/api/series/3", method="DELETE"),  # deletes files
-              scope("/api/series/3", **{"mangavibe.internal": True})):  # the server's own call
+              {**scope("/api/series/3"), "mangavibe.internal": True}):  # the server's own call
         app = Busy()
         anyio.run(run_all, QuickLane(app), [dict(s) for _ in range(6)])
         assert app.most == 6, s

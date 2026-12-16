@@ -70,7 +70,7 @@ def test_plugin_changes_do_not_fire_events(client, log_plugin):
     client.post("/api/plugins/reading-log/actions/clear")
     with SessionLocal() as db:
         ctx = Context(log_plugin, db)
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         ctx.set_reading_status(s, "completed")
         assert ctx.reading_status(s) == "completed"
         with pytest.raises(ValueError):

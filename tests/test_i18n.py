@@ -7,6 +7,7 @@ import pytest
 
 from app import i18n
 from app.plugins import web
+from tests.conftest import found
 
 
 @pytest.fixture(autouse=True)
@@ -219,9 +220,9 @@ def test_page_in_the_browsers_language(client):
     assert '<html lang="bg"' in page
     assert "Търсене в библиотеката" in page  # the search box, drawn on the server
     # Settings' menu (a plugin's settings_pages label) and the texts for t() in the browser
-    pages = json.loads(re.search(r"window\.MV_SETTINGS_PAGES = (.*?);\n", page)[1])
+    pages = json.loads(found(r"window\.MV_SETTINGS_PAGES = (.*?);\n", page)[1])
     assert {"Изглед", "Добавки"} <= {p["label"] for p in pages}
-    texts = json.loads(re.search(r"window\.MV_I18N = (.*?);  //", page)[1])
+    texts = json.loads(found(r"window\.MV_I18N = (.*?);  //", page)[1])
     assert texts["lang"] == "bg" and texts["messages"]["Saved"] == "Запазено"
     assert texts["languages"] == ["en", "bg", "de", "ja"]
 

@@ -9,7 +9,7 @@ import zipfile
 import pytest
 from PIL import Image
 
-from tests.conftest import TMP, make_zip, png
+from tests.conftest import TMP, make_zip, pixel, png
 
 ROOT = TMP / "manga"
 
@@ -81,7 +81,8 @@ def test_convert_page():
     assert core.convert_page(noisy_jpeg(), "jxl", 85) is None  # wouldn't get smaller: kept
     assert core.convert_page(b"not an image", "jxl", 85) is None
     for fmt in ("avif", "webp"):
-        assert Image.open(io.BytesIO(core.convert_page(data, fmt, 70))).format == fmt.upper()
+        smaller = core.convert_page(data, fmt, 70)
+        assert smaller is not None and Image.open(io.BytesIO(smaller)).format == fmt.upper()
 
 
 def test_switched_off_by_default(client):
@@ -259,8 +260,10 @@ def test_grey_check_sees_small_colour():
     from app.plugins.builtin.optimize import core
     im = Image.new("RGB", (2000, 3000), (128, 128, 128))
     im.paste((200, 30, 30), (100, 100, 112, 112))  # 12 x 12 pixels of red
-    assert core._prepare(im).mode == "RGB"
-    assert core._prepare(Image.new("RGB", (2000, 3000), (128, 129, 127))).mode == "L"
+    colour = core._prepare(im)
+    assert colour is not None and colour.mode == "RGB"
+    grey = core._prepare(Image.new("RGB", (2000, 3000), (128, 129, 127)))
+    assert grey is not None and grey.mode == "L"
 
 
 def test_colour_profile_becomes_srgb():
@@ -270,7 +273,7 @@ def test_colour_profile_becomes_srgb():
     im = Image.new("RGB", (400, 600), (200, 30, 30))
     im.info["icc_profile"] = srgb
     out = core._prepare(im)
-    assert out.mode == "RGB" and abs(out.getpixel((10, 10))[0] - 200) <= 2
+    assert out is not None and out.mode == "RGB" and abs(pixel(out, (10, 10))[0] - 200) <= 2
     im.info["icc_profile"] = b"not a profile"
     assert core._prepare(im) is None  # a profile that can't be read: the page stays as it is
 

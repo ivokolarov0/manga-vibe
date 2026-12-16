@@ -31,6 +31,7 @@ def test_set_and_clear_it(client):
     l = client.get("/api/libraries").json()[0]
     with SessionLocal() as db:
         s = db.query(Series).filter_by(library_id=l["id"]).first()
+        assert s is not None
         sid, rest = s.id, s.folder_path[len(l["root_path"]):].replace("\\", "/").strip("/")
     try:
         assert client.get(f"/api/series/{sid}").json()["host_path"] is None

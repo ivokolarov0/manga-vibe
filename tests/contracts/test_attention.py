@@ -3,11 +3,10 @@ keep their keys; a plugin adds a list of its own (shown, counted, ignorable); wi
 only the others' show.
 """
 import json
-import re
 
 import pytest
 
-from tests.conftest import TMP
+from tests.conftest import TMP, found
 
 PLUGINS_DIR = TMP / "data" / "plugins"
 BUILTIN = ["unreadable", "matches", "same", "duplicates", "gaps", "unsupported"]
@@ -33,7 +32,7 @@ class NoCover(Plugin):
 
 
 def page_lists(client):
-    return json.loads(re.search(r"window\.MV_ATTENTION_LISTS = (.*?);", client.get("/").text).group(1))
+    return json.loads(found(r"window\.MV_ATTENTION_LISTS = (.*?);", client.get("/").text).group(1))
 
 
 def test_the_built_in_lists(client):

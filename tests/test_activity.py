@@ -371,7 +371,7 @@ def test_old_entries_are_removed_after_the_time_chosen(client, fresh, keep_defau
     _aged({"new": 1, "month": 40, "year": 200, "ancient": 400})
     # the daily clean-up (the plugin's thread runs clean_up(); here it's called once)
     with SessionLocal() as db:
-        ctx = Context(manager.get("activity-log"), db)
+        ctx = Context(manager.plugins["activity-log"], db)
         assert activity_log.clean_up(ctx) == 2
         db.commit()
     assert {e["summary"] for e in entries(client)} == {"new", "month"}

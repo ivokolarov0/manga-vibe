@@ -169,7 +169,7 @@ def run_auto_match(sid):
     from app.metadata import service
     from app.models import Series
     with SessionLocal() as db:
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         s.match_status = "unmatched"
         ok = service.auto_match(db, s)
         db.commit()
@@ -236,7 +236,8 @@ def test_owner_requests_go_before_the_background_worker(monkeypatch):
     assert http._delay(host, True, now + 5) is None                  # worker waits for the owner
     http._waiting[host] = 0
     http._sent[host].extend([now + i for i in range(10)])            # 30 in the last minute: full
-    assert http._delay(host, False, now + 10) > 0
+    wait = http._delay(host, False, now + 10)
+    assert wait is not None and wait > 0
 
 
 def test_title_language_setting(client):
@@ -263,7 +264,7 @@ def test_fallback_to_mangaupdates_when_anilist_down_then_upgrade(client):
     state["anilist_up"] = True
     service._down_until.clear()
     with SessionLocal() as db:
-        assert service.upgrade_to_primary(db, db.get(Series, sid)) is True
+        assert service.upgrade_to_primary(db, db.get_one(Series, sid)) is True
         db.commit()
     s = client.get(f"/api/series/{sid}").json()
     assert s["metadata_source"] == {"provider": "anilist", "id": "30002"}
@@ -373,7 +374,7 @@ def test_series_meta_belongs_to_its_source(client):
     assert r.status_code == 200 and r.json()["locked_fields"] == ["extra:rating"]
     assert client.put(f"/api/series/{sid}/metadata", json={"lock": ["title_english"]}).status_code == 422
     with SessionLocal() as db:
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         service.apply(db, s, {"extra": {"rating": "erotica", "new": 2}}, "example", "e1")
         db.commit()
         assert s.meta == {"example": {"rating": "safe", "new": 2}, "other": {"rating": "x"}}
@@ -518,7 +519,7 @@ def test_editions_filled_in_for_older_matches(client):
     sid = hana(client)
     client.post(f"/api/series/{sid}/match", json={"provider": "anilist", "provider_id": "30002"})
     with SessionLocal() as db:
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         s.editions = None
         state["mu_up"] = False
         with pytest.raises(http.ProviderError):
@@ -526,7 +527,7 @@ def test_editions_filled_in_for_older_matches(client):
         assert s.editions is None  # tried again at the next start
         state["mu_up"] = True
         service.fill_editions(db, s)
-        assert [e["volumes"] for e in s.editions] == [10, 5]
+        assert [e["volumes"] for e in s.editions or []] == [10, 5]
 
 
 def test_filters(client):

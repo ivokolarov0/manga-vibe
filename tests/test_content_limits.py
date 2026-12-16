@@ -28,7 +28,7 @@ def kid(client):
         ids = [s.id for s in db.query(Series).order_by(Series.id).limit(3)]
         old = {s.id: (s.content_rating, s.content_rating_manual) for s in db.query(Series).filter(Series.id.in_(ids))}
         for sid, r in zip(ids, ["safe", "mature", None], strict=True):
-            s = db.get(Series, sid)
+            s = db.get_one(Series, sid)
             s.content_rating, s.content_rating_manual = r, None
         db.commit()
     client.put(f"{API}/limits/42", json={"max": "safe", "unrated": "hide"})
@@ -37,7 +37,7 @@ def kid(client):
     client.put(f"{API}/limits/42", json={"max": None})
     with SessionLocal() as db:
         for sid, (a, m) in old.items():
-            s = db.get(Series, sid)
+            s = db.get_one(Series, sid)
             s.content_rating, s.content_rating_manual = a, m
         db.commit()
     cl.invalidate()
@@ -87,6 +87,7 @@ def test_metadata_sets_it(client):
     from app.models import Library
     with SessionLocal() as db:
         lib = db.query(Library).first()
+        assert lib is not None
         s = Series(library_id=lib.id, folder_name="Rating Test", folder_path=lib.root_path + "/Rating Test",
                    sort_title="rating test")
         db.add(s)
@@ -99,12 +100,12 @@ def test_metadata_sets_it(client):
     try:
         assert client.put(f"/api/series/{sid}/metadata", json={"genres": ["Comedy", "Ecchi"]}).status_code == 200
         with SessionLocal() as db:
-            s = db.get(Series, sid)
+            s = db.get_one(Series, sid)
             assert s.content_rating == "suggestive"
             s.locked_fields = []
             service.unmatch(db, s)
             assert s.content_rating is None
     finally:
         with SessionLocal() as db:
-            db.delete(db.get(Series, sid))
+            db.delete(db.get_one(Series, sid))
             db.commit()

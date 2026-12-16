@@ -55,13 +55,13 @@ def test_moved_when_the_book_changed(client):
         assert r.status_code == 200 and r.json()["note"] == "still here"
         # the book hidden (an older revision): its bookmarks still show
         with SessionLocal() as db:
-            db.get(Book, b["id"]).hidden_by_owner = True
+            db.get_one(Book, b["id"]).hidden_by_owner = True
             db.commit()
         assert [g["book"] for g in client.get(f"/api/series/{sid}/bookmarks").json()] == [b["id"]]
         assert len(client.get("/api/bookmarks").json()) == 2
     finally:
         with SessionLocal() as db:
-            db.get(Book, b["id"]).hidden_by_owner = False
+            db.get_one(Book, b["id"]).hidden_by_owner = False
             db.commit()
         with SessionLocal() as db:
             db.query(Bookmark).delete()
@@ -81,7 +81,7 @@ def test_goes_with_the_book_and_the_account(client):
             db.commit()
             assert db.query(Bookmark).filter_by(user_id=77).count() == 0
             # the book gone: its bookmarks go too (ON DELETE CASCADE)
-            db.add(Book(series_id=db.get(Book, b["id"]).series_id, path="/nowhere/x.cbz", file_name="x.cbz",
+            db.add(Book(series_id=db.get_one(Book, b["id"]).series_id, path="/nowhere/x.cbz", file_name="x.cbz",
                         format="cbz", page_count=3, mtime=0))
             db.flush()
             tmp = db.query(Book).filter_by(path="/nowhere/x.cbz").one()

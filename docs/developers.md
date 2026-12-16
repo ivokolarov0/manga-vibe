@@ -51,11 +51,11 @@ list in a pull request that fixes all of its places. A `# noqa: CODE` on a line 
 
 The plugin contract is typed: `Plugin`'s hooks and `Context` in `app/plugins/__init__.py` say what each
 argument is, so a plugin's untyped hook gets those types in an editor. [pyright](https://microsoft.github.io/pyright/)
-checks all the Python but the tests: `app/` (the plugin contract and the built-in plugins too),
-`examples/plugins`, the desktop apps, the demo and the build scripts ([`pyrightconfig.json`](../pyrightconfig.json)),
-in the Lint workflow. It checks as if on Linux, where the app mostly runs, so Linux-only calls such as
-`os.statvfs` pass on Windows too; `desktop/mac.py` is checked as on a Mac. The Windows app gets a run of its
-own, as on Windows ([`pyrightconfig.windows.json`](../pyrightconfig.windows.json) says why). The desktop
+checks all the Python: `app/` (the plugin contract and the built-in plugins too), `examples/plugins`, the
+desktop apps, the demo, the build scripts and the tests ([`pyrightconfig.json`](../pyrightconfig.json)), in the
+Lint workflow. It checks as if on Linux, where the app mostly runs, so Linux-only calls such as
+`os.statvfs` pass on Windows too; `desktop/mac.py` is checked as on a Mac. The Windows app and its tests get
+a run of their own, as on Windows ([`pyrightconfig.windows.json`](../pyrightconfig.windows.json) says why). The desktop
 apps' window and tray packages are installed only on their own system, so their imports aren't errors. It
 runs with the venv active, so it sees the app's packages (the first run downloads Node):
 
@@ -65,8 +65,13 @@ source .venv/Scripts/activate && python -m pyright && python -m pyright -p pyrig
 
 Hook arguments are positional-only (the `/` in `Plugin`'s hooks): the app always passes them in order, so
 a plugin may name them as it likes. `tests/contracts/test_plugin_hooks.py` checks that every built-in
-plugin's and example's hooks take what the app passes. `tests/` isn't type-checked yet; it joins in a pull
-request that makes it pass.
+plugin's and example's hooks take what the app passes.
+
+In the tests, a row that must be there comes from `db.get_one(Model, id)` (it fails the test when it's
+missing), and an answer that may be `None` gets an `assert x is not None` before it's used.
+[`tests/conftest.py`](../tests/conftest.py) has typed helpers for what tests do often: `found()` for a
+pattern that must be in a page, `pixel()` for a picture's pixel, `load_file()` for a script that isn't a
+module, `connections_in_use()` for the database pool.
 
 ## Docker image
 
