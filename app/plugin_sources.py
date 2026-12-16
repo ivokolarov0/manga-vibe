@@ -30,12 +30,14 @@ import re
 import shutil
 import threading
 import time
+from pathlib import Path
 from urllib.parse import quote, urlparse
 
 import httpx
+from sqlalchemy.orm import Session
 
 from app import config, plugin_updates as pu
-from app.plugins import CATEGORIES, manager
+from app.plugins import CATEGORIES, Plugin, manager
 
 OFFICIAL = "ivokolarov0/manga-vibe"
 SOURCES_KEY = "plugin_sources"
@@ -46,7 +48,7 @@ CACHE_FOR = 600  # a source is asked again after 10 minutes, or on Refresh
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*\.py$")  # the loader skips names starting _ or .
 FOLDER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
-transport = None  # tests put an httpx.MockTransport here (sources that aren't on GitHub)
+transport: httpx.BaseTransport | None = None  # tests put an httpx.MockTransport here (sources that aren't on GitHub)
 _cache: dict[str, dict] = {}  # url -> {"at", "name", "plugins", "error"}
 _cache_lock = threading.Lock()
 
@@ -66,7 +68,7 @@ def repo_ok(repo: str) -> bool:
     return "." not in owner and not name.startswith(".")
 
 
-def _raw(repo, rest):
+def _raw(repo: str, rest: str) -> str:
     # GitHub names are case-insensitive: one spelling, so a source isn't listed twice
     return f"https://raw.githubusercontent.com/{repo.lower()}/{rest}"
 
@@ -98,12 +100,12 @@ def official_url() -> str:
     return normalize(OFFICIAL)
 
 
-def _added(db) -> list[str]:
+def _added(db: Session) -> list[str]:
     from app.db import get_setting
     return [str(x) for x in get_setting(db, SOURCES_KEY, []) or [] if isinstance(x, str)]
 
 
-def urls(db) -> list[str]:
+def urls(db: Session) -> list[str]:
     """Every source, MangaVibe's own first."""
     out = [official_url()]
     for u in _added(db):
@@ -116,7 +118,7 @@ def urls(db) -> list[str]:
     return out
 
 
-def add(db, text: str) -> str:
+def add(db: Session, text: str) -> str:
     """Add a source; it has to be readable and valid. Returns its URL."""
     from app.db import set_setting
     url = normalize(text)
@@ -128,7 +130,7 @@ def add(db, text: str) -> str:
     return url
 
 
-def remove(db, url: str):
+def remove(db: Session, url: str) -> None:
     from app.db import set_setting
     if url == official_url():
         raise SourceError("MangaVibe's own source can't be removed")
@@ -143,11 +145,11 @@ def remove(db, url: str):
 
 # ---------------- reading a source ----------------
 
-def _is_github(url) -> bool:
+def _is_github(url: str) -> bool:
     return urlparse(url).hostname in ("raw.githubusercontent.com", "api.github.com")
 
 
-def _github_repo(url) -> str:
+def _github_repo(url: str) -> str:
     """The "owner/name" a GitHub address is in (raw.githubusercontent.com/owner/name/...,
     api.github.com/repos/owner/name/...), or ""."""
     u = urlparse(url)
@@ -159,10 +161,10 @@ def _github_repo(url) -> str:
 
 
 TooBig, download = pu.TooBig, pu.download
-_private = set()  # GitHub sources that needed the token: it's sent at once next time
+_private: set[str] = set()  # GitHub sources that needed the token: it's sent at once next time
 
 
-def _get(db, url) -> bytes:
+def _get(db: Session, url: str) -> bytes:
     # the GitHub token (for private repos) only goes to GitHub, and only when the repo needs it;
     # other hosts get a plain client
     try:
@@ -184,7 +186,7 @@ def _get(db, url) -> bytes:
         raise SourceError("The source can't be reached. Is the address right, and the server online?") from e
 
 
-def _entry(raw) -> dict | None:
+def _entry(raw: object) -> dict | None:
     """One plugin of a source, cleaned up, or None when it isn't a valid one."""
     if not isinstance(raw, dict):
         return None
@@ -204,7 +206,7 @@ def _entry(raw) -> dict | None:
             "repo": repo, "file": file or None, "folder": folder or None, "homepage": homepage}
 
 
-def parse(data: bytes, strict=False) -> tuple[str, list[dict]]:
+def parse(data: bytes, strict: bool = False) -> tuple[str, list[dict]]:
     """A source's name and plugins. Invalid entries are left out (strict: the whole source is refused
     when none is valid)."""
     try:
@@ -213,7 +215,8 @@ def parse(data: bytes, strict=False) -> tuple[str, list[dict]]:
         raise SourceError("The source isn't a JSON file") from e
     if not isinstance(doc, dict) or not isinstance(doc.get("plugins"), list):
         raise SourceError('The source has no "plugins" list')
-    plugins, seen = [], set()
+    plugins: list[dict] = []
+    seen: set[str] = set()
     for raw in doc["plugins"][:MAX_PLUGINS]:
         e = _entry(raw)
         if e and e["id"] not in seen:
@@ -224,7 +227,7 @@ def parse(data: bytes, strict=False) -> tuple[str, list[dict]]:
     return str(doc.get("name") or "").strip()[:80], plugins
 
 
-def _read(db, url, refresh=False, strict=False) -> dict:
+def _read(db: Session, url: str, refresh: bool = False, strict: bool = False) -> dict:
     with _cache_lock:
         hit = _cache.get(url)
     if hit and not refresh and time.time() - hit["at"] < CACHE_FOR:
@@ -243,10 +246,11 @@ def _read(db, url, refresh=False, strict=False) -> dict:
     return out
 
 
-def available(db, refresh=False) -> dict:
+def available(db: Session, refresh: bool = False) -> dict:
     """Every source and its plugins, with whether each is installed already."""
     installed = manager.installed()  # id -> (version, built in), never a half-done reload
-    sources, plugins = [], []
+    sources: list[dict] = []
+    plugins: list[dict] = []
     for url in urls(db):
         s = _read(db, url, refresh)
         official = url == official_url()
@@ -265,7 +269,7 @@ def available(db, refresh=False) -> dict:
 UNREADABLE = "Runs its own code to say what it uses: MangaVibe can't read that before it runs"
 
 
-def declared_permissions(path, plugin_id) -> list[str] | None:
+def declared_permissions(path: Path, plugin_id: str) -> list[str] | None:
     """The permissions of the plugin `plugin_id` as written in its files (a .py, or a folder's .py
     files), read without running anything: the class whose `id = "<plugin_id>"` and its
     `permissions = [...]` ([] when it has none). None when they can't be read that way."""
@@ -278,7 +282,7 @@ def declared_permissions(path, plugin_id) -> list[str] | None:
         for node in ast.walk(tree):
             if not isinstance(node, ast.ClassDef):
                 continue
-            values = {}
+            values: dict[str, ast.expr] = {}
             for st in node.body:
                 if isinstance(st, ast.Assign) and len(st.targets) == 1:
                     target, value = st.targets[0], st.value
@@ -300,7 +304,7 @@ def declared_permissions(path, plugin_id) -> list[str] | None:
             return pu.permissions_of(type("P", (), {"permissions": raw}))
     return None
 
-def _find(db, url, plugin_id) -> dict:
+def _find(db: Session, url: str, plugin_id: str) -> dict:
     if url not in urls(db):
         raise pu.UpdateError("That source isn't listed")
     e = next((x for x in _read(db, url)["plugins"] if x["id"] == plugin_id), None)
@@ -309,7 +313,7 @@ def _find(db, url, plugin_id) -> dict:
     return e
 
 
-def install(db, url, plugin_id, accepted=None) -> str:
+def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = None) -> str:
     """Install a source's plugin at its repo's newest release into plugins/, reload and start it.
     Raises UpdateError (NeedsApproval for permissions the owner hasn't approved yet)."""
     with pu._lock:
@@ -346,7 +350,7 @@ def install(db, url, plugin_id, accepted=None) -> str:
         staging.mkdir(exist_ok=True)
         new = staging / name
 
-        def discard():
+        def discard() -> None:
             if new.is_dir():
                 shutil.rmtree(new, ignore_errors=True)
             else:
@@ -402,7 +406,7 @@ def install(db, url, plugin_id, accepted=None) -> str:
 
 # ---------------- uninstalling ----------------
 
-def removable_path(p):
+def removable_path(p: Plugin) -> Path | None:
     """What uninstalling `p` deletes: its .py file or its folder, when it's one of its own right in the
     data folder's plugins/. None for a built-in plugin, a link to a folder elsewhere (a checkout), or a
     file that holds other plugins too."""
@@ -421,7 +425,7 @@ def removable_path(p):
     return path
 
 
-def uninstall(db, plugin_id) -> str:
+def uninstall(db: Session, plugin_id: str) -> str:
     """Switch the plugin off, delete its file or folder (and the copies updates kept in plugins/.backup),
     forget it was seen, and reload the plugins. Its settings stay, for when it's installed again.
     Raises UpdateError, or SwitchRefused when it can't be switched off."""
@@ -442,7 +446,7 @@ def uninstall(db, plugin_id) -> str:
         staging.mkdir(exist_ok=True)
         gone = staging / f"{path.name}.removed"
 
-        def delete(f):
+        def delete(f: Path) -> None:
             if f.is_dir():
                 shutil.rmtree(f, ignore_errors=True)
             else:

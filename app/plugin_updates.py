@@ -46,10 +46,13 @@ import threading
 import time
 import types
 import zipfile
+from collections.abc import Callable, Iterable
 from pathlib import Path, PurePosixPath
+from typing import Any
 from urllib.parse import quote
 
 import httpx
+from sqlalchemy.orm import Session
 
 from app import config
 from app.plugins import Plugin, manager
@@ -64,7 +67,7 @@ TOKEN_KEY = "plugin_github_token"
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 TAG_RE = re.compile(r"^[A-Za-z0-9_.+-]{1,50}$")  # a release tag the owner may pick
 VERSION_RE = re.compile(r"^v?\d[A-Za-z0-9_.+-]*$")  # the version in a plugins/.backup/ name
-transport = None  # tests put an httpx.MockTransport here
+transport: httpx.BaseTransport | None = None  # tests put an httpx.MockTransport here
 _lock = threading.Lock()  # one install at a time
 # GitHub's request limit was reached, without the token (one for the whole network) or with it: the
 # daily run doesn't ask GitHub that way before this
@@ -79,17 +82,17 @@ class UpdateError(Exception):
 class NeedsApproval(UpdateError):
     """The new version asks for permissions the installed one didn't have."""
 
-    def __init__(self, name, version, permissions):
+    def __init__(self, name: str, version: str, permissions: list[str]) -> None:
         self.permissions = permissions
         super().__init__(f"{name} {version} asks for new permissions")
 
 
-def permissions_of(p_or_cls):
+def permissions_of(p_or_cls: object) -> list[str]:
     """The plugin's permissions, cleaned up: strings, trimmed, no blanks or repeats, in order."""
     raw = getattr(p_or_cls, "permissions", None) or []
     if isinstance(raw, str):
         raw = [raw]
-    out = []
+    out: list[str] = []
     for x in raw:
         x = str(x).strip()
         if x and x not in out:
@@ -97,24 +100,24 @@ def permissions_of(p_or_cls):
     return out
 
 
-def new_permissions(old, new):
+def new_permissions(old: list[str], new: Iterable[str]) -> list[str]:
     return [x for x in new if x not in old]
 
 
 # ---------------- what's saved ----------------
 
-def _states(db):
+def _states(db: Session) -> dict[str, dict]:
     from app.db import get_setting
     return get_setting(db, "plugin_updates", {}) or {}
 
 
-def _save(db, states):
+def _save(db: Session, states: dict[str, dict]) -> None:
     from app.db import set_setting
     set_setting(db, "plugin_updates", states)
     db.commit()
 
 
-def _update_state(db, plugin_id, **values):
+def _update_state(db: Session, plugin_id: str, **values: object) -> None:
     states = _states(db)
     states[plugin_id] = {**states.get(plugin_id, {}), **values}
     _save(db, states)
@@ -124,18 +127,18 @@ def _update_state(db, plugin_id, **values):
 GOOD = {"error": None, "needs_owner": None, "failures": None, "failed_since": None, "retry_at": None}
 
 
-def skip(db, plugin_id):
+def skip(db: Session, plugin_id: str) -> None:
     """Stop offering the version that's out now (a newer one is offered again)."""
     _update_state(db, plugin_id, skipped=_states(db).get(plugin_id, {}).get("latest"))
 
 
-def unskip(db, plugin_id):
+def unskip(db: Session, plugin_id: str) -> None:
     _update_state(db, plugin_id, skipped=None)
 
 
 # ---------------- which plugins, which versions ----------------
 
-def path_of(p):
+def path_of(p: Plugin) -> Path | None:
     """What an update replaces: the plugin's .py file, or its folder (a folder plugin). None when
     this plugin can't be updated."""
     path = manager.paths.get(p.id)
@@ -151,7 +154,7 @@ def path_of(p):
     return path
 
 
-def version_tuple(v):
+def version_tuple(v: object) -> tuple[int, ...]:
     """'v1.2.0' -> (1, 2, 0); '1.2' compares equal to '1.2.0'."""
     nums = [int(n) for n in re.findall(r"\d+", str(v or ""))[:4]]
     while nums and nums[-1] == 0:
@@ -159,7 +162,7 @@ def version_tuple(v):
     return tuple(nums)
 
 
-def info(db, p):
+def info(db: Session, p: Plugin) -> dict:
     """The update part of a plugin in Settings."""
     st = _states(db).get(p.id, {})
     supported = path_of(p) is not None
@@ -179,13 +182,13 @@ def info(db, p):
 
 # ---------------- GitHub ----------------
 
-def token(db) -> str:
+def token(db: Session) -> str:
     """The GitHub token for private plugin repos: the one saved in Settings, else GITHUB_TOKEN."""
     from app.db import get_setting
     return str(get_setting(db, TOKEN_KEY, "") or os.environ.get("GITHUB_TOKEN") or "").strip()
 
 
-def token_source(db) -> str:
+def token_source(db: Session) -> str:
     """Where the token comes from, for Settings: "settings", "env" or ""."""
     from app.db import get_setting
     if str(get_setting(db, TOKEN_KEY, "") or "").strip():
@@ -193,7 +196,7 @@ def token_source(db) -> str:
     return "env" if os.environ.get("GITHUB_TOKEN", "").strip() else ""
 
 
-def set_token(db, value: str):
+def set_token(db: Session, value: str) -> None:
     global paused_until, token_paused_until
     from app.db import set_setting
     set_setting(db, TOKEN_KEY, (value or "").strip())
@@ -202,7 +205,7 @@ def set_token(db, value: str):
     paused_until = token_paused_until = 0.0
 
 
-def _client(tok=""):
+def _client(tok: str = "") -> httpx.Client:
     headers = {"User-Agent": "MangaVibe-plugin-updater", "Accept": "application/vnd.github+json"}
     if tok:
         # only GitHub gets it: httpx drops Authorization when a redirect leaves the host (the source
@@ -211,16 +214,16 @@ def _client(tok=""):
     return httpx.Client(timeout=60, follow_redirects=True, transport=transport, headers=headers)
 
 
-def _status(e):
+def _status(e: BaseException) -> int | None:
     return e.response.status_code if isinstance(e, httpx.HTTPStatusError) else None
 
 
-def _with_token(e) -> bool:
+def _with_token(e: BaseException) -> bool:
     """Whether the request GitHub refused carried the token."""
     return isinstance(e, httpx.HTTPStatusError) and bool(e.response.request.headers.get("authorization"))
 
 
-def _is_public(repo) -> bool:
+def _is_public(repo: str) -> bool:
     """Whether GitHub shows the repo without a token. Anything else (404, the request limit, no
     network) counts as not known to be public."""
     try:
@@ -230,7 +233,8 @@ def _is_public(repo) -> bool:
         return False
 
 
-def ask_github(db, repo, ask, private=False):
+def ask_github[T](db: Session, repo: str, ask: Callable[[httpx.Client], T],
+                  private: bool = False) -> tuple[T, bool]:
     """Run ask(client) against GitHub for `repo`, with the token only when it's needed:
     - a public repo is asked without it, so a bad token can't break it. When that answers 404, the
       repo itself is looked at (without the token): a private one is asked again with the token,
@@ -243,7 +247,7 @@ def ask_github(db, repo, ask, private=False):
     Returns (answer, whether the repo needs the token). Raises what ask raises."""
     tok = token(db)
 
-    def run(t):
+    def run(t: str) -> T:
         with _client(t) as c:
             return ask(c)
 
@@ -280,7 +284,7 @@ class TooBig(Exception):
     pass
 
 
-def download(client, url, limit) -> bytes:
+def download(client: httpx.Client, url: str, limit: int) -> bytes:
     """GET url, stopping as soon as the answer passes `limit` bytes (TooBig): a host that sends
     gigabytes isn't kept in memory first. Raises httpx errors."""
     with client.stream("GET", url) as r:
@@ -295,23 +299,23 @@ def download(client, url, limit) -> bytes:
         return bytes(out)
 
 
-def _json(c, url):
+def _json(c: httpx.Client, url: str) -> Any:
     r = c.get(url)
     r.raise_for_status()
     return r.json()
 
 
-def _ask(db, p, ask):
+def _ask[T](db: Session, p: Plugin, ask: Callable[[httpx.Client], T]) -> T:
     """ask_github for a plugin's repo, remembering in its update state whether the repo needs the
     token (`private`)."""
     private = bool(_states(db).get(p.id, {}).get("private"))
-    answer, needed = ask_github(db, p.repo, ask, private)
+    answer, needed = ask_github(db, p.repo or "", ask, private)
     if needed != private:
         _update_state(db, p.id, private=needed or None)
     return answer
 
 
-def _why(e, repo):
+def _why(e: BaseException, repo: str | None) -> str:
     if isinstance(e, httpx.HTTPStatusError):
         code = e.response.status_code
         if code == 404:
@@ -331,7 +335,7 @@ def _why(e, repo):
     return f"{type(e).__name__}: {e}"
 
 
-def _limit_reset(e, now):
+def _limit_reset(e: BaseException, now: float) -> float | None:
     """When GitHub's request limit resets (a time.time()), or None when `e` isn't the limit. GitHub
     says so in Retry-After (seconds) or X-RateLimit-Reset (a Unix time); without them, in an hour."""
     if not isinstance(e, httpx.HTTPStatusError) or e.response.status_code not in (403, 429):
@@ -347,7 +351,7 @@ def _limit_reset(e, now):
     return now + RETRY_FIRST
 
 
-def check(db, p):
+def check(db: Session, p: Plugin) -> bool:
     """Ask GitHub for the plugin's newest release and save the answer. Never raises. Returns
     whether it worked. A failure keeps the last good answer (`latest`, `checked_at`) and says when
     to try again (`retry_at`); GitHub's request limit also pauses the daily run's requests without
@@ -378,13 +382,16 @@ def check(db, p):
 
 # ---------------- install ----------------
 
-def _found(module, name):
+type Found = list[tuple[str, str, list[str]]]  # [(id, version, permissions)] of the plugins a module defines
+
+
+def _found(module: types.ModuleType, name: str) -> Found:
     return [(cls.id, cls.version, permissions_of(cls)) for cls in vars(module).values()
             if isinstance(cls, type) and issubclass(cls, Plugin) and cls is not Plugin
             and cls.__module__ == name]
 
 
-def _plugins_in(file):
+def _plugins_in(file: Path) -> Found:
     """Load a downloaded file on its own: [(id, version, permissions)] of the plugins it defines."""
     name = f"mangavibe_plugin_update_check_{file.stem}"
     try:
@@ -399,7 +406,7 @@ def _plugins_in(file):
         sys.modules.pop(name, None)
 
 
-def _plugins_in_folder(folder):
+def _plugins_in_folder(folder: Path) -> Found:
     """Load a downloaded folder plugin on its own (with its own modules, under a name of its own):
     [(id, version, permissions)] of the plugins it defines."""
     name = f"mangavibe_plugin_update_check_{folder.name}"
@@ -419,7 +426,7 @@ def _plugins_in_folder(folder):
             shutil.rmtree(cache, ignore_errors=True)
 
 
-def _unpack_folder(data: bytes, folder_name: str, dest: Path):
+def _unpack_folder(data: bytes, folder_name: str, dest: Path) -> None:
     """Unpack a folder plugin from a GitHub source zip (one top folder, the repo at the tag) into
     `dest`: the folder named like the installed one, or the whole repo when the plugin is the repo
     itself. Dot-files and __pycache__ are left out."""
@@ -456,7 +463,7 @@ def _unpack_folder(data: bytes, folder_name: str, dest: Path):
                 shutil.copyfileobj(src, out)
 
 
-def _swap_folder(new: Path, path: Path, backup: Path, staging: Path):
+def _swap_folder(new: Path, path: Path, backup: Path, staging: Path) -> None:
     """Put the new folder in the old one's place. The old one is copied to `backup` first, and put
     back if the new one can't be moved in."""
     shutil.rmtree(backup, ignore_errors=True)
@@ -472,13 +479,13 @@ def _swap_folder(new: Path, path: Path, backup: Path, staging: Path):
     shutil.rmtree(old, ignore_errors=True)
 
 
-def reload_plugins(db):
+def reload_plugins(db: Session) -> None:
     from app.db import get_setting
     manager.load()
     manager.disabled = set(get_setting(db, "plugins_disabled", []) or [])
 
 
-def _plugin(plugin_id):
+def _plugin(plugin_id: str) -> tuple[Plugin, Path]:
     p = manager.plugins.get(plugin_id)
     path = path_of(p) if p else None
     if p is None or path is None:
@@ -486,11 +493,11 @@ def _plugin(plugin_id):
     return p, path
 
 
-def _what(path):
+def _what(path: Path) -> str:
     return f"{path.name}/" if path.is_dir() else path.name
 
 
-def _fetch(db, p, path, tag):
+def _fetch(db: Session, p: Plugin, path: Path, tag: str) -> bytes:
     """The plugin's file (or the release's source zip, for a folder plugin) at a tag."""
     folder = path.is_dir()
     q = quote(tag, safe="")
@@ -504,7 +511,8 @@ def _fetch(db, p, path, tag):
         raise UpdateError(f"Could not download {_what(path)} {tag}. {_why(e, p.repo)}") from e
 
 
-def _put_in(db, p, path, fill, label, accepted):
+def _put_in(db: Session, p: Plugin, path: Path, fill: Callable[[Path], None], label: str,
+            accepted: list[str] | None) -> tuple[str, str]:
     """Write a version into plugins/.staging (fill(new) does it), check that it loads on its own,
     defines the same plugin and asks for no unapproved permissions, then swap it in (the installed
     one is kept in plugins/.backup/) and reload the plugins. Returns (old version, new version)."""
@@ -513,7 +521,7 @@ def _put_in(db, p, path, fill, label, accepted):
     staging.mkdir(exist_ok=True)
     new = staging / path.name
 
-    def discard():
+    def discard() -> None:
         if new.is_dir():
             shutil.rmtree(new, ignore_errors=True)
         else:
@@ -557,7 +565,7 @@ def _put_in(db, p, path, fill, label, accepted):
     return old_version, new_version
 
 
-def _done(db, p, old_version, new_version):
+def _done(db: Session, p: Plugin, old_version: str, new_version: str) -> str:
     """Save the state after a version went in, and say what happened. Going back skips the version
     that was left (when it's the newest release), so the daily check doesn't offer it again."""
     if version_tuple(new_version) >= version_tuple(old_version):
@@ -571,7 +579,7 @@ def _done(db, p, old_version, new_version):
     return f"{p.name} went back from {old_version} to {new_version}"
 
 
-def install(db, plugin_id, accepted=None, version=None):
+def install(db: Session, plugin_id: str, accepted: list[str] | None = None, version: str | None = None) -> str:
     """Download the newest release (or the release tagged `version`, older ones too), check it, swap
     it in and reload the plugins. `accepted` is the list of new permissions the owner approved.
     Returns a message; raises UpdateError (NeedsApproval for unapproved new permissions) when
@@ -588,7 +596,7 @@ def install(db, plugin_id, accepted=None, version=None):
             raise UpdateError(f"{p.name} {p.version} is the version installed")
         data = _fetch(db, p, path, version)
 
-        def fill(new):
+        def fill(new: Path) -> None:
             if path.is_dir():
                 new.mkdir()
                 _unpack_folder(data, path.name, new)
@@ -598,12 +606,12 @@ def install(db, plugin_id, accepted=None, version=None):
         return _done(db, p, *_put_in(db, p, path, fill, version, accepted))
 
 
-def _backup_of(path, version):
+def _backup_of(path: Path, version: str) -> Path:
     d = config.PLUGINS_DIR / ".backup"
     return d / f"{path.name}-{version}" if path.is_dir() else d / f"{path.stem}-{version}.py"
 
 
-def backups(p):
+def backups(p: Plugin) -> list[str]:
     """Versions of the plugin kept in plugins/.backup/ (by updates), newest first, without the one
     installed."""
     path = path_of(p)
@@ -612,7 +620,7 @@ def backups(p):
         return []
     folder = path.is_dir()
     start = f"{path.name if folder else path.stem}-"
-    out = []
+    out: list[str] = []
     for f in d.iterdir():
         if f.is_dir() != folder or (not folder and f.suffix != ".py"):
             continue
@@ -624,7 +632,7 @@ def backups(p):
     return sorted(out, key=version_tuple, reverse=True)
 
 
-def restore(db, plugin_id, version, accepted=None):
+def restore(db: Session, plugin_id: str, version: str, accepted: list[str] | None = None) -> str:
     """Put back a version kept in plugins/.backup/, with the same checks as an update."""
     with _lock:
         p, path = _plugin(plugin_id)
@@ -632,7 +640,7 @@ def restore(db, plugin_id, version, accepted=None):
             raise UpdateError(f"There's no copy of {p.name} {version} in plugins/.backup")
         src = _backup_of(path, version)
 
-        def fill(new):
+        def fill(new: Path) -> None:
             if path.is_dir():
                 shutil.copytree(src, new, ignore=shutil.ignore_patterns("__pycache__"))
             else:
@@ -641,7 +649,7 @@ def restore(db, plugin_id, version, accepted=None):
         return _done(db, p, *_put_in(db, p, path, fill, version, accepted))
 
 
-def releases(db, p):
+def releases(db: Session, p: Plugin) -> list[dict]:
     """The plugin's published releases (no drafts or pre-releases), newest first:
     [{version, date, url}]. Raises UpdateError."""
     if path_of(p) is None:
@@ -656,13 +664,13 @@ def releases(db, p):
 
 # ---------------- daily ----------------
 
-def _due(st, now):
+def _due(st: dict, now: float) -> bool:
     if st.get("error"):  # failed last time: at its retry time (an older saved failure has none: now)
         return now >= (st.get("retry_at") or 0)
     return now - (st.get("checked_at") or 0) >= CHECK_EVERY
 
 
-def run_daily(db):
+def run_daily(db: Session) -> None:
     """Check each updatable plugin, once a day each (sooner after a failure). Only looks:
     installing is always a button. GitHub's request limit skips the plugins whose checks would fail
     the same way: those of private repos (asked with the token) and public ones (asked without it,
@@ -680,7 +688,7 @@ def run_daily(db):
             check(db, p)
 
 
-def daily_loop():
+def daily_loop() -> None:
     """Background thread. Follows Settings -> Updates "Check for updates every day"."""
     from app import db as database
     time.sleep(90)  # after the app's own update check

@@ -43,8 +43,10 @@ import tarfile
 import tempfile
 import threading
 import time
+from collections.abc import Callable, Iterable
 from datetime import datetime, UTC
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 import httpx
@@ -89,60 +91,61 @@ lock = threading.Lock()
 # last check result: {sha, version, date, message, url, notes, changes, channel, base, behind,
 # needs_image, checked_at} or None. base: the running commit it was compared with; behind: the
 # version is older than that one, so it isn't offered
-latest = None
+latest: dict | None = None
 # state: idle|checking|installing|restarting|error; needs_db: see NeedsDbChoice
-status = {"state": "idle", "message": "", "error": None, "checked_at": None, "needs_db": None}
-offered = {}    # sha -> version, from the last versions() list: what a rollback may switch to
-pending_restore = None  # schema number of the database copy to put back right before the restart
+status: dict[str, Any] = {"state": "idle", "message": "", "error": None, "checked_at": None, "needs_db": None}
+offered: dict[str, dict] = {}    # sha -> version, from the last versions() list: what a rollback may switch to
+pending_restore: int | None = None  # schema number of the database copy to put back right before the restart
+type Downloader = Callable[[str, Path], None]  # (sha, folder): puts that version's files in the folder
 
 
 class NeedsDbChoice(RuntimeError):
     """The version is older than the database: the owner must choose to restore a copy or keep it."""
 
-    def __init__(self, have, target, backup):
+    def __init__(self, have: int, target: int, backup: dict | None) -> None:
         self.detail = {"have": have, "target": target, "backup": backup}
         super().__init__("This version is older than your database: it knows "
                          f"{target} of the database's {have} changes.")
 
 
-def code_dir():
+def code_dir() -> Path:
     return config.DATA_DIR / "code"
 
 
-def supported():
+def supported() -> bool:
     """Updates only work inside the Docker image or a desktop app (the entrypoint or launcher picks
     the code folder)."""
     return config.IMAGE_DIR.is_dir() and config.ENTRYPOINT.is_file() and config.AUTO_UPDATE
 
 
-def install_kind():
+def install_kind() -> str:
     """"docker", or the desktop app's platform: "windows", "mac" or "linux"."""
     return "docker" if config.DESKTOP_INSTALL is None else PLATFORM
 
 
-def base_files():
+def base_files() -> dict[str, str]:
     """{repo path: copy in IMAGE_DIR} that decide whether a version needs a new image or installer."""
     return INSTALLER_FILES.get(install_kind(), IMAGE_FILES)
 
 
-def needs_new_text():
+def needs_new_text() -> str:
     return {"docker": NEEDS_IMAGE, "windows": NEEDS_INSTALLER}.get(install_kind(), NEEDS_APP)
 
 
-def image_sha():
+def image_sha() -> str:
     """The commit the Docker image was built from ("" for a local build without GIT_SHA)."""
     f = config.IMAGE_DIR / "sha"
     return f.read_text().strip() if f.exists() else ""
 
 
-def running_dir():
+def running_dir() -> Path | None:
     """The folder the running code came from: DATA_DIR/code/<sha>, or None for the built-in code."""
     root = Path(__file__).resolve().parent.parent
     code = code_dir().resolve()
     return root if root.parent == code else None
 
 
-def current():
+def current() -> dict:
     """{sha, version, date, message, builtin} of the running code."""
     d = running_dir()
     if d is not None:
@@ -155,7 +158,7 @@ def current():
             "message": known.get("message"), "builtin": True}
 
 
-def mark_started():
+def mark_started() -> None:
     """Called after a successful start: the entrypoint stops counting failed starts for this version."""
     d = running_dir()
     if d is not None and not (d / ".ok").exists():
@@ -165,7 +168,7 @@ def mark_started():
             log.warning("Could not mark version %s as started: %s", d.name, e)
 
 
-def _why(e):
+def _why(e: BaseException) -> str:
     """A short, readable reason for a failed GitHub request."""
     if isinstance(e, httpx.HTTPStatusError):
         code = e.response.status_code
@@ -179,19 +182,19 @@ def _why(e):
     return str(e)
 
 
-def failed_sha():
+def failed_sha() -> str | None:
     f = code_dir() / "failed"
     return f.read_text().strip() if f.exists() else None
 
 
 # ---------------- GitHub ----------------
 
-def _client():
+def _client() -> httpx.Client:
     return httpx.Client(timeout=30, follow_redirects=True,
                         headers={"User-Agent": "MangaVibe-updater", "Accept": "application/vnd.github+json"})
 
 
-def channel():
+def channel() -> str:
     """The update channel the owner picked (stored on the server): stable, prerelease or main."""
     from app import db as database
     with database.SessionLocal() as s:
@@ -199,7 +202,7 @@ def channel():
     return c if c in CHANNELS else "stable"
 
 
-def fetch_latest(chan="stable"):
+def fetch_latest(chan: str = "stable") -> dict:
     """The newest version on the channel (a release's tag commit, or main's newest commit), whether
     it is newer than the running one, and whether it needs a new Docker image (or installer)."""
     api = f"https://api.github.com/repos/{config.UPDATE_REPO}"
@@ -241,7 +244,7 @@ def fetch_latest(chan="stable"):
     return info
 
 
-def release_info(rel, sha):
+def release_info(rel: dict, sha: str) -> dict:
     """What the app keeps of a GitHub release. The tag is the version; a title other than the tag is the message."""
     tag, name = rel["tag_name"], (rel.get("name") or "").strip()
     return {"sha": sha, "version": tag[:50], "date": rel.get("published_at"),
@@ -252,7 +255,7 @@ def release_info(rel, sha):
 _MERGE = re.compile(r"^Merge pull request #(\d+) from \S+$")
 
 
-def commit_title(message):
+def commit_title(message: str | None) -> str:
     """A commit's first line; for a PR's merge commit, the PR's title as "Title (#12)"."""
     lines = [line.strip() for line in (message or "").replace("\r", "").split("\n") if line.strip()]
     if not lines:
@@ -263,7 +266,7 @@ def commit_title(message):
     return lines[0][:200]
 
 
-def commit_info(commit):
+def commit_info(commit: dict) -> dict:
     """What the app keeps of a commit on main (GET /commits/main). The change list comes from _compare."""
     sha, c = commit["sha"], commit.get("commit") or {}
     return {"sha": sha, "version": f"{BRANCH} @ {sha[:7]}", "date": (c.get("committer") or {}).get("date"),
@@ -271,7 +274,7 @@ def commit_info(commit):
             "notes": None, "changes": []}
 
 
-def main_changes(commits, head):
+def main_changes(commits: Iterable[dict], head: str) -> list[str]:
     """The change list between the running version and `head`, newest first: main's own commits
     (first parents), so a merged PR is one line (its title) and its branch's commits are left out."""
     by_sha = {c["sha"]: c for c in commits}
@@ -283,7 +286,7 @@ def main_changes(commits, head):
     return [x for x in out if x]
 
 
-def _compare(c, api, info):
+def _compare(c: httpx.Client, api: str, info: dict) -> None:
     """Compare the offered version with the running one (one request): `behind` when it is older,
     e.g. the newest release after going back from main to stable. For main it also gives the
     commits since the running version (the change list) and the compare page (the link)."""
@@ -306,7 +309,7 @@ def _compare(c, api, info):
         info["url"] = cmp.get("html_url") or info["url"]
 
 
-def fetch_releases(prereleases=False):
+def fetch_releases(prereleases: bool = False) -> list[dict]:
     """The newest published releases (no drafts; pre-releases only when asked), newest first, with
     their commits. Two requests: the releases, and the tags (which name each tag's commit)."""
     api = f"https://api.github.com/repos/{config.UPDATE_REPO}"
@@ -323,11 +326,13 @@ def fetch_releases(prereleases=False):
 _PR_CREDIT = re.compile(r"\s+by @\S+ in https://github\.com/\S+/pull/(\d+)\s*$")
 
 
-def release_notes(body):
+def release_notes(body: str) -> dict:
     """A release body as {notes, changes}: the text above the first heading (e.g. "needs a new Docker
     image"), and the bullets GitHub generated, one per merged PR, as "Title (#12)". "New Contributors"
     and the "Full Changelog" link are left out; the release page still has them."""
-    notes, changes, section = [], [], None
+    notes: list[str] = []
+    changes: list[str] = []
+    section = None
     for line in body.replace("\r", "").split("\n"):
         line = line.strip()
         if line.startswith("#"):
@@ -340,7 +345,7 @@ def release_notes(body):
     return {"notes": " ".join(notes)[:1000] or None, "changes": changes}
 
 
-def needs_new_image(files):
+def needs_new_image(files: dict[str, str]) -> bool:
     """True when the Dockerfile or entrypoint of a version differs from the ones this image was built
     with (in a desktop app: its launcher, window and build files, see base_files())."""
     for path, name in base_files().items():
@@ -350,20 +355,20 @@ def needs_new_image(files):
     return False
 
 
-def _norm(text):
+def _norm(text: str) -> str:
     return "\n".join(line.rstrip() for line in text.replace("\r", "").strip().split("\n"))
 
 
 check_lock = threading.Lock()  # one check at a time: a slow one can't overwrite a newer channel's
 
 
-def check(force=False):
+def check(force: bool = False) -> dict | None:
     """Ask GitHub for the newest version (at most once a day unless forced). Never raises."""
     with check_lock:
         return _check(force)
 
 
-def _check(force):
+def _check(force: bool) -> dict | None:
     global latest
     from app import db as database
     with database.SessionLocal() as s:
@@ -375,23 +380,24 @@ def _check(force):
         return latest
     status.update(state="checking", error=None, needs_db=None)
     try:
-        latest = fetch_latest(chan)
+        found = fetch_latest(chan)
         status.update(state="idle", message="")
     except Exception as e:  # offline, GitHub down, rate limit: try again later
         log.warning("Could not check for updates: %s", e)
         status.update(state="error", error=f"Could not check for updates. {_why(e)}")
         return latest
     now = time.time()
-    latest["checked_at"] = now
+    found["checked_at"] = now
+    latest = found
     status["checked_at"] = now
     with database.SessionLocal() as s:
         database.set_setting(s, "update_checked_at", now)
-        database.set_setting(s, "update_latest", latest)
+        database.set_setting(s, "update_latest", found)
         s.commit()
-    return latest
+    return found
 
 
-def load_cached():
+def load_cached() -> None:
     """The last check result survives restarts, so the toast shows without asking GitHub again."""
     global latest
     from app import db as database
@@ -408,12 +414,12 @@ def load_cached():
             latest = None  # compared with another version (e.g. before going back): ask again
 
 
-def _short(v):
+def _short(v: dict) -> str:
     """How a version is shown: its tag, or the start of its commit for versions from before releases."""
     return v.get("version") or (v.get("sha") or "")[:7]
 
 
-def info(skipped=None, chan="stable"):
+def info(skipped: str | None = None, chan: str = "stable") -> dict:
     """What Settings -> Updates and the toast show. `available` is None when the newest version on
     the channel is the running one or older than it."""
     cur = current()
@@ -426,7 +432,7 @@ def info(skipped=None, chan="stable"):
             "install": install_kind()}  # docker, windows, mac or linux: what a version that needs more than files needs
 
 
-def daily_loop():
+def daily_loop() -> None:
     """Background thread: check once a day while automatic checks are on."""
     from app import db as database
     time.sleep(60)  # let the first scan start first
@@ -443,9 +449,9 @@ def daily_loop():
 
 # ---------------- install ----------------
 
-def _requirements(text):
+def _requirements(text: str) -> dict[str, str]:
     """{name: line} of a requirements.txt, comments and blank lines dropped."""
-    out = {}
+    out: dict[str, str] = {}
     for line in text.replace("\r", "").split("\n"):
         line = line.split("#", 1)[0].strip()
         if line:
@@ -454,11 +460,11 @@ def _requirements(text):
     return out
 
 
-def _same(a, b):
+def _same(a: str | None, b: str | None) -> bool:
     return a is not None and b is not None and a.lower() == b.lower()
 
 
-def new_requirements(new_text):
+def new_requirements(new_text: str) -> list[str]:
     """Lines of the new requirements.txt that the image does not already have."""
     base_file = config.IMAGE_DIR / "requirements.txt"
     base = _requirements(base_file.read_text(encoding="utf-8")) if base_file.exists() else {}
@@ -468,7 +474,7 @@ def new_requirements(new_text):
 DEPS_LIST = ".requirements"  # in a version's deps/: the requirement lines installed there
 
 
-def _reuse_deps(extra, deps):
+def _reuse_deps(extra: list[str], deps: Path) -> set[str]:
     """Copy the running version's deps/ to deps when every package in it is still wanted (same
     version), so an update doesn't install them again. Returns the lines it brings, lowercased.
     Only for the same image: packages are built for its Python."""
@@ -488,7 +494,7 @@ def _reuse_deps(extra, deps):
     return have
 
 
-def _download(sha, dest):
+def _download(sha: str, dest: Path) -> None:
     with _client() as c:
         r = c.get(f"https://codeload.github.com/{config.UPDATE_REPO}/tar.gz/{sha}")
         r.raise_for_status()
@@ -496,7 +502,7 @@ def _download(sha, dest):
     _extract(data, dest)
 
 
-def _extract(data, dest):
+def _extract(data: bytes, dest: Path) -> None:
     """Unpack only the files the app needs. The archive has one top folder, e.g. manga-vibe-<sha>/."""
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
         members = []
@@ -511,7 +517,7 @@ def _extract(data, dest):
         raise RuntimeError("The download does not contain the app")
 
 
-def _run(cmd, cwd, env=None, timeout=900):
+def _run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, timeout: float = 900) -> str:
     p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
     if p.returncode != 0:
         tail = "\n".join((p.stderr or p.stdout).strip().splitlines()[-8:])
@@ -525,7 +531,7 @@ _TEST = ("import app.main\n"
          "print('MIGRATIONS', -1 if MIGRATIONS is None else len(MIGRATIONS))\n")
 
 
-def _test(folder, import_main=True):
+def _test(folder: Path, import_main: bool = True) -> int | None:
     """Import the version in `folder` in a separate process. Returns its number of migrations
     (None when it can't tell). Raises when it doesn't import."""
     script = _TEST if import_main else _TEST.replace("import app.main\n", "", 1)
@@ -538,7 +544,8 @@ def _test(folder, import_main=True):
     return int(m.group(1)) if m and int(m.group(1)) >= 0 else None
 
 
-def install(sha=None, downloader=_download, meta=None, db_choice=None):
+def install(sha: str | None = None, downloader: Downloader = _download, meta: dict | None = None,
+            db_choice: str | None = None) -> Path:
     """Download, prepare and switch to a version. Returns the new folder. Raises with a readable message.
     `meta` is what the folder remembers of the version (default: the last check's); `db_choice`
     is the owner's answer to NeedsDbChoice ("restore" or "keep")."""
@@ -553,7 +560,7 @@ def install(sha=None, downloader=_download, meta=None, db_choice=None):
     return final
 
 
-def _prepare(sha, downloader, meta=None):
+def _prepare(sha: str, downloader: Downloader, meta: dict | None = None) -> Path:
     """Download a version into code/<sha>, install its packages and test it. Doesn't switch."""
     code = code_dir()
     code.mkdir(parents=True, exist_ok=True)
@@ -613,7 +620,7 @@ def _live_db() -> Path:
     return f
 
 
-def db_schema():
+def db_schema() -> int | None:
     """How many migrations the database has had (None before it's opened)."""
     f = _db_file()
     if f is None or not f.exists():
@@ -629,11 +636,11 @@ def db_schema():
         return None
 
 
-def _backups():
+def _backups() -> Path:
     return code_dir() / DB_BACKUPS
 
 
-def backup_info(schema):
+def backup_info(schema: int | None) -> dict | None:
     """{date, version} of the database copy made at `schema` migrations, or None."""
     d = _backups()
     if schema is None or not (d / f"schema-{schema}.db").is_file():
@@ -641,7 +648,7 @@ def backup_info(schema):
     return _read_json(d / f"schema-{schema}.json") or {"date": None, "version": None}
 
 
-def _copy_db(src: Path, dst: Path):
+def _copy_db(src: Path, dst: Path) -> None:
     """SQLite's own backup: a consistent copy even while the app writes."""
     a = sqlite3.connect(src, timeout=30)
     try:
@@ -654,7 +661,7 @@ def _copy_db(src: Path, dst: Path):
         a.close()
 
 
-def backup_db(schema, version):
+def backup_db(schema: int | None, version: str) -> None:
     """Copy the database (at `schema` migrations) before a version with more migrations starts.
     Only the newest few copies are kept."""
     d = _backups()
@@ -672,7 +679,7 @@ def backup_db(schema, version):
     log.info("Database copied to %s before its migrations", d / f"schema-{schema}.db")
 
 
-def restore_db(schema):
+def restore_db(schema: int) -> None:
     """Put back the copy made at `schema` migrations. Run right before the restart."""
     from app import db as database
     src = _backups() / f"schema-{schema}.db"
@@ -682,7 +689,7 @@ def restore_db(schema):
     log.info("Database put back as it was at %s migrations", schema)
 
 
-def _db_plan(target, choice):
+def _db_plan(target: int | None, choice: str | None) -> str | None:
     """What switching to a version with `target` migrations does to the database: "backup" (it has
     more, so the database is copied first), "restore", or None. Raises NeedsDbChoice when the
     version is older than the database and the owner hasn't chosen."""
@@ -699,7 +706,7 @@ def _db_plan(target, choice):
     raise NeedsDbChoice(have, target, backup)
 
 
-def _go(sha, migrations, db_choice):
+def _go(sha: str | None, migrations: int | None, db_choice: str | None) -> None:
     """Switch to a prepared version (None: the built-in code), minding the database."""
     global pending_restore
     plan = _db_plan(migrations, db_choice)
@@ -710,24 +717,24 @@ def _go(sha, migrations, db_choice):
     _cleanup()
 
 
-def _read(path):
+def _read(path: Path) -> str | None:
     return path.read_text().strip() if path.exists() else None
 
 
-def _read_json(path):
+def _read_json(path: Path) -> Any:
     try:
         return json.loads(path.read_text())
     except (OSError, ValueError):
         return None
 
 
-def _write_atomic(path, text):
+def _write_atomic(path: Path, text: str) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text)
     os.replace(tmp, path)
 
 
-def _switch(sha):
+def _switch(sha: str | None) -> None:
     """Point code/current at a version; None runs the code built into the image."""
     code = code_dir()
     old = _read(code / "current")
@@ -741,7 +748,7 @@ def _switch(sha):
         (code / "failed").unlink()
 
 
-def _cleanup():
+def _cleanup() -> None:
     """Remove downloaded versions other than the current and the previous one."""
     keep = {_read(code_dir() / "current"), _read(code_dir() / "previous")}
     for d in code_dir().iterdir():
@@ -751,10 +758,11 @@ def _cleanup():
 
 # ---------------- going back ----------------
 
-def _on_disk():
+def _on_disk() -> dict[str, dict]:
     """{sha: {sha, version, date, message}} of the downloaded versions this image can run right
     away (not the one that failed to start)."""
-    out, img, failed = {}, image_sha(), failed_sha()
+    out: dict[str, dict] = {}
+    img, failed = image_sha(), failed_sha()
     if not code_dir().is_dir():
         return out
     for d in code_dir().iterdir():
@@ -765,13 +773,14 @@ def _on_disk():
     return out
 
 
-def versions():
+def versions() -> dict:
     """What the owner can go back to, newest first: earlier releases, the versions still on disk
     (`on_disk`: no download) and the code built into the image (`builtin`). Never raises: `error`
     says why GitHub's part is missing. Remembered in `offered`, the only versions rollback() takes."""
     global offered
     cur = current()
-    found, error = {}, None
+    found: dict[str, dict] = {}
+    error = None
     try:
         for v in fetch_releases(prereleases=channel() != "stable"):
             found[v["sha"]] = {**v, "on_disk": False, "builtin": False}
@@ -793,7 +802,7 @@ def versions():
     return {"current": {**cur, "short": _short(cur)}, "versions": items, "error": error}
 
 
-def _migrations_of(folder):
+def _migrations_of(folder: Path) -> int | None:
     """How many migrations the version in `folder` knows (remembered in its .info.json)."""
     info = _read_json(folder / ".info.json")
     if info is not None and "migrations" in info:
@@ -807,7 +816,7 @@ def _migrations_of(folder):
     return n
 
 
-def _target(sha):
+def _target(sha: str) -> tuple[str | None, Path | None]:
     """(sha for code/current, or None for the built-in code; its folder or None before a download)."""
     v = offered.get(sha)
     if v is None:
@@ -818,14 +827,14 @@ def _target(sha):
     return sha, d if v["on_disk"] and (d / "app" / "main.py").is_file() else None
 
 
-def check_rollback(sha, db_choice=None):
+def check_rollback(sha: str, db_choice: str | None = None) -> None:
     """Before a rollback starts: raises NeedsDbChoice right away for a version that's on disk."""
     _, folder = _target(sha)
     if folder is not None:
         _db_plan(_migrations_of(folder), db_choice)
 
 
-def rollback(sha, db_choice=None, downloader=None):
+def rollback(sha: str, db_choice: str | None = None, downloader: Downloader | None = None) -> str | None:
     """Switch to an earlier version from versions(). Returns the sha of the version left."""
     left = current()["sha"]
     target, folder = _target(sha)
@@ -836,7 +845,7 @@ def rollback(sha, db_choice=None, downloader=None):
     return left
 
 
-def skip_left(left):
+def skip_left(left: str | None) -> None:
     """After going back: don't offer the version that was left until a newer one is out."""
     from app import db as database
     if not left or (latest and latest.get("sha") != left):
@@ -846,7 +855,7 @@ def skip_left(left):
         s.commit()
 
 
-def _finish(old_current):
+def _finish(old_current: str | None) -> None:
     """Right before the restart: put the database copy back if the switch asked for it. When that
     fails, the switch is undone and the error raised."""
     global pending_restore
@@ -864,7 +873,7 @@ def _finish(old_current):
         pending_restore = None
 
 
-def restart():
+def restart() -> None:
     """Start the entrypoint again in this same process (it picks DATA_DIR/code/current).
     Works without Docker's auto-restart, and the container keeps its PID. In a desktop app the
     process exits with RESTART_EXIT instead, and desktop/launcher.py starts the chosen version."""
@@ -875,14 +884,14 @@ def restart():
     os.execv("/bin/sh", ["/bin/sh", str(config.ENTRYPOINT)])
 
 
-def _in_background(job, what):
+def _in_background(job: Callable[[], str | None], what: str) -> None:
     """Run job() (install or rollback; returns the version left after a rollback, else None),
     then restart. Progress is in `status`."""
     if not lock.acquire(blocking=False):
         raise RuntimeError("An update is already running")
     status.update(state="installing", message="Starting…", error=None, needs_db=None)
 
-    def work():
+    def work() -> None:
         old = _read(code_dir() / "current")
         try:
             left = job()
@@ -904,11 +913,11 @@ def _in_background(job, what):
     threading.Thread(target=work, daemon=True, name="update").start()
 
 
-def install_in_background(sha=None, db_choice=None):
+def install_in_background(sha: str | None = None, db_choice: str | None = None) -> None:
     """Used by the API: install, then restart."""
     _in_background(lambda: install(sha, db_choice=db_choice) and None, "Update")
 
 
-def rollback_in_background(sha, db_choice=None):
+def rollback_in_background(sha: str, db_choice: str | None = None) -> None:
     """Used by the API: go back to an earlier version, then restart."""
     _in_background(lambda: rollback(sha, db_choice), "Going back")
