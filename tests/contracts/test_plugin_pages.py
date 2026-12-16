@@ -173,4 +173,6 @@ def test_safe_mode_owners_are_the_built_in_ones(client, mine):
     owner = plugin_pages(client.get("/").text)["stats"]["plugin"]
     assert owner in ("reading-stats", "pages-safe")
     assert [p["key"] for p in client.get("/api/plugins/reading-stats/ui?safe=1").json()["pages"]] == ["stats"]
-    assert web.ui_of(manager.get("reading-stats"), safe=True)["pages"][0]["plugin"] == "reading-stats"
+    stats = manager.get("reading-stats")
+    assert stats is not None
+    assert web.ui_of(stats, safe=True)["pages"][0]["plugin"] == "reading-stats"

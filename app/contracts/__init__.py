@@ -167,7 +167,7 @@ def job_label(key: str) -> str:
     return job.label if job else key
 
 
-def jobs_of(value) -> dict[str, int]:
+def jobs_of(value: object) -> dict[str, int]:
     """A plugin's `provides` or `requires` as {job: version}. A list of keys means version 1 of each.
     Raises ValueError for anything else, so a plugin with a typo there doesn't run half set up."""
     if not value:
