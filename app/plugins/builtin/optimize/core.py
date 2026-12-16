@@ -26,9 +26,9 @@ from typing import cast
 from PIL import Image, ImageChops, ImageCms, ImageOps
 
 from app import config
-from app.plugins.sdk import Book, Series, SessionLocal, get_setting, natural_key, set_setting
+from app.plugins.sdk import Book, Series, SessionLocal, get_setting, natural_key, read_only_mount, set_setting
 from app.scanner import archives, walker
-from app.scanner.deleting import _read_only_mount
+
 
 log = logging.getLogger("mangavibe.plugin.optimize")
 
@@ -164,7 +164,7 @@ def candidate(book):
 
 def writable(folder: Path):
     """Raise Blocked when files in this folder can't be replaced."""
-    if _read_only_mount(folder):
+    if read_only_mount(folder):
         raise Blocked(READ_ONLY)
     if not os.access(folder, os.W_OK):
         raise Blocked(NO_PERMISSION)

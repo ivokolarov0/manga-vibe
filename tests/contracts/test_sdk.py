@@ -2,7 +2,6 @@
 replacement can always do what the built-in one does. And data a replacement needs is the job's: saved
 searches live in jobs:saved-searches, moved there by a migration.
 """
-import ast
 import re
 from pathlib import Path
 
@@ -10,42 +9,19 @@ from sqlalchemy import create_engine, text
 
 from app.db import MIGRATIONS
 
+from app.plugins.check import SDK, app_imports, main
+
 ROOT = Path(__file__).resolve().parents[2]
 BUILTIN = ROOT / "app" / "plugins" / "builtin"
-
-# What a plugin may import from MangaVibe (docs/PLUGINS.md, The SDK)
-SDK = ("app.plugins", "app.plugins.web", "app.plugins.query", "app.plugins.sdk", "app.users")
 
 # Imports outside the SDK that a built-in plugin still has, with the reason. This list only shrinks.
 EXCEPTIONS = {
     ("optimize/core.py", "app.config"): "it rewrites library files: the cached pages it clears (PAGES_DIR)",
     ("optimize/core.py", "app.scanner.archives"): "it rewrites library files: reads and repacks archives",
     ("optimize/core.py", "app.scanner.walker"): "it rewrites library files: waits for the scanner's lock",
-    ("optimize/core.py", "app.scanner.deleting"): "it rewrites library files: the read-only mount check",
     ("libraries/__init__.py", "app.config"): "CLEAR_LIBRARY_PASSWORD, the env setting to unlock a library",
     ("libraries/core.py", "app.db"): "its command line (clear-password) opens the database itself",
 }
-
-
-def _is_module(name):
-    p = ROOT.joinpath(*name.split("."))
-    return p.with_suffix(".py").is_file() or (p / "__init__.py").is_file()
-
-
-def _imports(path):
-    """Every app.* module the file imports, as (module, line)."""
-    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-        if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            # from app.scanner import archives: the module archives, not app.scanner
-            mods = [f"{node.module}.{a.name}" if _is_module(f"{node.module}.{a.name}") else node.module
-                    for a in node.names]
-        elif isinstance(node, ast.Import):
-            mods = [a.name for a in node.names]
-        else:
-            continue
-        for m in mods:
-            if m == "app" or m.startswith("app."):
-                yield m, node.lineno
 
 
 def test_built_in_plugins_import_only_the_sdk():
@@ -53,7 +29,7 @@ def test_built_in_plugins_import_only_the_sdk():
     for path in sorted(BUILTIN.rglob("*.py")):
         rel = path.relative_to(BUILTIN).as_posix()
         own = "app.plugins.builtin." + rel.split("/")[0].removesuffix(".py")
-        for mod, line in _imports(path):
+        for mod, line in app_imports(path):
             if mod in SDK or mod == own or mod.startswith(own + "."):
                 continue
             if (rel, mod) in EXCEPTIONS:
@@ -68,6 +44,38 @@ def test_built_in_plugins_import_only_the_sdk():
 def test_sdk_names_exist():
     from app.plugins import sdk
     assert all(hasattr(sdk, n) for n in sdk.__all__)
+
+
+def test_a_plugins_repo_can_check_its_imports(tmp_path, capsys):
+    """python -m app.plugins.check <folder>: what a plugin's own repo runs (Plugin API 68)."""
+    (tmp_path / "good.py").write_text(
+        "from app.plugins import Plugin\nfrom app.plugins.sdk import Series\nfrom app import users\n"
+        "try:\n    from app.plugins.sdk import scan_folder\n"
+        "except ImportError:  # an older MangaVibe\n    from app.scanner.walker import scan_folder\n",
+        encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_it.py").write_text("from app.main import app\n", encoding="utf-8")
+    assert main([str(tmp_path)]) == 0  # tests may start the whole app
+    (tmp_path / "bad.py").write_text("import json\nfrom app.models import Series\nfrom app.scanner import walker\n",
+                                     encoding="utf-8")
+    capsys.readouterr()
+    assert main([str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "bad.py:2 imports app.models" in out and "bad.py:3 imports app.scanner.walker" in out
+    assert "good.py" not in out and "test_it.py" not in out
+
+
+def test_the_sdk_has_what_the_plugins_reached_inside_for():
+    """Plugin API 68: what external plugins imported from inside the app, now in the SDK."""
+    import inspect
+
+    from app.plugins import sdk
+    from app.scanner import deleting
+    assert sdk.read_only_mount is deleting.read_only_mount is deleting._read_only_mount  # the old name still works
+    assert sdk.clean_query("Berserk (1989)")[0] == "Berserk"
+    assert "reading" in sdk.READING_STATUSES and "theme" in sdk.PERSONAL_SETTINGS <= set(sdk.DEFAULT_SETTINGS)
+    assert isinstance(sdk.app_version(), str) and sdk.app_version()
+    assert inspect.iscoroutinefunction(type(sdk.asgi_app()).__call__)
 
 
 def _page_globals():
