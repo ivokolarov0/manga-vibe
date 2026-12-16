@@ -18,7 +18,7 @@ _NOT_A_NAME = re.compile(r"^(complete[d]?|ongoing|hiatus|cancell?ed|discontinued
 _BY = re.compile(r"\bby\s+(.+?)(?:\s+in\s+\d{4})?$", re.I)
 
 
-def _name(rest):
+def _name(rest: str) -> str | None:
     """'Kanzenban Volumes (Complete)' -> 'Kanzenban'; 'Volumes (Bunkoban, by Shogakukan in 1991)'
     -> 'Bunkoban'; 'Vols - Complete' -> None (no name: a plain run of volumes)."""
     head = re.split(r"\(|\s-\s|;", rest, maxsplit=1)[0]
@@ -33,9 +33,9 @@ def _name(rest):
     return name
 
 
-def parse(text, publisher=None):
+def parse(text: str | None, publisher: str | None = None) -> list[tuple[int, str | None]]:
     """[(volumes, name or None)] from MangaUpdates text: its status, or one publisher's notes."""
-    out = []
+    out: list[tuple[int, str | None]] = []
     for part in re.split(r"[\n|]|;(?=\s*\d)", text or ""):
         m = _NUMBERED.match(part)
         if not m or _NOT_VOLUMES.search(m.group(2)) or not _VOLUMES.search(m.group(2)):
@@ -47,13 +47,13 @@ def parse(text, publisher=None):
     return out
 
 
-def from_mangaupdates(s):
+def from_mangaupdates(s: dict) -> list[dict]:
     """[{"volumes": n, "names": [...]}, ...], biggest first, from a MangaUpdates series record."""
     found = parse(s.get("status"))
     for p in s.get("publishers") or []:
         if p.get("type") == "English" and p.get("publisher_name"):
             found += parse(p.get("notes"), p["publisher_name"])
-    by_count = {}
+    by_count: dict[int, list[str]] = {}
     for n, name in found:
         if n <= 0:
             continue
@@ -63,7 +63,7 @@ def from_mangaupdates(s):
     return [{"volumes": n, "names": by_count[n]} for n in sorted(by_count, reverse=True)]
 
 
-def regular_of(volumes_total, editions):
+def regular_of(volumes_total: int | None, editions: list[dict] | None) -> int | None:
     """The regular edition's volume count: AniList's, or for series it has none for (matched on
     MangaUpdates) the biggest edition MangaUpdates lists. The regular run has the most volumes;
     omnibus, kanzenban and bunkoban editions put more in each."""
@@ -72,7 +72,7 @@ def regular_of(volumes_total, editions):
     return max((e["volumes"] for e in editions or []), default=None)
 
 
-def pick(regular, editions, pages, top=0):
+def pick(regular: int | None, editions: list[dict] | None, pages: float | None, top: int = 0) -> int | None:
     """The volume count of the edition the files look like. regular: AniList's count; pages: the
     usual pages per file; top: the highest volume number here (an edition can't have fewer).
     Stays with the regular count unless the files are clearly thicker than regular volumes."""
@@ -85,5 +85,5 @@ def pick(regular, editions, pages, top=0):
     return min(counts | {regular}, key=lambda c: abs(math.log(c / estimate)))
 
 
-def names_of(editions, volumes):
+def names_of(editions: list[dict] | None, volumes: int | None) -> list[str]:
     return next((e["names"] for e in editions or [] if e["volumes"] == volumes), [])

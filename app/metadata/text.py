@@ -7,7 +7,7 @@ _TAG = re.compile(r"<[^>]+>")
 _BR = re.compile(r"<br\s*/?>", re.I)
 
 
-def clean_html(s):
+def clean_html(s: str | None) -> str | None:
     """Provider descriptions contain <br>, <i>, entities. Turn them into plain text."""
     if not s:
         return None
@@ -18,7 +18,7 @@ def clean_html(s):
     return s.strip() or None
 
 
-def has_script(s, script):
+def has_script(s: str, script: str) -> bool:
     """script: 'ja' (kana), 'ko' (hangul), 'zh' (han without kana)."""
     kana = any("぀" <= c <= "ヿ" for c in s)
     hangul = any("가" <= c <= "힯" for c in s)
@@ -26,7 +26,7 @@ def has_script(s, script):
     return {"ja": kana or (han and not hangul), "ko": hangul, "zh": han and not kana}[script]
 
 
-def normalize_title(s):
+def normalize_title(s: str | None) -> str:
     """Lowercase, no accents/punctuation, so 'Hana to Akuma!' == 'hana to akuma'."""
     s = unicodedata.normalize("NFKC", s or "").lower()
     s = "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c))

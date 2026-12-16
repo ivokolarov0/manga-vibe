@@ -2,13 +2,17 @@
 import json
 import logging
 import time
+from collections.abc import Iterable
 from datetime import datetime, UTC
+from typing import Any
+
+from sqlalchemy.orm import Session
 
 from app import config
 from app.db import get_setting
 from app.metadata import http, matcher, rating
-from app.models import Link, SeriesMeta, SeriesTag, Tag
-from app.plugins import Context, manager as plugins
+from app.models import Link, Series, SeriesMeta, SeriesTag, Tag
+from app.plugins import Candidate, Context, Plugin, manager as plugins
 from app.posters import PosterError, save_poster_bytes
 
 log = logging.getLogger("mangavibe.metadata")
@@ -22,7 +26,7 @@ ID_SITES = ["anilist", "mal", "mangaupdates", "mangadex", "mangabaka"]
 ID_FIELDS = ["anilist_id", "mal_id", "mangaupdates_id", "mangadex_id"]  # the old columns, before Plugin API 42
 
 
-def id_site(key):
+def id_site(key: object) -> str:
     """The site of a key in a provider's "ids": "anilist", or as before Plugin API 42, "anilist_id"."""
     key = str(key).strip().lower()
     return key[:-3] if key.endswith("_id") else key
@@ -31,10 +35,10 @@ def id_site(key):
 NUMERIC_SITES = {"anilist", "mal"}  # their ids are numbers (series.anilist_id gave an int before API 42)
 
 
-def given_ids(data):
+def given_ids(data: dict) -> dict[str, str]:
     """{site: id} of what a provider gave, leaving out the empty ones and AniList or MAL ids that aren't
     numbers (before API 42, int() refused them)."""
-    out = {}
+    out: dict[str, str] = {}
     for k, v in (data.get("ids") or {}).items():
         v, site = "" if v is None else str(v).strip(), id_site(k)
         if v and site and (site not in NUMERIC_SITES or v.isdigit()):
@@ -46,11 +50,13 @@ DOWN_MINUTES = 15
 _down_until: dict[str, float] = {}  # provider id -> time.monotonic() when to try it again
 
 
-def _is_down(pid):
+def _is_down(pid: str) -> bool:
     return _down_until.get(pid, 0) > time.monotonic()
 
 
-def _mark_down(p, err):
+def _mark_down(p: Plugin | None, err: Exception) -> None:
+    if p is None:
+        return
     if not _is_down(p.id):
         log.warning("%s is not reachable (%s); skipping it for %d minutes", p.name, err, DOWN_MINUTES)
     _down_until[p.id] = time.monotonic() + DOWN_MINUTES * 60
@@ -60,22 +66,22 @@ class AllProvidersDown(Exception):
     """No provider could be reached; try again later instead of marking the series failed."""
 
 
-def now():
+def now() -> datetime:
     return datetime.now(UTC)
 
 
-def provider(pid):
+def provider(pid: str | None) -> Plugin | None:
     return next((p for p in plugins.providers() if p.id == pid), None)
 
 
-def ordered_providers():
+def ordered_providers() -> list[Plugin]:
     ps = plugins.providers()
     return sorted(ps, key=lambda p: PRIMARY_ORDER.index(p.id) if p.id in PRIMARY_ORDER else 99)
 
 
 # ---------------------------------------------------------------- applying
 
-def prepare(db, series, data, provider_id_name, fresh=False):
+def prepare(db: Session, series: Series, data: dict, provider_id_name: str, fresh: bool = False) -> dict:
     """The network part of applying metadata: the cover, the MangaUpdates lookup and editions.
     Call it before anything is written, then pass the result to apply(). SQLite lets one
     connection write at a time, so waiting on the network after the first write would hold up
@@ -102,7 +108,7 @@ def prepare(db, series, data, provider_id_name, fresh=False):
     return {"cover": cover, "secondary": secondary, "editions": found}
 
 
-def fetch_editions(db, series, mu_id):
+def fetch_editions(db: Session, series: Series, mu_id: str | None) -> list[dict] | None:
     """The editions MangaUpdates lists for the series (regular, kanzenban, omnibus...), or None
     when there's no MangaUpdates entry or it can't be reached (the ones found before are kept)."""
     mu = provider("mangaupdates")
@@ -115,8 +121,8 @@ def fetch_editions(db, series, mu_id):
         return None
 
 
-def apply(db, series, data, provider_id_name, provider_item_id, status="manual", confidence=None,
-          extras=None):
+def apply(db: Session, series: Series, data: dict, provider_id_name: str, provider_item_id: str,
+          status: str = "manual", confidence: int | None = None, extras: dict | None = None) -> None:
     """Write the metadata. extras: what prepare() downloaded (cover, MangaUpdates match)."""
     extras = extras or {}
     locked = set(series.locked_fields or [])
@@ -143,8 +149,9 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
     series.match_confidence = confidence
     series.match_candidates = None
     series.matched_at = now()
-    if series.title_romaji or series.title_english:
-        series.sort_title = (series.title_romaji or series.title_english).lower()
+    title = series.title_romaji or series.title_english
+    if title:
+        series.sort_title = title.lower()
     if extras.get("cover"):
         try:
             save_poster_bytes(series, extras["cover"], "provider")
@@ -160,7 +167,7 @@ def apply(db, series, data, provider_id_name, provider_item_id, status="manual",
     rating.refresh(db, series)  # its content rating, from the new metadata (#404)
 
 
-def add_links(db, series, links):
+def add_links(db: Session, series: Series, links: list[dict]) -> None:
     have = {(l.site, l.url) for l in db.query(Link).filter_by(series_id=series.id)}
     for l in links:
         if (l["site"], l["url"]) not in have:  # also once each when `links` lists one twice
@@ -168,7 +175,7 @@ def add_links(db, series, links):
             db.add(Link(series_id=series.id, site=l["site"], url=l["url"]))
 
 
-def set_links(db, series, links):
+def set_links(db: Session, series: Series, links: list[dict]) -> None:
     db.query(Link).filter_by(series_id=series.id).delete()
     db.flush()
     add_links(db, series, links)
@@ -177,16 +184,16 @@ def set_links(db, series, links):
 MAX_META_KEY = 64
 
 
-def meta_locked(series, key):
+def meta_locked(series: Series, key: str) -> bool:
     locked = set(series.locked_fields or [])
     return "extra" in locked or f"extra:{key}" in locked
 
 
-def _clean_meta(source, extra):
+def _clean_meta(source: str | None, extra: Any) -> dict[str, Any]:
     """The keys and values of a provider's "extra" that can be kept: a key is text of 1 to 64 characters
     without spaces around it (" rating" and "rating" would be one), a value anything JSON can hold but None.
     The others are left out with a warning, so one odd value doesn't fail the whole match."""
-    out = {}
+    out: dict[str, Any] = {}
     for k, v in (extra if isinstance(extra, dict) else {}).items():
         if v is None:
             continue
@@ -203,11 +210,11 @@ def _clean_meta(source, extra):
     return out
 
 
-def set_meta(series, source, extra):
+def set_meta(series: Series, source: str | None, extra: Any) -> None:
     """Replace what `source` gave in its "extra" ({key: any JSON value}) with `extra`; source None: every
     source's (unmatching). The owner's locked ones stay ("extra", or "extra:<key>" in locked_fields)."""
     extra = _clean_meta(source, extra)
-    have = set()
+    have: set[str] = set()
     for row in list(series.meta_rows):
         if source not in (None, row.source):
             continue
@@ -224,7 +231,7 @@ def set_meta(series, source, extra):
             series.meta_rows.append(SeriesMeta(source=source, key=key, value=value))
 
 
-def set_tags(db, series, genres, tags):
+def set_tags(db: Session, series: Series, genres: Iterable[str], tags: Iterable[dict]) -> None:
     """Replace provider genres/tags; the owner's custom tags are kept."""
     custom = {tid for (tid,) in db.query(Tag.id).filter_by(kind="custom")}
     old = db.query(SeriesTag).filter(SeriesTag.series_id == series.id)
@@ -235,7 +242,7 @@ def set_tags(db, series, genres, tags):
     items = [("genre", {"name": g}) for g in genres] + [("tag", t) for t in tags]
     names = {item["name"].strip() for _, item in items} - {""}
     existing = {t.name: t for t in db.query(Tag).filter(Tag.name.in_(names))} if names else {}
-    seen = set()
+    seen: set[str] = set()
     for kind, item in items:
         name = item["name"].strip()
         if not name or name.lower() in seen:
@@ -252,7 +259,7 @@ def set_tags(db, series, genres, tags):
                          is_spoiler=bool(item.get("spoiler"))))
 
 
-def clear_metadata(db, series):
+def clear_metadata(db: Session, series: Series) -> None:
     locked = set(series.locked_fields or [])
     for f in SERIES_FIELDS:
         if f not in locked:
@@ -278,13 +285,14 @@ def clear_metadata(db, series):
 
 # ---------------------------------------------------------------- matching
 
-def _scored(candidates, query, year, novel=False):
+def _scored(candidates: Iterable[Candidate], query: str, year: int | None,
+            novel: bool = False) -> list[tuple[int, Candidate]]:
     out = [(matcher.score(query, [c.title, *c.other_titles], year, c.year, c.format, novel), c)
            for c in candidates]
     return sorted(out, key=lambda x: -x[0])
 
 
-def _is_novel(db, series):
+def _is_novel(db: Session, series: Series) -> bool:
     """Most of the series' books are text books (light novels), so it should match the novel."""
     from app.models import Book
     from app.scanner.archives import TEXT_BOOK
@@ -293,19 +301,21 @@ def _is_novel(db, series):
     return bool(formats) and sum(f == TEXT_BOOK for f in formats) * 2 > len(formats)
 
 
-def _candidate_dict(pid, sc, c):
+def _candidate_dict(pid: str, sc: int, c: Candidate) -> dict:
     return {"provider": pid, "provider_id": c.provider_id, "title": c.title,
             "other_titles": c.other_titles[:4], "year": c.year, "format": c.format,
             "status": c.status, "url": c.url, "cover_url": c.cover_url, "score": sc}
 
 
-def auto_match(db, series):
+def auto_match(db: Session, series: Series) -> bool:
     """Search providers in order; accept a confident result, otherwise mark 'failed' with candidates.
     Raises AllProvidersDown when no provider answered."""
     query, year = matcher.clean_query(series.folder_name)
     threshold = int(get_setting(db, "match_threshold", 90))
     novel = _is_novel(db, series)
-    saved, reached, down = [], False, []
+    saved: list[dict] = []
+    reached = False
+    down: list[str] = []
     for p in ordered_providers():
         if _is_down(p.id):
             down.append(p.id)
@@ -325,7 +335,7 @@ def auto_match(db, series):
             apply(db, series, data, p.id, best.provider_id, "auto", scored[0][0], extras)
             if PRIMARY_ORDER[0] in down:
                 # matched with a fallback only because AniList was down: try AniList again later
-                series.metadata_source = {**series.metadata_source, "retry_primary": True}
+                series.metadata_source = {**(series.metadata_source or {}), "retry_primary": True}
             log.info("Matched %s -> %s (%s, %d%%)", series.folder_name, best.title, p.name, scored[0][0])
             return True
         if not saved:
@@ -340,7 +350,7 @@ def auto_match(db, series):
     return False
 
 
-def find_secondary(db, series, titles, year):
+def find_secondary(db: Session, series: Series, titles: list[str], year: int | None) -> Candidate | None:
     """After an AniList match: the MangaUpdates entry for the link/ID, if it's a confident match."""
     mu = provider("mangaupdates")
     if mu is None or not titles:
@@ -355,7 +365,7 @@ def find_secondary(db, series, titles, year):
     return matcher.pick(scored, 90, 5)
 
 
-def search(db, series, provider_id_name, query):
+def search(db: Session, series: Series, provider_id_name: str, query: str) -> list[dict]:
     p = provider(provider_id_name)
     if p is None:
         raise ValueError(f"Unknown provider {provider_id_name}")
@@ -364,7 +374,8 @@ def search(db, series, provider_id_name, query):
             for sc, c in _scored(p.search(Context(p, db), query, year), query, year, _is_novel(db, series))]
 
 
-def manual_match(db, series, provider_id_name=None, item_id=None, url=None):
+def manual_match(db: Session, series: Series, provider_id_name: str | None = None, item_id: str | None = None,
+                 url: str | None = None) -> None:
     if url:
         for p in plugins.providers():
             found = p.id_from_url(url)
@@ -384,7 +395,7 @@ def manual_match(db, series, provider_id_name=None, item_id=None, url=None):
     apply(db, series, data, p.id, item_id, "manual", 100, extras)
 
 
-def unmatch(db, series, ignore=False):
+def unmatch(db: Session, series: Series, ignore: bool = False) -> None:
     clear_metadata(db, series)
     series.match_candidates = None
     series.match_status = "ignored" if ignore else "unmatched"
@@ -392,7 +403,7 @@ def unmatch(db, series, ignore=False):
     rating.refresh(db, series)  # no metadata: unrated (unless tags were locked)
 
 
-def refresh(db, series):
+def refresh(db: Session, series: Series) -> None:
     src = series.metadata_source
     if not src:
         raise ValueError("This series has no metadata source yet; use Fix match.")
@@ -404,7 +415,7 @@ def refresh(db, series):
     apply(db, series, data, p.id, src["id"], series.match_status, series.match_confidence, extras)
 
 
-def fill_editions(db, series):
+def fill_editions(db: Session, series: Series) -> None:
     """A series matched before editions were stored: look them up once (a background job)."""
     if series.editions is not None or not series.external_id("mangaupdates"):
         return
@@ -414,7 +425,7 @@ def fill_editions(db, series):
     series.editions = found
 
 
-def upgrade_to_primary(db, series):
+def upgrade_to_primary(db: Session, series: Series) -> bool:
     """Series matched via a fallback while AniList was down: switch to AniList if it now matches."""
     p = provider(PRIMARY_ORDER[0])
     src = series.metadata_source or {}

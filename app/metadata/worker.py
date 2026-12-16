@@ -15,7 +15,7 @@ RETRY_MINUTES = 30
 REFRESH_DAYS = 7
 
 _q: "queue.Queue[tuple[str, int]]" = queue.Queue()
-_pending: set = set()
+_pending: set[tuple[str, int]] = set()
 _lock = threading.Lock()
 status = {"queued": 0, "current": None, "done": 0, "matched": 0, "failed": 0,
           "providers_down_until": None,
@@ -24,7 +24,7 @@ status = {"queued": 0, "current": None, "done": 0, "matched": 0, "failed": 0,
           "batch_done": 0, "batch_started": None}
 
 
-def enqueue(kind, series_id):
+def enqueue(kind: str, series_id: int) -> None:
     with _lock:
         if (kind, series_id) in _pending:
             return
@@ -35,7 +35,7 @@ def enqueue(kind, series_id):
     status["queued"] = _q.qsize()
 
 
-def enqueue_unmatched():
+def enqueue_unmatched() -> None:
     """Queue every series that was never matched (called after scans and on startup)."""
     with SessionLocal() as db:
         if not get_setting(db, "auto_match", True):
@@ -48,7 +48,7 @@ def enqueue_unmatched():
         log.info("Queued %d series for metadata matching", len(ids))
 
 
-def enqueue_stale_releasing():
+def enqueue_stale_releasing() -> None:
     cutoff = datetime.now(UTC) - timedelta(days=REFRESH_DAYS)
     with SessionLocal() as db:
         rows = db.query(Series.id, Series.matched_at).filter(
@@ -58,7 +58,7 @@ def enqueue_stale_releasing():
             enqueue("refresh", sid)
 
 
-def _run():
+def _run() -> None:
     service.http.run_in_background()  # the owner's own searches and matches go first
     while True:
         kind, sid = _q.get()
@@ -76,7 +76,7 @@ busy = threading.Lock()  # held while a job runs; an import (app/backup.py) wait
 _generation = 0
 
 
-def clear():
+def clear() -> None:
     """Forget everything queued (an import replaced the database: the ids point at other series)."""
     global _generation
     with _lock:
@@ -90,7 +90,7 @@ def clear():
     status["queued"] = 0
 
 
-def _handle(kind, sid, generation=None):
+def _handle(kind: str, sid: int, generation: int | None = None) -> str | None:
     """Do one queued job. "down" when no provider could be reached."""
     with busy:
         if generation is not None and generation != _generation:
@@ -98,7 +98,7 @@ def _handle(kind, sid, generation=None):
         return _handle_now(kind, sid)
 
 
-def _handle_now(kind, sid):
+def _handle_now(kind: str, sid: int) -> str | None:
     db = SessionLocal()
     try:
         s = db.get(Series, sid)
@@ -137,7 +137,7 @@ def _handle_now(kind, sid):
 _resume = threading.Event()  # set to end a pause early (tests)
 
 
-def _pause(kind, sid):
+def _pause(kind: str, sid: int) -> None:
     """No provider answered: put the series back and wait before trying anything again. The worker
     is the only thread doing this work, so while it waits, everything queued meanwhile (e.g. after
     a scan) just stays in the queue, once each, instead of failing and starting pauses of its own."""
@@ -150,7 +150,7 @@ def _pause(kind, sid):
     status["providers_down_until"] = None
 
 
-def enqueue_upgrades():
+def enqueue_upgrades() -> None:
     with SessionLocal() as db:
         rows = db.query(Series.id, Series.metadata_source).filter(Series.match_status == "auto").all()
     for sid, src in rows:
@@ -158,7 +158,7 @@ def enqueue_upgrades():
             enqueue("upgrade", sid)
 
 
-def enqueue_missing_editions():
+def enqueue_missing_editions() -> None:
     """Matched series without the MangaUpdates editions list (matched before it was stored)."""
     with SessionLocal() as db:
         ids = [sid for (sid,) in db.query(Series.id).filter(
@@ -167,7 +167,7 @@ def enqueue_missing_editions():
         enqueue("editions", sid)
 
 
-def _periodic():
+def _periodic() -> None:
     """Every 6 hours: refresh stale RELEASING series, retry AniList for fallback matches."""
     while True:
         time.sleep(6 * 3600)
@@ -178,7 +178,7 @@ def _periodic():
             log.exception("Scheduled metadata refresh failed")
 
 
-def start():
+def start() -> None:
     threading.Thread(target=_run, daemon=True, name="metadata").start()
     threading.Thread(target=_periodic, daemon=True, name="metadata-periodic").start()
     enqueue_unmatched()
