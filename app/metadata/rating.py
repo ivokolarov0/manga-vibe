@@ -14,8 +14,15 @@ Series.content_rating keeps what the metadata says (refresh() after a match or a
 effective() is the one that counts, in SQL.
 """
 import json
+from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
-from sqlalchemy import func, text
+from sqlalchemy import ColumnElement, Connection, func, text
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
+
+    from app.models import Series
 
 RATINGS = ("safe", "suggestive", "mature")  # from least to most
 MANGABAKA = {"safe": "safe", "suggestive": "suggestive", "erotica": "suggestive", "pornographic": "mature"}
@@ -24,7 +31,7 @@ MANGABAKA = {"safe": "safe", "suggestive": "suggestive", "erotica": "suggestive"
 version = 0
 
 
-def changed():
+def changed() -> None:
     global version
     version += 1
 MATURE = {"hentai", "adult", "smut", "mature", "erotica", "pornographic"}
@@ -32,12 +39,12 @@ SUGGESTIVE = {"ecchi", "nudity", "sexual content", "fan service"}
 MATCHED = ("auto", "manual")  # Series.match_status of a series with metadata
 
 
-def strictest(*ratings):
+def strictest(*ratings: str | None) -> str | None:
     found = [r for r in ratings if r in RATINGS]
     return max(found, key=RATINGS.index) if found else None
 
 
-def rate(matched: bool, mangabaka: str | None, names) -> str | None:
+def rate(matched: bool, mangabaka: object, names: Iterable[str] | None) -> str | None:
     """The rating the metadata gives: `matched`, the series has metadata; `mangabaka`, MangaBaka's
     content_rating; `names`, its genre and tag names."""
     lower = {str(n).strip().lower() for n in names or []}
@@ -51,7 +58,7 @@ def rate(matched: bool, mangabaka: str | None, names) -> str | None:
     return strictest(*votes)
 
 
-def refresh(db, series):
+def refresh(db: "Session", series: "Series") -> str | None:
     """Work the series' rating out again from its metadata (not committed)."""
     from app.models import SeriesTag, Tag
     names = [n for (n,) in db.query(Tag.name).join(SeriesTag, SeriesTag.tag_id == Tag.id)
@@ -63,7 +70,7 @@ def refresh(db, series):
     return series.content_rating
 
 
-def effective():
+def effective() -> ColumnElement[str | None]:
     """The rating that counts, as SQL on Series: the owner's own, else the metadata's (None: unrated)."""
     from app.models import Series
     return func.coalesce(Series.content_rating_manual, Series.content_rating)
@@ -74,12 +81,12 @@ def allowed(limit: str) -> list[str]:
     return list(RATINGS[:RATINGS.index(limit) + 1]) if limit in RATINGS else list(RATINGS)
 
 
-def fill_all(conn):
+def fill_all(conn: Connection) -> None:
     """Migration 26: every series' rating, from what the database has."""
-    tags = {}
+    tags: dict[int, list[str]] = {}
     for sid, name in conn.execute(text("SELECT st.series_id, t.name FROM series_tag st JOIN tag t ON t.id = st.tag_id")):
         tags.setdefault(sid, []).append(name)
-    baka = {}
+    baka: dict[int, object] = {}
     for sid, value in conn.execute(text("SELECT series_id, value FROM series_meta "
                                         "WHERE source = 'mangabaka' AND key = 'content_rating'")):
         try:

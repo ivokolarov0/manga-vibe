@@ -3,6 +3,7 @@ import logging
 import threading
 import time
 from collections import deque
+from typing import Any
 from urllib.parse import urlparse
 
 import httpx
@@ -30,17 +31,17 @@ transport = None  # tests put an httpx.MockTransport here
 
 
 class ProviderError(Exception):
-    def __init__(self, message, status=None):
+    def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
         self.status = status  # the HTTP status code, or None when the site couldn't be reached
 
 
-def run_in_background():
+def run_in_background() -> None:
     """Mark the calling thread as background work: its requests give way to the owner's."""
     _thread.background = True
 
 
-def _delay(host, background, now):
+def _delay(host: str, background: bool, now: float) -> float | None:
     """Seconds until this request may go out (0: now), or None to wait for the owner's requests."""
     gap = MIN_INTERVAL.get(host, DEFAULT_INTERVAL)
     sent = _sent.setdefault(host, deque())
@@ -58,7 +59,7 @@ def _delay(host, background, now):
     return max(wait, 0)
 
 
-def _wait_turn(host):
+def _wait_turn(host: str) -> None:
     if transport is not None:
         return
     background = getattr(_thread, "background", False)
@@ -79,10 +80,10 @@ def _wait_turn(host):
             _cond.notify_all()
 
 
-def request(method, url, retries=4, **kw) -> httpx.Response:
+def request(method: str, url: str, retries: int = 4, **kw: Any) -> httpx.Response:
     """The answer to one request, retried on a network error, 429 or 5xx (waiting longer each time);
     raises ProviderError when it can't be had or the site refuses (4xx)."""
-    host = urlparse(url).hostname
+    host = urlparse(url).hostname or ""
     delay = 5
     for attempt in range(retries + 1):
         _wait_turn(host)
@@ -116,7 +117,7 @@ def request(method, url, retries=4, **kw) -> httpx.Response:
     raise ProviderError(f"{host} unreachable")  # not reached: the last attempt returns or raises
 
 
-def _short_error(r):
+def _short_error(r: httpx.Response) -> str:
     """First error message from a JSON error body, else the start of the text."""
     try:
         body = r.json()
@@ -128,13 +129,13 @@ def _short_error(r):
         return r.text[:200].strip()
 
 
-def get_json(url, **kw):
+def get_json(url: str, **kw: Any) -> Any:
     return request("GET", url, **kw).json()
 
 
-def post_json(url, body, **kw):
+def post_json(url: str, body: Any, **kw: Any) -> Any:
     return request("POST", url, json=body, **kw).json()
 
 
-def get_bytes(url, **kw):
+def get_bytes(url: str, **kw: Any) -> bytes:
     return request("GET", url, **kw).content
