@@ -20,25 +20,26 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import Context, Page, Plugin, manager
-from app.plugins.sdk import (N_, Series, SeriesRead, SeriesTag, SeriesTotal, Tag, creators, display_title,
+from app.plugins.sdk import (N_, Route, Series, SeriesRead, SeriesTag, SeriesTotal, Tag, creators, display_title,
                              poster_version, title_lang)
 from app.plugins.web import plugin_ctx
 
 from . import store
 
 HERE = Path(__file__).parent
-router = APIRouter()
+router = APIRouter(route_class=Route)
 TOP = 10
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
-def _who(user: str | None):
+def _who(user: str | None) -> int | None:
     """Whose stats: None for everyone, else an account id. Only admins may ask for someone else's."""
     me = users.current_id()
     if user in (None, "", "me", str(me)):
@@ -52,7 +53,7 @@ def _who(user: str | None):
     return int(user)
 
 
-def _tops(db, totals: dict) -> dict:
+def _tops(db: Session, totals: dict) -> dict:
     """The most read series, genres, tags and authors in `totals` ({series id: totals}), by time read
     (then pages). Series no longer in the library are left out."""
     weight = {sid: (t["seconds"], t["pages"]) for sid, t in totals.items()}
@@ -63,9 +64,9 @@ def _tops(db, totals: dict) -> dict:
                        "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(found[sid])}",
                        "seconds": round(totals[sid]["seconds"]), "pages": totals[sid]["pages"]}
                       for sid in series[:TOP]]}
-    names = {"genre": {}, "tag": {}, "author": {}}
+    names: dict[str, dict[str, list]] = {"genre": {}, "tag": {}, "author": {}}
 
-    def add(kind, name, sid) -> None:
+    def add(kind: str, name: str, sid: int) -> None:
         w = names[kind].setdefault(name, [0.0, 0])
         w[0] += weight[sid][0]
         w[1] += weight[sid][1]
@@ -85,7 +86,7 @@ def _tops(db, totals: dict) -> dict:
 
 @router.get("/summary")
 def summary(tz: str | None = Query(None, max_length=60), user: str | None = None,
-            ctx: Context = Depends(plugin_ctx)):
+            ctx: Context = Depends(plugin_ctx)) -> dict:
     who = _who(user)
     out = store.summary(ctx.db, who, store.zone(tz))
     out["top"] = _tops(ctx.db, store.series_totals(ctx.db, who))
@@ -95,7 +96,7 @@ def summary(tz: str | None = Query(None, max_length=60), user: str | None = None
 
 @router.get("/year")
 def year_in_review(year: int = Query(..., ge=1970, le=9998), tz: str | None = Query(None, max_length=60),
-                   user: str | None = None, ctx: Context = Depends(plugin_ctx)):
+                   user: str | None = None, ctx: Context = Depends(plugin_ctx)) -> dict:
     who, zone = _who(user), store.zone(tz)
     db = ctx.db
     start, end = store.year_bounds(year, zone)
@@ -106,7 +107,7 @@ def year_in_review(year: int = Query(..., ge=1970, le=9998), tz: str | None = Qu
     lang = title_lang(db)
     found = {s.id: s for s in db.query(Series).filter(Series.id.in_(list(totals)))} if totals else {}
 
-    def card(sid):
+    def card(sid: int) -> dict:
         s = found[sid]
         return {"id": sid, "title": display_title(s, lang),
                 "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}"}
@@ -133,11 +134,11 @@ def year_in_review(year: int = Query(..., ge=1970, le=9998), tz: str | None = Qu
 
 
 @router.get("/people")
-def people(ctx: Context = Depends(plugin_ctx)):
+def people(ctx: Context = Depends(plugin_ctx)) -> list[dict]:
     """The accounts with stats, for the page's picker (admins only)."""
     if not users.current().can_manage:
         raise HTTPException(403, "Only an admin can see other people's stats")
-    out = []
+    out: list[dict] = []
     for uid in store.people(ctx.db):
         u = manager.find_user(ctx.db, uid)
         if u is not None:
@@ -146,7 +147,7 @@ def people(ctx: Context = Depends(plugin_ctx)):
 
 
 @router.delete("/mine")
-def clear_mine(ctx: Context = Depends(plugin_ctx)):
+def clear_mine(ctx: Context = Depends(plugin_ctx)) -> dict:
     gone = store.clear(ctx.db, users.current_id())
     ctx.db.commit()
     return {"removed": gone}
@@ -168,8 +169,8 @@ class ReadingStats(Plugin):
     css = _read("stats.css")
     html = {"page:stats": _read("page.html"), "nav-items": (_read("nav.html"), 60)}
 
-    def on_start(self, ctx) -> None:
+    def on_start(self, ctx: Context, /) -> None:
         store.ensure_table(ctx.db)
 
-    def on_page_read(self, ctx, event) -> None:
+    def on_page_read(self, ctx: Context, event: dict, /) -> None:
         store.record(ctx.db, event)

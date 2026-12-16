@@ -16,12 +16,14 @@ The plugin's own table, made when the plugin starts. It keeps the ids of the boo
 were (no foreign keys), so a deleted book's reading still counts in the totals.
 """
 from collections import defaultdict
-from datetime import date, datetime, timedelta, UTC
+from collections.abc import Sequence
+from datetime import date, datetime, timedelta, tzinfo, UTC
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import (Column, DateTime, Float, Index, Integer, MetaData, Table, delete, func, or_, select,
-                        update)
+from sqlalchemy import (Column, CursorResult, DateTime, Float, Index, Integer, MetaData, Row, Select, Table, delete,
+                        func, or_, select, update)
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 IDLE = 300        # seconds without a page before a session ends (and the gap isn't counted)
 JUMP_PACE = 1     # seconds per page at most a save counts as read (a slider jump isn't reading) ...
@@ -52,7 +54,7 @@ T = table.c
 REAL = or_(T.seconds > 0, T.pages > 0, T.chapters > 0, T.volumes > 0)
 
 
-def ensure_table(db) -> None:
+def ensure_table(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
 
 
@@ -62,7 +64,7 @@ def _utc(iso: str) -> datetime:
     return (at.astimezone(UTC) if at.tzinfo else at).replace(tzinfo=None)
 
 
-def record(db, ev: dict) -> None:
+def record(db: Session, ev: dict) -> None:
     """One page read (the on_page_read event). Not committed."""
     try:
         _record(db, ev)
@@ -72,7 +74,7 @@ def record(db, ev: dict) -> None:
         _record(db, ev)
 
 
-def _record(db, ev) -> None:
+def _record(db: Session, ev: dict) -> None:
     at, uid, book = _utc(ev["at"]), ev["user_id"], ev["book_id"]
     page, previous = int(ev["page"]), ev.get("previous")
     forward = max(0, page - previous) if previous is not None else 0
@@ -97,14 +99,16 @@ def _record(db, ev) -> None:
         chapters=T.chapters + done["chapters"], volumes=T.volumes + done["volumes"]))
 
 
-def clear(db, user_id: int) -> int:
+def clear(db: Session, user_id: int) -> int:
     """Remove someone's sessions. Not committed."""
-    return db.execute(delete(table).where(T.user_id == user_id)).rowcount
+    done = db.execute(delete(table).where(T.user_id == user_id))
+    assert isinstance(done, CursorResult)  # a DELETE's result (typed as a plain Result) counts its rows
+    return done.rowcount
 
 
 # ---------------------------------------------------------------- reading the numbers
 
-def zone(tz: str | None):
+def zone(tz: str | None) -> tzinfo:
     """The time zone named, or UTC for none or one that isn't known (any error: a folder's name, …)."""
     try:
         return ZoneInfo(tz) if tz else UTC
@@ -112,13 +116,14 @@ def zone(tz: str | None):
         return UTC
 
 
-def _who(q, user):
+def _who[S: Select](q: S, user: int | None) -> S:
     """The sessions that count, of one user (an id) or everyone (None)."""
     q = q.where(REAL)
     return q.where(T.user_id == user) if user is not None else q
 
 
-def _sessions(db, user, since_utc: datetime | None = None, until_utc: datetime | None = None):
+def _sessions(db: Session, user: int | None, since_utc: datetime | None = None,
+              until_utc: datetime | None = None) -> Sequence[Row]:
     q = _who(select(table), user)
     if since_utc:
         q = q.where(T.started_at >= since_utc)
@@ -127,15 +132,15 @@ def _sessions(db, user, since_utc: datetime | None = None, until_utc: datetime |
     return db.execute(q).all()
 
 
-def _local_day(at: datetime, tz) -> date:
+def _local_day(at: datetime, tz: tzinfo) -> date:
     return at.replace(tzinfo=UTC).astimezone(tz).date()
 
 
-def _empty():
+def _empty() -> dict:
     return {"seconds": 0.0, "pages": 0, "chapters": 0, "volumes": 0, "sessions": 0}
 
 
-def _add(total, s) -> None:
+def _add(total: dict, s: Row) -> None:
     total["seconds"] += s.seconds
     total["pages"] += s.pages
     total["chapters"] += s.chapters
@@ -143,7 +148,7 @@ def _add(total, s) -> None:
     total["sessions"] += 1
 
 
-def _round(total):
+def _round(total: dict) -> dict:
     return {**total, "seconds": round(total["seconds"])}
 
 
@@ -154,7 +159,8 @@ def streaks(days: set[date], today: date) -> dict:
     while d in days:
         current += 1
         d -= timedelta(days=1)
-    longest, run, prev = 0, 0, None
+    longest, run = 0, 0
+    prev: date | None = None
     for d in sorted(days):
         run = run + 1 if prev is not None and d - prev == timedelta(days=1) else 1
         longest = max(longest, run)
@@ -162,7 +168,7 @@ def streaks(days: set[date], today: date) -> dict:
     return {"current": current, "longest": longest}
 
 
-def summary(db, user, tz, now: datetime | None = None) -> dict:
+def summary(db: Session, user: int | None, tz: tzinfo, now: datetime | None = None) -> dict:
     """Totals for today, this week (from Monday), this month, this year and all time; the calendar (a
     day per entry with reading, the last DAYS days); the streaks; since when there are stats."""
     now = now or datetime.now(UTC)
@@ -173,7 +179,7 @@ def summary(db, user, tz, now: datetime | None = None) -> dict:
     oldest = min(*starts.values(), today - timedelta(days=DAYS))
     since = datetime.combine(oldest - timedelta(days=1), datetime.min.time())  # a day early: time zones
     periods = {k: _empty() for k in starts}
-    by_day = defaultdict(lambda: {"seconds": 0.0, "pages": 0})
+    by_day: defaultdict[date, dict] = defaultdict(lambda: {"seconds": 0.0, "pages": 0})
     for s in _sessions(db, user, since_utc=since):
         day = _local_day(s.started_at, tz)
         if day < oldest or day > today:
@@ -204,7 +210,8 @@ def summary(db, user, tz, now: datetime | None = None) -> dict:
     }
 
 
-def series_totals(db, user, since_utc=None, until_utc=None, tz=None, year=None) -> dict:
+def series_totals(db: Session, user: int | None, since_utc: datetime | None = None,
+                  until_utc: datetime | None = None, tz: tzinfo = UTC, year: int | None = None) -> dict[int, dict]:
     """{series id: {seconds, pages, chapters, volumes, sessions, first}} (first: the first session's UTC
     time). All time (no bounds): added up by the database."""
     if since_utc is None and until_utc is None and year is None:
@@ -212,7 +219,7 @@ def series_totals(db, user, since_utc=None, until_utc=None, tz=None, year=None) 
                         func.sum(T.volumes), func.count(T.id), func.min(T.started_at)).group_by(T.series_id), user)
         return {sid: {"seconds": sec or 0.0, "pages": pg or 0, "chapters": ch or 0, "volumes": vol or 0,
                       "sessions": n, "first": first} for sid, sec, pg, ch, vol, n, first in db.execute(q)}
-    out = {}
+    out: dict[int, dict] = {}
     for s in _sessions(db, user, since_utc, until_utc):
         if year is not None and _local_day(s.started_at, tz).year != year:
             continue
@@ -222,31 +229,31 @@ def series_totals(db, user, since_utc=None, until_utc=None, tz=None, year=None) 
     return out
 
 
-def first_sessions(db, user) -> dict:
+def first_sessions(db: Session, user: int | None) -> dict[int, datetime]:
     """{series id: the UTC time someone first read in it} (with everyone: anyone)."""
     q = _who(select(T.series_id, func.min(T.started_at)).group_by(T.series_id), user)
     return dict(db.execute(q).all())
 
 
-def last_finished(db, user) -> dict:
+def last_finished(db: Session, user: int | None) -> dict[int, datetime]:
     """{series id: the UTC time someone last finished a book in it}."""
     q = _who(select(T.series_id, func.max(T.ended_at)).where(or_(T.chapters > 0, T.volumes > 0))
              .group_by(T.series_id), user)
     return dict(db.execute(q).all())
 
 
-def year_bounds(year: int, tz):
+def year_bounds(year: int, tz: tzinfo) -> tuple[datetime, datetime]:
     """The UTC times a local calendar year starts and ends (naive)."""
-    def utc(d):
+    def utc(d: date) -> datetime:
         return datetime.combine(d, datetime.min.time(), tz).astimezone(UTC).replace(tzinfo=None)
     return utc(date(year, 1, 1)), utc(date(year + 1, 1, 1))
 
 
-def months(db, user, year: int, tz) -> tuple[list[dict], int]:
+def months(db: Session, user: int | None, year: int, tz: tzinfo) -> tuple[list[dict], int]:
     """Twelve entries: the time and pages of each month of the year; and how many days had reading."""
     start, end = year_bounds(year, tz)
     out = [{"month": m, "seconds": 0.0, "pages": 0} for m in range(1, 13)]
-    days = set()
+    days: set[date] = set()
     for s in _sessions(db, user, start, end):
         day = _local_day(s.started_at, tz)
         if day.year != year:
@@ -257,6 +264,6 @@ def months(db, user, year: int, tz) -> tuple[list[dict], int]:
     return [{**m, "seconds": round(m["seconds"])} for m in out], len(days)
 
 
-def people(db) -> list[int]:
+def people(db: Session) -> list[int]:
     """The accounts that have stats."""
     return [u for (u,) in db.execute(select(T.user_id).distinct().order_by(T.user_id))]

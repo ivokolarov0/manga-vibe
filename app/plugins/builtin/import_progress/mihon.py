@@ -15,6 +15,8 @@ import gzip
 import io
 import struct
 import zlib
+from collections.abc import Iterator
+from typing import Any
 
 TRACKERS = {1: "mal", 2: "anilist", 7: "mangaupdates"}
 MAX_SIZE = 64 * 1024 * 1024  # unpacked
@@ -24,7 +26,10 @@ class BadBackup(ValueError):
     """Not a backup this can read."""
 
 
-def _varint(buf, i):
+type Value = int | bytes  # a field's value: a varint, or the bytes of a fixed or length-delimited one
+
+
+def _varint(buf: bytes, i: int) -> tuple[int, int]:
     shift = result = 0
     while True:
         if i >= len(buf):
@@ -39,12 +44,13 @@ def _varint(buf, i):
             raise BadBackup("a number too long")
 
 
-def fields(buf: bytes):
+def fields(buf: bytes) -> Iterator[tuple[int, int, Value]]:
     """(field number, wire type, value) of one message: an int (varint, fixed), or bytes (length-delimited)."""
     i, n = 0, len(buf)
     while i < n:
         key, i = _varint(buf, i)
         num, wire = key >> 3, key & 7
+        v: Value
         if wire == 0:
             v, i = _varint(buf, i)
         elif wire == 1:
@@ -65,11 +71,13 @@ def fields(buf: bytes):
         yield num, wire, v
 
 
-def _text(v):
+def _text(v: Value) -> str:
     return v.decode("utf-8", "replace") if isinstance(v, bytes) else ""
 
 
-def _float(wire, v):
+def _float(wire: int, v: Value) -> float | None:
+    if not isinstance(v, bytes):
+        return None
     if wire == 5 and len(v) == 4:
         return struct.unpack("<f", v)[0]
     if wire == 1 and len(v) == 8:
@@ -77,8 +85,8 @@ def _float(wire, v):
     return None
 
 
-def chapter(buf) -> dict:
-    out = {"name": "", "read": False, "page": 0, "number": None}
+def chapter(buf: bytes) -> dict:
+    out: dict[str, Any] = {"name": "", "read": False, "page": 0, "number": None}
     for num, wire, v in fields(buf):
         if num == 2 and wire == 2:
             out["name"] = _text(v)
@@ -91,9 +99,12 @@ def chapter(buf) -> dict:
     return out
 
 
-def tracking(buf) -> tuple[str, str, float] | None:
+def tracking(buf: bytes) -> tuple[str, str, float] | None:
     """(site, id, last chapter read) of one tracker link, or None for a tracker the app has no ids of."""
-    sync, media, old, last = None, 0, 0, 0.0
+    sync: Value | None = None
+    media: Value = 0
+    old: Value = 0
+    last = 0.0
     for num, wire, v in fields(buf):
         if num == 1 and wire == 0:
             sync = v
@@ -108,16 +119,16 @@ def tracking(buf) -> tuple[str, str, float] | None:
     return (site, str(media), last) if site and media else None
 
 
-def manga(buf) -> dict:
-    out = {"title": "", "authors": [], "chapters": [], "ids": {}, "tracked_chapter": 0.0}
+def manga(buf: bytes) -> dict:
+    out: dict[str, Any] = {"title": "", "authors": [], "chapters": [], "ids": {}, "tracked_chapter": 0.0}
     for num, wire, v in fields(buf):
         if num == 3 and wire == 2:
             out["title"] = _text(v)
         elif num in (4, 5) and wire == 2 and v:
             out["authors"].append(_text(v))
-        elif num == 16 and wire == 2:
+        elif num == 16 and wire == 2 and isinstance(v, bytes):
             out["chapters"].append(chapter(v))
-        elif num == 18 and wire == 2:
+        elif num == 18 and wire == 2 and isinstance(v, bytes):
             t = tracking(v)
             if t:
                 out["ids"][t[0]] = t[1]
@@ -136,7 +147,7 @@ def read_backup(data: bytes) -> list[dict]:
         if len(data) > MAX_SIZE:
             raise BadBackup("too big")
     try:
-        found = [manga(v) for num, wire, v in fields(data) if num == 1 and wire == 2]
+        found = [manga(v) for num, wire, v in fields(data) if num == 1 and wire == 2 and isinstance(v, bytes)]
     except (IndexError, struct.error, UnicodeError) as e:
         raise BadBackup("not a Mihon backup") from e
     return [m for m in found if m["title"]]
@@ -144,7 +155,7 @@ def read_backup(data: bytes) -> list[dict]:
 
 # ---------------------------------------------------------------- writing one (for the tests)
 
-def _enc_varint(n):
+def _enc_varint(n: int) -> bytes:
     out = bytearray()
     while True:
         b = n & 0x7F
@@ -156,7 +167,7 @@ def _enc_varint(n):
             return bytes(out)
 
 
-def field(num, value):
+def field(num: int, value: int | float | str | bytes) -> bytes:
     """One encoded field: int (varint), float (fixed32), str/bytes (length-delimited)."""
     if isinstance(value, int):  # bool too
         return _enc_varint(num << 3) + _enc_varint(int(value))
