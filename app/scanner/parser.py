@@ -1,6 +1,7 @@
 """What a file name says (Parsed) and the order of a series' books. Reading the numbers from the name
 is the `scanner:parser` job (#210): parse() asks the plugin doing it, built in
 app/plugins/builtin/filename_parser/. The order stays the core's."""
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from natsort import natsort_keygen, ns
@@ -15,7 +16,7 @@ def parse(filename: str, series_title: str = "") -> "Parsed":
     return p if isinstance(p, Parsed) else _builtin_parse(filename, series_title)  # not the contract
 
 
-def _builtin_parse(filename, series_title=""):
+def _builtin_parse(filename: str, series_title: str = "") -> "Parsed":
     from app.plugins.builtin.filename_parser import parse as builtin
     return builtin(filename, series_title)
 
@@ -31,7 +32,7 @@ class Parsed:
     extra_index: float | None = None
     ref: object = None  # caller's object (e.g. a Book row), carried through order()
 
-    def sort_key(self):
+    def sort_key(self) -> tuple[int, float, float, int, object]:
         """Groups: numbered books, extras, unnumbered (spec 4.3). Numbered books sort by volume,
         then chapter: a whole volume comes before its chapters, chapters without a volume after
         all volumes. An extra with a chapter or volume number stays in its place, right after
@@ -50,7 +51,7 @@ class Parsed:
             return (2, self.extra_index if self.extra_index is not None else inf, 0, 0, name)
         return (3, 0, 0, 0, name)
 
-    def label(self):
+    def label(self) -> str:
         if self.extra and self.chapter is None and self.volume is None:
             return f"Extra{'' if self.extra_index is None else ' ' + _fmt(self.extra_index)}"
         parts = []
@@ -68,11 +69,14 @@ class Parsed:
         return " ".join(parts) or "?"
 
 
-def _fmt(n):
+type Ordered = tuple[list[Parsed], list[Parsed], list[list[Parsed]]]
+
+
+def _fmt(n: float) -> str:
     return str(int(n)) if float(n).is_integer() else str(n)
 
 
-def order(files, series_title=""):
+def order(files: Iterable[str], series_title: str = "") -> Ordered:
     """Return (ordered, skipped, duplicates).
 
     A file is only skipped when a newer revision (v2, v3...) of the same
@@ -82,9 +86,9 @@ def order(files, series_title=""):
     return order_parsed([parse(f, series_title) for f in files])
 
 
-def order_parsed(parsed):
+def order_parsed(parsed: Iterable[Parsed]) -> Ordered:
     """Same as order(), for already-parsed (possibly overridden) items."""
-    groups = {}
+    groups: dict[tuple, list[Parsed]] = {}
     for p in parsed:
         if p.extra or (p.chapter is None and p.volume is None):
             key = ("file", p.name)
@@ -94,7 +98,9 @@ def order_parsed(parsed):
             key = ("vol", p.volume)
         groups.setdefault(key, []).append(p)
 
-    kept, skipped, duplicates = [], [], []
+    kept: list[Parsed] = []
+    skipped: list[Parsed] = []
+    duplicates: list[list[Parsed]] = []
     for items in groups.values():
         top = max(i.version for i in items)
         newest = [i for i in items if i.version == top]

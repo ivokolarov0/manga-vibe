@@ -4,8 +4,10 @@ import os
 import shutil
 import threading
 import time
+from collections.abc import Iterable, Iterator
 from datetime import datetime, timedelta, UTC
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from app import activity, config, images
 from app.api.common import book_numbers, numbering
@@ -14,6 +16,9 @@ from app.models import Book, Library, PluginPage, Series
 from app.plugins import manager as plugins
 from app.scanner import archives
 from app.scanner.parser import Parsed, natural_key, order_parsed, parse
+
+if TYPE_CHECKING:
+    from sqlalchemy.orm import Session
 
 log = logging.getLogger("mangavibe.scan")
 
@@ -33,30 +38,30 @@ _lock = threading.Lock()
 # in `_pending` [(Book, is_new_series)] until that series is saved (_keep_news), then are `_added` as plain ids
 # [(book id, series id, is_new_series)]; a series rolled back drops them (_drop_news). `_settled_libs`: the
 # libraries that had series when the scan started. Only one scan runs at a time (_lock).
-_pending: list = []
-_added: list = []
-_settled_libs: set = set()
+_pending: list[tuple[Book, bool]] = []
+_added: list[tuple[int, int, bool]] = []
+_settled_libs: set[int] = set()
 
 
-def _start_news(db):
+def _start_news(db: Session) -> None:
     _pending.clear()
     _added.clear()
     _settled_libs.clear()
     _settled_libs.update(lid for (lid,) in db.query(Series.library_id).distinct())
 
 
-def _keep_news():
+def _keep_news() -> None:
     """The series just committed: its new books are news."""
     _added.extend((b.id, b.series_id, new) for b, new in _pending if b.id is not None)
     _pending.clear()
 
 
-def _drop_news():
+def _drop_news() -> None:
     """The series was rolled back: its books were never added."""
     _pending.clear()
 
 
-def _tell_news():
+def _tell_news() -> None:
     """Tell plugins what the scan added (once, after it's saved): on_books_added."""
     books = [{"book": b, "series": s, "new_series": new} for b, s, new in _added]
     _added.clear()
@@ -65,15 +70,15 @@ def _tell_news():
         plugins.emit("on_books_added", {"at": now().isoformat(), "books": books})
 
 
-def now():
+def now() -> datetime:
     return datetime.now(UTC)
 
 
-def _skip(name):
+def _skip(name: str) -> bool:
     return name in SKIP_DIRS or name.startswith(".")
 
 
-def find_books(series_dir: Path):
+def find_books(series_dir: Path) -> Iterator[tuple[Path, str]]:
     """Yield (path, format) for every book inside a series folder (recursive)."""
     for dirpath, dirnames, filenames in os.walk(series_dir):
         dirnames[:] = sorted(d for d in dirnames if not _skip(d))
@@ -85,7 +90,7 @@ def find_books(series_dir: Path):
                 yield Path(dirpath) / f, fmt
 
 
-def signature(path: Path, fmt: str):
+def signature(path: Path, fmt: str) -> tuple[int, float]:
     """(size, mtime) used to detect changed books."""
     if fmt != "folder":
         st = path.stat()
@@ -99,7 +104,7 @@ def signature(path: Path, fmt: str):
     return size, mtime
 
 
-def start_scan_in_background(lib_id: int | None = None):
+def start_scan_in_background(lib_id: int | None = None) -> bool:
     """Scan every library, or only one when lib_id is given. False if a scan is already running."""
     if status["running"]:
         return False
@@ -117,7 +122,7 @@ def _counts() -> dict:
     return {k: status[k] for k in (*CHANGE_COUNTS, "errors")}
 
 
-def _library_name(lib_id):
+def _library_name(lib_id: int | None) -> str:
     """The folder's path, or "" for every folder."""
     if lib_id is None:
         return ""
@@ -126,7 +131,7 @@ def _library_name(lib_id):
         return lib.root_path if lib else ""
 
 
-def scan_all(lib_id: int | None = None, by_person=False):
+def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
     if not _lock.acquire(blocking=False):
         return
     started = time.monotonic()
@@ -162,7 +167,7 @@ def scan_all(lib_id: int | None = None, by_person=False):
         log.exception("Could not queue metadata matching")
 
 
-def scan_library(db, lib: Library):
+def scan_library(db: Session, lib: Library) -> None:
     root = Path(lib.root_path)
     status["library"] = lib.name
     if not root.is_dir():
@@ -209,7 +214,7 @@ def _parser_now() -> str:
     return f"{p.id}@{p.version}" if p else ""
 
 
-def _parser_switched(db, lib) -> bool:
+def _parser_switched(db: Session, lib: Library) -> bool:
     """True when another plugin (or version) does the scanner:parser job than the one that read this
     library's books (#210): the scan reads every book's numbers again."""
     from app.db import get_setting
@@ -221,7 +226,7 @@ def _parser_switched(db, lib) -> bool:
     return False
 
 
-def _parser_done(db, lib):
+def _parser_done(db: Session, lib: Library) -> None:
     """Remember the parser that read this library (after its scan, so one cut short reads them again)."""
     from app.db import get_setting, set_setting
     used = dict(get_setting(db, PARSER_USED, {}) or {})
@@ -234,14 +239,15 @@ def _parser_done(db, lib):
 JUST_ADDED = timedelta(hours=1)
 
 
-def _settled(series) -> bool:
+def _settled(series: Series) -> bool:
     added = series.added_at
     if added is None:
         return False
     return now() - (added if added.tzinfo else added.replace(tzinfo=UTC)) > JUST_ADDED
 
 
-def scan_series(db, lib, folder: Path, recheck_errors=True, reparse=False) -> Series | None:
+def scan_series(db: Session, lib: Library, folder: Path, recheck_errors: bool = True,
+                reparse: bool = False) -> Series | None:
     """recheck_errors=False leaves unchanged broken books alone (scans after a change, see scan_folder).
     reparse: read the numbers of unchanged books again too (the parser plugin was switched)."""
     path_str = str(folder)
@@ -316,7 +322,7 @@ def scan_series(db, lib, folder: Path, recheck_errors=True, reparse=False) -> Se
     return series
 
 
-def _parse_name(db, series, book, path: Path):
+def _parse_name(db: Session, series: Series, book: Book, path: Path) -> None:
     """The book's numbers from its file name (the scanner:parser job), then on_book_scanned's fixes."""
     p = parse(path.name, series.folder_name)
     plugins.run_hook(db, "on_book_scanned", book, p)
@@ -324,13 +330,13 @@ def _parse_name(db, series, book, path: Path):
     book.extra, book.extra_index, book.revision = p.extra, p.extra_index, p.version
 
 
-def _read_book(db, series, book, path: Path):
+def _read_book(db: Session, series: Series, book: Book, path: Path) -> None:
     """Count pages, make a thumbnail, parse the filename, run plugin hooks."""
     _parse_name(db, series, book, path)
 
     book.error = None
     book.thumbnail_path = None
-    book.format = archives.sniff(path, book.format)  # a ZIP named .rar still opens as ZIP
+    book.format = archives.sniff(path, book.format) or book.format  # a ZIP named .rar still opens as ZIP
     if book.format not in archives.SUPPORTED:
         book.error = f"{(book.format or 'unknown').upper()} files are not supported yet (coming in a later version)"
         book.page_count = 0
@@ -368,7 +374,7 @@ def _read_book(db, series, book, path: Path):
             log.info("No thumbnail from page %d of %s: %s", i + 1, path.name, e)
 
 
-def active_books(series):
+def active_books(series: Series) -> list[Book]:
     return [b for b in series.books if b.missing_since is None]
 
 
@@ -386,29 +392,36 @@ def to_parsed(book: Book) -> Parsed:
     )
 
 
-def apply_order(series):
+def _book(p: Parsed) -> Book:
+    """The Book a to_parsed() item stands for."""
+    assert isinstance(p.ref, Book)
+    return p.ref
+
+
+def apply_order(series: Series) -> None:
     """Compute sort_index, hidden and duplicate flags for all books of a series."""
     books = active_books(series)
-    kept, skipped, dups = order_parsed([to_parsed(b) for b in books])
-    if any(p.ref.sort_override is not None for p in kept):
+    parsed, skipped, dups = order_parsed([to_parsed(b) for b in books])
+    kept = [_book(p) for p in parsed]
+    if any(b.sort_override is not None for b in kept):
         # manual order from the owner wins; books without one keep their relative place
-        pos = {id(p): (p.ref.sort_override if p.ref.sort_override is not None else i)
-               for i, p in enumerate(kept, start=1)}
-        kept.sort(key=lambda p: pos[id(p)])
-    dup_ids = {p.ref.id for group in dups for p in group}
-    for i, p in enumerate(kept, start=1):
-        p.ref.sort_index = i
-        p.ref.hidden = p.ref.hidden_by_owner
+        pos = {id(b): (b.sort_override if b.sort_override is not None else i)
+               for i, b in enumerate(kept, start=1)}
+        kept.sort(key=lambda b: pos[id(b)])
+    dup_ids = {_book(p).id for group in dups for p in group}
+    for i, b in enumerate(kept, start=1):
+        b.sort_index = i
+        b.hidden = b.hidden_by_owner
     for i, p in enumerate(skipped, start=len(kept) + 1):
-        p.ref.sort_index = i
-        p.ref.hidden = True  # older revision
+        _book(p).sort_index = i
+        _book(p).hidden = True  # older revision
     for b in books:
         b.duplicate_flag = b.id in dup_ids
     series.has_duplicates = bool(dup_ids)
     series.numbering = numbering(books)  # hidden books are left out by numbering()
 
 
-def fill_numbering(db):
+def fill_numbering(db: Session) -> None:
     """Store numbering() for the series that don't have it yet (all of them, after the upgrade
     that added it). Reads only the books' number columns, in batches."""
     todo = [sid for (sid,) in db.query(Series.id).filter(Series.numbering.is_(None))]
@@ -427,7 +440,7 @@ class Busy(Exception):
     pass
 
 
-def rescan_series(series_id: int):
+def rescan_series(series_id: int) -> dict:
     """Re-read every file of one series (ignores 'unchanged'), re-parse and re-order it."""
     if not _lock.acquire(timeout=2):
         raise Busy("A library scan is running. Try again when it has finished.")
@@ -438,11 +451,11 @@ def rescan_series(series_id: int):
             if series is None:
                 raise KeyError(series_id)
             folder = Path(series.folder_path)
-            lib = db.get(Library, series.library_id)
+            lib = db.get_one(Library, series.library_id)  # a library's series go with it
             if not folder.is_dir():
-                if lib is None or not Path(lib.root_path).is_dir():
+                if not Path(lib.root_path).is_dir():
                     # the whole share is gone (e.g. not mounted): don't hide anything
-                    raise FileNotFoundError(f"Library folder not found: {lib.root_path if lib else '?'}")
+                    raise FileNotFoundError(f"Library folder not found: {lib.root_path}")
                 # the series folder was deleted: hide it now, like a full scan would
                 if series.missing_since is None:
                     series.missing_since = now()
@@ -469,7 +482,7 @@ def rescan_series(series_id: int):
         _lock.release()
 
 
-def scan_folder(lib_id: int, folder: Path):
+def scan_folder(lib_id: int, folder: Path) -> bool:
     """Scan one series folder of a library after its files changed (app/scanner/watcher.py). Like a
     full scan, only new and changed files are opened. A deleted folder hides its series. Raises Busy
     while another scan is running; returns True when a new series was added."""
@@ -507,27 +520,28 @@ def scan_folder(lib_id: int, folder: Path):
     return new
 
 
-def _purge_missing(db, lib_id: int):
+def _purge_missing(db: Session, lib_id: int) -> tuple[dict[int, list[int]], list[int]]:
     """Delete books and series of this library that have been missing for too long. Returns what
     to remove from /data once that is committed: {series_id: [book ids]} of deleted series, and
     the ids of books deleted from series that stay."""
     from app.scanner.deleting import forget
     cutoff = now() - timedelta(days=KEEP_MISSING_DAYS)
-    gone_series, gone_books = {}, []
+    gone_series: dict[int, list[int]] = {}
+    gone_books: list[int] = []
     for s in db.query(Series).filter(Series.library_id == lib_id, Series.missing_since.is_not(None)):
-        if _aware(s.missing_since) < cutoff:
+        if s.missing_since is not None and _aware(s.missing_since) < cutoff:
             gone_series[s.id] = [b.id for b in s.books]
             forget(db, s.id, gone_series[s.id])
             db.delete(s)  # its books go with it
     for b in (db.query(Book).join(Series, Book.series_id == Series.id)
               .filter(Series.library_id == lib_id, Book.missing_since.is_not(None))):
-        if b.series_id not in gone_series and _aware(b.missing_since) < cutoff:
+        if b.series_id not in gone_series and b.missing_since is not None and _aware(b.missing_since) < cutoff:
             gone_books.append(b.id)
             db.delete(b)
     return gone_series, gone_books
 
 
-def _remove_purged_files(gone_series, gone_books):
+def _remove_purged_files(gone_series: dict[int, list[int]], gone_books: list[int]) -> None:
     """Posters, thumbnails and cached pages of what _purge_missing() deleted: they stayed in /data."""
     from app.scanner.deleting import remove_cached_files
     from app.spines import remove_spine_files
@@ -542,11 +556,11 @@ def _remove_purged_files(gone_series, gone_books):
                  len(gone_series), len(gone_books), KEEP_MISSING_DAYS)
 
 
-def _aware(dt):
+def _aware(dt: datetime) -> datetime:
     return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
-def ensure_libraries(db, paths):
+def ensure_libraries(db: Session, paths: Iterable[str]) -> None:
     """Add LIBRARY_PATHS as library folders (existing ones are kept, ones the owner removed stay
     removed). Plugins see them in on_start (e.g. libraries: every folder gets one)."""
     from app.db import get_setting

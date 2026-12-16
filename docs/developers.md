@@ -74,7 +74,7 @@ pattern that must be in a page, `pixel()` for a picture's pixel, `load_file()` f
 module, `connections_in_use()` for the database pool.
 
 Functions carry type annotations, their arguments and what they return (ruff's `ANN` rules). So far that's
-required in the plugin contract (`app/plugins/__init__.py`, `sdk.py`, `check.py`) and in `app/api/` and `app/metadata/`;
+required in the plugin contract (`app/plugins/__init__.py`, `sdk.py`, `check.py`) and in `app/api/`, `app/metadata/` and `app/scanner/`;
 `ruff.toml`'s per-file-ignores lists where it is, and the list grows a folder at a time, each in a pull
 request that annotates it. Not in tests. `Any` is fine where a value really is anything (a plugin's settings
 and saved data). A job's hooks (`parse_name()`, `query_schema()`, `attention_rows()`...) aren't on `Plugin`:
