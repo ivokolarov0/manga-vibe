@@ -7,7 +7,7 @@ from PIL import Image
 
 from app import config
 from app.metadata import favicon, http
-from tests.conftest import png
+from tests.conftest import pixel, png
 from tests.test_metadata import HANA_AL, handler, state
 
 
@@ -74,9 +74,9 @@ def test_filter_by_author(client):
     people = {first: [{"name": "Hisamu Oto", "role": "Story"}, {"name": "尾田 栄一郎", "role": "Art"}],
               second: [{"name": "Hisamu Oto", "role": "Story & Art"}, {"name": "Zoë Ångström", "role": None}]}
     with SessionLocal() as db:
-        before = {sid: db.get(Series, sid).authors for sid in people}
+        before = {sid: db.get_one(Series, sid).authors for sid in people}
         for sid, authors in people.items():
-            db.get(Series, sid).authors = authors
+            db.get_one(Series, sid).authors = authors
         db.commit()
     try:
         assert ids("Hisamu Oto") == [first, second]
@@ -98,7 +98,7 @@ def test_filter_by_author(client):
     finally:
         with SessionLocal() as db:
             for sid, authors in before.items():
-                db.get(Series, sid).authors = authors
+                db.get_one(Series, sid).authors = authors
             db.commit()
 
 
@@ -118,8 +118,8 @@ def test_creators_only(client):
               {"name": "Tom Translator", "role": "Translator (English)"}, {"name": "Lee Letters", "role": "Lettering"},
               {"name": "Hisamu Oto", "role": "Artist"}, {"name": "Zoë Ångström", "role": ""}]
     with SessionLocal() as db:
-        before = db.get(Series, sid).authors
-        db.get(Series, sid).authors = people
+        before = db.get_one(Series, sid).authors
+        db.get_one(Series, sid).authors = people
         db.commit()
     try:
         s = client.get(f"/api/series/{sid}").json()
@@ -132,7 +132,7 @@ def test_creators_only(client):
         assert not found & {"Tom Translator", "Lee Letters"}
     finally:
         with SessionLocal() as db:
-            db.get(Series, sid).authors = before
+            db.get_one(Series, sid).authors = before
             db.commit()
 
 
@@ -246,6 +246,7 @@ def test_link_icon_fetched_reencoded_and_cached(client, monkeypatch, tmp_path):
     monkeypatch.setattr(favicon, "_public_ip", PUBLIC)
     monkeypatch.setattr(http, "transport", httpx.MockTransport(icon_handler))
     png_bytes = favicon.icon_png("https://icons.example/series/123")
+    assert png_bytes is not None
     with Image.open(io.BytesIO(png_bytes)) as im:
         assert im.format == "PNG" and im.size == (32, 32)
     monkeypatch.setattr(http, "transport", httpx.MockTransport(lambda r: httpx.Response(500)))
@@ -280,6 +281,6 @@ def test_svg_icon_with_script_becomes_plain_png(monkeypatch, tmp_path):
     monkeypatch.setattr(favicon, "_public_ip", lambda h: "93.184.216.34")
     monkeypatch.setattr(http, "transport", httpx.MockTransport(h))
     out = favicon.icon_png("https://svg.example/")
-    assert out.startswith(b"\x89PNG") and b"script" not in out
+    assert out is not None and out.startswith(b"\x89PNG") and b"script" not in out
     with Image.open(io.BytesIO(out)) as im:
-        assert im.convert("RGB").getpixel((16, 16))[0] > 200   # the red square was drawn
+        assert pixel(im.convert("RGB"), (16, 16))[0] > 200   # the red square was drawn

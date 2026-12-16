@@ -149,7 +149,7 @@ def test_read_page_and_page_data(client, page_info):
     book_id = first_book(client, "Hana to Akuma")["id"]
     with SessionLocal() as db:
         ctx = Context(page_info, db)
-        book = db.get(Book, book_id)
+        book = db.get_one(Book, book_id)
         full = Image.open(io.BytesIO(ctx.read_page(book, 0)))
         small = Image.open(io.BytesIO(ctx.read_page(book, 0, max_width=200)))
         assert full.size == (400, 600) and small.size == (200, 300) and small.format == "WEBP"
@@ -179,19 +179,19 @@ def test_page_data_cleared_when_the_file_changes(client, page_info):
     book = first_book(client, "Hana to Akuma")
     with SessionLocal() as db:
         ctx = Context(page_info, db)
-        ctx.set_page_data(db.get(Book, book["id"]), 0, "old")
+        ctx.set_page_data(db.get_one(Book, book["id"]), 0, "old")
         db.commit()
 
     walker.scan_all()  # unchanged file: kept
     with SessionLocal() as db:
-        assert Context(page_info, db).get_page_data(db.get(Book, book["id"]), 0) == "old"
+        assert Context(page_info, db).get_page_data(db.get_one(Book, book["id"]), 0) == "old"
 
     path = TMP / "manga" / "Hana to Akuma" / book["file_name"]
     make_zip(path, pages=book["page_count"])  # same pages, new file
     os.utime(path, (time.time() + 5, time.time() + 5))
     walker.scan_all()
     with SessionLocal() as db:
-        assert Context(page_info, db).get_page_data(db.get(Book, book["id"]), 0) is None
+        assert Context(page_info, db).get_page_data(db.get_one(Book, book["id"]), 0) is None
 
 
 def test_threads_stop_on_reload_and_switch_off(client, page_info):
@@ -263,11 +263,15 @@ def test_overlay_note(client):
 def test_series_data(client, page_info):
     from app.db import SessionLocal
     from app.models import PluginSeriesData, Series
-    from app.plugins import Context
+    from app.plugins import Context, Plugin
+
+    class Other(Plugin):
+        id = "other"
+
     sid = series_id("Series B")
     with SessionLocal() as db:
         ctx = Context(page_info, db)
-        series = db.get(Series, sid)
+        series = db.get_one(Series, sid)
         ctx.clear_series_data(series)
         ctx.set_series_data(series, "notes", {"characters": ["Haruka"]})
         ctx.set_series_data(sid, "count", 1)          # the id works too (e.g. book.series_id)
@@ -277,7 +281,7 @@ def test_series_data(client, page_info):
         assert ctx.series_data(sid) == {"notes": {"characters": ["Haruka"]}, "count": 2}
         assert ctx.get_series_data(series, "nope", "default") == "default"
         # another plugin's values are its own
-        other = Context(type("Other", (), {"id": "other"})(), db)
+        other = Context(Other(), db)
         assert other.series_data(series) == {}
         # never shown on the series page
         assert all(f["plugin"] != "page-info" for f in client.get(f"/api/series/{sid}").json()["plugin_fields"])

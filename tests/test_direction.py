@@ -14,7 +14,7 @@ def series_id(folder="Series B"):
 
 def set_series(sid, **values):
     with SessionLocal() as db:
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         for k, v in values.items():
             setattr(s, k, v)
         db.commit()
@@ -32,7 +32,7 @@ def test_direction_in_order(client):
     sid = series_id()
     lib = client.get("/api/plugins/libraries/api/shelves").json()[0]["id"]
     with SessionLocal() as db:
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         old = {k: getattr(s, k) for k in ("country_of_origin", "format", "reader_mode")}
     old_default = client.get("/api/settings").json()["reader_mode"]
     try:
@@ -78,22 +78,22 @@ def test_old_directions_become_pages(client):
         set_series(sid, reader_mode="rtl")
         set_series(other, reader_mode="vertical")
         with SessionLocal() as db:
-            db.get(Library, lib).reader_mode = "ltr"
+            db.get_one(Library, lib).reader_mode = "ltr"
             db.commit()
-        with appdb.engine.begin() as conn:
+        with appdb.get_engine().begin() as conn:
             conn.execute(text("INSERT OR REPLACE INTO setting (key, value) VALUES ('reader_mode', '\"rtl\"')"))
             conn.execute(text("INSERT OR REPLACE INTO setting (key, value) VALUES ('reader_tap_invert', 'true')"))
             appdb.MIGRATIONS[3](conn)
         with SessionLocal() as db:
-            assert db.get(Series, sid).reader_mode == "paged"
-            assert db.get(Series, other).reader_mode == "vertical"
-            assert db.get(Library, lib).reader_mode == "paged"
+            assert db.get_one(Series, sid).reader_mode == "paged"
+            assert db.get_one(Series, other).reader_mode == "vertical"
+            assert db.get_one(Library, lib).reader_mode == "paged"
             assert appdb.get_setting(db, "reader_mode") == "paged"
             assert appdb.get_setting(db, "reader_tap_invert") is None
     finally:
         client.put("/api/settings", json={"reader_mode": old_default})
         with SessionLocal() as db:
-            db.get(Library, lib).reader_mode = None
+            db.get_one(Library, lib).reader_mode = None
             db.commit()
         set_series(sid, reader_mode=None)
         set_series(other, reader_mode=None)
@@ -103,7 +103,7 @@ def test_plugins_get_the_direction(client):
     from app.plugins import Context, Plugin
     sid = series_id()
     with SessionLocal() as db:
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         ctx = Context(Plugin(), db)
         assert ctx.reading_direction(s) in ("paged", "vertical")
 
@@ -113,7 +113,7 @@ def test_two_pages_order(client):
     known, left to right for Korean and Chinese books. Turning pages stays forward to the right."""
     sid = series_id()
     with SessionLocal() as db:
-        old = db.get(Series, sid).country_of_origin
+        old = db.get_one(Series, sid).country_of_origin
     book = client.get(f"/api/series/{sid}/books").json()[0]["id"]
     try:
         for country, rtl in [(None, True), ("JP", True), ("jp", True), ("KR", False), ("CN", False), ("TW", False)]:

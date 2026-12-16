@@ -75,7 +75,7 @@ def test_reader_plugin_reads_text_books(client):
         from app.models import Book
         from app.plugins import Context
         with SessionLocal() as db:
-            ctx, b = Context(plugin, db), db.get(Book, book["id"])
+            ctx, b = Context(plugin, db), db.get_one(Book, book["id"])
             sections = ctx.text_sections(b)
             assert len(sections) == 4
             assert b"Chapter 2" in ctx.read_entry(b, sections[1])
@@ -111,7 +111,7 @@ def test_light_novels_from_older_versions_are_read_again(client):
     sid, book = _scan_series(client, "Old Novel")
     try:
         with SessionLocal() as db:
-            b = db.get(Book, book["id"])
+            b = db.get_one(Book, book["id"])
             b.format, b.page_count, b.error = "epub", 0, f"{archives.TEXT_EPUB} (a novel, not a comic)"
             db.commit()
             MIGRATIONS[16](db.connection())

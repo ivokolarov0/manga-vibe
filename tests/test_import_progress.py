@@ -167,12 +167,12 @@ def test_raise_progress_is_the_persons_own(client, unread):
     from app.models import SeriesState
     sid, books = unread
     with SessionLocal() as db:
-        b = db.get(Book, books[0]["id"])
+        b = db.get_one(Book, books[0]["id"])
         try:
             assert raise_progress(db, 77, b, completed=True) == "read"
             assert raise_progress(db, 77, b, page=1) is None  # read already: nothing moves back
             db.flush()
-            assert db.get(SeriesState, (77, sid)).last_read_at is not None
+            assert db.get_one(SeriesState, (77, sid)).last_read_at is not None
             assert db.query(Progress).filter_by(book_id=b.id, user_id=1).first() is None
         finally:
             db.rollback()

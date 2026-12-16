@@ -101,7 +101,7 @@ def series(client):
     client.put(f"/api/plugins/{PID}/settings", json={"covers": "", "count": "", "days": "", "mangabaka": ""})
     with SessionLocal() as db:
         for sid, (aid, mu) in old.items():
-            db.get(Series, sid).anilist_id, db.get(Series, sid).mangaupdates_id = aid, mu
+            db.get_one(Series, sid).anilist_id, db.get_one(Series, sid).mangaupdates_id = aid, mu
         db.query(PluginSeriesData).filter_by(plugin=PID).delete()
         db.commit()
 
@@ -166,13 +166,13 @@ def test_no_match_or_anilist_down_shows_nothing(client, series):
     hana = client.get(f"/api/series/{series['hana']}").json()
     from app.db import SessionLocal
     with SessionLocal() as db:
-        db.get(Series, series["hana"]).anilist_id = None
+        db.get_one(Series, series["hana"]).anilist_id = None
         db.commit()
     calls = len(state["calls"])
     assert client.get(f"{API}/series/{series['hana']}").json() == nothing  # not matched: not asked
     assert len(state["calls"]) == calls
     with SessionLocal() as db:
-        db.get(Series, series["hana"]).anilist_id = HANA_AL
+        db.get_one(Series, series["hana"]).anilist_id = HANA_AL
         db.commit()
     state["up"] = False
     r = client.get(f"{API}/series/{series['hana']}")
@@ -238,7 +238,7 @@ def test_a_series_matched_only_on_mangabaka_is_found_in_the_library(client, seri
     from app.db import SessionLocal
     state["mb"] = True
     with SessionLocal() as db:
-        b = db.get(Series, series["b"])
+        b = db.get_one(Series, series["b"])
         old = b.metadata_source
         b.metadata_source = {"provider": "mangabaka", "id": "911"}
         b.set_external_id("mangabaka", "911")  # what a MangaBaka match keeps (#332)
@@ -250,8 +250,8 @@ def test_a_series_matched_only_on_mangabaka_is_found_in_the_library(client, seri
         assert readers[0]["local"] and readers[0]["href"] == f"#/series/{series['b']}"
     finally:
         with SessionLocal() as db:
-            db.get(Series, series["b"]).metadata_source = old
-            db.get(Series, series["b"]).set_external_id("mangabaka", None)
+            db.get_one(Series, series["b"]).metadata_source = old
+            db.get_one(Series, series["b"]).set_external_id("mangabaka", None)
             db.commit()
 
 
@@ -308,7 +308,7 @@ def test_matched_on_mangabaka_only(client, series):
     from app.db import SessionLocal
     state["mb"] = True
     with SessionLocal() as db:
-        hana = db.get(Series, series["hana"])
+        hana = db.get_one(Series, series["hana"])
         old = hana.metadata_source
         hana.anilist_id, hana.metadata_source = None, {"provider": "mangabaka", "id": str(HANA_MB)}
         hana.set_external_id("mangabaka", HANA_MB)  # what a MangaBaka match keeps (#332)
@@ -320,7 +320,7 @@ def test_matched_on_mangabaka_only(client, series):
         assert [i["id"] for i in r["readers"]] == ["mb911", "mb912"]
     finally:
         with SessionLocal() as db:
-            hana = db.get(Series, series["hana"])
+            hana = db.get_one(Series, series["hana"])
             hana.anilist_id, hana.metadata_source = HANA_AL, old
             hana.set_external_id("mangabaka", None)
             db.commit()

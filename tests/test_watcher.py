@@ -88,11 +88,10 @@ def test_scan_folder_waits_for_a_full_scan(client):
 
 def test_falls_back_to_checking(client, monkeypatch):
     """A folder the system can't watch (e.g. Linux's limit on watched folders) is checked instead."""
-    from watchdog.observers import Observer
     from watchdog.observers.polling import PollingObserver
     from app.scanner import watcher
 
-    class Full(Observer):
+    class Full(PollingObserver):  # any observer: its start() fails as a full inotify's would
         def start(self):
             raise OSError(28, "inotify watch limit reached")
 

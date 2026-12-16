@@ -8,7 +8,8 @@ def _setting(key, default=None):
         return get_setting(db, key, default)
 
 
-def _plugin(client, plugin_id):
+def _plugin(client, plugin_id) -> dict | None:
+    """The plugin's row in /api/plugins, or None when it isn't listed."""
     return next((p for p in client.get("/api/plugins").json()["plugins"] if p["id"] == plugin_id), None)
 
 
@@ -56,7 +57,7 @@ def test_uninstall_a_folder_plugin(client, ghz):
 def test_built_in_and_shared_plugins_stay(client, gh):
     from app.plugins import Plugin, manager
     builtin = _plugin(client, "anilist")
-    assert builtin["removable"] is False
+    assert builtin is not None and builtin["removable"] is False
     assert client.post("/api/plugins/anilist/uninstall").status_code == 400
     assert _plugin(client, "anilist") is not None
 

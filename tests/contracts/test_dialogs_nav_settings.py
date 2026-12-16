@@ -3,20 +3,19 @@ plugins. A top bar without the Settings button gets the built-in one instead; a 
 plugin is off is gone, menu entry and all; Settings -> Plugins can't be replaced.
 """
 import json
-import re
 import shutil
 from pathlib import Path
 
 import pytest
 
-from tests.conftest import TMP
+from tests.conftest import TMP, found
 
 PLUGINS_DIR = TMP / "data" / "plugins"
 BUILTIN = Path(__file__).resolve().parents[2] / "app" / "plugins" / "builtin"
 
 
 def settings_menu(page):
-    return [p["key"] for p in json.loads(re.search(r"window\.MV_SETTINGS_PAGES = (.*?);\s", page).group(1))]
+    return [p["key"] for p in json.loads(found(r"window\.MV_SETTINGS_PAGES = (.*?);\s", page).group(1))]
 
 
 def info(client, pid):
@@ -127,9 +126,10 @@ def test_the_sidebar(client):
     assert info(client, "nav")["enabled"] is False
 
 
-def test_the_sidebar_takes_over_once_on_the_update():
+def test_the_sidebar_takes_over_once_on_the_update(monkeypatch):
     """NEW_DEFAULTS: an install from before the redesign, where the top bar did the job nobody picked, gets
     the sidebar once; not when the owner picked the top bar, nor over a plugin they installed, nor twice."""
+    import app.db
     from app.plugins import PluginManager, manager
 
     class FakeDb:
@@ -143,29 +143,24 @@ def test_the_sidebar_takes_over_once_on_the_update():
         db = FakeDb(plugins_disabled=disabled, jobs_chosen=chosen or {}, plugins_known=sorted(m.plugins),
                     jobs_defaults_seen=seen or {})
         m.disabled, m.chosen = set(disabled), dict(chosen or {})
-        if mine:
-            m.is_builtin = lambda pid: pid != "nav"
-        changed = m._new_defaults(db, set(m.plugins))
-        m.__dict__.pop("is_builtin", None)
+        with monkeypatch.context() as mp:
+            if mine:
+                mp.setattr(m, "is_builtin", lambda pid: pid != "nav")
+            changed = m._new_defaults(db, set(m.plugins))
         return changed, m.disabled, db.settings["jobs_defaults_seen"]
 
     m = PluginManager()
     m.plugins, m.paths = dict(manager.plugins), dict(manager.paths)
-    import app.db
-    get, put = app.db.get_setting, app.db.set_setting
-    app.db.get_setting = lambda db, key, default=None: db.settings.get(key, default)
-    app.db.set_setting = lambda db, key, value: db.settings.__setitem__(key, value)
-    try:
-        changed, off, seen = run(["nav-sidebar"])
-        assert changed and "nav" in off and "nav-sidebar" not in off and seen == {"view:nav": "nav-sidebar"}
-        changed, off, _ = run(["nav-sidebar"], seen={"view:nav": "nav-sidebar"})  # only once
-        assert not changed and "nav-sidebar" in off
-        changed, off, _ = run(["nav-sidebar"], chosen={"view:nav": "nav"})  # the owner picked the top bar
-        assert not changed and "nav-sidebar" in off
-        changed, off, _ = run(["nav-sidebar"], mine=True)  # a top bar the owner installed
-        assert not changed and "nav-sidebar" in off
-    finally:
-        app.db.get_setting, app.db.set_setting = get, put
+    monkeypatch.setattr(app.db, "get_setting", lambda db, key, default=None: db.settings.get(key, default))
+    monkeypatch.setattr(app.db, "set_setting", lambda db, key, value: db.settings.__setitem__(key, value))
+    changed, off, seen = run(["nav-sidebar"])
+    assert changed and "nav" in off and "nav-sidebar" not in off and seen == {"view:nav": "nav-sidebar"}
+    changed, off, _ = run(["nav-sidebar"], seen={"view:nav": "nav-sidebar"})  # only once
+    assert not changed and "nav-sidebar" in off
+    changed, off, _ = run(["nav-sidebar"], chosen={"view:nav": "nav"})  # the owner picked the top bar
+    assert not changed and "nav-sidebar" in off
+    changed, off, _ = run(["nav-sidebar"], mine=True)  # a top bar the owner installed
+    assert not changed and "nav-sidebar" in off
 
 
 def test_a_settings_section_of_its_own(client, mine):
@@ -178,13 +173,13 @@ def test_a_settings_section_of_its_own(client, mine):
 
 
 def settings_pages_of(page):
-    return {p["key"]: p for p in json.loads(re.search(r"window\.MV_SETTINGS_PAGES = (.*?);\s", page).group(1))}
+    return {p["key"]: p for p in json.loads(found(r"window\.MV_SETTINGS_PAGES = (.*?);\s", page).group(1))}
 
 
 def test_settings_categories(client):
     """#/settings is an overview of the categories (issue #436): each page says which one it's in."""
     page = client.get("/").text
-    cats = json.loads(re.search(r"window\.MV_SETTINGS_CATEGORIES = (.*?);\s", page).group(1))
+    cats = json.loads(found(r"window\.MV_SETTINGS_CATEGORIES = (.*?);\s", page).group(1))
     assert [c["key"] for c in cats] == ["preferences", "reading", "library", "server", "plugins"]
     assert all(c["label"] and c["description"] and c["icon"] for c in cats)
     pages = settings_pages_of(page)

@@ -3,7 +3,7 @@ import shutil
 import time
 from pathlib import Path
 
-from tests.conftest import TMP
+from tests.conftest import TMP, connections_in_use
 
 
 def series_by_name(client):
@@ -85,7 +85,6 @@ def test_files_are_sent_without_holding_a_database_connection(client):
     """Thumbnails and posters used to keep their request's database connection until the file was
     sent: a library page of thumbnails to a slow phone took all 60 and the site froze."""
     import anyio
-    from app import db
     from app.plugins import manager as plugins
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     book = client.get(f"/api/series/{sid}/books").json()[0]
@@ -110,7 +109,7 @@ def test_files_are_sent_without_holding_a_database_connection(client):
 
         async def send(message):
             if message["type"] == "http.response.body":
-                held.append(db.engine.pool.checkedout())
+                held.append(connections_in_use())
                 if not message.get("more_body"):
                     sent.set()
         with anyio.fail_after(20):
@@ -127,7 +126,7 @@ def test_waiting_pages_dont_freeze_the_app(client):
     pool dry), and then one of the server's 40 worker threads each: either way every other request
     waited, and the site froze. More than 40 pages wait here, holding neither."""
     import threading
-    from app import db, images
+    from app import images
     from app.api.books import PAGE_THREADS
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     book = client.get(f"/api/series/{sid}/books").json()[0]
@@ -149,7 +148,7 @@ def test_waiting_pages_dont_freeze_the_app(client):
             time.sleep(0.05)
         st = PAGE_THREADS.statistics()
         assert st.borrowed_tokens + st.tasks_waiting == count
-        assert db.engine.pool.checkedout() <= 1  # waiting pages hold no database connection
+        assert connections_in_use() <= 1  # waiting pages hold no database connection
         t0 = time.monotonic()
         assert client.get("/api/series").status_code == 200
         assert time.monotonic() - t0 < 5
@@ -648,7 +647,7 @@ def test_same_match_attention_list(client):
     by_name = series_by_name(client)
     a, b = by_name["Hana to Akuma"]["id"], by_name["Series B"]["id"]
     with SessionLocal() as db:
-        db.get(Series, a).anilist_id = db.get(Series, b).anilist_id = 777
+        db.get_one(Series, a).anilist_id = db.get_one(Series, b).anilist_id = 777
         db.commit()
     try:
         att = client.get("/api/attention").json()
@@ -665,7 +664,7 @@ def test_same_match_attention_list(client):
         client.post("/api/attention/ignore", json={"key": g["key"], "ignore": False})
     finally:
         with SessionLocal() as db:
-            db.get(Series, a).anilist_id = db.get(Series, b).anilist_id = None
+            db.get_one(Series, a).anilist_id = db.get_one(Series, b).anilist_id = None
             db.commit()
 
 
@@ -676,13 +675,13 @@ def test_tag_with_comma_filters(client):
     sid = series_by_name(client)["Berserk"]["id"] if "Berserk" in series_by_name(client) else \
         client.get("/api/series").json()["items"][0]["id"]
     with SessionLocal() as db:
-        service.set_tags(db, db.get(Series, sid), ["Dark, Gritty"], [])
+        service.set_tags(db, db.get_one(Series, sid), ["Dark, Gritty"], [])
         db.commit()
     ids = [s["id"] for s in client.get("/api/series", params={"genre": "Dark, Gritty"}).json()["items"]]
     assert ids == [sid]
     assert sid not in [s["id"] for s in client.get("/api/series", params={"exclude": "Dark, Gritty"}).json()["items"]]
     with SessionLocal() as db:
-        service.set_tags(db, db.get(Series, sid), [], [])
+        service.set_tags(db, db.get_one(Series, sid), [], [])
         db.commit()
 
 
@@ -736,9 +735,11 @@ def test_numbering_is_stored_and_kept_current(client):
     walker.scan_all()
     sid = series_by_name(client)["Numbered Series"]["id"]
 
-    def stored():
+    def stored() -> dict:
         with SessionLocal() as db:
-            return db.get(Series, sid).numbering
+            numbering = db.get_one(Series, sid).numbering
+        assert numbering is not None
+        return numbering
 
     assert stored()["chapters"] == [[1, 2], [5, 5]]
     assert any(g["series_id"] == sid for g in client.get("/api/attention").json()["gaps"])

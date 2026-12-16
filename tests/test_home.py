@@ -69,7 +69,7 @@ def test_recently_updated_is_new_books(client):
     walker.scan_all()
     assert sid not in updated_ids(client)
     with SessionLocal() as db:  # it has been here for days
-        s = db.get(Series, sid)
+        s = db.get_one(Series, sid)
         s.added_at = s.added_at - timedelta(days=3)
         db.commit()
     (root / "Updated_Later_v02.zip").unlink()  # a book going missing is no update

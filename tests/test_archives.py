@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from app.scanner import archives
-from tests.conftest import TMP, png
+from tests.conftest import TMP, pixel, png
 
 needs_7zip = pytest.mark.skipif(not archives.SEVENZIP, reason="7-Zip not installed")
 
@@ -22,8 +22,15 @@ def zip_with(path: Path, files: dict, method=zipfile.ZIP_STORED):
     return path
 
 
-def pages_of(path: Path):
+def seven_zip(*args: str):
+    """Make an archive with 7-Zip (the tests that call this are @needs_7zip)."""
+    assert archives.SEVENZIP
+    subprocess.run([archives.SEVENZIP, *args], check=True, capture_output=True)
+
+
+def pages_of(path: Path) -> tuple[str, list[str]]:
     fmt = archives.sniff(path, archives.ARCHIVE_FORMATS.get(path.suffix.lower()))
+    assert fmt is not None, f"{path.name} isn't a book"
     return fmt, archives.list_pages(str(path), fmt)
 
 
@@ -47,7 +54,7 @@ def test_nested_chapter_zips(tmp_path):
     assert pages == ["Lovely_Complex_c2.zip!/p1.jpg", "Lovely_Complex_c2.zip!/p2.jpg",
                      "Lovely_Complex_c10.zip!/p1.jpg", "Lovely_Complex_c10.zip!/p2.jpg"]
     data, mime = archives.read_page(str(p), fmt, 3)
-    assert mime == "image/jpeg" and Image.open(io.BytesIO(data)).getpixel((0, 0))[:2] == (10, 2)
+    assert mime == "image/jpeg" and pixel(Image.open(io.BytesIO(data)), (0, 0))[:2] == (10, 2)
 
 
 def test_no_images_message_lists_contents(tmp_path):
@@ -85,14 +92,13 @@ def test_deflate64_zip(tmp_path):
     for i in (1, 2):
         (src / f"00{i} [x].png").write_bytes(png((i * 50, 0, 0)))
     p = tmp_path / "[Extras]Maoyuu Maou Yuusha c03.zip"
-    subprocess.run([archives.SEVENZIP, "a", "-tzip", "-mm=Deflate64", str(p), str(src / "*")],
-                   check=True, capture_output=True)
+    seven_zip("a", "-tzip", "-mm=Deflate64", str(p), str(src / "*"))
     with zipfile.ZipFile(p) as z, pytest.raises(NotImplementedError):
         z.read(z.namelist()[0])  # what Python alone does
     fmt, pages = pages_of(p)
     assert fmt == "zip" and pages == ["001 [x].png", "002 [x].png"]
     data, _ = archives.read_page(str(p), fmt, 1)
-    assert Image.open(io.BytesIO(data)).getpixel((0, 0))[0] == 100
+    assert pixel(Image.open(io.BytesIO(data)), (0, 0))[0] == 100
 
 
 @needs_7zip
@@ -101,7 +107,7 @@ def test_7z_named_cbz(tmp_path):
     src.mkdir()
     (src / "01.png").write_bytes(png("blue"))
     p = tmp_path / "Real.cbz"
-    subprocess.run([archives.SEVENZIP, "a", "-t7z", str(p), str(src / "*")], check=True, capture_output=True)
+    seven_zip("a", "-t7z", str(p), str(src / "*"))
     fmt, pages = pages_of(p)
     assert fmt == "7z" and pages == ["01.png"]
     assert archives.read_page(str(p), fmt, 0)[1] == "image/png"
@@ -119,8 +125,7 @@ def test_book_read_page_by_page_is_unpacked_once(tmp_path, monkeypatch):
     for i, c in enumerate(colors):
         (src / f"{i:02d}.png").write_bytes(png(c, (20, 20)))
     p = tmp_path / "Solid.cb7"
-    subprocess.run([archives.SEVENZIP, "a", "-t7z", "-ms=on", str(p), str(src / "*")], check=True,
-                   capture_output=True)
+    seven_zip("a", "-t7z", "-ms=on", str(p), str(src / "*"))
     runs = []
     real_run = archives._7z_run
     monkeypatch.setattr(archives, "_7z_run", lambda args, **kw: (runs.append(args[0]), real_run(args, **kw))[1])

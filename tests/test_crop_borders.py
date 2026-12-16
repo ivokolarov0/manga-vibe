@@ -38,6 +38,7 @@ def test_white_and_black_borders_are_found():
 def test_noise_in_the_border_is_tolerated():
     im = page(60, "white")
     px = im.load()
+    assert px is not None
     rnd = random.Random(2)
     for _ in range(400):  # scan specks and JPEG-ish grey in the margin
         x, y = rnd.randrange(0, 50), rnd.randrange(0, 600)

@@ -1,21 +1,24 @@
-// Type checks for the repo's Python but the tests: the app (app/, with the plugin contract in app/plugins), the
-// example plugins, the desktop apps, the demo and the build scripts. Run `python -m pyright` with the venv
+// Type checks for all the repo's Python: the app (app/, with the plugin contract in app/plugins), the example
+// plugins, the desktop apps, the demo, the build scripts and the tests. Run `python -m pyright` with the venv
 // active (docs/developers.md, Python rules). Linux by default, because that's where the app mostly runs
-// (os.statvfs). tests/ joins in a pull request of its own that makes it pass.
+// (os.statvfs).
 {
   "include": ["app", "examples/plugins", "desktop", "demo", "linux", "mac", "windows",
-              "build.py", "dev.py", "preview.py"],
-  // checked on its own, as on Windows: pyrightconfig.windows.json says why
-  "exclude": ["desktop/windows.py"],
+              "build.py", "dev.py", "preview.py", "tests"],
+  // checked on their own, as on Windows: pyrightconfig.windows.json says why
+  "exclude": ["desktop/windows.py", "tests/test_windows_desktop.py"],
   "pythonVersion": "3.12",
   "pythonPlatform": "Linux",
   "typeCheckingMode": "standard",
-  // Each desktop app runs on one system and imports its window and tray packages (pywebview, pystray,
-  // PyObjC, GObject, pythonnet) only there, so they can't be installed where pyright runs: their imports
-  // aren't errors. Everything else in those files is checked as on their own system.
   "executionEnvironments": [
+    // Each desktop app runs on one system and imports its window and tray packages (pywebview, pystray,
+    // PyObjC, GObject, pythonnet) only there, so they can't be installed where pyright runs: their imports
+    // aren't errors. Everything else in those files is checked as on their own system.
     {"root": "desktop/mac.py", "pythonPlatform": "Darwin", "reportMissingImports": "none"},
     {"root": "desktop/linux.py", "pythonPlatform": "Linux", "reportMissingImports": "none"},
+    // the tests import the app from the repo's folder, and the website's tests demo/pages.py and
+    // demo/website.py, as demo/build.py does
+    {"root": "tests", "extraPaths": [".", "demo"]},
     {"root": "."}
   ]
 }

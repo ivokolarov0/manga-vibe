@@ -150,7 +150,7 @@ def test_a_file_from_an_older_version_is_updated(client, tmp_path):
     assert r.status_code == 200, r.text
     _wait_for_scan()
     from app import db as database
-    conn = sqlite3.connect(database.engine.url.database)
+    conn = sqlite3.connect(database.db_file())
     try:
         assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == len(MIGRATIONS)
     finally:

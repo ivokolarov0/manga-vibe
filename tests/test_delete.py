@@ -115,13 +115,13 @@ def test_refuses_folders_that_are_not_a_series_folder(client):
     for bad in (TMP / "manga", folder / "sub"):
         bad.mkdir(exist_ok=True)
         with SessionLocal() as db:
-            db.get(Series, sid).folder_path = str(bad)
+            db.get_one(Series, sid).folder_path = str(bad)
             db.commit()
         r = client.delete(f"/api/series/{sid}")
         assert r.status_code == 400 and "directly inside a library folder" in r.json()["detail"]
         assert bad.is_dir()
     with SessionLocal() as db:
-        db.get(Series, sid).folder_path = str(folder)
+        db.get_one(Series, sid).folder_path = str(folder)
         db.commit()
     assert client.delete(f"/api/series/{sid}").status_code == 200
     assert (TMP / "manga" / "Hana to Akuma").is_dir()  # the rest of the library is untouched
@@ -137,6 +137,7 @@ def test_partly_deleted_keeps_the_series_with_what_is_left(client, monkeypatch):
         for f in path.iterdir():
             if f != stuck:
                 f.unlink()
+        assert onexc is not None  # the app passes one: it's what's tested
         onexc(stuck.unlink, str(stuck), OSError(16, "Device or resource busy"))
 
     monkeypatch.setattr(deleting.shutil, "rmtree", rmtree)

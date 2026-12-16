@@ -66,7 +66,7 @@ def test_it_leaves_the_list_when_it_turns_up(client):
         assert client.get(f"{API}/items").json()["arrived"] == []  # once
     finally:
         with SessionLocal() as db:
-            s = db.get(Series, sid)
+            s = db.get_one(Series, sid)
             s.reading_status = before[1]
             if before[0]:
                 s.set_external_id("anilist", before[0])

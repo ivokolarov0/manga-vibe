@@ -88,7 +88,7 @@ def test_upgrade_gives_each_folder_a_library(client):
         db.commit()
         try:
             shelves.ensure_folder_shelves(db)
-            sa, sb = db.get(Shelf, a.shelf_id), db.get(Shelf, b.shelf_id)
+            sa, sb = db.get_one(Shelf, a.shelf_id), db.get_one(Shelf, b.shelf_id)
             assert (sa.name, sa.reader_mode, sa.made_for_folder) == ("Old Folder", "paged", a.id)
             assert (sb.name, sb.reader_mode) == ("old folder (2)", "vertical")
             assert a.reader_mode is None and b.reader_mode is None
@@ -243,8 +243,8 @@ def test_password(client, comics):
     assert client.put(f"{L}/shelves/{cid}/password", json={"password": ""}).status_code == 400
     assert client.put(f"{L}/shelves/{cid}/password", json={"password": "secret"}).status_code == 200
     with SessionLocal() as db:
-        stored = db.get(Shelf, cid).password_hash
-    assert stored.startswith("scrypt$") and "secret" not in stored
+        stored = db.get_one(Shelf, cid).password_hash
+    assert stored is not None and stored.startswith("scrypt$") and "secret" not in stored
     # setting it leaves this browser unlocked; Lock now locks it
     assert "Comic One" in names(client)
     client.post(f"{L}/shelves/{cid}/lock")
@@ -337,7 +337,7 @@ def test_forgot_password(client, comics):
     client.put(f"{L}/shelves/{cid}/password", json={"password": "secret"})
     with SessionLocal() as db:
         shelves.clear_from_env(db, "all")
-        assert db.get(Shelf, cid).password_hash is None
+        assert db.get_one(Shelf, cid).password_hash is None
 
 
 def test_removing_a_folder_removes_its_empty_library(client):
@@ -374,7 +374,7 @@ def test_switched_off(client, comics):
         added = client.post("/api/libraries", json={"root_path": str(extra)}).json()["id"]
         wait_for_scan()
         with SessionLocal() as db:
-            assert db.get(Library, added).shelf_id is None
+            assert db.get_one(Library, added).shelf_id is None
     finally:
         assert client.put("/api/plugins/libraries", json={"enabled": True}).status_code == 200
     try:

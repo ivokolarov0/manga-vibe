@@ -1,6 +1,5 @@
 """mac/make-app.py and desktop/mac.py (issue #375 step 2), the parts that run anywhere. The app itself
 is built and tried on macOS runners (.github/workflows/mac.yml, mac/try-app.py)."""
-import importlib.util
 import json
 import plistlib
 from pathlib import Path
@@ -8,15 +7,13 @@ from pathlib import Path
 import pytest
 
 from app import updater
+from tests.conftest import load_file
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load(name, path):
-    spec = importlib.util.spec_from_file_location(name, ROOT / path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return load_file(name, ROOT / path)
 
 
 make_app = _load("mv_make_app", "mac/make-app.py")

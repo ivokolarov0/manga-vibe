@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 
 from app.scanner import archives
-from tests.conftest import TMP, png
+from tests.conftest import TMP, pixel, png
 
 CONTAINER = """<?xml version="1.0"?>
 <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
@@ -45,7 +45,7 @@ def test_image_epub_follows_spine_order(tmp_path):
     assert fmt == "epub"
     assert archives.list_pages(str(p), fmt) == ["OEBPS/images/c.png", "OEBPS/images/a.png", "OEBPS/images/b.png"]
     data, mime = archives.read_page(str(p), fmt, 0)
-    assert mime == "image/png" and Image.open(io.BytesIO(data)).getpixel((0, 0))[0] == 30
+    assert mime == "image/png" and pixel(Image.open(io.BytesIO(data)), (0, 0))[0] == 30
 
 
 def test_text_epub_is_not_shown_as_comic(tmp_path):
@@ -74,12 +74,12 @@ def test_pdf_pages_rendered(tmp_path):
     doc.save(p)
     doc.close()
     fmt = archives.sniff(p, "pdf")
-    pages = archives.list_pages(str(p), fmt)
-    assert fmt == "pdf" and pages == ["0001.jpg", "0002.jpg"]
+    assert fmt == "pdf"
+    assert archives.list_pages(str(p), fmt) == ["0001.jpg", "0002.jpg"]
     data, mime = archives.read_page(str(p), fmt, 1)
     im = Image.open(io.BytesIO(data))
     assert mime == "image/jpeg" and im.width == archives.PDF_WIDTH
-    r, g, b = im.getpixel((im.width // 2, im.height // 2))[:3]
+    r, _g, b = pixel(im, (im.width // 2, im.height // 2))[:3]
     assert b > 200 and r < 60
 
 

@@ -30,6 +30,7 @@ def test_a_scan_tells_what_it_added(client, monkeypatch):
         s = db.query(Series).filter(Series.folder_name == "Hana to Akuma").one()
         s.added_at = datetime.now(UTC) - timedelta(days=3)  # settled: here before
         db.commit()
+        sid = s.id
     folder = TMP / "manga" / "Hana to Akuma"
     new = folder / "Hana_to_Akuma_v09_ch99_[OT].zip"
     with zipfile.ZipFile(new, "w") as z:
@@ -62,7 +63,7 @@ def test_a_scan_tells_what_it_added(client, monkeypatch):
         client.post(f"{API}/seen", json={"at": feed["at"]})
         assert client.get(f"{API}/unseen").json()["unseen"] == 0
     finally:
-        client.patch(f"/api/series/{book.series_id}", json={"favorite": False})
+        client.patch(f"/api/series/{sid}", json={"favorite": False})  # even when the scan failed
         new.unlink()
         walker.scan_all()
         clean()
@@ -72,11 +73,14 @@ def test_messages(client):
     with SessionLocal() as db:
         books = db.query(Book).join(Series).filter(Series.folder_name == "Hana to Akuma").order_by(Book.sort_index).all()[:3]
         rows = [{"book_id": b.id, "series_id": b.series_id, "new_series": False} for b in books]
-        title, body = nb.message(db, rows, only_read=False)
+        three = nb.message(db, rows, only_read=False)
+        assert three is not None
+        title, body = three
         assert title == "MangaVibe: 3 new books" and body.count("\n") == 0 and body.endswith("(3)")
-        title, body = nb.message(db, rows[:1], only_read=False)
-        assert title == "MangaVibe: a new book"
-        assert nb.message(db, [{**rows[0], "new_series": True}], only_read=False)[1].startswith("New series: ")
+        one = nb.message(db, rows[:1], only_read=False)
+        assert one is not None and one[0] == "MangaVibe: a new book"
+        new_series = nb.message(db, [{**rows[0], "new_series": True}], only_read=False)
+        assert new_series is not None and new_series[1].startswith("New series: ")
         assert nb.message(db, [], only_read=False) is None
 
 
@@ -116,7 +120,7 @@ def test_youre_behind_with_official_chapters(client, monkeypatch):
         db.add(PluginSeriesData(plugin=nb.OFFICIAL, series_id=sid, key="last",
                                 value={"best": {"chapters": 55, "source": "Shonen Jump+", "url": "https://example.org"}}))
         # another series' data that isn't what's expected: skipped, not an error
-        other = db.query(Series.id).filter(Series.id != sid).first()[0]
+        other = db.query(Series.id).filter(Series.id != sid).limit(1).scalar()
         db.add(PluginSeriesData(plugin=nb.OFFICIAL, series_id=other, key="last", value={"best": 55}))
         db.commit()
     try:
