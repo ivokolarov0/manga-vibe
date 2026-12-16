@@ -37,7 +37,7 @@ def test_the_job(client):
     from app.contracts import JOBS
     job = JOBS["reader:images"]
     assert job.required and job.exclusive
-    assert manager.provider_of("reader:images").id == "image-reader"
+    assert getattr(manager.provider_of("reader:images"), "id", None) == "image-reader"
     book = client.get(f"/api/books/{a_book(client)}").json()
     assert book["image_readers"] == ["image-reader"]
     assert '<script src="/plugins/image-reader.js"></script>' in client.get("/").text
@@ -68,7 +68,7 @@ def plain(client):
 def test_a_replacement(client, plain):
     # a new plugin for the job starts off; switching it on switches the built-in one off
     assert client.put("/api/plugins/plain-reader", json={"enabled": True}).status_code == 200
-    assert manager.provider_of("reader:images").id == "plain-reader"
+    assert getattr(manager.provider_of("reader:images"), "id", None) == "plain-reader"
     book = client.get(f"/api/books/{a_book(client)}").json()
     assert book["image_readers"] == ["plain-reader", "image-reader"]  # the built-in one is the fallback
     page = client.get("/").text

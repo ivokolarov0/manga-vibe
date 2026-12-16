@@ -10,6 +10,7 @@ import shutil
 
 import pytest
 
+from app.contracts import FileNameParser, TitleMatcher
 from app.plugins import manager
 from tests.conftest import TMP, make_zip
 from tests.test_parser import CASES
@@ -25,11 +26,23 @@ def doing(client, job):
     return p
 
 
+def parser(client) -> FileNameParser:
+    p = doing(client, "scanner:parser")
+    assert isinstance(p, FileNameParser), f"{p.id} does scanner:parser without parse_name()"
+    return p
+
+
+def matcher(client) -> TitleMatcher:
+    p = doing(client, "metadata:matcher")
+    assert isinstance(p, TitleMatcher), f"{p.id} does metadata:matcher without its hooks"
+    return p
+
+
 # --- scanner:parser ----------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name,series,vol,ch,ch_end,rev,extra,extra_idx", CASES)
 def test_parser_contract(client, name, series, vol, ch, ch_end, rev, extra, extra_idx):
-    p = doing(client, "scanner:parser").parse_name(name, series)
+    p = parser(client).parse_name(name, series)
     assert (p.name, p.volume, p.chapter_end, p.version, p.extra, p.extra_index) == \
            (name, vol, ch_end, rev, extra, extra_idx)
     assert p.chapter == pytest.approx(ch) if ch is not None else p.chapter is None
@@ -44,11 +57,11 @@ def test_parser_contract(client, name, series, vol, ch, ch_end, rev, extra, extr
     ("20th Century Boys", "20th Century Boys", None),
 ])
 def test_matcher_query_contract(client, folder, query, year):
-    assert tuple(doing(client, "metadata:matcher").match_query(folder)) == (query, year)
+    assert tuple(matcher(client).match_query(folder)) == (query, year)
 
 
 def test_matcher_score_and_pick_contract(client):
-    m = doing(client, "metadata:matcher")
+    m = matcher(client)
     assert m.match_score("Hana to Akuma", ["Hana to Akuma!"]) == 100
     assert m.match_score("hana to akuma", ["Devil with Flower", "花と悪魔", "Hana to Akuma"]) == 100
     assert m.match_score("Berserk", ["Berserk"], cand_format="NOVEL") == 85    # manga library: not the novel
@@ -134,7 +147,7 @@ def test_switching_the_parser_reads_the_numbers_again(client, plugin, folder):
     client.put(f"/api/books/{first}/progress", json={"page": 2})
 
     plugin("sevens", VOLUME_SEVEN)
-    assert manager.provider_of("scanner:parser").id == "sevens"  # the owner's own wins the job
+    assert getattr(manager.provider_of("scanner:parser"), "id", None) == "sevens"  # the owner's own wins the job
     walker.scan_all()
     after = books(client, folder)
     assert {b["id"] for b in after.values()} == {b["id"] for b in before.values()}  # the same rows
@@ -170,5 +183,5 @@ def test_the_jobs(client):
     assert JOBS["scanner:parser"].required and JOBS["scanner:parser"].exclusive
     assert JOBS["metadata:matcher"].required and JOBS["metadata:matcher"].exclusive
     assert not JOBS["book:label"].required and JOBS["book:label"].exclusive
-    assert {p.id for p in (manager.builtin_for(j) for j in ("scanner:parser", "metadata:matcher", "book:label"))} \
+    assert {getattr(manager.builtin_for(j), "id", None) for j in ("scanner:parser", "metadata:matcher", "book:label")} \
         == {"filename-parser", "title-matcher", "book-labels"}

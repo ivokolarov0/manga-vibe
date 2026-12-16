@@ -66,10 +66,10 @@ from app.i18n import forget as _forget_translations
 
 if TYPE_CHECKING:  # types only: importing these here, while the app starts, would import half of it
     from fastapi import APIRouter
-    from sqlalchemy.orm import Session
+    from sqlalchemy.orm import Query, Session
     from starlette.requests import Request
 
-    from app.models import Book, Library, Series
+    from app.models import Book, Library, PluginPage, PluginSeriesData, Series
     from app.scanner.parser import Parsed
     from app.users import User
 
@@ -483,7 +483,7 @@ class Plugin:
         return None
 
 
-def implements(plugin, hook):
+def implements(plugin: Plugin, hook: str) -> bool:
     """True when the plugin overrides `hook` (the base class versions do nothing)."""
     fn = getattr(plugin, hook, None)
     return fn is not None and getattr(fn, "__func__", None) is not getattr(Plugin, hook, None)
@@ -499,7 +499,7 @@ _HOOKS = tuple(k for k, v in vars(Plugin).items()
                if callable(v) and not k.startswith("_") and k not in ("status", "search", "fetch", "id_from_url"))
 
 
-def categories_of(plugin) -> list[str]:
+def categories_of(plugin: Plugin) -> list[str]:
     """The plugin's categories, main one first: what it says (unknown names are dropped), else worked
     out from what it uses: a provider is metadata, an overlay or reader buttons are reader, only css
     is appearance, anything else is other."""
@@ -524,7 +524,7 @@ def categories_of(plugin) -> list[str]:
 class Context:
     """What plugins may use. Read-only for library files."""
 
-    def __init__(self, plugin: Plugin, db: Session):
+    def __init__(self, plugin: Plugin, db: Session) -> None:
         from app.metadata import http
         self.plugin = plugin
         self.db = db
@@ -656,7 +656,7 @@ class Context:
             data = images.resize(data, int(max_width or 100_000), quality=92)
         return data
 
-    def _page_rows(self, book):
+    def _page_rows(self, book: Book) -> Query[PluginPage]:
         from app.models import PluginPage
         return self.db.query(PluginPage).filter_by(plugin=self.plugin.id, book_id=book.id)
 
@@ -703,7 +703,7 @@ class Context:
         q.delete(synchronize_session=False)
 
     # --- per-series data (never shown in the app) --------------------------------
-    def _series_rows(self, series: Series | int):
+    def _series_rows(self, series: Series | int) -> Query[PluginSeriesData]:
         from app.models import PluginSeriesData
         series_id = getattr(series, "id", series)  # a Series or its id (e.g. book.series_id)
         return self.db.query(PluginSeriesData).filter_by(plugin=self.plugin.id, series_id=series_id)
@@ -746,7 +746,7 @@ class Context:
         was reloaded, updated or switched off. Pass ids, not database rows."""
         stop = manager.stop_event(self.plugin)
 
-        def run():
+        def run() -> None:
             from app.db import SessionLocal
             try:
                 with SessionLocal() as db:
@@ -774,7 +774,7 @@ class Context:
 
 
 class PluginManager:
-    def __init__(self):
+    def __init__(self) -> None:
         self.plugins: dict[str, Plugin] = {}
         self.errors: dict[str, str] = {}   # file name -> error text
         self.paths: dict[str, Path] = {}   # plugin id -> the file it was loaded from
@@ -806,19 +806,19 @@ class PluginManager:
         with self._load_lock:
             return {pid: (p.version, self.is_builtin(pid)) for pid, p in self.plugins.items()}
 
-    def stop_event(self, plugin) -> threading.Event:
+    def stop_event(self, plugin: Plugin) -> threading.Event:
         """The signal the plugin's current threads (ctx.run_in_thread) watch."""
         with self._lock:
             return self._stops.setdefault(id(plugin), threading.Event())
 
-    def stop_threads(self, plugin):
+    def stop_threads(self, plugin: Plugin) -> None:
         """Tell the plugin's threads to finish. Threads it starts later get a new signal."""
         with self._lock:
             event = self._stops.pop(id(plugin), None)
         if event:
             event.set()
 
-    def stop_all_threads(self, timeout=30.0) -> bool:
+    def stop_all_threads(self, timeout: float = 30.0) -> bool:
         """Tell every plugin's threads to finish and wait for them (an import is about to replace the
         database: their ids would point at other rows). False if one still runs after `timeout` s."""
         for p in list(self.plugins.values()):
@@ -829,7 +829,7 @@ class PluginManager:
                 t.join(max(0.0, deadline - time.monotonic()))
         return not any(t.is_alive() and t is not threading.current_thread() for t in list(self._threads))
 
-    def drop_queued(self):
+    def drop_queued(self) -> None:
         """Forget the queued events and run_in_background() jobs: they hold ids of the database an
         import replaced. Call it holding `busy`."""
         with self._lock:
@@ -841,7 +841,7 @@ class PluginManager:
                 break
             self._queue.task_done()
 
-    def set_enabled(self, plugin_id, enabled: bool):
+    def set_enabled(self, plugin_id: str, enabled: bool) -> None:
         _forget_translations()  # a plugin's i18n/<lang>.po counts while it's on
         if enabled:
             self.disabled.discard(plugin_id)
@@ -850,12 +850,12 @@ class PluginManager:
             if plugin_id in self.plugins:
                 self.stop_threads(self.plugins[plugin_id])
 
-    def load(self, folders=None):
+    def load(self, folders: Iterable[Path | str] | None = None) -> None:
         with self._load_lock:
             self._load(folders)
         _forget_translations()
 
-    def _load(self, folders=None):
+    def _load(self, folders: Iterable[Path | str] | None = None) -> None:
         for p in self.plugins.values():  # the old plugin objects are about to be replaced
             self.stop_threads(p)
         self.plugins.clear()
@@ -877,7 +877,7 @@ class PluginManager:
                 self._load_file(path)
         log.info("Plugins loaded: %s", ", ".join(self.plugins) or "none")
 
-    def _load_file(self, path: Path):
+    def _load_file(self, path: Path) -> None:
         stem = path.parent.name if path.name == "__init__.py" else path.stem
         package = path.parent.parent if path.name == "__init__.py" else path.parent
         try:
@@ -915,7 +915,7 @@ class PluginManager:
             self.errors[path.name] = f"{type(e).__name__}: {e}"
             log.error("Could not load plugin %s:\n%s", path, traceback.format_exc())
 
-    def is_builtin(self, plugin_id) -> bool:
+    def is_builtin(self, plugin_id: str) -> bool:
         """True for the plugins that come with the app (app/plugins/builtin/)."""
         path = self.paths.get(plugin_id)
         if path is None:
@@ -925,10 +925,10 @@ class PluginManager:
             found = self._builtin_paths[path] = BUILTIN in path.parents
         return found
 
-    def categories_of(self, plugin) -> list[str]:
+    def categories_of(self, plugin: Plugin) -> list[str]:
         return self.categories.get(plugin.id) or categories_of(plugin)
 
-    def enabled(self):
+    def enabled(self) -> list[Plugin]:
         """The plugins that run: switched on, and not blocked (see blocked)."""
         found = self._memo()
         if "enabled" not in found:
@@ -945,7 +945,7 @@ class PluginManager:
             self._found = (key, {})
         return self._found[1]
 
-    def switched_on(self):
+    def switched_on(self) -> list[Plugin]:
         """The plugins switched on, including blocked ones."""
         return [p for pid, p in self.plugins.items() if pid not in self.disabled]
 
@@ -991,18 +991,18 @@ class PluginManager:
                         break
         return blocked
 
-    def _winner(self, job, doing):
+    def _winner(self, job: str, doing: list[Plugin]) -> Plugin:
         chosen = next((p for p in doing if p.id == self.chosen.get(job)), None)
         return chosen or next((p for p in doing if not self.is_builtin(p.id)), doing[0])
 
-    def provider_of(self, job):
+    def provider_of(self, job: str) -> Plugin | None:
         """The running plugin doing this job, or None. For a shared job, the first of them."""
         found = self._memo()
         if ("provider", job) not in found:
             found[("provider", job)] = next((p for p in self.enabled() if job in plugin_jobs(p, "provides")), None)
         return found[("provider", job)]
 
-    def builtin_for(self, job):
+    def builtin_for(self, job: str) -> Plugin | None:
         """The built-in plugin for this job, on or off: what the app falls back to when the plugin doing
         it fails (the hub's rule, issue #202). None if no built-in plugin does it. Of several (the top bar and
         the sidebar), the one on by default: the others are alternatives the owner picks."""
@@ -1012,13 +1012,13 @@ class PluginManager:
             memo[("builtin", job)] = next((p for p in found if p.enabled_by_default), found[0] if found else None)
         return memo[("builtin", job)]
 
-    def doing(self, job):
+    def doing(self, job: str) -> list[Plugin]:
         """Who to ask for this job, in order: the running plugin doing it, then the built-in one as the
         fallback (if that's another plugin)."""
         out = [p for p in (self.provider_of(job), self.builtin_for(job)) if p is not None]
         return list(dict.fromkeys(out))
 
-    def providers_of(self, job):
+    def providers_of(self, job: str) -> list[Plugin]:
         """Every running plugin doing this job."""
         return [p for p in self.enabled() if job in plugin_jobs(p, "provides")]
 
@@ -1035,7 +1035,7 @@ class PluginManager:
                         "doing": [pid for pid in can if pid in running]})
         return out
 
-    def required_by(self, plugin) -> list[str]:
+    def required_by(self, plugin: Plugin) -> list[str]:
         """The jobs the app needs that this running plugin is the only one doing: it can't be switched
         off until another plugin does them (Settings shows it as Required)."""
         from app.contracts import JOBS
@@ -1045,7 +1045,7 @@ class PluginManager:
                 if job in JOBS and JOBS[job].required
                 and not any(q is not plugin for q in self.providers_of(job))]
 
-    def switch(self, db, plugin_id, on: bool) -> dict:
+    def switch(self, db: Session, plugin_id: str, on: bool) -> dict:
         """Switch a plugin on or off, as Settings does, and save it. On: the other plugins doing one of
         its exclusive jobs are switched off (after their can_switch_off agrees). Off: refused while
         the plugin says so (can_switch_off), or while it's the only one doing a job the app needs.
@@ -1084,26 +1084,26 @@ class PluginManager:
             self.start(db, q)
         return {"started": [q.id for q in started], "stopped": sorted(before - after)}
 
-    def _check_can_switch_off(self, db, p, prefix):
+    def _check_can_switch_off(self, db: Session, p: Plugin, prefix: str | None) -> None:
         if p.id in self.disabled or not implements(p, "can_switch_off"):
             return
         reason = p.can_switch_off(Context(p, db))
         if reason:
             raise SwitchRefused(f"{prefix}: {reason}" if prefix else reason)
 
-    def providers(self):
+    def providers(self) -> list[Plugin]:
         return [p for p in self.enabled() if p.is_provider]
 
-    def reader_for(self, book_format):
+    def reader_for(self, book_format: str) -> Plugin | None:
         """The enabled plugin that reads books of this format (its `reads`), or None. Plugin API 14."""
         return next((p for p in self.enabled() if book_format in (p.reads or ())), None)
 
-    def get(self, plugin_id):
+    def get(self, plugin_id: str) -> Plugin | None:
         """An enabled plugin by id, or None."""
         p = self.plugins.get(plugin_id)
         return p if p is not None and plugin_id not in self.disabled and plugin_id not in self.blocked else None
 
-    def load_switches(self, db):
+    def load_switches(self, db: Session) -> None:
         """Which plugins are switched off (plugins_disabled). A plugin seen for the first time that
         isn't enabled_by_default starts off (plugins_known remembers which were seen)."""
         from app.db import get_setting, set_setting
@@ -1137,7 +1137,7 @@ class PluginManager:
             set_setting(db, "plugins_disabled", sorted(self.disabled))
             db.commit()
 
-    def _new_defaults(self, db, known: set) -> bool:
+    def _new_defaults(self, db: Session, known: set[str]) -> bool:
         """A job whose built-in default changed (NEW_DEFAULTS): the new default takes it over, once
         (jobs_defaults_seen). Not on a fresh install (enabled_by_default already did it), not when the owner
         picked a plugin for the job, not from a plugin they installed. True if a switch changed."""
@@ -1177,7 +1177,7 @@ class PluginManager:
                         changed = True
         return changed
 
-    def _forget_moved(self, db, known: set):
+    def _forget_moved(self, db: Session, known: set[str]) -> None:
         """A built-in plugin that moved to its own repo (MOVED) is gone after the update. Forget it was
         seen and switch it off, so installing it later starts it off like any new plugin (old keys
         don't come back to life on their own); and remember to tell the owner where it went
@@ -1197,13 +1197,13 @@ class PluginManager:
             db.commit()
         self.moved = {pid: MOVED[pid] for pid in sorted(moved - back) if pid in MOVED}
 
-    def series_conditions(self, db, request) -> list:
+    def series_conditions(self, db: Session, request: Request) -> list:
         """Every enabled plugin's series_filter() for this request. Errors are not caught: a request
         whose filter fails fails too, instead of showing what a plugin hides."""
         return [cond for p in self.enabled() if implements(p, "series_filter")
                 for cond in p.series_filter(Context(p, db), request)]
 
-    def find_user(self, db, user_id):
+    def find_user(self, db: Session, user_id: int) -> User | None:
         """Who user `user_id` is, from the first enabled plugin that knows (find_user()), else the
         owner for id 1 (the app without accounts), else None."""
         from app import users
@@ -1212,7 +1212,7 @@ class PluginManager:
                 return p.find_user(Context(p, db), user_id)
         return users.OWNER if user_id == users.OWNER.id else None
 
-    def book_neighbours(self, db, book, request):
+    def book_neighbours(self, db: Session, book: Book, request: Request) -> dict | None:
         """The first enabled plugin's book_neighbours() answer for this book and request, else None."""
         for p in self.enabled():
             if not implements(p, "book_neighbours"):
@@ -1226,7 +1226,7 @@ class PluginManager:
                 return found
         return None
 
-    def reading_mode(self, db, series):
+    def reading_mode(self, db: Session, series: Series) -> tuple[str, str] | None:
         """(mode, why) from the first enabled plugin with a default for this series, else None."""
         for p in self.enabled():
             if not implements(p, "reading_mode"):
@@ -1240,7 +1240,7 @@ class PluginManager:
                 return found
         return None
 
-    def start(self, db, plugin=None):
+    def start(self, db: Session, plugin: Plugin | None = None) -> None:
         """Run on_start for one plugin, or every enabled one, and commit what they did."""
         for p in [plugin] if plugin else self.enabled():
             if implements(p, "on_start"):
@@ -1253,12 +1253,12 @@ class PluginManager:
                     activity.log("plugin.failed", p.name or p.id, target=("plugin", p.id),
                                  details={"version": p.version, "error": f"{type(e).__name__}: {e}"[:500]})
 
-    def log_load_errors(self):
+    def log_load_errors(self) -> None:
         """The plugin files that didn't load, in the activity log (at start, after Reload plugins)."""
         for name, error in list(self.errors.items()):
             activity.log("plugin.failed", name, details={"file": name, "error": error[:500]})
 
-    def run_hook(self, db, hook, *args):
+    def run_hook(self, db: Session, hook: str, *args: object) -> None:
         """Call a hook on every enabled plugin; errors are logged, not raised."""
         for p in self.enabled():
             if not implements(p, hook):
@@ -1270,16 +1270,16 @@ class PluginManager:
 
 
     # --- background worker for reading events and run_in_background() ------
-    def emit(self, event, *args):
+    def emit(self, event: str, *args: object) -> None:
         """Queue a reading event: (book_id) for book events, (series_id, old, new) for status, (entry)
         for on_activity. The worker loads fresh rows. Costs nothing when no plugin listens."""
         if any(implements(p, event) for p in self.enabled()):
             self._put(("event", event, args))
 
-    def submit(self, plugin, fn, args):
+    def submit(self, plugin: Plugin, fn: Callable[..., object], args: tuple) -> None:
         self._put(("job", plugin, fn, args))
 
-    def _put(self, item):
+    def _put(self, item: tuple) -> None:
         with self._lock:
             if self._worker is None or not self._worker.is_alive():
                 self._worker = threading.Thread(target=self._work, daemon=True, name="plugin-events")
@@ -1287,11 +1287,11 @@ class PluginManager:
             generation = self._generation
         self._queue.put((generation, item))
 
-    def wait_idle(self):
+    def wait_idle(self) -> None:
         """Block until every queued event and job has run (used by tests)."""
         self._queue.join()
 
-    def _work(self):
+    def _work(self) -> None:
         while True:
             generation, item = self._queue.get()
             try:
@@ -1307,7 +1307,7 @@ class PluginManager:
             finally:
                 self._queue.task_done()
 
-    def _run_event(self, event, args):
+    def _run_event(self, event: str, args: tuple) -> None:
         from app.db import SessionLocal
         from app.models import Book, Series
         for p in self.enabled():
@@ -1334,7 +1334,7 @@ class PluginManager:
                     db.rollback()
                     log.error("Plugin %s failed in %s:\n%s", p.id, event, traceback.format_exc())
 
-    def _run_job(self, plugin, fn, args):
+    def _run_job(self, plugin: Plugin, fn: Callable[..., object], args: tuple) -> None:
         from app.db import SessionLocal
         with SessionLocal() as db:
             try:
@@ -1349,7 +1349,7 @@ class SwitchRefused(Exception):
     """A plugin can't be switched on or off now; the message says why (shown to the owner)."""
 
 
-def plugin_jobs(plugin, attr) -> dict[str, int]:
+def plugin_jobs(plugin: Plugin, attr: str) -> dict[str, int]:
     """The plugin's provides or requires as {job: version}, {} when they're set up wrong (it's
     blocked for that, see PluginManager.blocked)."""
     from app.contracts import jobs_of
@@ -1359,13 +1359,13 @@ def plugin_jobs(plugin, attr) -> dict[str, int]:
         return {}
 
 
-def exclusive_jobs(plugin) -> list[str]:
+def exclusive_jobs(plugin: Plugin) -> list[str]:
     """The exclusive jobs this plugin does (app/contracts)."""
     from app.contracts import JOBS
     return [k for k in plugin_jobs(plugin, "provides") if k in JOBS and JOBS[k].exclusive]
 
 
-def job_problem(plugin) -> str:
+def job_problem(plugin: Plugin) -> str:
     """Why this plugin can't run in this MangaVibe, whatever else is on: a job or contract version it
     doesn't have. "" when there's none."""
     from app.contracts import JOBS, job_label, jobs_of
@@ -1385,7 +1385,7 @@ def job_problem(plugin) -> str:
     return ""
 
 
-def action_result(result):
+def action_result(result: ActionResult) -> dict[str, str]:
     """What an action returned -> the JSON the web app expects."""
     if isinstance(result, OpenUrl):
         return {"message": result.message, "open_url": result.url}
@@ -1395,7 +1395,7 @@ def action_result(result):
 _job_failed: set = set()  # (plugin id, hook) already logged, so a broken plugin doesn't fill the log
 
 
-def ask_job(job, hook, *args, fallback):
+def ask_job[T](job: str, hook: str, *args: object, fallback: Callable[..., T]) -> T:
     """What the plugin doing `job` answers to `hook(*args)` (a server job like scanner:parser, #210). One
     that fails is logged (once) and the built-in one is asked instead; `fallback(*args)` when nobody
     answers: the plugins aren't loaded yet (a script, a test), or the job isn't required and is off."""

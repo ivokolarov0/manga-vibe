@@ -141,8 +141,11 @@ def flag(params, key) -> bool:
 def search_params(db) -> set[str] | None:
     """The query parameters of the library's filters and sort, from the plugin doing the library-query
     job (e.g. what a saved search keeps). None if no plugin can say."""
+    from app.contracts import LibraryQuery
     from app.plugins import Context, manager
     for p in manager.doing("library-query"):
+        if not isinstance(p, LibraryQuery):
+            continue
         try:
             return set(schema_params(p.query_schema(Context(p, db)))) | {"sort", "order"}
         except Exception:

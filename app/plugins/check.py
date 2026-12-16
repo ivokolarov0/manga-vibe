@@ -17,6 +17,7 @@ a plugin's fallback for a MangaVibe before the SDK had the name:
 """
 import ast
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]  # the MangaVibe checkout
@@ -43,7 +44,7 @@ def _fallbacks(tree: ast.AST) -> set[int]:
     return found
 
 
-def app_imports(path: Path):
+def app_imports(path: Path) -> Iterator[tuple[str, int]]:
     """Every app.* module the file imports, as (module, line); not the fallbacks in `except ImportError:`."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     fallbacks = _fallbacks(tree)
@@ -63,7 +64,7 @@ def app_imports(path: Path):
                 yield m, node.lineno
 
 
-def _files(target: Path):
+def _files(target: Path) -> Iterator[Path]:
     if target.is_file():
         yield target
         return

@@ -80,6 +80,11 @@ from app.metadata import rating as content_rating
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
 
+# types only, after the SDK's names (they're its documentation)
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from fastapi import FastAPI
+
 
 # The app itself (Plugin API 68): asked when called, since the app loads the plugins while it starts
 def app_version() -> str:
@@ -88,7 +93,7 @@ def app_version() -> str:
     return updater.current().get("version") or "dev"
 
 
-def asgi_app():
+def asgi_app() -> "FastAPI":
     """The app as an ASGI application, to send it a request of its own (e.g. the MCP server calls the app's API
     as the person asking, through every plugin's middleware)."""
     from app.main import app
