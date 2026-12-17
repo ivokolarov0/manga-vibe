@@ -12,6 +12,8 @@
 #   conftest.py, don't need them, like the core's)
 # - ruff format: the layout ruff.toml's [format] makes (`ruff format --check`, which lists the files it would
 #   change); `python -m ruff format --config ../manga-vibe/ruff.toml .` in the plugin's repo always fixes it
+# - pyright: the type checks of the whole repo, tests too, as the core's (Python 3.12, standard mode). From the
+#   plugin's folder, so its own modules are found; MangaVibe is on PYTHONPATH, so `app` is found too
 # - tests: the plugin's pytest, against that MangaVibe (MANGAVIBE_DIR, which the plugins' conftest.py reads)
 # `mangavibe-ref` tests against another branch or tag of MangaVibe; `tests: false` for a plugin without tests.
 # Only workflow_call: it never runs on MangaVibe's own pushes.
@@ -63,6 +65,11 @@ jobs:
       - name: ruff format
         working-directory: plugin
         run: python -m ruff format --check --config ../manga-vibe/ruff.toml .
+      - name: pyright
+        working-directory: plugin
+        env:
+          PYTHONPATH: ${{ github.workspace }}/manga-vibe
+        run: python -m pyright --pythonversion 3.12 --pythonplatform Linux .
       - name: Tests
         if: inputs.tests
         working-directory: plugin
