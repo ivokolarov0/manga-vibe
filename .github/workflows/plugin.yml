@@ -8,7 +8,8 @@
 #
 # It checks the plugin out next to MangaVibe (plugin/ and manga-vibe/, the way they sit on a computer), then:
 # - imports: only the SDK (python -m app.plugins.check, Plugin API 68)
-# - ruff: MangaVibe's ruff.toml, the core's own rules, but for the ones in PLUGIN_LATER below
+# - ruff: MangaVibe's ruff.toml, the core's own rules (type annotations too; a plugin's tests, test_*.py and
+#   conftest.py, don't need them, like the core's)
 # - ruff format: the layout ruff.toml's [format] makes (`ruff format --check`, which lists the files it would
 #   change); `python -m ruff format --config ../manga-vibe/ruff.toml .` in the plugin's repo always fixes it
 # - tests: the plugin's pytest, against that MangaVibe (MANGAVIBE_DIR, which the plugins' conftest.py reads)
@@ -58,12 +59,7 @@ jobs:
         run: python -m app.plugins.check ../plugin
       - name: ruff
         working-directory: plugin
-        env:
-          # Rules the core turned on after the plugins got these checks, which the plugin repos don't follow
-          # yet: the type annotations (#448–#460). Take it out once every plugin repo passes it. (The small
-          # rules of #461–#465 hold for plugins too since every plugin repo was fixed for them.)
-          PLUGIN_LATER: ANN
-        run: python -m ruff check --config ../manga-vibe/ruff.toml --extend-ignore "$PLUGIN_LATER" --output-format github .
+        run: python -m ruff check --config ../manga-vibe/ruff.toml --output-format github .
       - name: ruff format
         working-directory: plugin
         run: python -m ruff format --check --config ../manga-vibe/ruff.toml .
