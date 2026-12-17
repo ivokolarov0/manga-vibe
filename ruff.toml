@@ -53,7 +53,6 @@ ignore = [
 
   # Later: the existing code breaks these in many places. Fix all of one, then take it out of this list.
   "BLE001",   # `except Exception` (93): fine around plugin code; elsewhere catch what's expected
-  "B904",     # raise inside except without `from err` / `from None` (48)
   "E501",     # lines over 120 characters (138)
   "RUF100",   # a `# noqa` that isn't needed: on with BLE001, which the existing `# noqa: BLE001` are for
 ]

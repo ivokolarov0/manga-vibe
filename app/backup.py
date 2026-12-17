@@ -256,7 +256,7 @@ def _check_db(path: Path, manifest: dict) -> None:
         finally:
             conn.close()
     except sqlite3.Error as e:
-        raise ImportRefused(N_("The database in this file can't be read ({error})."), error=str(e))
+        raise ImportRefused(N_("The database in this file can't be read ({error})."), error=str(e)) from e
     if row is None or not isinstance(row[0], int):
         raise ImportRefused(N_("The database in this file has no version."))
     if row[0] > _schema_now():
@@ -353,7 +353,7 @@ def import_from(src: Path) -> dict:
     try:
         z = zipfile.ZipFile(src)
     except (zipfile.BadZipFile, OSError):
-        raise ImportRefused(N_("This isn't a MangaVibe export (not a .zip file)."))
+        raise ImportRefused(N_("This isn't a MangaVibe export (not a .zip file).")) from None
     with z, _work_dir() as work:
         manifest = _manifest(z)
         copy = work / DB_NAME

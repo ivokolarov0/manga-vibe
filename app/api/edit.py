@@ -157,7 +157,7 @@ def upload_poster(series_id: int, file: UploadFile = File(...), db: Session = De
     try:
         save_poster_bytes(s, data, "upload")
     except PosterError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
     _lock_poster(s, True)
     db.commit()
     _poster_changed(s, "upload")
@@ -183,9 +183,9 @@ def choose_poster(series_id: int, body: PosterChoice, db: Session = Depends(get_
             data, _ = archives.read_page(path, b.format, body.page)
             save_poster_bytes(s, data, "page")
         except IndexError:
-            raise HTTPException(404, "No such page")
+            raise HTTPException(404, "No such page") from None
         except (PosterError, archives.ArchiveError) as e:
-            raise HTTPException(400, str(e))
+            raise HTTPException(400, str(e)) from None
         _lock_poster(s, True)
     elif body.source == "provider":
         src = s.metadata_source
@@ -198,9 +198,9 @@ def choose_poster(series_id: int, body: PosterChoice, db: Session = Depends(get_
                 raise HTTPException(404, "The provider has no cover for this series")
             save_poster_bytes(s, http.get_bytes(url), "provider")
         except http.ProviderError as e:
-            raise HTTPException(503, t("Provider unavailable: {error}", error=e))
+            raise HTTPException(503, t("Provider unavailable: {error}", error=e)) from None
         except PosterError as e:
-            raise HTTPException(400, str(e))
+            raise HTTPException(400, str(e)) from None
         _lock_poster(s, False)
     else:
         remove_poster(s)

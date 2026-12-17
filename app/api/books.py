@@ -170,7 +170,7 @@ def run_book_action(book_id: int, plugin_id: str, action_key: str, db: Session =
         db.commit()
     except Exception as e:
         db.rollback()
-        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}"))
+        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
     return action_result(result)
 
 
@@ -203,7 +203,7 @@ def upload_spine(book_id: int, file: UploadFile = File(...), db: Session = Depen
     try:
         spines.save_spine_bytes(b, data)
     except spines.SpineError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
     db.commit()
     return {"ok": True, "spine_picture": b.spine_picture}
 
@@ -251,7 +251,7 @@ def upload_cover(book_id: int, file: UploadFile = File(...), db: Session = Depen
     try:
         spines.save_spine_bytes(b, data, "cover")
     except spines.SpineError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
     db.commit()
     return {"ok": True, "cover_picture": b.cover_picture}
 

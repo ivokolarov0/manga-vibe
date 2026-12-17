@@ -385,7 +385,7 @@ def patch_bookcase(series_id: int, body: BookcasePatch, db: Session = Depends(ge
         try:
             s.volume_split = volume_lists.check_split(body.volume_split) if body.volume_split else None
         except volume_lists.SplitError as e:
-            raise HTTPException(400, t(e.text, **e.values))
+            raise HTTPException(400, t(e.text, **e.values)) from None
     db.commit()
     return {"ok": True}
 
@@ -646,7 +646,7 @@ def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody,
         db.commit()
     except Exception as e:
         db.rollback()
-        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}"))
+        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
     return action_result(result)
 
 
@@ -661,7 +661,7 @@ def run_action(series_id: int, plugin_id: str, action_key: str, db: Session = De
         db.commit()
     except Exception as e:
         db.rollback()
-        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}"))
+        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
     return action_result(result)
 
 
@@ -704,9 +704,9 @@ def match_search(series_id: int, body: SearchBody, db: Session = Depends(get_db)
         return metadata.search(db, s, body.provider, body.query.strip() or s.folder_name)
     except ProviderError as e:
         metadata._mark_down(metadata.provider(body.provider), e)
-        raise HTTPException(503, t("Provider unavailable: {error}", error=e))
+        raise HTTPException(503, t("Provider unavailable: {error}", error=e)) from None
     except ValueError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
 
 
 class MatchBody(BaseModel):
@@ -721,10 +721,10 @@ def _metadata_call(db: Session, fn: Callable[..., object], *args: Any, **kw: Any
         db.commit()
     except ProviderError as e:
         db.rollback()
-        raise HTTPException(503, t("Provider unavailable: {error}", error=e))
+        raise HTTPException(503, t("Provider unavailable: {error}", error=e)) from None
     except ValueError as e:
         db.rollback()
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
 
 
 @router.post("/series/{series_id}/match", dependencies=[manage])
@@ -791,11 +791,11 @@ def delete_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     try:
         result = deleting.delete_series(series_id)
     except deleting.CannotDelete as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
     except walker.Busy as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     except KeyError:
-        raise HTTPException(404, "Series not found")
+        raise HTTPException(404, "Series not found") from None
     if not result["deleted"]:
         raise HTTPException(500, t("{n} files could not be deleted ({error}). The series stays in the library with what is left.",
                                    n=result["left"], error=result["error"]))
@@ -811,7 +811,7 @@ def rescan(series_id: int, db: Session = Depends(get_db)) -> dict:
     try:
         result = walker.rescan_series(series_id)
     except walker.Busy as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     except FileNotFoundError as e:
-        raise HTTPException(404, str(e))
+        raise HTTPException(404, str(e)) from None
     return result

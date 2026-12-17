@@ -184,7 +184,7 @@ def _plan(book: Book, fmt: str) -> tuple[list[str], dict[str, str]]:
     try:
         pages = archives.list_pages(book.path, book.format)
     except archives.ArchiveError as e:
-        raise Skip(str(e))
+        raise Skip(str(e)) from e
     if any(archives.NESTED in p for p in pages):
         raise Skip("It has archives inside it")
     entries = pages if book.format == "folder" else archives.list_entries(book.path, book.format)
@@ -339,7 +339,7 @@ def _swap_pages(db: Session, book: Book, folder: Path, result: Result) -> None:
         if moved:
             book.file_size, book.mtime = walker.signature(folder, "folder")
             db.commit()
-        raise Skip(f"{moved} of {len(result['pages'])} pages were replaced; one couldn't be ({e})")
+        raise Skip(f"{moved} of {len(result['pages'])} pages were replaced; one couldn't be ({e})") from e
     finally:
         _discard(result)  # whatever wasn't moved in
 

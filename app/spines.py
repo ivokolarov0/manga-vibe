@@ -51,7 +51,7 @@ def save_spine_bytes(book: Book, data: bytes, kind: str = "spine") -> None:
     try:
         im = _decode(data)
     except PosterError as e:
-        raise SpineError(str(e))
+        raise SpineError(str(e)) from e
     try:
         im.seek(0)  # animated GIF/WebP: first frame
     except EOFError:
@@ -77,7 +77,7 @@ def save_spine_bytes(book: Book, data: bytes, kind: str = "spine") -> None:
         if tmp:
             Path(tmp).unlink(missing_ok=True)
         log.warning("Couldn't save the %s picture of book %s: %s", kind, book.id, e)
-        raise SpineError(N_("The picture couldn't be saved on the server"))
+        raise SpineError(N_("The picture couldn't be saved on the server")) from e
     # a new version every time, also for two uploads within a second (the picture is cached for a year).
     # In milliseconds: a picture removed and uploaded again has no old version to count on
     old = (getattr(book, k["attr"]) or {}).get("v") or 0

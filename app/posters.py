@@ -33,16 +33,16 @@ def _decode(data: bytes) -> Image.Image:
         raise PosterError(f"The image is larger than {MAX_UPLOAD // 1024 // 1024} MB")
     try:
         im = Image.open(io.BytesIO(data))  # reads only the header
-    except Exception:
-        raise PosterError("That file is not an image (JPEG, PNG, WebP, GIF, AVIF or JPEG XL)")
+    except Exception as e:
+        raise PosterError("That file is not an image (JPEG, PNG, WebP, GIF, AVIF or JPEG XL)") from e
     if im.format not in ALLOWED_FORMATS:
         raise PosterError(f"{im.format} images can't be used; use JPEG, PNG, WebP, GIF, AVIF or JPEG XL")
     if im.width * im.height > MAX_PIXELS or im.width < 16 or im.height < 16:
         raise PosterError("The image size is out of range")
     try:
         im.load()  # now decode the pixels; broken files fail here
-    except Exception:
-        raise PosterError("The image is damaged and can't be read")
+    except Exception as e:
+        raise PosterError("The image is damaged and can't be read") from e
     return im
 
 
