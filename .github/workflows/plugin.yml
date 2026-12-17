@@ -59,10 +59,10 @@ jobs:
       - name: ruff
         working-directory: plugin
         env:
-          # Rules the core turned on after the plugins got these checks (annotations #448–#460, then #461–#465),
-          # which the plugin repos don't follow yet. Take one out once every plugin repo passes it. RUF100 stays
-          # off while BLE001 is, or a plugin's `# noqa: BLE001` counts as not needed.
-          PLUGIN_LATER: ANN,BLE001,B904,E501,E741,PLW2901,RUF100
+          # Rules the core turned on after the plugins got these checks, which the plugin repos don't follow
+          # yet: the type annotations (#448–#460). Take it out once every plugin repo passes it. (The small
+          # rules of #461–#465 hold for plugins too since every plugin repo was fixed for them.)
+          PLUGIN_LATER: ANN
         run: python -m ruff check --config ../manga-vibe/ruff.toml --extend-ignore "$PLUGIN_LATER" --output-format github .
       - name: ruff format
         working-directory: plugin
