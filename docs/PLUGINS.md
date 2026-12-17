@@ -657,6 +657,10 @@ It checks your plugin out next to MangaVibe's `main` and:
 
 - **imports only the SDK** (`python -m app.plugins.check`, see [The SDK](#the-sdk));
 - **follows MangaVibe's Python rules**: ruff with MangaVibe's `ruff.toml`;
+- **is laid out as MangaVibe's Python is**: `ruff format --check` with that `ruff.toml` fails on a `.py`
+  file the formatter would change, and names it. Only the layout (line breaks, indentation, spacing,
+  quotes) is checked, never what the code does, and `python -m ruff format --config ../manga-vibe/ruff.toml .`
+  always fixes it;
 - **runs your tests** (pytest), with `MANGAVIBE_DIR` pointing at that MangaVibe: a `conftest.py` that
   starts the app from there finds it (the [Official chapters](https://github.com/ivokolarov0/manga-vibe-ext-official-chapters)
   plugin's `conftest.py` is one to copy).
@@ -666,6 +670,7 @@ for a plugin without tests. Packages MangaVibe doesn't have go in a `requirement
 repo. Run the same on your computer, with MangaVibe next to your plugin:
 
 ```bash
+python -m ruff format --config ../manga-vibe/ruff.toml .   # lay the code out first
 python -m ruff check --config ../manga-vibe/ruff.toml .
 (cd ../manga-vibe && python -m app.plugins.check ../your-plugin)
 MANGAVIBE_DIR=../manga-vibe python -m pytest
