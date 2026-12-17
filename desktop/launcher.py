@@ -43,15 +43,22 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
+from types import ModuleType
+from typing import Any, TextIO
 
 INSTALL = Path(__file__).resolve().parent
 # the module with the window and tray (or menu bar icon) for each platform, next to this file
 DESKTOP_MODULES = {"win32": "windows", "darwin": "mac"}  # anything else: linux.py (the BSDs too)
+type Say = Callable[[str], None]  # where a message goes: log() or a test's list
+type App = subprocess.Popen[bytes]  # the app's process
+# {"proc": the running app, "stopping": Quit was asked for, "stop_app": stop_app}: shared with the window
+type Control = dict[str, Any]
 
 
-def desktop_module(platform=None):
+def desktop_module(platform: str | None = None) -> str:
     """windows, mac or linux: this platform's window module, and the app/updater.py PLATFORM whose
     installer files a version is compared with."""
     return DESKTOP_MODULES.get(platform or sys.platform, "linux")
@@ -64,7 +71,7 @@ DEFAULT_PORT = 8090
 
 # ---------------- settings ----------------
 
-def data_dir(platform=None):
+def data_dir(platform: str | None = None) -> Path:
     """DATA_DIR from the environment, else where each platform keeps an app's data:
     %LOCALAPPDATA%\\MangaVibe, ~/Library/Application Support/MangaVibe, $XDG_DATA_HOME/mangavibe."""
     env = os.environ.get("DATA_DIR", "").strip()
@@ -80,7 +87,7 @@ def data_dir(platform=None):
     return (Path(base) if base and Path(base).is_absolute() else Path.home() / ".local" / "share") / "mangavibe"
 
 
-def log_dir(data, platform=None):
+def log_dir(data: Path, platform: str | None = None) -> Path:
     """The log's folder: DATA_DIR/logs, but ~/Library/Logs/MangaVibe on a Mac (where Console.app
     looks) unless DATA_DIR was given (a second MangaVibe, a test: its log stays with its data)."""
     platform = platform or sys.platform
@@ -89,9 +96,9 @@ def log_dir(data, platform=None):
     return data / "logs"
 
 
-def settings(data):
+def settings(data: Path) -> dict[str, Any]:
     """{port, host, library_paths, open_browser} from DATA_DIR\\launcher.json; environment variables win."""
-    saved = {}
+    saved: object = {}
     try:
         saved = json.loads((data / "launcher.json").read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
@@ -123,7 +130,7 @@ def settings(data):
             "open_browser": saved.get("open_browser", True) is not False}
 
 
-def first_run_needed(data, desktop):
+def first_run_needed(data: Path, desktop: ModuleType | None) -> bool:
     """True when the window should ask for the settings first (the Mac app: there's no installer
     wizard to ask for them, issue #375). Not when launcher.json is there, nor when the environment
     already gives the folders or the port (a second MangaVibe, a test), nor when the data folder
@@ -135,29 +142,29 @@ def first_run_needed(data, desktop):
     return not any(os.environ.get(name, "").strip() for name in ("LIBRARY_PATHS", "PORT"))
 
 
-def install_sha(install=INSTALL):
+def install_sha(install: Path = INSTALL) -> str:
     """The commit this install was built from ("" when unknown), like /opt/mangavibe/image/sha."""
     return _read(install / "base" / "sha") or ""
 
 
 # ---------------- which code runs (docker/entrypoint.sh) ----------------
 
-def _read(path):
+def _read(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8").strip()
     except (OSError, UnicodeDecodeError):
         return None
 
 
-def _write(path, text):
+def _write(path: Path, text: str) -> None:
     path.write_text(text + "\n", encoding="utf-8")
 
 
-def _plain_name(name):
+def _plain_name(name: str) -> bool:
     return bool(name) and name not in (".", "..") and Path(name).name == name and "/" not in name
 
 
-def pick_code(code, base_sha, auto_update=True, say=None):
+def pick_code(code: Path, base_sha: str, auto_update: bool = True, say: Say | None = None) -> Path | None:
     """The folder to run, DATA_DIR\\code\\<sha>, or None for the install's own code. Applies
     docker/entrypoint.sh's rules to code\\current, code\\previous and code\\failed:
     - a download made for another install (its .image isn't this install's sha) is dropped: a newer
@@ -166,6 +173,7 @@ def pick_code(code, base_sha, auto_update=True, say=None):
       after MAX_TRIES it is written to code\\failed and code\\previous (if it once started) runs instead."""
     say = say or log
     current = code / "current"
+    folder: Path | None
     if base_sha and current.is_file():
         sha = _read(current) or ""
         if (_read(code / sha / ".image") if _plain_name(sha) else None) != base_sha:
@@ -205,10 +213,10 @@ def pick_code(code, base_sha, auto_update=True, say=None):
 class LogFile:
     """DATA_DIR\\logs\\mangavibe.log; at LOG_MAX it moves to mangavibe.1.log and starts again."""
 
-    def __init__(self, folder):
+    def __init__(self, folder: Path) -> None:
         self.path = folder / "mangavibe.log"
         self.lock = threading.Lock()
-        self.f = None
+        self.f: TextIO | None = None
         self.limit = LOG_MAX
         try:
             folder.mkdir(parents=True, exist_ok=True)
@@ -216,7 +224,7 @@ class LogFile:
             return
         self._open()
 
-    def _open(self):
+    def _open(self) -> None:
         """Open the log, moving a full one to mangavibe.1.log first. When that can't be done (another
         program has the file open), it keeps writing to the full one and tries again a bit later."""
         self.f = None
@@ -231,7 +239,7 @@ class LogFile:
         except OSError:
             self.f = None
 
-    def write(self, line):
+    def write(self, line: str) -> None:
         line = line.rstrip("\r\n")
         with self.lock:
             if sys.stdout is not None:  # python.exe from a console: show it there too
@@ -251,10 +259,10 @@ class LogFile:
                 pass
 
 
-_log = None
+_log: LogFile | None = None
 
 
-def log(message):
+def log(message: str) -> None:
     line = f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} [launcher] {message}"
     if _log is not None:
         _log.write(line)
@@ -265,10 +273,10 @@ def log(message):
 class _StderrToLog:
     """sys.stderr for pythonw.exe, which has none: lines go into the log."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.buf = ""
 
-    def write(self, text):
+    def write(self, text: str) -> int:
         self.buf += text
         while "\n" in self.buf:
             line, self.buf = self.buf.split("\n", 1)
@@ -276,11 +284,11 @@ class _StderrToLog:
                 _log.write(line)
         return len(text)
 
-    def flush(self):
+    def flush(self) -> None:
         pass
 
 
-def _no_console():
+def _no_console() -> bool:
     """True when nobody sees what is printed: pythonw.exe on Windows (no stdout), or an app started
     from Finder, the Dock or a desktop menu (output isn't a terminal). systemd keeps the output in
     its journal, so a service (INVOCATION_ID) has a console of sorts and no one to click a dialog."""
@@ -294,7 +302,8 @@ def _no_console():
         return True
 
 
-def _dialog_command(message, platform=None, which=None):
+def _dialog_command(message: str, platform: str | None = None,
+                    which: Callable[[str], str | None] | None = None) -> list[str] | None:
     """The command that shows `message` on a Mac or Linux desktop, or None when there is none. The
     text goes in as an argument, never into a script, so quotes in it can't break anything."""
     import shutil
@@ -313,7 +322,7 @@ def _dialog_command(message, platform=None, which=None):
     return None
 
 
-def tell(message):
+def tell(message: str) -> None:
     """Log it, and show it in a window when there is no console to read it in."""
     log(message)
     if not _no_console():
@@ -332,7 +341,7 @@ def tell(message):
 
 # ---------------- the app process ----------------
 
-def app_env(data, opts, app_dir, install=INSTALL):
+def app_env(data: Path, opts: dict[str, Any], app_dir: Path, install: Path = INSTALL) -> dict[str, str]:
     env = dict(os.environ)
     env.update({
         "DATA_DIR": str(data),
@@ -359,7 +368,7 @@ def app_env(data, opts, app_dir, install=INSTALL):
     return env
 
 
-def python_exe(install=None):
+def python_exe(install: Path | None = None) -> str:
     """The Python the app runs on. Windows: python.exe next to pythonw.exe, so the app gets a
     console-less process of its own with output the launcher can read. Mac: the launcher runs inside
     MangaVibe.app's own program (mac/stub.c, sys.executable), the app on Resources/python/bin/python3."""
@@ -373,12 +382,12 @@ def python_exe(install=None):
     return str(exe)
 
 
-def app_command(app_dir, opts):
+def app_command(app_dir: Path, opts: dict[str, Any]) -> list[str]:
     return [python_exe(), "-s", "-m", "uvicorn", "app.main:app", "--app-dir", str(app_dir),  # -s: no user site
             "--host", opts["host"], "--port", str(opts["port"]), "--proxy-headers", "--no-access-log"]
 
 
-def _kill_with_launcher(proc):
+def _kill_with_launcher(proc: App) -> None:
     """Put the app in a job object that Windows closes with the launcher: ending the launcher in Task
     Manager then ends the app (and the 7-Zip/uv it runs) too, instead of leaving the port taken.
     On a Mac or Linux the launcher stops the app itself when it is asked to end (SIGTERM, see run());
@@ -421,14 +430,14 @@ def _kill_with_launcher(proc):
     proc._mangavibe_job = job  # the handle stays open as long as the launcher runs
 
 
-def start_app(app_dir, data, opts):
+def start_app(app_dir: Path, data: Path, opts: dict[str, Any]) -> App:
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
     proc = subprocess.Popen(app_command(app_dir, opts), cwd=str(app_dir), env=app_env(data, opts, app_dir),
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             creationflags=flags)
     _kill_with_launcher(proc)
 
-    def copy():
+    def copy() -> None:
         for raw in proc.stdout or ():  # always there: stdout=PIPE
             line = raw.decode("utf-8", "replace")
             if _log is not None:
@@ -440,7 +449,7 @@ def start_app(app_dir, data, opts):
     return proc
 
 
-def reach_at(host):
+def reach_at(host: str) -> str:
     """The address to reach an app listening on `host`: this PC's own for "all addresses"."""
     host = host.strip("[]")
     if host in ("", "0.0.0.0", "localhost") or host.startswith("127."):
@@ -450,12 +459,12 @@ def reach_at(host):
     return host
 
 
-def _url(host, port, path=""):
+def _url(host: str, port: int, path: str = "") -> str:
     host = reach_at(host)
     return f"http://{'[' + host + ']' if ':' in host else host}:{port}{path}"
 
 
-def answers(host, port, timeout=2):
+def answers(host: str, port: int, timeout: float = 2) -> bool:
     """True when MangaVibe answers /api/health there."""
     try:
         with urllib.request.urlopen(_url(host, port, "/api/health"), timeout=timeout) as r:
@@ -464,7 +473,7 @@ def answers(host, port, timeout=2):
         return False
 
 
-def port_taken(host, port):
+def port_taken(host: str, port: int) -> bool:
     import socket
     try:
         with socket.create_connection((reach_at(host), port), timeout=1):
@@ -473,7 +482,7 @@ def port_taken(host, port):
         return False
 
 
-def wait_until_up(proc, host, port, limit=180):
+def wait_until_up(proc: App, host: str, port: int, limit: float = 180) -> bool:
     """True once the app answers; False when it exits first or takes longer than `limit` seconds."""
     end = time.monotonic() + limit
     while time.monotonic() < end:
@@ -485,7 +494,7 @@ def wait_until_up(proc, host, port, limit=180):
     return False
 
 
-def after_exit(rc, app_dir, was_up, crashes, now):
+def after_exit(rc: int, app_dir: Path | None, was_up: bool, crashes: Iterable[float], now: float) -> str:
     """What to do once the app has exited: "restart" or "stop". app_dir: the downloaded version it
     ran (None for the install's own code); crashes: times of earlier crashes after a good start."""
     if rc == RESTART_EXIT:
@@ -500,24 +509,25 @@ def after_exit(rc, app_dir, was_up, crashes, now):
     return "stop"
 
 
-def open_browser(host, port):
+def open_browser(host: str, port: int) -> None:
     url = _url(host, port, "/")
     webbrowser.open(url.replace("127.0.0.1", "localhost", 1))
 
 
-def stop_app(proc, wait=15):
+def stop_app(proc: App | None, wait: float = 15) -> None:
     """Stop the app the clean way: "stop" on its stdin makes it shut down as on Ctrl+C (see
     _stop_when_asked in app/main.py), so a scan or backup isn't cut off mid-write. Only when it
     hasn't ended after `wait` seconds (an older version without that, a stuck app) is it killed."""
     if proc is None or proc.poll() is not None:
         return
-    try:
-        proc.stdin.write(b"stop\n")
-        proc.stdin.flush()
-        proc.wait(timeout=wait)
-        return
-    except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
-        pass
+    if proc.stdin is not None:  # always there for start_app's (stdin=PIPE)
+        try:
+            proc.stdin.write(b"stop\n")
+            proc.stdin.flush()
+            proc.wait(timeout=wait)
+            return
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            pass
     log("The app didn't stop by itself, so it is ended")
     proc.terminate()
     try:
@@ -526,7 +536,8 @@ def stop_app(proc, wait=15):
         proc.kill()
 
 
-def supervise(data, opts, on_up, control=None):
+def supervise(data: Path, opts: dict[str, Any], on_up: Callable[[str], object],
+              control: Control | None = None) -> int:
     """Start the app and start it again after an update or a crash, until it stops for good.
     on_up(url) is called each time it answers. control: {"proc": the running app, "stopping": set by
     Quit in the tray, which then stops the app with stop_app()}. Returns the exit code."""
@@ -535,7 +546,8 @@ def supervise(data, opts, on_up, control=None):
     host, port = opts["host"], opts["port"]
     url = _url(host, port, "/").replace("127.0.0.1", "localhost", 1)
     auto_update = os.environ.get("AUTO_UPDATE", "1").strip() != "0"
-    crashes, proc = [], None
+    crashes: list[float] = []
+    proc: App | None = None
     while True:
         try:
             (data / "code").mkdir(parents=True, exist_ok=True)
@@ -567,7 +579,7 @@ def supervise(data, opts, on_up, control=None):
         log("MangaVibe exited to be restarted" if rc == RESTART_EXIT else f"MangaVibe exited with code {rc}, starting it again")
 
 
-def _desktop(platform=None):
+def _desktop(platform: str | None = None) -> ModuleType | None:
     """This platform's window and tray module next to the launcher (windows.py, mac.py, linux.py),
     or None when there is none or its packages can't be loaded."""
     name = desktop_module(platform)
@@ -590,7 +602,7 @@ def _desktop(platform=None):
             sys.path.pop(0)
 
 
-def stop_when_asked(control):
+def stop_when_asked(control: Control) -> None:
     """Quit as the tray's Quit does: supervise() returns once the app has ended, the app stopped the
     clean way (stop_app) in a thread of its own. Safe to call from a signal handler: it only sets a
     flag and starts a thread (the log is written from that thread, never under the handler)."""
@@ -598,14 +610,14 @@ def stop_when_asked(control):
         return
     control["stopping"] = True
 
-    def work():
+    def work() -> None:
         log("Stopping MangaVibe, as the system asked")
         stop_app(control.get("proc"))
 
     threading.Thread(target=work, daemon=True, name="stop").start()
 
 
-def _stop_on_sigterm(control):
+def _stop_on_sigterm(control: Control) -> None:
     """Mac and Linux: logging out, `kill` or systemd send SIGTERM; the app is then stopped the clean
     way (stop_when_asked) instead of being left running. A SIGTERM while the app is starting is
     handled too: supervise() ends an app that starts after "stopping" was set.
@@ -615,7 +627,7 @@ def _stop_on_sigterm(control):
     signal.signal(signal.SIGTERM, lambda signum, frame: stop_when_asked(control))
 
 
-def quit_running(data, host, port, desktop, wait=30):
+def quit_running(data: Path, host: str, port: int, desktop: ModuleType | None, wait: float = 30) -> int:
     """--quit: ask the running MangaVibe to quit (as its tray's Quit does) and wait until the port
     is free. 0 when nothing runs any more; 1 when it couldn't be asked or didn't stop in time
     (the installer then ends the processes itself)."""
@@ -633,7 +645,7 @@ def quit_running(data, host, port, desktop, wait=30):
     return 1
 
 
-def run(argv=None):
+def run(argv: list[str] | None = None) -> int:
     global _log
     args = argparse.ArgumentParser(prog="launcher.py")
     args.add_argument("--tray", action="store_true", help="start in the tray, without a window (start at sign-in)")
@@ -686,9 +698,9 @@ def run(argv=None):
         app = desktop.Desktop(INSTALL, data, url, log, start_hidden=hidden, with_window=window, **extra)
         # the settings are read when the app starts: after the first-run page has saved them
         return app.run(lambda on_up, control: supervise(data, settings(data), on_up, control))
-    opened = []
+    opened: list[str] = []
 
-    def first_up(url):
+    def first_up(url: str) -> None:
         if not opened and not hidden:
             opened.append(url)
             webbrowser.open(url)
