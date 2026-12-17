@@ -863,18 +863,17 @@ class PluginManager:
         self.paths.clear()
         self.categories.clear()
         folders = folders if folders is not None else [BUILTIN, config.PLUGINS_DIR]
-        for folder in folders:
-            folder = Path(folder)
+        for given in folders:
+            folder = Path(given)
             if not folder.is_dir():
                 continue
-            for path in sorted(folder.iterdir()):
-                if path.name.startswith(("_", ".")):
+            for entry in sorted(folder.iterdir()):
+                if entry.name.startswith(("_", ".")):
                     continue
-                if path.is_dir() and (path / "__init__.py").exists():
-                    path = path / "__init__.py"
-                elif path.suffix != ".py":
-                    continue
-                self._load_file(path)
+                if entry.is_dir() and (entry / "__init__.py").exists():
+                    self._load_file(entry / "__init__.py")
+                elif entry.suffix == ".py":
+                    self._load_file(entry)
         log.info("Plugins loaded: %s", ", ".join(self.plugins) or "none")
 
     def _load_file(self, path: Path) -> None:

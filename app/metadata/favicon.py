@@ -100,10 +100,10 @@ def _to_png(data: bytes) -> bytes | None:
             return None
         data = raster
     try:
-        with Image.open(io.BytesIO(data)) as im:
-            if im.width * im.height > 4096 * 4096:
+        with Image.open(io.BytesIO(data)) as opened:
+            if opened.width * opened.height > 4096 * 4096:
                 return None
-            im = im.convert("RGBA")  # for .ico Pillow already picks the largest size
+            im = opened.convert("RGBA")  # for .ico Pillow already picks the largest size
             im.thumbnail((32, 32), Image.Resampling.LANCZOS)
             out = io.BytesIO()
             im.save(out, "PNG")

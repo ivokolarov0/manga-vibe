@@ -108,9 +108,9 @@ def _added(db: Session) -> list[str]:
 def urls(db: Session) -> list[str]:
     """Every source, MangaVibe's own first."""
     out = [official_url()]
-    for u in _added(db):
+    for saved in _added(db):
         try:
-            u = normalize(u)  # saved by an earlier version: the same spelling as a new one
+            u = normalize(saved)  # saved by an earlier version: the same spelling as a new one
         except SourceError:
             continue
         if u not in out:

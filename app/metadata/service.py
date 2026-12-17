@@ -39,8 +39,8 @@ def given_ids(data: dict) -> dict[str, str]:
     """{site: id} of what a provider gave, leaving out the empty ones and AniList or MAL ids that aren't
     numbers (before API 42, int() refused them)."""
     out: dict[str, str] = {}
-    for k, v in (data.get("ids") or {}).items():
-        v, site = "" if v is None else str(v).strip(), id_site(k)
+    for k, given in (data.get("ids") or {}).items():
+        v, site = "" if given is None else str(given).strip(), id_site(k)
         if v and site and (site not in NUMERIC_SITES or v.isdigit()):
             out[site] = v
     return out
