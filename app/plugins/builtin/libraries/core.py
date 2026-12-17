@@ -28,11 +28,14 @@ import secrets
 import sys
 import threading
 import time
+from typing import Any
 
-from sqlalchemy import func, or_, select, true
+from sqlalchemy import ColumnElement, func, or_, select, true
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.plugins.sdk import (MAX_TRIES, Book, Library, Link, Series, SessionLocal, Shelf, Throttle,
                              TooManyTries, check_password, get_setting, hash_password, set_setting)
@@ -51,7 +54,7 @@ _fails = _throttle.fails  # shelf id -> (wrong tries in a row, no tries before t
 REEXPORTED = (MAX_TRIES, TooManyTries, check_password, hash_password)
 
 
-def verify(shelf, password: str) -> bool:
+def verify(shelf: Shelf, password: str) -> bool:
     """Whether the password is the shelf's. After MAX_TRIES wrong ones in a row, each further try
     must wait (TooManyTries), so it can't be guessed quickly. The right one resets the count."""
     return _throttle.verify(shelf.id, password, shelf.password_hash)
@@ -59,10 +62,10 @@ def verify(shelf, password: str) -> bool:
 
 # ---------------------------------------------------------------- unlock tokens (the cookie)
 
-_key = None
+_key: bytes | None = None
 
 
-def _secret(db, create=False):
+def _secret(db: Session, create: bool = False) -> bytes | None:
     """The key that signs the tokens, kept in the database (made the first time it's needed)."""
     global _key
     if _key is None:
@@ -74,45 +77,47 @@ def _secret(db, create=False):
     return _key
 
 
-def _sign(key, body):
+def _sign(key: bytes, body: str) -> str:
     return hmac.new(key, body.encode(), hashlib.sha256).hexdigest()[:32]
 
 
-def make_token(db, shelf) -> str:
+def make_token(db: Session, shelf: Shelf) -> str:
     """A token that unlocks this shelf for UNLOCK_HOURS (the caller commits: the key may be new)."""
     body = f"{shelf.id}.{shelf.lock_version or 0}.{int(time.time()) + UNLOCK_HOURS * 3600}"
-    return f"{body}.{_sign(_secret(db, create=True), body)}"
+    key = _secret(db, create=True)
+    assert key is not None  # made just now if there wasn't one
+    return f"{body}.{_sign(key, body)}"
 
 
-def _tokens(cookie):
+def _tokens(cookie: str | None) -> list[str]:
     return [t for t in (cookie or "").split("-") if t]
 
 
-def _token_shelf(token):
+def _token_shelf(token: str) -> int | None:
     try:
-        return int(token.split(".")[0])
+        return int(token.split(".", maxsplit=1)[0])
     except ValueError:
         return None
 
 
-def cookie_with(cookie, token):
+def cookie_with(cookie: str | None, token: str) -> str:
     """The cookie with this token added (and any older one for the same shelf dropped)."""
     sid = _token_shelf(token)
     return "-".join([t for t in _tokens(cookie) if _token_shelf(t) != sid] + [token])
 
 
-def cookie_without(cookie, shelf_id):
+def cookie_without(cookie: str | None, shelf_id: int) -> str:
     return "-".join(t for t in _tokens(cookie) if _token_shelf(t) != shelf_id)
 
 
 # None: not known yet; False: no shelf has a password, so LockGuard has nothing to check
-protected_hint = None
+protected_hint: bool | None = None
 
 # LockGuard runs for every page and thumbnail, so what it reads is kept for CACHE_SECONDS: the
 # protected shelves ({id: lock_version}) and which shelf a series, book or link is on. Anything that
 # changes those calls invalidate(); the time limit covers changes made by another process.
 CACHE_SECONDS = 10
-_cache = {"versions": None, "at": 0.0, "shelf_of": {}, "access": None, "access_at": 0.0}
+_cache: dict[str, Any] = {"versions": None, "at": 0.0, "shelf_of": {}, "access": None, "access_at": 0.0}
 _cache_lock = threading.Lock()
 
 
@@ -128,10 +133,10 @@ def invalidate() -> None:
 
 ACCESS_KEY = "libraries_access"
 # False: no account has a limit, so LockGuard has nothing to check for that (None: not known yet)
-access_hint = None
+access_hint: bool | None = None
 
 
-def access_rules(db) -> dict:
+def access_rules(db: Session) -> dict:
     """{user id (str): [shelf ids]} (cached)."""
     global access_hint
     with _cache_lock:
@@ -144,7 +149,7 @@ def access_rules(db) -> dict:
     return rules
 
 
-def hidden_ids(db) -> set[int]:
+def hidden_ids(db: Session) -> set[int]:
     """The libraries the current user may not see at all (with accounts); none for admins."""
     from app import users
     rules = access_rules(db)  # also tells LockGuard whether there is anything to check (access_hint)
@@ -157,7 +162,7 @@ def hidden_ids(db) -> set[int]:
     return _all_shelf_ids(db) - set(allowed)
 
 
-def _all_shelf_ids(db) -> set[int]:
+def _all_shelf_ids(db: Session) -> set[int]:
     """Every library's id (cached: LockGuard asks for every page and image of a limited account)."""
     with _cache_lock:
         if _cache.get("ids") is not None and time.monotonic() - _cache.get("ids_at", 0) < CACHE_SECONDS:
@@ -168,7 +173,7 @@ def _all_shelf_ids(db) -> set[int]:
     return ids
 
 
-def set_access(db, user_id, shelf_ids) -> None:
+def set_access(db: Session, user_id: int, shelf_ids: list[int] | None) -> None:
     """Which libraries an account sees: a list of ids, or None for all. Not committed."""
     global access_hint
     rules = dict(get_setting(db, ACCESS_KEY, {}) or {})
@@ -181,7 +186,7 @@ def set_access(db, user_id, shelf_ids) -> None:
     invalidate()
 
 
-def _protected(db):
+def _protected(db: Session) -> dict[int, int]:
     """{shelf id: lock_version} of the shelves with a password (cached)."""
     with _cache_lock:
         if _cache["versions"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
@@ -192,26 +197,28 @@ def _protected(db):
     return versions
 
 
-def locked_ids(db, cookie) -> set[int]:
+def locked_ids(db: Session, cookie: str | None) -> set[int]:
     """The shelves with a password that this cookie doesn't unlock."""
     global protected_hint
     versions = _protected(db)
     protected_hint = bool(versions)
     if not versions:
         return set()
-    key, now, unlocked = _secret(db), time.time(), set()
+    key, now = _secret(db), time.time()
+    unlocked: set[int] = set()
     for token in _tokens(cookie) if key else []:
         try:
-            sid, ver, exp, sig = token.split(".")
-            sid, ver, exp = int(sid), int(ver), int(exp)
+            sid_text, ver_text, exp_text, sig = token.split(".")
+            sid, ver, exp = int(sid_text), int(ver_text), int(exp_text)
         except ValueError:
             continue
-        if exp > now and versions.get(sid) == ver and hmac.compare_digest(sig, _sign(key, f"{sid}.{ver}.{exp}")):
+        if (key and exp > now and versions.get(sid) == ver
+                and hmac.compare_digest(sig, _sign(key, f"{sid}.{ver}.{exp}"))):
             unlocked.add(sid)
     return set(versions) - unlocked
 
 
-def locked_for(db, request) -> set[int]:
+def locked_for(db: Session, request: Request) -> set[int]:
     """What this request can't see: libraries with a password it hasn't unlocked, and (with accounts)
     the ones its user may not see."""
     return locked_ids(db, request.cookies.get(COOKIE)) | hidden_ids(db)
@@ -219,13 +226,13 @@ def locked_for(db, request) -> set[int]:
 
 # ---------------------------------------------------------------- which shelf a series is on
 
-def shelf_column():
+def shelf_column() -> ColumnElement[int | None]:
     """The shelf a series shows on, as SQL (for queries on Series): its own, else its folder's."""
     folder = select(Library.shelf_id).where(Library.id == Series.library_id).scalar_subquery()
     return func.coalesce(Series.shelf_id, folder)
 
 
-def visible(locked):
+def visible(locked: set[int]) -> ColumnElement[bool]:
     """SQL condition: the series isn't on one of these (locked) shelves."""
     if not locked:
         return true()
@@ -233,13 +240,13 @@ def visible(locked):
     return or_(col.is_(None), col.not_in(locked))
 
 
-def shelf_id_of(db, series):
+def shelf_id_of(db: Session, series: Series) -> int | None:
     if series.shelf_id is not None:
         return series.shelf_id
     return db.query(Library.shelf_id).filter(Library.id == series.library_id).scalar()
 
 
-def shelf_for_folder(db, folder):
+def shelf_for_folder(db: Session, folder: Library) -> Shelf:
     """The shelf a newly found folder goes on: one the owner made with its name that has no folder
     yet (e.g. "Comics" made before adding /comics), else a new one named like the folder ("manga (2)"
     if that name is taken), with the folder's old reading mode (for the upgrade that added shelves).
@@ -262,14 +269,14 @@ def shelf_for_folder(db, folder):
     return shelf
 
 
-def ensure_folder_shelves(db) -> None:
+def ensure_folder_shelves(db: Session) -> None:
     """Every folder gets a shelf: after the upgrade one per folder, so nothing looks different."""
     for folder in db.query(Library).filter(Library.shelf_id.is_(None)).order_by(Library.id).all():
         folder.shelf_id = shelf_for_folder(db, folder).id
     db.commit()
 
 
-def fallback_for(db, shelf_id):
+def fallback_for(db: Session, shelf_id: int) -> Shelf | None:
     """Where a deleted shelf's folders go: the first other shelf without a password, else the first."""
     others = db.query(Shelf).filter(Shelf.id != shelf_id).order_by(Shelf.id).all()
     return next((s for s in others if not s.password_hash), others[0] if others else None)
@@ -280,12 +287,12 @@ def fallback_for(db, shelf_id):
 _PATH = re.compile(r"^/api/(series|books|links)/(\d+)(?:/|$)")
 
 
-def series_shelf(db, series_id):
+def series_shelf(db: Session, series_id: int) -> int | None:
     """The shelf a series is on (SQL, no cache)."""
     return db.query(shelf_column()).filter(Series.id == series_id).scalar()
 
 
-def _shelf_of(db, kind, item_id):
+def _shelf_of(db: Session, kind: str, item_id: int) -> int | None:
     """The shelf a series, book or link is on, or None (cached, see CACHE_SECONDS)."""
     key = (kind, item_id)
     with _cache_lock:
@@ -304,7 +311,7 @@ def _shelf_of(db, kind, item_id):
     return shelf
 
 
-def _locked_shelf(kind, item_id, cookie):
+def _locked_shelf(kind: str, item_id: int, cookie: str | None) -> tuple[int | None, str, bool] | None:
     """(id, name, hidden) of the locked shelf this series, book or link is on, else None; hidden: the
     user may not see it at all (no password opens it). The session only connects when something isn't
     cached."""
@@ -326,10 +333,10 @@ class LockGuard:
     locked shelf: details, pages, thumbnails, posters, progress, link icons, changes. Costs nothing
     while no shelf has a password. A plain ASGI middleware, like RememberAddress in app/main.py."""
 
-    def __init__(self, app) -> None:
+    def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and (protected_hint is not False or access_hint is not False):
             m = _PATH.match(scope["path"])
             if m:
@@ -346,7 +353,7 @@ class LockGuard:
 
 # ---------------------------------------------------------------- forgot the password
 
-def clear_passwords(db, which: str) -> list[str]:
+def clear_passwords(db: Session, which: str) -> list[str]:
     """Remove the password of the shelf with this name (or id), or of every shelf with "all".
     Returns the names of the shelves that had one."""
     which = which.strip()
@@ -354,7 +361,7 @@ def clear_passwords(db, which: str) -> list[str]:
     if which.lower() != "all":
         q = q.filter(or_(func.lower(Shelf.name) == which.lower(),
                          Shelf.id == (int(which) if which.isdigit() else -1)))
-    names = []
+    names: list[str] = []
     for shelf in q:
         shelf.password_hash = None
         shelf.lock_version = (shelf.lock_version or 0) + 1
@@ -365,7 +372,7 @@ def clear_passwords(db, which: str) -> list[str]:
     return names
 
 
-def clear_from_env(db, which) -> None:
+def clear_from_env(db: Session, which: str | None) -> None:
     """CLEAR_LIBRARY_PASSWORD at start."""
     if not which:
         return
@@ -377,7 +384,7 @@ def clear_from_env(db, which) -> None:
         log.warning("CLEAR_LIBRARY_PASSWORD=%s: no library with that name has a password", which)
 
 
-def main(argv) -> int:
+def main(argv: list[str]) -> int:
     """python -m app.plugins.builtin.libraries.core clear-password <name | id | all>"""
     if len(argv) != 2 or argv[0] != "clear-password":
         print("Usage: python -m app.plugins.builtin.libraries.core clear-password <library name | all>")

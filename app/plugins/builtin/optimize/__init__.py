@@ -7,8 +7,8 @@ How it converts and swaps files safely is in core.py. MangaVibe shows every form
 """
 from pathlib import Path
 
-from app.plugins import Action, Plugin, SettingDef
-from app.plugins.sdk import t, tn
+from app.plugins import Action, ActionResult, Context, Plugin, SettingDef
+from app.plugins.sdk import Book, Series, t, tn
 from app.plugins.builtin.optimize import core
 
 FORMAT_OPTIONS = [("jxl", "JPEG XL (smallest)"), ("avif", "AVIF"), ("webp", "WebP (opens in the most apps)")]
@@ -17,14 +17,14 @@ REPLACES = ("Pages are converted to {fmt} and the old files are replaced. The or
             "brought back. Continue?")
 
 
-def settings_of(ctx):
+def settings_of(ctx: Context) -> tuple[str, int]:
     """(format, quality number) from the plugin's settings."""
     fmt = ctx.setting("format") if ctx.setting("format") in core.FORMATS else "jxl"
     level = ctx.setting("quality") if ctx.setting("quality") in core.QUALITY[fmt] else "normal"
     return fmt, core.QUALITY[fmt][level]
 
 
-def _percent(rec):
+def _percent(rec: dict) -> int:
     before, after = rec.get("before") or 0, rec.get("after") or 0
     return round(100 * (before - after) / before) if before else 0
 
@@ -54,11 +54,11 @@ class Optimize(Plugin):
         Action("stop", "Stop"),
     ]
 
-    def on_start(self, ctx) -> None:
+    def on_start(self, ctx: Context, /) -> None:
         if core.queue():  # the app restarted (or plugins were reloaded) during "Optimize all": carry on
             core.start(ctx)
 
-    def run_action(self, ctx, action_key, series):
+    def run_action(self, ctx: Context, action_key: str, series: Series, /) -> ActionResult:
         books = [b for b in series.books if core.candidate(b)]
         if not books:
             return "This series has no books that can be optimized (EPUB and PDF aren't)"
@@ -75,7 +75,7 @@ class Optimize(Plugin):
         core.start(ctx)
         return "Optimizing started. Each book shows how much it saved"
 
-    def run_global_action(self, ctx, action_key):
+    def run_global_action(self, ctx: Context, action_key: str, /) -> ActionResult:
         if action_key == "stop":
             if not core.running() and not core.queue():
                 return "Nothing is being optimized"
@@ -95,12 +95,12 @@ class Optimize(Plugin):
         return t("{started}. Left out: {blocked}", started=started, blocked=blocked) if blocked else started
 
     @staticmethod
-    def _writable(ctx, ids):
+    def _writable(ctx: Context, ids: list[int]) -> tuple[list[int], str]:
         """The series whose library folder can be written, and why the others can't (or "")."""
-        from app.plugins.sdk import Library, Series
+        from app.plugins.sdk import Library
         roots = dict(ctx.db.query(Series.id, Library.root_path)
                      .join(Library, Series.library_id == Library.id).filter(Series.id.in_(ids)))
-        why = {}
+        why: dict[str, str] = {}
         for root in set(roots.values()):
             try:
                 core.writable(Path(root))
@@ -109,7 +109,7 @@ class Optimize(Plugin):
         ok = [i for i in ids if roots.get(i) not in why]
         return ok, " ".join(sorted(set(why.values())))
 
-    def status(self, ctx):
+    def status(self, ctx: Context, /) -> str:
         """In the language of the person asking (#263)."""
         totals = core.totals(ctx.db)
         saved = totals.get("before", 0) - totals.get("after", 0)
@@ -124,11 +124,11 @@ class Optimize(Plugin):
             parts.append(tn("{n} series waiting", "{n} series waiting", waiting))
         return " · ".join(parts + [done])
 
-    def book_badges(self, ctx, books):
+    def book_badges(self, ctx: Context, books: list[Book], /) -> dict[int, str]:
         if not books:
             return {}
         recs = core.records(ctx, books[0].series_id)
-        out = {}
+        out: dict[int, str] = {}
         for b in books:
             rec = recs.get(str(b.id))
             if core.running() and core.state["book_id"] == b.id:

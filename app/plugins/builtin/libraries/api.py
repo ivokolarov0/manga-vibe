@@ -4,20 +4,22 @@ mode, password, unlock and lock (/shelves), and where series and folders show (/
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func
+from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import activity, manager
-from app.plugins.sdk import READING_MODES as MODES, Library, Series, Shelf, get_db, get_or_404, t
+from app.plugins.sdk import READING_MODES as MODES, Library, Route, Series, Shelf, get_db, get_or_404, t
 from app.users import manage
 
 from . import core as shelves
 
-router = APIRouter(prefix="/shelves")
-places = APIRouter(dependencies=[manage])  # where series and folders show: admins (with accounts)
-access_router = APIRouter(prefix="/access", dependencies=[manage])  # who sees which: admins
+router = APIRouter(prefix="/shelves", route_class=Route)
+# where series and folders show: admins (with accounts)
+places = APIRouter(dependencies=[manage], route_class=Route)
+access_router = APIRouter(prefix="/access", dependencies=[manage], route_class=Route)  # who sees which: admins
 
 
-def _set_cookie(response, value) -> None:
+def _set_cookie(response: Response, value: str | None) -> None:
     # no max-age: the browser forgets it when it closes; each token also runs out (UNLOCK_HOURS)
     if value:
         response.set_cookie(shelves.COOKIE, value, httponly=True, samesite="lax", path="/")
@@ -25,7 +27,7 @@ def _set_cookie(response, value) -> None:
         response.delete_cookie(shelves.COOKIE, path="/")
 
 
-def counts(db, locked):
+def counts(db: Session, locked: set[int]) -> dict[int | None, int]:
     """{shelf id: series} of the series shown, none for locked shelves."""
     col = shelves.shelf_column().label("shelf")
     rows = (db.query(col, func.count(Series.id)).filter(Series.missing_since.is_(None))
@@ -34,13 +36,13 @@ def counts(db, locked):
 
 
 @router.get("")
-def list_shelves(request: Request, db=Depends(get_db)):
+def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """Every library the user may see (with accounts, an admin picks them), in the order they were made.
     locked: it has a password and this browser hasn't unlocked it (its series count is then left out).
     Folders are only listed for admins."""
     locked, hidden = shelves.locked_for(db, request), shelves.hidden_ids(db)
     n = counts(db, locked)
-    folders = {}
+    folders: dict[int | None, list[dict]] = {}
     if users.current().can_manage:
         for f in db.query(Library).order_by(Library.id):
             folders.setdefault(f.shelf_id, []).append({"id": f.id, "name": f.name, "root_path": f.root_path})
@@ -53,7 +55,7 @@ def list_shelves(request: Request, db=Depends(get_db)):
 Name = Field(min_length=1, max_length=60)
 
 
-def _check_name(db, name, shelf_id=None):
+def _check_name(db: Session, name: str, shelf_id: int | None = None) -> str:
     name = name.strip()
     if not name:
         raise HTTPException(400, "Give the library a name")
@@ -68,7 +70,7 @@ class ShelfBody(BaseModel):
 
 
 @router.post("", dependencies=[manage])
-def add_shelf(body: ShelfBody, db=Depends(get_db)):
+def add_shelf(body: ShelfBody, db: Session = Depends(get_db)) -> dict:
     shelf = Shelf(name=_check_name(db, body.name))
     db.add(shelf)
     db.commit()
@@ -83,7 +85,7 @@ class ShelfPatch(BaseModel):
 
 
 @router.patch("/{shelf_id}", dependencies=[manage])
-def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db=Depends(get_db)):
+def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session = Depends(get_db)) -> dict:
     """Rename the library, or set the reading mode of its series that don't have their own. A locked
     library must be unlocked first. Once changed it's the owner's: removing its folder keeps it."""
     shelf = get_or_404(db, Shelf, shelf_id)
@@ -103,13 +105,13 @@ def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db=Depends(ge
     return {"ok": True}
 
 
-def _unlocked_or_403(db, request, shelf) -> None:
+def _unlocked_or_403(db: Session, request: Request, shelf: Shelf) -> None:
     if shelf.id in shelves.locked_for(db, request):
         raise HTTPException(403, t("Unlock {name} first", name=shelf.name))
 
 
 @router.delete("/{shelf_id}", dependencies=[manage])
-def delete_shelf(shelf_id: int, request: Request, db=Depends(get_db)):
+def delete_shelf(shelf_id: int, request: Request, db: Session = Depends(get_db)) -> dict:
     """Delete the library, not its series: its folders go to another library (one without a password
     if there is one), and its series that were moved here by hand follow their folder again. A locked
     library must be unlocked first, or this would show its series elsewhere."""
@@ -133,7 +135,7 @@ class PasswordBody(BaseModel):
     password: str = Field(default="", max_length=200)  # "": no password any more
 
 
-def _verify_or_403(shelf, password) -> None:
+def _verify_or_403(shelf: Shelf, password: str) -> None:
     try:
         if not shelves.verify(shelf, password):
             activity.log("library.unlock_failed", shelf.name, target=("library", shelf.id),
@@ -146,7 +148,8 @@ def _verify_or_403(shelf, password) -> None:
 
 
 @router.put("/{shelf_id}/password", dependencies=[manage])
-def set_password(shelf_id: int, body: PasswordBody, request: Request, response: Response, db=Depends(get_db)):
+def set_password(shelf_id: int, body: PasswordBody, request: Request, response: Response,
+                 db: Session = Depends(get_db)) -> dict:
     """Set, change or remove the password. Changing or removing it needs the current one. Browsers
     unlocked with the old password are locked again; this one stays unlocked."""
     shelf = get_or_404(db, Shelf, shelf_id)
@@ -174,7 +177,8 @@ class UnlockBody(BaseModel):
 
 
 @router.post("/{shelf_id}/unlock")
-def unlock(shelf_id: int, body: UnlockBody, request: Request, response: Response, db=Depends(get_db)):
+def unlock(shelf_id: int, body: UnlockBody, request: Request, response: Response,
+           db: Session = Depends(get_db)) -> dict:
     shelf = get_or_404(db, Shelf, shelf_id)
     if not shelf.password_hash:
         return {"ok": True}
@@ -186,14 +190,14 @@ def unlock(shelf_id: int, body: UnlockBody, request: Request, response: Response
 
 
 @router.post("/{shelf_id}/lock")
-def lock(shelf_id: int, request: Request, response: Response):
+def lock(shelf_id: int, request: Request, response: Response) -> dict:
     """Lock now: this browser needs the password again."""
     _set_cookie(response, shelves.cookie_without(request.cookies.get(shelves.COOKIE), shelf_id))
     return {"ok": True}
 
 
 @router.post("/lock")
-def lock_all(response: Response):
+def lock_all(response: Response) -> dict:
     """Lock every library again in this browser (the page does it when a new tab starts)."""
     _set_cookie(response, "")
     return {"ok": True}
@@ -201,7 +205,7 @@ def lock_all(response: Response):
 
 # ---------------------------------------------------------------- where series and folders show
 
-def _shelf_choice(db, shelf_id):
+def _shelf_choice(db: Session, shelf_id: int) -> int | None:
     """What a series' shelf_id becomes: None for 0 (its folder's), else an existing library's id."""
     if shelf_id == 0:
         return None
@@ -214,7 +218,7 @@ class PlaceBody(BaseModel):
 
 
 @places.put("/series/{series_id}")
-def move_series(series_id: int, body: PlaceBody, request: Request, db=Depends(get_db)):
+def move_series(series_id: int, body: PlaceBody, request: Request, db: Session = Depends(get_db)) -> dict:
     """Show one series in another library (series page → Edit). Its files stay where they are and a
     rescan keeps it there. Not for a series in a locked library."""
     s = get_or_404(db, Series, series_id)
@@ -228,7 +232,7 @@ def move_series(series_id: int, body: PlaceBody, request: Request, db=Depends(ge
     return {"ok": True}
 
 
-def _shelf_name(db, shelf_id):
+def _shelf_name(db: Session, shelf_id: int | None) -> str | None:
     """The library's name, for the log; None: each series' folder's library."""
     shelf = db.get(Shelf, shelf_id) if shelf_id else None
     return shelf.name if shelf else None
@@ -240,7 +244,7 @@ class MoveBody(BaseModel):
 
 
 @places.post("/move")
-def move_many(body: MoveBody, request: Request, db=Depends(get_db)):
+def move_many(body: MoveBody, request: Request, db: Session = Depends(get_db)) -> dict:
     """Show several series in another library (the library's multi-select). Series in a locked
     library are skipped."""
     shelf_id = _shelf_choice(db, body.shelf_id)
@@ -260,7 +264,7 @@ def move_many(body: MoveBody, request: Request, db=Depends(get_db)):
 
 
 @places.put("/folders/{folder_id}")
-def folder_shelf(folder_id: int, body: PlaceBody, request: Request, db=Depends(get_db)):
+def folder_shelf(folder_id: int, body: PlaceBody, request: Request, db: Session = Depends(get_db)) -> dict:
     """The library a folder's series show in (Settings → Library folders). Series moved by hand stay
     where they are. Not while the folder's library is locked: that would show its series."""
     folder = get_or_404(db, Library, folder_id)
@@ -279,7 +283,7 @@ def folder_shelf(folder_id: int, body: PlaceBody, request: Request, db=Depends(g
 # ---------------------------------------------------------------- who sees which (with accounts)
 
 @access_router.get("")
-def get_access(db=Depends(get_db)):
+def get_access(db: Session = Depends(get_db)) -> dict:
     """{user id: [library ids]} for the accounts that don't see every library."""
     return shelves.access_rules(db)
 
@@ -289,7 +293,7 @@ class AccessBody(BaseModel):
 
 
 @access_router.put("/{user_id}")
-def put_access(user_id: int, body: AccessBody, db=Depends(get_db)):
+def put_access(user_id: int, body: AccessBody, db: Session = Depends(get_db)) -> dict:
     """The libraries an account sees (Settings → Accounts). Admins always see all."""
     if body.shelves is not None:
         known = {sid for (sid,) in db.query(Shelf.id)}
@@ -306,7 +310,7 @@ def put_access(user_id: int, body: AccessBody, db=Depends(get_db)):
     return {"ok": True}
 
 
-router_all = APIRouter()
+router_all = APIRouter(route_class=Route)
 router_all.include_router(router)
 router_all.include_router(places)
 router_all.include_router(access_router)

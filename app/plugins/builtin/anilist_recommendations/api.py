@@ -5,19 +5,19 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import selectinload
 
 from app.plugins import Context
-from app.plugins.sdk import Series, display_title, get_setting, poster_version, title_lang, visible_series
+from app.plugins.sdk import Route, Series, display_title, get_setting, poster_version, title_lang, visible_series
 from app.plugins.web import plugin_ctx
 
 from . import core
 
-router = APIRouter()
+router = APIRouter(route_class=Route)
 COVER_CACHE = "public, max-age=2592000"  # a month: a cover's file never changes under its name
 # how a row is found in the library, in this order: the key in a row's ids, and the site (series.ids)
 ID_FIELDS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates",
              "mangabaka_id": "mangabaka"}
 
 
-def _series(ctx, request, series_id):
+def _series(ctx: Context, request: Request, series_id: int) -> Series:
     """The series, if the person asking may see it (e.g. not in a locked library)."""
     s = (ctx.db.query(Series).filter(Series.id == series_id, Series.missing_since.is_(None),
                                      *visible_series(ctx.db, request)).one_or_none())
@@ -26,27 +26,30 @@ def _series(ctx, request, series_id):
     return s
 
 
-def _number(ctx, key, fallback):
+def _number(ctx: Context, key: str, fallback: int) -> int:
     try:
         return int(ctx.setting(key))
     except (TypeError, ValueError):
         return fallback
 
 
-def _use_mb(ctx):
+def _use_mb(ctx: Context) -> bool:
     return ctx.setting("mangabaka") != "off"
 
 
-def _is_self(s, mb_id, row):
+def _is_self(s: Series, mb_id: object, row: dict) -> bool:
     ids, al, mal = row["ids"], core.site_id(s, "anilist"), core.site_id(s, "mal")
-    return ((al and ids.get("anilist_id") == al)
-            or (mb_id and ids.get("mangabaka_id") == mb_id)
-            or (mal and ids.get("mal_id") == mal))
+    return bool((al and ids.get("anilist_id") == al)
+                or (mb_id and ids.get("mangabaka_id") == mb_id)
+                or (mal and ids.get("mal_id") == mal))
 
 
-def _in_library(ctx, request, rows):
+type Have = dict[tuple[str, str | None], Series]  # (id field, value): the series here
+
+
+def _in_library(ctx: Context, request: Request, rows: list[dict]) -> Have:
     """{(id field, value): Series} for the rows' series that are in the library (and may be seen)."""
-    have = {}
+    have: Have = {}
     for field, site in ID_FIELDS.items():
         values = {str(r["ids"][field]) for r in rows if r["ids"].get(field)}
         if not values:
@@ -59,13 +62,13 @@ def _in_library(ctx, request, rows):
     return have
 
 
-def _local(have, row):
+def _local(have: Have, row: dict) -> Series | None:
     return next((have[(f, str(row["ids"][f]))] for f in ID_FIELDS
                  if row["ids"].get(f) and (f, str(row["ids"][f])) in have), None)
 
 
 @router.get("/series/{series_id}")
-def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_ctx)):
+def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_ctx)) -> dict:
     """The series' recommendations: {items: [...], readers: [...]}, each row {id, title, format, country,
     year, status, volumes, chapters, cover, href, local, site, sites}: status is the publication status
     (FINISHED, RELEASING, ...), volumes and chapters what's out (None when unknown); site is the one the
@@ -79,16 +82,17 @@ def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_c
     mb = core.mangabaka(ctx, s, days) if _use_mb(ctx) else {"id": None}
     liked, readers = core.rows(core.recommendations(ctx, s, days), mb)
 
-    def allowed(rows):
+    def allowed(rows: list[dict]) -> list[dict]:
         return [r for r in rows if (adult or not r["adult"]) and not _is_self(s, mb.get("id"), r)]
 
     items, readers = allowed(liked), allowed(readers)
     have = _in_library(ctx, request, items + readers)
 
-    def keep(rows):
+    def keep(rows: list[dict]) -> list[dict]:
         """Up to `count`; a library series once (and never this one), even when the sites name it by
         different ids."""
-        out, seen = [], {s.id}
+        out: list[dict] = []
+        seen = {s.id}
         for r in rows:
             local = _local(have, r)
             if local is not None:
@@ -101,7 +105,7 @@ def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_c
     items, readers = keep(items), keep(readers)
     lang, hotlink = title_lang(ctx.db), ctx.setting("covers") == "hotlink"
 
-    def show(r):
+    def show(r: dict) -> dict:
         row = {"id": r["key"], "format": r["format"], "country": r.get("country"), "year": r["year"],
                "site": r["sites"][0], "sites": r["sites"],
                "status": r.get("status"), "volumes": r.get("volumes"), "chapters": r.get("chapters")}
@@ -125,7 +129,7 @@ def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_c
 
 
 @router.get("/covers/{key}")
-def cover(key: str, series: int, request: Request, ctx: Context = Depends(plugin_ctx)):
+def cover(key: str, series: int, request: Request, ctx: Context = Depends(plugin_ctx)) -> FileResponse:
     """A recommended series' cover, from AniList or MangaBaka the first time, then from the server's own copy."""
     if not core.ROW_KEY.fullmatch(key):
         raise HTTPException(404, "No cover")

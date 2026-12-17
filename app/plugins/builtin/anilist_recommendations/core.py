@@ -12,8 +12,14 @@ other. Covers saved on the server go to ctx.cache_dir / "covers", one file per r
 import re
 import threading
 import time
+from collections.abc import Callable, Collection
 from itertools import zip_longest
+from pathlib import Path
+from typing import Any
 from urllib.parse import urlparse
+
+from app.plugins import Context
+from app.plugins.sdk import Series
 
 URL = "https://graphql.anilist.co"
 QUERY = """query ($id: Int) { Media(id: $id, type: MANGA) {
@@ -51,18 +57,19 @@ _locks: dict[int, threading.Lock] = {}
 _locks_guard = threading.Lock()
 
 
-def _lock(series_id):
+def _lock(series_id: int) -> threading.Lock:
     with _locks_guard:
         return _locks.setdefault(series_id, threading.Lock())
 
 
-def kept(ctx, series, key, ref, ask, days, empty, older=()):
+def kept[T](ctx: Context, series: Series, key: str, ref: str, ask: Callable[[Context], T], days: int,
+            empty: T, older: Collection[object] = ()) -> T:
     """The value saved under `key` while it's fresh and for the same `ref` (what it was asked for), else
     ask(ctx) saved for `days`. When the site can't be reached, the saved value (or `empty`) until it's
     tried again a little later. `older`: what an earlier version saved the same answer for (e.g. the
     bare AniList id before ANILIST_SAVE): never fresh, but kept while the site can't be reached."""
-    def fresh(saved):
-        return saved and saved.get("for") == ref and saved.get("until", 0) > time.time()
+    def fresh(saved: dict | None) -> bool:
+        return bool(saved and saved.get("for") == ref and saved.get("until", 0) > time.time())
 
     saved = ctx.get_series_data(series, key)
     if fresh(saved):
@@ -86,7 +93,7 @@ def kept(ctx, series, key, ref, ask, days, empty, older=()):
 
 
 # --- AniList ---------------------------------------------------------------------------------------
-def ask_anilist(ctx, anilist_id) -> list[dict]:
+def ask_anilist(ctx: Context, anilist_id: int) -> list[dict]:
     """The recommendations AniList has for this manga, best rated first. [] when AniList doesn't know it.
     Raises ctx.http.ProviderError when it can't be reached."""
     try:
@@ -101,11 +108,11 @@ def ask_anilist(ctx, anilist_id) -> list[dict]:
         raise ctx.http.ProviderError(f"AniList: an answer of an unexpected shape ({e!r})") from e
 
 
-def _anilist_items(ctx, r):
+def _anilist_items(ctx: Context, r: dict) -> list[dict]:
     media = (r.get("data") or {}).get("Media")
     if r.get("errors") and not media:
         raise ctx.http.ProviderError("AniList: " + "; ".join(e.get("message", "?") for e in r["errors"]))
-    items = []
+    items: list[dict] = []
     for node in ((media or {}).get("recommendations") or {}).get("nodes") or []:
         m = node.get("mediaRecommendation")
         if not m or m.get("type") not in (None, "MANGA"):
@@ -120,13 +127,13 @@ def _anilist_items(ctx, r):
     return items
 
 
-def site_id(series, site):
+def site_id(series: Series, site: str) -> int | None:
     """The series' id on `site` ("anilist", "mal", "mangabaka") as a number, or None."""
     v = series.external_id(site)
     return int(v) if v and v.isdigit() else None
 
 
-def recommendations(ctx, series, days) -> list[dict]:
+def recommendations(ctx: Context, series: Series, days: int) -> list[dict]:
     """AniList's recommendations for the series (none when it isn't matched on AniList)."""
     al = site_id(series, "anilist")
     if not al:
@@ -136,16 +143,17 @@ def recommendations(ctx, series, days) -> list[dict]:
 
 
 # --- MangaBaka -------------------------------------------------------------------------------------
-def mangabaka_ref(series):
+def mangabaka_ref(series: Series) -> tuple[str, int] | None:
     """How to find the series on MangaBaka: ("mb", its id) when that's known (it was matched there), else
     the AniList or MyAnimeList id MangaBaka can look it up by; None when there's nothing to go by."""
     for site, kind in (("mangabaka", "mb"), ("anilist", "anilist"), ("mal", "my-anime-list")):
-        if site_id(series, site):
-            return kind, site_id(series, site)
+        found = site_id(series, site)
+        if found:
+            return kind, found
     return None
 
 
-def _mb_get(ctx, path, **params):
+def _mb_get(ctx: Context, path: str, **params: object) -> Any:
     """MangaBaka's `data`; None when it doesn't know what was asked for."""
     try:
         r = ctx.http.get_json(f"{MB_API}{path}", params=params or None, retries=1)
@@ -156,14 +164,16 @@ def _mb_get(ctx, path, **params):
     return r.get("data") if isinstance(r, dict) else None
 
 
-def _int(value):
+def _int(value: object) -> int | None:
+    if not isinstance(value, (int, float, str)):
+        return None
     try:
         return int(float(value))
-    except (TypeError, ValueError):
+    except ValueError:
         return None
 
 
-def _mb_ids(s):
+def _mb_ids(s: dict) -> dict[str, int | str]:
     """The AniList, MyAnimeList and MangaUpdates ids MangaBaka knows for a series, as the app keeps them
     (MangaUpdates: MangaBaka gives its base-36 link id, the app the API's decimal one)."""
     src = s.get("source") or {}
@@ -177,9 +187,10 @@ def _mb_ids(s):
     return {k: v for k, v in ids.items() if v}
 
 
-def mb_row(entry):
+def mb_row(entry: dict | None) -> dict | None:
     """One series of a MangaBaka rail, as saved; None for an entry that's merged away or deleted."""
-    s = (entry or {}).get("series") or {}
+    entry = entry or {}
+    s = entry.get("series") or {}
     if not s.get("id") or s.get("state") not in (None, "active"):
         return None
     romaji = s.get("romanized_title") or s.get("title")
@@ -198,7 +209,7 @@ def mb_row(entry):
     }
 
 
-def ask_mangabaka(ctx, ref) -> dict:
+def ask_mangabaka(ctx: Context, ref: tuple[str, int]) -> dict:
     """{id, similar, readers}: the series' MangaBaka id and its two rails. Empty when MangaBaka doesn't
     know the series. Raises ctx.http.ProviderError when it can't be reached, or answers in a shape this
     doesn't know (so only MangaBaka's rows go missing, not AniList's)."""
@@ -208,7 +219,7 @@ def ask_mangabaka(ctx, ref) -> dict:
         raise ctx.http.ProviderError(f"MangaBaka: an answer of an unexpected shape ({e!r})") from e
 
 
-def _mb_rails(ctx, ref):
+def _mb_rails(ctx: Context, ref: tuple[str, int]) -> dict:
     kind, value = ref
     mid = value
     if kind != "mb":
@@ -223,7 +234,7 @@ def _mb_rails(ctx, ref):
     return {"id": int(mid), "similar": rail("similar"), "readers": rail("readers-also-like")}
 
 
-def mangabaka(ctx, series, days) -> dict:
+def mangabaka(ctx: Context, series: Series, days: int) -> dict:
     """MangaBaka's entry and rails for the series; empty ones when there's no way to find it there."""
     ref = mangabaka_ref(series)
     empty = {"id": None, "similar": [], "readers": []}
@@ -233,14 +244,14 @@ def mangabaka(ctx, series, days) -> dict:
 
 
 # --- one list from both ----------------------------------------------------------------------------
-def anilist_view(i):
+def anilist_view(i: dict) -> dict:
     """A saved AniList recommendation as a row to show."""
     return {"key": str(i["id"]), "ids": {"anilist_id": i["id"]}, "title": dict(i.get("title") or {}),
             **{k: i.get(k) for k in DETAILS},
             "url": i.get("url"), "adult": bool(i.get("adult")), "sites": ["AniList"]}
 
 
-def mb_view(i):
+def mb_view(i: dict) -> dict:
     """A saved MangaBaka rail entry as a row to show."""
     ids = {**(i.get("ids") or {}), "mangabaka_id": i["mb"]}
     return {"key": f"mb{i['mb']}", "ids": ids, "title": dict(i.get("title") or {}),
@@ -248,7 +259,7 @@ def mb_view(i):
             "url": i.get("url"), "adult": bool(i.get("adult")), "sites": ["MangaBaka"]}
 
 
-def _fill(row, other) -> None:
+def _fill(row: dict, other: dict) -> None:
     """What `row` lacks, from `other` (the same series, named by the other site): e.g. the chapters so
     far of a series still coming out, which AniList leaves empty and MangaBaka counts."""
     for k in DETAILS:
@@ -263,13 +274,13 @@ def _fill(row, other) -> None:
     row["sites"] += [s for s in other["sites"] if s not in row["sites"]]
 
 
-def combine(anilist, similar):
+def combine(anilist: list[dict], similar: list[dict]) -> list[dict]:
     """AniList's recommendations and MangaBaka's similar series (rows) as one list. A series both name
     is shown once, its gaps filled from the other. Then the ones both name, AniList's own and
     MangaBaka's own take turns (in that order), so with "up to 10" none of them crowds the others out:
     the two sites often share half their list."""
     by_al = {r["ids"]["anilist_id"]: r for r in anilist}
-    rest = []
+    rest: list[dict] = []
     for r in similar:
         same = by_al.get(r["ids"].get("anilist_id"))
         if same is not None:
@@ -278,7 +289,8 @@ def combine(anilist, similar):
             rest.append(r)
     both = [r for r in anilist if len(r["sites"]) > 1]
     only_al = [r for r in anilist if len(r["sites"]) == 1]
-    out, seen = [], set()
+    out: list[dict] = []
+    seen: set[str] = set()
     for turn in zip_longest(both, only_al, rest):
         for r in turn:
             if r is not None and r["key"] not in seen:
@@ -287,12 +299,12 @@ def combine(anilist, similar):
     return out
 
 
-def title(row, lang):
+def title(row: dict, lang: str) -> str:
     t = row.get("title") or {}
     return next((t[k] for k in TITLE_ORDER.get(lang, TITLE_ORDER["english"]) if t.get(k)), "?")
 
 
-def rows(anilist, mb):
+def rows(anilist: list[dict] | None, mb: dict | None) -> tuple[list[dict], list[dict]]:
     """(If you liked this, Readers also like) from AniList's saved recommendations and MangaBaka's
     saved rails, before the adult filter and the count. The page and the cover route both build them
     here, so a row has the same key (and cover) in both: e.g. AniList's unliked ones (rating 0) are
@@ -303,7 +315,7 @@ def rows(anilist, mb):
     return combine(al, similar), readers
 
 
-def saved_rows(ctx, series, use_mb=True):
+def saved_rows(ctx: Context, series: Series, use_mb: bool = True) -> list[dict]:
     """The rows the series' saved answers make (no site asked): for finding a cover to download."""
     anilist = (ctx.get_series_data(series, KEY) or {}).get("items")
     mb = (ctx.get_series_data(series, MB_KEY) or {}).get("items") if use_mb else None
@@ -312,22 +324,22 @@ def saved_rows(ctx, series, use_mb=True):
 
 
 # --- covers saved on the server ------------------------------------------------------------------
-def covers_dir(ctx):
+def covers_dir(ctx: Context) -> Path:
     path = ctx.cache_dir / "covers"
     path.mkdir(exist_ok=True)
     return path
 
 
-def saved_cover(ctx, key):
+def saved_cover(ctx: Context, key: str) -> Path | None:
     if not ROW_KEY.fullmatch(str(key)):
         return None
     return next((p for p in covers_dir(ctx).glob(f"{key}.*") if p.suffix in MEDIA_TYPES), None)
 
 
-def save_cover(ctx, key, url):
+def save_cover(ctx: Context, key: str, url: str | None) -> Path | None:
     """Download a cover from AniList's or MangaBaka's image server and keep it; its path, or None."""
     host = urlparse(url or "").hostname or ""
-    if not ROW_KEY.fullmatch(str(key)) or not url.startswith("https://") \
+    if not url or not ROW_KEY.fullmatch(str(key)) or not url.startswith("https://") \
             or not any(host == h or host.endswith("." + h) for h in COVER_HOSTS):
         return None  # only those sites' own pictures
     try:
@@ -345,7 +357,7 @@ def save_cover(ctx, key, url):
     return path
 
 
-def cache_size(ctx):
+def cache_size(ctx: Context) -> tuple[int, int]:
     """How many covers are saved, and how many bytes they take."""
     files = [p for p in covers_dir(ctx).iterdir() if p.suffix in MEDIA_TYPES]
     return len(files), sum(p.stat().st_size for p in files)
