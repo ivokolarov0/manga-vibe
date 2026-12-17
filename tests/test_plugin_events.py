@@ -155,6 +155,37 @@ def test_dropdown_setting_with_a_default(client):
         del manager.plugins["mode-test"]
 
 
+def test_settings_worked_out_each_time(client):
+    """setting_defs() (Plugin API 70): the page, saving and the defaults ask the plugin each time."""
+    from app.db import SessionLocal
+    from app.plugins import Context, Plugin, SettingDef, manager
+
+    class Folders(Plugin):
+        id = "folders-test"
+        settings_fields = [SettingDef("folder", "Folder")]  # what an older MangaVibe reads
+        folders = ["/a"]
+
+        def setting_defs(self, /) -> list[SettingDef]:
+            return [SettingDef("folder", "Folder", options=[(f, f) for f in self.folders], default=self.folders[0])]
+
+    manager.plugins["folders-test"] = p = Folders()
+
+    def options():
+        info = next(x for x in client.get("/api/plugins").json()["plugins"] if x["id"] == "folders-test")
+        return info["settings"][0]["options"]
+
+    try:
+        assert options() == [["/a", "/a"]]
+        assert client.put("/api/plugins/folders-test/settings", json={"folder": "/b"}).status_code == 400
+        p.folders = ["/b", "/a"]  # a library folder was added
+        assert options() == [["/b", "/b"], ["/a", "/a"]]
+        with SessionLocal() as db:
+            assert Context(p, db).setting("folder") == "/b"  # the default, worked out now
+        assert client.put("/api/plugins/folders-test/settings", json={"folder": "/b"}).status_code == 200
+    finally:
+        del manager.plugins["folders-test"]
+
+
 def test_choices_on_the_series_page(client):
     from app.plugins import Choice, FieldDef, Plugin, manager
 

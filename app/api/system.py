@@ -537,7 +537,7 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
                 "value": "" if f.secret else str(ctx.setting(f.key) or ""),
                 "saved": bool(saved.get(f.key)),
             }
-            for f in p.settings_fields
+            for f in p.setting_defs()
         ],
         "global_actions": [
             {"key": a.key, "label": t(a.label), "confirm": t(a.confirm) if a.confirm else a.confirm}
@@ -605,7 +605,8 @@ def save_plugin_settings(plugin_id: str, body: dict, db: Session = Depends(get_d
     ctx = Context(p, db)
     values = ctx.settings
     before = dict(values)
-    for f in p.settings_fields:
+    defs = p.setting_defs()
+    for f in defs:
         if f.key in body:
             v = str(body[f.key] or "").strip()
             if v and f.options and v not in {str(o) for o, _ in f.options}:
@@ -616,7 +617,7 @@ def save_plugin_settings(plugin_id: str, body: dict, db: Session = Depends(get_d
                 values.pop(f.key, None)
     ctx.save_settings(values)
     db.commit()
-    for f in p.settings_fields:
+    for f in defs:
         old, new = before.get(f.key), values.get(f.key)
         if old != new:  # a secret one: only that it changed, never its value
             values_part = {"secret": True, "cleared": not new} if f.secret else {"old": old, "new": new}

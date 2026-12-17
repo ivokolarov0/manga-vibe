@@ -183,6 +183,29 @@ class Sync(Plugin):
                                   options=[("auto", "While reading"), ("manual", "Only with the button")])]
 ```
 
+### Settings worked out each time
+
+`settings_fields` is read once, when the plugin loads. For options that change while the app runs (the
+library folders, say), override `setting_defs()` (Plugin API 70): the app asks it each time it shows the
+page, saves a setting or needs a default. Keep `settings_fields` too, for a MangaVibe before API 70.
+
+```python
+# A dropdown of the library folders as they are now
+from app.plugins import Plugin, SettingDef
+from app.plugins.sdk import Library, SessionLocal
+
+def _folders():
+    with SessionLocal() as db:
+        return [(lib.root_path, lib.root_path) for lib in db.query(Library)]
+
+class Downloads(Plugin):
+    id = "downloads"
+    settings_fields = [SettingDef("folder", "Download into")]  # what an older MangaVibe shows
+
+    def setting_defs(self, /):
+        return [SettingDef("folder", "Download into", options=_folders())]
+```
+
 ### Saving settings from code
 
 `ctx.settings` is everything saved; `ctx.save_settings()` merges new values in. Use it for things the
