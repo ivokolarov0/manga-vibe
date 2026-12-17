@@ -464,6 +464,21 @@ def test_folder_plugin_that_is_the_whole_repo(client, ghz):
     assert (PLUGINS / PKG / "README.md").exists()
 
 
+def test_a_broken_link_in_the_folder_doesnt_stop_the_update(client, ghz):
+    import os
+
+    try:
+        os.symlink(PLUGINS / PKG / "gone", PLUGINS / PKG / "link")
+    except OSError:
+        pytest.skip("can't make symlinks here")
+    client.post("/api/plugins/hellopkg/updates/check")
+    ghz.zips["v1.1.0"] = source_zip(pkg_files("1.1.0"))
+    r = client.post("/api/plugins/hellopkg/updates/install")
+    assert r.status_code == 200, r.text
+    assert pkg_info(client)["version"] == "1.1.0"
+    assert (PLUGINS / ".backup" / f"{PKG}-1.0.0" / "link").is_symlink()
+
+
 def test_bad_folder_downloads_change_nothing(client, ghz):
     client.post("/api/plugins/hellopkg/updates/check")
     for zip_, why in (
