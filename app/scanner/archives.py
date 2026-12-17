@@ -545,8 +545,8 @@ def _pages_cached(path: str, fmt: str, mtime: float) -> tuple[str, ...]:
             data = _inner_bytes(path, fmt, inner)
             try:
                 names = _with_inner(data, _inner_entries)
-            except Exception:
-                continue  # a broken inner archive: skip it, keep the rest
+            except Exception:  # noqa: BLE001 - a broken inner archive of any format: skip it, keep the rest
+                continue
             found += [f"{inner}{NESTED}{n}" for n in names if is_image(n)]
     pages = tuple(sorted(found, key=natural_key))
     if not pages:

@@ -4,9 +4,9 @@
 #   .venv/Scripts/python -m ruff check .          what's wrong
 #   .venv/Scripts/python -m ruff check --fix .    fix what it can by itself (imports, old syntax...)
 #
-# Rules are turned off in two groups below: ones that don't fit how MangaVibe is written (for good), and
-# ones the existing code still breaks in many places ("later"). Take a "later" rule out of the list in a PR
-# that fixes all of its places. Don't silence a new hit with `# noqa` unless the line says why.
+# The rules turned off below don't fit how MangaVibe is written, each for the reason beside it; all the
+# others hold everywhere. Don't silence a hit with `# noqa: CODE` unless the line says why after it
+# (`# noqa: BLE001 - a plugin's template: ...`); RUF100 flags one that isn't needed any more.
 
 line-length = 120
 target-version = "py312"  # Docker, the Windows/Mac/Linux apps' own Python and the docs all say 3.12+
@@ -50,10 +50,6 @@ ignore = [
   "RUF001", "RUF002", "RUF003",  # typographic characters (– ’ …) are written on purpose
   "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917",  # counts of returns/branches/arguments/statements
   "ANN401",   # `Any`: a plugin's settings and saved data are whatever JSON it keeps, so Any is the honest type
-
-  # Later: the existing code breaks these in many places. Fix all of one, then take it out of this list.
-  "BLE001",   # `except Exception` (93): fine around plugin code; elsewhere catch what's expected
-  "RUF100",   # a `# noqa` that isn't needed: on with BLE001, which the existing `# noqa: BLE001` are for
 ]
 
 [lint.per-file-ignores]

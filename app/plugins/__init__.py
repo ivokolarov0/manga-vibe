@@ -54,13 +54,12 @@ import queue
 import sys
 import threading
 import time
-import traceback
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from app import activity, config  # noqa: F401 - activity: plugins log with `from app.plugins import activity`
+from app import activity, config  # activity: plugins log with `from app.plugins import activity` too
 from app.i18n import N_
 from app.i18n import forget as _forget_translations
 
@@ -757,7 +756,7 @@ class Context:
                         db.commit()
                     except Exception:
                         db.rollback()
-                        log.error("Plugin %s failed in its thread:\n%s", self.plugin.id, traceback.format_exc())
+                        log.exception("Plugin %s failed in its thread", self.plugin.id)
             finally:
                 manager._threads.discard(threading.current_thread())
 
@@ -912,7 +911,7 @@ class PluginManager:
                 self.categories[p.id] = categories_of(p)
         except Exception as e:  # a broken plugin must never stop the app
             self.errors[path.name] = f"{type(e).__name__}: {e}"
-            log.error("Could not load plugin %s:\n%s", path, traceback.format_exc())
+            log.exception("Could not load plugin %s", path)
 
     def is_builtin(self, plugin_id: str) -> bool:
         """True for the plugins that come with the app (app/plugins/builtin/)."""
@@ -1219,7 +1218,7 @@ class PluginManager:
             try:
                 found = p.book_neighbours(Context(p, db), book, request)
             except Exception:
-                log.error("Plugin %s failed in book_neighbours:\n%s", p.id, traceback.format_exc())
+                log.exception("Plugin %s failed in book_neighbours", p.id)
                 continue
             if found:
                 return found
@@ -1233,7 +1232,7 @@ class PluginManager:
             try:
                 found = p.reading_mode(Context(p, db), series)
             except Exception:
-                log.error("Plugin %s failed in reading_mode:\n%s", p.id, traceback.format_exc())
+                log.exception("Plugin %s failed in reading_mode", p.id)
                 continue
             if found:
                 return found
@@ -1248,7 +1247,7 @@ class PluginManager:
                     db.commit()
                 except Exception as e:
                     db.rollback()
-                    log.error("Plugin %s failed in on_start:\n%s", p.id, traceback.format_exc())
+                    log.exception("Plugin %s failed in on_start", p.id)
                     activity.log("plugin.failed", p.name or p.id, target=("plugin", p.id),
                                  details={"version": p.version, "error": f"{type(e).__name__}: {e}"[:500]})
 
@@ -1265,7 +1264,7 @@ class PluginManager:
             try:
                 getattr(p, hook)(Context(p, db), *args)
             except Exception:
-                log.error("Plugin %s failed in %s:\n%s", p.id, hook, traceback.format_exc())
+                log.exception("Plugin %s failed in %s", p.id, hook)
 
 
     # --- background worker for reading events and run_in_background() ------
@@ -1302,7 +1301,7 @@ class PluginManager:
                     else:
                         self._run_job(*item[1:])
             except Exception:
-                log.error("Plugin worker failed:\n%s", traceback.format_exc())
+                log.exception("Plugin worker failed")
             finally:
                 self._queue.task_done()
 
@@ -1331,7 +1330,7 @@ class PluginManager:
                     db.commit()
                 except Exception:
                     db.rollback()
-                    log.error("Plugin %s failed in %s:\n%s", p.id, event, traceback.format_exc())
+                    log.exception("Plugin %s failed in %s", p.id, event)
 
     def _run_job(self, plugin: Plugin, fn: Callable[..., object], args: tuple) -> None:
         from app.db import SessionLocal
@@ -1341,7 +1340,7 @@ class PluginManager:
                 db.commit()
             except Exception:
                 db.rollback()
-                log.error("Plugin %s failed in a background job:\n%s", plugin.id, traceback.format_exc())
+                log.exception("Plugin %s failed in a background job", plugin.id)
 
 
 class SwitchRefused(Exception):
@@ -1408,7 +1407,7 @@ def ask_job[T](job: str, hook: str, *args: object, fallback: Callable[..., T]) -
         except Exception:
             if (p.id, hook) not in _job_failed:
                 _job_failed.add((p.id, hook))
-                log.error("Plugin %s failed in %s:\n%s", p.id, hook, traceback.format_exc())
+                log.exception("Plugin %s failed in %s", p.id, hook)
     return fallback(*args)
 
 

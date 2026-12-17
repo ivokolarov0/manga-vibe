@@ -206,7 +206,7 @@ class LibraryQuery(Plugin):
                 "read": lambda: lq.my_state("last_read_at"), "score": lambda: Series.average_score,
                 "year": lambda: Series.start_year, "unread": lq.unread_count}
         order = params.get("order") or found[2]
-        by = lambda c: c.desc().nulls_last() if order == "desc" else c.asc().nulls_last()  # noqa: E731
+        by = lambda c: c.desc().nulls_last() if order == "desc" else c.asc().nulls_last()
         if found[0] == "updated":
             # the series that got new books, the last first (as Home's Recently updated row, its "See all");
             # the rest by their last change

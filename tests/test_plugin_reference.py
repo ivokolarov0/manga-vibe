@@ -32,7 +32,7 @@ HOOK_PREFIXES = ("on_", "run_", "get_", "set_", "handle_", "page_", "book_", "se
 
 def plugins_in(code):
     ns = {"__name__": "plugin_reference_sample"}
-    exec(compile(code, "PLUGIN-REFERENCE.md", "exec"), ns)  # noqa: S102 - our own docs
+    exec(compile(code, "PLUGIN-REFERENCE.md", "exec"), ns)  # our own docs
     return [v for v in ns.values() if isinstance(v, type) and issubclass(v, Plugin) and v is not Plugin]
 
 

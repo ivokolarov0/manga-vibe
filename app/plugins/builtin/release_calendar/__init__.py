@@ -188,7 +188,7 @@ def _loop(ctx: Context, delay: float) -> None:
                 n = round_(ctx)
                 if n:
                     ctx.log.info("Release calendar: checked %d series", n)
-            except Exception:  # noqa: BLE001 - e.g. the database is busy: next round
+            except Exception:  # e.g. the database is busy: next round
                 ctx.db.rollback()
                 ctx.log.exception("Release calendar: a round failed")
             until = time.monotonic() + ROUND_EVERY

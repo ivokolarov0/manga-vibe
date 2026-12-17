@@ -45,9 +45,10 @@ on every pull request.
 .venv/Scripts/python -m ruff check --fix .   # fix what it can by itself
 ```
 
-`ruff.toml` turns rules off in two groups, each with its reason: ones that don't fit how MangaVibe is
-written, and "later" ones the existing code still breaks in many places. Take a "later" rule out of the
-list in a pull request that fixes all of its places. A `# noqa: CODE` on a line needs a reason after it.
+`ruff.toml` turns off only the rules that don't fit how MangaVibe is written, each with its reason; the
+others hold everywhere. A `# noqa: CODE` on a line needs a reason after it, and ruff says when one isn't
+needed any more (RUF100). Around plugin code, a broad `except Exception` logs with `log.exception(...)`,
+which keeps the traceback.
 
 The plugin contract is typed: `Plugin`'s hooks and `Context` in `app/plugins/__init__.py` say what each
 argument is, so a plugin's untyped hook gets those types in an editor. [pyright](https://microsoft.github.io/pyright/)

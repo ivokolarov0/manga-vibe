@@ -116,7 +116,7 @@ def clear(app: Path) -> None:
         try:
             if plistlib.loads((contents / "Info.plist").read_bytes()).get("CFBundleIdentifier") != BUNDLE_ID:
                 sys.exit(f"{app} is another app. Choose another --dest.")
-        except Exception:
+        except Exception:  # noqa: BLE001 - plistlib fails in several ways on a broken file
             sys.exit(f"{app} has an unreadable Info.plist. Choose another --dest.")
     shutil.rmtree(app)
 

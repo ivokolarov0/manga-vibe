@@ -1,5 +1,6 @@
 """Health, libraries, scanning, settings and plugins."""
 import html
+import logging
 import math
 import os
 import string
@@ -29,6 +30,7 @@ from app.scanner.deleting import remove_cached_files
 from app.scanner.parser import natural_key
 
 router = APIRouter(prefix="/api", route_class=Route)
+log = logging.getLogger("mangavibe.plugins")
 
 DEFAULT_SETTINGS = {
     "language": "auto",            # the app's language: auto (the browser's) | en | bg | de | ja ... (app/i18n.py)
@@ -407,7 +409,7 @@ def _plugin_status(p: Plugin, db: Session) -> str:
         return ""
     try:
         return str(p.status(Context(p, db)) or "")
-    except Exception as e:  # a broken status line must not break the Settings page
+    except Exception as e:  # noqa: BLE001 - a broken status line must not break the Settings page
         return f"Error: {type(e).__name__}: {e}"
 
 
@@ -517,6 +519,7 @@ def run_global_action(plugin_id: str, action_key: str, db: Session = Depends(get
         db.commit()
     except Exception as e:
         db.rollback()
+        log.exception("Plugin %s failed in run_global_action(%r)", p.id, action_key)
         raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
     return action_result(result)
 
@@ -539,6 +542,7 @@ def plugin_web(plugin_id: str, path: str, request: Request, db: Session = Depend
         db.commit()
     except Exception as e:
         db.rollback()
+        log.exception("Plugin %s failed in handle_web(%r)", p.id, path)
         result = f"{p.name} failed: {type(e).__name__}: {e}"
     if isinstance(result, OpenUrl):
         return RedirectResponse(result.url, status_code=303)
@@ -579,7 +583,7 @@ def toggle_plugin(plugin_id: str, body: PluginToggle, db: Session = Depends(get_
                      details={"version": p.version, **{k: v for k, v in others.items() if v}})
     # what the page adds or takes out without reloading: this plugin, the one it replaced, and the
     # ones whose need is met now or no longer (app.js)
-    ui = lambda ids: [i for i in ids if with_ui(plugins.plugins[i])]  # noqa: E731
+    ui = lambda ids: [i for i in ids if with_ui(plugins.plugins[i])]
     return {"ok": True, "started": done["started"], "stopped": done["stopped"],
             "ui_started": ui(done["started"]), "ui_stopped": ui(done["stopped"]),
             # a page of its own another running plugin has too (Plugin API 66): who has it is worked out

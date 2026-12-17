@@ -171,7 +171,7 @@ def test_bulk_move(client, comics):
     comics_shelf = shelf_named(client, "comics")
     with SessionLocal() as db:
         ids = [db.query(Series.id).filter_by(folder_name=f).scalar() for f in ("Series B", "Hana to Akuma")]
-    ids_in = lambda **p: set(names(client, **p).values())  # noqa: E731
+    ids_in = lambda **p: set(names(client, **p).values())
     r = client.post(f"{L}/move", json={"ids": ids, "action": "move", "shelf_id": comics_shelf["id"]})
     assert r.json() == {"done": 2, "skipped": 0}
     assert set(ids) <= ids_in(shelf=comics_shelf["id"])
@@ -185,7 +185,7 @@ def test_bulk_move(client, comics):
 def test_reader_mode_per_library(client, comics):
     comics_shelf, manga = shelf_named(client, "comics"), shelf_named(client, "manga")
     sid = names(client)["Series B"]
-    mode = lambda: client.get(f"/api/series/{sid}").json()["direction"]  # noqa: E731
+    mode = lambda: client.get(f"/api/series/{sid}").json()["direction"]
     try:
         client.patch(f"{L}/shelves/{comics_shelf['id']}", json={"reader_mode": "vertical"})
         client.patch(f"{L}/shelves/{manga['id']}", json={"reader_mode": "paged"})

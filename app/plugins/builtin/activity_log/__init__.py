@@ -70,7 +70,7 @@ def _cleaner(ctx: Context) -> None:
             ctx.db.commit()
             if gone:
                 ctx.log.info("Removed %d activity entries older than %d days", gone, keep_days(ctx))
-        except Exception:  # noqa: BLE001 - e.g. the database is busy: next time
+        except Exception:  # e.g. the database is busy: next time
             ctx.db.rollback()
             ctx.log.exception("Could not remove old activity entries")
         until = time.monotonic() + CLEAN_EVERY

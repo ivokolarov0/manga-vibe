@@ -1,6 +1,5 @@
 """Book info, page images, thumbnails, reading progress and plugin overlays."""
 import logging
-import traceback
 from datetime import datetime, UTC
 from typing import Any, Literal, TypeGuard
 
@@ -87,7 +86,7 @@ def overlay_plugins() -> list[Plugin]:
 def _box_dict(b: Box | dict) -> dict:
     if isinstance(b, dict):
         b = Box(**{k: b[k] for k in ("x", "y", "w", "h", "text", "title", "cls") if k in b})
-    clamp = lambda v: max(0.0, min(1.0, float(v)))  # noqa: E731
+    clamp = lambda v: max(0.0, min(1.0, float(v)))
     x, y = clamp(b.x), clamp(b.y)
     return {"id": f"{x:.3f},{y:.3f}",  # where it is: what the owner's "hide" remembers
             "x": x, "y": y, "w": clamp(b.w), "h": clamp(b.h),
@@ -113,14 +112,14 @@ def page_overlays(book_id: int, n: int, plugins_: str = Query("", alias="plugins
             db.commit()
         except Exception as e:
             db.rollback()
-            log.error("Plugin %s failed in page_overlay:\n%s", p.id, traceback.format_exc())
+            log.exception("Plugin %s failed in page_overlay", p.id)
             result = Overlay(message=f"{p.name or p.id} failed: {type(e).__name__}")
         if result is None:
             continue
         try:
             boxes = [_box_dict(x) for x in result.boxes]
         except (TypeError, ValueError, KeyError, AttributeError):
-            log.error("Plugin %s returned a broken box:\n%s", p.id, traceback.format_exc())
+            log.exception("Plugin %s returned a broken box", p.id)
             boxes = []
         for box in boxes:
             box["hidden"] = (p.id, box["id"]) in hidden
@@ -171,6 +170,7 @@ def run_book_action(book_id: int, plugin_id: str, action_key: str, db: Session =
         db.commit()
     except Exception as e:
         db.rollback()
+        log.exception("Plugin %s failed in run_book_action(%r)", p.id, action_key)
         raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
     return action_result(result)
 

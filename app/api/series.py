@@ -416,7 +416,7 @@ def _book_badges(db: Session, books: list[Book]) -> dict[int, list[dict]]:
         try:
             labels = p.book_badges(Context(p, db), books) or {}
         except Exception:
-            log.error("Plugin %s failed in book_badges:\n%s", p.id, traceback.format_exc())
+            log.exception("Plugin %s failed in book_badges", p.id)
             continue
         for book_id, text in labels.items():
             if text:
@@ -605,7 +605,7 @@ def _series_info(db: Session, series: Series) -> dict[str, dict]:
             try:
                 info = p.series_info(Context(p, db), series)
             except Exception:
-                log.error("Plugin %s failed in series_info:\n%s", p.id, traceback.format_exc())
+                log.exception("Plugin %s failed in series_info", p.id)
                 continue
             if info is not None:
                 out[p.id] = info
@@ -620,7 +620,7 @@ def _series_choices(db: Session, series: Series) -> list[dict]:
             try:
                 value = p.get_choice(Context(p, db), c.key, series)
             except Exception:
-                log.error("Plugin %s failed in get_choice:\n%s", p.id, traceback.format_exc())
+                log.exception("Plugin %s failed in get_choice", p.id)
                 continue
             if value is False:
                 continue
@@ -649,6 +649,7 @@ def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody,
         db.commit()
     except Exception as e:
         db.rollback()
+        log.exception("Plugin %s failed in set_choice(%r)", p.id, key)
         raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
     return action_result(result)
 
@@ -664,6 +665,7 @@ def run_action(series_id: int, plugin_id: str, action_key: str, db: Session = De
         db.commit()
     except Exception as e:
         db.rollback()
+        log.exception("Plugin %s failed in run_action(%r)", p.id, action_key)
         raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
     return action_result(result)
 

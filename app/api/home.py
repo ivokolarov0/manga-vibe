@@ -10,7 +10,6 @@ rows' order and which are hidden (`home_layout`: {"order": [ids], "hidden": [ids
 A row's id is its key for the app's own, "<plugin id>:<key>" for a plugin's.
 """
 import logging
-import traceback
 from collections.abc import Iterable
 from typing import Any
 
@@ -148,7 +147,7 @@ def items_of(db: Session, request: Request, plugin: Plugin | None, s: HomeSectio
         return series_cards(db, request, found or []) if s.kind == "series" else tiles(found)
     except Exception:
         db.rollback()
-        log.error("Plugin %s failed in home_section(%r):\n%s", plugin.id, s.key, traceback.format_exc())
+        log.exception("Plugin %s failed in home_section(%r)", plugin.id, s.key)
         return []
 
 

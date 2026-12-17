@@ -371,7 +371,7 @@ def refresh_stats() -> None:
         with engine.begin() as conn:
             conn.exec_driver_sql("PRAGMA analysis_limit=400")
             conn.exec_driver_sql("ANALYZE")
-    except Exception:  # noqa: BLE001 - e.g. the database is busy: next time
+    except Exception:  # e.g. the database is busy: next time
         log.warning("Could not update the database statistics", exc_info=True)
 
 

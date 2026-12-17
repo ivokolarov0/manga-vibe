@@ -169,7 +169,7 @@ def test_cover_pictures_api(client):
     from tests.conftest import png
     sid = next(s["id"] for s in client.get("/api/series", params={"limit": 200}).json()["items"]
                if s["title"] == "Hana to Akuma")
-    case = lambda: client.get(f"/api/series/{sid}/bookcase").json()   # noqa: E731
+    case = lambda: client.get(f"/api/series/{sid}/bookcase").json()
     first = case()["items"][0]
     book = first["books"][0]
     assert case()["cover_from"] == "volume" and first["front"]["from"] == "volume"
@@ -226,7 +226,7 @@ def test_spine_pictures_api(client):
     from tests.conftest import png
     sid = next(s["id"] for s in client.get("/api/series", params={"limit": 200}).json()["items"]
                if s["title"] == "Hana to Akuma")
-    case = lambda: client.get(f"/api/series/{sid}/bookcase").json()   # noqa: E731
+    case = lambda: client.get(f"/api/series/{sid}/bookcase").json()
     first = case()["items"][0]
     book = first["books"][0]
     assert case()["spine_from"] == "volume" and first["spine"]["from"] == "volume"

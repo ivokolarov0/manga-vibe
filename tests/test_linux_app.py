@@ -146,10 +146,10 @@ def test_window_packages_are_pinned():
 
 def test_can_build_window():
     have = {"cc", "pkg-config"}
-    which = lambda name: f"/usr/bin/{name}" if name in have else None  # noqa: E731
-    ok = lambda *a, **k: subprocess.CompletedProcess(a, 0)  # noqa: E731
+    which = lambda name: f"/usr/bin/{name}" if name in have else None
+    ok = lambda *a, **k: subprocess.CompletedProcess(a, 0)
     assert make_app.can_build_window(which, ok) is None
-    missing = lambda args, **k: subprocess.CompletedProcess(args, 1 if args[-1] == "libffi" else 0)  # noqa: E731
+    missing = lambda args, **k: subprocess.CompletedProcess(args, 1 if args[-1] == "libffi" else 0)
     assert "libffi" in make_app.can_build_window(which, missing)
     have.discard("cc")
     assert "C compiler" in make_app.can_build_window(which, ok)
@@ -370,7 +370,7 @@ def test_linked_libs():
            "\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x4)\n"
            "\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x6)\n"  # GLib's, not _gi's
            "\t/lib64/ld-linux-x86-64.so.2 (0x5)\n")
-    run = lambda *a, **k: subprocess.CompletedProcess(a, 0, out, "")  # noqa: E731
+    run = lambda *a, **k: subprocess.CompletedProcess(a, 0, out, "")
     needed = ["libglib-2.0.so.0", "libgirepository-1.0.so.1", "libffi.so.8", "libc.so.6"]
     assert make_app.linked_libs("x.so", needed, run) == {"libffi.so.8": "/lib/x86_64-linux-gnu/libffi.so.8"}
 
@@ -409,7 +409,7 @@ def test_first_run_is_asked_only_without_settings(tmp_path, monkeypatch):
 
 
 def test_check_setup(tmp_path):
-    free = lambda port: port != 8090  # noqa: E731 - 8090 is taken here
+    free = lambda port: port != 8090  # 8090 is taken here
     ok = linux.check_setup({"folders": [str(tmp_path), " "], "port": "9000", "lan": True}, free)
     assert ok == {"port": 9000, "library_paths": [str(tmp_path)], "host": "0.0.0.0"}
     assert linux.check_setup({"folders": [], "port": 9000}, free)["host"] == "127.0.0.1"  # only this computer

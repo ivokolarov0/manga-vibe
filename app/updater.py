@@ -383,7 +383,7 @@ def _check(force: bool) -> dict | None:
     try:
         found = fetch_latest(chan)
         status.update(state="idle", message="")
-    except Exception as e:  # offline, GitHub down, rate limit: try again later
+    except Exception as e:  # noqa: BLE001 - offline, GitHub down, rate limit, an odd answer: try again later
         log.warning("Could not check for updates: %s", e)
         status.update(state="error", error=f"Could not check for updates. {_why(e)}")
         return latest
@@ -785,7 +785,7 @@ def versions() -> dict:
     try:
         for v in fetch_releases(prereleases=channel() != "stable"):
             found[v["sha"]] = {**v, "on_disk": False, "builtin": False}
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - as above: the versions on disk are still listed
         log.warning("Could not list the releases: %s", e)
         error = f"Could not list the earlier versions on GitHub. {_why(e)}"
     for sha, meta in _on_disk().items():
@@ -904,7 +904,7 @@ def _in_background(job: Callable[[], str | None], what: str) -> None:
         except NeedsDbChoice as e:
             status.update(state="error", message="", error=str(e), needs_db=e.detail)
         except Exception as e:
-            log.error("%s failed: %s", what, e)
+            log.exception("%s failed", what)
             status.update(state="error", message="", error=f"{what} failed. {_why(e)}")
             from app import activity
             activity.log("update.failed", what, details={"error": _why(e)[:500]})

@@ -306,7 +306,7 @@ def test_first_run_is_asked_only_without_settings(tmp_path, monkeypatch):
 
 
 def test_check_setup(tmp_path):
-    free = lambda port: port != 8090  # noqa: E731 - 8090 is taken here
+    free = lambda port: port != 8090  # 8090 is taken here
     ok = mac.check_setup({"folders": [str(tmp_path), " "], "port": "9000", "lan": True}, free)
     assert ok == {"port": 9000, "library_paths": [str(tmp_path)], "host": "0.0.0.0"}
     assert mac.check_setup({"folders": [], "port": 9000}, free)["host"] == "127.0.0.1"  # only this Mac
