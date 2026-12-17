@@ -664,6 +664,9 @@ It checks your plugin out next to MangaVibe's `main` and:
   file the formatter would change, and names it. Only the layout (line breaks, indentation, spacing,
   quotes) is checked, never what the code does, and `python -m ruff format --config ../manga-vibe/ruff.toml .`
   always fixes it;
+- **type checks** the whole repo, tests too, with pyright as MangaVibe's own code is (Python 3.12, standard
+  mode), with MangaVibe on `PYTHONPATH` so `app` is found. A name your plugin only has once the app loads it
+  (`mangavibe_plugin_<id>`) isn't something pyright can find: get it with `importlib.import_module()`;
 - **runs your tests** (pytest), with `MANGAVIBE_DIR` pointing at that MangaVibe: a `conftest.py` that
   starts the app from there finds it (the [Official chapters](https://github.com/ivokolarov0/manga-vibe-ext-official-chapters)
   plugin's `conftest.py` is one to copy).
@@ -676,6 +679,7 @@ repo. Run the same on your computer, with MangaVibe next to your plugin:
 python -m ruff format --config ../manga-vibe/ruff.toml .   # lay the code out first
 python -m ruff check --config ../manga-vibe/ruff.toml .
 (cd ../manga-vibe && python -m app.plugins.check ../your-plugin)
+PYTHONPATH=../manga-vibe python -m pyright --pythonversion 3.12 --pythonplatform Linux .
 MANGAVIBE_DIR=../manga-vibe python -m pytest
 ```
 
