@@ -22,9 +22,9 @@ def normalize(m: dict) -> dict:
     links = [{"site": "AniList", "url": m["siteUrl"]}]
     if m.get("idMal"):
         links.append({"site": "MyAnimeList", "url": f"https://myanimelist.net/manga/{m['idMal']}"})
-    for l in m.get("externalLinks") or []:
-        if l.get("url") and l.get("type") in ("INFO", "STREAMING", None):
-            links.append({"site": l["site"], "url": l["url"]})
+    for link in m.get("externalLinks") or []:
+        if link.get("url") and link.get("type") in ("INFO", "STREAMING", None):
+            links.append({"site": link["site"], "url": link["url"]})
     authors: list[dict] = []
     seen: dict[str, dict] = {}
     for e in (m.get("staff") or {}).get("edges", []):

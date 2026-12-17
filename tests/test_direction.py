@@ -49,8 +49,8 @@ def test_direction_in_order(client):
         assert direction(client, sid) == ("paged", "default")
 
         # the library's mode
-        for l in client.get("/api/plugins/libraries/api/shelves").json():
-            assert client.patch(f"/api/plugins/libraries/api/shelves/{l['id']}", json={"reader_mode": "vertical"}).status_code == 200
+        for shelf in client.get("/api/plugins/libraries/api/shelves").json():
+            assert client.patch(f"/api/plugins/libraries/api/shelves/{shelf['id']}", json={"reader_mode": "vertical"}).status_code == 200
         assert direction(client, sid) == ("vertical", "plugin")
         assert client.get("/api/plugins/libraries/api/shelves").json()[0]["reader_mode"] == "vertical"
         for bad in ("sideways", "rtl", "ltr"):
@@ -64,8 +64,8 @@ def test_direction_in_order(client):
         assert direction(client, sid) == ("vertical", "plugin")
     finally:
         client.put("/api/settings", json={"reader_mode": old_default})
-        for l in client.get("/api/plugins/libraries/api/shelves").json():
-            client.patch(f"/api/plugins/libraries/api/shelves/{l['id']}", json={"reader_mode": "default"})
+        for shelf in client.get("/api/plugins/libraries/api/shelves").json():
+            client.patch(f"/api/plugins/libraries/api/shelves/{shelf['id']}", json={"reader_mode": "default"})
         set_series(sid, **old)
 
 

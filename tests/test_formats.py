@@ -163,7 +163,7 @@ def test_folder_picker_and_remove_library(client):
     assert not poster.exists()
     with SessionLocal() as db:  # removed folders are not added back from LIBRARY_PATHS on restart
         walker.ensure_libraries(db, [str(extra)])
-    assert str(extra) not in [l["root_path"] for l in client.get("/api/libraries").json()]
+    assert str(extra) not in [lib["root_path"] for lib in client.get("/api/libraries").json()]
 
 
 def jxl(color, size=(120, 180)):

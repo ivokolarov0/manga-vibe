@@ -220,7 +220,7 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         # the reading mode the reader uses, what decided it (series, plugin or default) and in words
         "direction": {"mode": mode, "source": source, "why": why},
         "tags": [{"name": t.name, "kind": t.kind, "spoiler": st.is_spoiler} for t, st in tags],
-        "links": [{"id": l.id, "site": l.site, "url": l.url} for l in db.query(Link).filter_by(series_id=s.id)],
+        "links": [{"id": link.id, "site": link.site, "url": link.url} for link in db.query(Link).filter_by(series_id=s.id)],
         "locked_fields": s.locked_fields or [], "poster_source": s.poster_source,
         "plugin_fields": [{"plugin": f.plugin, "key": f.key, "label": t(f.label), "value": f.value}
                           for f in fields],

@@ -144,13 +144,13 @@ def test_mangabaka_record():
     assert d["tags"][1] == {"name": "Twist Ending", "rank": None, "spoiler": True}
     # the ids it knows on the other sites; MangaUpdates' base-36 id becomes the API's decimal one
     assert d["ids"] == {"mangabaka": 10776, "anilist": 30002, "mal": 2002, "mangaupdates": "39643425366"}
-    assert [l["site"] for l in d["links"]] == ["MangaBaka", "AniList", "MyAnimeList", "MangaUpdates"]
+    assert [link["site"] for link in d["links"]] == ["MangaBaka", "AniList", "MyAnimeList", "MangaUpdates"]
     assert d["cover_url"] == "https://img.test/mb.jpg"
     # a malformed id is left out instead of breaking the record; a decimal MangaUpdates id stays as it is
     odd = normalize({**MB_SERIES, "source": {"anilist": {"id": "abc"}, "my_anime_list": {"id": ""},
                                              "manga_updates": {"id": "39643425366"}}})
     assert odd["ids"] == {"mangabaka": 10776, "mangaupdates": "39643425366"}
-    assert [l["url"] for l in odd["links"]][1:] == ["https://www.mangaupdates.com/series/i7mo6s6"]
+    assert [link["url"] for link in odd["links"]][1:] == ["https://www.mangaupdates.com/series/i7mo6s6"]
     p = MangaBaka()
     assert p.id_from_url("https://mangabaka.org/manga/10776/Hana-to-Akuma") == "10776"
     assert p.id_from_url("https://mangabaka.org/10776") == "10776"
@@ -185,7 +185,7 @@ def test_auto_match_anilist(client):
     assert s["titles"]["native"] == "花と悪魔"
     assert s["description"] == "Vivi, a demon...\n\n(Source)"   # html cleaned
     assert s["match_status"] == "auto" and s["match_confidence"] == 100
-    sites = {l["site"] for l in s["links"]}
+    sites = {link["site"] for link in s["links"]}
     assert {"AniList", "MyAnimeList", "MangaUpdates", "Official Site"} <= sites
     assert {"Romance", "Shoujo"} <= {t["name"] for t in s["tags"]}
     assert next(t for t in s["tags"] if t["name"] == "Twist Ending")["spoiler"] is True
@@ -220,7 +220,7 @@ def test_downloads_happen_before_database_writes(client):
     assert client.post(f"/api/series/{sid}/match", json={"provider": "anilist", "provider_id": "30002"}).status_code == 200
     assert client.post(f"/api/series/{sid}/refresh").status_code == 200
     assert free and all(free)
-    assert "MangaUpdates" in {l["site"] for l in client.get(f"/api/series/{sid}").json()["links"]}
+    assert "MangaUpdates" in {link["site"] for link in client.get(f"/api/series/{sid}").json()["links"]}
 
 
 def test_owner_requests_go_before_the_background_worker(monkeypatch):
@@ -268,7 +268,7 @@ def test_fallback_to_mangaupdates_when_anilist_down_then_upgrade(client):
         db.commit()
     s = client.get(f"/api/series/{sid}").json()
     assert s["metadata_source"] == {"provider": "anilist", "id": "30002"}
-    assert "MangaUpdates" in {l["site"] for l in s["links"]}
+    assert "MangaUpdates" in {link["site"] for link in s["links"]}
 
 
 def test_fallback_to_mangabaka_when_anilist_and_mangaupdates_down(client):
@@ -279,7 +279,7 @@ def test_fallback_to_mangabaka_when_anilist_and_mangaupdates_down(client):
     s = client.get(f"/api/series/{sid}").json()
     assert s["metadata_source"]["provider"] == "mangabaka" and s["metadata_source"]["retry_primary"]
     assert s["titles"]["native"] == "花と悪魔" and s["publication_status"] == "FINISHED"
-    assert {"MangaBaka", "AniList", "MangaUpdates"} <= {l["site"] for l in s["links"]}
+    assert {"MangaBaka", "AniList", "MangaUpdates"} <= {link["site"] for link in s["links"]}
     search = state["mb_requests"][0].url.params
     assert search["q"] == "Hana to Akuma" and search["not_content_rating"] == "pornographic"
     assert "x-api-key" not in state["mb_requests"][0].headers
@@ -306,7 +306,7 @@ def test_mangabaka_link_match_follows_merges_and_sends_the_key(client):
         assert all(r.headers["x-api-key"] == "mb-test" for r in state["mb_requests"])
         for _ in range(2):  # a refresh keeps one MangaUpdates link, not one more each time
             assert client.post(f"/api/series/{sid}/refresh").status_code == 200
-        sites = [l["site"] for l in client.get(f"/api/series/{sid}").json()["links"]]
+        sites = [link["site"] for link in client.get(f"/api/series/{sid}").json()["links"]]
         assert sites.count("MangaUpdates") == 1
     finally:
         client.put("/api/plugins/mangabaka/settings", json={"api_key": ""})

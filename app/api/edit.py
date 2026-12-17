@@ -116,7 +116,7 @@ def edit_metadata(series_id: int, body: MetadataEdit, db: Session = Depends(get_
         db.flush()
         rating.refresh(db, s)  # e.g. Ecchi added by hand (#404)
     if "links" in sent:
-        metadata.set_links(db, s, [{"site": l.site.strip(), "url": l.url} for l in body.links or []])
+        metadata.set_links(db, s, [{"site": link.site.strip(), "url": link.url} for link in body.links or []])
         locked.add("links")
     if "title_romaji" in sent or "title_english" in sent:
         s.sort_title = (s.title_romaji or s.title_english or s.folder_name).lower()

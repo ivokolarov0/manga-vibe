@@ -44,7 +44,7 @@ items = Table(
     Index("ix_collection_item_series", "series_id"),
     Index("ix_collection_item_book", "book_id"),
 )
-L, I = lists.c, items.c
+L, It = lists.c, items.c  # the two tables' columns
 
 
 def now() -> datetime:
@@ -82,21 +82,21 @@ def change(db: Session, list_id: int, **values: Any) -> None:
 
 
 def remove(db: Session, list_id: int) -> None:
-    db.execute(delete(items).where(I.collection_id == list_id))
+    db.execute(delete(items).where(It.collection_id == list_id))
     db.execute(delete(lists).where(L.id == list_id))
 
 
 def entries(db: Session, list_id: int) -> Sequence[Row]:
     """Its items in order: rows with id, series_id, book_id, position."""
-    return db.execute(select(items).where(I.collection_id == list_id).order_by(I.position, I.id)).all()
+    return db.execute(select(items).where(It.collection_id == list_id).order_by(It.position, It.id)).all()
 
 
 def add(db: Session, list_id: int, kind: str, ids: Iterable[int]) -> list[int]:
     """Add series (a collection) or books (a reading list) at the end; ones already in it stay where they
     are. Returns the ids added."""
-    col = I.series_id if kind == "collection" else I.book_id
-    have = {v for (v,) in db.execute(select(col).where(I.collection_id == list_id))}
-    pos = db.execute(select(func.coalesce(func.max(I.position), -1)).where(I.collection_id == list_id)).scalar_one()
+    col = It.series_id if kind == "collection" else It.book_id
+    have = {v for (v,) in db.execute(select(col).where(It.collection_id == list_id))}
+    pos = db.execute(select(func.coalesce(func.max(It.position), -1)).where(It.collection_id == list_id)).scalar_one()
     added: list[int] = []
     t = now()
     for i in dict.fromkeys(ids):
@@ -112,8 +112,8 @@ def add(db: Session, list_id: int, kind: str, ids: Iterable[int]) -> list[int]:
 
 
 def take_out(db: Session, list_id: int, kind: str, ids: Iterable[int]) -> int:
-    col = I.series_id if kind == "collection" else I.book_id
-    done = db.execute(delete(items).where(I.collection_id == list_id, col.in_(list(ids))))
+    col = It.series_id if kind == "collection" else It.book_id
+    done = db.execute(delete(items).where(It.collection_id == list_id, col.in_(list(ids))))
     assert isinstance(done, CursorResult)  # a DELETE's result (typed as a plain Result) counts its rows
     if done.rowcount:
         change(db, list_id)
@@ -125,15 +125,15 @@ def reorder(db: Session, list_id: int, item_ids: list[int]) -> None:
     rest = [r.id for r in entries(db, list_id) if r.id not in set(item_ids)]
     mine = {r.id for r in entries(db, list_id)}
     for pos, item_id in enumerate([i for i in dict.fromkeys(item_ids) if i in mine] + rest):
-        db.execute(update(items).where(I.id == item_id).values(position=pos))
+        db.execute(update(items).where(It.id == item_id).values(position=pos))
     change(db, list_id)
 
 
 def containing(db: Session, user_id: int, kind: str, series_id: int | None = None,
                book_id: int | None = None) -> list[int]:
     """The ids of someone's own lists of `kind` that hold this series (or book)."""
-    col, val = (I.series_id, series_id) if series_id is not None else (I.book_id, book_id)
-    q = (select(L.id).join(items, I.collection_id == L.id)
+    col, val = (It.series_id, series_id) if series_id is not None else (It.book_id, book_id)
+    q = (select(L.id).join(items, It.collection_id == L.id)
          .where(L.user_id == user_id, L.kind == kind, col == val))
     return [i for (i,) in db.execute(q)]
 
@@ -141,5 +141,5 @@ def containing(db: Session, user_id: int, kind: str, series_id: int | None = Non
 def counts(db: Session, list_ids: Collection[int]) -> dict[int, int]:
     if not list_ids:
         return {}
-    q = select(I.collection_id, func.count(I.id)).where(I.collection_id.in_(list(list_ids))).group_by(I.collection_id)
+    q = select(It.collection_id, func.count(It.id)).where(It.collection_id.in_(list(list_ids))).group_by(It.collection_id)
     return dict(db.execute(q).all())
