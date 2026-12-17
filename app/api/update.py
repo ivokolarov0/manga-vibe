@@ -73,7 +73,8 @@ def install(body: InstallBody) -> dict:
     if latest.get("sha") != body.sha:
         raise HTTPException(409, "A newer version came out meanwhile. Reload the page.")
     if latest.get("behind"):
-        raise HTTPException(409, "This version is older than the running one. To go back to it, use Go back to an earlier version.")
+        raise HTTPException(409, "This version is older than the running one. "
+                                 "To go back to it, use Go back to an earlier version.")
     if latest.get("needs_image"):
         raise HTTPException(409, updater.needs_new_text())
     try:

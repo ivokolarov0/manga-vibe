@@ -687,8 +687,9 @@ def test_restore_checks_like_an_update(client, gh):
 
 
 def test_install_an_earlier_release(client, gh):
-    gh.releases = [{"tag_name": "v1.2.0-beta", "prerelease": True}, {"tag_name": "v1.1.0", "published_at": "2026-10-02"},
-                   {"tag_name": "v1.0.0"}, {"tag_name": "v0.9.0"}, {"tag_name": "draft", "draft": True}]
+    gh.releases = [{"tag_name": "v1.2.0-beta", "prerelease": True},
+                   {"tag_name": "v1.1.0", "published_at": "2026-10-02"}, {"tag_name": "v1.0.0"},
+                   {"tag_name": "v0.9.0"}, {"tag_name": "draft", "draft": True}]
     assert [x["version"] for x in client.get("/api/plugins/hello/updates/releases").json()["releases"]] == [
         "v1.1.0", "v1.0.0", "v0.9.0"]
     client.post("/api/plugins/hello/updates/check")

@@ -105,7 +105,8 @@ def test_a_wild_volume_number_doesnt_fill_the_shelf():
 
 def test_loose_ranges_join_a_volume_only_when_wholly_inside():
     v6 = [book(volume=6, chapter=c) for c in (41, 48)]
-    inside, before, after = book(chapter=43, chapter_end=45), book(chapter=40, chapter_end=45), book(chapter=47, chapter_end=55)
+    inside, before = book(chapter=43, chapter_end=45), book(chapter=40, chapter_end=45)
+    after = book(chapter=47, chapter_end=55)
     case = bookcase(series(), [*v6, inside, before, after])
     vol = next(i for i in case["items"] if i["kind"] == "volume")
     assert inside in vol["books"] and before not in vol["books"] and after not in vol["books"]
@@ -186,7 +187,8 @@ def test_cover_pictures_api(client):
 
         # its own picture: upright, re-encoded, kept apart from a spine picture; a strip is refused
         assert client.get(f"/api/books/{book}/cover").status_code == 404
-        r = client.post(f"/api/books/{book}/cover", files={"file": ("c.png", png((30, 200, 30), (420, 600)), "image/png")})
+        r = client.post(f"/api/books/{book}/cover",
+                        files={"file": ("c.png", png((30, 200, 30), (420, 600)), "image/png")})
         assert r.status_code == 200, r.text
         front = case()["items"][0]["front"]
         assert front["picture"].startswith(f"/api/books/{book}/cover?v=")
@@ -195,9 +197,11 @@ def test_cover_pictures_api(client):
         assert case()["items"][0]["spine"]["picture"] is None
         from app import config
         assert (config.COVERS_DIR / f"cover-{book}.webp").is_file() and not list(config.COVERS_DIR.glob("cover-*.tmp"))
-        strip = client.post(f"/api/books/{book}/cover", files={"file": ("s.png", png((1, 2, 3), (60, 600)), "image/png")})
+        strip = client.post(f"/api/books/{book}/cover",
+                            files={"file": ("s.png", png((1, 2, 3), (60, 600)), "image/png")})
         assert strip.status_code == 400 and "cover" in strip.json()["detail"]
-        wide = client.post(f"/api/books/{book}/cover", files={"file": ("w.png", png((1, 2, 3), (900, 300)), "image/png")})
+        wide = client.post(f"/api/books/{book}/cover",
+                           files={"file": ("w.png", png((1, 2, 3), (900, 300)), "image/png")})
         assert wide.status_code == 400
         assert client.delete(f"/api/books/{book}/cover").status_code == 200
         assert client.get(f"/api/books/{book}/cover").status_code == 404
@@ -239,21 +243,24 @@ def test_spine_pictures_api(client):
 
         # its own picture: tall and narrow, re-encoded; a cover-shaped one is refused
         assert client.get(f"/api/books/{book}/spine").status_code == 404
-        r = client.post(f"/api/books/{book}/spine", files={"file": ("s.png", png((200, 30, 30), (60, 600)), "image/png")})
+        r = client.post(f"/api/books/{book}/spine",
+                        files={"file": ("s.png", png((200, 30, 30), (60, 600)), "image/png")})
         assert r.status_code == 200, r.text
         spine = case()["items"][0]["spine"]
         assert spine["ratio"] == 0.1 and spine["picture"].startswith(f"/api/books/{book}/spine?v=")
         got = client.get(spine["picture"])
         assert got.status_code == 200 and got.headers["content-type"] == "image/webp"
         # another one at once gets another version (the picture is cached for a year), leaves no temp file
-        again = client.post(f"/api/books/{book}/spine", files={"file": ("s.png", png((9, 9, 9), (60, 600)), "image/png")})
+        again = client.post(f"/api/books/{book}/spine",
+                            files={"file": ("s.png", png((9, 9, 9), (60, 600)), "image/png")})
         assert again.json()["spine_picture"]["v"] > int(spine["picture"].rsplit("=", 1)[1])
         from app import config
         assert not list(config.COVERS_DIR.glob("spine-*.tmp"))
         wide = client.post(f"/api/books/{book}/spine", files={"file": ("c.png", png((1, 2, 3)), "image/png")})
         assert wide.status_code == 400 and "spine" in wide.json()["detail"]
         # wider than the shelf draws a spine (70 px on 196): refused, not squashed
-        squat = client.post(f"/api/books/{book}/spine", files={"file": ("q.png", png((1, 2, 3), (90, 200)), "image/png")})
+        squat = client.post(f"/api/books/{book}/spine",
+                            files={"file": ("q.png", png((1, 2, 3), (90, 200)), "image/png")})
         assert squat.status_code == 400
         junk = client.post(f"/api/books/{book}/spine", files={"file": ("x.png", b"not an image", "image/png")})
         assert junk.status_code == 400

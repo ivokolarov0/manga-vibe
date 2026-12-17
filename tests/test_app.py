@@ -503,11 +503,15 @@ def test_several_files_changed_at_once(client, monkeypatch):
     r = client.patch(url, json={"ids": [ids["ch01"], ids["ch02"], ids["v02 ch03"]], "volume": 2})
     assert r.status_code == 200 and r.json() == {"done": 3}
     now = books()
-    assert [now[f"Bulk Volume {k}.zip"]["label"] for k in ("ch01", "ch02", "v02 ch03")] == ["Vol 2 Ch 1", "Vol 2 Ch 2", "Vol 2 Ch 3"]
+    labels = [now[f"Bulk Volume {k}.zip"]["label"] for k in ("ch01", "ch02", "v02 ch03")]
+    assert labels == ["Vol 2 Ch 1", "Vol 2 Ch 2", "Vol 2 Ch 3"]
     # v02 ch03 already says volume 2: not an override of the owner's
-    assert now["Bulk Volume v02 ch03.zip"]["override"]["volume"] is None and not now["Bulk Volume v02 ch03.zip"]["manual"]
-    assert now["Bulk Volume ch01.zip"]["override"]["volume"] == 2 and now["Bulk Volume ch04.zip"]["override"]["volume"] is None
-    assert logged == [("books.changed", "Bulk Volume", {"target": ("series", sid), "details": {"count": 3, "volume": 2}})]
+    v02 = now["Bulk Volume v02 ch03.zip"]
+    assert v02["override"]["volume"] is None and not v02["manual"]
+    assert now["Bulk Volume ch01.zip"]["override"]["volume"] == 2
+    assert now["Bulk Volume ch04.zip"]["override"]["volume"] is None
+    assert logged == [("books.changed", "Bulk Volume",
+                       {"target": ("series", sid), "details": {"count": 3, "volume": 2}})]
 
     client.patch(url, json={"ids": [ids["ch01"], ids["ch02"]], "extra": True})
     assert all(books()[f"Bulk Volume {k}.zip"]["override"]["extra"] is True for k in ("ch01", "ch02"))
@@ -616,7 +620,8 @@ def test_attention_count_matches_full_lists(client):
     assert client.get("/api/attention/count").json()["count"] == full
     dup = next(d for d in client.get("/api/attention").json()["duplicates"] if d["series"] == "Count Series")
     client.post("/api/attention/ignore", json={"key": dup["key"]})
-    assert client.get("/api/attention/count").json()["count"] == full - 1 == client.get("/api/attention").json()["count"]
+    counted = client.get("/api/attention/count").json()["count"]
+    assert counted == full - 1 == client.get("/api/attention").json()["count"]
     client.post("/api/attention/ignore", json={"key": dup["key"], "ignore": False})
 
     # rescanning one series doesn't change the last full scan's error count

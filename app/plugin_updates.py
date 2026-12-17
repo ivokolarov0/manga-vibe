@@ -19,9 +19,9 @@ Settings shows it with Update and Skip. A skipped version isn't offered again; a
 
 A check that fails keeps the last good answer and is tried again sooner than a day: in an hour,
 then 2, 4, ... hours. GitHub's request limit (403/429) stops the checks that would hit it (with the
-token or without it: each has its own) until GitHub's reset time. Settings shows the failed check as a red chip only when the owner
-has to do something (401/404: the token or the repo) or it has failed for a day; the reason is
-always on the plugin's page and in the chip's tooltip.
+token or without it: each has its own) until GitHub's reset time. Settings shows the failed check
+as a red chip only when the owner has to do something (401/404: the token or the repo) or it has
+failed for a day; the reason is always on the plugin's page and in the chip's tooltip.
 Only plugins in the data folder's plugins/ are updated; built-in ones come with the app, and a
 folder that is a link (to a checkout) is the owner's to update.
 

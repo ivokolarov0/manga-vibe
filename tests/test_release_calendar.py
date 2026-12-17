@@ -14,14 +14,15 @@ TODAY = date(2026, 12, 13)
 
 def weekly(last: date, first_chapter: int, n: int, groups="Viz, MANGA Plus"):
     """n weekly releases, the last on `last`, newest first (as MangaUpdates gives them)."""
-    return [{"chapter": str(first_chapter + n - 1 - i), "volume": None, "groups": groups, "date": last - timedelta(weeks=i)}
-            for i in range(n)]
+    return [{"chapter": str(first_chapter + n - 1 - i), "volume": None, "groups": groups,
+             "date": last - timedelta(weeks=i)} for i in range(n)]
 
 
 def test_parse_keeps_dated_rows_newest_first():
     rows = cadence.parse([
         {"record": {"chapter": "1200", "volume": None, "release_date": "2026-11-29", "groups": [{"name": "Viz"}]}},
-        {"record": {"chapter": "1201", "volume": "", "release_date": "2026-12-06", "groups": [{"name": "Viz"}, {"name": "MANGA Plus"}]}},
+        {"record": {"chapter": "1201", "volume": "", "release_date": "2026-12-06",
+                    "groups": [{"name": "Viz"}, {"name": "MANGA Plus"}]}},
         {"record": {"chapter": "1199", "release_date": ""}},  # no date: left out
         {"record": {"volume": "110", "release_date": "2026-12-01T00:00:00", "groups": []}},
     ])
@@ -113,7 +114,8 @@ def test_series_are_asked_and_shown(client, monkeypatch):
         assert out[(today - timedelta(days=2)).isoformat()]["chapters"] == ["53"]
         # "mine": not followed yet; a favorite: shown, and on Home
         client.patch(f"/api/series/{sid}", json={"favorite": True})
-        assert any(x["series"] == sid for x in client.get(f"{API}/releases", params={"scope": "favorites"}).json()["upcoming"])
+        favorites = client.get(f"{API}/releases", params={"scope": "favorites"}).json()["upcoming"]
+        assert any(x["series"] == sid for x in favorites)
         assert any(x["series"] == sid for x in client.get(f"{API}/releases").json()["upcoming"])
         home = {s["id"]: s for s in client.get("/api/home").json()["sections"]}
         tile = next(x for x in home["release-calendar:coming"]["items"] if x["id"] == str(sid))
@@ -123,7 +125,8 @@ def test_series_are_asked_and_shown(client, monkeypatch):
             db.execute(rc.release_series.update().where(rc.release_series.c.series_id == sid)
                        .values(next_date=today - timedelta(days=3)))
             db.commit()
-        up = [x for x in client.get(f"{API}/releases", params={"scope": "all"}).json()["upcoming"] if x["series"] == sid]
+        everything = client.get(f"{API}/releases", params={"scope": "all"}).json()["upcoming"]
+        up = [x for x in everything if x["series"] == sid]
         assert up[0]["date"] == (today + timedelta(days=4)).isoformat()
         # finished: never asked again, and forgotten at the next round
         with SessionLocal() as db:

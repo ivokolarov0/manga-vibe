@@ -286,7 +286,8 @@ def safety_copy(prefix: str = "before-import") -> Path:
     _copy_db(database.db_file(), tmp)
     tmp.replace(dest)
     stamp = re.compile(re.escape(prefix) + r"-\d{4}-\d{2}-\d{2}-\d{6}\.db")
-    for old in sorted((p for p in d.glob(f"{prefix}-*.db") if stamp.fullmatch(p.name)), reverse=True)[KEEP_SAFETY_COPIES:]:
+    copies = sorted((p for p in d.glob(f"{prefix}-*.db") if stamp.fullmatch(p.name)), reverse=True)
+    for old in copies[KEEP_SAFETY_COPIES:]:
         old.unlink(missing_ok=True)
     return dest
 

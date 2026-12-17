@@ -211,13 +211,15 @@ def test_upload_rejects_decompression_bomb(client):
 def test_poster_from_book_page_and_back_to_automatic(client):
     sid = hana_id(client)
     book = client.get(f"/api/series/{sid}/books").json()[0]
-    assert client.post(f"/api/series/{sid}/poster", json={"source": "page", "book_id": book["id"], "page": 2}).status_code == 200
+    chosen = {"source": "page", "book_id": book["id"], "page": 2}
+    assert client.post(f"/api/series/{sid}/poster", json=chosen).status_code == 200
     s = client.get(f"/api/series/{sid}").json()
     assert s["poster_source"] == "page" and "poster" in s["locked_fields"]
     # a book from another series is refused
     other = next(x for x in client.get("/api/series").json()["items"] if x["id"] != sid)
     other_book = client.get(f"/api/series/{other['id']}/books").json()[0]
-    assert client.post(f"/api/series/{sid}/poster", json={"source": "page", "book_id": other_book["id"]}).status_code == 404
+    foreign = {"source": "page", "book_id": other_book["id"]}
+    assert client.post(f"/api/series/{sid}/poster", json=foreign).status_code == 404
     client.post(f"/api/series/{sid}/poster", json={"source": "first_page"})
     s = client.get(f"/api/series/{sid}").json()
     assert s["poster_source"] == "first_page" and "poster" not in s["locked_fields"]
@@ -233,7 +235,8 @@ def icon_handler(request: httpx.Request):
     host = request.headers["host"]  # the URL holds the pinned IP; Host keeps the name
     if host == "icons.example":
         if request.url.path == "/":
-            return httpx.Response(200, html='<html><head><link rel="shortcut icon" href="/static/fav.png"></head></html>')
+            return httpx.Response(200, html='<html><head><link rel="shortcut icon" href="/static/fav.png">'
+                                            '</head></html>')
         if request.url.path == "/static/fav.png":
             return httpx.Response(200, content=png((255, 0, 0), (64, 64)))
     if host == "redirector.example":

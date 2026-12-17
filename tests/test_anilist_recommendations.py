@@ -63,7 +63,8 @@ def handler(request: httpx.Request):
             return httpx.Response(500)
         body = json.loads(request.content)
         if body["variables"]["id"] != HANA_AL:
-            return httpx.Response(404, json={"data": {"Media": None}, "errors": [{"message": "Not Found.", "status": 404}]})
+            return httpx.Response(404, json={"data": {"Media": None},
+                                             "errors": [{"message": "Not Found.", "status": 404}]})
         return httpx.Response(200, json={"data": {"Media": {"recommendations": {"nodes": RECS}}}})
     if request.url.host in ("s4.anilist.co", "cdn.mangabaka.dev"):
         return httpx.Response(200, content=jpeg())

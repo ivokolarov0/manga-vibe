@@ -180,8 +180,8 @@ def _get(db: Session, url: str) -> bytes:
         raise SourceError("The source is too big to be a list of plugins") from e
     except httpx.HTTPStatusError as e:
         code = e.response.status_code
-        raise SourceError(f"The source answered {code}" + (
-            ". Is the address right? A private GitHub repo needs the GitHub token below." if code == 404 else "")) from e
+        hint = ". Is the address right? A private GitHub repo needs the GitHub token below." if code == 404 else ""
+        raise SourceError(f"The source answered {code}{hint}") from e
     except httpx.RequestError as e:
         raise SourceError("The source can't be reached. Is the address right, and the server online?") from e
 

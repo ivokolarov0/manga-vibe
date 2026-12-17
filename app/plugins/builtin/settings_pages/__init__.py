@@ -22,7 +22,8 @@ class FoldersPage(Plugin):
     description = "Settings → Library folders: add and remove folders, scan, the path outside Docker. Built in."
     permissions = [KEEP]
     provides = {"settings:library": 1}
-    settings_pages = [{"key": "library", "label": N_("Library folders"), "icon": "folder", "order": 10, "category": "library"}]
+    settings_pages = [{"key": "library", "label": N_("Library folders"), "icon": "folder", "order": 10,
+                       "category": "library"}]
 
 
 class DisplayPage(Plugin):
@@ -42,7 +43,8 @@ class ReaderPage(Plugin):
     name = "Settings: Reader"
     category = ["appearance", "reader"]
     version = "1.0"
-    description = "Settings → Reader: the reading mode, fit, taps, overlays, the page's look; and the Android app. Built in."
+    description = ("Settings → Reader: the reading mode, fit, taps, overlays, the page's look; and the Android app. "
+                   "Built in.")
     permissions = [KEEP]
     provides = {"settings:reader": 1}
     settings_pages = [{"key": "app", "label": N_("Android app"), "icon": "phone", "order": 25, "personal": True,

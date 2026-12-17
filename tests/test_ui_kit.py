@@ -83,7 +83,8 @@ HARNESS = r"""
 const listeners = {}, directives = {}, observers = [];
 const target = () => {
   const on = {};
-  return { on, addEventListener: (t, f) => ((on[t] ||= []).push(f)), removeEventListener: (t, f) => (on[t] = (on[t] || []).filter((g) => g !== f)),
+  return { on, addEventListener: (t, f) => ((on[t] ||= []).push(f)),
+           removeEventListener: (t, f) => (on[t] = (on[t] || []).filter((g) => g !== f)),
            fire(t, e) { (on[t] || []).forEach((f) => f(e)); } };
 };
 const classes = new Set();
@@ -91,12 +92,16 @@ globalThis.window = Object.assign(globalThis, target(), { innerWidth: 1000 });
 globalThis.document = {
   addEventListener: (t, f) => ((listeners[t] ||= []).push(f)), activeElement: null, body: { tagName: "BODY" },
   documentElement: { clientWidth: 985, classList: { add: (...c) => c.forEach((x) => classes.add(x)),
-    remove: (...c) => c.forEach((x) => classes.delete(x)), toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } },
+    remove: (...c) => c.forEach((x) => classes.delete(x)),
+    toggle: (c, on) => (on ? classes.add(c) : classes.delete(c)) } },
 };
-globalThis.Alpine = { directive: (n, f) => (directives[n] = f), evaluate: (el, expr) => Function(`return (${expr})`)() };
-globalThis.CustomEvent = class { constructor(type, init) { Object.assign(this, init, { type }); this.defaultPrevented = false; }
-                                 preventDefault() { this.defaultPrevented = true; } };
-globalThis.MutationObserver = class { constructor(f) { this.f = f; observers.push(this); } observe() {} disconnect() { this.off = true; } };
+globalThis.Alpine = { directive: (n, f) => (directives[n] = f),
+                      evaluate: (el, expr) => Function(`return (${expr})`)() };
+globalThis.CustomEvent = class {
+  constructor(type, init) { Object.assign(this, init, { type }); this.defaultPrevented = false; }
+  preventDefault() { this.defaultPrevented = true; } };
+globalThis.MutationObserver = class {
+  constructor(f) { this.f = f; observers.push(this); } observe() {} disconnect() { this.off = true; } };
 globalThis.stoppedPlugins = new Set();
 require(process.argv[2]);
 listeners["alpine:init"].forEach((f) => f());
@@ -121,7 +126,8 @@ function dialog(options) {
   const box = element({ querySelector: (s) => (s.includes(".sheet-head") ? title : null) });
   box.contains = (x) => x === box || x === title;
   const el = element({ getClientRects: () => (visible ? [1] : []), parentElement: parent,
-                       querySelector: (s) => (s === ":scope > div" ? box : null), contains: (x) => x === el || box.contains(x) });
+                       querySelector: (s) => (s === ":scope > div" ? box : null),
+                       contains: (x) => x === el || box.contains(x) });
   if (options) el.dataset.kitOptions = options;
   parent.children.push(el);
   el.dispatchEvent = (e) => { el.fire(e.type, e); return !e.defaultPrevented; };
@@ -337,7 +343,8 @@ def test_setting_rows_and_fields_use_x_field():
     for path in MARKUP:
         name = path.relative_to(ROOT).as_posix()
         text = path.read_text(encoding="utf-8")
-        for m in re.finditer(r'<(label|div|form)\b[^>]*class="(setting-row|field)[ "][^>]*>(\s*<(?:span|div) class="label">(.))?', text):
+        row_tag = r'<(label|div|form)\b[^>]*class="(setting-row|field)[ "][^>]*>(\s*<(?:span|div) class="label">(.))?'
+        for m in re.finditer(row_tag, text):
             if m.group(2) == "setting-row":
                 rows += 1
             else:
@@ -425,8 +432,10 @@ def test_no_browser_confirm_or_prompt():
     the built-in plugins ask with MangaVibe.confirm / MangaVibe.prompt (the kit's "ask" piece, #323)."""
     files = [*(ROOT / "app" / "web" / "static" / "js").glob("*.js"), KIT_PAGE, *MARKUP,
              *BUILTIN.rglob("*.js"), *BUILTIN.rglob("*.py"), *(ROOT / "examples").rglob("*.py")]
-    found = [f"{p.relative_to(ROOT).as_posix()}:{hit}" for p in files for hit in browser_dialogs(p.read_text(encoding="utf-8"))]
-    assert not found, "Use await MangaVibe.confirm({ … }) / MangaVibe.prompt({ … }) (docs/UI-KIT.md):\n" + "\n".join(found)
+    found = [f"{p.relative_to(ROOT).as_posix()}:{hit}"
+             for p in files for hit in browser_dialogs(p.read_text(encoding="utf-8"))]
+    assert not found, ("Use await MangaVibe.confirm({ … }) / MangaVibe.prompt({ … }) (docs/UI-KIT.md):\n"
+                       + "\n".join(found))
 
 
 def test_the_browser_dialog_check_finds_them():

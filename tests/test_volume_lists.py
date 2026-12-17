@@ -85,8 +85,9 @@ def test_which_list_wins():
 
 def test_a_stray_chapter_in_mangadexs_list_pulls_nothing_in():
     files = [book(chapter=c) for c in range(1, 13)]
-    vmap = {"source": "mangadex", "volumes": [{"number": 1, "first": 1, "last": 150, "chapters": [1, 2, 3, 4, 5, 6, 150]},
-                                              {"number": 2, "first": 7, "last": 12, "chapters": [7, 8, 9, 10, 11, 12]}]}
+    vmap = {"source": "mangadex",
+            "volumes": [{"number": 1, "first": 1, "last": 150, "chapters": [1, 2, 3, 4, 5, 6, 150]},
+                        {"number": 2, "first": 7, "last": 12, "chapters": [7, 8, 9, 10, 11, 12]}]}
     v1, v2 = [i for i in bookcase(series(), files, vmap)["items"] if i["kind"] == "volume"]
     assert [b.eff_chapter for b in v1["books"]] == [1, 2, 3, 4, 5, 6]
     assert [b.eff_chapter for b in v2["books"]] == [7, 8, 9, 10, 11, 12] and "partial" not in v2

@@ -163,7 +163,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as data:  # the folder's own Python, no PYTHONPATH from this PC
         check = subprocess.run([str(dest / "python" / "python.exe"), "-s", "-c", "import app.main"],
                                cwd=dest, capture_output=True, text=True,
-                               env={"PATH": str(dest / "tools"), "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
+                               env={"PATH": str(dest / "tools"),
+                                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
                                     "DATA_DIR": data, "START_WORKERS": "0", "PYTHONDONTWRITEBYTECODE": "1"})
     if check.returncode != 0:
         sys.exit(f"The built folder can't import the app:\n{check.stderr}")

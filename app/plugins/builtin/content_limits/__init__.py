@@ -98,8 +98,8 @@ def _series_rating(db: Session, kind: str, item_id: int) -> tuple[bool, str | No
         # fresh: young enough, and no series' rating changed since (a match, tags edited, Edit)
         if hit is not None and time.monotonic() - hit[1] < CACHE_SECONDS and hit[2] == content_rating.version:
             return hit[0]
-    sid = item_id if kind == "series" else db.execute(
-        select((Book if kind == "books" else Link).series_id).where((Book if kind == "books" else Link).id == item_id)).scalar()
+    table = Book if kind == "books" else Link
+    sid = item_id if kind == "series" else db.execute(select(table.series_id).where(table.id == item_id)).scalar()
     row = db.execute(select(Series.content_rating_manual, Series.content_rating).where(Series.id == sid)).first() \
         if sid is not None else None
     found = (row is not None, (row[0] or row[1]) if row else None)

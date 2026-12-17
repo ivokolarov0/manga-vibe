@@ -253,7 +253,8 @@ def test_error_messages_and_plugin_texts_are_found_in_python():
     found = i18n.extract()
     assert ("Only an admin can do this", None) in found
     assert ("Book labels", None) in found
-    assert ("Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. Built in.", None) in found
+    assert ("Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. "
+            "Built in.", None) in found
     assert ("Vol {n}", None) in found
 
 

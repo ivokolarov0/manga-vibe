@@ -65,7 +65,8 @@ def mine(client, tmp_path):
     def install(pid, provides, name, template, pages=()):
         folder = tmp_path / pid.replace("-", "_")
         (folder / "templates" / "views").mkdir(parents=True)
-        (folder / "__init__.py").write_text(CODE.format(pid=pid, provides=provides, pages=list(pages)), encoding="utf-8")
+        code = CODE.format(pid=pid, provides=provides, pages=list(pages))
+        (folder / "__init__.py").write_text(code, encoding="utf-8")
         (folder / "templates" / "views" / name).write_text(template, encoding="utf-8")
         shutil.copytree(folder, PLUGINS_DIR / folder.name)
         client.post("/api/plugins/reload")

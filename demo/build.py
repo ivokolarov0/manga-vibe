@@ -296,7 +296,8 @@ def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str,
             newest = last + ahead
             out = today - timedelta(days=rng.randint(1, max(1, every - 1)))
             releases = [{"chapter": str(n), "volume": None, "groups": rng.choice(["Demo Scans", "Official"]),
-                         "date": out - timedelta(days=every * (newest - n))} for n in range(newest, max(0, newest - 12), -1)]
+                         "date": out - timedelta(days=every * (newest - n))}
+                        for n in range(newest, max(0, newest - 12), -1)]
             release_calendar.store(db, sid, f"demo-{sid}", releases, today)
         # New books (#395): what the last scans brought (the "Recently updated" series above): their newest books
         news = []

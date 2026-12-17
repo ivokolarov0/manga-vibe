@@ -38,7 +38,8 @@ DEFAULT_SETTINGS = {
     "grid_columns": "auto",        # auto (from the screen width and card size) | 4 | 5 | 6 | 8 | 10 | 12
     "page_width": "contained",     # contained (at most 1400px) | full: the Library and Continue grids fill the screen
     "page_width_series": False,    # with page_width full: the series page fills the screen too
-    "card_width": "auto",          # auto (from card_size) | a card's minimum width in px, with grid_columns auto (wide screens)
+    # auto (from card_size) | a card's minimum width in px, with grid_columns auto (wide screens)
+    "card_width": "auto",
     "nav_position": "bottom",      # bottom | top: where the Library / Continue bar sits
     "library_listing": "lazy",     # lazy (infinite scroll) | paged (numbered pages)
     "library_page_size": 80,       # series per page in paged mode: 40 | 80 | 120 (see PAGE_SIZES)
@@ -71,7 +72,7 @@ DEFAULT_SETTINGS = {
     "reader_colors": "normal",     # normal | dark (inverted) | warm (sepia) | dark-warm
     "reader_crop": "off",          # off | on: cut plain white/black borders off the pages (#397)
     "reader_wide": "whole",        # whole | split | turn: a double page in one-page mode (#398)
-    "reader_split_order": "right",  # right | left | auto (the book's page order): a split double page's first half (#418)
+    "reader_split_order": "right",  # right | left | auto (the book's page order): a split page's first half (#418)
     "reader_scroll_speed": 5,      # vertical mode's auto-scroll (#399): step 1 (slow) ... 10 (fast)
     "reader_scroll_touch": "resume",  # resume | pause: auto-scroll after a touch or a scroll by hand
     "auto_match": True,            # match new series automatically
@@ -235,8 +236,9 @@ def scan_status() -> dict:
 
 # Settings → Reader, and the theme: each user's own (app/users.py), starting from the shared ones (the
 # owner's). The rest is the app's, changed by admins only.
-PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_spread", "auto_fullscreen", "preload", "reader_autohide",
-                     "reader_top_bar", "reader_drawer_side", "reader_tap_layout", "reader_volume_keys", "overlay_opacity",
+PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_spread", "auto_fullscreen", "preload",
+                     "reader_autohide", "reader_top_bar", "reader_drawer_side", "reader_tap_layout",
+                     "reader_volume_keys", "overlay_opacity",
                      "reader_progress", "overlay_outline", "reader_brightness", "reader_contrast", "reader_colors",
                      "reader_crop", "reader_wide", "reader_split_order", "reader_scroll_speed", "reader_scroll_touch",
                      # the library page's own "per page" picker and grid/list switch, there for everyone
@@ -425,7 +427,8 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
             "provider": p.is_provider, "fields": [t(f.label) for f in p.fields],
             "ui": with_ui(p),  # adds to the page: switching it on or off adds or removes that (app.js)
             "actions": [t(a.label) for a in p.actions],
-            "settings": [{"key": f.key, "label": t(f.label), "help": t(f.help) if f.help else f.help, "secret": f.secret,
+            "settings": [{"key": f.key, "label": t(f.label), "help": t(f.help) if f.help else f.help,
+                          "secret": f.secret,
                           "options": [[str(v), t(str(label))] for v, label in f.options],
                           "value": "" if f.secret else str(ctx.setting(f.key) or ""),
                           "saved": bool(saved.get(f.key))} for f in p.settings_fields],

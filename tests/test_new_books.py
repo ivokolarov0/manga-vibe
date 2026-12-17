@@ -71,7 +71,8 @@ def test_a_scan_tells_what_it_added(client, monkeypatch):
 
 def test_messages(client):
     with SessionLocal() as db:
-        books = db.query(Book).join(Series).filter(Series.folder_name == "Hana to Akuma").order_by(Book.sort_index).all()[:3]
+        hana = db.query(Book).join(Series).filter(Series.folder_name == "Hana to Akuma")
+        books = hana.order_by(Book.sort_index).all()[:3]
         rows = [{"book_id": b.id, "series_id": b.series_id, "new_series": False} for b in books]
         three = nb.message(db, rows, only_read=False)
         assert three is not None

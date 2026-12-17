@@ -220,11 +220,13 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         # the reading mode the reader uses, what decided it (series, plugin or default) and in words
         "direction": {"mode": mode, "source": source, "why": why},
         "tags": [{"name": t.name, "kind": t.kind, "spoiler": st.is_spoiler} for t, st in tags],
-        "links": [{"id": link.id, "site": link.site, "url": link.url} for link in db.query(Link).filter_by(series_id=s.id)],
+        "links": [{"id": link.id, "site": link.site, "url": link.url}
+                  for link in db.query(Link).filter_by(series_id=s.id)],
         "locked_fields": s.locked_fields or [], "poster_source": s.poster_source,
         "plugin_fields": [{"plugin": f.plugin, "key": f.key, "label": t(f.label), "value": f.value}
                           for f in fields],
-        "actions": [{"plugin": p.id, "key": a.key, "label": t(a.label), "confirm": t(a.confirm) if a.confirm else a.confirm}
+        "actions": [{"plugin": p.id, "key": a.key, "label": t(a.label),
+                     "confirm": t(a.confirm) if a.confirm else a.confirm}
                     for p in plugins.enabled() for a in p.actions],
         "choices": choices,
         "continue": {"book_id": book.id, "page": page, "label": book_dict(book)["label"],
@@ -340,7 +342,8 @@ def patch_series_books(series_id: int, body: BooksPatch, db: Session = Depends(g
             b.hidden_by_owner = bool(body.hidden)
     apply_order(s)  # re-sort the series with the new numbers, once
     db.commit()
-    change = {"reset": True} if body.reset else {k: getattr(body, k) for k in ("volume", "extra", "hidden") if k in fields}
+    change = ({"reset": True} if body.reset
+              else {k: getattr(body, k) for k in ("volume", "extra", "hidden") if k in fields})
     activity.log("books.changed", s.folder_name, target=("series", s.id), details={"count": len(books), **change})
     return {"done": len(books)}
 
@@ -797,7 +800,8 @@ def delete_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     except KeyError:
         raise HTTPException(404, "Series not found") from None
     if not result["deleted"]:
-        raise HTTPException(500, t("{n} files could not be deleted ({error}). The series stays in the library with what is left.",
+        raise HTTPException(500, t("{n} files could not be deleted ({error}). "
+                                   "The series stays in the library with what is left.",
                                    n=result["left"], error=result["error"]))
     return result
 

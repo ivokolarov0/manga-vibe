@@ -34,7 +34,8 @@ MU_SERIES = {
     "url": "https://www.mangaupdates.com/series/i7mo6s6/hana-to-akuma",
     "associated": [{"title": "Devil with Flower"}, {"title": "花と悪魔"}, {"title": "花与恶魔"}],
     "description": "15-years-ago Vivi, the demon...<BR>", "image": {"url": {"original": "https://img.test/mu.jpg"}},
-    "type": "Manga", "year": "2007", "bayesian_rating": 8.56, "status": "10 Volumes (Complete)\n5 Kanzenban Volumes (Complete)",
+    "type": "Manga", "year": "2007", "bayesian_rating": 8.56,
+    "status": "10 Volumes (Complete)\n5 Kanzenban Volumes (Complete)",
     "completed": True, "genres": [{"genre": "Fantasy"}, {"genre": "Romance"}],
     "categories": [{"category": "Adopted Protagonist", "votes": 16}],
     "authors": [{"name": "OTO Hisamu", "type": "Author"}, {"name": "OTO Hisamu", "type": "Artist"}],
@@ -217,7 +218,8 @@ def test_downloads_happen_before_database_writes(client):
     sid = hana(client)
     client.post(f"/api/series/{sid}/unmatch")
     assert run_auto_match(sid) is True
-    assert client.post(f"/api/series/{sid}/match", json={"provider": "anilist", "provider_id": "30002"}).status_code == 200
+    match = {"provider": "anilist", "provider_id": "30002"}
+    assert client.post(f"/api/series/{sid}/match", json=match).status_code == 200
     assert client.post(f"/api/series/{sid}/refresh").status_code == 200
     assert free and all(free)
     assert "MangaUpdates" in {link["site"] for link in client.get(f"/api/series/{sid}").json()["links"]}

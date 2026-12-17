@@ -141,5 +141,6 @@ def containing(db: Session, user_id: int, kind: str, series_id: int | None = Non
 def counts(db: Session, list_ids: Collection[int]) -> dict[int, int]:
     if not list_ids:
         return {}
-    q = select(It.collection_id, func.count(It.id)).where(It.collection_id.in_(list(list_ids))).group_by(It.collection_id)
+    q = (select(It.collection_id, func.count(It.id)).where(It.collection_id.in_(list(list_ids)))
+         .group_by(It.collection_id))
     return dict(db.execute(q).all())

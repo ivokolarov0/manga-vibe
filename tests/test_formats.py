@@ -37,7 +37,8 @@ def make_epub(path: Path, pages: list[tuple[str, str]], images: dict[str, bytes]
 def test_image_epub_follows_spine_order(tmp_path):
     # file names sort a, b, c but the book's order is c, a, b
     imgs = {"a.png": png((10, 0, 0)), "b.png": png((20, 0, 0)), "c.png": png((30, 0, 0))}
-    pages = [("p1.xhtml", '<img src="../images/c.png"/>'), ("p2.xhtml", '<svg><image xlink:href="../images/a.png"/></svg>'),
+    pages = [("p1.xhtml", '<img src="../images/c.png"/>'),
+             ("p2.xhtml", '<svg><image xlink:href="../images/a.png"/></svg>'),
              ("p3.xhtml", '<div><img alt="" src="../images/b.png"/></div>')]
     p = tmp_path / "Vol 01.epub"
     make_epub(p, pages, imgs)
@@ -191,6 +192,7 @@ def test_jpeg_xl_pages(client):
         assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
         assert Image.open(io.BytesIO(r.content)).size == (120, 180)
     # a JPEG XL poster upload works too
-    r = client.post(f"/api/series/{sid}/poster/upload", files={"file": ("p.jxl", jxl((1, 2, 3), (300, 450)), "image/jxl")})
+    r = client.post(f"/api/series/{sid}/poster/upload",
+                    files={"file": ("p.jxl", jxl((1, 2, 3), (300, 450)), "image/jxl")})
     assert r.status_code == 200, r.text
     client.delete(f"/api/series/{sid}")

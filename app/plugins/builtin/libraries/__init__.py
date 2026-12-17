@@ -91,8 +91,9 @@ class Libraries(Plugin):
 
     def home_section(self, ctx: Context, request: Request, key: str, limit: int, /) -> list:
         """A card per library this person sees (with accounts, the ones an admin shares with them), with
-        the cover of one of its series (a random one, a different one each time) and how many it has; a locked one without either. Opening one shows
-        it in the Library (libraries.js, "home-tile"). Every library, even when there's only one."""
+        the cover of one of its series (a random one, a different one each time) and how many it has; a
+        locked one without either. Opening one shows it in the Library (libraries.js, "home-tile"). Every
+        library, even when there's only one."""
         db = ctx.db
         locked, hidden = core.locked_for(db, request), core.hidden_ids(db)
         found = [s for s in db.query(Shelf).order_by(Shelf.id) if s.id not in hidden]

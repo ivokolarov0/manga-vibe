@@ -102,7 +102,8 @@ VIEWS = {
     "card": {"job": "view:card", "template": "views/card.html", "layouts": ("library", "continue"),
              "slots": {"card-badges": "badges on the cards"}},
     "library": {"job": "view:library", "template": "views/library.html",
-                "slots": {"library-tools": "buttons next to Filter and Sort", "library-filters": "buttons with the filters on",
+                "slots": {"library-tools": "buttons next to Filter and Sort",
+                          "library-filters": "buttons with the filters on",
                           "select-menu": "entries in multi-select's ⋯ menu", "library-end": "the library's dialogs",
                           "card-badges": "badges on the cards"}},
     "continue": {"job": "view:continue", "template": "views/continue.html",
@@ -120,16 +121,20 @@ VIEWS = {
     "fix-match": {"job": "dialog:fix-match", "template": "views/fix-match.html", "slots": {}},
     # parts: what the page gives the view and it must keep, else the built-in one is drawn (Settings, and
     # with it Settings -> Plugins, always one tap away)
-    "nav": {"job": "view:nav", "template": "views/nav.html", "slots": {"topbar": "buttons in the top bar (e.g. the account menu)"},
+    "nav": {"job": "view:nav", "template": "views/nav.html",
+            "slots": {"topbar": "buttons in the top bar (e.g. the account menu)"},
             "parts": {"settings_link": "the Settings button"}},
     # optional: nothing is drawn while no plugin does the job (the section and its menu entry are gone)
     "settings-library": {"job": "settings:library", "template": "views/settings-library.html", "optional": True,
                          "slots": {"folder-row": "what plugins show for each folder (e.g. its library)"}},
-    "settings-display": {"job": "settings:display", "template": "views/settings-display.html", "optional": True, "slots": {}},
-    "settings-reader": {"job": "settings:reader", "template": "views/settings-reader.html", "optional": True, "slots": {}},
+    "settings-display": {"job": "settings:display", "template": "views/settings-display.html", "optional": True,
+                         "slots": {}},
+    "settings-reader": {"job": "settings:reader", "template": "views/settings-reader.html", "optional": True,
+                        "slots": {}},
     "settings-metadata": {"job": "settings:metadata", "template": "views/settings-metadata.html", "optional": True,
                           "slots": {}},
-    "settings-updates": {"job": "settings:updates", "template": "views/settings-updates.html", "optional": True, "slots": {}},
+    "settings-updates": {"job": "settings:updates", "template": "views/settings-updates.html", "optional": True,
+                         "slots": {}},
 }
 # the jobs the page draws: switching a plugin that does one of them reloads the page (app.js)
 PAGE_JOBS = {spec["job"] for spec in VIEWS.values()}
@@ -189,7 +194,8 @@ def render_index(safe: bool = False, template: str = "page.html") -> str:
     lists = attention_lists_of(plugins)
     return templates.get_template(template).render(
         slot=slot_function(plugins), safe=safe, view=view, plugin_scripts=Markup(scripts),
-        settings_pages=settings_pages(plugins), settings_categories=settings_categories(), attention_views=attention_views(lists),
+        settings_pages=settings_pages(plugins), settings_categories=settings_categories(),
+        attention_views=attention_views(lists),
         plugin_pages=plugin_pages(plugins),
         attention_lists=[{"key": spec["key"], "label": i18n.t(spec["label"]), "help": i18n.t(spec["help"]),
                           "alert": spec["alert"]} for _, spec in lists],
@@ -306,7 +312,8 @@ def own_pages(plugin: Plugin, warn: bool = False) -> list[Page]:
             continue
         if not slot_entry(plugin.html.get(f"page:{key}"))[0]:
             if warn:
-                log.warning("Plugin %s: its page %r is left out: it has no markup (html[\"page:%s\"])", plugin.id, key, key)
+                log.warning("Plugin %s: its page %r is left out: it has no markup (html[\"page:%s\"])",
+                            plugin.id, key, key)
             continue
         keys.add(key)
         out.append(page)
@@ -484,7 +491,8 @@ def view_warnings(plugin: Plugin) -> list[str]:
             continue
         for part, what in spec.get("parts", {}).items():
             if part not in parts:
-                out.append(f"Its {name} view leaves out {part}() ({what}), which it must keep: the built-in one is used")
+                out.append(f"Its {name} view leaves out {part}() ({what}), which it must keep: "
+                           "the built-in one is used")
         for slot, what in spec["slots"].items():
             if slot not in used:
                 who = [p.name for p in manager.enabled() if slot in p.html]

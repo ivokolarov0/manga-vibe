@@ -11,9 +11,10 @@ how often chapters came lately (cadence.py), always shown as one.
   give way to the owner's own searches (metadata.http's background share). Kept in two tables of its own:
   `release` (the latest releases of each series, RELEASES_KEPT) and `release_series` (when it was asked,
   the estimate).
-- Releases, a page of its own (#/p/releases, everyone's, issue #434; Settings → My reading lists it): Coming up (by day, list or month) and Out
-  lately (with "not in your library" for chapters or volumes past the last one here); series you follow,
-  favorites or all, of the libraries you can see. Home has a "Coming up" row.
+- Releases, a page of its own (#/p/releases, everyone's, issue #434; Settings → My reading lists it):
+  Coming up (by day, list or month) and Out lately (with "not in your library" for chapters or volumes
+  past the last one here); series you follow, favorites or all, of the libraries you can see. Home has a
+  "Coming up" row.
 
 Its API, at /api/plugins/release-calendar/api/:
 - GET releases?scope=mine|favorites|all&days=60&back=30: {upcoming: [...], recent: [...], checked, waiting}
@@ -30,8 +31,8 @@ from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import Action, ActionResult, Context, HomeSection, Page, Plugin
-from app.plugins.sdk import (N_, Route, Series, SeriesExternalId, SeriesRead, SeriesState, display_title, http, numberings,
-                             poster_version, t, title_lang, tn, visible_series)
+from app.plugins.sdk import (N_, Route, Series, SeriesExternalId, SeriesRead, SeriesState, display_title, http,
+                             numberings, poster_version, t, title_lang, tn, visible_series)
 from app.plugins.web import plugin_ctx
 
 from . import cadence
@@ -95,9 +96,11 @@ def followed_ids(db: Session) -> set[int]:
 def checked_series(db: Session) -> list[tuple[int, str]]:
     """[(series id, MangaUpdates id)] of the series the plugin looks after: matched on MangaUpdates, here, and
     not finished or cancelled."""
-    return [(sid, mu) for sid, mu in db.query(Series.id, SeriesExternalId.value).join(SeriesExternalId, SeriesExternalId.series_id == Series.id).filter(
-        SeriesExternalId.site == "mangaupdates", Series.missing_since.is_(None),
-        Series.publication_status.not_in(DONE))]
+    q = (db.query(Series.id, SeriesExternalId.value)
+         .join(SeriesExternalId, SeriesExternalId.series_id == Series.id)
+         .filter(SeriesExternalId.site == "mangaupdates", Series.missing_since.is_(None),
+                 Series.publication_status.not_in(DONE)))
+    return [(sid, mu) for sid, mu in q]
 
 
 def prune(db: Session) -> int:

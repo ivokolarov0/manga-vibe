@@ -76,7 +76,8 @@ def test_built_in_and_shared_plugins_stay(client, gh):
 
 def test_a_plugin_that_wont_switch_off_stays(client, gh, monkeypatch):
     from app.plugins import manager
-    monkeypatch.setattr(type(manager.plugins["hello"]), "can_switch_off", lambda self, ctx: "Busy right now", raising=False)
+    monkeypatch.setattr(type(manager.plugins["hello"]), "can_switch_off", lambda self, ctx: "Busy right now",
+                        raising=False)
     r = client.post("/api/plugins/hello/uninstall")
     assert r.status_code == 409 and "Busy right now" in r.text
     assert (PLUGINS / "hello.py").exists() and info(client)["enabled"]

@@ -2,8 +2,9 @@
 
 What the library page can be filtered and sorted by, and how: the search box, reading status,
 publication, metadata, format, collection, when it was added, genres and tags, author, length, favorites, the
-first letter, and the sorts. The page's filter, sort and letter sheets, the filter chips and saved searches are built from
-query_schema(), so a plugin that replaces this one (provides = {"library-query": 1}) changes all of them.
+first letter, and the sorts. The page's filter, sort and letter sheets, the filter chips and saved searches are
+built from query_schema(), so a plugin that replaces this one (provides = {"library-query": 1}) changes all of
+them.
 
 A copy of this file is a good start for your own: keep the parameter names you keep (saved searches and
 links store them), and see docs/PLUGINS.md, "The library-query job".
@@ -49,7 +50,8 @@ OLDEST = [N_("Oldest first"), N_("Newest first")]
 # key, label, the order it starts in, the order buttons' labels [ascending, descending]
 SORTS = [("title", N_("Title"), "asc", ["A → Z", "Z → A"]), ("added", N_("Recently added"), "desc", OLDEST),
          ("updated", N_("Recently updated"), "desc", OLDEST), ("read", N_("Recently read"), "desc", OLDEST),
-         ("score", N_("Score"), "desc", [N_("Lowest first"), N_("Highest first")]), ("year", N_("Year"), "desc", OLDEST),
+         ("score", N_("Score"), "desc", [N_("Lowest first"), N_("Highest first")]),
+         ("year", N_("Year"), "desc", OLDEST),
          ("unread", N_("Unread count"), "desc", [N_("Fewest first"), N_("Most first")])]
 
 

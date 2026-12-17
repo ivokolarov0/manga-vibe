@@ -19,7 +19,8 @@ def test_settings(client):
             assert client.put("/api/settings", json={"reader_scroll_speed": v}).json()["reader_scroll_speed"] == int(v)
         for bad in (0, 11, "fast", True, None, 2.5):
             assert client.put("/api/settings", json={"reader_scroll_speed": bad}).status_code == 400, bad
-        assert client.put("/api/settings", json={"reader_scroll_touch": "pause"}).json()["reader_scroll_touch"] == "pause"
+        saved = client.put("/api/settings", json={"reader_scroll_touch": "pause"}).json()
+        assert saved["reader_scroll_touch"] == "pause"
         assert client.put("/api/settings", json={"reader_scroll_touch": "stop"}).status_code == 400
     finally:
         client.put("/api/settings", json={"reader_scroll_speed": 5, "reader_scroll_touch": "resume"})
