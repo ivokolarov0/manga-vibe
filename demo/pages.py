@@ -52,7 +52,7 @@ REDIRECTS = {
 }
 
 
-def links():
+def links() -> dict[str, str]:
     """Where each doc on the site is, for the links between docs: file in the repo → path from the
     site's root (with #id for a part of the homepage)."""
     out = {src: HOME + (f"#{anchor}" if anchor else "") for src, anchor in ON_HOME}

@@ -71,7 +71,7 @@ def branch() -> str:
         return "?"
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--port", type=int)
     ap.add_argument("--no-browser", action="store_true")
@@ -97,7 +97,7 @@ def main():
 
     proc = subprocess.Popen([str(python), str(HERE / "dev.py")], cwd=HERE, env=env)
 
-    def open_when_ready():
+    def open_when_ready() -> None:
         for _ in range(120):
             if proc.poll() is not None:
                 return

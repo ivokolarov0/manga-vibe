@@ -5,6 +5,7 @@ import io
 import random
 import re
 import zipfile
+from collections.abc import Iterable
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -13,25 +14,30 @@ PAGE = (720, 1080)        # paged books
 STRIP = (720, 2400)       # webtoon pages, read vertically
 PAGES_PER_BOOK = 6
 
+type RGB = tuple[int, int, int]
+type Palette = list[RGB]  # sky, ground, sun, bodies, heads
+type Size = tuple[int, int]
+type Box = tuple[int, int, int, int]  # a panel: left, top, right, bottom
 
-def _font(size):
+
+def _font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     try:
         return ImageFont.load_default(size=size)
     except TypeError:  # an old Pillow without the scalable default font
         return ImageFont.load_default()
 
 
-def _webp(img, quality=60):
+def _webp(img: Image.Image, quality: int = 60) -> bytes:
     buf = io.BytesIO()
     img.save(buf, "WEBP", quality=quality, method=4)
     return buf.getvalue()
 
 
-def _mix(a, b, t):
-    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+def _mix(a: RGB, b: RGB, t: float) -> RGB:
+    return (int(a[0] + (b[0] - a[0]) * t), int(a[1] + (b[1] - a[1]) * t), int(a[2] + (b[2] - a[2]) * t))
 
 
-def _gradient(size, top, bottom):
+def _gradient(size: Size, top: RGB, bottom: RGB) -> Image.Image:
     w, h = size
     img = Image.new("RGB", size, top)
     d = ImageDraw.Draw(img)
@@ -40,7 +46,7 @@ def _gradient(size, top, bottom):
     return img
 
 
-def _shapes(d, box, rng, colors, n=6):
+def _shapes(d: ImageDraw.ImageDraw, box: Box, rng: random.Random, colors: Palette, n: int = 6) -> None:
     """Simple shapes in a panel: hills, a sun or moon, figures as circles on bodies."""
     x0, y0, x1, y1 = box
     w, h = x1 - x0, y1 - y0
@@ -60,7 +66,7 @@ def _shapes(d, box, rng, colors, n=6):
         d.ellipse([fx - s * 0.6, fy - s * 1.2, fx + s * 0.6, fy], fill=colors[4])
 
 
-def _bubble(d, box, rng, text):
+def _bubble(d: ImageDraw.ImageDraw, box: Box, rng: random.Random, text: str) -> None:
     x0, y0, x1, y1 = box
     w = (x1 - x0) * rng.uniform(0.35, 0.5)
     h = w * 0.45
@@ -75,7 +81,8 @@ def _bubble(d, box, rng, text):
 LINES = ["Hey!", "Look!", "Wait…", "Huh?", "Let's go!", "Really?", "…!", "Over there!", "Hmm.", "Run!"]
 
 
-def page_image(title, palette, book_label, n, rng, size=PAGE):
+def page_image(title: str, palette: Palette, book_label: str, n: int, rng: random.Random,
+               size: Size = PAGE) -> Image.Image:
     """One page: a few panels with shapes and speech bubbles, and its number at the bottom."""
     w, h = size
     img = Image.new("RGB", size, "white")
@@ -107,7 +114,7 @@ def page_image(title, palette, book_label, n, rng, size=PAGE):
     return img
 
 
-def cover_image(title, palette, subtitle="", size=PAGE):
+def cover_image(title: str, palette: Palette, subtitle: str = "", size: Size = PAGE) -> Image.Image:
     """A poster: a sun or moon, hills, one or two figures on a gradient, and the title (ASCII only:
     the default font has no accents or Japanese)."""
     w, h = size
@@ -154,11 +161,11 @@ def cover_image(title, palette, subtitle="", size=PAGE):
 SPINE_HEIGHT = 900  # app/spines.py's MAX_HEIGHT: the tallest a spine picture is kept
 
 
-def _ascii(text):
+def _ascii(text: str) -> str:
     return text.encode("ascii", "ignore").decode() or text
 
 
-def spine_image(title, palette, number, width):
+def spine_image(title: str, palette: Palette, number: int, width: int) -> Image.Image:
     """A volume's spine for the bookcase (Shelf view, #337): a band with an emblem at the top, the
     title down the spine, the volume number in a box and the made-up publisher's mark at the bottom.
     One look per series, as a real edition has; only the number changes."""
@@ -197,7 +204,8 @@ def spine_image(title, palette, number, width):
 VOLUME_FILE = re.compile(r" v(\d+)\.cbz$")
 
 
-def write_book(path: Path, title, palette, label, rng, pages=PAGES_PER_BOOK, size=PAGE, cover=True):
+def write_book(path: Path, title: str, palette: Palette, label: str, rng: random.Random,
+               pages: int = PAGES_PER_BOOK, size: Size = PAGE, cover: bool = True) -> None:
     """A .cbz of drawn pages; the first one is a cover."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as z:
@@ -228,19 +236,20 @@ P = {
 AUTHOR = [{"name": "Demo Studio", "role": "Story & Art"}]
 
 
-def S(folder, palette, books, meta, library="Manga", strip=False, progress=None, favorite=False, broken=(),
-      split=None):
+def S(folder: str, palette: str, books: list[str], meta: dict, library: str = "Manga", strip: bool = False,
+      progress: dict | None = None, favorite: bool = False, broken: tuple[str, ...] | list[str] = (),
+      split: list[list[int]] | None = None) -> dict:
     """split: the owner's own chapters per volume ([[first, last], ...]) for the Shelf view."""
     return {"folder": folder, "palette": P[palette], "books": books, "meta": meta, "library": library,
             "strip": strip, "progress": progress or {}, "favorite": favorite, "broken": list(broken),
             "split": split}
 
 
-def vols(name, numbers):
+def vols(name: str, numbers: Iterable[int]) -> list[str]:
     return [f"{name} v{n:02d}.cbz" for n in numbers]
 
 
-def chs(name, numbers):
+def chs(name: str, numbers: Iterable[int]) -> list[str]:
     return [f"{name} ch{n:03d}.cbz" for n in numbers]
 
 
@@ -387,7 +396,7 @@ RELEASES = {"Kitsune Cafe": (7, 2), "Moonlit Archive": (14, 1), "Cloud Garden": 
             "Snowfield Bakery": (14, 0), "Captain Comet": (30, 0)}
 
 
-def wanted_cover(w) -> bytes:
+def wanted_cover(w: dict) -> bytes:
     """The cover of a WANTED series, as WebP."""
     return _webp(cover_image(w["title"], P[w["palette"]], size=(460, 690)), quality=70)
 
@@ -428,11 +437,11 @@ def make_library(root: Path) -> dict[str, Path]:
     return folders
 
 
-def spine_path(root: Path, i, file_name) -> Path:
+def spine_path(root: Path, i: int, file_name: str) -> Path:
     """Where make_library() drew the spine of SERIES[i]'s volume file `file_name`."""
     return root / "_spines" / str(i) / f"{Path(file_name).stem}.webp"
 
 
-def cover_path(root: Path, i, file_name) -> Path:
+def cover_path(root: Path, i: int, file_name: str) -> Path:
     """Where make_library() drew a cover of its own for SERIES[i]'s volume file `file_name`, if it did."""
     return root / "_covers" / str(i) / f"{Path(file_name).stem}.webp"

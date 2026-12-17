@@ -32,7 +32,7 @@ def api_version() -> int:
     return int(m.group(1))
 
 
-def fill(template: str, path: str, **config) -> str:
+def fill(template: str, path: str, **config: object) -> str:
     """A page at `path` (from the site's root): its way back to the root, and its MV_SITE."""
     base = "../" * path.count("/")
     if not SITE_CONFIG.search(template):
@@ -45,7 +45,7 @@ def home_page() -> str:
     on_home = {src for src, _ in ON_HOME}
     html = fill((HERE / "home.html").read_text(encoding="utf-8"), HOME)
 
-    def embed(m):
+    def embed(m: re.Match[str]) -> str:
         src = m.group(1)
         if src not in on_home:
             raise SystemExit(f"home.html draws {src}: add it to ON_HOME in demo/pages.py")
@@ -80,7 +80,7 @@ def redirect_page(target: str, path: str) -> str:
 """
 
 
-def write_kit(folder: Path):
+def write_kit(folder: Path) -> None:
     """The app's UI kit page (/kit, app/web/kit/kit.html) next to the UI kit's docs, as kit.html with the
     app's CSS, fonts and the kit's script beside it in static/: the docs page shows each piece live from it
     (kit.html?piece=buttons, demo/docs.html). The real pieces, not copies, so they can't drift apart."""
@@ -123,7 +123,7 @@ def sitemap(folder: str = HOME) -> str:
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
 
 
-def write_site(out: Path):
+def write_site(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "assets").mkdir(exist_ok=True)
     for name in ASSETS:

@@ -24,17 +24,17 @@ PLATFORMS = "linux/amd64,linux/arm64"
 BUILDER = "mangavibe-multi"
 
 
-def run(*cmd, env=None):
+def run(*cmd: str, env: dict[str, str] | None = None) -> None:
     print(">", " ".join(cmd), flush=True)
     if subprocess.run(cmd, cwd=HERE, env=env).returncode != 0:
         sys.exit(f"Failed: {' '.join(cmd)}")
 
 
-def git(*args):
+def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=HERE, capture_output=True, text=True).stdout.strip()
 
 
-def main():
+def main() -> None:
     ap = argparse.ArgumentParser(description="Build the MangaVibe Docker image.")
     ap.add_argument("--run", action="store_true", help="(re)start the local container with docker compose")
     ap.add_argument("--save", action="store_true", help="write mangavibe.tar to import elsewhere")
@@ -63,7 +63,7 @@ def main():
     print(f"Built {IMAGE} at version {sha[:7]}.")
 
 
-def push(sha, tag):
+def push(sha: str, tag: str | None) -> None:
     # The default builder can't build for several platforms at once, so use our own.
     if subprocess.run(["docker", "buildx", "inspect", BUILDER], cwd=HERE, capture_output=True).returncode != 0:
         run("docker", "buildx", "create", "--name", BUILDER)

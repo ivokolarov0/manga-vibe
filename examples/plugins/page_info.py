@@ -18,7 +18,7 @@ import threading
 from PIL import Image, ImageStat
 
 from app.models import Book
-from app.plugins import Action, Box, Overlay, Plugin
+from app.plugins import Action, ActionResult, Box, Context, Overlay, Plugin
 
 AHEAD = 3  # pages after the one being read that are prepared too
 
@@ -35,14 +35,14 @@ class PageInfo(Plugin):
     # --ov-bg rather than background, so the reader's box opacity setting still applies
     css = ".ov-box.page-info { --ov-bg: rgb(0 0 0 / .7); --ov-outline: #000; color: #fff; border-radius: 4px; }"
 
-    def __init__(self):
-        self.jobs = queue.Queue()
-        self.queued = set()          # (book_id, page) waiting or being worked on
+    def __init__(self) -> None:
+        self.jobs: queue.Queue[tuple[int, int]] = queue.Queue()
+        self.queued: set[tuple[int, int]] = set()  # (book_id, page) waiting or being worked on
         self.lock = threading.Lock()
-        self.thread = None
+        self.thread: threading.Thread | None = None
 
     # --- what the reader asks -------------------------------------------------------------------
-    def page_overlay(self, ctx, book, page):
+    def page_overlay(self, ctx: Context, book: Book, page: int, /) -> Overlay | None:
         done = ctx.page_data(book)  # {page: value} of the whole book, one query
         for p in range(page, min(page + AHEAD + 1, book.page_count)):
             if p not in done:
@@ -53,12 +53,12 @@ class PageInfo(Plugin):
         return Overlay(boxes=[Box(0.02, 0.94, 0.5, 0.05, text=info, title="Made by the Page info plugin",
                                   cls="page-info")])
 
-    def book_badges(self, ctx, books):
+    def book_badges(self, ctx: Context, books: list[Book], /) -> dict[int, str]:
         done = ctx.page_data_counts(books)
         return {b.id: ("Info ✓" if done[b.id] >= b.page_count else f"Info {done[b.id]}/{b.page_count}")
                 for b in books if b.id in done}
 
-    def run_book_action(self, ctx, key, book):
+    def run_book_action(self, ctx: Context, key: str, book: Book, /) -> ActionResult:
         if key == "clear":
             ctx.clear_page_data(book)
             return "Forgot this book"
@@ -68,7 +68,7 @@ class PageInfo(Plugin):
         return "Preparing every page"
 
     # --- the worker ---------------------------------------------------------------------------
-    def queue(self, ctx, book_id, page):
+    def queue(self, ctx: Context, book_id: int, page: int) -> None:
         with self.lock:
             if (book_id, page) in self.queued:
                 return
@@ -77,7 +77,7 @@ class PageInfo(Plugin):
             if self.thread is None or not self.thread.is_alive():
                 self.thread = ctx.run_in_thread(self.work)
 
-    def work(self, ctx):
+    def work(self, ctx: Context) -> None:
         while not ctx.should_stop():
             try:
                 book_id, page = self.jobs.get(timeout=1)

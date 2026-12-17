@@ -10,7 +10,8 @@ import json
 import re
 from itertools import pairwise
 
-from app.plugins import Action, FieldDef, Plugin
+from app.plugins import Action, ActionResult, Context, FieldDef, Plugin
+from app.plugins.sdk import Book, Parsed, Series
 
 GROUP = re.compile(r"\[([^\]]+)\]")
 
@@ -25,7 +26,7 @@ class TranslationGroups(Plugin):
     fields = [FieldDef("groups", "Translation groups")]
     actions = [Action("gaps", "Find missing chapters")]
 
-    def on_book_scanned(self, ctx, book, parsed):
+    def on_book_scanned(self, ctx: Context, book: Book, parsed: Parsed, /) -> None:
         raw = ctx.read_series_file(book.series, "series.json")
         if raw:
             fixes = json.loads(raw).get("chapters", {})
@@ -33,11 +34,11 @@ class TranslationGroups(Plugin):
                 parsed.chapter = float(fixes[book.file_name])
                 parsed.extra = False
 
-    def on_series_scanned(self, ctx, series, books):
+    def on_series_scanned(self, ctx: Context, series: Series, books: list[Book], /) -> None:
         groups = sorted({g for b in books for g in GROUP.findall(b.file_name)})
         ctx.set_field(series, "groups", ", ".join(groups) or None)
 
-    def run_action(self, ctx, action_key, series):
+    def run_action(self, ctx: Context, action_key: str, series: Series, /) -> ActionResult:
         chapters = sorted({int(b.chapter) for b in series.books
                            if b.chapter is not None and not b.hidden and b.missing_since is None})
         gaps = [f"{a} -> {b}" for a, b in pairwise(chapters) if b - a > 1]
