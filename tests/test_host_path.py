@@ -26,16 +26,16 @@ def test_no_host_path_without_a_setting_or_outside_the_root():
 
 
 def test_set_and_clear_it(client):
-    l = client.get("/api/libraries").json()[0]
+    lib = client.get("/api/libraries").json()[0]
     with SessionLocal() as db:
-        s = db.query(Series).filter_by(library_id=l["id"]).first()
+        s = db.query(Series).filter_by(library_id=lib["id"]).first()
         assert s is not None
-        sid, rest = s.id, s.folder_path[len(l["root_path"]):].replace("\\", "/").strip("/")
+        sid, rest = s.id, s.folder_path[len(lib["root_path"]):].replace("\\", "/").strip("/")
     try:
         assert client.get(f"/api/series/{sid}").json()["host_path"] is None
-        assert client.patch(f"/api/libraries/{l['id']}", json={"host_path": "  /volume1/manga/ "}).status_code == 200
+        assert client.patch(f"/api/libraries/{lib['id']}", json={"host_path": "  /volume1/manga/ "}).status_code == 200
         assert client.get("/api/libraries").json()[0]["host_path"] == "/volume1/manga/"
         assert client.get(f"/api/series/{sid}").json()["host_path"] == "/volume1/manga/" + rest
     finally:
-        client.patch(f"/api/libraries/{l['id']}", json={"host_path": ""})
+        client.patch(f"/api/libraries/{lib['id']}", json={"host_path": ""})
     assert client.get("/api/libraries").json()[0]["host_path"] is None

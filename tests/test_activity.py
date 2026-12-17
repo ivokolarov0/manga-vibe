@@ -337,7 +337,7 @@ def test_the_people_filter_knows_people_who_are_gone(client, fresh):
 
 # ---------------------------------------------------------------- step 4 (#283): keeping, clearing, CSV, backup
 
-O = "/api/plugins/activity-log/api/options"
+OPTIONS = "/api/plugins/activity-log/api/options"
 
 
 def _aged(summaries_days: dict):
@@ -359,7 +359,7 @@ def _aged(summaries_days: dict):
 @pytest.fixture
 def keep_default(client):
     yield
-    client.put(O, json={"keep_days": 90})
+    client.put(OPTIONS, json={"keep_days": 90})
     manager.wait_idle()
 
 
@@ -367,7 +367,7 @@ def test_old_entries_are_removed_after_the_time_chosen(client, fresh, keep_defau
     from app.db import SessionLocal
     from app.plugins import Context
     from app.plugins.builtin import activity_log
-    assert client.get(O).json() == {"keep_days": 90, "choices": [30, 90, 365, 0]}
+    assert client.get(OPTIONS).json() == {"keep_days": 90, "choices": [30, 90, 365, 0]}
     _aged({"new": 1, "month": 40, "year": 200, "ancient": 400})
     # the daily clean-up (the plugin's thread runs clean_up(); here it's called once)
     with SessionLocal() as db:
@@ -376,15 +376,15 @@ def test_old_entries_are_removed_after_the_time_chosen(client, fresh, keep_defau
         db.commit()
     assert {e["summary"] for e in entries(client)} == {"new", "month"}
     # a shorter time removes the older ones at once; forever keeps everything
-    r = client.put(O, json={"keep_days": 30}).json()
+    r = client.put(OPTIONS, json={"keep_days": 30}).json()
     assert r == {"keep_days": 30, "removed": 1}
     assert {e["summary"] for e in entries(client, kind="folder.changed")} == {"new"}
     changed = one(client, "setting.changed")
     assert changed["details"] == {"plugin": "activity-log", "setting": "keep_days", "old": 90, "new": 30}
     _aged({"old again": 5000})
-    assert client.put(O, json={"keep_days": 0}).json()["removed"] == 0
+    assert client.put(OPTIONS, json={"keep_days": 0}).json()["removed"] == 0
     assert "old again" in {e["summary"] for e in entries(client)}
-    assert client.put(O, json={"keep_days": 7}).status_code == 400
+    assert client.put(OPTIONS, json={"keep_days": 7}).status_code == 400
 
 
 def test_the_clean_up_runs_in_the_plugins_thread(client, fresh):
@@ -428,8 +428,8 @@ def test_keeping_clearing_and_exporting_are_for_admins(client, fresh, accounts_o
     client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
     client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1", "admin": False})
     other.post(f"{A}/login", json={"name": "Kid", "password": "kid1"})
-    assert other.get(O).status_code == 403
-    assert other.put(O, json={"keep_days": 30}).status_code == 403
+    assert other.get(OPTIONS).status_code == 403
+    assert other.put(OPTIONS, json={"keep_days": 30}).status_code == 403
     assert other.post("/api/plugins/activity-log/api/clear").status_code == 403
     assert other.get("/api/plugins/activity-log/api/export.csv").status_code == 403
 

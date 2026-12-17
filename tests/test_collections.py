@@ -55,7 +55,7 @@ def test_someone_elses_list(client):
         shared = store.create(db, 77, "collection", "Shared", shared=True)
         db.commit()
     try:
-        names = [l["name"] for l in client.get(f"{API}/lists").json()]
+        names = [x["name"] for x in client.get(f"{API}/lists").json()]
         assert names == ["Shared"]
         assert client.get(f"{API}/lists/{private}").status_code == 404
         assert client.get(f"{API}/lists/{shared}").json()["mine"] is False
@@ -73,30 +73,30 @@ def test_a_reading_list_goes_on_in_its_own_order(client):
     b = client.get(f"/api/series/{ids['Series B']}/books").json()
     a1, a2, b1 = hana[0]["id"], hana[1]["id"], b[0]["id"]
     try:
-        l = client.post(f"{API}/lists", json={"kind": "list", "name": "Crossover", "ids": [a2, b1, a1]}).json()
-        full = client.get(f"{API}/lists/{l['id']}").json()
+        crossover = client.post(f"{API}/lists", json={"kind": "list", "name": "Crossover", "ids": [a2, b1, a1]}).json()
+        full = client.get(f"{API}/lists/{crossover['id']}").json()
         assert [x["id"] for x in full["books"]] == [a2, b1, a1]
         assert full["books"][1]["series_title"] and "completed" in full["books"][0]
         # the reader with ?list= goes through the list, not the series
-        mid = client.get(f"/api/books/{b1}", params={"list": l["id"]}).json()
-        assert mid["prev"]["id"] == a2 and mid["next"]["id"] == a1 and mid["keep"] == f"list={l['id']}"
+        mid = client.get(f"/api/books/{b1}", params={"list": crossover["id"]}).json()
+        assert mid["prev"]["id"] == a2 and mid["next"]["id"] == a1 and mid["keep"] == f"list={crossover['id']}"
         assert "Crossover" in mid["follows"] and " · " in mid["next"]["label"] and " · " in mid["prev"]["label"]
-        last = client.get(f"/api/books/{a1}", params={"list": l["id"]}).json()
+        last = client.get(f"/api/books/{a1}", params={"list": crossover["id"]}).json()
         assert last["next"] is None and last["follows"]
         # without the list (or a book not in it): the series' order as before
         plain = client.get(f"/api/books/{a1}").json()
         assert plain["keep"] == "" and plain["follows"] == "" and plain["next"]["id"] == a2
-        assert client.get(f"/api/books/{hana[2]['id']}", params={"list": l["id"]}).json()["keep"] == ""
+        assert client.get(f"/api/books/{hana[2]['id']}", params={"list": crossover["id"]}).json()["keep"] == ""
         # reordering
         items = [x["item"] for x in full["books"]]
-        client.put(f"{API}/lists/{l['id']}/order", json={"items": [items[2], items[0], items[1]]})
-        assert [x["id"] for x in client.get(f"{API}/lists/{l['id']}").json()["books"]] == [a1, a2, b1]
+        client.put(f"{API}/lists/{crossover['id']}/order", json={"items": [items[2], items[0], items[1]]})
+        assert [x["id"] for x in client.get(f"{API}/lists/{crossover['id']}").json()["books"]] == [a1, a2, b1]
         menu = client.get(f"{API}/books/{b1}/lists").json()
-        assert menu == [{"id": l["id"], "name": "Crossover", "has": True}]
+        assert menu == [{"id": crossover["id"], "name": "Crossover", "has": True}]
         # a book hidden since: off the list's page, and the reader steps over it
         client.patch(f"/api/books/{a2}", json={"hidden": True})
-        assert [x["id"] for x in client.get(f"{API}/lists/{l['id']}").json()["books"]] == [a1, b1]
-        assert client.get(f"/api/books/{a1}", params={"list": l["id"]}).json()["next"]["id"] == b1
+        assert [x["id"] for x in client.get(f"{API}/lists/{crossover['id']}").json()["books"]] == [a1, b1]
+        assert client.get(f"/api/books/{a1}", params={"list": crossover["id"]}).json()["next"]["id"] == b1
     finally:
         client.patch(f"/api/books/{a2}", json={"hidden": False})
         clean()

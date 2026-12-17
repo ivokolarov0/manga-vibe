@@ -93,8 +93,8 @@ def libraries(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     counts = dict(db.query(Series.library_id, func.count(Series.id))
                   .filter(Series.missing_since.is_(None), *visible_series(db, request))
                   .group_by(Series.library_id).all())
-    return [{"id": l.id, "name": l.name, "root_path": l.root_path, "series": counts.get(l.id, 0),
-             "available": Path(l.root_path).is_dir(), "host_path": l.host_path} for l in db.query(Library)]
+    return [{"id": lib.id, "name": lib.name, "root_path": lib.root_path, "series": counts.get(lib.id, 0),
+             "available": Path(lib.root_path).is_dir(), "host_path": lib.host_path} for lib in db.query(Library)]
 
 
 class LibraryPatch(BaseModel):
@@ -184,7 +184,7 @@ SYSTEM_DIRS = {"bin", "boot", "dev", "etc", "lib", "lib32", "lib64", "libx32", "
 @router.get("/folders", dependencies=[manage])
 def folders(path: str = "", db: Session = Depends(get_db)) -> dict:
     """Folders inside the container, for the 'Add folder' picker. Only names of folders, nothing else."""
-    libs = {l.root_path for l in db.query(Library)}
+    libs = {lib.root_path for lib in db.query(Library)}
     data = config.DATA_DIR.resolve()
     if not path:
         if os.name == "nt":  # local development on Windows: list drives

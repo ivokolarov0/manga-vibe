@@ -140,8 +140,8 @@ def apply(db: Session, series: Series, data: dict, provider_id_name: str, provid
     if "links" not in locked:
         keep = []  # a refresh keeps the MangaUpdates link found earlier (it isn't looked up again)
         if series.external_id("mangaupdates") and provider_id_name != "mangaupdates":
-            keep = [{"site": l.site, "url": l.url}
-                    for l in db.query(Link).filter_by(series_id=series.id, site="MangaUpdates")]
+            keep = [{"site": link.site, "url": link.url}
+                    for link in db.query(Link).filter_by(series_id=series.id, site="MangaUpdates")]
         set_links(db, series, (data.get("links") or []) + keep)
     set_meta(series, provider_id_name, data.get("extra"))
     series.metadata_source = {"provider": provider_id_name, "id": str(provider_item_id)}
@@ -168,11 +168,11 @@ def apply(db: Session, series: Series, data: dict, provider_id_name: str, provid
 
 
 def add_links(db: Session, series: Series, links: list[dict]) -> None:
-    have = {(l.site, l.url) for l in db.query(Link).filter_by(series_id=series.id)}
-    for l in links:
-        if (l["site"], l["url"]) not in have:  # also once each when `links` lists one twice
-            have.add((l["site"], l["url"]))
-            db.add(Link(series_id=series.id, site=l["site"], url=l["url"]))
+    have = {(link.site, link.url) for link in db.query(Link).filter_by(series_id=series.id)}
+    for new in links:
+        if (new["site"], new["url"]) not in have:  # also once each when `links` lists one twice
+            have.add((new["site"], new["url"]))
+            db.add(Link(series_id=series.id, site=new["site"], url=new["url"]))
 
 
 def set_links(db: Session, series: Series, links: list[dict]) -> None:

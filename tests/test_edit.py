@@ -48,7 +48,7 @@ def test_edit_fields_are_locked_against_refresh(client, mock_http):
     s = client.get(f"/api/series/{sid}").json()
     assert s["title"] == "My Own Title" and s["description"] == "Mine." and s["start_year"] == 2008
     assert {t["name"] for t in s["tags"]} == {"Romance", "Fantasy", "Butler"}
-    assert [l["site"] for l in s["links"]] == ["Official"]
+    assert [link["site"] for link in s["links"]] == ["Official"]
     assert {"title_english", "description", "tags", "links", "authors"} <= set(s["locked_fields"])
 
     client.post(f"/api/series/{sid}/refresh")                      # provider data comes back...
