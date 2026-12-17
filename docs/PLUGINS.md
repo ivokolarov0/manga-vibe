@@ -672,8 +672,9 @@ It checks your plugin out next to MangaVibe's `main` and:
   plugin's `conftest.py` is one to copy).
 
 Options, under `with:`: `mangavibe-ref: v1.12.0` checks against another branch or tag; `tests: false`
-for a plugin without tests. Packages MangaVibe doesn't have go in a `requirements.txt` at the top of your
-repo. Run the same on your computer, with MangaVibe next to your plugin:
+for a plugin without tests. A `requirements.txt` at the top of your repo is installed for the checks only,
+e.g. for what your tests use: MangaVibe never installs it for the people who run your plugin (see
+[Python packages](#python-packages)). Run the same on your computer, with MangaVibe next to your plugin:
 
 ```bash
 python -m ruff format --config ../manga-vibe/ruff.toml .   # lay the code out first
@@ -1608,6 +1609,39 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
 - **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 70 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
+
+### Python packages
+
+> [!IMPORTANT]
+> MangaVibe doesn't install packages for plugins. Installing a plugin copies its file or folder, nothing
+> more: no `pip install`, in Docker or in the Windows, Mac and Linux apps. A plugin that imports a package
+> MangaVibe doesn't have fails to load on everyone else's MangaVibe, even when it passes its checks (they
+> install your `requirements.txt` for the tests only).
+
+A plugin may import:
+
+- **Python's standard library**;
+- **the packages MangaVibe ships**: the ones in its [`requirements.txt`](../requirements.txt) without a
+  `sys_platform` marker (`httpx`, `fastapi`, `sqlalchemy`, `pillow`, `rapidfuzz`, `natsort`, `jinja2`,
+  `pymupdf`...). The ones with a marker are only in one desktop app. Their versions follow MangaVibe's, so
+  use what they've had for a while rather than their newest features;
+- **pure-Python code you bundle in your plugin's folder** (a folder plugin, not a single file), imported
+  relatively, because the plugin's folder isn't on Python's import path:
+
+  ```
+  my-plugin/
+    __init__.py         from ._vendor import tinyparser
+    _vendor/
+      __init__.py
+      tinyparser.py     its own imports relative too: from . import helpers
+      LICENSE           the bundled code's licence, which must let you pass it on
+  ```
+
+  Only pure Python: a package with compiled parts (`.pyd`, `.so`) is built for one system and one Python
+  version, and MangaVibe runs on Linux, Windows and macOS. Keep it small, since every install downloads it.
+
+Need a package MangaVibe doesn't have? Ask for it in an issue. A package added to MangaVibe's own
+`requirements.txt` comes with the next release, and its notes say so.
 
 ## Styling: plugins and your own custom.css
 
