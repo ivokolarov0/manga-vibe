@@ -79,7 +79,7 @@ def install(body: InstallBody) -> dict:
     try:
         updater.install_in_background(body.sha, body.db)
     except RuntimeError as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     _started(latest.get("version") or body.sha[:7], body.db)
     return {"ok": True}
 
@@ -113,9 +113,9 @@ def rollback(body: RollbackBody) -> dict:
         updater.rollback_in_background(body.sha, body.db)
     except updater.NeedsDbChoice as e:
         # 409 with the details: the browser asks what to do with the database and sends it back
-        raise HTTPException(409, {"message": str(e), "needs_db": e.detail})
+        raise HTTPException(409, {"message": str(e), "needs_db": e.detail}) from None
     except RuntimeError as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     _started(body.sha[:7], body.db, rollback=True)
     return {"ok": True}
 

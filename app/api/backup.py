@@ -109,8 +109,8 @@ async def import_(request: Request) -> dict:
                      details={"from": result.get("from"), "safety_copy": result.get("safety_copy")})
         return result
     except backup.ImportRefused as e:
-        raise HTTPException(400, t(e.text, **e.values))
+        raise HTTPException(400, t(e.text, **e.values)) from None
     except backup.Busy as e:
-        raise HTTPException(409, t(e.text, **e.values))
+        raise HTTPException(409, t(e.text, **e.values)) from None
     finally:
         path.unlink(missing_ok=True)

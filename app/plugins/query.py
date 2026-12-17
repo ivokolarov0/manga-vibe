@@ -97,7 +97,7 @@ def number(params: Params, key: str) -> int | None:
     try:
         return int(raw)
     except ValueError:
-        raise HTTPException(422, t("{key} must be a whole number", key=key))
+        raise HTTPException(422, t("{key} must be a whole number", key=key)) from None
 
 
 def day(params: Params, key: str) -> date | None:
@@ -110,7 +110,7 @@ def day(params: Params, key: str) -> date | None:
             raise ValueError
         return date.fromisoformat(raw)
     except ValueError:
-        raise HTTPException(422, t("{key} must be a day like 2026-11-27", key=key))
+        raise HTTPException(422, t("{key} must be a day like 2026-11-27", key=key)) from None
 
 
 def time_zone(params: Params) -> tzinfo:

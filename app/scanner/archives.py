@@ -276,14 +276,14 @@ def _entries(path: StrPath, fmt: str | None) -> list[str]:
         try:
             with zipfile.ZipFile(path) as z:
                 return [i.filename for i in z.infolist() if not i.is_dir()]
-        except zipfile.BadZipFile:
+        except zipfile.BadZipFile as e:
             if SEVENZIP:
                 try:
                     return _7z_list(path)
                 except ArchiveError:
                     pass
             raise ArchiveError("The ZIP file is damaged or incomplete (maybe it didn't finish "
-                               "downloading). Try getting a new copy of it.")
+                               "downloading). Try getting a new copy of it.") from e
     if fmt == "rar":
         try:
             import rarfile
@@ -295,7 +295,7 @@ def _entries(path: StrPath, fmt: str | None) -> list[str]:
                     return _7z_list(path)
                 except ArchiveError:
                     pass
-            raise ArchiveError(f"The RAR file is damaged or can't be opened ({type(e).__name__}: {e})")
+            raise ArchiveError(f"The RAR file is damaged or can't be opened ({type(e).__name__}: {e})") from e
     if fmt == "7z":
         return _7z_list(path)
     raise UnsupportedFormat(f"{(fmt or 'unknown').upper()} files are not supported yet")
@@ -508,7 +508,7 @@ def _pdf_open(path: StrPath) -> "pymupdf.Document":
     try:
         doc = pymupdf.open(path)
     except Exception as e:
-        raise ArchiveError(f"The PDF file is damaged or can't be opened ({e})")
+        raise ArchiveError(f"The PDF file is damaged or can't be opened ({e})") from e
     if doc.needs_pass:
         doc.close()
         raise ArchiveError("The PDF is password protected")

@@ -199,7 +199,7 @@ def folders(path: str = "", db: Session = Depends(get_db)) -> dict:
     try:
         entries = sorted(os.scandir(base), key=lambda e: natural_key(e.name))
     except OSError as e:
-        raise HTTPException(403, t("Can't open this folder: {error}", error=e.strerror))
+        raise HTTPException(403, t("Can't open this folder: {error}", error=e.strerror)) from None
     for e in entries:
         try:
             if not e.is_dir() or e.name.startswith((".", "@", "#")):
@@ -514,7 +514,7 @@ def run_global_action(plugin_id: str, action_key: str, db: Session = Depends(get
         db.commit()
     except Exception as e:
         db.rollback()
-        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}"))
+        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
     return action_result(result)
 
 
@@ -566,7 +566,7 @@ def toggle_plugin(plugin_id: str, body: PluginToggle, db: Session = Depends(get_
     try:
         done = plugins.switch(db, plugin_id, body.enabled)
     except SwitchRefused as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     if was_on != body.enabled:
         p = plugins.plugins[plugin_id]
         # the others it switched on or off with it (a plugin it replaced in a job, one it needs)
@@ -638,9 +638,9 @@ def _put_in_version(db: Session, run: Callable[[], object], kind: str, plugin_id
         message = run()
     except plugin_updates.NeedsApproval as e:
         # 409: the browser shows the list and sends it back once the owner agrees
-        raise HTTPException(409, {"message": str(e), "permissions": e.permissions})
+        raise HTTPException(409, {"message": str(e), "permissions": e.permissions}) from None
     except plugin_updates.UpdateError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
     if kind:
         p = plugins.plugins.get(plugin_id)
         activity.log(kind, p.name if p else plugin_id, target=("plugin", plugin_id),
@@ -674,7 +674,7 @@ def plugin_releases(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     try:
         return {"releases": plugin_updates.releases(db, p)}
     except plugin_updates.UpdateError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
 
 
 @router.get("/plugins/available", dependencies=[manage])
@@ -693,7 +693,7 @@ def add_plugin_source(body: PluginSource, db: Session = Depends(get_db)) -> dict
     try:
         plugin_sources.add(db, body.url)
     except plugin_sources.SourceError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
     activity.log("plugin_source.added", _address(body.url))
     return plugin_sources.available(db)
 
@@ -709,7 +709,7 @@ def remove_plugin_source(body: PluginSource, db: Session = Depends(get_db)) -> d
     try:
         plugin_sources.remove(db, body.url)
     except plugin_sources.SourceError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
     activity.log("plugin_source.removed", _address(body.url))
     return plugin_sources.available(db)
 
@@ -742,9 +742,9 @@ def uninstall_plugin(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     try:
         message = plugin_sources.uninstall(db, plugin_id)
     except SwitchRefused as e:
-        raise HTTPException(409, str(e))
+        raise HTTPException(409, str(e)) from None
     except plugin_updates.UpdateError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from None
     activity.log("plugin.uninstalled", name, target=("plugin", plugin_id), details={"version": version})
     return {"message": message, "reload": reload, **list_plugins(db)}
 
