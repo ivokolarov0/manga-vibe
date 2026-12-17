@@ -656,7 +656,10 @@ jobs:
 It checks your plugin out next to MangaVibe's `main` and:
 
 - **imports only the SDK** (`python -m app.plugins.check`, see [The SDK](#the-sdk));
-- **follows MangaVibe's Python rules**: ruff with MangaVibe's `ruff.toml`;
+- **follows MangaVibe's Python rules**: ruff with MangaVibe's `ruff.toml`, type annotations too: every
+  function says what its arguments are and what it returns (hooks as `Plugin` has them, with `ctx: Context`
+  and positional-only), but for your tests (`test_*.py` and `conftest.py`). A route's `-> dict` wants
+  `APIRouter(route_class=Route)` (see [The SDK](#the-sdk));
 - **is laid out as MangaVibe's Python is**: `ruff format --check` with that `ruff.toml` fails on a `.py`
   file the formatter would change, and names it. Only the layout (line breaks, indentation, spacing,
   quotes) is checked, never what the code does, and `python -m ruff format --config ../manga-vibe/ruff.toml .`

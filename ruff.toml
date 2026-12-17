@@ -74,5 +74,9 @@ ignore = [
 # Tests don't need type annotations (ANN: a test returns nothing; fixtures are found by name), and pytest
 # fixtures are imported and then named as test arguments, which looks like a redefinition (F811)
 "tests/**" = ["ANN", "F811"]
+# ...and the same for a plugin's tests, which may sit at the top of its repo (a name without a / matches
+# the file's name wherever it is, also when a plugin's checks use this file from ../manga-vibe)
+"test_*.py" = ["ANN", "F811"]
+"conftest.py" = ["ANN", "F811"]
 # the started app's output file stays open while it runs, so it can't be a `with`
 "*/try-app.py" = ["SIM115"]
