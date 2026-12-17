@@ -93,10 +93,10 @@ def permissions_of(p_or_cls: object) -> list[str]:
     if isinstance(raw, str):
         raw = [raw]
     out: list[str] = []
-    for x in raw:
-        x = str(x).strip()
-        if x and x not in out:
-            out.append(x)
+    for given in raw:
+        name = str(given).strip()
+        if name and name not in out:
+            out.append(name)
     return out
 
 

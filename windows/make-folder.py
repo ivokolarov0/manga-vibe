@@ -94,8 +94,8 @@ def add_tools(dest: Path) -> None:
     tools.mkdir()
     with zipfile.ZipFile(io.BytesIO(fetch(*UV))) as z:
         (tools / "uv.exe").write_bytes(z.read("uv.exe"))
-    with tempfile.TemporaryDirectory() as tmp:
-        tmp = Path(tmp)
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp = Path(tmp_dir)
         (tmp / "7zr.exe").write_bytes(fetch(*SEVENZIP_R))
         (tmp / "7z-setup.exe").write_bytes(fetch(*SEVENZIP))
         subprocess.run([str(tmp / "7zr.exe"), "x", "-y", f"-o{tmp / 'out'}", str(tmp / "7z-setup.exe"),

@@ -333,8 +333,8 @@ def release_notes(body: str) -> dict:
     notes: list[str] = []
     changes: list[str] = []
     section = None
-    for line in body.replace("\r", "").split("\n"):
-        line = line.strip()
+    for raw in body.replace("\r", "").split("\n"):
+        line = raw.strip()
         if line.startswith("#"):
             section = line.lstrip("#").strip().lower()
         elif line[:2] in ("* ", "- "):
@@ -452,8 +452,8 @@ def daily_loop() -> None:
 def _requirements(text: str) -> dict[str, str]:
     """{name: line} of a requirements.txt, comments and blank lines dropped."""
     out: dict[str, str] = {}
-    for line in text.replace("\r", "").split("\n"):
-        line = line.split("#", 1)[0].strip()
+    for raw in text.replace("\r", "").split("\n"):
+        line = raw.split("#", 1)[0].strip()
         if line:
             name = re.split(r"[=<>!~\[; ]", line, maxsplit=1)[0].lower().replace("_", "-")
             out[name] = line.replace(" ", "")

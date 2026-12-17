@@ -293,8 +293,8 @@ def send(ctx: Context, title: str, body: str) -> list[str]:
     failed: list[str] = []
     targets = [("ntfy", ctx.setting("ntfy_url")), ("Discord", ctx.setting("discord_webhook")),
                ("Apprise", ctx.setting("apprise_url"))]
-    for name, url in targets:
-        url = (url or "").strip()
+    for name, setting in targets:
+        url = (setting or "").strip()
         if not url:
             continue
         try:

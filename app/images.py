@@ -119,15 +119,15 @@ def resize(data: bytes, width: int, quality: int = 82, crop: str | None = None, 
     turns it a quarter clockwise. The width is the result's."""
     if crop:
         view = PageView(crop, view.half, view.turn)
-    with _resize_slots, Image.open(io.BytesIO(data)) as im:
+    with _resize_slots, Image.open(io.BytesIO(data)) as opened:
         # decode JPEGs at 1/2, 1/4 or 1/8 size directly: far less memory and CPU. Decoded big enough
         # for what comes after: a cropped page is at most 40% narrower (CROP_MAX a side), a half is
         # half as wide, a turned page is as wide as the page was tall
         want = width / (1 - 2 * CROP_MAX) if view.crop else width
-        want *= (2 if view.half else 1) * (im.width / im.height if view.turn else 1)
-        if im.format == "JPEG" and im.width > want:
-            im.draft("RGB", (round(want), round(im.height * want / im.width)))
-        im = ImageOps.exif_transpose(im)
+        want *= (2 if view.half else 1) * (opened.width / opened.height if view.turn else 1)
+        if opened.format == "JPEG" and opened.width > want:
+            opened.draft("RGB", (round(want), round(opened.height * want / opened.width)))
+        im = ImageOps.exif_transpose(opened)
         if im.mode not in ("RGB", "RGBA", "L"):
             im = im.convert("RGBA" if "transparency" in im.info else "RGB")
         if view.crop in CROP_MODES:

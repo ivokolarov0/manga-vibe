@@ -46,8 +46,8 @@ TAG = re.compile(r"""<(?:[^>"']|"[^"]*"|'[^']*')*>""")  # a tag, with > inside i
 def shown_text(text: str):
     """The text between tags (with letters in it)."""
     body = TAG.sub("\n", strip_markup(text))
-    for chunk in body.split("\n"):
-        chunk = chunk.strip()
+    for line in body.split("\n"):
+        chunk = line.strip()
         if chunk and LETTERS.search(chunk) and chunk not in ALLOWED:
             yield chunk
 
