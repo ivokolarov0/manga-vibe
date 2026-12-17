@@ -119,7 +119,8 @@ def test_tiles_without_an_id_or_twice_are_left_out():
 
 def test_a_saved_layout_is_cleaned():
     assert clean_layout(None) == {"order": [], "hidden": []}
-    assert clean_layout({"order": ["a", 3, "a", "", "b"], "hidden": "x", "other": 1}) == {"order": ["a", "b"], "hidden": []}
+    messy = {"order": ["a", 3, "a", "", "b"], "hidden": "x", "other": 1}
+    assert clean_layout(messy) == {"order": ["a", "b"], "hidden": []}
 
 
 def test_the_page_has_home(client):

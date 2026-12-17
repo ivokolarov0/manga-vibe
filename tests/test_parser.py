@@ -144,7 +144,8 @@ def test_volumes_and_chapters_sort_by_volume_then_chapter():
 
 def test_marked_extra_with_a_chapter_stays_after_that_chapter():
     from app.scanner.parser import Parsed, order_parsed
-    parsed = [parse(f, "Nana") for f in ["Nana ch06.zip", "Nana ch05.zip", "Nana ch04.zip", "Nana v02.cbz", "Nana v01.cbz"]]
+    names = ["Nana ch06.zip", "Nana ch05.zip", "Nana ch04.zip", "Nana v02.cbz", "Nana v01.cbz"]
+    parsed = [parse(f, "Nana") for f in names]
     parsed += [Parsed(name="Nana ch05 side.zip", chapter=5, extra=True),  # marked extra by the owner
                Parsed(name="Nana v02 bonus.cbz", volume=2, extra=True),
                Parsed(name="Nana loose extra.zip", extra=True)]

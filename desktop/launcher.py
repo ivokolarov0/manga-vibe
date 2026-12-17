@@ -576,7 +576,8 @@ def supervise(data: Path, opts: dict[str, Any], on_up: Callable[[str], object],
             if rc != 0:
                 tell(f"MangaVibe stopped with an error (exit code {rc}). The log is in {log_dir(data)}.")
             return rc
-        log("MangaVibe exited to be restarted" if rc == RESTART_EXIT else f"MangaVibe exited with code {rc}, starting it again")
+        log("MangaVibe exited to be restarted" if rc == RESTART_EXIT
+            else f"MangaVibe exited with code {rc}, starting it again")
 
 
 def _desktop(platform: str | None = None) -> ModuleType | None:

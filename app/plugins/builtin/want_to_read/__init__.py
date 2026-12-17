@@ -37,8 +37,8 @@ from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import Context, Page, Plugin, manager
-from app.plugins.sdk import (N_, Route, Series, SeriesExternalId, SeriesRead, content_rating, creators, get_setting, http, t,
-                             title_lang, visible_series)
+from app.plugins.sdk import (N_, Route, Series, SeriesExternalId, SeriesRead, content_rating, creators, get_setting,
+                             http, t, title_lang, visible_series)
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent

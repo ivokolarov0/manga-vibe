@@ -68,7 +68,8 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
             # a plugin's order (Plugin API 59, book_neighbours): the query to keep, and what it follows
             "keep": (other or {}).get("keep") or "", "follows": (other or {}).get("label") or "",
             # reader toggles for plugins that draw over pages, and their buttons for this book
-            "overlays": [{"plugin": p.id, "name": t(p.name or p.id), "label": t(p.overlay_label)} for p in overlay_plugins()],
+            "overlays": [{"plugin": p.id, "name": t(p.name or p.id), "label": t(p.overlay_label)}
+                         for p in overlay_plugins()],
             "hidden_boxes": db.query(OverlayHidden).filter_by(book_id=b.id).count(),
             # the plugin whose reader shows this book (e.g. a light novel), or None: the page reader
             "reader": (r.id if (r := plugins.reader_for(b.format)) else None),

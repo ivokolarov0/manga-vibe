@@ -72,7 +72,9 @@ def redirect_page(target: str, path: str) -> str:
 <link rel="canonical" href="{escape(to)}">
 <script>
   const to = {json.dumps(to)}, part = location.hash.slice(1);
-  location.replace(!part ? to : to.includes("#") && !to.includes("://") ? `${{to}}-${{part}}` : `${{to.split("#")[0]}}#${{part}}`);
+  location.replace(!part ? to
+                   : to.includes("#") && !to.includes("://") ? `${{to}}-${{part}}`
+                   : `${{to.split("#")[0]}}#${{part}}`);
 </script>
 <meta http-equiv="refresh" content="0; url={escape(to)}">
 <p>This page moved: <a href="{escape(to)}">{escape(to)}</a></p>

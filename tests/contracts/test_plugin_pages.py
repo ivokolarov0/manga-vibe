@@ -39,7 +39,8 @@ def test_the_built_in_pages_left_settings(client):
     assert 'class="page-missing"' in page and "This page isn&#x27;t available" in page
     # Home's See all and the Sidebar's entries go to the new addresses
     from app.plugins import manager
-    see_all = {s.key: s.see_all for pid in ("new-books", "release-calendar") for s in manager.plugins[pid].home_sections}
+    see_all = {s.key: s.see_all for pid in ("new-books", "release-calendar")
+               for s in manager.plugins[pid].home_sections}
     assert see_all == {"new": "#/p/new-books", "coming": "#/p/releases"}
     for key in ("new-books", "collections", "stats"):
         assert f'href="#/p/{key}"' in page and f"MangaVibe.page() === '{key}'" in page, key

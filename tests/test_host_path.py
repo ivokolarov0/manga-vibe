@@ -10,7 +10,8 @@ def lib(root, host):
 
 
 def test_host_path_joins_the_folder_under_the_root():
-    assert host_path(lib("/manga", "/volume1/manga"), "/manga/MF Ghost (Digital)") == "/volume1/manga/MF Ghost (Digital)"
+    library = lib("/manga", "/volume1/manga")
+    assert host_path(library, "/manga/MF Ghost (Digital)") == "/volume1/manga/MF Ghost (Digital)"
     assert host_path(lib("/manga/", "/volume1/manga/"), "/manga/A/B") == "/volume1/manga/A/B"
     # a Windows or SMB path gets backslashes
     assert host_path(lib("/manga", "\\\\NAS\\manga"), "/manga/MF Ghost") == "\\\\NAS\\manga\\MF Ghost"

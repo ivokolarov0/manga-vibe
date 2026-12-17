@@ -10,8 +10,8 @@ from collections.abc import Iterator
 from datetime import datetime, timedelta, UTC
 from typing import Any
 
-from sqlalchemy import (JSON, Column, ColumnElement, CursorResult, DateTime, Index, Integer, MetaData, Row, Select, String, Table,
-                        cast, func, or_, select)
+from sqlalchemy import (JSON, Column, ColumnElement, CursorResult, DateTime, Index, Integer, MetaData, Row, Select,
+                        String, Table, cast, func, or_, select)
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 

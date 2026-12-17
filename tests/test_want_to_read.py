@@ -87,7 +87,8 @@ def test_search_merges_and_limits(client, monkeypatch):
         d = {"title_english": f"T{pid}", "ids": ids, "genres": list(genres), "extra": extra or {}}
         return SimpleNamespace(data=d, provider_id=pid, url=None, cover_url=None)
     monkeypatch.setattr(manager.plugins["anilist"], "search",
-                        lambda ctx, q, year=None: [cand("10", {"anilist": 10}), cand("11", {"anilist": 11}, ["Hentai"])])
+                        lambda ctx, q, year=None: [cand("10", {"anilist": 10}),
+                                                   cand("11", {"anilist": 11}, ["Hentai"])])
     monkeypatch.setattr(manager.plugins["mangabaka"], "search",
                         lambda ctx, q, year=None: [cand("5", {"anilist": 10}, extra={"content_rating": "safe"})])
     clean()

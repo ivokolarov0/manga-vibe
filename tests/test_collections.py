@@ -34,7 +34,8 @@ def test_a_collection_shows_like_the_library(client):
         # the series page's menu, taking out, the cover
         menu = client.get(f"{API}/series/{other}/collections").json()
         assert menu == [{"id": c["id"], "name": "Picks", "has": True, "cover": False}]
-        assert client.patch(f"{API}/lists/{c['id']}", json={"cover_series_id": other}).json()["cover_series_id"] == other
+        changed = client.patch(f"{API}/lists/{c['id']}", json={"cover_series_id": other}).json()
+        assert changed["cover_series_id"] == other
         assert client.post(f"{API}/lists/{c['id']}/items/remove", json={"ids": [other]}).json() == {"removed": 1}
         assert client.get(f"{API}/lists/{c['id']}").json()["series"] == [hana]
         # renaming, sharing, deleting; names are checked

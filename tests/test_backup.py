@@ -137,7 +137,8 @@ def test_a_file_from_a_newer_version_is_refused(client, tmp_path):
         r = import_(client, bad)
         assert r.status_code == 400, r.text
         assert "newer MangaVibe" in r.json()["detail"] and "Update MangaVibe first" in r.json()["detail"]
-    assert "v99.0.0" in import_(client, _rewrite(data, tmp_path, manifest={"schema": 999, "version": "v99.0.0"})).json()["detail"]
+    newer = _rewrite(data, tmp_path, manifest={"schema": 999, "version": "v99.0.0"})
+    assert "v99.0.0" in import_(client, newer).json()["detail"]
     assert client.get("/api/settings").json()["card_size"] == before  # nothing changed
 
 

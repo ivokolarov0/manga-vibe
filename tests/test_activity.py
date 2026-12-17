@@ -161,7 +161,8 @@ def test_accounts_are_logged_with_the_right_person(client, fresh, accounts_on):
     assert one(client, "account.password_reset")["summary"] == "Kiddo"
     assert len(entries(client, kind="account.access_changed")) == 2
     removed = one(client, "account.removed")
-    assert (removed["summary"], removed["target"], removed["user_name"]) == ("Kiddo", ["account", str(added["id"])], "Ivo")
+    assert (removed["summary"], removed["target"], removed["user_name"]) == \
+        ("Kiddo", ["account", str(added["id"])], "Ivo")
     assert {"account.added", "account.admin_given", "account.admin_taken"} <= set(kinds(client))
 
 
@@ -311,10 +312,12 @@ def test_the_page_is_the_plugins_and_only_while_it_is_on(client, fresh):
 def test_the_page_knows_every_kind_the_app_logs():
     """Each of the app's kinds has its sentence on the page (activity_log.js SAID)."""
     from pathlib import Path
-    script = (Path(activity.__file__).parent / "plugins" / "builtin" / "activity_log" / "activity_log.js").read_text("utf-8")
+    folder = Path(activity.__file__).parent / "plugins" / "builtin" / "activity_log"
+    script = (folder / "activity_log.js").read_text("utf-8")
     missing = [k for k in activity.KINDS if f'"{k}":' not in script]
     assert not missing, f"activity_log.js has no words for {missing}"
-    assert set(activity.GROUPS) == set(__import__("re").findall(r'\["(\w+)", MV\.t\(', script.split("const GROUPS")[1].split(";")[0]))
+    groups = script.split("const GROUPS")[1].split(";")[0]
+    assert set(activity.GROUPS) == set(__import__("re").findall(r'\["(\w+)", MV\.t\(', groups))
 
 
 def test_the_people_filter_knows_people_who_are_gone(client, fresh):

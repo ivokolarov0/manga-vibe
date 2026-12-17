@@ -178,8 +178,8 @@ def test_nothing_runs_before_the_permissions_are_approved(client, src):
 
 def test_permissions_worked_out_by_code(client, src):
     from app.plugin_sources import UNREADABLE
-    src.files["someone/srchello"] = ("PERMS = ['Reads book files']\n"
-                                     + plugin_code("srchello").replace('    repo', '    permissions = list(PERMS)\n    repo'))
+    asking = plugin_code("srchello").replace('    repo', '    permissions = list(PERMS)\n    repo')
+    src.files["someone/srchello"] = "PERMS = ['Reads book files']\n" + asking
     send = lambda accept: client.post("/api/plugins/available/install",  # noqa: E731
                                       json={"source": OFFICIAL, "id": "srchello", "accept_permissions": accept})
     r = send([])
@@ -200,7 +200,8 @@ def test_installing_starts_the_other_plugins_again(client, src):
     try:
         client.post("/api/plugins/reload")
         before = log.read_text()
-        assert client.post("/api/plugins/available/install", json={"source": OFFICIAL, "id": "srchello"}).status_code == 200
+        installed = client.post("/api/plugins/available/install", json={"source": OFFICIAL, "id": "srchello"})
+        assert installed.status_code == 200
         assert len(log.read_text()) == len(before) + 1
     finally:
         (PLUGINS / "starter.py").unlink()

@@ -176,7 +176,8 @@ def estimate(series: Series, loose: Iterable[Book]) -> list[dict] | None:
         per = total / n
         starts = [math.floor(per * k) + 1 for k in range(n)]
     ends = [s - 1 for s in starts[1:]] + [total]
-    return [{"number": k + 1, "first": a, "last": b, "chapters": None} for k, (a, b) in enumerate(zip(starts, ends, strict=True))]
+    return [{"number": k + 1, "first": a, "last": b, "chapters": None}
+            for k, (a, b) in enumerate(zip(starts, ends, strict=True))]
 
 
 # ---------------------------------------------------------------- which one

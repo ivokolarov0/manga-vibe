@@ -155,8 +155,13 @@ def test_plugins_see_the_series_before_it_goes(client, monkeypatch):
     folder, sid = make_series(client, "Hooked Series")
     seen = []
     real = manager.run_hook
-    monkeypatch.setattr(manager, "run_hook", lambda db, hook, *a: (seen.append((hook, a[0].folder_name, folder.exists()))
-                                                                    if hook == "on_series_deleted" else real(db, hook, *a)))
+
+    def run_hook(db, hook, *a):
+        if hook == "on_series_deleted":
+            return seen.append((hook, a[0].folder_name, folder.exists()))
+        return real(db, hook, *a)
+
+    monkeypatch.setattr(manager, "run_hook", run_hook)
     assert client.delete(f"/api/series/{sid}").status_code == 200
     assert seen == [("on_series_deleted", "Hooked Series", True)]
 
@@ -192,7 +197,8 @@ def test_bulk_actions(client):
     client.post("/api/series/bulk", json={"ids": [a], "action": "unfavorite"})
     assert client.get(f"/api/series/{a}").json()["favorite"] is False
     # refresh only queues series that have a metadata source
-    assert client.post("/api/series/bulk", json={"ids": [a, b], "action": "refresh"}).json() == {"done": 0, "skipped": 2}
+    done = client.post("/api/series/bulk", json={"ids": [a, b], "action": "refresh"}).json()
+    assert done == {"done": 0, "skipped": 2}
     assert client.post("/api/series/bulk", json={"ids": [a], "action": "rename"}).status_code == 400
     for sid in (a, b):
         client.delete(f"/api/series/{sid}")

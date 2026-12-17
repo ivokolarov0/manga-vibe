@@ -23,7 +23,8 @@ def test_progress_only_forward(client):
         assert client.put(url, json={"page": 4, "reader": True, "only_forward": True}).json()["page"] == 4
         # finished offline: read; then nothing offline unreads it
         last = book["page_count"] - 1
-        assert client.put(url, json={"page": last, "completed": True, "reader": True, "only_forward": True}).json()["completed"]
+        done = {"page": last, "completed": True, "reader": True, "only_forward": True}
+        assert client.put(url, json=done).json()["completed"]
         kept = client.put(url, json={"page": 2, "reader": True, "only_forward": True}).json()
         assert (kept["page"], kept["completed"], kept["saved"]) == (last, True, False)
         # without only_forward, the reader's own saves still go back (a re-read)

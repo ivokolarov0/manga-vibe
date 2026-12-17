@@ -46,8 +46,8 @@ class Optimize(Plugin):
         SettingDef("quality", "Quality", options=QUALITY_OPTIONS, default="normal",
                    help="Lossy: Normal looks the same as the original when reading."),
     ]
-    actions = [Action("optimize", "Optimize this series", confirm=REPLACES.format(fmt="the format picked "
-                                                                                     "in Settings → Plugins → Optimize"))]
+    actions = [Action("optimize", "Optimize this series",
+                      confirm=REPLACES.format(fmt="the format picked in Settings → Plugins → Optimize"))]
     global_actions = [
         Action("all", "Optimize all series", confirm=REPLACES.format(fmt="the format picked above")
                + " This can take hours; reading works meanwhile."),
@@ -119,7 +119,8 @@ class Optimize(Plugin):
             return done
         waiting = max(0, len(core.queue()) - 1)
         s = core.state
-        parts = [t("Optimizing {series}, book {book} of {books}", series=s["series"] or "…", book=s["book"], books=s["books"])]
+        parts = [t("Optimizing {series}, book {book} of {books}", series=s["series"] or "…", book=s["book"],
+                   books=s["books"])]
         if waiting:
             parts.append(tn("{n} series waiting", "{n} series waiting", waiting))
         return " · ".join(parts + [done])

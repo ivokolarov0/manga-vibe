@@ -59,10 +59,12 @@ section{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 h2{font-size:15px;margin:0 0 4px}small{display:block;color:var(--soft);margin-bottom:10px}
 ul{list-style:none;margin:0 0 10px;padding:0}li{display:flex;gap:8px;align-items:center;padding:6px 0}
 li+li{border-top:1px solid var(--line)}li span{flex:1;overflow-wrap:anywhere}
-button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#2a2421;color:var(--text);padding:6px 12px;cursor:pointer}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#2a2421;color:var(--text);
+  padding:6px 12px;cursor:pointer}
 button.primary{background:var(--accent);border-color:var(--accent);color:#1b120e;font-weight:600;padding:8px 18px}
 button.link{border:0;background:none;color:var(--soft);padding:2px 6px}
-input[type=number]{font:inherit;width:90px;background:#2a2421;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+input[type=number]{font:inherit;width:90px;background:#2a2421;color:var(--text);border:1px solid var(--line);
+  border-radius:8px;padding:6px 8px}
 label{display:flex;gap:10px;align-items:flex-start}
 .error{color:#ff8f7a;min-height:1.4em;margin:8px 0}.end{display:flex;justify-content:flex-end}
 </style>
@@ -93,7 +95,8 @@ const $ = (id) => document.getElementById(id);
 let folders = [];
 function show() {
   $("folders").replaceChildren(...folders.map((f, i) => {
-    const li = document.createElement("li"), name = document.createElement("span"), rm = document.createElement("button");
+    const li = document.createElement("li"), name = document.createElement("span"),
+      rm = document.createElement("button");
     name.textContent = f; rm.textContent = "Remove"; rm.className = "link";
     rm.onclick = () => { folders.splice(i, 1); show(); };
     li.append(name, rm); return li;

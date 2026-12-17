@@ -195,7 +195,8 @@ def bookcase(series: Series, books: Sequence[Book], vmap: dict | None = None) ->
             else:
                 extras_end.append(b)
 
-    ordered = sorted([(v, volumes[v]) for v in volumes] + [(float(n), {"kind": "missing", "number": n}) for n in missing],
+    ordered = sorted([(v, volumes[v]) for v in volumes]
+                     + [(float(n), {"kind": "missing", "number": n}) for n in missing],
                      key=lambda pair: pair[0])
     items, order = [], _reading_order(books)
     for v, item in ordered:

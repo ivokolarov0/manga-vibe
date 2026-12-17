@@ -79,7 +79,8 @@ NEEDS_IMAGE = N_("This version needs a new Docker image. See github.com/ivokolar
 NEEDS_INSTALLER = N_("This version needs a new installer. Download it from github.com/ivokolarov0/manga-vibe/releases")
 NEEDS_APP = N_("This version needs a new download of the app. Get it from github.com/ivokolarov0/manga-vibe/releases")
 # going back to a version from before desktop/ (3.19.0 and older): its code doesn't know this launcher
-TOO_OLD_FOR_APP = N_("This version is older than this app and can't run in it. Go back to the version that came with the installer instead.")
+TOO_OLD_FOR_APP = N_("This version is older than this app and can't run in it. "
+                     "Go back to the version that came with the installer instead.")
 
 DB_BACKUPS = ".db-backups"  # in code/: copies of the database from before migrations ran
 KEEP_DB_BACKUPS = 3

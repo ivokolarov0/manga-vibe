@@ -1,5 +1,6 @@
 """How a series reads (app/direction.py): paged or vertical. The owner's choice, a plugin's default (the
-libraries plugin: its library's), then Settings → Reader. Paged always turns forward to the right, so there is no right to left any more."""
+libraries plugin: its library's), then Settings → Reader. Paged always turns forward to the right, so
+there is no right to left any more."""
 from sqlalchemy import text
 
 from app import db as appdb
@@ -50,11 +51,14 @@ def test_direction_in_order(client):
 
         # the library's mode
         for shelf in client.get("/api/plugins/libraries/api/shelves").json():
-            assert client.patch(f"/api/plugins/libraries/api/shelves/{shelf['id']}", json={"reader_mode": "vertical"}).status_code == 200
+            changed = client.patch(f"/api/plugins/libraries/api/shelves/{shelf['id']}",
+                                   json={"reader_mode": "vertical"})
+            assert changed.status_code == 200
         assert direction(client, sid) == ("vertical", "plugin")
         assert client.get("/api/plugins/libraries/api/shelves").json()[0]["reader_mode"] == "vertical"
         for bad in ("sideways", "rtl", "ltr"):
-            assert client.patch(f"/api/plugins/libraries/api/shelves/{lib}", json={"reader_mode": bad}).status_code == 400
+            refused = client.patch(f"/api/plugins/libraries/api/shelves/{lib}", json={"reader_mode": bad})
+            assert refused.status_code == 400
             assert client.patch(f"/api/series/{sid}", json={"reader_mode": bad}).status_code == 400
 
         # the owner's choice wins; "default" works it out again

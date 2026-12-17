@@ -65,7 +65,8 @@ def static_attributes(text: str):
 
 BOUND = re.compile(r"""(?:x-text|x-html|:title|:aria-label|:placeholder|:alt)="([^"]*)\"""")
 QUOTED = re.compile(r"""'((?:[^'\\]|\\.)*)'|`([^`]*)`""")
-CALL = re.compile(r"""(?:\b(?:t|tn|th)|MangaVibe\.t|MV\.t)\(\s*(?:'(?:[^'\\]|\\.)*'|`[^`]*`)(?:\s*,\s*'(?:[^'\\]|\\.)*')?""")
+CALL = re.compile(r"""(?:\b(?:t|tn|th)|MangaVibe\.t|MV\.t)\(\s*"""
+                  r"""(?:'(?:[^'\\]|\\.)*'|`[^`]*`)(?:\s*,\s*'(?:[^'\\]|\\.)*')?""")
 
 
 def looks_like_words(s: str) -> bool:
@@ -87,7 +88,8 @@ def bound_texts(text: str):
                 yield f"{s!r} in {m[0][:80]}"
 
 
-SCRIPT_CALL = re.compile(r"""(?<![\w.])(?:MV\.|MangaVibe\.)?(toast|confirm|prompt)\(\s*(["'`])((?:(?!\2)[^\\]|\\.)*)\2""")
+SCRIPT_CALL = re.compile(r"""(?<![\w.])(?:MV\.|MangaVibe\.)?(toast|confirm|prompt)\(\s*"""
+                         r"""(["'`])((?:(?!\2)[^\\]|\\.)*)\2""")
 
 
 def script_texts(text: str):
@@ -116,7 +118,8 @@ def test_scripts_have_no_hardcoded_messages(path):
 def test_the_checks_find_hardcoded_text():
     """The checks above catch what they should, and let t() through."""
     assert list(shown_text("<p>Hello there</p><p>{{ t('Fine') }}</p>")) == ["Hello there"]
-    assert list(static_attributes('<b title="Close it" :title="x" aria-label="{{ t(\'Fine\') }}">')) == ['title="Close it"']
+    tag = '<b title="Close it" :title="x" aria-label="{{ t(\'Fine\') }}">'
+    assert list(static_attributes(tag)) == ['title="Close it"']
     assert len(list(bound_texts("""<b x-text="on ? 'Turn it off' : t('Fine')" :title="'files'">"""))) == 1
     assert list(script_texts('toast("Saved it"); toast(t("Fine")); confirm(`Delete ${x}?`)')) == \
         ['toast("Saved it")', "confirm(`Delete ${x}?`)"]

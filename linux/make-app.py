@@ -94,7 +94,8 @@ PYGOBJECT = ("https://files.pythonhosted.org/packages/source/p/pygobject/pygobje
 # Built on a new system, GLib's headers would make PyGObject call functions only new GLibs have
 # (g_assertion_message_cmpint: 2.78); this keeps it to what 2.64, PyGObject's own minimum, has
 GLIB_TARGET = "-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_2_64 -DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_2_64"
-PYGOBJECT_BUILD = ("meson-python==0.22.1", "meson==1.12.1", "ninja==1.13.2", "patchelf==0.19.2.0")  # for this build only
+# for this build only
+PYGOBJECT_BUILD = ("meson-python==0.22.1", "meson==1.12.1", "ninja==1.13.2", "patchelf==0.19.2.0")
 # The libraries PyGObject may take from the system: GLib's own, which must be the ones the system's
 # GTK uses. Anything else it links (libffi: .so.8 on new systems, .so.7 on Debian 11) is copied
 # next to it, as manylinux wheels do.

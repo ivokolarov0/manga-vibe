@@ -67,7 +67,8 @@ register(Job("library-query", N_("Library filters and sorting"), required=True,
 register(Job("view:card", N_("Series cards"), required=True,
              description=N_("How a series looks in the library grid, its list view and Continue reading")))
 register(Job("view:library", N_("Library page"), required=True,
-             description=N_("The library: its filters' buttons, the cards, paging and multi-select, from MangaVibe.library")))
+             description=N_("The library: its filters' buttons, the cards, paging and multi-select, "
+                            "from MangaVibe.library")))
 register(Job("view:continue", N_("Continue reading page"), required=True,
              description=N_("The series in progress, from MangaVibe.continue")))
 register(Job("view:home", N_("Home page"), required=True,
@@ -82,7 +83,8 @@ register(Job("dialog:edit", N_("Edit dialog"), required=True,
 register(Job("dialog:fix-match", N_("Fix match dialog"), required=True,
              description=N_("Picking the right metadata for a series, drawn with fixMatch()")))
 register(Job("view:nav", N_("Navigation"), required=True,
-             description=N_("The top bar and Library / Continue (a bar, or a sidebar); it must keep the Settings button")))
+             description=N_("The top bar and Library / Continue (a bar, or a sidebar); "
+                            "it must keep the Settings button")))
 # A Settings section's contract is the setting keys it changes (GET / PUT /api/settings). Not required: with
 # its plugin off, the section and its menu entry are gone, and the keys keep their values.
 for _key, _label, _description in (

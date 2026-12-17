@@ -139,8 +139,8 @@ def _seen_at(db: Session) -> datetime | None:
 
 
 @router.get("/feed")
-def feed(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"), tz: str | None = Query(None, max_length=60),
-         ctx: Context = Depends(plugin_ctx)) -> dict:
+def feed(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"),
+         tz: str | None = Query(None, max_length=60), ctx: Context = Depends(plugin_ctx)) -> dict:
     """The news by day (in the person's time zone), each day's series with their new books."""
     zone, lang = _zone(tz), title_lang(ctx.db)
     at = datetime.now(UTC).replace(tzinfo=None)  # what POST seen marks as seen: up to here
@@ -330,7 +330,8 @@ class NewBooks(Plugin):
         SettingDef("discord_webhook", N_("Discord webhook"), secret=True,
                    help=N_("The webhook address from a Discord channel's settings → Integrations")),
         SettingDef("apprise_url", N_("Apprise API address"), secret=True,
-                   help=N_("An Apprise API server's notify address, e.g. http://apprise:8000/notify/manga: it passes the message on to the services set up there")),
+                   help=N_("An Apprise API server's notify address, e.g. http://apprise:8000/notify/manga: "
+                           "it passes the message on to the services set up there")),
         SettingDef("notify_about", N_("Messages about"), default="all",
                    options=[("all", N_("Every series")), ("read", N_("Series someone reads"))]),
     ]

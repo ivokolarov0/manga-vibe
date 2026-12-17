@@ -121,15 +121,16 @@ def from_dmg(dmg: Path) -> Path:
         assert (volume / "MangaVibe.app" / "Contents" / "MacOS" / "MangaVibe").is_file(), "no MangaVibe.app"
         assert os.readlink(volume / "Applications") == "/Applications", "no Applications shortcut"
         hidden = [p.name for p in volume.iterdir() if p.name.startswith(".")]
-        assert any(n.startswith(".background") for n in hidden), f"no background: {hidden}"  # dmgbuild's .background.tiff
+        # dmgbuild's .background.tiff
+        assert any(n.startswith(".background") for n in hidden), f"no background: {hidden}"
         subprocess.run(["open", str(volume)], check=True)
         time.sleep(4)
         subprocess.run(["screencapture", "-x", str(shots / "dmg.png")], check=False)
         apps = Path(tempfile.mkdtemp(prefix="mangavibe-apps-")).resolve()
         subprocess.run(["ditto", str(volume / "MangaVibe.app"), str(apps / "MangaVibe.app")], check=True)
     finally:
-        subprocess.run(["osascript", "-e", f'tell application "Finder" to close (every window whose name is "{volume.name}")'],
-                       capture_output=True)
+        close = f'tell application "Finder" to close (every window whose name is "{volume.name}")'
+        subprocess.run(["osascript", "-e", close], capture_output=True)
         subprocess.run(["hdiutil", "detach", str(volume), "-force"], capture_output=True)
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(apps / "MangaVibe.app")], check=True)
     print(f"0. The .dmg has the app and an Applications shortcut; copied to {apps}")
@@ -339,7 +340,8 @@ def window_round(app: Path, res: Path) -> None:
             subprocess.run(["screencapture", "-x", str(shots / "failed.png")], check=False)
             f = data / "logs" / "mangavibe.log"
             if f.is_file():
-                print("\n----- logs/mangavibe.log (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-80:]))
+                end = "\n".join(f.read_text(errors="replace").splitlines()[-80:])
+                print("\n----- logs/mangavibe.log (end) -----\n" + end)
     shutil.rmtree(data, ignore_errors=True)
 
 
@@ -379,7 +381,8 @@ def first_run_round(app: Path, res: Path) -> None:
             subprocess.run(["screencapture", "-x", str(shots / "first-run-failed.png")], check=False)
             f = data / "logs" / "mangavibe.log"
             if f.is_file():
-                print("\n----- logs/mangavibe.log (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-40:]))
+                end = "\n".join(f.read_text(errors="replace").splitlines()[-40:])
+                print("\n----- logs/mangavibe.log (end) -----\n" + end)
     shutil.rmtree(root, ignore_errors=True)
 
 

@@ -84,7 +84,8 @@ def allowed(limit: str) -> list[str]:
 def fill_all(conn: Connection) -> None:
     """Migration 26: every series' rating, from what the database has."""
     tags: dict[int, list[str]] = {}
-    for sid, name in conn.execute(text("SELECT st.series_id, t.name FROM series_tag st JOIN tag t ON t.id = st.tag_id")):
+    for sid, name in conn.execute(text("SELECT st.series_id, t.name FROM series_tag st "
+                                       "JOIN tag t ON t.id = st.tag_id")):
         tags.setdefault(sid, []).append(name)
     baka: dict[int, object] = {}
     for sid, value in conn.execute(text("SELECT series_id, value FROM series_meta "

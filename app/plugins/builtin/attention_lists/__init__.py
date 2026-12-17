@@ -156,7 +156,8 @@ class Rows:
             for b in texts:
                 out.append({"key": f"err:{b.id}", "series_id": b.series_id, "series": self.name(b.series_id),
                             "book_id": b.id, "file": b.file_name, "path": b.path, "format": b.format,
-                            "error": N_("A text book (a light novel). Add a reader for text books in Settings → Plugins to read it (e.g. Light novel reader).")})
+                            "error": N_("A text book (a light novel). Add a reader for text books in "
+                                        "Settings → Plugins to read it (e.g. Light novel reader).")})
         return out
 
     def duplicates(self) -> list[dict]:
@@ -222,16 +223,18 @@ class AttentionLists(Plugin):
     # alert: counts towards the badge on Settings (missing chapters and unsupported books don't)
     # label and help: N_() marks them, the page shows them in its language (app/plugins/web.py)
     attention_lists = [
-        {"key": "unreadable", "label": N_("Errors"), "help": N_("These files could not be opened. The message says why."),
-         "alert": True, "view": "files"},
+        {"key": "unreadable", "label": N_("Errors"),
+         "help": N_("These files could not be opened. The message says why."), "alert": True, "view": "files"},
         {"key": "matches", "label": N_("Missing metadata"),
          "help": N_("No confident match was found online. Pick the right one, or open Fix match."), "alert": True,
          "view": "matches"},
         {"key": "same", "label": N_("Same match"),
-         "help": N_("These series are matched to the same entry online. Often one folder is split in two, or one match is wrong."),
+         "help": N_("These series are matched to the same entry online. "
+                    "Often one folder is split in two, or one match is wrong."),
          "alert": True, "view": "same"},
         {"key": "duplicates", "label": N_("Duplicates"),
-         "help": N_("Two or more files with the same chapter number. Both are kept."), "alert": True, "view": "duplicates"},
+         "help": N_("Two or more files with the same chapter number. Both are kept."), "alert": True,
+         "view": "duplicates"},
         {"key": "gaps", "label": N_("Missing chapters"),
          "help": N_("Gaps in the chapter numbers. Often fine (volumes may cover them)."), "view": "gaps"},
         {"key": "unsupported", "label": N_("Not supported"),

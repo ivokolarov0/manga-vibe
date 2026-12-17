@@ -138,7 +138,8 @@ def test_only_admins_manage(client, accounts_on):
             ("patch", f"/api/series/{sid}", {"reader_mode": "vertical"}), ("post", f"/api/series/{sid}/refresh", None),
             ("patch", f"/api/books/{book}", {"volume": 2}), ("put", "/api/plugins/accounts", {"enabled": False}),
             ("get", "/api/update", None), ("post", f"{A}/accounts", {"name": "Hack", "password": "hack"}),
-            ("post", f"{L}/shelves", {"name": "Mine"}), ("post", "/api/series/bulk", {"ids": [sid], "action": "refresh"})):
+            ("post", f"{L}/shelves", {"name": "Mine"}),
+            ("post", "/api/series/bulk", {"ids": [sid], "action": "refresh"})):
         r = getattr(other, method)(url, **({"json": body} if body is not None else {}))
         assert r.status_code == 403, (method, url, r.status_code)
     # but reading things are the kid's to do

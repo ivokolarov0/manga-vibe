@@ -596,7 +596,8 @@ def test_rollback_api(client, image, dbfile, monkeypatch):
 def test_rollback_in_background_asks_about_the_database(image, dbfile, monkeypatch):
     """A download is only known to be older than the database once it's there: the status asks."""
     code = config.DATA_DIR / "code"
-    monkeypatch.setattr(updater, "offered", {SHA1: {**release(SHA1, "v0.9.0", None), "on_disk": False, "builtin": False}})
+    old = {**release(SHA1, "v0.9.0", None), "on_disk": False, "builtin": False}
+    monkeypatch.setattr(updater, "offered", {SHA1: old})
     monkeypatch.setattr(updater, "_download", downloader(version_files(migrations=2)))
     monkeypatch.setattr(updater.time, "sleep", lambda s: None)
     restarts = []

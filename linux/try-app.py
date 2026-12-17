@@ -109,7 +109,8 @@ class Target:
             unpacked = root / "unpacked"
             unpacked.mkdir()
             subprocess.run([str(image), "--appimage-extract"], cwd=unpacked, check=True, stdout=subprocess.DEVNULL)
-            self.kind, self.cmd, self.folder, self.program = "appimage", [str(image)], unpacked / "squashfs-root", str(image)
+            self.kind, self.cmd, self.program = "appimage", [str(image)], str(image)
+            self.folder = unpacked / "squashfs-root"
             return
         if "--tarball" in args:
             self.kind = "tarball"
@@ -188,6 +189,12 @@ def times_up(data: Path) -> int:
         return (data / "logs" / "mangavibe.log").read_text(errors="replace").count(UP_LINE)
     except OSError:
         return 0
+
+
+def stopped_clean(data: Path) -> bool:
+    """The app shut down the clean way after the launcher's last Quit, from its log."""
+    log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
+    return "Application shutdown complete" in log.split("Quitting MangaVibe")[-1]
 
 
 def restart_app(launcher: Launcher, data: Path) -> None:
@@ -376,8 +383,10 @@ from gi.repository import Gio, GLib
 service, path = sys.argv[1], sys.argv[2]
 bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
 def call(obj, iface, name, args, out):
-    return bus.call_sync(service, obj, iface, name, args, GLib.VariantType(out), Gio.DBusCallFlags.NONE, 5000, None).unpack()
-menu = call(path, "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.kde.StatusNotifierItem", "Menu")), "(v)")[0]
+    return bus.call_sync(service, obj, iface, name, args, GLib.VariantType(out), Gio.DBusCallFlags.NONE, 5000,
+                         None).unpack()
+menu = call(path, "org.freedesktop.DBus.Properties", "Get",
+            GLib.Variant("(ss)", ("org.kde.StatusNotifierItem", "Menu")), "(v)")[0]
 found = {}
 def walk(node):
     ident, props, children = node
@@ -416,7 +425,8 @@ walk(d.screen().root)
 if sys.argv[1:] == ["close"]:
     protocols, delete = d.intern_atom("WM_PROTOCOLS"), d.intern_atom("WM_DELETE_WINDOW")
     for w, _ in found:
-        w.send_event(protocol.event.ClientMessage(window=w, client_type=protocols, data=(32, [delete, X.CurrentTime, 0, 0, 0])))
+        w.send_event(protocol.event.ClientMessage(window=w, client_type=protocols,
+                                                  data=(32, [delete, X.CurrentTime, 0, 0, 0])))
     d.flush()
 print(json.dumps([info for _, info in found]))
 """
@@ -482,12 +492,14 @@ def window_rounds(t: Target) -> None:
         launcher = subprocess.Popen(t.cmd, env=env, stdout=output, stderr=subprocess.STDOUT)
         wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
         wait_until("the launcher to load the page", lambda: times_up(data) >= 1, 30)
-        wait_until("the window", lambda: any(w["viewable"] and w["width"] >= 480 for w in helper(folder, X_WINDOWS)), 30)
+        wait_until("the window",
+                   lambda: any(w["viewable"] and w["width"] >= 480 for w in helper(folder, X_WINDOWS)), 30)
         print("   its window:", helper(folder, X_WINDOWS))
         wait_until("the tray icon to register", lambda: '"service"' in found.read_text(), 30)
         item = json.loads([line for line in found.read_text().splitlines() if '"service"' in line][-1])
         menu = helper(folder, MENU, item["service"], item["path"])
-        assert {"Open MangaVibe", "Open in browser", "Start at login", "Open log folder", "Quit MangaVibe"} <= set(menu), menu
+        entries = {"Open MangaVibe", "Open in browser", "Start at login", "Open log folder", "Quit MangaVibe"}
+        assert entries <= set(menu), menu
         print("6. Started: a window with MangaVibe in it, and a tray icon with its menu")
         time.sleep(3)  # the library page draws
         screenshot("window.png")
@@ -518,8 +530,7 @@ def window_rounds(t: Target) -> None:
         helper(folder, MENU, item["service"], item["path"], "Quit MangaVibe")
         assert launcher.wait(timeout=60) == 0
         wait_until("the port to be free", lambda: port_free(port), 20)
-        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
-        assert "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], "the app wasn't stopped the clean way"
+        assert stopped_clean(data), "the app wasn't stopped the clean way"
         assert child and subprocess.run(["kill", "-0", str(child)], capture_output=True).returncode != 0
         print("10. Quit in the tray menu: the app was stopped first, then everything closed")
 
@@ -533,8 +544,7 @@ def window_rounds(t: Target) -> None:
         helper(folder, X_WINDOWS, "close")
         assert launcher.wait(timeout=60) == 0
         wait_until("the port to be free", lambda: port_free(port), 20)
-        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
-        assert "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], "the app wasn't stopped the clean way"
+        assert stopped_clean(data), "the app wasn't stopped the clean way"
         print("11. Without a tray, closing the window quits MangaVibe (the app stopped the clean way)")
 
         launcher = subprocess.Popen(t.cmd, env=env, stdout=output, stderr=subprocess.STDOUT)
@@ -552,8 +562,7 @@ def window_rounds(t: Target) -> None:
         launcher.send_signal(signal.SIGINT)  # Ctrl+C in the terminal it was started from
         assert launcher.wait(timeout=60) == 0
         wait_until("the port to be free", lambda: port_free(port), 20)
-        log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
-        assert "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], "the app wasn't stopped the clean way"
+        assert stopped_clean(data), "the app wasn't stopped the clean way"
         print("13. Ctrl+C: the same clean stop")
         log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
         if "didn't end" in log:  # desktop/linux.py ended a process that hung after Quit: say where
@@ -612,7 +621,8 @@ def first_run_round(t: Target) -> None:
             screenshot("first-run-failed.png")
             for f in (root / "launcher-output.txt", data / "logs" / "mangavibe.log"):
                 if f.is_file():
-                    print(f"\n----- {f.name} (end) -----\n" + "\n".join(f.read_text(errors="replace").splitlines()[-40:]))
+                    end = "\n".join(f.read_text(errors="replace").splitlines()[-40:])
+                    print(f"\n----- {f.name} (end) -----\n" + end)
     shutil.rmtree(root, ignore_errors=True)
 
 
