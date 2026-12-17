@@ -1,6 +1,7 @@
 """Plugin API 13, the app's side of Remote control (the MCP plugin lives in manga-vibe-mcp): a request
 whose user server code already knows (users.SCOPE_KEY), find_user(), plugins' own mcp_tools, the
 built-in plugin that moved out, and the page's lists that the MCP plugin copies."""
+
 import asyncio
 import json
 
@@ -49,6 +50,7 @@ def test_find_user(client):
 
     from app.main import app
     from app.models import Progress, SeriesState
+
     A = "/api/plugins/accounts/api"
     with SessionLocal() as db:
         assert manager.find_user(db, 1) is users.OWNER and manager.find_user(db, 2) is None
@@ -91,8 +93,11 @@ def _switches(known, disabled, moved=()):
         set_setting(db, "plugins_moved", sorted(moved))
         db.commit()
         manager.load_switches(db)
-        return (set(get_setting(db, "plugins_known", [])), set(get_setting(db, "plugins_disabled", [])),
-                get_setting(db, "plugins_moved", []))
+        return (
+            set(get_setting(db, "plugins_known", [])),
+            set(get_setting(db, "plugins_disabled", [])),
+            get_setting(db, "plugins_moved", []),
+        )
 
 
 def test_moved_builtin_plugin(client):
@@ -143,14 +148,51 @@ MCP_FILTERS = {
 }
 MCP_SORTS = ["title", "added", "updated", "read", "score", "year", "unread"]
 MCP_SETTINGS = [
-    "language", "title_language", "theme", "card_size", "grid_columns", "page_width", "page_width_series", "card_width",
-    "nav_position", "library_listing", "library_page_size", "library_view", "series_book_view", "shelf_turn",
-    "shelf_height", "shelf_overlap", "shelf_eye", "shelf_wood", "shelf_ribbon", "home_layout",
-    "reader_mode", "reader_fit",
-    "reader_spread", "auto_fullscreen", "preload", "reader_autohide", "reader_top_bar", "reader_drawer_side",
-    "reader_tap_layout", "reader_progress", "reader_volume_keys", "overlay_opacity", "overlay_outline",
-    "reader_brightness", "reader_contrast", "reader_colors", "reader_crop", "reader_wide", "reader_split_order",
-    "reader_scroll_speed", "reader_scroll_touch", "auto_match", "match_threshold", "include_adult", "auto_update",
+    "language",
+    "title_language",
+    "theme",
+    "card_size",
+    "grid_columns",
+    "page_width",
+    "page_width_series",
+    "card_width",
+    "nav_position",
+    "library_listing",
+    "library_page_size",
+    "library_view",
+    "series_book_view",
+    "shelf_turn",
+    "shelf_height",
+    "shelf_overlap",
+    "shelf_eye",
+    "shelf_wood",
+    "shelf_ribbon",
+    "home_layout",
+    "reader_mode",
+    "reader_fit",
+    "reader_spread",
+    "auto_fullscreen",
+    "preload",
+    "reader_autohide",
+    "reader_top_bar",
+    "reader_drawer_side",
+    "reader_tap_layout",
+    "reader_progress",
+    "reader_volume_keys",
+    "overlay_opacity",
+    "overlay_outline",
+    "reader_brightness",
+    "reader_contrast",
+    "reader_colors",
+    "reader_crop",
+    "reader_wide",
+    "reader_split_order",
+    "reader_scroll_speed",
+    "reader_scroll_touch",
+    "auto_match",
+    "match_threshold",
+    "include_adult",
+    "auto_update",
 ]
 SEE = " changed: update this test's lists, and FILTERS / SORTS / SETTINGS in manga-vibe-mcp's mcp/tools.py"
 
@@ -159,10 +201,12 @@ def test_lists_remote_control_copies():
     # the library's filters and sorts are the built-in library-query plugin's (#204); a plugin that
     # replaces it says its own in GET /api/library/schema, which the MCP plugin could read instead
     from app.plugins.builtin.library_query import SCHEMA
+
     page_filters = {f["key"]: [v for v, _ in f["options"]] for f in SCHEMA["filters"] if f["kind"] == "choice"}
     assert page_filters == MCP_FILTERS, "The library filters" + SEE
     assert [s["key"] for s in SCHEMA["sorts"]] == MCP_SORTS, "The library sorts" + SEE
     from app.api.system import DEFAULT_SETTINGS
+
     assert sorted(DEFAULT_SETTINGS) == sorted(MCP_SETTINGS), "The settings" + SEE
 
 

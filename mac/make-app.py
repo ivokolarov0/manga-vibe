@@ -28,6 +28,7 @@ MangaVibe), so its signature stays valid. It is ad-hoc signed (`codesign -s -`):
 doesn't run unsigned code, and without a Developer ID Gatekeeper asks once (Open Anyway).
 Building needs clang (Apple's command line tools: xcode-select --install) for the app's program.
 """
+
 import argparse
 import hashlib
 import io
@@ -50,22 +51,34 @@ BUILD = ROOT / "mac" / "build"
 
 _PBS = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/"
 PYTHON = {
-    "arm64": (_PBS + "cpython-3.12.16+20261110-aarch64-apple-darwin-install_only_stripped.tar.gz",
-              "2f11b8aa3726bdbd87dd9eb76568412faddf4f47e26913fa45d6a2e424972acd"),
-    "x86_64": (_PBS + "cpython-3.12.16+20261110-x86_64-apple-darwin-install_only_stripped.tar.gz",
-               "b78a4c479f1964ec484880bee567568266f68da102269fb93a05fe8716b45f91"),
+    "arm64": (
+        _PBS + "cpython-3.12.16+20261110-aarch64-apple-darwin-install_only_stripped.tar.gz",
+        "2f11b8aa3726bdbd87dd9eb76568412faddf4f47e26913fa45d6a2e424972acd",
+    ),
+    "x86_64": (
+        _PBS + "cpython-3.12.16+20261110-x86_64-apple-darwin-install_only_stripped.tar.gz",
+        "b78a4c479f1964ec484880bee567568266f68da102269fb93a05fe8716b45f91",
+    ),
 }
 SEVENZIP = {  # 7-Zip's "mac" build is arm64 only; Intel has its own
-    "arm64": ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-mac.tar.xz",
-              "b6f17920b4240940461dac8ef4009891881ac44d2a5ead625ede2ec8472185dd"),
-    "x86_64": ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-mac-x64.tar.xz",
-               "3af68b124052da7fc2a246c96b0bea6a68bfee389baa788f4cead1a133445586"),
+    "arm64": (
+        "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-mac.tar.xz",
+        "b6f17920b4240940461dac8ef4009891881ac44d2a5ead625ede2ec8472185dd",
+    ),
+    "x86_64": (
+        "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-mac-x64.tar.xz",
+        "3af68b124052da7fc2a246c96b0bea6a68bfee389baa788f4cead1a133445586",
+    ),
 }
 UV = {
-    "arm64": ("https://github.com/astral-sh/uv/releases/download/0.13.5/uv-aarch64-apple-darwin.tar.gz",
-              "743f85035a1996ecb350659e01cd9faea9709829be09b1b4b03c73eaf3c9cd73"),
-    "x86_64": ("https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-apple-darwin.tar.gz",
-               "b0f52b0e3945b4107d89024ea38e625683011fbfc05a0d98f9fa2d6dcee28c66"),
+    "arm64": (
+        "https://github.com/astral-sh/uv/releases/download/0.13.5/uv-aarch64-apple-darwin.tar.gz",
+        "743f85035a1996ecb350659e01cd9faea9709829be09b1b4b03c73eaf3c9cd73",
+    ),
+    "x86_64": (
+        "https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-apple-darwin.tar.gz",
+        "b0f52b0e3945b4107d89024ea38e625683011fbfc05a0d98f9fa2d6dcee28c66",
+    ),
 }
 
 BUNDLE_ID = "io.github.ivokolarov0.mangavibe"
@@ -93,8 +106,10 @@ def fetch(url: str, sha256: str) -> bytes:
             data = r.read()
     except urllib.error.URLError as e:
         if "CERTIFICATE_VERIFY_FAILED" in str(e):  # python.org's Python brings no certificates
-            sys.exit("This Python can't check https certificates. Run 'Install Certificates.command' in "
-                     "its Applications folder (python.org's Python), or use Homebrew's python3.")
+            sys.exit(
+                "This Python can't check https certificates. Run 'Install Certificates.command' in "
+                "its Applications folder (python.org's Python), or use Homebrew's python3."
+            )
         raise
     if hashlib.sha256(data).hexdigest() != sha256:
         sys.exit(f"{cache.name}: wrong checksum")
@@ -169,8 +184,10 @@ def add_python(res: Path, arch: str) -> None:
 def add_tools(res: Path, arch: str) -> None:
     tools = res / "tools"
     tools.mkdir()
-    for (url, sha256), want in ((UV[arch], {"uv": "uv"}),
-                                (SEVENZIP[arch], {"7zz": "7zz", "License.txt": "7-Zip-License.txt"})):
+    for (url, sha256), want in (
+        (UV[arch], {"uv": "uv"}),
+        (SEVENZIP[arch], {"7zz": "7zz", "License.txt": "7-Zip-License.txt"}),
+    ):
         with tarfile.open(fileobj=io.BytesIO(fetch(url, sha256))) as tar:
             for m in tar.getmembers():  # by file name, wherever the archive keeps it
                 name = m.name.rsplit("/", 1)[-1]
@@ -186,9 +203,20 @@ def add_tools(res: Path, arch: str) -> None:
 
 
 def add_packages(res: Path) -> None:
-    subprocess.run([str(res / "tools" / "uv"), "pip", "install", "--no-cache",
-                    "--python", str(res / "python" / "bin" / "python3"), "--break-system-packages",
-                    "-r", str(ROOT / "requirements.txt")], check=True)
+    subprocess.run(
+        [
+            str(res / "tools" / "uv"),
+            "pip",
+            "install",
+            "--no-cache",
+            "--python",
+            str(res / "python" / "bin" / "python3"),
+            "--break-system-packages",
+            "-r",
+            str(ROOT / "requirements.txt"),
+        ],
+        check=True,
+    )
 
 
 def add_code(res: Path, contents: Path, version: str) -> None:
@@ -198,10 +226,18 @@ def add_code(res: Path, contents: Path, version: str) -> None:
     for name in INSTALL_FILES:
         shutil.copy2(ROOT / "desktop" / name, res / name)
     # the Dock and Finder icon, made with the app's own Pillow (it writes .icns on any system)
-    subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-c",
-                    "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])",
-                    str(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png"), str(res / "MangaVibe.icns")],
-                   check=True, env=_clean_env())
+    subprocess.run(
+        [
+            str(res / "python" / "bin" / "python3"),
+            "-s",
+            "-c",
+            "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])",
+            str(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png"),
+            str(res / "MangaVibe.icns"),
+        ],
+        check=True,
+        env=_clean_env(),
+    )
     base = res / "base"
     base.mkdir()
     shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
@@ -222,8 +258,18 @@ def add_code(res: Path, contents: Path, version: str) -> None:
 
 def stub_command(out: Path, arch: str) -> list[str]:
     """clang's arguments for Contents/MacOS/MangaVibe."""
-    return ["clang", "-O2", "-Wall", "-Werror", "-arch", arch, f"-mmacosx-version-min={MIN_MACOS}",
-            "-o", str(out), str(STUB)]
+    return [
+        "clang",
+        "-O2",
+        "-Wall",
+        "-Werror",
+        "-arch",
+        arch,
+        f"-mmacosx-version-min={MIN_MACOS}",
+        "-o",
+        str(out),
+        str(STUB),
+    ]
 
 
 def add_program(res: Path, contents: Path, arch: str) -> None:
@@ -247,8 +293,14 @@ def is_macho(path: Path) -> bool:
             magic = f.read(4)
     except OSError:
         return False
-    return magic in (b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xfe\xed\xfa\xce",
-                     b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca")
+    return magic in (
+        b"\xcf\xfa\xed\xfe",
+        b"\xce\xfa\xed\xfe",
+        b"\xfe\xed\xfa\xcf",
+        b"\xfe\xed\xfa\xce",
+        b"\xca\xfe\xba\xbe",
+        b"\xbe\xba\xfe\xca",
+    )
 
 
 def sign(app: Path) -> None:
@@ -257,8 +309,9 @@ def sign(app: Path) -> None:
     files = [p for p in app.rglob("*") if p.is_file() and not p.is_symlink() and is_macho(p)]
     print(f"Signing {len(files)} programs and libraries")
     for i in range(0, len(files), 200):
-        subprocess.run(["codesign", "--force", "--sign", "-", *map(str, files[i:i + 200])],
-                       check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(
+            ["codesign", "--force", "--sign", "-", *map(str, files[i : i + 200])], check=True, stdout=subprocess.DEVNULL
+        )
     subprocess.run(["codesign", "--force", "--sign", "-", str(app)], check=True)
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
 
@@ -277,8 +330,12 @@ def dmg_settings(app: Path) -> dict:
         "icon_size": DMG_ICON_SIZE,
         "text_size": 13,
         "default_view": "icon-view",
-        "show_status_bar": False, "show_tab_view": False, "show_toolbar": False,
-        "show_pathbar": False, "show_sidebar": False, "show_icon_preview": False,
+        "show_status_bar": False,
+        "show_tab_view": False,
+        "show_toolbar": False,
+        "show_pathbar": False,
+        "show_sidebar": False,
+        "show_icon_preview": False,
     }
 
 
@@ -295,12 +352,32 @@ def make_dmg(app: Path, res: Path, version: str, arch: str) -> Path:
     dmg = BUILD / dmg_name(version, arch)
     dmg.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run([str(res / "tools" / "uv"), "pip", "install", "--quiet", "--python", sys.executable,
-                        "--target", tmp, "--require-hashes", "--no-deps", "-r", str(DMG_REQUIREMENTS)], check=True)
-        script = ("import json, sys, dmgbuild\n"
-                  "dmgbuild.build_dmg(sys.argv[1], 'MangaVibe', settings=json.loads(sys.argv[2]))\n")
-        subprocess.run([sys.executable, "-c", script, str(dmg), json.dumps(dmg_settings(app))],
-                       check=True, env={**_clean_env(), "PYTHONPATH": tmp})
+        subprocess.run(
+            [
+                str(res / "tools" / "uv"),
+                "pip",
+                "install",
+                "--quiet",
+                "--python",
+                sys.executable,
+                "--target",
+                tmp,
+                "--require-hashes",
+                "--no-deps",
+                "-r",
+                str(DMG_REQUIREMENTS),
+            ],
+            check=True,
+        )
+        script = (
+            "import json, sys, dmgbuild\n"
+            "dmgbuild.build_dmg(sys.argv[1], 'MangaVibe', settings=json.loads(sys.argv[2]))\n"
+        )
+        subprocess.run(
+            [sys.executable, "-c", script, str(dmg), json.dumps(dmg_settings(app))],
+            check=True,
+            env={**_clean_env(), "PYTHONPATH": tmp},
+        )
     subprocess.run(["hdiutil", "verify", str(dmg)], check=True, stdout=subprocess.DEVNULL)
     sha = hashlib.sha256(dmg.read_bytes()).hexdigest()
     (dmg.parent / (dmg.name + ".sha256")).write_text(f"{sha}  {dmg.name}\n", encoding="utf-8")
@@ -320,11 +397,18 @@ def main() -> None:
     sys.stdout.reconfigure(line_buffering=True)  # in order with uv's output
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dest", type=Path, default=BUILD / "MangaVibe.app", help="the app to build")
-    ap.add_argument("--arch", choices=("arm64", "x86_64"), default=arch_name(),
-                    help="Apple Silicon (arm64) or Intel (x86_64); default: this Mac's")
+    ap.add_argument(
+        "--arch",
+        choices=("arm64", "x86_64"),
+        default=arch_name(),
+        help="Apple Silicon (arm64) or Intel (x86_64); default: this Mac's",
+    )
     ap.add_argument("--version", help="the app's version (default: from git describe, e.g. 3.19.0-4-gabc1234)")
-    ap.add_argument("--dmg", action="store_true",
-                    help="then make mac/build/MangaVibe-<version>-mac-<arm64|intel>.dmg (and its .sha256)")
+    ap.add_argument(
+        "--dmg",
+        action="store_true",
+        help="then make mac/build/MangaVibe-<version>-mac-<arm64|intel>.dmg (and its .sha256)",
+    )
     args = ap.parse_args()
     if args.dmg and args.dest.name != "MangaVibe.app":
         sys.exit(f"--dmg needs the app to be called MangaVibe.app, not {args.dest.name}")
@@ -340,20 +424,27 @@ def main() -> None:
     add_code(res, contents, version)
     add_program(res, contents, args.arch)
     with tempfile.TemporaryDirectory() as data:  # the app's own Python, nothing from this Mac
-        check = subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-c", "import app.main"],
-                               cwd=res, capture_output=True, text=True,
-                               env=_clean_env(PATH=f"{res / 'tools'}:/usr/bin:/bin", DATA_DIR=data, START_WORKERS="0"))
+        check = subprocess.run(
+            [str(res / "python" / "bin" / "python3"), "-s", "-c", "import app.main"],
+            cwd=res,
+            capture_output=True,
+            text=True,
+            env=_clean_env(PATH=f"{res / 'tools'}:/usr/bin:/bin", DATA_DIR=data, START_WORKERS="0"),
+        )
     if check.returncode != 0:
         sys.exit(f"The built app can't import MangaVibe:\n{check.stderr}")
     # the program runs the launcher on the app's Python (--help: it stops before starting anything)
-    check = subprocess.run([str(contents / "MacOS" / "MangaVibe"), "--help"], capture_output=True, text=True,
-                           env=_clean_env())
+    check = subprocess.run(
+        [str(contents / "MacOS" / "MangaVibe"), "--help"], capture_output=True, text=True, env=_clean_env()
+    )
     if check.returncode != 0 or "--headless" not in check.stdout:
         sys.exit(f"The app's program doesn't run the launcher:\n{check.stdout}{check.stderr}")
     sign(app)
     size = sum(p.stat().st_size for p in app.rglob("*") if p.is_file() and not p.is_symlink())
-    print(f"\nDone: {app} ({args.arch}, {version}, {size / 1e6:.0f} MB)\nOpen it with:\n  open \"{app}\"\n"
-          f"or see its log in the terminal:\n  \"{contents / 'MacOS' / 'MangaVibe'}\"")
+    print(
+        f'\nDone: {app} ({args.arch}, {version}, {size / 1e6:.0f} MB)\nOpen it with:\n  open "{app}"\n'
+        f'or see its log in the terminal:\n  "{contents / "MacOS" / "MangaVibe"}"'
+    )
     if args.dmg:
         dmg = make_dmg(app, res, version, args.arch)
         print(f"\nDisk image: {dmg} ({dmg.stat().st_size / 1e6:.0f} MB)")

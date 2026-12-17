@@ -1,4 +1,5 @@
 """Background metadata worker: one thread, a queue, retries when providers are down."""
+
 import logging
 import queue
 import threading
@@ -17,11 +18,18 @@ REFRESH_DAYS = 7
 _q: "queue.Queue[tuple[str, int]]" = queue.Queue()
 _pending: set[tuple[str, int]] = set()
 _lock = threading.Lock()
-status = {"queued": 0, "current": None, "done": 0, "matched": 0, "failed": 0,
-          "providers_down_until": None,
-          # the current run of work (e.g. 2000 new series), for a progress bar: series handled
-          # since the queue was last empty, and when that run started (unix time)
-          "batch_done": 0, "batch_started": None}
+status = {
+    "queued": 0,
+    "current": None,
+    "done": 0,
+    "matched": 0,
+    "failed": 0,
+    "providers_down_until": None,
+    # the current run of work (e.g. 2000 new series), for a progress bar: series handled
+    # since the queue was last empty, and when that run started (unix time)
+    "batch_done": 0,
+    "batch_started": None,
+}
 
 
 def enqueue(kind: str, series_id: int) -> None:
@@ -40,8 +48,10 @@ def enqueue_unmatched() -> None:
     with SessionLocal() as db:
         if not get_setting(db, "auto_match", True):
             return
-        ids = [sid for (sid,) in db.query(Series.id).filter(Series.match_status == "unmatched",
-                                                            Series.missing_since.is_(None))]
+        ids = [
+            sid
+            for (sid,) in db.query(Series.id).filter(Series.match_status == "unmatched", Series.missing_since.is_(None))
+        ]
     for sid in ids:
         enqueue("match", sid)
     if ids:
@@ -51,8 +61,11 @@ def enqueue_unmatched() -> None:
 def enqueue_stale_releasing() -> None:
     cutoff = datetime.now(UTC) - timedelta(days=REFRESH_DAYS)
     with SessionLocal() as db:
-        rows = db.query(Series.id, Series.matched_at).filter(
-            Series.publication_status == "RELEASING", Series.metadata_source.is_not(None)).all()
+        rows = (
+            db.query(Series.id, Series.matched_at)
+            .filter(Series.publication_status == "RELEASING", Series.metadata_source.is_not(None))
+            .all()
+        )
     for sid, at in rows:
         if at is None or (at if at.tzinfo else at.replace(tzinfo=UTC)) < cutoff:
             enqueue("refresh", sid)
@@ -161,8 +174,12 @@ def enqueue_upgrades() -> None:
 def enqueue_missing_editions() -> None:
     """Matched series without the MangaUpdates editions list (matched before it was stored)."""
     with SessionLocal() as db:
-        ids = [sid for (sid,) in db.query(Series.id).filter(
-            Series.editions.is_(None), Series.has_external_id("mangaupdates"), Series.missing_since.is_(None))]
+        ids = [
+            sid
+            for (sid,) in db.query(Series.id).filter(
+                Series.editions.is_(None), Series.has_external_id("mangaupdates"), Series.missing_since.is_(None)
+            )
+        ]
     for sid in ids:
         enqueue("editions", sid)
 

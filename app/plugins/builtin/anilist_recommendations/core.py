@@ -9,6 +9,7 @@ combine() makes one "If you liked this" list of AniList's recommendations and Ma
 a series both name is shown once, with what one of them lacks (a cover, the year, the ids) taken from the
 other. Covers saved on the server go to ctx.cache_dir / "covers", one file per row key: the AniList id, or
 "mb<MangaBaka id>" for a series only MangaBaka names."""
+
 import re
 import threading
 import time
@@ -35,8 +36,13 @@ MB_LIMIT = 24  # the most MangaBaka gives per rail
 # MangaBaka's original language -> AniList's countryOfOrigin, as the MangaBaka provider maps it
 MB_COUNTRIES = {"ja": "JP", "ko": "KR", "zh": "CN", "zh-hk": "CN", "zh-tw": "TW"}
 # MangaBaka's status -> AniList's (the app's publication_status), as the MangaBaka provider maps it
-MB_STATUSES = {"releasing": "RELEASING", "completed": "FINISHED", "hiatus": "HIATUS",
-               "cancelled": "CANCELLED", "upcoming": "NOT_YET_RELEASED"}
+MB_STATUSES = {
+    "releasing": "RELEASING",
+    "completed": "FINISHED",
+    "hiatus": "HIATUS",
+    "cancelled": "CANCELLED",
+    "upcoming": "NOT_YET_RELEASED",
+}
 MU_SLUG = re.compile(r"(?=[0-9a-z]*[a-z])[0-9a-z]{1,13}")  # a MangaUpdates link id: base 36, has a letter
 KEY, MB_KEY = "recs", "mb"
 # what reading a site's answer raises when it isn't the shape expected (a list for an object, text for a
@@ -45,8 +51,11 @@ UNEXPECTED = (AttributeError, TypeError, KeyError, ValueError)
 # a row's details, from either site (the one that lacks one takes the other's)
 DETAILS = ("format", "country", "year", "status", "volumes", "chapters", "cover")
 RETRY_AFTER_FAILURE = 15 * 60  # a site didn't answer: ask again after this many seconds, not on every view
-TITLE_ORDER = {"english": ("english", "romaji", "native"), "romaji": ("romaji", "english", "native"),
-               "native": ("native", "romaji", "english")}
+TITLE_ORDER = {
+    "english": ("english", "romaji", "native"),
+    "romaji": ("romaji", "english", "native"),
+    "native": ("native", "romaji", "english"),
+}
 ROW_KEY = re.compile(r"(?:mb)?\d{1,12}")  # a row's key: an AniList id, or mb + a MangaBaka id
 COVER_HOSTS = ("anilist.co", "mangabaka.dev")  # only these sites' pictures are downloaded
 # the start of each picture format the covers come in, and the file ending it's saved with
@@ -62,12 +71,21 @@ def _lock(series_id: int) -> threading.Lock:
         return _locks.setdefault(series_id, threading.Lock())
 
 
-def kept[T](ctx: Context, series: Series, key: str, ref: str, ask: Callable[[Context], T], days: int,
-            empty: T, older: Collection[object] = ()) -> T:
+def kept[T](
+    ctx: Context,
+    series: Series,
+    key: str,
+    ref: str,
+    ask: Callable[[Context], T],
+    days: int,
+    empty: T,
+    older: Collection[object] = (),
+) -> T:
     """The value saved under `key` while it's fresh and for the same `ref` (what it was asked for), else
     ask(ctx) saved for `days`. When the site can't be reached, the saved value (or `empty`) until it's
     tried again a little later. `older`: what an earlier version saved the same answer for (e.g. the
     bare AniList id before ANILIST_SAVE): never fresh, but kept while the site can't be reached."""
+
     def fresh(saved: dict | None) -> bool:
         return bool(saved and saved.get("for") == ref and saved.get("until", 0) > time.time())
 
@@ -117,13 +135,22 @@ def _anilist_items(ctx: Context, r: dict) -> list[dict]:
         m = node.get("mediaRecommendation")
         if not m or m.get("type") not in (None, "MANGA"):
             continue
-        items.append({
-            "id": m["id"], "rating": node.get("rating") or 0, "adult": bool(m.get("isAdult")),
-            "title": m.get("title") or {}, "format": m.get("format"), "country": m.get("countryOfOrigin"),
-            "year": (m.get("startDate") or {}).get("year"), "status": m.get("status"),
-            "chapters": m.get("chapters"), "volumes": m.get("volumes"),
-            "cover": (m.get("coverImage") or {}).get("large"), "url": m.get("siteUrl"),
-        })
+        items.append(
+            {
+                "id": m["id"],
+                "rating": node.get("rating") or 0,
+                "adult": bool(m.get("isAdult")),
+                "title": m.get("title") or {},
+                "format": m.get("format"),
+                "country": m.get("countryOfOrigin"),
+                "year": (m.get("startDate") or {}).get("year"),
+                "status": m.get("status"),
+                "chapters": m.get("chapters"),
+                "volumes": m.get("volumes"),
+                "cover": (m.get("coverImage") or {}).get("large"),
+                "url": m.get("siteUrl"),
+            }
+        )
     return items
 
 
@@ -197,12 +224,16 @@ def mb_row(entry: dict | None) -> dict | None:
     english = s.get("title") if s.get("title") and s.get("title") != romaji else None
     cover = s.get("cover") or {}
     return {
-        "mb": int(s["id"]), "ids": _mb_ids(s), "score": entry.get("score") or 0,
+        "mb": int(s["id"]),
+        "ids": _mb_ids(s),
+        "score": entry.get("score") or 0,
         "adult": s.get("content_rating") == "pornographic",  # what the MangaBaka provider leaves out too
         "title": {"english": english, "romaji": romaji, "native": s.get("native_title")},
         "format": "NOVEL" if s.get("type") == "novel" else "MANGA",
-        "country": MB_COUNTRIES.get((s.get("original_language") or "").lower()), "year": _int(s.get("year")),
-        "status": MB_STATUSES.get(s.get("status") or ""), "chapters": _int(s.get("total_chapters")),
+        "country": MB_COUNTRIES.get((s.get("original_language") or "").lower()),
+        "year": _int(s.get("year")),
+        "status": MB_STATUSES.get(s.get("status") or ""),
+        "chapters": _int(s.get("total_chapters")),
         "volumes": _int(s.get("final_volume")),
         "cover": (cover.get("x350") or {}).get("x2") or (cover.get("raw") or {}).get("url"),
         "url": s.get("canonical_url"),
@@ -224,13 +255,17 @@ def _mb_rails(ctx: Context, ref: tuple[str, int]) -> dict:
     mid = value
     if kind != "mb":
         found = (_mb_get(ctx, f"/source/{kind}/{value}") or {}).get("series") or []
-        hit = next((s for s in found if s.get("state") in (None, "active")), None) \
-            or next((s for s in found if s.get("state") == "merged" and s.get("merged_with")), None)
+        hit = next((s for s in found if s.get("state") in (None, "active")), None) or next(
+            (s for s in found if s.get("state") == "merged" and s.get("merged_with")), None
+        )
         mid = (hit or {}).get("merged_with") or (hit or {}).get("id")
     if not mid:
         return {"id": None, "similar": [], "readers": []}
-    rail = lambda name: [r for r in map(mb_row, _mb_get(ctx, f"/series/{int(mid)}/{name}", limit=MB_LIMIT) or [])
-                         if r and r["mb"] != int(mid)]
+    rail = lambda name: [
+        r
+        for r in map(mb_row, _mb_get(ctx, f"/series/{int(mid)}/{name}", limit=MB_LIMIT) or [])
+        if r and r["mb"] != int(mid)
+    ]
     return {"id": int(mid), "similar": rail("similar"), "readers": rail("readers-also-like")}
 
 
@@ -246,17 +281,29 @@ def mangabaka(ctx: Context, series: Series, days: int) -> dict:
 # --- one list from both ----------------------------------------------------------------------------
 def anilist_view(i: dict) -> dict:
     """A saved AniList recommendation as a row to show."""
-    return {"key": str(i["id"]), "ids": {"anilist_id": i["id"]}, "title": dict(i.get("title") or {}),
-            **{k: i.get(k) for k in DETAILS},
-            "url": i.get("url"), "adult": bool(i.get("adult")), "sites": ["AniList"]}
+    return {
+        "key": str(i["id"]),
+        "ids": {"anilist_id": i["id"]},
+        "title": dict(i.get("title") or {}),
+        **{k: i.get(k) for k in DETAILS},
+        "url": i.get("url"),
+        "adult": bool(i.get("adult")),
+        "sites": ["AniList"],
+    }
 
 
 def mb_view(i: dict) -> dict:
     """A saved MangaBaka rail entry as a row to show."""
     ids = {**(i.get("ids") or {}), "mangabaka_id": i["mb"]}
-    return {"key": f"mb{i['mb']}", "ids": ids, "title": dict(i.get("title") or {}),
-            **{k: i.get(k) for k in DETAILS},
-            "url": i.get("url"), "adult": bool(i.get("adult")), "sites": ["MangaBaka"]}
+    return {
+        "key": f"mb{i['mb']}",
+        "ids": ids,
+        "title": dict(i.get("title") or {}),
+        **{k: i.get(k) for k in DETAILS},
+        "url": i.get("url"),
+        "adult": bool(i.get("adult")),
+        "sites": ["MangaBaka"],
+    }
 
 
 def _fill(row: dict, other: dict) -> None:
@@ -339,8 +386,12 @@ def saved_cover(ctx: Context, key: str) -> Path | None:
 def save_cover(ctx: Context, key: str, url: str | None) -> Path | None:
     """Download a cover from AniList's or MangaBaka's image server and keep it; its path, or None."""
     host = urlparse(url or "").hostname or ""
-    if not url or not ROW_KEY.fullmatch(str(key)) or not url.startswith("https://") \
-            or not any(host == h or host.endswith("." + h) for h in COVER_HOSTS):
+    if (
+        not url
+        or not ROW_KEY.fullmatch(str(key))
+        or not url.startswith("https://")
+        or not any(host == h or host.endswith("." + h) for h in COVER_HOSTS)
+    ):
         return None  # only those sites' own pictures
     try:
         data = ctx.http.get_bytes(url, retries=1)

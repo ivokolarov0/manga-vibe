@@ -26,6 +26,7 @@ Its API, at /api/plugins/collections/api/:
 - POST lists/<id>/items/remove {ids}: take them out; PUT lists/<id>/order {items}: the items' new order
 - GET series/<id>/collections and books/<id>/lists: your own lists, and whether each holds it
 """
+
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -35,8 +36,20 @@ from sqlalchemy import ColumnElement, Row, false
 
 from app import users
 from app.plugins import Context, Page, Plugin
-from app.plugins.sdk import (N_, Book, Progress, Route, Series, book_label, display_title, get_or_404,
-                             poster_version, t, title_lang, visible_series)
+from app.plugins.sdk import (
+    N_,
+    Book,
+    Progress,
+    Route,
+    Series,
+    book_label,
+    display_title,
+    get_or_404,
+    poster_version,
+    t,
+    title_lang,
+    visible_series,
+)
 from app.plugins.web import plugin_ctx
 
 from . import store
@@ -76,8 +89,9 @@ def _visible_series(ctx: Context, request: Request, ids: list[int]) -> dict[int,
     """{id: Series} of these that exist and this request may see."""
     if not ids:
         return {}
-    q = ctx.db.query(Series).filter(Series.id.in_(list(ids)), Series.missing_since.is_(None),
-                                    *visible_series(ctx.db, request))
+    q = ctx.db.query(Series).filter(
+        Series.id.in_(list(ids)), Series.missing_since.is_(None), *visible_series(ctx.db, request)
+    )
     return {s.id: s for s in q}
 
 
@@ -85,9 +99,16 @@ def _books(ctx: Context, request: Request, ids: list[int]) -> dict[int, tuple[Bo
     """{id: (Book, Series)} of these books that exist, aren't missing and whose series this request may see."""
     if not ids:
         return {}
-    rows = (ctx.db.query(Book, Series).join(Series, Series.id == Book.series_id)
-            .filter(Book.id.in_(list(ids)), Book.missing_since.is_(None), Book.hidden.is_(False),
-                    *visible_series(ctx.db, request)))
+    rows = (
+        ctx.db.query(Book, Series)
+        .join(Series, Series.id == Book.series_id)
+        .filter(
+            Book.id.in_(list(ids)),
+            Book.missing_since.is_(None),
+            Book.hidden.is_(False),
+            *visible_series(ctx.db, request),
+        )
+    )
     return {b.id: (b, s) for b, s in rows}
 
 
@@ -111,16 +132,26 @@ def _summary(ctx: Context, request: Request, row: Row, entries: Sequence[Row] | 
     owner = None
     if not mine:
         from app.plugins import manager
+
         u = manager.find_user(ctx.db, row.user_id)
         owner = u.name if u else None
-    return {"id": row.id, "kind": row.kind, "name": row.name, "shared": bool(row.shared), "mine": mine,
-            "owner": owner, "count": len(order), "cover": _poster(cover) if cover else None,
-            "cover_series_id": row.cover_series_id}
+    return {
+        "id": row.id,
+        "kind": row.kind,
+        "name": row.name,
+        "shared": bool(row.shared),
+        "mine": mine,
+        "owner": owner,
+        "count": len(order),
+        "cover": _poster(cover) if cover else None,
+        "cover_series_id": row.cover_series_id,
+    }
 
 
 @router.get("/lists")
-def get_lists(request: Request, kind: str | None = Query(None, pattern="^(collection|list)$"),
-              ctx: Context = Depends(plugin_ctx)) -> list[dict]:
+def get_lists(
+    request: Request, kind: str | None = Query(None, pattern="^(collection|list)$"), ctx: Context = Depends(plugin_ctx)
+) -> list[dict]:
     return [_summary(ctx, request, row) for row in store.of_user(ctx.db, users.current_id(), kind)]
 
 
@@ -187,8 +218,16 @@ def get_list(list_id: int, request: Request, ctx: Context = Depends(plugin_ctx))
         out["series"] = [e.series_id for e in entries if e.series_id in found]
         return out
     books = _books(ctx, request, [e.book_id for e in entries])
-    progress = {p.book_id: p for p in ctx.db.query(Progress).filter(
-        Progress.book_id.in_(list(books)), Progress.user_id == users.current_id())} if books else {}
+    progress = (
+        {
+            p.book_id: p
+            for p in ctx.db.query(Progress).filter(
+                Progress.book_id.in_(list(books)), Progress.user_id == users.current_id()
+            )
+        }
+        if books
+        else {}
+    )
     lang = title_lang(ctx.db)
     out["books"] = []
     for e in entries:
@@ -196,10 +235,19 @@ def get_list(list_id: int, request: Request, ctx: Context = Depends(plugin_ctx))
             continue
         b, s = books[e.book_id]
         p = progress.get(b.id)
-        out["books"].append({"item": e.id, "id": b.id, "label": book_label(b), "series_id": s.id,
-                             "series_title": display_title(s, lang), "pages": b.page_count,
-                             "page": p.page if p else 0, "completed": bool(p and p.completed),
-                             "thumbnail": f"/api/books/{b.id}/thumbnail?v={int(b.mtime)}"})
+        out["books"].append(
+            {
+                "item": e.id,
+                "id": b.id,
+                "label": book_label(b),
+                "series_id": s.id,
+                "series_title": display_title(s, lang),
+                "pages": b.page_count,
+                "page": p.page if p else 0,
+                "completed": bool(p and p.completed),
+                "thumbnail": f"/api/books/{b.id}/thumbnail?v={int(b.mtime)}",
+            }
+        )
     return out
 
 
@@ -251,8 +299,11 @@ def series_collections(series_id: int, ctx: Context = Depends(plugin_ctx)) -> li
     get_or_404(ctx.db, Series, series_id)
     uid = users.current_id()
     has = set(store.containing(ctx.db, uid, "collection", series_id=series_id))
-    return [{"id": r.id, "name": r.name, "has": r.id in has, "cover": r.cover_series_id == series_id}
-            for r in store.of_user(ctx.db, uid, "collection") if r.user_id == uid]
+    return [
+        {"id": r.id, "name": r.name, "has": r.id in has, "cover": r.cover_series_id == series_id}
+        for r in store.of_user(ctx.db, uid, "collection")
+        if r.user_id == uid
+    ]
 
 
 @router.get("/books/{book_id}/lists")
@@ -261,8 +312,9 @@ def book_lists(book_id: int, ctx: Context = Depends(plugin_ctx)) -> list[dict]:
     get_or_404(ctx.db, Book, book_id)
     uid = users.current_id()
     has = set(store.containing(ctx.db, uid, "list", book_id=book_id))
-    return [{"id": r.id, "name": r.name, "has": r.id in has}
-            for r in store.of_user(ctx.db, uid, "list") if r.user_id == uid]
+    return [
+        {"id": r.id, "name": r.name, "has": r.id in has} for r in store.of_user(ctx.db, uid, "list") if r.user_id == uid
+    ]
 
 
 class Collections(Plugin):
@@ -270,20 +322,30 @@ class Collections(Plugin):
     category = "library"
     name = "Collections and reading lists"
     version = "1.0"
-    description = ("Group series by hand into collections, and make reading lists of books from any series in "
-                   "the order to read them; the reader goes on to the list's next book. Yours, or shared with "
-                   "everyone. Built in.")
-    permissions = ["Keeps your collections and reading lists in MangaVibe's database; connects to nothing",
-                   "Adds a Collections page, a Collections button to the library and the series page, and "
-                   "an Add to reading list button to each book"]
+    description = (
+        "Group series by hand into collections, and make reading lists of books from any series in "
+        "the order to read them; the reader goes on to the list's next book. Yours, or shared with "
+        "everyone. Built in."
+    )
+    permissions = [
+        "Keeps your collections and reading lists in MangaVibe's database; connects to nothing",
+        "Adds a Collections page, a Collections button to the library and the series page, and "
+        "an Add to reading list button to each book",
+    ]
     pages = [Page("collections", N_("Collections"), icon="books", category="reading")]
     router = router
     js = _read("collections.js")
     css = _read("collections.css")
-    html = {"page:collections": _read("page.html"), "nav-items": (_read("nav.html"), 55),
-            "library-tools": _read("library_tools.html"), "home-top": _read("banner.html"),
-            "series-actions": _read("series_actions.html"), "book-row": _read("book_row.html"),
-            "select-menu": _read("select_menu.html"), "sheets": _read("picker.html")}
+    html = {
+        "page:collections": _read("page.html"),
+        "nav-items": (_read("nav.html"), 55),
+        "library-tools": _read("library_tools.html"),
+        "home-top": _read("banner.html"),
+        "series-actions": _read("series_actions.html"),
+        "book-row": _read("book_row.html"),
+        "select-menu": _read("select_menu.html"),
+        "sheets": _read("picker.html"),
+    }
 
     def on_start(self, ctx: Context, /) -> None:
         store.ensure_tables(ctx.db)
@@ -315,6 +377,9 @@ class Collections(Plugin):
         if book.id not in order:
             return None
         i = order.index(book.id)
-        return {"prev": books[order[i - 1]] if i > 0 else None,
-                "next": books[order[i + 1]] if i < len(order) - 1 else None,
-                "keep": f"list={row.id}", "label": t("the reading list {name}", name=row.name)}
+        return {
+            "prev": books[order[i - 1]] if i > 0 else None,
+            "next": books[order[i + 1]] if i < len(order) - 1 else None,
+            "keep": f"list={row.id}",
+            "label": t("the reading list {name}", name=row.name),
+        }

@@ -20,6 +20,7 @@ sees everything.
 Forgot the password: CLEAR_LIBRARY_PASSWORD=<name> (or "all") on the next start, or
 `python -m app.plugins.builtin.libraries.core clear-password <name>`.
 """
+
 import hashlib
 import hmac
 import logging
@@ -37,8 +38,21 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.plugins.sdk import (MAX_TRIES, Book, Library, Link, Series, SessionLocal, Shelf, Throttle,
-                             TooManyTries, check_password, get_setting, hash_password, set_setting)
+from app.plugins.sdk import (
+    MAX_TRIES,
+    Book,
+    Library,
+    Link,
+    Series,
+    SessionLocal,
+    Shelf,
+    Throttle,
+    TooManyTries,
+    check_password,
+    get_setting,
+    hash_password,
+    set_setting,
+)
 
 log = logging.getLogger("mangavibe")
 
@@ -152,6 +166,7 @@ def access_rules(db: Session) -> dict:
 def hidden_ids(db: Session) -> set[int]:
     """The libraries the current user may not see at all (with accounts); none for admins."""
     from app import users
+
     rules = access_rules(db)  # also tells LockGuard whether there is anything to check (access_hint)
     user = users.current()
     if user.can_manage:
@@ -212,8 +227,12 @@ def locked_ids(db: Session, cookie: str | None) -> set[int]:
             sid, ver, exp = int(sid_text), int(ver_text), int(exp_text)
         except ValueError:
             continue
-        if (key and exp > now and versions.get(sid) == ver
-                and hmac.compare_digest(sig, _sign(key, f"{sid}.{ver}.{exp}"))):
+        if (
+            key
+            and exp > now
+            and versions.get(sid) == ver
+            and hmac.compare_digest(sig, _sign(key, f"{sid}.{ver}.{exp}"))
+        ):
             unlocked.add(sid)
     return set(versions) - unlocked
 
@@ -225,6 +244,7 @@ def locked_for(db: Session, request: Request) -> set[int]:
 
 
 # ---------------------------------------------------------------- which shelf a series is on
+
 
 def shelf_column() -> ColumnElement[int | None]:
     """The shelf a series shows on, as SQL (for queries on Series): its own, else its folder's."""
@@ -253,8 +273,12 @@ def shelf_for_folder(db: Session, folder: Library) -> Shelf:
     The folder's own reading mode is cleared: the shelf has it now. Not committed."""
     db.flush()  # the folder's id
     with_folders = select(Library.shelf_id).where(Library.shelf_id.is_not(None), Library.id != folder.id)
-    shelf = (db.query(Shelf).filter(func.lower(Shelf.name) == folder.name.lower(), Shelf.id.not_in(with_folders))
-             .order_by(Shelf.id).first())
+    shelf = (
+        db.query(Shelf)
+        .filter(func.lower(Shelf.name) == folder.name.lower(), Shelf.id.not_in(with_folders))
+        .order_by(Shelf.id)
+        .first()
+    )
     if shelf is None:
         taken = {n.lower() for (n,) in db.query(Shelf.name)}
         name, n = folder.name, 2
@@ -353,14 +377,14 @@ class LockGuard:
 
 # ---------------------------------------------------------------- forgot the password
 
+
 def clear_passwords(db: Session, which: str) -> list[str]:
     """Remove the password of the shelf with this name (or id), or of every shelf with "all".
     Returns the names of the shelves that had one."""
     which = which.strip()
     q = db.query(Shelf).filter(Shelf.password_hash.is_not(None))
     if which.lower() != "all":
-        q = q.filter(or_(func.lower(Shelf.name) == which.lower(),
-                         Shelf.id == (int(which) if which.isdigit() else -1)))
+        q = q.filter(or_(func.lower(Shelf.name) == which.lower(), Shelf.id == (int(which) if which.isdigit() else -1)))
     names: list[str] = []
     for shelf in q:
         shelf.password_hash = None
@@ -378,8 +402,7 @@ def clear_from_env(db: Session, which: str | None) -> None:
         return
     names = clear_passwords(db, which)
     if names:
-        log.warning("CLEAR_LIBRARY_PASSWORD: removed the password of %s. Remove the variable again.",
-                    ", ".join(names))
+        log.warning("CLEAR_LIBRARY_PASSWORD: removed the password of %s. Remove the variable again.", ", ".join(names))
     else:
         log.warning("CLEAR_LIBRARY_PASSWORD=%s: no library with that name has a password", which)
 
@@ -390,6 +413,7 @@ def main(argv: list[str]) -> int:
         print("Usage: python -m app.plugins.builtin.libraries.core clear-password <library name | all>")
         return 2
     from app import db as database
+
     database.init_db()
     with database.SessionLocal() as db:
         names = clear_passwords(db, argv[1])

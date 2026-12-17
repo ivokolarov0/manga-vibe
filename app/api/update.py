@@ -1,4 +1,5 @@
 """Auto-update: what version runs, what is new on GitHub, install or skip it, or go back."""
+
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -15,8 +16,7 @@ router = APIRouter(prefix="/api/update", dependencies=[manage], route_class=Rout
 
 def _info(db: Session) -> dict:
     chan = get_setting(db, "update_channel", "stable")
-    return updater.info(skipped=get_setting(db, "update_skipped"),
-                        chan=chan if chan in updater.CHANNELS else "stable")
+    return updater.info(skipped=get_setting(db, "update_skipped"), chan=chan if chan in updater.CHANNELS else "stable")
 
 
 @router.get("")
@@ -39,8 +39,9 @@ def set_channel(body: ChannelBody, db: Session = Depends(get_db)) -> dict:
         set_setting(db, "update_channel", body.channel)
         set_setting(db, "update_latest", None)  # the old channel's offer must not come back after a restart
         db.commit()
-        activity.log("setting.changed", "update_channel",
-                     details={"setting": "update_channel", "old": old, "new": body.channel})
+        activity.log(
+            "setting.changed", "update_channel", details={"setting": "update_channel", "old": old, "new": body.channel}
+        )
         updater.latest = None  # what the other channel offered
         if updater.supported():
             updater.check(force=True)
@@ -73,8 +74,9 @@ def install(body: InstallBody) -> dict:
     if latest.get("sha") != body.sha:
         raise HTTPException(409, "A newer version came out meanwhile. Reload the page.")
     if latest.get("behind"):
-        raise HTTPException(409, "This version is older than the running one. "
-                                 "To go back to it, use Go back to an earlier version.")
+        raise HTTPException(
+            409, "This version is older than the running one. To go back to it, use Go back to an earlier version."
+        )
     if latest.get("needs_image"):
         raise HTTPException(409, updater.needs_new_text())
     try:
@@ -87,9 +89,16 @@ def install(body: InstallBody) -> dict:
 
 def _started(to: str, db_choice: str | None, rollback: bool = False) -> None:
     have = updater.current()
-    activity.log("update.started", to, details={"from": have.get("version") or (have.get("sha") or "")[:7] or None,
-                                                "to": to, **({"rollback": True} if rollback else {}),
-                                                **({"database": db_choice} if db_choice else {})})
+    activity.log(
+        "update.started",
+        to,
+        details={
+            "from": have.get("version") or (have.get("sha") or "")[:7] or None,
+            "to": to,
+            **({"rollback": True} if rollback else {}),
+            **({"database": db_choice} if db_choice else {}),
+        },
+    )
 
 
 @router.get("/versions")

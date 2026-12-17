@@ -1,4 +1,5 @@
 """HTTP client for metadata providers: per-host throttling, Retry-After on 429, retries."""
+
 import logging
 import threading
 import time
@@ -11,8 +12,11 @@ import httpx
 log = logging.getLogger("mangavibe.http")
 
 # seconds between requests per host, on average (AniList: spec says ~30/min)
-MIN_INTERVAL = {"graphql.anilist.co": 2.0, "api.mangaupdates.com": 1.0,
-                "api.mangabaka.org": 2.0}  # MangaBaka: 30 uncached searches a minute
+MIN_INTERVAL = {
+    "graphql.anilist.co": 2.0,
+    "api.mangaupdates.com": 1.0,
+    "api.mangabaka.org": 2.0,
+}  # MangaBaka: 30 uncached searches a minute
 DEFAULT_INTERVAL = 1.0
 USER_AGENT = "MangaVibe/1.0 (personal self-hosted manga server)"
 
@@ -88,8 +92,9 @@ def request(method: str, url: str, retries: int = 4, **kw: Any) -> httpx.Respons
     for attempt in range(retries + 1):
         _wait_turn(host)
         try:
-            with httpx.Client(timeout=20, transport=transport,
-                              headers={"User-Agent": USER_AGENT}, follow_redirects=True) as c:
+            with httpx.Client(
+                timeout=20, transport=transport, headers={"User-Agent": USER_AGENT}, follow_redirects=True
+            ) as c:
                 r = c.request(method, url, **kw)
         except httpx.HTTPError as e:
             if attempt == retries:

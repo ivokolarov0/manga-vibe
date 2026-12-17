@@ -8,6 +8,7 @@ ones (GET / PUT /api/settings), so the library and the reader keep reading them.
 its menu entry are gone; the keys keep their values. Settings -> Plugins is the core's and can't be
 replaced. See docs/PLUGINS.md, "Settings' sections".
 """
+
 from app.plugins import Plugin
 from app.plugins.sdk import N_
 
@@ -22,8 +23,9 @@ class FoldersPage(Plugin):
     description = "Settings → Library folders: add and remove folders, scan, the path outside Docker. Built in."
     permissions = [KEEP]
     provides = {"settings:library": 1}
-    settings_pages = [{"key": "library", "label": N_("Library folders"), "icon": "folder", "order": 10,
-                       "category": "library"}]
+    settings_pages = [
+        {"key": "library", "label": N_("Library folders"), "icon": "folder", "order": 10, "category": "library"}
+    ]
 
 
 class DisplayPage(Plugin):
@@ -34,8 +36,16 @@ class DisplayPage(Plugin):
     description = "Settings → Display: theme, cards, page width, the library's listing and titles. Built in."
     permissions = [KEEP]
     provides = {"settings:display": 1}
-    settings_pages = [{"key": "display", "label": N_("Display"), "icon": "palette", "order": 20, "personal": True,
-                       "category": "preferences"}]
+    settings_pages = [
+        {
+            "key": "display",
+            "label": N_("Display"),
+            "icon": "palette",
+            "order": 20,
+            "personal": True,
+            "category": "preferences",
+        }
+    ]
 
 
 class ReaderPage(Plugin):
@@ -43,14 +53,30 @@ class ReaderPage(Plugin):
     name = "Settings: Reader"
     category = ["appearance", "reader"]
     version = "1.0"
-    description = ("Settings → Reader: the reading mode, fit, taps, overlays, the page's look; and the Android app. "
-                   "Built in.")
+    description = (
+        "Settings → Reader: the reading mode, fit, taps, overlays, the page's look; and the Android app. Built in."
+    )
     permissions = [KEEP]
     provides = {"settings:reader": 1}
-    settings_pages = [{"key": "app", "label": N_("Android app"), "icon": "phone", "order": 25, "personal": True,
-                       "android": True, "category": "preferences"},
-                      {"key": "reader", "label": N_("Reader"), "icon": "book-open", "order": 30, "personal": True,
-                       "category": "preferences"}]
+    settings_pages = [
+        {
+            "key": "app",
+            "label": N_("Android app"),
+            "icon": "phone",
+            "order": 25,
+            "personal": True,
+            "android": True,
+            "category": "preferences",
+        },
+        {
+            "key": "reader",
+            "label": N_("Reader"),
+            "icon": "book-open",
+            "order": 30,
+            "personal": True,
+            "category": "preferences",
+        },
+    ]
 
 
 class MetadataPage(Plugin):

@@ -1,6 +1,7 @@
 """What a file name says (Parsed) and the order of a series' books. Reading the numbers from the name
 is the `scanner:parser` job (#210): parse() asks the plugin doing it, built in
 app/plugins/builtin/filename_parser/. The order stays the core's."""
+
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -12,12 +13,14 @@ natural_key = natsort_keygen(alg=ns.IGNORECASE)  # "file2" < "File10"
 def parse(filename: str, series_title: str = "") -> "Parsed":
     """The numbers in a book's file name (series_title: its folder's name), from the parser plugin."""
     from app.plugins import ask_job
+
     p = ask_job("scanner:parser", "parse_name", filename, series_title, fallback=_builtin_parse)
     return p if isinstance(p, Parsed) else _builtin_parse(filename, series_title)  # not the contract
 
 
 def _builtin_parse(filename: str, series_title: str = "") -> "Parsed":
     from app.plugins.builtin.filename_parser import parse as builtin
+
     return builtin(filename, series_title)
 
 

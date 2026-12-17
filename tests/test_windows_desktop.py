@@ -1,4 +1,5 @@
 """desktop/windows.py and launcher.supervise() (issue #365 step 3): the window and tray, without a screen."""
+
 import json
 import sys
 import threading
@@ -144,6 +145,7 @@ def test_autostart_command(tmp_path):
 @pytest.mark.skipif(sys.platform != "win32", reason="the Run key is Windows'")
 def test_autostart_in_the_run_key(tmp_path, monkeypatch):
     import winreg
+
     monkeypatch.setattr(desktop, "RUN_KEY", r"Software\MangaVibeTest\Run")
     try:
         assert not desktop.autostart_on()
@@ -193,13 +195,22 @@ def test_webview_log_spots_the_failure():
     lines = []
     h = desktop._WebViewLog(lines.append)
     import logging
-    rec = logging.LogRecord("pywebview", logging.ERROR, "", 0,
-                            "WebView2 initialization failed with exception:\n  (0x800700AA) in use", None, None)
+
+    rec = logging.LogRecord(
+        "pywebview",
+        logging.ERROR,
+        "",
+        0,
+        "WebView2 initialization failed with exception:\n  (0x800700AA) in use",
+        None,
+        None,
+    )
     h.emit(rec)
     assert h.failed.is_set() and lines == ["pywebview: WebView2 initialization failed with exception:"]
 
 
 # ---------------- launcher.supervise() ----------------
+
 
 @pytest.fixture
 def fake_app(monkeypatch, tmp_path):
@@ -211,6 +222,7 @@ def fake_app(monkeypatch, tmp_path):
             proc = FakeProc([codes[len(started)]])
             started.append(proc)
             return proc
+
         monkeypatch.setattr(launcher, "start_app", start_app)
         monkeypatch.setattr(launcher, "wait_until_up", lambda proc, host, port, limit=180: True)
         monkeypatch.setattr(launcher, "tell", lambda m: None)
@@ -261,6 +273,7 @@ def test_headless_runs_only_the_server(tmp_path, monkeypatch):
 
 
 # ---------------- the installer (windows/mangavibe.iss) ----------------
+
 
 def test_installer_asks_the_running_app_to_quit(tmp_path):
     """launcher.py --quit: the running launcher gets "quit", as from its tray's Quit."""
@@ -317,6 +330,7 @@ def test_silent_install_never_waits_for_an_answer():
     click nobody makes (/SUPPRESSMSGBOXES only covers SuppressibleMsgBox). Plain ones may only come
     after NextButtonClick's `if WizardSilent() then Exit;`."""
     import re
+
     iss = ISS.replace("\r\n", "\n")
     start = iss.index("function NextButtonClick")
     silent_exit = iss.index("if WizardSilent() then\n    Exit;", start)
@@ -375,6 +389,7 @@ def test_app_stops_when_the_launcher_asks(monkeypatch):
     import io
     import signal
     from app import main
+
     raised = []
     monkeypatch.setattr(sys, "stdin", io.StringIO("hello\nstop\n"))
     monkeypatch.setattr(signal, "raise_signal", raised.append)
@@ -395,6 +410,7 @@ def test_installer_ships_the_whole_folder():
 def test_folder_files_come_from_desktop():
     """make-folder.py copies the launcher and window module from desktop/, as INSTALLER_FILES compares them."""
     from app import updater
+
     mf = _load("mv_make_folder_files", "make-folder.py", "windows")
     for name in mf.INSTALL_FILES:
         assert (ROOT / "desktop" / name).is_file()

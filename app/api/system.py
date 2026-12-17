@@ -1,4 +1,5 @@
 """Health, libraries, scanning, settings and plugins."""
+
 import html
 import logging
 import math
@@ -22,8 +23,18 @@ from app.users import manage
 from app.api.filters import visible_series
 from app.db import get_db, get_setting, set_setting
 from app.models import Book, Library, Series
-from app.plugins import (CATEGORIES, Context, OpenUrl, Plugin, SwitchRefused, action_result, implements,
-                         job_problem, manager as plugins, plugin_jobs)
+from app.plugins import (
+    CATEGORIES,
+    Context,
+    OpenUrl,
+    Plugin,
+    SwitchRefused,
+    action_result,
+    implements,
+    job_problem,
+    manager as plugins,
+    plugin_jobs,
+)
 from app.plugins.web import PAGE_JOBS, contested_pages, ui_of, view_warnings, with_ui
 from app.scanner import walker
 from app.scanner.deleting import remove_cached_files
@@ -33,20 +44,20 @@ router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
 
 DEFAULT_SETTINGS = {
-    "language": "auto",            # the app's language: auto (the browser's) | en | bg | de | ja ... (app/i18n.py)
-    "title_language": "english",   # english | romaji | native
-    "theme": "dark",               # dark | light | auto (follows the device)
-    "card_size": "medium",         # small | medium | large
-    "grid_columns": "auto",        # auto (from the screen width and card size) | 4 | 5 | 6 | 8 | 10 | 12
-    "page_width": "contained",     # contained (at most 1400px) | full: the Library and Continue grids fill the screen
-    "page_width_series": False,    # with page_width full: the series page fills the screen too
+    "language": "auto",  # the app's language: auto (the browser's) | en | bg | de | ja ... (app/i18n.py)
+    "title_language": "english",  # english | romaji | native
+    "theme": "dark",  # dark | light | auto (follows the device)
+    "card_size": "medium",  # small | medium | large
+    "grid_columns": "auto",  # auto (from the screen width and card size) | 4 | 5 | 6 | 8 | 10 | 12
+    "page_width": "contained",  # contained (at most 1400px) | full: the Library and Continue grids fill the screen
+    "page_width_series": False,  # with page_width full: the series page fills the screen too
     # auto (from card_size) | a card's minimum width in px, with grid_columns auto (wide screens)
     "card_width": "auto",
-    "nav_position": "bottom",      # bottom | top: where the Library / Continue bar sits
-    "library_listing": "lazy",     # lazy (infinite scroll) | paged (numbered pages)
-    "library_page_size": 80,       # series per page in paged mode: 40 | 80 | 120 (see PAGE_SIZES)
-    "library_view": "grid",        # grid (poster cards) | list (one series per row)
-    "series_book_view": "grid",    # grid | list | shelf: a series page's books, unless picked for that series
+    "nav_position": "bottom",  # bottom | top: where the Library / Continue bar sits
+    "library_listing": "lazy",  # lazy (infinite scroll) | paged (numbered pages)
+    "library_page_size": 80,  # series per page in paged mode: 40 | 80 | 120 (see PAGE_SIZES)
+    "library_view": "grid",  # grid (poster cards) | list (one series per row)
+    "series_book_view": "grid",  # grid | list | shelf: a series page's books, unless picked for that series
     # the Shelf view's books (Settings -> Display -> Bookshelf, #351; SHELF_LIMITS): spines out, 368 px
     # tall (shelf_spine_size Medium before), walnut (the owner's pick; the old per-browser default was oak)
     "shelf_turn": 90,
@@ -54,33 +65,33 @@ DEFAULT_SETTINGS = {
     "shelf_overlap": 30,
     "shelf_eye": 140,
     "shelf_wood": "walnut",
-    "shelf_ribbon": "auto",        # the reading ribbon: auto (the face that shows more) | spine | cover
-    "home_layout": {},             # Home's rows: {"order": [row ids], "hidden": [row ids]} (app/api/home.py)
-    "reader_mode": "paged",        # paged | vertical
-    "reader_fit": "screen",        # width | height | screen | original
-    "reader_spread": "off",        # off | auto (two pages side by side on wide screens) | on (always two)
+    "shelf_ribbon": "auto",  # the reading ribbon: auto (the face that shows more) | spine | cover
+    "home_layout": {},  # Home's rows: {"order": [row ids], "hidden": [row ids]} (app/api/home.py)
+    "reader_mode": "paged",  # paged | vertical
+    "reader_fit": "screen",  # width | height | screen | original
+    "reader_spread": "off",  # off | auto (two pages side by side on wide screens) | on (always two)
     "auto_fullscreen": True,
     "preload": 4,
-    "reader_autohide": 5,          # seconds until the reader controls hide; 0 = never
-    "reader_top_bar": "hide",      # hide (with the controls) | always | room (while the page leaves room above it)
-    "reader_drawer_side": "right", # right | left: which side the reader options slide in from
+    "reader_autohide": 5,  # seconds until the reader controls hide; 0 = never
+    "reader_top_bar": "hide",  # hide (with the controls) | always | room (while the page leaves room above it)
+    "reader_drawer_side": "right",  # right | left: which side the reader options slide in from
     "reader_tap_layout": "default",  # default | one-handed | off: what tapping the page does
-    "reader_progress": "bottom",   # bottom | top | left | right | hidden: the thin progress line (#363)
-    "reader_volume_keys": True,    # Android app: the volume keys turn pages in the reader
-    "overlay_opacity": 100,        # plugin overlay boxes: background opacity in %, 0 = see-through
-    "overlay_outline": "off",      # off | thin | thick: a white outline around overlay text
-    "reader_brightness": 100,      # page brightness in %: 100, 85, 70, 55, 40 (CSS filter on the page images)
-    "reader_contrast": 100,        # page contrast in %: 75, 100, 125, 150
-    "reader_colors": "normal",     # normal | dark (inverted) | warm (sepia) | dark-warm
-    "reader_crop": "off",          # off | on: cut plain white/black borders off the pages (#397)
-    "reader_wide": "whole",        # whole | split | turn: a double page in one-page mode (#398)
+    "reader_progress": "bottom",  # bottom | top | left | right | hidden: the thin progress line (#363)
+    "reader_volume_keys": True,  # Android app: the volume keys turn pages in the reader
+    "overlay_opacity": 100,  # plugin overlay boxes: background opacity in %, 0 = see-through
+    "overlay_outline": "off",  # off | thin | thick: a white outline around overlay text
+    "reader_brightness": 100,  # page brightness in %: 100, 85, 70, 55, 40 (CSS filter on the page images)
+    "reader_contrast": 100,  # page contrast in %: 75, 100, 125, 150
+    "reader_colors": "normal",  # normal | dark (inverted) | warm (sepia) | dark-warm
+    "reader_crop": "off",  # off | on: cut plain white/black borders off the pages (#397)
+    "reader_wide": "whole",  # whole | split | turn: a double page in one-page mode (#398)
     "reader_split_order": "right",  # right | left | auto (the book's page order): a split page's first half (#418)
-    "reader_scroll_speed": 5,      # vertical mode's auto-scroll (#399): step 1 (slow) ... 10 (fast)
+    "reader_scroll_speed": 5,  # vertical mode's auto-scroll (#399): step 1 (slow) ... 10 (fast)
     "reader_scroll_touch": "resume",  # resume | pause: auto-scroll after a touch or a scroll by hand
-    "auto_match": True,            # match new series automatically
-    "match_threshold": 90,         # auto-accept score (0-100)
-    "include_adult": False,        # include adult results from AniList
-    "auto_update": True,           # check GitHub for a new version once a day
+    "auto_match": True,  # match new series automatically
+    "match_threshold": 90,  # auto-accept score (0-100)
+    "include_adult": False,  # include adult results from AniList
+    "auto_update": True,  # check GitHub for a new version once a day
 }
 
 
@@ -93,11 +104,23 @@ def health() -> dict:
 def libraries(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """The library folders. series: how many of the folder's series the request may see (e.g. a
     locked library's aren't counted)."""
-    counts = dict(db.query(Series.library_id, func.count(Series.id))
-                  .filter(Series.missing_since.is_(None), *visible_series(db, request))
-                  .group_by(Series.library_id).all())
-    return [{"id": lib.id, "name": lib.name, "root_path": lib.root_path, "series": counts.get(lib.id, 0),
-             "available": Path(lib.root_path).is_dir(), "host_path": lib.host_path} for lib in db.query(Library)]
+    counts = dict(
+        db.query(Series.library_id, func.count(Series.id))
+        .filter(Series.missing_since.is_(None), *visible_series(db, request))
+        .group_by(Series.library_id)
+        .all()
+    )
+    return [
+        {
+            "id": lib.id,
+            "name": lib.name,
+            "root_path": lib.root_path,
+            "series": counts.get(lib.id, 0),
+            "available": Path(lib.root_path).is_dir(),
+            "host_path": lib.host_path,
+        }
+        for lib in db.query(Library)
+    ]
 
 
 class LibraryPatch(BaseModel):
@@ -113,8 +136,12 @@ def patch_library(lib_id: int, body: LibraryPatch, db: Session = Depends(get_db)
         lib.host_path = body.host_path.strip() or None
     db.commit()
     if lib.host_path != was:
-        activity.log("folder.changed", lib.root_path, target=("folder", lib.id),
-                     details={"host_path": {"old": was, "new": lib.host_path}})
+        activity.log(
+            "folder.changed",
+            lib.root_path,
+            target=("folder", lib.id),
+            details={"host_path": {"old": was, "new": lib.host_path}},
+        )
     return {"ok": True}
 
 
@@ -129,8 +156,10 @@ def add_library(body: LibraryBody, db: Session = Depends(get_db)) -> dict:
     gives it the library named like it."""
     root = Path(body.root_path)
     if not root.is_absolute() or not root.is_dir():
-        raise HTTPException(400, t("Folder {path} does not exist inside the container. Mount it as a volume first.",
-                                   path=body.root_path))
+        raise HTTPException(
+            400,
+            t("Folder {path} does not exist inside the container. Mount it as a volume first.", path=body.root_path),
+        )
     resolved = root.resolve()
     data = config.DATA_DIR.resolve()
     if resolved == data or data in resolved.parents:
@@ -166,8 +195,10 @@ def delete_library(lib_id: int, request: Request, db: Session = Depends(get_db))
     removed.add(lib.root_path)
     set_setting(db, "removed_libraries", sorted(removed))
     # the files the app made for its series (posters, thumbnails, spine pictures) go with the rows
-    files = {sid: [b for (b,) in db.query(Book.id).filter(Book.series_id == sid)]
-             for (sid,) in db.query(Series.id).filter(Series.library_id == lib.id)}
+    files = {
+        sid: [b for (b,) in db.query(Book.id).filter(Book.series_id == sid)]
+        for (sid,) in db.query(Series.id).filter(Series.library_id == lib.id)
+    }
     series = len(files)
     db.delete(lib)
     db.flush()
@@ -180,8 +211,30 @@ def delete_library(lib_id: int, request: Request, db: Session = Depends(get_db))
 
 
 # folders that are part of the container system, never a manga library
-SYSTEM_DIRS = {"bin", "boot", "dev", "etc", "lib", "lib32", "lib64", "libx32", "proc", "run", "sbin", "sys",
-               "usr", "var", "tmp", "app", "root", "srv", "opt", "home", "snap", "lost+found"}
+SYSTEM_DIRS = {
+    "bin",
+    "boot",
+    "dev",
+    "etc",
+    "lib",
+    "lib32",
+    "lib64",
+    "libx32",
+    "proc",
+    "run",
+    "sbin",
+    "sys",
+    "usr",
+    "var",
+    "tmp",
+    "app",
+    "root",
+    "srv",
+    "opt",
+    "home",
+    "snap",
+    "lost+found",
+}
 
 
 @router.get("/folders", dependencies=[manage])
@@ -192,8 +245,11 @@ def folders(path: str = "", db: Session = Depends(get_db)) -> dict:
     if not path:
         if os.name == "nt":  # local development on Windows: list drives
             roots = [Path(f"{d}:/") for d in string.ascii_uppercase if Path(f"{d}:/").exists()]
-            return {"path": "", "parent": None,
-                    "dirs": [{"name": str(r), "path": str(r), "library": False} for r in roots]}
+            return {
+                "path": "",
+                "parent": None,
+                "dirs": [{"name": str(r), "path": str(r), "library": False} for r in roots],
+            }
         path = "/"
     base = Path(path)
     if not base.is_absolute() or not base.is_dir():
@@ -238,20 +294,49 @@ def scan_status() -> dict:
 
 # Settings → Reader, and the theme: each user's own (app/users.py), starting from the shared ones (the
 # owner's). The rest is the app's, changed by admins only.
-PERSONAL_SETTINGS = {"theme", "language", "reader_mode", "reader_fit", "reader_spread", "auto_fullscreen", "preload",
-                     "reader_autohide", "reader_top_bar", "reader_drawer_side", "reader_tap_layout",
-                     "reader_volume_keys", "overlay_opacity",
-                     "reader_progress", "overlay_outline", "reader_brightness", "reader_contrast", "reader_colors",
-                     "reader_crop", "reader_wide", "reader_split_order", "reader_scroll_speed", "reader_scroll_touch",
-                     # the library page's own "per page" picker and grid/list switch, there for everyone
-                     "library_page_size", "library_view",
-                     # how a series page shows its books when not picked for that series (SeriesState.book_view)
-                     "series_book_view", "shelf_turn", "shelf_height", "shelf_overlap", "shelf_eye", "shelf_wood",
-                     "shelf_ribbon",
-                     # what suits depends on the person's screen
-                     "grid_columns", "card_width", "page_width", "page_width_series",
-                     # the Home page's rows (#291)
-                     "home_layout"}
+PERSONAL_SETTINGS = {
+    "theme",
+    "language",
+    "reader_mode",
+    "reader_fit",
+    "reader_spread",
+    "auto_fullscreen",
+    "preload",
+    "reader_autohide",
+    "reader_top_bar",
+    "reader_drawer_side",
+    "reader_tap_layout",
+    "reader_volume_keys",
+    "overlay_opacity",
+    "reader_progress",
+    "overlay_outline",
+    "reader_brightness",
+    "reader_contrast",
+    "reader_colors",
+    "reader_crop",
+    "reader_wide",
+    "reader_split_order",
+    "reader_scroll_speed",
+    "reader_scroll_touch",
+    # the library page's own "per page" picker and grid/list switch, there for everyone
+    "library_page_size",
+    "library_view",
+    # how a series page shows its books when not picked for that series (SeriesState.book_view)
+    "series_book_view",
+    "shelf_turn",
+    "shelf_height",
+    "shelf_overlap",
+    "shelf_eye",
+    "shelf_wood",
+    "shelf_ribbon",
+    # what suits depends on the person's screen
+    "grid_columns",
+    "card_width",
+    "page_width",
+    "page_width_series",
+    # the Home page's rows (#291)
+    "home_layout",
+}
 
 # The "per page" choices: they divide evenly by 2, 4, 5, 8 and 10 columns (120 also by 3, 6 and 12), so
 # the last row of a page is full at most widths. Sizes saved before (30, 60) map to the next one up.
@@ -353,8 +438,10 @@ def personal_setting(db: Session, key: str) -> Any:
 def get_settings(db: Session = Depends(get_db)) -> dict:
     """The settings as the current user sees them, and who that is ("me": with accounts, a person;
     without, the owner who may do everything)."""
-    out = {k: personal_setting(db, k) if k in PERSONAL_SETTINGS else get_setting(db, k, v)
-           for k, v in DEFAULT_SETTINGS.items()}
+    out = {
+        k: personal_setting(db, k) if k in PERSONAL_SETTINGS else get_setting(db, k, v)
+        for k, v in DEFAULT_SETTINGS.items()
+    }
     me = users.current()
     return {**out, "me": {"id": me.id, "name": me.name, "can_manage": me.can_manage}}
 
@@ -368,8 +455,9 @@ def put_settings(body: dict, db: Session = Depends(get_db)) -> dict:
     if "reader_autohide" in known:
         n = _autohide_number(known["reader_autohide"])
         if n is None or not (n == 0 or AUTOHIDE_MIN <= n <= AUTOHIDE_MAX):
-            raise HTTPException(400, t("Hide controls after: 0 (never) or {min} to {max} seconds",
-                                       min=AUTOHIDE_MIN, max=AUTOHIDE_MAX))
+            raise HTTPException(
+                400, t("Hide controls after: 0 (never) or {min} to {max} seconds", min=AUTOHIDE_MIN, max=AUTOHIDE_MAX)
+            )
         known["reader_autohide"] = n
     if "series_book_view" in known and known["series_book_view"] not in BOOK_VIEWS:
         raise HTTPException(400, "Unknown books view")
@@ -391,11 +479,15 @@ def put_settings(body: dict, db: Session = Depends(get_db)) -> dict:
     _check_shelf(known)
     if "home_layout" in known:
         from app.api.home import clean_layout
+
         known["home_layout"] = clean_layout(known["home_layout"])
     # the app's settings in the activity log, with the old and new value; each person's own (the theme,
     # the reader) are theirs, not the admin's business
-    changed = {k: (get_setting(db, k, DEFAULT_SETTINGS[k]), v) for k, v in known.items()
-               if k not in PERSONAL_SETTINGS and get_setting(db, k, DEFAULT_SETTINGS[k]) != v}
+    changed = {
+        k: (get_setting(db, k, DEFAULT_SETTINGS[k]), v)
+        for k, v in known.items()
+        if k not in PERSONAL_SETTINGS and get_setting(db, k, DEFAULT_SETTINGS[k]) != v
+    }
     for k, v in known.items():
         set_setting(db, users.personal_key(k) if k in PERSONAL_SETTINGS else k, v)
     db.commit()
@@ -419,45 +511,66 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
     categories = plugins.categories_of(p)
     # what it says, in the language of the person asking (#263): the built-in plugins' words are in the app's
     # .po files, another plugin's in its own i18n/<lang>.po; a text nobody translated stays as it is
-    return {"id": p.id, "name": t(p.name), "version": p.version,
-            "description": t(p.description), "enabled": p.id not in plugins.disabled,
-            # where Settings -> Plugins lists it: the main category first, the others are tags
-            "category": categories[0], "categories": categories,
-            "builtin": plugins.is_builtin(p.id),  # comes with the app (app/plugins/builtin/)
-            # its own file or folder in plugins/: Uninstall deletes it
-            "removable": plugin_sources.removable_path(p) is not None,
-            "provider": p.is_provider, "fields": [t(f.label) for f in p.fields],
-            "ui": with_ui(p),  # adds to the page: switching it on or off adds or removes that (app.js)
-            "actions": [t(a.label) for a in p.actions],
-            "settings": [{"key": f.key, "label": t(f.label), "help": t(f.help) if f.help else f.help,
-                          "secret": f.secret,
-                          "options": [[str(v), t(str(label))] for v, label in f.options],
-                          "value": "" if f.secret else str(ctx.setting(f.key) or ""),
-                          "saved": bool(saved.get(f.key))} for f in p.settings_fields],
-            "global_actions": [{"key": a.key, "label": t(a.label), "confirm": t(a.confirm) if a.confirm else a.confirm}
-                               for a in p.global_actions],
-            "permissions": [t(x) for x in plugin_updates.permissions_of(p)],
-            "status": _plugin_status(p, db), "update": plugin_updates.info(db, p),
-            # jobs (Plugin API 15): what it does and needs, and why it doesn't run although it's on
-            "provides": plugin_jobs(p, "provides"), "requires": plugin_jobs(p, "requires"),
-            "blocked": plugins.blocked.get(p.id, "") if p.id not in plugins.disabled else job_problem(p),
-            # the jobs MangaVibe needs that only this plugin does now: it can't be switched off (Required)
-            "required_for": plugins.required_by(p),
-            # its views (Plugin API 17): a template that's missing or fails, or a slot it leaves out
-            "warnings": view_warnings(p)}
+    return {
+        "id": p.id,
+        "name": t(p.name),
+        "version": p.version,
+        "description": t(p.description),
+        "enabled": p.id not in plugins.disabled,
+        # where Settings -> Plugins lists it: the main category first, the others are tags
+        "category": categories[0],
+        "categories": categories,
+        "builtin": plugins.is_builtin(p.id),  # comes with the app (app/plugins/builtin/)
+        # its own file or folder in plugins/: Uninstall deletes it
+        "removable": plugin_sources.removable_path(p) is not None,
+        "provider": p.is_provider,
+        "fields": [t(f.label) for f in p.fields],
+        "ui": with_ui(p),  # adds to the page: switching it on or off adds or removes that (app.js)
+        "actions": [t(a.label) for a in p.actions],
+        "settings": [
+            {
+                "key": f.key,
+                "label": t(f.label),
+                "help": t(f.help) if f.help else f.help,
+                "secret": f.secret,
+                "options": [[str(v), t(str(label))] for v, label in f.options],
+                "value": "" if f.secret else str(ctx.setting(f.key) or ""),
+                "saved": bool(saved.get(f.key)),
+            }
+            for f in p.settings_fields
+        ],
+        "global_actions": [
+            {"key": a.key, "label": t(a.label), "confirm": t(a.confirm) if a.confirm else a.confirm}
+            for a in p.global_actions
+        ],
+        "permissions": [t(x) for x in plugin_updates.permissions_of(p)],
+        "status": _plugin_status(p, db),
+        "update": plugin_updates.info(db, p),
+        # jobs (Plugin API 15): what it does and needs, and why it doesn't run although it's on
+        "provides": plugin_jobs(p, "provides"),
+        "requires": plugin_jobs(p, "requires"),
+        "blocked": plugins.blocked.get(p.id, "") if p.id not in plugins.disabled else job_problem(p),
+        # the jobs MangaVibe needs that only this plugin does now: it can't be switched off (Required)
+        "required_for": plugins.required_by(p),
+        # its views (Plugin API 17): a template that's missing or fails, or a slot it leaves out
+        "warnings": view_warnings(p),
+    }
 
 
 @router.get("/plugins", dependencies=[manage])
 def list_plugins(db: Session = Depends(get_db)) -> dict:
-    return {"plugins": [_plugin_dict(p, db) for p in plugins.plugins.values()],
-            "errors": plugins.errors, "categories": CATEGORIES,
-            "jobs": plugins.jobs_info(),  # the parts of the app plugins do, and which do them now
-            # the jobs drawn when the page is put together: switching a plugin for one reloads the page
-            "page_jobs": sorted(PAGE_JOBS),
-            # built-in plugins someone used that are now installed from their own repo
-            "moved": [{"id": pid, **m} for pid, m in plugins.moved.items()],
-            # where the token for private plugin repos comes from: "settings", "env" or "" (never the token)
-            "github_token": plugin_updates.token_source(db)}
+    return {
+        "plugins": [_plugin_dict(p, db) for p in plugins.plugins.values()],
+        "errors": plugins.errors,
+        "categories": CATEGORIES,
+        "jobs": plugins.jobs_info(),  # the parts of the app plugins do, and which do them now
+        # the jobs drawn when the page is put together: switching a plugin for one reloads the page
+        "page_jobs": sorted(PAGE_JOBS),
+        # built-in plugins someone used that are now installed from their own repo
+        "moved": [{"id": pid, **m} for pid, m in plugins.moved.items()],
+        # where the token for private plugin repos comes from: "settings", "env" or "" (never the token)
+        "github_token": plugin_updates.token_source(db),
+    }
 
 
 class GitHubToken(BaseModel):
@@ -470,8 +583,11 @@ def save_github_token(body: GitHubToken, db: Session = Depends(get_db)) -> dict:
     is used then). It is never sent back."""
     plugin_updates.set_token(db, body.token)
     # never the token itself: only that it was saved or removed
-    activity.log("setting.changed", "github_token", details={"setting": "github_token", "secret": True,
-                                                              "cleared": not body.token})
+    activity.log(
+        "setting.changed",
+        "github_token",
+        details={"setting": "github_token", "secret": True, "cleared": not body.token},
+    )
     return {"github_token": plugin_updates.token_source(db)}
 
 
@@ -504,8 +620,12 @@ def save_plugin_settings(plugin_id: str, body: dict, db: Session = Depends(get_d
         old, new = before.get(f.key), values.get(f.key)
         if old != new:  # a secret one: only that it changed, never its value
             values_part = {"secret": True, "cleared": not new} if f.secret else {"old": old, "new": new}
-            activity.log("setting.changed", f"{p.id}.{f.key}", target=("plugin", p.id),
-                         details={"plugin": p.id, "setting": f.key, **values_part})
+            activity.log(
+                "setting.changed",
+                f"{p.id}.{f.key}",
+                target=("plugin", p.id),
+                details={"plugin": p.id, "setting": f.key, **values_part},
+            )
     return _plugin_dict(p, db)
 
 
@@ -553,10 +673,12 @@ def plugin_web(plugin_id: str, path: str, request: Request, db: Session = Depend
 
 def _message_page(title: str, message: str) -> str:
     t, m = html.escape(title), html.escape(message)
-    return (f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-            f"<title>{t}</title><body style='font:16px system-ui;max-width:32rem;margin:3rem auto;"
-            f"padding:0 1rem'><h1 style='font-size:1.3rem'>{t}</h1><p>{m}</p>"
-            f"<p><a href='/#/settings/plugins'>Back to MangaVibe</a></p></body>")
+    return (
+        f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
+        f"<title>{t}</title><body style='font:16px system-ui;max-width:32rem;margin:3rem auto;"
+        f"padding:0 1rem'><h1 style='font-size:1.3rem'>{t}</h1><p>{m}</p>"
+        f"<p><a href='/#/settings/plugins'>Back to MangaVibe</a></p></body>"
+    )
 
 
 class PluginToggle(BaseModel):
@@ -577,18 +699,29 @@ def toggle_plugin(plugin_id: str, body: PluginToggle, db: Session = Depends(get_
     if was_on != body.enabled:
         p = plugins.plugins[plugin_id]
         # the others it switched on or off with it (a plugin it replaced in a job, one it needs)
-        others = {k: [plugins.plugins[i].name for i in done[k] if i != plugin_id and i in plugins.plugins]
-                  for k in ("started", "stopped")}
-        activity.log("plugin.enabled" if body.enabled else "plugin.disabled", p.name, target=("plugin", p.id),
-                     details={"version": p.version, **{k: v for k, v in others.items() if v}})
+        others = {
+            k: [plugins.plugins[i].name for i in done[k] if i != plugin_id and i in plugins.plugins]
+            for k in ("started", "stopped")
+        }
+        activity.log(
+            "plugin.enabled" if body.enabled else "plugin.disabled",
+            p.name,
+            target=("plugin", p.id),
+            details={"version": p.version, **{k: v for k, v in others.items() if v}},
+        )
     # what the page adds or takes out without reloading: this plugin, the one it replaced, and the
     # ones whose need is met now or no longer (app.js)
     ui = lambda ids: [i for i in ids if with_ui(plugins.plugins[i])]
-    return {"ok": True, "started": done["started"], "stopped": done["stopped"],
-            "ui_started": ui(done["started"]), "ui_stopped": ui(done["stopped"]),
-            # a page of its own another running plugin has too (Plugin API 66): who has it is worked out
-            # when the page loads, so it loads again
-            "reload": contested_pages(done["started"] + done["stopped"])}
+    return {
+        "ok": True,
+        "started": done["started"],
+        "stopped": done["stopped"],
+        "ui_started": ui(done["started"]),
+        "ui_stopped": ui(done["stopped"]),
+        # a page of its own another running plugin has too (Plugin API 66): who has it is worked out
+        # when the page loads, so it loads again
+        "reload": contested_pages(done["started"] + done["stopped"]),
+    }
 
 
 def _installed_plugin(plugin_id: str) -> Plugin:
@@ -596,8 +729,11 @@ def _installed_plugin(plugin_id: str) -> Plugin:
     if p is None:
         raise HTTPException(404, "Plugin not found")
     if not plugin_updates.path_of(p):
-        raise HTTPException(400, "MangaVibe can't update this plugin: it doesn't name a GitHub repo, "
-                                 "or it isn't a file or folder of its own in the plugins folder")
+        raise HTTPException(
+            400,
+            "MangaVibe can't update this plugin: it doesn't name a GitHub repo, "
+            "or it isn't a file or folder of its own in the plugins folder",
+        )
     return p
 
 
@@ -636,8 +772,9 @@ def _version(body: dict | None) -> str | None:
     return v
 
 
-def _put_in_version(db: Session, run: Callable[[], object], kind: str, plugin_id: str,
-                    details: dict | None = None) -> dict:
+def _put_in_version(
+    db: Session, run: Callable[[], object], kind: str, plugin_id: str, details: dict | None = None
+) -> dict:
     """Run an install, update or restore; then log `kind` for `plugin_id`, with the versions."""
     was = plugins.plugins.get(plugin_id)
     old = was.version if was else None
@@ -650,8 +787,12 @@ def _put_in_version(db: Session, run: Callable[[], object], kind: str, plugin_id
         raise HTTPException(400, str(e)) from None
     if kind:
         p = plugins.plugins.get(plugin_id)
-        activity.log(kind, p.name if p else plugin_id, target=("plugin", plugin_id),
-                     details={**({"from": old} if old else {}), "to": p.version if p else None, **(details or {})})
+        activity.log(
+            kind,
+            p.name if p else plugin_id,
+            target=("plugin", plugin_id),
+            details={**({"from": old} if old else {}), "to": p.version if p else None, **(details or {})},
+        )
     return {"message": message, **list_plugins(db)}
 
 
@@ -660,8 +801,13 @@ def install_plugin_update(plugin_id: str, body: dict | None = None, db: Session 
     """The newest release, or the release tagged `version` (older ones too)."""
     _installed_plugin(plugin_id)
     accepted, version = _accepted(body), _version(body)
-    return _put_in_version(db, lambda: plugin_updates.install(db, plugin_id, accepted, version),
-                           "plugin.updated", plugin_id, {"permissions": accepted} if accepted else None)
+    return _put_in_version(
+        db,
+        lambda: plugin_updates.install(db, plugin_id, accepted, version),
+        "plugin.updated",
+        plugin_id,
+        {"permissions": accepted} if accepted else None,
+    )
 
 
 @router.post("/plugins/{plugin_id}/updates/restore", dependencies=[manage])
@@ -671,8 +817,13 @@ def restore_plugin_version(plugin_id: str, body: dict | None = None, db: Session
     accepted, version = _accepted(body), _version(body)
     if not version:
         raise HTTPException(400, "Which version? Send it as version")
-    return _put_in_version(db, lambda: plugin_updates.restore(db, plugin_id, version, accepted),
-                           "plugin.restored", plugin_id, {"permissions": accepted} if accepted else None)
+    return _put_in_version(
+        db,
+        lambda: plugin_updates.restore(db, plugin_id, version, accepted),
+        "plugin.restored",
+        plugin_id,
+        {"permissions": accepted} if accepted else None,
+    )
 
 
 @router.get("/plugins/{plugin_id}/updates/releases", dependencies=[manage])
@@ -730,9 +881,13 @@ def install_available_plugin(body: dict | None = None, db: Session = Depends(get
     if not isinstance(source, str) or not isinstance(plugin_id, str):
         raise HTTPException(400, "Send the plugin's source and id")
     accepted = _accepted(body)
-    r = _put_in_version(db, lambda: plugin_sources.install(db, source, plugin_id, accepted),
-                        "plugin.installed", plugin_id,
-                        {"source": _address(source), **({"permissions": accepted} if accepted else {})})
+    r = _put_in_version(
+        db,
+        lambda: plugin_sources.install(db, source, plugin_id, accepted),
+        "plugin.installed",
+        plugin_id,
+        {"source": _address(source), **({"permissions": accepted} if accepted else {})},
+    )
     return {**r, "available": plugin_sources.available(db)}
 
 

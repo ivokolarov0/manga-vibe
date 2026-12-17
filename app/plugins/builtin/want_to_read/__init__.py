@@ -20,6 +20,7 @@ Its API, at /api/plugins/want-to-read/api/:
   its id) and `wanted`
 - GET export.csv: the list as a CSV file
 """
+
 import csv
 import hashlib
 import io
@@ -37,30 +38,43 @@ from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import Context, Page, Plugin, manager
-from app.plugins.sdk import (N_, Route, Series, SeriesExternalId, SeriesRead, content_rating, creators, get_setting,
-                             http, t, title_lang, visible_series)
+from app.plugins.sdk import (
+    N_,
+    Route,
+    Series,
+    SeriesExternalId,
+    SeriesRead,
+    content_rating,
+    creators,
+    get_setting,
+    http,
+    t,
+    title_lang,
+    visible_series,
+)
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent
 ID = "want-to-read"
 ID_LIMITS = "content-limits"  # the Content rating limits plugin (#404): its accounts' limits apply to search
 SITES = ("anilist", "mangabaka", "mal")  # the ids an entry is matched to the library by
-PROVIDERS = ("anilist", "mangabaka")     # searched, in this order
+PROVIDERS = ("anilist", "mangabaka")  # searched, in this order
 
 metadata = MetaData()
 table = Table(
-    "want_to_read", metadata,
+    "want_to_read",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("user_id", Integer, nullable=False),
-    Column("title", JSON, nullable=False),   # {english, romaji, native}
-    Column("cover", String),                 # the cover's address on the site
+    Column("title", JSON, nullable=False),  # {english, romaji, native}
+    Column("cover", String),  # the cover's address on the site
     Column("authors", String),
-    Column("status", String),                # publication status: FINISHED, RELEASING...
+    Column("status", String),  # publication status: FINISHED, RELEASING...
     Column("volumes", Integer),
     Column("chapters", Integer),
     Column("url", String),
-    Column("site", String),                  # AniList, MangaBaka
-    Column("ids", JSON, nullable=False),     # {"anilist": "30013", "mangabaka": "123", "mal": "2"}
+    Column("site", String),  # AniList, MangaBaka
+    Column("ids", JSON, nullable=False),  # {"anilist": "30013", "mangabaka": "123", "mal": "2"}
     Column("added_at", DateTime, nullable=False),
     Index("ix_want_to_read_user", "user_id", "added_at"),
 )
@@ -88,8 +102,11 @@ def clean_ids(ids: dict | None) -> dict[str, str]:
 
 def title_of(title: dict, lang: str) -> str:
     title = title or {}
-    order = {"english": ("english", "romaji", "native"), "romaji": ("romaji", "english", "native"),
-             "native": ("native", "romaji", "english")}.get(lang, ("english", "romaji", "native"))
+    order = {
+        "english": ("english", "romaji", "native"),
+        "romaji": ("romaji", "english", "native"),
+        "native": ("native", "romaji", "english"),
+    }.get(lang, ("english", "romaji", "native"))
     return next((title[k] for k in order if title.get(k)), "?")
 
 
@@ -98,11 +115,16 @@ def _in_library(db: Session, request: Request, ids_list: Iterable[dict[str, str]
     wanted = {(s, v) for ids in ids_list for s, v in ids.items()}
     if not wanted:
         return {}
-    rows = (db.query(SeriesExternalId.site, SeriesExternalId.value, Series.id)
-            .join(Series, Series.id == SeriesExternalId.series_id)
-            .filter(SeriesExternalId.site.in_(list({s for s, _ in wanted})),
-                    SeriesExternalId.value.in_(list({v for _, v in wanted})),
-                    Series.missing_since.is_(None), *visible_series(db, request)))
+    rows = (
+        db.query(SeriesExternalId.site, SeriesExternalId.value, Series.id)
+        .join(Series, Series.id == SeriesExternalId.series_id)
+        .filter(
+            SeriesExternalId.site.in_(list({s for s, _ in wanted})),
+            SeriesExternalId.value.in_(list({v for _, v in wanted})),
+            Series.missing_since.is_(None),
+            *visible_series(db, request),
+        )
+    )
     return {(site, value): sid for site, value, sid in rows if (site, value) in wanted}
 
 
@@ -111,10 +133,21 @@ def _found(have: dict[tuple[str, str], int], ids: dict[str, str]) -> int | None:
 
 
 def _row(r: Row, lang: str) -> dict:
-    return {"id": r.id, "title": title_of(r.title, lang), "titles": r.title, "cover": r.cover,
-            "shown_cover": cover_url(r.cover), "authors": r.authors,
-            "status": r.status, "volumes": r.volumes, "chapters": r.chapters, "url": r.url, "site": r.site,
-            "ids": r.ids, "added_at": r.added_at.replace(tzinfo=UTC).isoformat()}
+    return {
+        "id": r.id,
+        "title": title_of(r.title, lang),
+        "titles": r.title,
+        "cover": r.cover,
+        "shown_cover": cover_url(r.cover),
+        "authors": r.authors,
+        "status": r.status,
+        "volumes": r.volumes,
+        "chapters": r.chapters,
+        "url": r.url,
+        "site": r.site,
+        "ids": r.ids,
+        "added_at": r.added_at.replace(tzinfo=UTC).isoformat(),
+    }
 
 
 def arrivals(ctx: Context, request: Request) -> list[dict]:
@@ -141,14 +174,16 @@ def arrivals(ctx: Context, request: Request) -> list[dict]:
 
 
 @router.get("/items")
-def items(request: Request, sort: str = Query("added", pattern="^(added|title)$"),
-          ctx: Context = Depends(plugin_ctx)) -> dict:
+def items(
+    request: Request, sort: str = Query("added", pattern="^(added|title)$"), ctx: Context = Depends(plugin_ctx)
+) -> dict:
     arrived = arrivals(ctx, request)
     ctx.db.commit()
     lang = title_lang(ctx.db)
     rows = [_row(r, lang) for r in ctx.db.execute(select(table).where(T.user_id == users.current_id()))]
-    rows.sort(key=(lambda x: x["title"].lower()) if sort == "title" else (lambda x: x["added_at"]),
-              reverse=sort == "added")
+    rows.sort(
+        key=(lambda x: x["title"].lower()) if sort == "title" else (lambda x: x["added_at"]), reverse=sort == "added"
+    )
     return {"items": rows, "arrived": arrived}
 
 
@@ -181,10 +216,23 @@ def add(body: Entry, request: Request, ctx: Context = Depends(plugin_ctx)) -> di
             return _row(r, title_lang(ctx.db))  # already on the list
     if _found(_in_library(ctx.db, request, [ids]), ids) is not None:
         raise HTTPException(409, "It's in your library already")
-    new = ctx.db.execute(table.insert().values(
-        user_id=uid, title=title, cover=body.cover, authors=body.authors, status=body.status, volumes=body.volumes,
-        chapters=body.chapters, url=body.url, site=body.site, ids=ids,
-        added_at=datetime.now(UTC).replace(tzinfo=None)).returning(T.id)).scalar_one()
+    new = ctx.db.execute(
+        table.insert()
+        .values(
+            user_id=uid,
+            title=title,
+            cover=body.cover,
+            authors=body.authors,
+            status=body.status,
+            volumes=body.volumes,
+            chapters=body.chapters,
+            url=body.url,
+            site=body.site,
+            ids=ids,
+            added_at=datetime.now(UTC).replace(tzinfo=None),
+        )
+        .returning(T.id)
+    ).scalar_one()
     ctx.db.commit()
     return _row(ctx.db.execute(select(table).where(T.id == new)).one(), title_lang(ctx.db))
 
@@ -198,8 +246,9 @@ def remove(item_id: int, ctx: Context = Depends(plugin_ctx)) -> dict:
     return {"ok": True}
 
 
-def _from_data(d: dict | None, pid: str, site: str, provider_id: str, url: str | None,
-               cover: str | None = None) -> dict:
+def _from_data(
+    d: dict | None, pid: str, site: str, provider_id: str, url: str | None, cover: str | None = None
+) -> dict:
     """A search result from a provider's normalized series data (what fetch() gives, a candidate's data).
     The data's own ids win over the one asked for (MangaBaka gives the entry a merged one went into)."""
     d = d or {}
@@ -207,12 +256,19 @@ def _from_data(d: dict | None, pid: str, site: str, provider_id: str, url: str |
     rating = content_rating.rate(True, (d.get("extra") or {}).get("content_rating"), tag_names)
     # the writers and artists, not the translators and letterers a site also lists
     authors = ", ".join(c["name"] for c in creators(d.get("authors") or []))
-    return {"title": {"english": d.get("title_english"), "romaji": d.get("title_romaji"),
-                      "native": d.get("title_native")},
-            "cover": cover or d.get("cover_url"), "authors": authors or None,
-            "status": d.get("publication_status"), "year": d.get("start_year"),
-            "volumes": d.get("volumes_total"), "chapters": d.get("chapters_total"), "url": url, "site": site,
-            "rating": rating, "ids": clean_ids({pid: provider_id, **(d.get("ids") or {})})}
+    return {
+        "title": {"english": d.get("title_english"), "romaji": d.get("title_romaji"), "native": d.get("title_native")},
+        "cover": cover or d.get("cover_url"),
+        "authors": authors or None,
+        "status": d.get("publication_status"),
+        "year": d.get("start_year"),
+        "volumes": d.get("volumes_total"),
+        "chapters": d.get("chapters_total"),
+        "url": url,
+        "site": site,
+        "rating": rating,
+        "ids": clean_ids({pid: provider_id, **(d.get("ids") or {})}),
+    }
 
 
 def _limit(db: Session) -> list[str] | None:
@@ -232,8 +288,9 @@ def cover_url(url: str | None) -> str | None:
 
 
 @router.get("/search")
-def search(request: Request, q: str = Query(..., min_length=1, max_length=300),
-           ctx: Context = Depends(plugin_ctx)) -> dict:
+def search(
+    request: Request, q: str = Query(..., min_length=1, max_length=300), ctx: Context = Depends(plugin_ctx)
+) -> dict:
     """Series on AniList and MangaBaka for words, or the one an address of theirs names."""
     found: list[dict] = []
     errors: list[str] = []
@@ -283,8 +340,12 @@ def search(request: Request, q: str = Query(..., min_length=1, max_length=300),
 
 
 COVER_HOSTS = ("anilist.co", "mangabaka.dev", "mangabaka.org")  # only these sites' pictures
-IMAGE_TYPES = {b"\xff\xd8\xff": ("image/jpeg", ".jpg"), b"\x89PNG": ("image/png", ".png"),
-               b"GIF8": ("image/gif", ".gif"), b"RIFF": ("image/webp", ".webp")}
+IMAGE_TYPES = {
+    b"\xff\xd8\xff": ("image/jpeg", ".jpg"),
+    b"\x89PNG": ("image/png", ".png"),
+    b"GIF8": ("image/gif", ".gif"),
+    b"RIFF": ("image/webp", ".webp"),
+}
 
 
 @router.get("/cover")
@@ -323,18 +384,33 @@ def _cell(v: object) -> str:
 @router.get("/export.csv")
 def export(ctx: Context = Depends(plugin_ctx)) -> StreamingResponse:
     lang = title_lang(ctx.db)
-    rows = [_row(r, lang) for r in ctx.db.execute(select(table).where(T.user_id == users.current_id())
-                                                  .order_by(T.added_at))]
+    rows = [
+        _row(r, lang) for r in ctx.db.execute(select(table).where(T.user_id == users.current_id()).order_by(T.added_at))
+    ]
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow([t("Title"), t("Author"), t("Status"), t("Volumes"), t("Chapters"), t("Address"), t("Added")])
     for r in rows:
-        w.writerow([_cell(x) for x in (r["title"], r["authors"], r["status"], r["volumes"], r["chapters"],
-                                       r["url"], r["added_at"][:10])])
+        w.writerow(
+            [
+                _cell(x)
+                for x in (
+                    r["title"],
+                    r["authors"],
+                    r["status"],
+                    r["volumes"],
+                    r["chapters"],
+                    r["url"],
+                    r["added_at"][:10],
+                )
+            ]
+        )
     data = "﻿" + buf.getvalue()  # a BOM, so spreadsheet programs read the accents right
-    return StreamingResponse(iter([data]), media_type="text/csv; charset=utf-8",
-                             headers={"Content-Disposition": 'attachment; filename="want-to-read.csv"',
-                                      "Cache-Control": "no-store"})
+    return StreamingResponse(
+        iter([data]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="want-to-read.csv"', "Cache-Control": "no-store"},
+    )
 
 
 class WantToRead(Plugin):
@@ -342,10 +418,14 @@ class WantToRead(Plugin):
     category = "library"
     name = "Want to read"
     version = "1.0"
-    description = ("A list of series you don't have yet: from recommendations, or found on AniList and MangaBaka. "
-                   "One that turns up in your library leaves the list and becomes Plan to read. Built in.")
-    permissions = ["Keeps your list in MangaVibe's database",
-                   "Searches AniList and MangaBaka when you look for a series to add"]
+    description = (
+        "A list of series you don't have yet: from recommendations, or found on AniList and MangaBaka. "
+        "One that turns up in your library leaves the list and becomes Plan to read. Built in."
+    )
+    permissions = [
+        "Keeps your list in MangaVibe's database",
+        "Searches AniList and MangaBaka when you look for a series to add",
+    ]
     pages = [Page("want", N_("Want to read"), icon="bookmark", category="reading")]
     router = router
     js = _read("want.js")

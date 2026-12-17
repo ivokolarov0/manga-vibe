@@ -1,4 +1,5 @@
 """Reading stats (#394): sessions from the pages read, and the numbers the Stats page shows."""
+
 from datetime import date, datetime, timedelta, UTC
 
 from app.db import SessionLocal
@@ -9,8 +10,17 @@ API = "/api/plugins/reading-stats/api"
 
 
 def ev(at, page, previous, book=900, series=1, user=1, completed=False, kind="chapter"):
-    return {"at": at.isoformat(), "user_id": user, "book_id": book, "series_id": series, "page": page,
-            "previous": previous, "pages": 40, "completed": completed, "kind": kind}
+    return {
+        "at": at.isoformat(),
+        "user_id": user,
+        "book_id": book,
+        "series_id": series,
+        "page": page,
+        "previous": previous,
+        "pages": 40,
+        "completed": completed,
+        "kind": kind,
+    }
 
 
 def fresh(db):
@@ -27,10 +37,10 @@ def test_sessions_from_pages(client):  # client: the database is set up
     t0 = datetime(2026, 3, 2, 20, 0, tzinfo=UTC)
     with SessionLocal() as db:
         fresh(db)
-        store.record(db, ev(t0, 0, None))                               # opened
-        store.record(db, ev(t0 + timedelta(seconds=30), 1, 0))         # a page each 30 s
+        store.record(db, ev(t0, 0, None))  # opened
+        store.record(db, ev(t0 + timedelta(seconds=30), 1, 0))  # a page each 30 s
         store.record(db, ev(t0 + timedelta(seconds=60), 2, 1))
-        store.record(db, ev(t0 + timedelta(seconds=70), 30, 2))        # a slider jump: not 28 pages read
+        store.record(db, ev(t0 + timedelta(seconds=70), 30, 2))  # a slider jump: not 28 pages read
         store.record(db, ev(t0 + timedelta(seconds=100), 39, 30, completed=True))
         # a long break: a new session, the break not counted
         store.record(db, ev(t0 + timedelta(minutes=30), 0, 39))
@@ -50,8 +60,15 @@ def test_sessions_from_pages(client):  # client: the database is set up
 
 def test_streaks():
     d = date(2026, 5, 10)
-    days = {d, d - timedelta(days=1), d - timedelta(days=2), d - timedelta(days=10), d - timedelta(days=11),
-            d - timedelta(days=12), d - timedelta(days=13)}
+    days = {
+        d,
+        d - timedelta(days=1),
+        d - timedelta(days=2),
+        d - timedelta(days=10),
+        d - timedelta(days=11),
+        d - timedelta(days=12),
+        d - timedelta(days=13),
+    }
     assert store.streaks(days, d) == {"current": 3, "longest": 4}
     # nothing yet today: the streak up to yesterday still counts
     assert store.streaks(days - {d}, d)["current"] == 2
@@ -65,8 +82,17 @@ def test_summary_and_year(client):
     with SessionLocal() as db:
         fresh(db)
         for page in range(5):  # five pages a minute apart, today
-            store.record(db, ev(now - timedelta(minutes=5 - page), page, page - 1 if page else None,
-                                book=book, series=sid, completed=page == 4))
+            store.record(
+                db,
+                ev(
+                    now - timedelta(minutes=5 - page),
+                    page,
+                    page - 1 if page else None,
+                    book=book,
+                    series=sid,
+                    completed=page == 4,
+                ),
+            )
         store.record(db, ev(now - timedelta(days=3), 0, None, book=book, series=sid))
         store.record(db, ev(now - timedelta(days=3) + timedelta(seconds=40), 1, 0, book=book, series=sid))
         db.commit()
@@ -111,10 +137,8 @@ def test_empty_sessions_and_finished_by_year(client):
         assert store.summary(db, 1, UTC)["periods"]["all"]["sessions"] == 0
         assert store.first_sessions(db, 1) == {}
         # finished: chapters in an earlier year, the last one this year
-        store.record(db, ev(datetime(now.year - 1, 6, 1, tzinfo=UTC), 39, 38, book=901, series=sid,
-                            completed=True))
-        store.record(db, ev(datetime(now.year, 1, 2, tzinfo=UTC), 39, 38, book=902, series=sid,
-                            completed=True))
+        store.record(db, ev(datetime(now.year - 1, 6, 1, tzinfo=UTC), 39, 38, book=901, series=sid, completed=True))
+        store.record(db, ev(datetime(now.year, 1, 2, tzinfo=UTC), 39, 38, book=902, series=sid, completed=True))
         db.commit()
         last = store.last_finished(db, 1)[sid]
         assert last.year == now.year

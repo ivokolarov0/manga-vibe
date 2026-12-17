@@ -4,6 +4,7 @@ breaks the rules: a missing slot is reported, a template that fails falls back t
 
 To check your own card plugin: add its folder to PLUGINS.
 """
+
 import shutil
 from pathlib import Path
 
@@ -52,10 +53,10 @@ def test_the_card_is_in_the_page(doing, client):
     page = client.get("/").text
     lib, cont = cards(page)
     for markup in (lib, cont):
-        assert 'class="poster"' in markup and 's.poster' in markup and 's.title' in markup
+        assert 'class="poster"' in markup and "s.poster" in markup and "s.title" in markup
         assert 'data-slot="card-badges"' in markup  # other plugins' badges
     # the link around it is the page's: it opens the series, and does multi-select in the library
-    assert "@pointerdown=\"$store.library.press($event, s)\"" in page and ":href=\"'#/series/' + s.id\"" in page
+    assert '@pointerdown="$store.library.press($event, s)"' in page and ":href=\"'#/series/' + s.id\"" in page
     info = next(p for p in client.get("/api/plugins").json()["plugins"] if p["id"] == doing)
     assert info["warnings"] == [] and info["blocked"] == ""
 
@@ -71,7 +72,7 @@ def test_safe_mode_uses_the_built_in_card(client):
         uninstall(client, folder)
 
 
-CARD = '''
+CARD = """
 from app.plugins import Plugin
 
 class Odd(Plugin):
@@ -79,7 +80,7 @@ class Odd(Plugin):
     name = "Odd cards"
     category = "appearance"
     provides = {"view:card": 1}
-'''
+"""
 
 
 @pytest.fixture
@@ -95,6 +96,7 @@ def odd(client, tmp_path):
             install(client, "odd-cards", folder)
         else:  # the installed copy
             (PLUGINS_DIR / folder.name / "templates" / "views" / "card.html").write_text(template, encoding="utf-8")
+
     yield write
     if (PLUGINS_DIR / folder.name).exists():
         uninstall(client, folder)

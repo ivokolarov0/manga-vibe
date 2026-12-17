@@ -7,6 +7,7 @@ which starts from the built-in one ({% extends "@cards/views/card.html" %}) and 
 line under the title, and no details in the list view. The badges, the reading bar and other plugins'
 badges (the card-badges slot) stay as they are.
 """
+
 from app.plugins import Plugin
 
 

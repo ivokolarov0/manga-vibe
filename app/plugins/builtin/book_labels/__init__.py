@@ -5,6 +5,7 @@ is called by its file name. With the job off (no plugin doing it), every book is
 Replace it with a plugin of your own that provides {"book:label": 1} and has book_label(book), e.g.
 "Volume 3" or another language.
 """
+
 from pathlib import Path
 
 from app.plugins import Plugin
@@ -24,8 +25,11 @@ def label(b: Book) -> str:
         parts.append(t("Vol {n}", n=_fmt(b.eff_volume)))
     if b.eff_chapter is not None:
         end = b.eff_chapter_end
-        parts.append(t("Ch {n}", n=_fmt(b.eff_chapter)) if end is None
-                     else t("Ch {from}-{to}", **{"from": _fmt(b.eff_chapter), "to": _fmt(end)}))
+        parts.append(
+            t("Ch {n}", n=_fmt(b.eff_chapter))
+            if end is None
+            else t("Ch {from}-{to}", **{"from": _fmt(b.eff_chapter), "to": _fmt(end)})
+        )
     if b.eff_extra:
         parts.append(t("extra"))
     return " ".join(parts) or Path(b.file_name).stem

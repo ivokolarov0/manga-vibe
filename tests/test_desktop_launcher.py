@@ -1,5 +1,6 @@
 """desktop/launcher.py (issues #365, #375, #376): which code it runs, the same rules as
 docker/entrypoint.sh, on Windows, Mac and Linux."""
+
 import sys
 from pathlib import Path
 
@@ -142,8 +143,9 @@ def test_settings(tmp_path, monkeypatch):
     assert opts["library_paths"] == []  # the installer: none chosen, added later in Settings
     env = launcher.app_env(tmp_path, opts, tmp_path)
     assert env["LIBRARY_PATHS"] == ","  # an empty list to the app (empty would mean its /manga)
-    (tmp_path / "launcher.json").write_text('{"port": 9000, "library_paths": ["D:\\\\Manga", " "], '
-                                            '"open_browser": false}', encoding="utf-8")
+    (tmp_path / "launcher.json").write_text(
+        '{"port": 9000, "library_paths": ["D:\\\\Manga", " "], "open_browser": false}', encoding="utf-8"
+    )
     opts = launcher.settings(tmp_path)
     assert (opts["port"], opts["library_paths"], opts["open_browser"]) == (9000, ["D:\\Manga"], False)
     monkeypatch.setenv("PORT", "9100")
@@ -181,9 +183,16 @@ def test_bad_port_uses_the_default(tmp_path, monkeypatch, port):
     assert launcher.settings(tmp_path)["port"] == 8090
 
 
-@pytest.mark.parametrize("host, reach", [("0.0.0.0", "127.0.0.1"), ("127.0.0.1", "127.0.0.1"),
-                                         ("localhost", "127.0.0.1"), ("::", "::1"),
-                                         ("192.168.1.10", "192.168.1.10")])
+@pytest.mark.parametrize(
+    "host, reach",
+    [
+        ("0.0.0.0", "127.0.0.1"),
+        ("127.0.0.1", "127.0.0.1"),
+        ("localhost", "127.0.0.1"),
+        ("::", "::1"),
+        ("192.168.1.10", "192.168.1.10"),
+    ],
+)
 def test_the_app_is_checked_where_it_listens(host, reach):
     assert launcher.reach_at(host) == reach
 
@@ -243,6 +252,7 @@ def test_make_folder_refuses_another_folder(tmp_path):
 
 # ---------------- Windows, Mac and Linux (issue #375 step 1) ----------------
 
+
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     for name in ("DATA_DIR", "LOCALAPPDATA", "XDG_DATA_HOME"):
@@ -276,6 +286,7 @@ def test_log_dir_per_platform(home, monkeypatch):
 def test_desktop_module_per_platform(monkeypatch, tmp_path):
     """Each platform loads its own window module next to the launcher; without one, the browser."""
     from app import updater
+
     platforms = {"win32": "windows", "darwin": "mac", "linux": "linux", "freebsd14": "linux"}
     for platform, name in platforms.items():
         assert launcher.desktop_module(platform) == name
@@ -292,6 +303,7 @@ def test_desktop_module_per_platform(monkeypatch, tmp_path):
 
 def test_updater_platform_matches_the_launcher():
     from app import updater
+
     assert updater.PLATFORM == launcher.desktop_module()
 
 
@@ -346,8 +358,9 @@ def test_sigterm_handler_only_off_windows(monkeypatch):
     assert handlers == {}  # the job object ends the app with the launcher there
 
 
-@pytest.mark.parametrize("found, cmd", [("zenity", "zenity"), ("kdialog", "kdialog"),
-                                        ("notify-send", "notify-send"), (None, None)])
+@pytest.mark.parametrize(
+    "found, cmd", [("zenity", "zenity"), ("kdialog", "kdialog"), ("notify-send", "notify-send"), (None, None)]
+)
 def test_linux_dialog(monkeypatch, found, cmd):
     monkeypatch.setenv("DISPLAY", ":0")
     got = launcher._dialog_command('Port "8090"', "linux", which=lambda name: name == found)

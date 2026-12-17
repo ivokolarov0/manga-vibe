@@ -1,4 +1,5 @@
 """Settings from environment variables (see SPEC section 9.3)."""
+
 import os
 from pathlib import Path
 
@@ -30,7 +31,7 @@ PLUGINS_DIR = DATA_DIR / "plugins"
 CUSTOM_CSS = DATA_DIR / "custom.css"
 
 WEB_DIR = Path(__file__).parent / "web"
-STATIC_DIR = WEB_DIR / "static"   # css/, js/, icons/, manifest.json
+STATIC_DIR = WEB_DIR / "static"  # css/, js/, icons/, manifest.json
 
 # auto-update (app/updater.py): the code comes from this repo's newest GitHub release; AUTO_UPDATE=0 turns it off
 UPDATE_REPO = _env("UPDATE_REPO", "ivokolarov0/manga-vibe")

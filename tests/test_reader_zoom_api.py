@@ -1,5 +1,6 @@
 """MangaVibe.reader.zoom() and .pan() (Plugin API 41, for eye control): the page script offers them, the
 reader host passes them on to the image reader, and the built-in image reader does them."""
+
 import re
 from pathlib import Path
 
@@ -24,10 +25,10 @@ def test_page_script_offers_zoom_and_pan():
 def test_host_passes_them_to_the_image_reader():
     assert re.search(r"state, step, openBook, setMode, options, overlay, press, zoom, pan,", HOST)
     assert 'imgCall("zoomTo"' in HOST and 'imgCall("panBy"' in HOST
-    assert "zoom: (R.img && imgCall(\"state\")?.zoom) || 1" in HOST  # state().zoom
+    assert 'zoom: (R.img && imgCall("state")?.zoom) || 1' in HOST  # state().zoom
 
 
 def test_image_reader_does_them():
     assert "function zoomTo(" in IMAGES and "function panBy(" in IMAGES
-    registered = IMAGES[IMAGES.index('MangaVibe.registerReader("image-reader"'):]
+    registered = IMAGES[IMAGES.index('MangaVibe.registerReader("image-reader"') :]
     assert "zoomTo, panBy" in registered

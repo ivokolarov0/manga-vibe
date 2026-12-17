@@ -1,5 +1,6 @@
 """Optimize, a built-in plugin (app/plugins/builtin/optimize/): pages converted to JPEG XL in place,
 with the book's row, progress and plugins' page data kept."""
+
 import io
 import random
 import subprocess
@@ -25,6 +26,7 @@ def on(client):
 
 def wait():
     from app.plugins.builtin.optimize import core
+
     deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         if not core.running() and not core.queue():
@@ -38,6 +40,7 @@ def only(monkeypatch, *names):
     from app.db import SessionLocal
     from app.models import Series
     from app.plugins.builtin.optimize import core
+
     with SessionLocal() as db:
         ids = {s.id for s in db.query(Series).filter(Series.folder_name.in_(names))}
     real = core.candidate
@@ -48,6 +51,7 @@ def series_named(name):
     from app.db import SessionLocal
     from app.models import Series
     from app.scanner import walker
+
     walker.scan_all()
     with SessionLocal() as db:
         return db.query(Series).filter_by(folder_name=name).one().id
@@ -56,9 +60,12 @@ def series_named(name):
 def books(sid):
     from app.db import SessionLocal
     from app.models import Book
+
     with SessionLocal() as db:
-        return [(b.id, b.path, b.format, b.file_size, b.mtime, b.page_count)
-                for b in db.query(Book).filter_by(series_id=sid).order_by(Book.sort_index)]
+        return [
+            (b.id, b.path, b.format, b.file_size, b.mtime, b.page_count)
+            for b in db.query(Book).filter_by(series_id=sid).order_by(Book.sort_index)
+        ]
 
 
 def noisy_jpeg(quality=30):
@@ -72,6 +79,7 @@ def noisy_jpeg(quality=30):
 
 def test_convert_page():
     from app.plugins.builtin.optimize import core
+
     data = png((30, 30, 30), size=(800, 1200))
     out = core.convert_page(data, "jxl", 85)
     assert out is not None and len(out) < len(data)
@@ -95,10 +103,11 @@ def test_optimize_zip_series(on):
     from app.db import SessionLocal
     from app.models import PluginPage, Progress
     from app.scanner import walker
+
     folder = ROOT / "Optimize Zip"
     make_zip(folder / "Optimize Zip ch01.cbz", pages=4, extra_files=[("ComicInfo.xml", b"<ComicInfo/>")])
     sid = series_named("Optimize Zip")
-    (bid, path, _, size, _, pages), = books(sid)
+    ((bid, path, _, size, _, pages),) = books(sid)
     with SessionLocal() as db:  # what must survive: reading progress and another plugin's page data
         db.add_all([Progress(book_id=bid, page=2), PluginPage(plugin="other", book_id=bid, page=1, value="hi")])
         db.commit()
@@ -107,7 +116,7 @@ def test_optimize_zip_series(on):
     assert "started" in r.json()["message"]
     wait()
 
-    (bid2, path2, fmt, size2, mtime2, pages2), = books(sid)
+    ((bid2, path2, fmt, size2, mtime2, pages2),) = books(sid)
     assert (bid2, path2, fmt, pages2) == (bid, path, "zip", pages)
     assert size2 < size
     assert walker.signature(folder / "Optimize Zip ch01.cbz", "zip") == (size2, mtime2)
@@ -140,25 +149,29 @@ def test_optimize_image_folder(on):
     on.post(f"/api/series/{sid}/actions/optimize/optimize")
     wait()
     assert sorted(p.name for p in folder.iterdir()) == ["001.jxl", "002.jxl", "010.jxl"]
-    (_, _, fmt, _, _, pages), = books(sid)
+    ((_, _, fmt, _, _, pages),) = books(sid)
     assert (fmt, pages) == ("folder", 3)
 
 
 def test_7z_becomes_cbz(on, tmp_path):
     from app.scanner import archives
+
     if not archives.SEVENZIP:
         pytest.skip("needs the 7-Zip program")
     folder = ROOT / "Optimize Seven"
     folder.mkdir()
     for i in (1, 2):
         (tmp_path / f"{i:02d}.png").write_bytes(png((200, 200, 200), size=(500, 700)))
-    subprocess.run([archives.SEVENZIP, "a", str(folder / "Seven ch01.cb7"), str(tmp_path / "*.png")],
-                   check=True, capture_output=True)
+    subprocess.run(
+        [archives.SEVENZIP, "a", str(folder / "Seven ch01.cb7"), str(tmp_path / "*.png")],
+        check=True,
+        capture_output=True,
+    )
     sid = series_named("Optimize Seven")
-    (bid, *_), = books(sid)
+    ((bid, *_),) = books(sid)
     on.post(f"/api/series/{sid}/actions/optimize/optimize")
     wait()
-    (bid2, path, fmt, *_), = books(sid)
+    ((bid2, path, fmt, *_),) = books(sid)
     assert (bid2, fmt) == (bid, "zip") and path.endswith("Seven ch01.cbz")
     assert sorted(p.name for p in folder.iterdir()) == ["Seven ch01.cbz"]
 
@@ -205,6 +218,7 @@ def test_a_file_changed_meanwhile_is_left_alone(on):
     from app.db import SessionLocal
     from app.models import Book
     from app.plugins.builtin.optimize import core
+
     folder = ROOT / "Optimize Changed"
     make_zip(folder / "Changed ch01.cbz", pages=3)
     sid = series_named("Optimize Changed")
@@ -223,6 +237,7 @@ def test_a_file_changed_meanwhile_is_left_alone(on):
 def test_optimize_all_and_stop(on, monkeypatch):
     from app.db import SessionLocal
     from app.plugins.builtin.optimize import core
+
     for name in ("Optimize All A", "Optimize All B"):
         make_zip(ROOT / name / f"{name} ch01.cbz", pages=3)
     series_named("Optimize All A")
@@ -258,6 +273,7 @@ def test_reload_during_a_run_carries_on(on, monkeypatch):
 def test_grey_check_sees_small_colour():
     """A grey page with a small red title stays in colour (a thumbnail would average it away)."""
     from app.plugins.builtin.optimize import core
+
     im = Image.new("RGB", (2000, 3000), (128, 128, 128))
     im.paste((200, 30, 30), (100, 100, 112, 112))  # 12 x 12 pixels of red
     colour = core._prepare(im)
@@ -269,6 +285,7 @@ def test_grey_check_sees_small_colour():
 def test_colour_profile_becomes_srgb():
     from PIL import ImageCms
     from app.plugins.builtin.optimize import core
+
     srgb = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
     im = Image.new("RGB", (400, 600), (200, 30, 30))
     im.info["icc_profile"] = srgb
@@ -286,6 +303,7 @@ def test_folder_page_that_cant_be_removed(on, monkeypatch):
     from app.models import Book
     from app.plugins.builtin.optimize import core
     from app.scanner import walker
+
     folder = ROOT / "Optimize Locked" / "Chapter 1"
     folder.mkdir(parents=True)
     for i in (1, 2, 3):
@@ -314,6 +332,7 @@ def test_read_only_isnt_remembered(on, monkeypatch):
     be written, Optimize all picks them up."""
     from app.db import SessionLocal
     from app.plugins.builtin.optimize import core
+
     make_zip(ROOT / "Optimize Locked RO" / "RO ch01.cbz", pages=3)
     series_named("Optimize Locked RO")
     only(monkeypatch, "Optimize Locked RO")
@@ -337,6 +356,7 @@ def test_folder_needs_room_for_all_its_pages(monkeypatch):
     from types import SimpleNamespace
     from app.models import Book
     from app.plugins.builtin.optimize import core
+
     folder = ROOT / "Optimize Room" / "Chapter 1"
     folder.mkdir(parents=True)
     for i in (1, 2, 3):

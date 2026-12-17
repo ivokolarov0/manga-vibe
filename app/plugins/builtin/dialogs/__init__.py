@@ -5,6 +5,7 @@ Their markup is templates/views/edit.html and templates/views/fix-match.html; wh
 the components editSeries() and fixMatch() (app.js), which a dialog of one's own uses the same way: the
 markup is replaceable, the saving and matching aren't. See docs/PLUGINS.md, "The dialogs".
 """
+
 from app.plugins import Plugin
 
 

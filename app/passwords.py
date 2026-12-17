@@ -6,6 +6,7 @@ and wrong guesses slow down.
     guard = Throttle()                    # one per kind of password
     guard.verify(key, password, stored)   # bool, or raises TooManyTries after MAX_TRIES wrong in a row
 """
+
 import hashlib
 import hmac
 import secrets
@@ -13,8 +14,8 @@ import threading
 import time
 from collections.abc import Hashable
 
-SCRYPT = (2 ** 14, 8, 1)  # n, r, p: about 50 ms and 16 MB per try
-MAX_TRIES = 5             # wrong passwords before each try has to wait (30 s, then doubling, up to 15 min)
+SCRYPT = (2**14, 8, 1)  # n, r, p: about 50 ms and 16 MB per try
+MAX_TRIES = 5  # wrong passwords before each try has to wait (30 s, then doubling, up to 15 min)
 # Tries run at most this many at once: a flood of logins (each with another name, so the per-name wait
 # doesn't stop it) would otherwise take 16 MB on each of the web server's 40 threads, a lot on a small NAS
 _slots = threading.BoundedSemaphore(2)

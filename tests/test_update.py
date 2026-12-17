@@ -1,4 +1,5 @@
 """Auto-update: image checks, requirements diff, install/switch/rollback files, API. No network, no real pip."""
+
 import io
 import json
 import sqlite3
@@ -35,7 +36,7 @@ def image(monkeypatch, tmp_path):
 
     def fake_run(cmd, cwd, env=None, timeout=900):
         if "pip" in cmd:
-            pip_calls.append(cmd[cmd.index("--target") + 2:])
+            pip_calls.append(cmd[cmd.index("--target") + 2 :])
             return None
         return real_run(cmd, cwd, env, timeout)
 
@@ -44,8 +45,14 @@ def image(monkeypatch, tmp_path):
 
 
 def version_files(dockerfile="FROM python\nRUN x\n", req=BASE_REQ, main="X = 1\n", migrations=None):
-    files = {"Dockerfile": dockerfile, "docker/entrypoint.sh": "#!/bin/sh\nexec app\n",
-             "requirements.txt": req, "app/__init__.py": "", "app/main.py": main, "README.md": "skip me"}
+    files = {
+        "Dockerfile": dockerfile,
+        "docker/entrypoint.sh": "#!/bin/sh\nexec app\n",
+        "requirements.txt": req,
+        "app/__init__.py": "",
+        "app/main.py": main,
+        "README.md": "skip me",
+    }
     if migrations is not None:
         files["app/db.py"] = f"MIGRATIONS = [None] * {migrations}\n"
     return files
@@ -61,6 +68,7 @@ def downloader(files):
                 info.size = len(data)
                 tar.addfile(info, io.BytesIO(data))
         updater._extract(buf.getvalue(), dest)
+
     return download
 
 
@@ -79,15 +87,24 @@ def test_new_requirements(image):
 
 def test_install_switch_and_cleanup(image):
     code = config.DATA_DIR / "code"
-    updater.latest = {"sha": SHA1, "version": "v1.0.0", "date": "2026-10-01T10:00:00Z", "message": "First",
-                      "needs_image": False}
+    updater.latest = {
+        "sha": SHA1,
+        "version": "v1.0.0",
+        "date": "2026-10-01T10:00:00Z",
+        "message": "First",
+        "needs_image": False,
+    }
     d1 = updater.install(SHA1, downloader=downloader(version_files()))
     assert d1 == code / SHA1 and (d1 / "app" / "main.py").exists()
     assert not (d1 / "README.md").exists()  # only the files the app needs
     assert (code / "current").read_text() == SHA1 and not (code / "previous").exists()
     assert json.loads((d1 / ".info.json").read_text()) == {
-        "sha": SHA1, "version": "v1.0.0", "date": "2026-10-01T10:00:00Z", "message": "First",
-        "migrations": None}  # this test version has no app/db.py
+        "sha": SHA1,
+        "version": "v1.0.0",
+        "date": "2026-10-01T10:00:00Z",
+        "message": "First",
+        "migrations": None,
+    }  # this test version has no app/db.py
     assert image == []  # same packages as the image: pip is not run
 
     updater.install(SHA2, downloader=downloader(version_files(req=BASE_REQ + "natsort==8.4.0\n")))
@@ -130,6 +147,7 @@ def test_install_remembers_the_image(image):
 
 def test_cached_check_is_dropped_after_new_image(image, client):
     from app import db as database
+
     (config.IMAGE_DIR / "sha").write_text(SHA1)
     old = {"sha": SHA2, "date": None, "message": "Two", "needs_image": True, "image": SHA1}
     with database.SessionLocal() as s:
@@ -172,8 +190,13 @@ def test_current_version(image, monkeypatch):
     (d / "app").mkdir(parents=True)
     (d / ".info.json").write_text('{"version": "v1.1.0", "date": "2026-10-02T00:00:00Z", "message": "Two"}')
     monkeypatch.setattr(updater, "__file__", str(d / "app" / "updater.py"))
-    assert updater.current() == {"sha": SHA2, "version": "v1.1.0", "date": "2026-10-02T00:00:00Z",
-                                 "message": "Two", "builtin": False}
+    assert updater.current() == {
+        "sha": SHA2,
+        "version": "v1.1.0",
+        "date": "2026-10-02T00:00:00Z",
+        "message": "Two",
+        "builtin": False,
+    }
     updater.mark_started()
     assert (d / ".ok").exists()
 
@@ -199,16 +222,31 @@ def github(monkeypatch, release, dockerfile="FROM python\nRUN x\n"):
     return seen
 
 
-RELEASE = {"tag_name": "v1.4.0", "name": "v1.4.0", "published_at": "2026-10-20T08:00:00Z",
-           "html_url": "https://github.com/ivokolarov0/manga-vibe/releases/tag/v1.4.0", "body": "notes"}
+RELEASE = {
+    "tag_name": "v1.4.0",
+    "name": "v1.4.0",
+    "published_at": "2026-10-20T08:00:00Z",
+    "html_url": "https://github.com/ivokolarov0/manga-vibe/releases/tag/v1.4.0",
+    "body": "notes",
+}
 
 
 def test_fetch_latest_release(image, monkeypatch):
     seen = github(monkeypatch, RELEASE)
     info = updater.fetch_latest()
-    assert info == {"sha": SHA2, "version": "v1.4.0", "date": "2026-10-20T08:00:00Z", "message": None,
-                    "url": RELEASE["html_url"], "notes": "notes", "changes": [], "image": "", "needs_image": False,
-                    "channel": "stable", "base": None}  # no running commit (a local build): nothing to compare
+    assert info == {
+        "sha": SHA2,
+        "version": "v1.4.0",
+        "date": "2026-10-20T08:00:00Z",
+        "message": None,
+        "url": RELEASE["html_url"],
+        "notes": "notes",
+        "changes": [],
+        "image": "",
+        "needs_image": False,
+        "channel": "stable",
+        "base": None,
+    }  # no running commit (a local build): nothing to compare
     assert seen[1].endswith("/commits/v1.4.0")  # the tag's commit is what gets installed
     assert f"/{SHA2}/Dockerfile" in seen[2]
 
@@ -218,8 +256,11 @@ def test_fetch_latest_release(image, monkeypatch):
 
 
 def merge(sha, parent, branch_tip, pr, title):
-    return {"sha": sha, "parents": [{"sha": parent}, {"sha": branch_tip}],
-            "commit": {"message": f"Merge pull request #{pr} from someone/branch\n\n{title}"}}
+    return {
+        "sha": sha,
+        "parents": [{"sha": parent}, {"sha": branch_tip}],
+        "commit": {"message": f"Merge pull request #{pr} from someone/branch\n\n{title}"},
+    }
 
 
 def plain(sha, parent, message):
@@ -231,13 +272,22 @@ def github_channels(monkeypatch, compare_status="ahead", releases=None, compare_
     The running version is SHA1 (the image's). Returns the requested URLs."""
     (config.IMAGE_DIR / "sha").write_text(SHA1)
     seen = []
-    rels = releases if releases is not None else [
-        {**RELEASE, "tag_name": "v1.5.0-rc.1", "prerelease": True, "published_at": "2026-10-25T08:00:00Z"},
-        {**RELEASE, "tag_name": "v1.6.0", "draft": True, "published_at": None}, RELEASE]
+    rels = (
+        releases
+        if releases is not None
+        else [
+            {**RELEASE, "tag_name": "v1.5.0-rc.1", "prerelease": True, "published_at": "2026-10-25T08:00:00Z"},
+            {**RELEASE, "tag_name": "v1.6.0", "draft": True, "published_at": None},
+            RELEASE,
+        ]
+    )
     tags = {"v1.4.0": SHA2, "v1.5.0-rc.1": SHA3}
-    commits = [plain("a" * 40, SHA1, "Branch work"), merge("b" * 40, SHA1, "a" * 40, 352, "Shelf books"),
-               plain("c" * 40, "b" * 40, "Fix a typo\n\nlonger text"),
-               merge(SHA4, "c" * 40, "d" * 40, 353, "Channel picker")]
+    commits = [
+        plain("a" * 40, SHA1, "Branch work"),
+        merge("b" * 40, SHA1, "a" * 40, 352, "Shelf books"),
+        plain("c" * 40, "b" * 40, "Fix a typo\n\nlonger text"),
+        merge(SHA4, "c" * 40, "d" * 40, 353, "Channel picker"),
+    ]
 
     def handler(req):
         url, path = str(req.url), req.url.path
@@ -247,16 +297,23 @@ def github_channels(monkeypatch, compare_status="ahead", releases=None, compare_
         if path.endswith("/releases"):
             return httpx.Response(200, json=rels)
         if path.endswith("/commits/main"):
-            return httpx.Response(200, json={**commits[-1], "html_url": "https://github.com/r/commit/4",
-                                             "commit": {**commits[-1]["commit"],
-                                                        "committer": {"date": "2026-11-30T10:00:00Z"}}})
+            return httpx.Response(
+                200,
+                json={
+                    **commits[-1],
+                    "html_url": "https://github.com/r/commit/4",
+                    "commit": {**commits[-1]["commit"], "committer": {"date": "2026-11-30T10:00:00Z"}},
+                },
+            )
         if "/commits/" in path:
             return httpx.Response(200, json={"sha": tags[path.rsplit("/", 1)[1]]})
         if "/compare/" in path and compare_code != 200:
             return httpx.Response(compare_code, json={})
         if "/compare/" in path:
-            return httpx.Response(200, json={"status": compare_status, "commits": commits,
-                                             "html_url": "https://github.com/r/compare/x...y"})
+            return httpx.Response(
+                200,
+                json={"status": compare_status, "commits": commits, "html_url": "https://github.com/r/compare/x...y"},
+            )
         if path.endswith("/Dockerfile"):
             return httpx.Response(200, text="FROM python\nRUN x\n")
         if path.endswith("/docker/entrypoint.sh"):
@@ -274,15 +331,20 @@ def test_fetch_latest_prerelease(image, monkeypatch):
     assert not info["behind"] and info["changes"] == []  # a release's own notes, not the compare's commits
     assert any(f"/compare/{SHA1}...{SHA3}" in u for u in seen)
     # a plain release newer than the pre-release wins
-    github_channels(monkeypatch, releases=[{**RELEASE, "published_at": "2026-11-01T00:00:00Z"},
-                                           {**RELEASE, "tag_name": "v1.5.0-rc.1", "prerelease": True}])
+    github_channels(
+        monkeypatch,
+        releases=[
+            {**RELEASE, "published_at": "2026-11-01T00:00:00Z"},
+            {**RELEASE, "tag_name": "v1.5.0-rc.1", "prerelease": True},
+        ],
+    )
     assert updater.fetch_latest("prerelease")["version"] == "v1.4.0"
 
 
 def test_fetch_latest_main(image, monkeypatch):
     github_channels(monkeypatch)
     info = updater.fetch_latest("main")
-    assert info["sha"] == SHA4 and info["version"] == "main @ 4444444" and info["date"] =="2026-11-30T10:00:00Z"
+    assert info["sha"] == SHA4 and info["version"] == "main @ 4444444" and info["date"] == "2026-11-30T10:00:00Z"
     assert info["message"] == "Channel picker (#353)"
     # main's own commits, newest first: a merged PR is its title, its branch's commits are left out
     assert info["changes"] == ["Channel picker (#353)", "Fix a typo", "Shelf books (#352)"]
@@ -351,6 +413,7 @@ def test_channel_change_and_the_cached_check(image, monkeypatch, client):
     updater.latest = {"sha": SHA4, "channel": "main", "image": SHA1}
     monkeypatch.setattr(updater, "channel", lambda: "stable")
     from app import db as database
+
     with database.SessionLocal() as s:
         database.set_setting(s, "update_latest", updater.latest)
         s.commit()
@@ -365,14 +428,17 @@ def test_no_channel_change_while_updating(image, monkeypatch, client):
 
 
 def test_release_notes():
-    body = ("This version needs a new Docker image.\r\n\r\n## What's Changed\r\n"
-            "* Keep the poster shadow under the buttons by @ivo in https://github.com/ivokolarov0/manga-vibe/pull/174\r\n"
-            "* Reader tap zones\r\n\r\n## New Contributors\r\n"
-            "* @someone made their first contribution in https://github.com/ivokolarov0/manga-vibe/pull/170\r\n\r\n"
-            "**Full Changelog**: https://github.com/ivokolarov0/manga-vibe/compare/v2.6.0...v2.6.1")
+    body = (
+        "This version needs a new Docker image.\r\n\r\n## What's Changed\r\n"
+        "* Keep the poster shadow under the buttons by @ivo in https://github.com/ivokolarov0/manga-vibe/pull/174\r\n"
+        "* Reader tap zones\r\n\r\n## New Contributors\r\n"
+        "* @someone made their first contribution in https://github.com/ivokolarov0/manga-vibe/pull/170\r\n\r\n"
+        "**Full Changelog**: https://github.com/ivokolarov0/manga-vibe/compare/v2.6.0...v2.6.1"
+    )
     assert updater.release_notes(body) == {
         "notes": "This version needs a new Docker image.",
-        "changes": ["Keep the poster shadow under the buttons (#174)", "Reader tap zones"]}
+        "changes": ["Keep the poster shadow under the buttons (#174)", "Reader tap zones"],
+    }
     assert updater.release_notes("") == {"notes": None, "changes": []}
 
 
@@ -385,8 +451,11 @@ def test_no_release_yet(image, monkeypatch):
 def test_update_api(client, image, monkeypatch):
     info = client.get("/api/update").json()
     assert info["supported"] and info["available"] is None
-    monkeypatch.setattr(updater, "fetch_latest", lambda chan="stable": {"sha": SHA2, "date": "2026-10-02T00:00:00Z",
-                                                           "message": "Two", "needs_image": False})
+    monkeypatch.setattr(
+        updater,
+        "fetch_latest",
+        lambda chan="stable": {"sha": SHA2, "date": "2026-10-02T00:00:00Z", "message": "Two", "needs_image": False},
+    )
     info = client.post("/api/update/check").json()
     assert info["available"]["short"] == "2222222" and not info["available"]["skipped"]  # no tag: commit
     assert client.post("/api/update/skip", json={"sha": SHA2}).json()["available"]["skipped"]
@@ -459,12 +528,18 @@ def release(sha, tag, date):
 
 def test_go_back_to_the_previous_version_on_disk(image, dbfile, monkeypatch):
     code = config.DATA_DIR / "code"
-    updater.install(SHA1, downloader=downloader(version_files(migrations=3)),
-                    meta={"version": "v1.0.0", "date": "2026-10-01T00:00:00Z"})
+    updater.install(
+        SHA1,
+        downloader=downloader(version_files(migrations=3)),
+        meta={"version": "v1.0.0", "date": "2026-10-01T00:00:00Z"},
+    )
     assert not (code / ".db-backups").exists()  # as many migrations as the database: no copy needed
     sql(dbfile, "INSERT INTO note VALUES ('before')")
-    updater.install(SHA2, downloader=downloader(version_files(migrations=4, main="X = 2\n")),
-                    meta={"version": "v1.1.0", "date": "2026-10-02T00:00:00Z"})
+    updater.install(
+        SHA2,
+        downloader=downloader(version_files(migrations=4, main="X = 2\n")),
+        meta={"version": "v1.1.0", "date": "2026-10-02T00:00:00Z"},
+    )
     # v1.1.0 has a migration more: the database was copied before it starts
     assert sql(code / ".db-backups" / "schema-3.db", "SELECT text FROM note") == [("before",)]
     # v1.1.0 starts, its migration runs and the owner reads on
@@ -508,6 +583,7 @@ def test_older_than_the_database_without_a_copy(image, dbfile):
 
 def test_versions_list_and_going_back_to_a_release(image, dbfile, monkeypatch, tmp_path, client):
     from app import db as database
+
     code = config.DATA_DIR / "code"
     (config.IMAGE_DIR / "sha").write_text(SHA1)
     builtin = tmp_path / "builtin"
@@ -516,17 +592,29 @@ def test_versions_list_and_going_back_to_a_release(image, dbfile, monkeypatch, t
         if name.startswith("app/"):
             (builtin / name).write_text(text)
     monkeypatch.setattr(config, "BUILTIN_DIR", builtin)
-    updater.install(SHA2, downloader=downloader(version_files(migrations=3)),
-                    meta={"version": "v1.1.0", "date": "2026-10-02T00:00:00Z"})
+    updater.install(
+        SHA2,
+        downloader=downloader(version_files(migrations=3)),
+        meta={"version": "v1.1.0", "date": "2026-10-02T00:00:00Z"},
+    )
     running(monkeypatch, SHA2)
-    monkeypatch.setattr(updater, "fetch_releases", lambda **_: [
-        release(SHA4, "v1.2.0", "2026-10-03T00:00:00Z"), release(SHA2, "v1.1.0", "2026-10-02T00:00:00Z"),
-        release(SHA3, "v1.0.5", "2026-10-01T12:00:00Z"), release(SHA1, "v1.0.0", "2026-10-01T00:00:00Z")])
+    monkeypatch.setattr(
+        updater,
+        "fetch_releases",
+        lambda **_: [
+            release(SHA4, "v1.2.0", "2026-10-03T00:00:00Z"),
+            release(SHA2, "v1.1.0", "2026-10-02T00:00:00Z"),
+            release(SHA3, "v1.0.5", "2026-10-01T12:00:00Z"),
+            release(SHA1, "v1.0.0", "2026-10-01T00:00:00Z"),
+        ],
+    )
 
     vs = updater.versions()
     # newer than the running one is an update, not going back; v1.0.0 is the image's own code
     assert [(v["short"], v["on_disk"], v["builtin"]) for v in vs["versions"]] == [
-        ("v1.0.5", False, False), ("v1.0.0", True, True)]
+        ("v1.0.5", False, False),
+        ("v1.0.0", True, True),
+    ]
     with pytest.raises(RuntimeError, match="isn't in the list"):
         updater.rollback(SHA4)
 
@@ -552,11 +640,18 @@ def test_versions_list_and_going_back_to_a_release(image, dbfile, monkeypatch, t
 
 
 def test_fetch_releases(image, monkeypatch):
-    rels = [RELEASE, {**RELEASE, "tag_name": "v1.5.0-rc", "prerelease": True},
-            {**RELEASE, "tag_name": "v1.6.0", "draft": True},
-            {**RELEASE, "tag_name": "v1.3.0", "name": "Older"}, {**RELEASE, "tag_name": "v0.1.0"}]
-    tags = [{"name": "v1.4.0", "commit": {"sha": SHA2}}, {"name": "v1.3.0", "commit": {"sha": SHA1}},
-            {"name": "v1.5.0-rc", "commit": {"sha": SHA3}}]
+    rels = [
+        RELEASE,
+        {**RELEASE, "tag_name": "v1.5.0-rc", "prerelease": True},
+        {**RELEASE, "tag_name": "v1.6.0", "draft": True},
+        {**RELEASE, "tag_name": "v1.3.0", "name": "Older"},
+        {**RELEASE, "tag_name": "v0.1.0"},
+    ]
+    tags = [
+        {"name": "v1.4.0", "commit": {"sha": SHA2}},
+        {"name": "v1.3.0", "commit": {"sha": SHA1}},
+        {"name": "v1.5.0-rc", "commit": {"sha": SHA3}},
+    ]
 
     def handler(req):
         if req.url.path.endswith("/releases"):
@@ -568,16 +663,24 @@ def test_fetch_releases(image, monkeypatch):
     monkeypatch.setattr(updater, "_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
     # no drafts or pre-releases, and none whose tag isn't in the tags list
     assert [(v["version"], v["sha"], v["message"]) for v in updater.fetch_releases()] == [
-        ("v1.4.0", SHA2, None), ("v1.3.0", SHA1, "Older")]
+        ("v1.4.0", SHA2, None),
+        ("v1.3.0", SHA1, "Older"),
+    ]
     # on the Pre-release and Development channels, going back lists pre-releases too
     assert [v["version"] for v in updater.fetch_releases(prereleases=True)] == ["v1.4.0", "v1.5.0-rc", "v1.3.0"]
 
 
 def test_rollback_api(client, image, dbfile, monkeypatch):
-    updater.install(SHA1, downloader=downloader(version_files(migrations=3)),
-                    meta={"version": "v1.0.0", "date": "2026-10-01T00:00:00Z"})
-    updater.install(SHA2, downloader=downloader(version_files(migrations=4)),
-                    meta={"version": "v1.1.0", "date": "2026-10-02T00:00:00Z"})
+    updater.install(
+        SHA1,
+        downloader=downloader(version_files(migrations=3)),
+        meta={"version": "v1.0.0", "date": "2026-10-01T00:00:00Z"},
+    )
+    updater.install(
+        SHA2,
+        downloader=downloader(version_files(migrations=4)),
+        meta={"version": "v1.1.0", "date": "2026-10-02T00:00:00Z"},
+    )
     sql(dbfile, "UPDATE schema_version SET version=4")
     running(monkeypatch, SHA2)
     monkeypatch.setattr(updater, "fetch_releases", offline)
@@ -675,8 +778,9 @@ def test_each_platform_has_its_installer_files():
 
 
 def test_desktop_needs_new_installer(desktop):
-    same = {p: t.replace("\n", "\r\n") for p, t in desktop_files(desktop).items()
-            if p in updater.INSTALLER_FILES[desktop]}
+    same = {
+        p: t.replace("\n", "\r\n") for p, t in desktop_files(desktop).items() if p in updater.INSTALLER_FILES[desktop]
+    }
     assert not updater.needs_new_image(same)
     for path, text in same.items():  # the launcher, the window and tray, the build script: each one counts
         assert updater.needs_new_image({**same, path: text + "X = 1\n"}), path
@@ -751,5 +855,6 @@ def test_desktop_fetch_latest_checks_the_launcher(desktop, monkeypatch):
 def test_launcher_restart_code_matches():
     """desktop/launcher.py starts the app again on the code updater.restart() exits with."""
     from tests.conftest import load_file
+
     mod = load_file("mv_launcher", ROOT / "desktop" / "launcher.py")
     assert mod.RESTART_EXIT == updater.RESTART_EXIT

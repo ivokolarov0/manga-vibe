@@ -1,4 +1,5 @@
 """Real-world broken/odd archives (from the owner's library errors)."""
+
 import io
 import shutil
 import subprocess
@@ -51,8 +52,12 @@ def test_nested_chapter_zips(tmp_path):
     inner["readme.txt"] = b"thanks for reading"
     p = zip_with(tmp_path / "Lovely_Complex_v06[ochibichan].zip", inner)
     fmt, pages = pages_of(p)
-    assert pages == ["Lovely_Complex_c2.zip!/p1.jpg", "Lovely_Complex_c2.zip!/p2.jpg",
-                     "Lovely_Complex_c10.zip!/p1.jpg", "Lovely_Complex_c10.zip!/p2.jpg"]
+    assert pages == [
+        "Lovely_Complex_c2.zip!/p1.jpg",
+        "Lovely_Complex_c2.zip!/p2.jpg",
+        "Lovely_Complex_c10.zip!/p1.jpg",
+        "Lovely_Complex_c10.zip!/p2.jpg",
+    ]
     data, mime = archives.read_page(str(p), fmt, 3)
     assert mime == "image/jpeg" and pixel(Image.open(io.BytesIO(data)), (0, 0))[:2] == (10, 2)
 
@@ -77,6 +82,7 @@ def test_more_image_types_and_tiff_served_as_webp(client):
     Image.new("RGB", (300, 400), "green").save(buf, "TIFF")
     zip_with(lib / "Tiff Series ch01.zip", {"001.tif": buf.getvalue(), "002.JPE": png("red")})
     from app.scanner import walker
+
     walker.scan_all()
     s = next(x for x in client.get("/api/series?q=Tiff").json()["items"])
     book = client.get(f"/api/series/{s['id']}/books").json()[0]
@@ -118,6 +124,7 @@ def test_book_read_page_by_page_is_unpacked_once(tmp_path, monkeypatch):
     """A 7z/RAR book: one page (a thumbnail) is read on its own, a second page unpacks the book,
     and the rest come from the unpacked folder instead of a 7-Zip run each."""
     from app import config
+
     monkeypatch.setattr(archives, "_unpacked", archives._Unpacked())
     src = tmp_path / "src"
     src.mkdir()
@@ -135,16 +142,16 @@ def test_book_read_page_by_page_is_unpacked_once(tmp_path, monkeypatch):
         return Image.open(io.BytesIO(data)).convert("RGB").getpixel((0, 0))
 
     assert page(0) == (255, 0, 0)
-    assert not archives._unpacked.dirs              # a single page: no unpacking
-    assert page(1) == (0, 128, 0)                   # the second page unpacks the book
+    assert not archives._unpacked.dirs  # a single page: no unpacking
+    assert page(1) == (0, 128, 0)  # the second page unpacks the book
     assert len(archives._unpacked.dirs) == 1
     runs.clear()
     assert [page(2), page(3)] == [(0, 0, 255), (255, 255, 0)]
-    assert runs == []                               # read from the folder, not 7-Zip
+    assert runs == []  # read from the folder, not 7-Zip
     folder = next(iter(archives._unpacked.dirs.values()))
     assert folder.parent == config.CACHE_DIR / "unpacked"
 
-    archives._unpacked.dirs.clear()                 # an unpack that fails falls back to page by page
+    archives._unpacked.dirs.clear()  # an unpack that fails falls back to page by page
     archives._unpacked.recent.clear()
     monkeypatch.setattr(archives._unpacked, "_unpack", lambda key: (_ for _ in ()).throw(archives.ArchiveError("x")))
     assert page(0) == (255, 0, 0) and page(1) == (0, 128, 0) and page(2) == (0, 0, 255)
@@ -154,6 +161,7 @@ def test_book_read_page_by_page_is_unpacked_once(tmp_path, monkeypatch):
 def test_broken_first_page_and_recheck_after_fix(client):
     """A bad cover must not make the book unreadable; a fixed file clears its error on rescan."""
     from app.scanner import walker
+
     lib = TMP / "manga" / "Real Clothes"
     zip_with(lib / "Real Clothes v09 [WingtipCafe].zip", {"000.jpg": b"not really a jpeg", "001.png": png("red")})
     broken = lib / "Real Clothes v10.zip"
@@ -163,10 +171,10 @@ def test_broken_first_page_and_recheck_after_fix(client):
     books = {b["file_name"]: b for b in client.get(f"/api/series/{sid}/books").json()}
     v9 = books["Real Clothes v09 [WingtipCafe].zip"]
     assert not v9["error"] and v9["page_count"] == 2
-    assert client.get(v9["thumbnail"]).status_code == 200      # made from page 2
+    assert client.get(v9["thumbnail"]).status_code == 200  # made from page 2
     assert books["Real Clothes v10.zip"]["error"]
 
-    zip_with(broken, {"1.png": png("blue")})                     # owner replaced the file
+    zip_with(broken, {"1.png": png("blue")})  # owner replaced the file
     walker.scan_all()
     books = {b["file_name"]: b for b in client.get(f"/api/series/{sid}/books").json()}
     assert not books["Real Clothes v10.zip"]["error"]

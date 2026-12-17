@@ -1,5 +1,6 @@
 """The series page's books view (grid, list or shelf), kept per series for each person, with a default in
 Settings → Display (Plugin API 45)."""
+
 from pathlib import Path
 
 
@@ -50,8 +51,14 @@ def test_the_page_uses_the_series_view():
     assert 'key: "series_book_view"' in app
 
 
-SHELF_DEFAULTS = {"shelf_turn": 90, "shelf_height": 368, "shelf_overlap": 30, "shelf_eye": 140, "shelf_wood": "walnut",
-                  "shelf_ribbon": "auto"}
+SHELF_DEFAULTS = {
+    "shelf_turn": 90,
+    "shelf_height": 368,
+    "shelf_overlap": 30,
+    "shelf_eye": 140,
+    "shelf_wood": "walnut",
+    "shelf_ribbon": "auto",
+}
 
 
 def test_the_bookshelf_settings(client):
@@ -61,14 +68,28 @@ def test_the_bookshelf_settings(client):
     assert {k: got[k] for k in SHELF_DEFAULTS} == SHELF_DEFAULTS
     assert "shelf_spine_size" not in got
     try:
-        new = {"shelf_turn": 18, "shelf_height": 200, "shelf_overlap": 0, "shelf_eye": 420, "shelf_wood": "birch",
-               "shelf_ribbon": "cover"}
+        new = {
+            "shelf_turn": 18,
+            "shelf_height": 200,
+            "shelf_overlap": 0,
+            "shelf_eye": 420,
+            "shelf_wood": "birch",
+            "shelf_ribbon": "cover",
+        }
         assert client.put("/api/settings", json=new).status_code == 200
         got = client.get("/api/settings").json()
         assert {k: got[k] for k in new} == new
-        for bad in ({"shelf_turn": 91}, {"shelf_turn": -1}, {"shelf_height": 100}, {"shelf_overlap": 12.5},
-                    {"shelf_eye": "high"}, {"shelf_turn": True}, {"shelf_wood": "pine"},
-                    {"shelf_ribbon": "both"}, {"shelf_ribbon": None}):
+        for bad in (
+            {"shelf_turn": 91},
+            {"shelf_turn": -1},
+            {"shelf_height": 100},
+            {"shelf_overlap": 12.5},
+            {"shelf_eye": "high"},
+            {"shelf_turn": True},
+            {"shelf_wood": "pine"},
+            {"shelf_ribbon": "both"},
+            {"shelf_ribbon": None},
+        ):
             assert client.put("/api/settings", json=bad).status_code == 400, bad
         # NaN and Infinity, which Python's JSON reader takes: a 400 too, not a 500
         for raw in ('{"shelf_turn": NaN}', '{"shelf_eye": Infinity}'):
@@ -78,6 +99,7 @@ def test_the_bookshelf_settings(client):
         client.put("/api/settings", json=SHELF_DEFAULTS)
     # the server's limits and woods are the page's (js/bookcase.js)
     from app.api.system import SHELF_LIMITS, SHELF_RIBBONS, SHELF_WOODS
+
     js = (Path(__file__).resolve().parents[1] / "app/web/static/js/bookcase.js").read_text(encoding="utf-8")
     for key, (lo, hi) in SHELF_LIMITS.items():
         name = {"shelf_turn": "turn", "shelf_height": "height", "shelf_overlap": "overlap", "shelf_eye": "eye"}[key]
@@ -99,6 +121,7 @@ def test_an_old_spine_size_becomes_a_book_height(client):
             set_setting(db, "shelf_spine_size", value)
             db.query(Setting).filter(Setting.key == "shelf_height").delete()
             db.commit()
+
     try:
         for size, height in (("small", 196), ("medium", 368), ("large", 490)):
             stored(size)

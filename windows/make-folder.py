@@ -15,6 +15,7 @@ a standalone Python from python-build-standalone, 7-Zip (7z.exe + 7z.dll: the fu
 and uv. The pip packages from requirements.txt go into that Python with uv, as in the Dockerfile.
 To update one: change the version and its sha256 (GitHub shows the digest of every release file).
 """
+
 import argparse
 import hashlib
 import io
@@ -31,15 +32,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "windows" / "build"
 
-PYTHON = ("https://github.com/astral-sh/python-build-standalone/releases/download/20261110/"
-          "cpython-3.12.16+20261110-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
-          "355ee61b8207b91574491b1c6dc9b0ebb4408fc56bfafe498f3ef439314b52dc")
-SEVENZIP = ("https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
-            "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec")
-SEVENZIP_R = ("https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe",  # unpacks the one above
-              "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc")
-UV = ("https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-pc-windows-msvc.zip",
-      "a38b8d1902b7cfbc76b423ba1bb456f623f42064cdc72628b6075b89afd1019a")
+PYTHON = (
+    "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/"
+    "cpython-3.12.16+20261110-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+    "355ee61b8207b91574491b1c6dc9b0ebb4408fc56bfafe498f3ef439314b52dc",
+)
+SEVENZIP = (
+    "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
+    "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec",
+)
+SEVENZIP_R = (
+    "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe",  # unpacks the one above
+    "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc",
+)
+UV = (
+    "https://github.com/astral-sh/uv/releases/download/0.13.5/uv-x86_64-pc-windows-msvc.zip",
+    "a38b8d1902b7cfbc76b423ba1bb456f623f42064cdc72628b6075b89afd1019a",
+)
 
 # what the folder holds; only these are removed when it is built again
 INSTALL_FILES = ("launcher.py", "windows.py")  # from desktop/ into the folder
@@ -98,8 +107,20 @@ def add_tools(dest: Path) -> None:
         tmp = Path(tmp_dir)
         (tmp / "7zr.exe").write_bytes(fetch(*SEVENZIP_R))
         (tmp / "7z-setup.exe").write_bytes(fetch(*SEVENZIP))
-        subprocess.run([str(tmp / "7zr.exe"), "x", "-y", f"-o{tmp / 'out'}", str(tmp / "7z-setup.exe"),
-                        "7z.exe", "7z.dll", "License.txt"], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(
+            [
+                str(tmp / "7zr.exe"),
+                "x",
+                "-y",
+                f"-o{tmp / 'out'}",
+                str(tmp / "7z-setup.exe"),
+                "7z.exe",
+                "7z.dll",
+                "License.txt",
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
         for name in ("7z.exe", "7z.dll"):
             shutil.copy2(tmp / "out" / name, tools / name)
         shutil.copy2(tmp / "out" / "License.txt", tools / "7-Zip-License.txt")
@@ -109,9 +130,20 @@ def add_tools(dest: Path) -> None:
 
 
 def add_packages(dest: Path) -> None:
-    subprocess.run([str(dest / "tools" / "uv.exe"), "pip", "install", "--no-cache",
-                    "--python", str(dest / "python" / "python.exe"), "--break-system-packages",
-                    "-r", str(ROOT / "requirements.txt")], check=True)
+    subprocess.run(
+        [
+            str(dest / "tools" / "uv.exe"),
+            "pip",
+            "install",
+            "--no-cache",
+            "--python",
+            str(dest / "python" / "python.exe"),
+            "--break-system-packages",
+            "-r",
+            str(ROOT / "requirements.txt"),
+        ],
+        check=True,
+    )
 
 
 def add_code(dest: Path) -> None:
@@ -121,9 +153,17 @@ def add_code(dest: Path) -> None:
     for name in INSTALL_FILES:
         shutil.copy2(ROOT / "desktop" / name, dest / name)
     # the window, taskbar and tray icon, made with the folder's own Pillow
-    subprocess.run([str(dest / "python" / "python.exe"), "-s", str(dest / "windows.py"), "--ico",
-                    str(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png"), str(dest / "mangavibe.ico")],
-                   check=True)
+    subprocess.run(
+        [
+            str(dest / "python" / "python.exe"),
+            "-s",
+            str(dest / "windows.py"),
+            "--ico",
+            str(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png"),
+            str(dest / "mangavibe.ico"),
+        ],
+        check=True,
+    )
     base = dest / "base"
     base.mkdir()
     shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
@@ -146,8 +186,11 @@ def main() -> None:
     sys.stdout.reconfigure(line_buffering=True)  # in order with uv's output
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--dest", type=Path, default=BUILD / "MangaVibe", help="the install folder to build")
-    ap.add_argument("--installer", action="store_true",
-                    help="then make windows\\build\\MangaVibe-<version>-setup.exe with Inno Setup 6")
+    ap.add_argument(
+        "--installer",
+        action="store_true",
+        help="then make windows\\build\\MangaVibe-<version>-setup.exe with Inno Setup 6",
+    )
     ap.add_argument("--version", help="the installer's version (default: from git describe, e.g. 3.18.0-4-gabc1234)")
     args = ap.parse_args()
     dest = args.dest.resolve()
@@ -161,18 +204,35 @@ def main() -> None:
     add_packages(dest)
     add_code(dest)
     with tempfile.TemporaryDirectory() as data:  # the folder's own Python, no PYTHONPATH from this PC
-        check = subprocess.run([str(dest / "python" / "python.exe"), "-s", "-c", "import app.main"],
-                               cwd=dest, capture_output=True, text=True,
-                               env={"PATH": str(dest / "tools"),
-                                    "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
-                                    "DATA_DIR": data, "START_WORKERS": "0", "PYTHONDONTWRITEBYTECODE": "1"})
+        check = subprocess.run(
+            [str(dest / "python" / "python.exe"), "-s", "-c", "import app.main"],
+            cwd=dest,
+            capture_output=True,
+            text=True,
+            env={
+                "PATH": str(dest / "tools"),
+                "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
+                "DATA_DIR": data,
+                "START_WORKERS": "0",
+                "PYTHONDONTWRITEBYTECODE": "1",
+            },
+        )
     if check.returncode != 0:
         sys.exit(f"The built folder can't import the app:\n{check.stderr}")
-    print(f"\nDone: {dest}\nStart it with:\n  \"{dest / 'python' / 'pythonw.exe'}\" \"{dest / 'launcher.py'}\"")
+    print(f'\nDone: {dest}\nStart it with:\n  "{dest / "python" / "pythonw.exe"}" "{dest / "launcher.py"}"')
     if iscc is not None:
         version = args.version or app_version()
-        subprocess.run([str(iscc), "/Q", f"/DAppVersion={version}", f"/DSourceDir={dest}", f"/O{BUILD}",
-                        str(ROOT / "windows" / "mangavibe.iss")], check=True)
+        subprocess.run(
+            [
+                str(iscc),
+                "/Q",
+                f"/DAppVersion={version}",
+                f"/DSourceDir={dest}",
+                f"/O{BUILD}",
+                str(ROOT / "windows" / "mangavibe.iss"),
+            ],
+            check=True,
+        )
         setup = BUILD / f"MangaVibe-{version}-setup.exe"
         print(f"\nInstaller: {setup} ({setup.stat().st_size / 1e6:.0f} MB)")
 
@@ -180,9 +240,11 @@ def main() -> None:
 def find_iscc() -> Path | None:
     """ISCC.exe of Inno Setup 6: on PATH, or where its installer puts it (for this user or for all)."""
     found = shutil.which("iscc")
-    places = [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
-              Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Inno Setup 6" / "ISCC.exe",
-              Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Inno Setup 6" / "ISCC.exe"]
+    places = [
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
+        Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Inno Setup 6" / "ISCC.exe",
+        Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Inno Setup 6" / "ISCC.exe",
+    ]
     return Path(found) if found else next((p for p in places if p.is_file()), None)
 
 

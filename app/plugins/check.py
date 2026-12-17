@@ -15,6 +15,7 @@ a plugin's fallback for a MangaVibe before the SDK had the name:
         from app.scanner.walker import scan_folder
 
 """
+
 import ast
 import sys
 from collections.abc import Iterator
@@ -53,8 +54,9 @@ def app_imports(path: Path) -> Iterator[tuple[str, int]]:
             continue
         if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             # from app.scanner import archives: the module archives, not app.scanner
-            mods = [f"{node.module}.{a.name}" if _is_module(f"{node.module}.{a.name}") else node.module
-                    for a in node.names]
+            mods = [
+                f"{node.module}.{a.name}" if _is_module(f"{node.module}.{a.name}") else node.module for a in node.names
+            ]
         elif isinstance(node, ast.Import):
             mods = [a.name for a in node.names]
         else:
@@ -77,8 +79,14 @@ def _files(target: Path) -> Iterator[Path]:
 
 def outside_sdk(target: Path) -> list[str]:
     """Each import from outside the SDK in a plugin's file or folder, as "file:line imports module"."""
-    return list(dict.fromkeys(f"{path}:{line} imports {mod}" for path in _files(target)  # a line once
-                              for mod, line in app_imports(path) if mod not in SDK))
+    return list(
+        dict.fromkeys(
+            f"{path}:{line} imports {mod}"
+            for path in _files(target)  # a line once
+            for mod, line in app_imports(path)
+            if mod not in SDK
+        )
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -89,8 +97,10 @@ def main(argv: list[str]) -> int:
     for w in wrong:
         print(w)
     if wrong:
-        print(f"\n{len(wrong)} import(s) from outside the SDK. Import them from app.plugins.sdk (docs/PLUGINS.md, "
-              "The SDK); if it doesn't have what you need, ask for it in an issue.")
+        print(
+            f"\n{len(wrong)} import(s) from outside the SDK. Import them from app.plugins.sdk (docs/PLUGINS.md, "
+            "The SDK); if it doesn't have what you need, ask for it in an issue."
+        )
         return 1
     print("Only the SDK is imported.")
     return 0

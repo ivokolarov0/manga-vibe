@@ -4,6 +4,7 @@ Uses ./dev-data for the database and ./dev-library as the manga folder. If
 dev-library does not exist, a small fake library with numbered pages is created.
 Set LIBRARY_PATHS to point at real manga instead, e.g. LIBRARY_PATHS=D:\\Manga
 """
+
 import io
 import os
 import random
@@ -17,6 +18,7 @@ os.environ.setdefault("LIBRARY_PATHS", str(HERE / "dev-library"))
 
 def page_image(text: str, sub: str, hue: int) -> bytes:
     from PIL import Image, ImageDraw, ImageFont
+
     im = Image.new("RGB", (900, 1350), (hue, 40, 255 - hue))
     d = ImageDraw.Draw(im)
     try:
@@ -34,10 +36,15 @@ def page_image(text: str, sub: str, hue: int) -> bytes:
 def make_sample_library(root: Path) -> None:
     print("Creating sample library in", root)
     series = {
-        "Hana to Akuma": ["Hana_to_Akuma_v01_ch01_[OT].zip", "Hana_to_Akuma_v01_ch02_[OT].zip",
-                          "Hana_to_Akuma_v01_ch03_[OT].zip", "Hana_to_Akuma_v01_ch03v2_[OT].zip",
-                          "Hana_to_Akuma10.zip", "[KnO]Hana_to_Akuma52.zip",
-                          "Hana_to_Akuma_Extra2.zip"],
+        "Hana to Akuma": [
+            "Hana_to_Akuma_v01_ch01_[OT].zip",
+            "Hana_to_Akuma_v01_ch02_[OT].zip",
+            "Hana_to_Akuma_v01_ch03_[OT].zip",
+            "Hana_to_Akuma_v01_ch03v2_[OT].zip",
+            "Hana_to_Akuma10.zip",
+            "[KnO]Hana_to_Akuma52.zip",
+            "Hana_to_Akuma_Extra2.zip",
+        ],
         "Berserk": ["Berserk Vol.01 (Digital).cbz", "Berserk Vol.02 (Digital).cbz"],
         "Some Webtoon": ["Some Webtoon - Chapter 1.cbz", "Some Webtoon - Chapter 2.cbz"],
     }
@@ -63,4 +70,5 @@ if __name__ == "__main__":
     if not lib.exists() and lib == HERE / "dev-library":
         make_sample_library(lib)
     import uvicorn
+
     uvicorn.run("app.main:app", host="0.0.0.0", port=int(os.environ.get("PORT", "8090")))

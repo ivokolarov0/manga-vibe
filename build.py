@@ -11,6 +11,7 @@
 The commit (GIT_SHA) tells the app which version is built in, so auto-update doesn't offer the
 same version again. Uncommitted changes are built too, but the app can't know about them.
 """
+
 import argparse
 import os
 import subprocess
@@ -68,8 +69,20 @@ def push(sha: str, tag: str | None) -> None:
     if subprocess.run(["docker", "buildx", "inspect", BUILDER], cwd=HERE, capture_output=True).returncode != 0:
         run("docker", "buildx", "create", "--name", BUILDER)
     tags = ["-t", f"{HUB_REPO}:latest"] + (["-t", f"{HUB_REPO}:{tag}"] if tag else [])
-    run("docker", "buildx", "build", "--builder", BUILDER, "--platform", PLATFORMS,
-        "--build-arg", f"GIT_SHA={sha}", *tags, "--push", ".")
+    run(
+        "docker",
+        "buildx",
+        "build",
+        "--builder",
+        BUILDER,
+        "--platform",
+        PLATFORMS,
+        "--build-arg",
+        f"GIT_SHA={sha}",
+        *tags,
+        "--push",
+        ".",
+    )
     print(f"Pushed {HUB_REPO}:latest" + (f" and :{tag}" if tag else "") + " to Docker Hub.")
 
 

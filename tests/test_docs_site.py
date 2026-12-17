@@ -1,6 +1,7 @@
 """The website (demo/pages.py, demo/website.py): every doc it lists exists, every Markdown doc of the repo
 is on it or deliberately only on GitHub, the links between docs point at files that are there, the
 homepage draws the docs it says, and the addresses the site used to have still lead somewhere."""
+
 import re
 import sys
 from pathlib import Path
@@ -13,9 +14,22 @@ from website import write_site  # noqa: E402
 
 DOCS = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
 # what the site had before the homepage (#264): each must still be there or redirect
-OLD_PATHS = ["docs/", "plugins/", "docs/install-windows/", "docs/install-mac/", "docs/install-linux/",
-             "docs/install-synology/", "docs/install-docker/", "docs/phone/", "docs/away-from-home/",
-             "docs/plugins/", "docs/troubleshooting/", "docs/qa/", "docs/plugin-guide/", "docs/developers/"]
+OLD_PATHS = [
+    "docs/",
+    "plugins/",
+    "docs/install-windows/",
+    "docs/install-mac/",
+    "docs/install-linux/",
+    "docs/install-synology/",
+    "docs/install-docker/",
+    "docs/phone/",
+    "docs/away-from-home/",
+    "docs/plugins/",
+    "docs/troubleshooting/",
+    "docs/qa/",
+    "docs/plugin-guide/",
+    "docs/developers/",
+]
 
 
 def test_every_listed_doc_exists_once():
@@ -32,8 +46,9 @@ def test_every_listed_doc_exists_once():
 def test_every_doc_is_on_the_site_or_on_github():
     placed = set(links()) | set(ON_GITHUB)
     for doc in DOCS:
-        assert doc.relative_to(ROOT).as_posix() in placed, \
+        assert doc.relative_to(ROOT).as_posix() in placed, (
             f"put {doc.relative_to(ROOT)} on the site, or in ON_GITHUB, in demo/pages.py"
+        )
 
 
 def test_links_between_docs_point_at_files_that_are_there():
@@ -104,6 +119,7 @@ def test_old_addresses_still_work(tmp_path):
 def test_the_sitemap_lists_the_pages_under_docs(tmp_path):
     """docs/sitemap.xml has the homepage and each developer page under docs/, each of them written."""
     from pages import SITE
+
     write_site(tmp_path)
     locs = re.findall(r"<loc>([^<]+)</loc>", (tmp_path / HOME / "sitemap.xml").read_text(encoding="utf-8"))
     expected = [HOME] + [path for _, path, _ in DEV_PAGES if path.startswith(HOME)]
@@ -116,6 +132,7 @@ def test_the_root_sitemap_lists_the_whole_site(tmp_path):
     """sitemap.xml at the site's root has the demo, the homepage and every developer page (plugins/ too),
     and no redirects. The demo's page is written by demo/build.py, the others by write_site."""
     from pages import REDIRECTS, SITE
+
     write_site(tmp_path)
     locs = re.findall(r"<loc>([^<]+)</loc>", (tmp_path / "sitemap.xml").read_text(encoding="utf-8"))
     expected = ["", HOME] + [path for _, path, _ in DEV_PAGES]

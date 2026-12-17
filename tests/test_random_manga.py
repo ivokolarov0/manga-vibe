@@ -1,5 +1,6 @@
 """Random manga, a built-in plugin (app/plugins/builtin/random_manga/, issue #275): a series picked at random,
 with read (completed) and dropped series left out by default."""
+
 PID = "random-manga"
 API = f"/api/plugins/{PID}/api/pick"
 
@@ -71,8 +72,10 @@ def test_nothing_left_says_so(client):
         _set(client, exclude_completed="yes", exclude_dropped="no")
         client.patch(f"/api/series/{ids[0]}", json={"reading_status": "completed"})
         assert client.get(API).json()["message"] == "Nothing to pick: every series here is read."
-        assert client.get(API, headers={"Accept-Language": "de"}).json()["message"] == \
-            "Nichts zu ziehen: Jede Serie hier ist gelesen."
+        assert (
+            client.get(API, headers={"Accept-Language": "de"}).json()["message"]
+            == "Nichts zu ziehen: Jede Serie hier ist gelesen."
+        )
     finally:
         _set(client, exclude_completed="", exclude_dropped="")
         for sid in ids:
@@ -88,6 +91,7 @@ def test_settings_are_yes_or_no(client):
 def test_mcp_tool(client):
     from app.plugins import Context, manager
     from app.db import SessionLocal
+
     p = manager.plugins[PID]
     with SessionLocal() as db:
         r = p.run_mcp_tool(Context(p, db), "pick", {})

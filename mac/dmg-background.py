@@ -8,6 +8,7 @@ The window is WIDTH x HEIGHT points; make-app.py puts the app's icon at APP and 
 shortcut at APPLICATIONS (their centers), with an arrow between them. Light, because Finder writes
 the icons' names in black.
 """
+
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont

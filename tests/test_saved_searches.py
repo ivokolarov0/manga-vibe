@@ -1,5 +1,6 @@
 """Saved searches, a built-in plugin (app/plugins/builtin/saved_searches/): a name for the library
 page's filters and sort, e.g. Isekai. Also covers what plugins add to the web app (app/plugins/web.py)."""
+
 API = "/api/plugins/saved-searches/api/searches"
 
 
@@ -33,7 +34,7 @@ def test_switched_off(client):
     assert "<!-- slot:" not in page  # every slot is filled in (or emptied)
     assert "savedSearchesSheet" in page and '<script src="/plugins/saved-searches.js">' in page
     assert '<div class="plugin-ui" data-plugin="saved-searches" data-order="50">' in page
-    assert "Alpine.store(\"savedSearches\"" in client.get("/plugins/saved-searches.js").text
+    assert 'Alpine.store("savedSearches"' in client.get("/plugins/saved-searches.js").text
     assert ".saved-item" in client.get("/custom.css").text
     # what the page adds when the plugin is switched on without reloading (app.js)
     ui = client.get("/api/plugins/saved-searches/ui").json()

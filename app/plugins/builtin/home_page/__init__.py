@@ -6,6 +6,7 @@ drawn from MangaVibe.home (GET /api/home); home_page.js gives the carousels thei
 that replaces this one (provides = {"view:home": 1}) draws the page its own way. The rows themselves are
 the app's and the plugins' (app/api/home.py, Plugin.home_sections). See docs/PLUGINS.md, "The view:home job".
 """
+
 from pathlib import Path
 
 from app.plugins import Plugin
@@ -18,8 +19,10 @@ class HomePage(Plugin):
     name = "Home page"
     category = ["appearance", "library"]
     version = "1.0"
-    description = ("The first page: rows of what's new, each a carousel of series. Built in; replace it "
-                   "with a plugin that draws Home its own way.")
+    description = (
+        "The first page: rows of what's new, each a carousel of series. Built in; replace it "
+        "with a plugin that draws Home its own way."
+    )
     permissions = ["Draws the Home page; connects to nothing"]
     provides = {"view:home": 1}
     js = (HERE / "home_page.js").read_text(encoding="utf-8")

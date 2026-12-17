@@ -1,5 +1,6 @@
 """The accounts plugin's API, at /api/plugins/accounts/api/...: who am I (/me), the first admin
 (/setup), log in and out, my password; and for admins, the accounts (/accounts)."""
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
@@ -63,8 +64,13 @@ def setup(body: LoginBody, response: Response, ctx: Context = Depends(plugin_ctx
         data = core.copy(ctx.db)
         if data["list"]:
             raise HTTPException(409, "There are accounts already: log in")
-        account = {"id": users.OWNER.id, "name": _name(data, body.name), "password_hash": password_hash,
-                   "admin": True, "version": 0}
+        account = {
+            "id": users.OWNER.id,
+            "name": _name(data, body.name),
+            "password_hash": password_hash,
+            "admin": True,
+            "version": 0,
+        }
         data["list"].append(account)
         data["next_id"] = max(data["next_id"], account["id"] + 1)
         core.save(ctx.db, data)
@@ -85,8 +91,9 @@ def login(body: LoginBody, response: Response, ctx: Context = Depends(plugin_ctx
     data = core.load(ctx.db)
     account = core.by_name(data, body.name)
     try:  # a wrong name counts, and takes as long, as a wrong password: names can't be found by trying
-        ok = core.throttle.verify(body.name.strip().lower(), body.password,
-                                  account["password_hash"] if account else core.dummy_hash())
+        ok = core.throttle.verify(
+            body.name.strip().lower(), body.password, account["password_hash"] if account else core.dummy_hash()
+        )
     except TooManyTries as e:
         _failed(body.name, "too_many_tries")
         raise HTTPException(429, str(e)) from None
@@ -132,6 +139,7 @@ def my_password(body: PasswordBody, response: Response, ctx: Context = Depends(p
 
 # ---------------------------------------------------------------- admins: the accounts
 
+
 @admin.get("")
 def list_accounts(ctx: Context = Depends(plugin_ctx)) -> list[dict]:
     return [core.public(a) for a in core.load(ctx.db)["list"]]
@@ -146,8 +154,13 @@ class NewAccount(BaseModel):
 @admin.post("")
 def add_account(body: NewAccount, ctx: Context = Depends(plugin_ctx)) -> dict:
     data = core.copy(ctx.db)
-    account = {"id": data["next_id"], "name": _name(data, body.name), "password_hash": hash_password(body.password),
-               "admin": body.admin, "version": 0}
+    account = {
+        "id": data["next_id"],
+        "name": _name(data, body.name),
+        "password_hash": hash_password(body.password),
+        "admin": body.admin,
+        "version": 0,
+    }
     data["list"].append(account)
     data["next_id"] += 1
     core.save(ctx.db, data)
@@ -163,8 +176,7 @@ class AccountPatch(BaseModel):
 
 
 @admin.patch("/{account_id}")
-def patch_account(account_id: int, body: AccountPatch, response: Response,
-                  ctx: Context = Depends(plugin_ctx)) -> dict:
+def patch_account(account_id: int, body: AccountPatch, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
     """Rename, set a new password (logs it out everywhere) or make it an admin or not. The first
     account stays an admin, so there's always one."""
     data = core.copy(ctx.db)

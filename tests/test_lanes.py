@@ -1,5 +1,6 @@
 """The quick lane (app/lanes.py): quick database requests run QUICK_SLOTS at a time; the others aren't held
 up; a slot is free again once the answer starts being sent."""
+
 import time
 
 import anyio
@@ -49,10 +50,12 @@ def test_quick_requests_take_turns():
 
 
 def test_other_requests_are_not_held_up():
-    for s in (scope("/api/links/3/icon"),  # may ask another website
-              scope("/api/plugins/x/api/y"),  # a plugin's own
-              scope("/api/series/3", method="DELETE"),  # deletes files
-              {**scope("/api/series/3"), "mangavibe.internal": True}):  # the server's own call
+    for s in (
+        scope("/api/links/3/icon"),  # may ask another website
+        scope("/api/plugins/x/api/y"),  # a plugin's own
+        scope("/api/series/3", method="DELETE"),  # deletes files
+        {**scope("/api/series/3"), "mangavibe.internal": True},
+    ):  # the server's own call
         app = Busy()
         anyio.run(run_all, QuickLane(app), [dict(s) for _ in range(6)])
         assert app.most == 6, s
@@ -68,6 +71,7 @@ def test_a_slot_is_free_once_the_answer_starts():
 
 def test_an_answer_sent_from_another_task_frees_its_slot():
     """Starlette sends a file from a task of its own (FileResponse): that must free the slot too."""
+
     async def file_app(scope, receive, send):
         async with anyio.create_task_group() as tg:
             tg.start_soon(send, {"type": "http.response.start", "status": 200, "headers": []})
@@ -80,9 +84,19 @@ def test_an_answer_sent_from_another_task_frees_its_slot():
 
 def test_the_app_takes_progress_and_lists_in_the_lane():
     from app.lanes import QUICK
-    for method, path in (("GET", "/api/series"), ("GET", "/api/series/12/books"), ("PUT", "/api/books/4/progress"),
-                         ("GET", "/api/books/4/thumbnail"), ("HEAD", "/api/series/1/poster")):
+
+    for method, path in (
+        ("GET", "/api/series"),
+        ("GET", "/api/series/12/books"),
+        ("PUT", "/api/books/4/progress"),
+        ("GET", "/api/books/4/thumbnail"),
+        ("HEAD", "/api/series/1/poster"),
+    ):
         assert QUICK[method].match(path), path
-    for method, path in (("GET", "/api/books/4/pages/1"), ("GET", "/api/series/1/badges"),
-                         ("POST", "/api/series/1/refresh"), ("GET", "/api/attention")):
+    for method, path in (
+        ("GET", "/api/books/4/pages/1"),
+        ("GET", "/api/series/1/badges"),
+        ("POST", "/api/series/1/refresh"),
+        ("GET", "/api/attention"),
+    ):
         assert method not in QUICK or not QUICK[method].match(path), path

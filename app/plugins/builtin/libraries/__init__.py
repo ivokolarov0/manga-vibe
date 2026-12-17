@@ -12,6 +12,7 @@ one list of everything, or replace it with a plugin of your own.
 The data stays in the core's tables (models.Shelf, Series.shelf_id, Library.shelf_id), unused while the
 plugin is off.
 """
+
 from pathlib import Path
 
 from fastapi import HTTPException, Request
@@ -41,24 +42,30 @@ class Libraries(Plugin):
     name = "Libraries"
     category = ["library", "system"]  # listed under Library; tagged System (passwords, who sees what)
     version = "1.0"
-    description = ("Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode "
-                   "and an optional password each. Built in.")
-    permissions = ["Adds the library tabs, Settings → Libraries and the library pickers",
-                   "Can hide a library's series behind a password; connects to nothing"]
+    description = (
+        "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode "
+        "and an optional password each. Built in."
+    )
+    permissions = [
+        "Adds the library tabs, Settings → Libraries and the library pickers",
+        "Can hide a library's series behind a password; connects to nothing",
+    ]
     router = api.router_all
     middleware = core.LockGuard  # a locked library's series, books, pages and images are refused
     js = _read("libraries.js")
     css = _read("libraries.css")
-    html = {"home-top": _read("tabs.html"),
-            "nav-items": _read("nav_libraries.html"),  # with the Sidebar plugin
-            "select-menu": _read("select_menu.html"),
-            "library-end": _read("move_dialog.html"),
-            "series-edit": _read("edit_field.html"),
-            "settings": _read("settings.html"),
-            "folder-row": _read("folder_row.html"),
-            "attention-note": _read("attention_note.html"),
-            "account-row": _read("account_row.html"),  # with the accounts plugin
-            "sheets": _read("unlock_dialog.html")}
+    html = {
+        "home-top": _read("tabs.html"),
+        "nav-items": _read("nav_libraries.html"),  # with the Sidebar plugin
+        "select-menu": _read("select_menu.html"),
+        "library-end": _read("move_dialog.html"),
+        "series-edit": _read("edit_field.html"),
+        "settings": _read("settings.html"),
+        "folder-row": _read("folder_row.html"),
+        "attention-note": _read("attention_note.html"),
+        "account-row": _read("account_row.html"),  # with the accounts plugin
+        "sheets": _read("unlock_dialog.html"),
+    }
 
     # --- what a request may see -------------------------------------------------------------------
     def series_filter(self, ctx: Context, request: Request, /) -> list[ColumnElement[bool]]:
@@ -82,8 +89,11 @@ class Libraries(Plugin):
             x = db.get(Shelf, shelf_id) if shelf_id is not None else None
             return {"id": x.id, "name": x.name} if x else None
 
-        return {"shelf": shelf_of(core.shelf_id_of(db, series)), "shelf_override": series.shelf_id is not None,
-                "folder_shelf": shelf_of(folder.shelf_id if folder else None)}
+        return {
+            "shelf": shelf_of(core.shelf_id_of(db, series)),
+            "shelf_override": series.shelf_id is not None,
+            "folder_shelf": shelf_of(folder.shelf_id if folder else None),
+        }
 
     # --- the Home page's Libraries row (#291) ----------------------------------------------------------
     # at the top of Home: a card for each library, even when there's just one
@@ -101,14 +111,24 @@ class Libraries(Plugin):
         out: list[dict] = []
         for s in found[:limit]:
             # the cover of one of its series, picked at random each time Home loads
-            cover = None if s.id in locked else (
-                db.query(Series).filter(col == s.id, Series.missing_since.is_(None))
-                .order_by(func.random()).first())
-            out.append({"id": s.id, "title": s.name, "href": "#/library",
-                        "subtitle": t("Locked") if s.id in locked else tn("{n} series", "{n} series", n.get(s.id, 0)),
-                        # the big poster: a wide card crops it, and is twice as wide as a series card
-                        "image": f"/api/series/{cover.id}/poster?v={poster_version(cover)}" if cover else "",
-                        "icon": "lock" if s.id in locked else "books"})
+            cover = (
+                None
+                if s.id in locked
+                else (
+                    db.query(Series).filter(col == s.id, Series.missing_since.is_(None)).order_by(func.random()).first()
+                )
+            )
+            out.append(
+                {
+                    "id": s.id,
+                    "title": s.name,
+                    "href": "#/library",
+                    "subtitle": t("Locked") if s.id in locked else tn("{n} series", "{n} series", n.get(s.id, 0)),
+                    # the big poster: a wide card crops it, and is twice as wide as a series card
+                    "image": f"/api/series/{cover.id}/poster?v={poster_version(cover)}" if cover else "",
+                    "icon": "lock" if s.id in locked else "books",
+                }
+            )
         return out
 
     def reading_mode(self, ctx: Context, series: Series, /) -> tuple[str, str] | None:
@@ -136,18 +156,28 @@ class Libraries(Plugin):
         empty now."""
         db = ctx.db
         shelf = db.get(Shelf, folder.shelf_id) if folder.shelf_id else None
-        if (shelf and shelf.made_for_folder == folder.id and not shelf.password_hash
-                and db.query(Shelf).count() > 1
-                and not db.query(Library).filter(Library.shelf_id == shelf.id).first()
-                and not db.query(Series).filter(Series.shelf_id == shelf.id).first()):
+        if (
+            shelf
+            and shelf.made_for_folder == folder.id
+            and not shelf.password_hash
+            and db.query(Shelf).count() > 1
+            and not db.query(Library).filter(Library.shelf_id == shelf.id).first()
+            and not db.query(Series).filter(Series.shelf_id == shelf.id).first()
+        ):
             db.delete(shelf)
         core.invalidate()
 
     def can_switch_off(self, ctx: Context, /) -> str | None:
         """Not while a library has a password: with libraries off, its series would show to everyone."""
-        names = [n for (n,) in ctx.db.query(Shelf.name).filter(Shelf.password_hash.is_not(None))
-                 .order_by(func.lower(Shelf.name))]
+        names = [
+            n
+            for (n,) in ctx.db.query(Shelf.name)
+            .filter(Shelf.password_hash.is_not(None))
+            .order_by(func.lower(Shelf.name))
+        ]
         if names:
-            return (f"Remove the password of {', '.join(names)} first (Settings → Libraries): with "
-                    "Libraries off, every series shows to everyone.")
+            return (
+                f"Remove the password of {', '.join(names)} first (Settings → Libraries): with "
+                "Libraries off, every series shows to everyone."
+            )
         return None

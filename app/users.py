@@ -9,6 +9,7 @@ Progress.user_id). Background work (scans, metadata, plugin events) runs as the 
 `manage` guards what only an admin may do (settings, folders, scans, plugins, metadata, deleting,
 updates): FastAPI routes add `dependencies=[manage]`.
 """
+
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -61,6 +62,7 @@ manage = Depends(_require_manage)  # dependencies=[manage] on a route: admins on
 def forget(db: Session, user_id: int) -> None:
     """Delete a user's own data (an account was removed). Not committed."""
     from app.models import Bookmark, Progress, Setting, SeriesState
+
     db.query(Progress).filter(Progress.user_id == user_id).delete()
     db.query(Bookmark).filter(Bookmark.user_id == user_id).delete()
     # built-in plugins' own tables, when they have them: Reading stats' sessions (#394), Collections' lists
@@ -68,15 +70,20 @@ def forget(db: Session, user_id: int) -> None:
     from sqlalchemy import text
 
     def has(table: str) -> bool:
-        return db.execute(text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :t"),
-                          {"t": table}).first() is not None
+        return (
+            db.execute(text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :t"), {"t": table}).first()
+            is not None
+        )
+
     if has("reading_session"):
         db.execute(text("DELETE FROM reading_session WHERE user_id = :u"), {"u": user_id})
     if has("want_to_read"):  # #396
         db.execute(text("DELETE FROM want_to_read WHERE user_id = :u"), {"u": user_id})
     if has("collection"):
-        db.execute(text("DELETE FROM collection_item WHERE collection_id IN "
-                        "(SELECT id FROM collection WHERE user_id = :u)"), {"u": user_id})
+        db.execute(
+            text("DELETE FROM collection_item WHERE collection_id IN (SELECT id FROM collection WHERE user_id = :u)"),
+            {"u": user_id},
+        )
         db.execute(text("DELETE FROM collection WHERE user_id = :u"), {"u": user_id})
     db.query(SeriesState).filter(SeriesState.user_id == user_id).delete()
     db.query(Setting).filter(Setting.key.like(f"user:{user_id}:%")).delete(synchronize_session=False)

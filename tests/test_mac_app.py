@@ -1,5 +1,6 @@
 """mac/make-app.py and desktop/mac.py (issue #375 step 2), the parts that run anywhere. The app itself
 is built and tried on macOS runners (.github/workflows/mac.yml, mac/try-app.py)."""
+
 import json
 import plistlib
 from pathlib import Path
@@ -40,8 +41,9 @@ def test_info_plist():
     assert make_app.info_plist("3.20.0")["CFBundleVersion"] == "3.20.0"
 
 
-@pytest.mark.parametrize("machine, arch", [("arm64", "arm64"), ("aarch64", "arm64"), ("x86_64", "x86_64"),
-                                           ("AMD64", "x86_64")])
+@pytest.mark.parametrize(
+    "machine, arch", [("arm64", "arm64"), ("aarch64", "arm64"), ("x86_64", "x86_64"), ("AMD64", "x86_64")]
+)
 def test_arch(machine, arch):
     assert make_app.arch_name(machine) == arch
     assert arch in make_app.PYTHON and arch in make_app.UV and arch in make_app.SEVENZIP
@@ -61,7 +63,7 @@ def test_the_apps_program():
     assert '"-psn_", 5' in s and "PYTHONPYCACHEPREFIX" in s and "Library/Caches/MangaVibe" in s
     assert 'setenv("PYTHONHOME"' in s and 'unsetenv("PYTHONPATH")' in s
     cmd = make_app.stub_command("out", "arm64")
-    assert cmd[0] == "clang" and ["-arch", "arm64"] == cmd[cmd.index("-arch"):cmd.index("-arch") + 2]
+    assert cmd[0] == "clang" and ["-arch", "arm64"] == cmd[cmd.index("-arch") : cmd.index("-arch") + 2]
     assert f"-mmacosx-version-min={make_app.MIN_MACOS}" in cmd and "-Werror" in cmd
 
 
@@ -112,6 +114,7 @@ def test_is_macho(tmp_path):
 def test_without_pyobjc_the_browser_opens(monkeypatch):
     """Anywhere but a Mac with PyObjC (here: this test's system), the launcher opens the browser and says why."""
     import sys
+
     if sys.platform == "darwin":
         pytest.skip("a Mac may have PyObjC")
     assert mac.tray_available() is False and mac.window_available() is False
@@ -125,6 +128,7 @@ def test_without_pyobjc_the_browser_opens(monkeypatch):
 
 
 # ---------------- desktop/mac.py: the window and menu bar icon (step 3), without a screen ----------------
+
 
 class FakeWindow:
     def __init__(self):
@@ -144,8 +148,9 @@ class FakeProc:
 
 @pytest.fixture
 def app(tmp_path):
-    d = mac.Desktop(tmp_path / "MangaVibe.app" / "Contents" / "Resources", tmp_path, "http://localhost:8090/",
-                    lambda m: None)
+    d = mac.Desktop(
+        tmp_path / "MangaVibe.app" / "Contents" / "Resources", tmp_path, "http://localhost:8090/", lambda m: None
+    )
     d.window = FakeWindow()
     return d
 
@@ -153,6 +158,7 @@ def app(tmp_path):
 def test_closing_only_hides_the_window(app):
     assert app._on_closing() is False  # the close is cancelled
     import time
+
     for _ in range(50):
         if ("hide",) in app.window.calls:
             break
@@ -188,6 +194,7 @@ def test_quit_while_the_app_restarts_leaves_nothing_running(app):
     """Quit while supervise() is starting the app again (after an update): the process ends right
     after, so stop_everything() waits for supervise() and stops the app it started."""
     import threading
+
     old, new, stopped = FakeProc(), FakeProc(), []
     old.stopped = True  # exited with 75 for the update
     app.control.update(proc=old, stop_app=lambda p: (stopped.append(p), setattr(p, "stopped", True)))
@@ -261,6 +268,7 @@ def test_second_start_shows_the_window(tmp_path):
 
 # ---------------- the .dmg and the first-run page (step 4) ----------------
 
+
 def test_dmg_layout_matches_its_background():
     """The icons sit where mac/dmg-background.py draws the arrow between them."""
     pytest.importorskip("PIL")
@@ -268,6 +276,7 @@ def test_dmg_layout_matches_its_background():
     assert make_app.DMG_WINDOW == (bg.WIDTH, bg.HEIGHT) and make_app.DMG_ICON_SIZE == bg.ICON_SIZE
     assert make_app.DMG_ICONS == {"MangaVibe.app": bg.APP, "Applications": bg.APPLICATIONS}
     from PIL import Image
+
     for name, scale in (("dmg-background.png", 1), ("dmg-background@2x.png", 2)):
         assert Image.open(ROOT / "mac" / name).size == (bg.WIDTH * scale, bg.HEIGHT * scale)
 
@@ -302,6 +311,7 @@ def test_first_run_is_asked_only_without_settings(tmp_path, monkeypatch):
     (tmp_path / "launcher.json").write_text("{}")
     assert not launcher.first_run_needed(tmp_path, mac)
     import types
+
     assert not launcher.first_run_needed(tmp_path / "x", types.SimpleNamespace())  # Windows: the installer asks
 
 

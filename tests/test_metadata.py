@@ -1,4 +1,5 @@
 """Matching, providers (recorded responses, no network), metadata API and filters."""
+
 import io
 import json
 
@@ -11,49 +12,102 @@ from app.metadata import http, matcher
 # ---------------------------------------------------------------- recorded provider responses
 
 HANA_AL = {
-    "id": 30002, "idMal": 2002, "siteUrl": "https://anilist.co/manga/30002",
+    "id": 30002,
+    "idMal": 2002,
+    "siteUrl": "https://anilist.co/manga/30002",
     "title": {"romaji": "Hana to Akuma", "english": "The Flower and the Demon", "native": "花と悪魔"},
-    "synonyms": ["Devil with Flower"], "description": "Vivi, a demon...<br><br><i>(Source)</i>",
-    "status": "FINISHED", "format": "MANGA", "countryOfOrigin": "JP", "chapters": 54, "volumes": 10,
-    "averageScore": 77, "startDate": {"year": 2007}, "genres": ["Romance", "Comedy"],
-    "tags": [{"name": "Shoujo", "rank": 90, "isMediaSpoiler": False},
-             {"name": "Demons", "rank": 80, "isMediaSpoiler": False},
-             {"name": "Twist Ending", "rank": 60, "isMediaSpoiler": True}],
-    "coverImage": {"extraLarge": "https://img.test/hana.jpg"}, "bannerImage": None,
+    "synonyms": ["Devil with Flower"],
+    "description": "Vivi, a demon...<br><br><i>(Source)</i>",
+    "status": "FINISHED",
+    "format": "MANGA",
+    "countryOfOrigin": "JP",
+    "chapters": 54,
+    "volumes": 10,
+    "averageScore": 77,
+    "startDate": {"year": 2007},
+    "genres": ["Romance", "Comedy"],
+    "tags": [
+        {"name": "Shoujo", "rank": 90, "isMediaSpoiler": False},
+        {"name": "Demons", "rank": 80, "isMediaSpoiler": False},
+        {"name": "Twist Ending", "rank": 60, "isMediaSpoiler": True},
+    ],
+    "coverImage": {"extraLarge": "https://img.test/hana.jpg"},
+    "bannerImage": None,
     "staff": {"edges": [{"role": "Story & Art", "node": {"name": {"full": "Hisamu Oto"}}}]},
     "externalLinks": [{"site": "Official Site", "url": "https://example.jp/hana", "type": "INFO"}],
 }
-OTHER_AL = {**HANA_AL, "id": 99, "title": {"romaji": "Hanako-kun", "english": None, "native": None},
-            "synonyms": [], "siteUrl": "https://anilist.co/manga/99", "idMal": None}
-MU_SEARCH = {"results": [{"hit_title": "Hana to Akuma", "record": {
-    "series_id": 39643425366, "title": "Hana to Akuma",
-    "url": "https://www.mangaupdates.com/series/i7mo6s6/hana-to-akuma",
-    "image": {"url": {"original": "https://img.test/mu.jpg"}}, "type": "Manga", "year": "2007"}}]}
+OTHER_AL = {
+    **HANA_AL,
+    "id": 99,
+    "title": {"romaji": "Hanako-kun", "english": None, "native": None},
+    "synonyms": [],
+    "siteUrl": "https://anilist.co/manga/99",
+    "idMal": None,
+}
+MU_SEARCH = {
+    "results": [
+        {
+            "hit_title": "Hana to Akuma",
+            "record": {
+                "series_id": 39643425366,
+                "title": "Hana to Akuma",
+                "url": "https://www.mangaupdates.com/series/i7mo6s6/hana-to-akuma",
+                "image": {"url": {"original": "https://img.test/mu.jpg"}},
+                "type": "Manga",
+                "year": "2007",
+            },
+        }
+    ]
+}
 MU_SERIES = {
-    "series_id": 39643425366, "title": "Hana to Akuma",
+    "series_id": 39643425366,
+    "title": "Hana to Akuma",
     "url": "https://www.mangaupdates.com/series/i7mo6s6/hana-to-akuma",
     "associated": [{"title": "Devil with Flower"}, {"title": "花と悪魔"}, {"title": "花与恶魔"}],
-    "description": "15-years-ago Vivi, the demon...<BR>", "image": {"url": {"original": "https://img.test/mu.jpg"}},
-    "type": "Manga", "year": "2007", "bayesian_rating": 8.56,
+    "description": "15-years-ago Vivi, the demon...<BR>",
+    "image": {"url": {"original": "https://img.test/mu.jpg"}},
+    "type": "Manga",
+    "year": "2007",
+    "bayesian_rating": 8.56,
     "status": "10 Volumes (Complete)\n5 Kanzenban Volumes (Complete)",
-    "completed": True, "genres": [{"genre": "Fantasy"}, {"genre": "Romance"}],
+    "completed": True,
+    "genres": [{"genre": "Fantasy"}, {"genre": "Romance"}],
     "categories": [{"category": "Adopted Protagonist", "votes": 16}],
     "authors": [{"name": "OTO Hisamu", "type": "Author"}, {"name": "OTO Hisamu", "type": "Artist"}],
 }
 
 MB_SERIES = {
-    "id": 10776, "state": "active", "merged_with": None, "canonical_url": "https://mangabaka.org/manga/10776/Hana-to-Akuma",
-    "title": "Hana to Akuma", "native_title": "花と悪魔", "romanized_title": "Hana to Akuma",
-    "secondary_titles": {"en": [{"type": "official", "title": "The Flower and the Demon", "note": None}],
-                         "ko": [{"type": "official", "title": "꽃과 악마", "note": None}]},
+    "id": 10776,
+    "state": "active",
+    "merged_with": None,
+    "canonical_url": "https://mangabaka.org/manga/10776/Hana-to-Akuma",
+    "title": "Hana to Akuma",
+    "native_title": "花と悪魔",
+    "romanized_title": "Hana to Akuma",
+    "secondary_titles": {
+        "en": [{"type": "official", "title": "The Flower and the Demon", "note": None}],
+        "ko": [{"type": "official", "title": "꽃과 악마", "note": None}],
+    },
     "cover": {"raw": {"url": "https://img.test/mb.jpg"}, "x350": {"x2": "https://img.test/mb-350.jpg"}},
-    "authors": ["OTO Hisamu"], "artists": ["OTO Hisamu"], "description": "Vivi, a demon...<br>",
-    "year": 2007, "status": "completed", "content_rating": "safe", "type": "manga", "original_language": "ja",
-    "rating": 77.4, "final_volume": "10", "total_chapters": "54",
+    "authors": ["OTO Hisamu"],
+    "artists": ["OTO Hisamu"],
+    "description": "Vivi, a demon...<br>",
+    "year": 2007,
+    "status": "completed",
+    "content_rating": "safe",
+    "type": "manga",
+    "original_language": "ja",
+    "rating": 77.4,
+    "final_volume": "10",
+    "total_chapters": "54",
     "genres": ["romance", "slice_of_life"],
     "tags_v2": [{"name": "Demons", "is_spoiler": False}, {"name": "Twist Ending", "is_spoiler": True}],
-    "source": {"anilist": {"id": 30002}, "my_anime_list": {"id": 2002}, "manga_updates": {"id": "i7mo6s6"},
-               "kitsu": {"id": None}},
+    "source": {
+        "anilist": {"id": 30002},
+        "my_anime_list": {"id": 2002},
+        "manga_updates": {"id": "i7mo6s6"},
+        "kitsu": {"id": None},
+    },
 }
 MB_MERGED = {"id": 5, "state": "merged", "merged_with": 10776}
 
@@ -98,6 +152,7 @@ def handler(request: httpx.Request):
 @pytest.fixture(autouse=True)
 def mock_http():
     from app.metadata import service
+
     service._down_until.clear()
     http.transport = httpx.MockTransport(handler)
     state.update(anilist_up=True, mu_up=True, mb_up=False, mb_requests=[], al_results=[HANA_AL], calls=[])
@@ -108,12 +163,16 @@ def mock_http():
 
 # ---------------------------------------------------------------- matcher units
 
-@pytest.mark.parametrize("folder,query,year", [
-    ("[Group] Berserk (1989) (Digital)", "Berserk", 1989),
-    ("Hana_to_Akuma", "Hana to Akuma", None),
-    ("One Piece {tags} (Official)", "One Piece", None),
-    ("20th Century Boys", "20th Century Boys", None),
-])
+
+@pytest.mark.parametrize(
+    "folder,query,year",
+    [
+        ("[Group] Berserk (1989) (Digital)", "Berserk", 1989),
+        ("Hana_to_Akuma", "Hana to Akuma", None),
+        ("One Piece {tags} (Official)", "One Piece", None),
+        ("20th Century Boys", "20th Century Boys", None),
+    ],
+)
 def test_clean_query(folder, query, year):
     assert matcher.clean_query(folder) == (query, year)
 
@@ -123,18 +182,20 @@ def test_scoring_and_pick():
     assert matcher.score("hana to akuma", ["Devil with Flower", "花と悪魔", "Hana to Akuma"]) == 100
     assert matcher.score("Berserk", ["Berserk"], cand_format="NOVEL") == 85
     assert matcher.score("Berserk", ["Berserk"], 1989, 2016) == 90
-    assert matcher.pick([(100, "a"), (95, "b")]) is None       # not 10 points ahead
+    assert matcher.pick([(100, "a"), (95, "b")]) is None  # not 10 points ahead
     assert matcher.pick([(100, "a"), (60, "b")]) == "a"
-    assert matcher.pick([(85, "a")]) is None                     # below threshold
+    assert matcher.pick([(85, "a")]) is None  # below threshold
 
 
 def test_mangaupdates_url_ids():
     from app.plugins.builtin.mangaupdates import MangaUpdates
+
     assert MangaUpdates().id_from_url("https://www.mangaupdates.com/series/i7mo6s6/hana") == "39643425366"
 
 
 def test_mangabaka_record():
     from app.plugins.builtin.mangabaka import MangaBaka, normalize
+
     d = normalize(MB_SERIES)
     assert (d["title_romaji"], d["title_english"], d["title_native"]) == ("Hana to Akuma", None, "花と悪魔")
     assert d["synonyms"] == ["The Flower and the Demon", "꽃과 악마"]
@@ -148,8 +209,12 @@ def test_mangabaka_record():
     assert [link["site"] for link in d["links"]] == ["MangaBaka", "AniList", "MyAnimeList", "MangaUpdates"]
     assert d["cover_url"] == "https://img.test/mb.jpg"
     # a malformed id is left out instead of breaking the record; a decimal MangaUpdates id stays as it is
-    odd = normalize({**MB_SERIES, "source": {"anilist": {"id": "abc"}, "my_anime_list": {"id": ""},
-                                             "manga_updates": {"id": "39643425366"}}})
+    odd = normalize(
+        {
+            **MB_SERIES,
+            "source": {"anilist": {"id": "abc"}, "my_anime_list": {"id": ""}, "manga_updates": {"id": "39643425366"}},
+        }
+    )
     assert odd["ids"] == {"mangabaka": 10776, "mangaupdates": "39643425366"}
     assert [link["url"] for link in odd["links"]][1:] == ["https://www.mangaupdates.com/series/i7mo6s6"]
     p = MangaBaka()
@@ -160,6 +225,7 @@ def test_mangabaka_record():
 
 # ---------------------------------------------------------------- matching against the test library
 
+
 def hana(client):
     items = client.get("/api/series?q=hana").json()["items"]
     return next(s for s in items if "Hana" in s["title"] or "Flower" in s["title"])["id"]
@@ -169,6 +235,7 @@ def run_auto_match(sid):
     from app.db import SessionLocal
     from app.metadata import service
     from app.models import Series
+
     with SessionLocal() as db:
         s = db.get_one(Series, sid)
         s.match_status = "unmatched"
@@ -182,9 +249,9 @@ def test_auto_match_anilist(client):
     client.post(f"/api/series/{sid}/unmatch")
     assert run_auto_match(sid) is True
     s = client.get(f"/api/series/{sid}").json()
-    assert s["title"] == "The Flower and the Demon"            # English title preferred
+    assert s["title"] == "The Flower and the Demon"  # English title preferred
     assert s["titles"]["native"] == "花と悪魔"
-    assert s["description"] == "Vivi, a demon...\n\n(Source)"   # html cleaned
+    assert s["description"] == "Vivi, a demon...\n\n(Source)"  # html cleaned
     assert s["match_status"] == "auto" and s["match_confidence"] == 100
     sites = {link["site"] for link in s["links"]}
     assert {"AniList", "MyAnimeList", "MangaUpdates", "Official Site"} <= sites
@@ -199,6 +266,7 @@ def test_downloads_happen_before_database_writes(client):
     write lock: everything else (a manual match, saving progress) would wait for the network."""
     import sqlite3
     from app import config
+
     free = []
 
     def check(request):
@@ -231,13 +299,13 @@ def test_owner_requests_go_before_the_background_worker(monkeypatch):
     monkeypatch.setattr(http, "_waiting", {})
     t = 1000.0
     http._sent[host].extend([t - 50 + i * 2.5 for i in range(20)])  # the worker's last minute
-    now = t - 50 + 19 * 2.5 + 0.1                                   # just after its last request
-    assert http._delay(host, False, now) == pytest.approx(0.4)       # owner: only a short gap
+    now = t - 50 + 19 * 2.5 + 0.1  # just after its last request
+    assert http._delay(host, False, now) == pytest.approx(0.4)  # owner: only a short gap
     assert http._delay(host, True, now) == pytest.approx(2.857 - 0.1, abs=0.01)
     http._waiting[host] = 1
-    assert http._delay(host, True, now + 5) is None                  # worker waits for the owner
+    assert http._delay(host, True, now + 5) is None  # worker waits for the owner
     http._waiting[host] = 0
-    http._sent[host].extend([now + i for i in range(10)])            # 30 in the last minute: full
+    http._sent[host].extend([now + i for i in range(10)])  # 30 in the last minute: full
     wait = http._delay(host, False, now + 10)
     assert wait is not None and wait > 0
 
@@ -254,6 +322,7 @@ def test_fallback_to_mangaupdates_when_anilist_down_then_upgrade(client):
     from app.db import SessionLocal
     from app.metadata import service
     from app.models import Series
+
     sid = hana(client)
     client.post(f"/api/series/{sid}/unmatch")
     state["anilist_up"] = False
@@ -292,19 +361,20 @@ def test_mangabaka_link_match_follows_merges_and_sends_the_key(client):
     state["mb_up"] = True
     try:
         assert client.put("/api/plugins/mangabaka/settings", json={"api_key": "mb-test"}).status_code == 200
-        assert "mb-test" not in client.get("/api/plugins").text   # a secret: never sent back
+        assert "mb-test" not in client.get("/api/plugins").text  # a secret: never sent back
         r = client.post(f"/api/series/{sid}/match", json={"url": "https://mangabaka.org/manga/5/Old-Entry"})
         assert r.status_code == 200 and r.json()["match_status"] == "manual"
         s = client.get(f"/api/series/{sid}").json()
         assert s["metadata_source"] == {"provider": "mangabaka", "id": "5"}
-        assert s["titles"]["native"] == "花と悪魔"           # from 10776, the entry 5 was merged into
+        assert s["titles"]["native"] == "花と悪魔"  # from 10776, the entry 5 was merged into
         assert [r.url.path for r in state["mb_requests"]] == ["/v1/series/5", "/v1/series/10776"]
         # its own id is kept too (the entry it is now), next to the other sites' (#332)
         assert s["ids"] == {"mangabaka": "10776", "anilist": "30002", "mal": "2002", "mangaupdates": "39643425366"}
         # what only MangaBaka has (#332 step 2): kept, and shown with its label and the value's
         assert s["meta"] == {"mangabaka": {"content_rating": "safe"}}
-        assert s["extra"] == [{"source": "mangabaka", "key": "content_rating", "label": "Content rating",
-                               "value": "safe", "text": "Safe"}]
+        assert s["extra"] == [
+            {"source": "mangabaka", "key": "content_rating", "label": "Content rating", "value": "safe", "text": "Safe"}
+        ]
         assert all(r.headers["x-api-key"] == "mb-test" for r in state["mb_requests"])
         for _ in range(2):  # a refresh keeps one MangaUpdates link, not one more each time
             assert client.post(f"/api/series/{sid}/refresh").status_code == 200
@@ -321,6 +391,7 @@ def test_external_ids_any_site(client):
     from app.db import SessionLocal
     from app.metadata import service
     from app.models import Series, SeriesExternalId
+
     with SessionLocal() as db:
         s = db.query(Series).filter_by(folder_name="Series B").one()
         sid = s.id
@@ -357,15 +428,30 @@ def test_series_meta_belongs_to_its_source(client):
     from app.db import SessionLocal
     from app.metadata import service
     from app.models import Series, SeriesMeta
+
     with SessionLocal() as db:
         s = db.query(Series).filter_by(folder_name="Series B").one()
         sid = s.id
         # left out, not failing the match: None, an empty key, a key with spaces around it, a value JSON
         # can't hold
         import datetime
-        service.apply(db, s, {"extra": {"rating": "safe", "serialization": ["Ribon"], "gone": None, "": 1,
-                                        " rating": "erotica", "date": datetime.date(2020, 1, 1)}},
-                      "example", "e1")
+
+        service.apply(
+            db,
+            s,
+            {
+                "extra": {
+                    "rating": "safe",
+                    "serialization": ["Ribon"],
+                    "gone": None,
+                    "": 1,
+                    " rating": "erotica",
+                    "date": datetime.date(2020, 1, 1),
+                }
+            },
+            "example",
+            "e1",
+        )
         service.set_meta(s, "other", {"rating": "x"})  # another source's: a refresh of "example" leaves it
         db.commit()
         assert s.meta == {"example": {"rating": "safe", "serialization": ["Ribon"]}, "other": {"rating": "x"}}
@@ -399,27 +485,39 @@ def test_old_id_columns_move_to_their_table(tmp_path):
 
     from app import db as database
     from app.models import Library, Series
+
     eng = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
     database.migrate(eng)
     with Session(eng) as db:
         db.add(Library(id=1, name="m", root_path="/m"))
-        for sid, src in ((1, {"provider": "anilist", "id": "30002"}), (2, {"provider": "mangabaka", "id": "10776"}),
-                         (3, None)):
-            db.add(Series(id=sid, library_id=1, folder_path=f"/m/{sid}", folder_name="a", sort_title="a",
-                          metadata_source=src))
+        for sid, src in (
+            (1, {"provider": "anilist", "id": "30002"}),
+            (2, {"provider": "mangabaka", "id": "10776"}),
+            (3, None),
+        ):
+            db.add(
+                Series(
+                    id=sid, library_id=1, folder_path=f"/m/{sid}", folder_name="a", sort_title="a", metadata_source=src
+                )
+            )
         db.commit()
     with eng.begin() as c:  # as before: the ids in columns of their own
         for col in ("anilist_id INTEGER", "mal_id INTEGER", "mangaupdates_id VARCHAR", "mangadex_id VARCHAR"):
             c.execute(text(f"ALTER TABLE series ADD COLUMN {col}"))
-        c.execute(text("UPDATE series SET anilist_id = 30002, mal_id = 2002, mangaupdates_id = '39643425366' "
-                       "WHERE id = 1"))
+        c.execute(
+            text("UPDATE series SET anilist_id = 30002, mal_id = 2002, mangaupdates_id = '39643425366' WHERE id = 1")
+        )
         c.execute(text("UPDATE series SET mangaupdates_id = '' WHERE id = 2"))
         c.execute(text("UPDATE schema_version SET version = 20"))
     database.migrate(eng)
     with eng.connect() as c:
         rows = c.execute(text("SELECT series_id, site, value FROM series_external_id ORDER BY 1, 2")).all()
-        assert rows == [(1, "anilist", "30002"), (1, "mal", "2002"), (1, "mangaupdates", "39643425366"),
-                        (2, "mangabaka", "10776")]
+        assert rows == [
+            (1, "anilist", "30002"),
+            (1, "mal", "2002"),
+            (1, "mangaupdates", "39643425366"),
+            (2, "mangabaka", "10776"),
+        ]
         cols = {r[1] for r in c.execute(text("PRAGMA table_info(series)"))}
         assert not cols & {"anilist_id", "mal_id", "mangaupdates_id", "mangadex_id"}
     eng.dispose()
@@ -429,6 +527,7 @@ def test_mangabaka_merge_loop_is_an_error_not_empty_metadata():
     from app.db import SessionLocal
     from app.plugins import Context
     from app.plugins.builtin import mangabaka
+
     loop = {"5": {"id": 5, "state": "merged", "merged_with": 6}, "6": {"id": 6, "state": "merged", "merged_with": 5}}
     p = mangabaka.MangaBaka()
     p._get = lambda ctx, path, **kw: loop[path.rsplit("/", 1)[-1]]
@@ -438,6 +537,7 @@ def test_mangabaka_merge_loop_is_an_error_not_empty_metadata():
 
 def test_all_providers_down_keeps_unmatched(client):
     from app.metadata.service import AllProvidersDown
+
     sid = hana(client)
     client.post(f"/api/series/{sid}/unmatch")
     state.update(anilist_up=False, mu_up=False)
@@ -449,13 +549,13 @@ def test_all_providers_down_keeps_unmatched(client):
 def test_ambiguous_goes_to_needs_attention_then_fix(client):
     sid = hana(client)
     client.post(f"/api/series/{sid}/unmatch")
-    state["al_results"] = [OTHER_AL]   # only a poor match on AniList
+    state["al_results"] = [OTHER_AL]  # only a poor match on AniList
     state["mu_up"] = False
     assert run_auto_match(sid) is False
     att = client.get("/api/attention").json()
     item = next(m for m in att["matches"] if m["series_id"] == sid)
     assert item["candidates"][0]["title"] == "Hanako-kun"
-    assert item["cover"].startswith(f"/api/series/{sid}/poster?size=sm&v=")   # your copy, to compare with
+    assert item["cover"].startswith(f"/api/series/{sid}/poster?size=sm&v=")  # your copy, to compare with
     assert client.get(item["cover"]).status_code == 200
 
     r = client.post(f"/api/series/{sid}/match", json={"url": "https://anilist.co/manga/30002/Hana-to-Akuma"})
@@ -467,8 +567,9 @@ def test_search_unmatch_ignore(client):
     sid = hana(client)
     res = client.post(f"/api/series/{sid}/match/search", json={"query": "hana to akuma"}).json()
     assert res[0]["provider_id"] == "30002" and res[0]["score"] == 100
-    mu = client.post(f"/api/series/{sid}/match/search",
-                     json={"query": "hana to akuma", "provider": "mangaupdates"}).json()
+    mu = client.post(
+        f"/api/series/{sid}/match/search", json={"query": "hana to akuma", "provider": "mangaupdates"}
+    ).json()
     assert mu[0]["provider_id"] == "39643425366"
     state["anilist_up"] = False
     assert client.post(f"/api/series/{sid}/match/search", json={"query": "x"}).status_code == 503
@@ -479,6 +580,7 @@ def test_search_unmatch_ignore(client):
 
 
 # ---------------------------------------------------------------- filters
+
 
 def test_collection_marked_complete(client):
     """Omnibus editions: the owner marks the collection complete; it stays through a refresh."""
@@ -498,6 +600,7 @@ def test_collection_marked_complete(client):
     client.put(f"/api/series/{sid}/metadata", json={"collection_complete": False})
     assert sid in ids("have=incomplete")
     assert client.get(f"/api/series/{sid}").json()["collection"]["manual"] is False
+
 
 def test_editions_stored_and_picked_by_hand(client):
     """A match stores the editions MangaUpdates lists; the owner can pick one in Edit, and both
@@ -520,6 +623,7 @@ def test_editions_filled_in_for_older_matches(client):
     from app.db import SessionLocal
     from app.metadata import service
     from app.models import Series
+
     sid = hana(client)
     client.post(f"/api/series/{sid}/match", json={"provider": "anilist", "provider_id": "30002"})
     with SessionLocal() as db:
@@ -558,8 +662,8 @@ def test_filters(client):
     assert len(ids("chapters_max=53&length_unknown=true")) == total - 1
     assert sorted(ids("chapters_min=54&length_unknown=true")) == sorted(ids(""))
     assert ids("format=manhwa") == []
-    assert ids("q=Devil") == [sid]            # synonym search
-    assert ids("q=Oto") == [sid]              # author search
+    assert ids("q=Devil") == [sid]  # synonym search
+    assert ids("q=Oto") == [sid]  # author search
     assert sid in ids("read=unread")
     book = client.get(f"/api/series/{sid}/books").json()[0]
     client.put(f"/api/books/{book['id']}/progress", json={"page": 2})
@@ -570,7 +674,7 @@ def test_filters(client):
     client.put("/api/settings", json={"title_language": "romaji"})
     assert sid in ids("letter=h") and sid not in ids("letter=T")
     client.put("/api/settings", json={"title_language": "native"})
-    assert sid in ids("letter=%23")          # 花と悪魔: not A-Z
+    assert sid in ids("letter=%23")  # 花と悪魔: not A-Z
     client.put("/api/settings", json={"title_language": "english"})
     assert "Series B" in [s["title"] for s in client.get("/api/series?letter=s").json()["items"]]  # folder name
     assert ids("letter=T&genre=Romance&read=reading") == [sid]
@@ -581,13 +685,19 @@ def test_filters(client):
 def test_metadata_providers_order_and_toggle(client):
     ps = client.get("/api/metadata/providers").json()
     assert [(p["id"], p["role"]) for p in ps] == [
-        ("anilist", "main"), ("mangaupdates", "fallback"), ("mangabaka", "fallback")]
+        ("anilist", "main"),
+        ("mangaupdates", "fallback"),
+        ("mangabaka", "fallback"),
+    ]
     assert ps[0]["url"] == "https://anilist.co" and ps[0]["description"]
     try:
         client.put("/api/plugins/anilist", json={"enabled": False})
         ps = client.get("/api/metadata/providers").json()
         assert [(p["id"], p["role"], p["enabled"]) for p in ps] == [
-            ("mangaupdates", "main", True), ("mangabaka", "fallback", True), ("anilist", None, False)]
+            ("mangaupdates", "main", True),
+            ("mangabaka", "fallback", True),
+            ("anilist", None, False),
+        ]
         client.put("/api/plugins/mangaupdates", json={"enabled": False})
         client.put("/api/plugins/mangabaka", json={"enabled": False})
         assert not any(p["enabled"] for p in client.get("/api/metadata/providers").json())
@@ -601,6 +711,7 @@ def test_status_counts_the_current_run(monkeypatch):
     """The progress bar's numbers: a new run starts counting when the queue was idle."""
     import queue
     from app.metadata import worker
+
     monkeypatch.setattr(worker, "_q", queue.Queue())
     monkeypatch.setattr(worker, "_pending", set())
     monkeypatch.setitem(worker.status, "current", None)
@@ -619,6 +730,7 @@ def test_one_pause_while_providers_are_down(monkeypatch):
     import threading
     import time
     from app.metadata import worker
+
     monkeypatch.setattr(worker, "_q", queue.Queue())
     monkeypatch.setattr(worker, "_pending", set())
     monkeypatch.setitem(worker.status, "providers_down_until", None)

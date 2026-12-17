@@ -1,4 +1,5 @@
 """Apply provider metadata to a series: matching, manual match, unmatch, refresh, posters."""
+
 import json
 import logging
 import time
@@ -18,9 +19,22 @@ from app.posters import PosterError, save_poster_bytes
 log = logging.getLogger("mangavibe.metadata")
 
 PRIMARY_ORDER = ["anilist", "mangaupdates"]  # other provider plugins are tried after these
-SERIES_FIELDS = ["title_english", "title_romaji", "title_native", "synonyms", "description",
-                 "publication_status", "start_year", "format", "country_of_origin", "chapters_total",
-                 "volumes_total", "average_score", "authors", "banner_url"]
+SERIES_FIELDS = [
+    "title_english",
+    "title_romaji",
+    "title_native",
+    "synonyms",
+    "description",
+    "publication_status",
+    "start_year",
+    "format",
+    "country_of_origin",
+    "chapters_total",
+    "volumes_total",
+    "average_score",
+    "authors",
+    "banner_url",
+]
 # a series' ids on other sites (series.ids, any site a provider gives); these come first where they're listed
 ID_SITES = ["anilist", "mal", "mangaupdates", "mangadex", "mangabaka"]
 ID_FIELDS = ["anilist_id", "mal_id", "mangaupdates_id", "mangadex_id"]  # the old columns, before Plugin API 42
@@ -81,6 +95,7 @@ def ordered_providers() -> list[Plugin]:
 
 # ---------------------------------------------------------------- applying
 
+
 def prepare(db: Session, series: Series, data: dict, provider_id_name: str, fresh: bool = False) -> dict:
     """The network part of applying metadata: the cover, the MangaUpdates lookup and editions.
     Call it before anything is written, then pass the result to apply(). SQLite lets one
@@ -99,11 +114,17 @@ def prepare(db: Session, series: Series, data: dict, provider_id_name: str, fres
     has_mu = given.get("mangaupdates") or (not fresh and series.external_id("mangaupdates"))
     if provider_id_name != "mangaupdates" and not has_mu:
         value = lambda f: getattr(series, f) if f in locked else data.get(f)  # as apply() leaves it
-        titles = [t for t in (value("title_romaji"), value("title_english"), value("title_native"),
-                              *(value("synonyms") or [])) if t]
+        titles = [
+            t
+            for t in (value("title_romaji"), value("title_english"), value("title_native"), *(value("synonyms") or []))
+            if t
+        ]
         secondary = find_secondary(db, series, titles, value("start_year"))
-    mu_id = (given.get("mangaupdates") or (secondary and secondary.provider_id)
-             or (None if fresh else series.external_id("mangaupdates")))
+    mu_id = (
+        given.get("mangaupdates")
+        or (secondary and secondary.provider_id)
+        or (None if fresh else series.external_id("mangaupdates"))
+    )
     found = data.get("editions") if provider_id_name == "mangaupdates" else fetch_editions(db, series, mu_id)
     return {"cover": cover, "secondary": secondary, "editions": found}
 
@@ -121,8 +142,16 @@ def fetch_editions(db: Session, series: Series, mu_id: str | None) -> list[dict]
         return None
 
 
-def apply(db: Session, series: Series, data: dict, provider_id_name: str, provider_item_id: str,
-          status: str = "manual", confidence: int | None = None, extras: dict | None = None) -> None:
+def apply(
+    db: Session,
+    series: Series,
+    data: dict,
+    provider_id_name: str,
+    provider_item_id: str,
+    status: str = "manual",
+    confidence: int | None = None,
+    extras: dict | None = None,
+) -> None:
     """Write the metadata. extras: what prepare() downloaded (cover, MangaUpdates match)."""
     extras = extras or {}
     locked = set(series.locked_fields or [])
@@ -140,8 +169,10 @@ def apply(db: Session, series: Series, data: dict, provider_id_name: str, provid
     if "links" not in locked:
         keep = []  # a refresh keeps the MangaUpdates link found earlier (it isn't looked up again)
         if series.external_id("mangaupdates") and provider_id_name != "mangaupdates":
-            keep = [{"site": link.site, "url": link.url}
-                    for link in db.query(Link).filter_by(series_id=series.id, site="MangaUpdates")]
+            keep = [
+                {"site": link.site, "url": link.url}
+                for link in db.query(Link).filter_by(series_id=series.id, site="MangaUpdates")
+            ]
         set_links(db, series, (data.get("links") or []) + keep)
     set_meta(series, provider_id_name, data.get("extra"))
     series.metadata_source = {"provider": provider_id_name, "id": str(provider_item_id)}
@@ -198,8 +229,9 @@ def _clean_meta(source: str | None, extra: Any) -> dict[str, Any]:
         if v is None:
             continue
         if not isinstance(k, str) or k != k.strip() or not 0 < len(k) <= MAX_META_KEY:
-            log.warning("%s: extra key %r left out (text of 1 to %d characters, no spaces around it)",
-                        source, k, MAX_META_KEY)
+            log.warning(
+                "%s: extra key %r left out (text of 1 to %d characters, no spaces around it)", source, k, MAX_META_KEY
+            )
             continue
         try:
             json.dumps(v, allow_nan=False)
@@ -255,8 +287,9 @@ def set_tags(db: Session, series: Series, genres: Iterable[str], tags: Iterable[
             db.flush()
         if tag.id in custom:
             continue
-        db.add(SeriesTag(series_id=series.id, tag_id=tag.id, rank=item.get("rank"),
-                         is_spoiler=bool(item.get("spoiler"))))
+        db.add(
+            SeriesTag(series_id=series.id, tag_id=tag.id, rank=item.get("rank"), is_spoiler=bool(item.get("spoiler")))
+        )
 
 
 def clear_metadata(db: Session, series: Series) -> None:
@@ -285,10 +318,11 @@ def clear_metadata(db: Session, series: Series) -> None:
 
 # ---------------------------------------------------------------- matching
 
-def _scored(candidates: Iterable[Candidate], query: str, year: int | None,
-            novel: bool = False) -> list[tuple[int, Candidate]]:
-    out = [(matcher.score(query, [c.title, *c.other_titles], year, c.year, c.format, novel), c)
-           for c in candidates]
+
+def _scored(
+    candidates: Iterable[Candidate], query: str, year: int | None, novel: bool = False
+) -> list[tuple[int, Candidate]]:
+    out = [(matcher.score(query, [c.title, *c.other_titles], year, c.year, c.format, novel), c) for c in candidates]
     return sorted(out, key=lambda x: -x[0])
 
 
@@ -296,15 +330,24 @@ def _is_novel(db: Session, series: Series) -> bool:
     """Most of the series' books are text books (light novels), so it should match the novel."""
     from app.models import Book
     from app.scanner.archives import TEXT_BOOK
-    formats = [f for (f,) in db.query(Book.format).filter(Book.series_id == series.id,
-                                                          Book.missing_since.is_(None))]
+
+    formats = [f for (f,) in db.query(Book.format).filter(Book.series_id == series.id, Book.missing_since.is_(None))]
     return bool(formats) and sum(f == TEXT_BOOK for f in formats) * 2 > len(formats)
 
 
 def _candidate_dict(pid: str, sc: int, c: Candidate) -> dict:
-    return {"provider": pid, "provider_id": c.provider_id, "title": c.title,
-            "other_titles": c.other_titles[:4], "year": c.year, "format": c.format,
-            "status": c.status, "url": c.url, "cover_url": c.cover_url, "score": sc}
+    return {
+        "provider": pid,
+        "provider_id": c.provider_id,
+        "title": c.title,
+        "other_titles": c.other_titles[:4],
+        "year": c.year,
+        "format": c.format,
+        "status": c.status,
+        "url": c.url,
+        "cover_url": c.cover_url,
+        "score": sc,
+    }
 
 
 def auto_match(db: Session, series: Series) -> bool:
@@ -360,8 +403,10 @@ def find_secondary(db: Session, series: Series, titles: list[str], year: int | N
     except http.ProviderError as e:
         log.info("MangaUpdates lookup skipped for %s: %s", series.folder_name, e)
         return None
-    scored = sorted(((max(matcher.score(t, [c.title, *c.other_titles], year, c.year)
-                          for t in titles[:3]), c) for c in cands), key=lambda x: -x[0])
+    scored = sorted(
+        ((max(matcher.score(t, [c.title, *c.other_titles], year, c.year) for t in titles[:3]), c) for c in cands),
+        key=lambda x: -x[0],
+    )
     return matcher.pick(scored, 90, 5)
 
 
@@ -370,12 +415,15 @@ def search(db: Session, series: Series, provider_id_name: str, query: str) -> li
     if p is None:
         raise ValueError(f"Unknown provider {provider_id_name}")
     _, year = matcher.clean_query(series.folder_name)
-    return [_candidate_dict(p.id, sc, c)
-            for sc, c in _scored(p.search(Context(p, db), query, year), query, year, _is_novel(db, series))]
+    return [
+        _candidate_dict(p.id, sc, c)
+        for sc, c in _scored(p.search(Context(p, db), query, year), query, year, _is_novel(db, series))
+    ]
 
 
-def manual_match(db: Session, series: Series, provider_id_name: str | None = None, item_id: str | None = None,
-                 url: str | None = None) -> None:
+def manual_match(
+    db: Session, series: Series, provider_id_name: str | None = None, item_id: str | None = None, url: str | None = None
+) -> None:
     if url:
         for p in plugins.providers():
             found = p.id_from_url(url)

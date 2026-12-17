@@ -1,6 +1,7 @@
 """Accounts, a built-in plugin (app/plugins/builtin/accounts/), and the core's users (app/users.py): each
 account has its own reading, favorites and reader settings; admins manage the app; an admin picks the
 libraries an account sees."""
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -24,6 +25,7 @@ def series_ids(c, **params):
 def accounts_on(client):
     """Accounts switched on, with the admin "Ivo" logged in on `client`; a second browser for others."""
     from app.main import app
+
     assert next(p for p in client.get("/api/plugins").json()["plugins"] if p["id"] == "accounts")["enabled"] is False
     assert client.put("/api/plugins/accounts", json={"enabled": True}).status_code == 200
     other = TestClient(app)
@@ -133,13 +135,20 @@ def test_only_admins_manage(client, accounts_on):
     sid = series_ids(other)["Series B"]
     book = other.get(f"/api/series/{sid}/books").json()[0]["id"]
     for method, url, body in (
-            ("post", "/api/scan", None), ("get", "/api/plugins", None), ("get", "/api/folders", None),
-            ("put", f"/api/series/{sid}/metadata", {"title_english": "x"}), ("delete", f"/api/series/{sid}", None),
-            ("patch", f"/api/series/{sid}", {"reader_mode": "vertical"}), ("post", f"/api/series/{sid}/refresh", None),
-            ("patch", f"/api/books/{book}", {"volume": 2}), ("put", "/api/plugins/accounts", {"enabled": False}),
-            ("get", "/api/update", None), ("post", f"{A}/accounts", {"name": "Hack", "password": "hack"}),
-            ("post", f"{L}/shelves", {"name": "Mine"}),
-            ("post", "/api/series/bulk", {"ids": [sid], "action": "refresh"})):
+        ("post", "/api/scan", None),
+        ("get", "/api/plugins", None),
+        ("get", "/api/folders", None),
+        ("put", f"/api/series/{sid}/metadata", {"title_english": "x"}),
+        ("delete", f"/api/series/{sid}", None),
+        ("patch", f"/api/series/{sid}", {"reader_mode": "vertical"}),
+        ("post", f"/api/series/{sid}/refresh", None),
+        ("patch", f"/api/books/{book}", {"volume": 2}),
+        ("put", "/api/plugins/accounts", {"enabled": False}),
+        ("get", "/api/update", None),
+        ("post", f"{A}/accounts", {"name": "Hack", "password": "hack"}),
+        ("post", f"{L}/shelves", {"name": "Mine"}),
+        ("post", "/api/series/bulk", {"ids": [sid], "action": "refresh"}),
+    ):
         r = getattr(other, method)(url, **({"json": body} if body is not None else {}))
         assert r.status_code == 403, (method, url, r.status_code)
     # but reading things are the kid's to do
@@ -151,9 +160,16 @@ def test_only_admins_manage(client, accounts_on):
     ids = list(series_ids(other).values())
     other.post("/api/series/bulk", json={"ids": ids, "action": "unread"})
     with SessionLocal() as db:
-        empty = db.query(SeriesState).filter(SeriesState.user_id == kid, SeriesState.favorite.is_(False),
-                                             SeriesState.reading_status.is_(None),
-                                             SeriesState.last_read_at.is_(None)).count()
+        empty = (
+            db.query(SeriesState)
+            .filter(
+                SeriesState.user_id == kid,
+                SeriesState.favorite.is_(False),
+                SeriesState.reading_status.is_(None),
+                SeriesState.last_read_at.is_(None),
+            )
+            .count()
+        )
     assert empty <= 1  # at most Series B's, whose favorite was set and cleared
     # the first account stays an admin and can't be deleted
     assert client.patch(f"{A}/accounts/1", json={"admin": False}).status_code == 400
@@ -167,8 +183,8 @@ def test_password_change_logs_out_elsewhere(client, accounts_on):
     assert other.get("/api/series").status_code == 200
     assert client.put(f"{A}/me/password", json={"current": "wrong", "password": "newpass"}).status_code == 403
     assert client.put(f"{A}/me/password", json={"current": "secret1", "password": "newpass"}).status_code == 200
-    assert client.get("/api/series").status_code == 200   # this browser stays in
-    assert other.get("/api/series").status_code == 401    # the other one is out
+    assert client.get("/api/series").status_code == 200  # this browser stays in
+    assert other.get("/api/series").status_code == 401  # the other one is out
     assert other.post(f"{A}/login", json={"name": "Ivo", "password": "newpass"}).status_code == 200
     client.post(f"{A}/logout")
     assert client.get("/api/series").status_code == 401

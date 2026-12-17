@@ -6,6 +6,7 @@ It does the whole job (provides = {"library-query": 1}), so switching it on swit
 plugin and adds a filter: a "choice" in query_schema() shows up in the filter sheet, as a chip and in
 saved searches by itself, without any markup or script.
 """
+
 from sqlalchemy import func, or_
 from starlette.datastructures import QueryParams
 

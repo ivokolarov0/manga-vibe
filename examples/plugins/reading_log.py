@@ -5,6 +5,7 @@ It keeps a short log of what you read and shows the newest entry on the series p
 A tracker sync (MyAnimeList, AniList...) is built the same way: on_series_status_changed()
 pushes the status, a global action pulls your list, handle_web() receives the login callback.
 """
+
 from app.plugins import Action, ActionResult, Context, FieldDef, OpenUrl, Plugin, SettingDef
 from app.plugins.sdk import Book, Series
 
@@ -18,8 +19,10 @@ class ReadingLog(Plugin):
     permissions = ["Sees what you start and finish reading", "Has its own web page"]
     fields = [FieldDef("last_event", "Last reading event")]
     settings_fields = [SettingDef("prefix", "Log prefix", help="Put in front of every log line")]
-    global_actions = [Action("clear", "Clear the log", confirm="Clear the reading log?"),
-                      Action("page", "Open the log page")]
+    global_actions = [
+        Action("clear", "Clear the log", confirm="Clear the reading log?"),
+        Action("page", "Open the log page"),
+    ]
     actions = [Action("show", "Show the newest log line")]
 
     def _log(self, ctx: Context, series: Series, text: str) -> None:

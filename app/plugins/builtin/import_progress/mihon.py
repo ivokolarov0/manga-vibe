@@ -11,6 +11,7 @@ The parts used (field numbers from Mihon's backup classes, BackupManga, BackupCh
 A backup points to online sources, not files: series are matched by their tracker ids and titles, books by
 chapter number.
 """
+
 import gzip
 import io
 import struct
@@ -56,16 +57,16 @@ def fields(buf: bytes) -> Iterator[tuple[int, int, Value]]:
         elif wire == 1:
             if i + 8 > n:
                 raise BadBackup("cut off")
-            v, i = buf[i:i + 8], i + 8
+            v, i = buf[i : i + 8], i + 8
         elif wire == 2:
             size, i = _varint(buf, i)
             if i + size > n:
                 raise BadBackup("cut off")
-            v, i = buf[i:i + size], i + size
+            v, i = buf[i : i + size], i + size
         elif wire == 5:
             if i + 4 > n:
                 raise BadBackup("cut off")
-            v, i = buf[i:i + 4], i + 4
+            v, i = buf[i : i + 4], i + 4
         else:
             raise BadBackup(f"wire type {wire}")
         yield num, wire, v
@@ -154,6 +155,7 @@ def read_backup(data: bytes) -> list[dict]:
 
 
 # ---------------------------------------------------------------- writing one (for the tests)
+
 
 def _enc_varint(n: int) -> bytes:
     out = bytearray()

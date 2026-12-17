@@ -16,6 +16,7 @@ user: an account id or "all", admins only; left out: your own):
 - GET people: the accounts with stats (admins only)
 - DELETE mine: clear your own stats
 """
+
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -24,8 +25,19 @@ from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import Context, Page, Plugin, manager
-from app.plugins.sdk import (N_, Route, Series, SeriesRead, SeriesTag, SeriesTotal, Tag, creators, display_title,
-                             poster_version, title_lang)
+from app.plugins.sdk import (
+    N_,
+    Route,
+    Series,
+    SeriesRead,
+    SeriesTag,
+    SeriesTotal,
+    Tag,
+    creators,
+    display_title,
+    poster_version,
+    title_lang,
+)
 from app.plugins.web import plugin_ctx
 
 from . import store
@@ -60,10 +72,18 @@ def _tops(db: Session, totals: dict) -> dict:
     found = {s.id: s for s in db.query(Series).filter(Series.id.in_(list(totals)))} if totals else {}
     lang = title_lang(db)
     series = sorted((sid for sid in totals if sid in found), key=lambda sid: weight[sid], reverse=True)
-    out = {"series": [{"id": sid, "title": display_title(found[sid], lang),
-                       "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(found[sid])}",
-                       "seconds": round(totals[sid]["seconds"]), "pages": totals[sid]["pages"]}
-                      for sid in series[:TOP]]}
+    out = {
+        "series": [
+            {
+                "id": sid,
+                "title": display_title(found[sid], lang),
+                "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(found[sid])}",
+                "seconds": round(totals[sid]["seconds"]),
+                "pages": totals[sid]["pages"],
+            }
+            for sid in series[:TOP]
+        ]
+    }
     names: dict[str, dict[str, list]] = {"genre": {}, "tag": {}, "author": {}}
 
     def add(kind: str, name: str, sid: int) -> None:
@@ -72,8 +92,11 @@ def _tops(db: Session, totals: dict) -> dict:
         w[1] += weight[sid][1]
 
     if found:
-        for sid, name, kind in (db.query(SeriesTag.series_id, Tag.name, Tag.kind).join(Tag, Tag.id == SeriesTag.tag_id)
-                                .filter(SeriesTag.series_id.in_(list(found)), SeriesTag.is_spoiler.is_(False))):
+        for sid, name, kind in (
+            db.query(SeriesTag.series_id, Tag.name, Tag.kind)
+            .join(Tag, Tag.id == SeriesTag.tag_id)
+            .filter(SeriesTag.series_id.in_(list(found)), SeriesTag.is_spoiler.is_(False))
+        ):
             add("genre" if kind == "genre" else "tag", name, sid)
         for sid, s in found.items():
             for c in creators(s.authors):
@@ -85,8 +108,9 @@ def _tops(db: Session, totals: dict) -> dict:
 
 
 @router.get("/summary")
-def summary(tz: str | None = Query(None, max_length=60), user: str | None = None,
-            ctx: Context = Depends(plugin_ctx)) -> dict:
+def summary(
+    tz: str | None = Query(None, max_length=60), user: str | None = None, ctx: Context = Depends(plugin_ctx)
+) -> dict:
     who = _who(user)
     out = store.summary(ctx.db, who, store.zone(tz))
     out["top"] = _tops(ctx.db, store.series_totals(ctx.db, who))
@@ -95,8 +119,12 @@ def summary(tz: str | None = Query(None, max_length=60), user: str | None = None
 
 
 @router.get("/year")
-def year_in_review(year: int = Query(..., ge=1970, le=9998), tz: str | None = Query(None, max_length=60),
-                   user: str | None = None, ctx: Context = Depends(plugin_ctx)) -> dict:
+def year_in_review(
+    year: int = Query(..., ge=1970, le=9998),
+    tz: str | None = Query(None, max_length=60),
+    user: str | None = None,
+    ctx: Context = Depends(plugin_ctx),
+) -> dict:
     who, zone = _who(user), store.zone(tz)
     db = ctx.db
     start, end = store.year_bounds(year, zone)
@@ -109,8 +137,11 @@ def year_in_review(year: int = Query(..., ge=1970, le=9998), tz: str | None = Qu
 
     def card(sid: int) -> dict:
         s = found[sid]
-        return {"id": sid, "title": display_title(s, lang),
-                "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}"}
+        return {
+            "id": sid,
+            "title": display_title(s, lang),
+            "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}",
+        }
 
     firsts = store.first_sessions(db, who)
     started = [sid for sid in totals if sid in found and start <= firsts.get(sid, end) < end]
@@ -118,19 +149,36 @@ def year_in_review(year: int = Query(..., ge=1970, le=9998), tz: str | None = Qu
     if who is not None:
         # every book that isn't an extra read now, and the last one finished in this year (so a series
         # read over two years is finished in the second)
-        done = {sid for (sid,) in db.execute(
-            select(SeriesRead.series_id).join(SeriesTotal, SeriesTotal.series_id == SeriesRead.series_id)
-            .where(SeriesRead.user_id == who, SeriesTotal.main > 0, SeriesRead.done_main >= SeriesTotal.main,
-                   SeriesRead.series_id.in_(list(totals))))}
+        done = {
+            sid
+            for (sid,) in db.execute(
+                select(SeriesRead.series_id)
+                .join(SeriesTotal, SeriesTotal.series_id == SeriesRead.series_id)
+                .where(
+                    SeriesRead.user_id == who,
+                    SeriesTotal.main > 0,
+                    SeriesRead.done_main >= SeriesTotal.main,
+                    SeriesRead.series_id.in_(list(totals)),
+                )
+            )
+        }
         last = store.last_finished(db, who)
-        finished = [card(sid) for sid in totals
-                    if sid in done and sid in found and sid in last and start <= last[sid] < end]
+        finished = [
+            card(sid) for sid in totals if sid in done and sid in found and sid in last and start <= last[sid] < end
+        ]
     tops = _tops(db, totals)
-    return {"year": year, **{k: round(v) if k == "seconds" else v for k, v in sums.items()},
-            "days": days, "months": months, "busiest_month": busiest,
-            "started": [card(sid) for sid in sorted(started, key=lambda s: firsts[s])],
-            "finished": finished, "top_series": tops["series"], "top_genres": tops["genres"],
-            "user": "all" if who is None else who}
+    return {
+        "year": year,
+        **{k: round(v) if k == "seconds" else v for k, v in sums.items()},
+        "days": days,
+        "months": months,
+        "busiest_month": busiest,
+        "started": [card(sid) for sid in sorted(started, key=lambda s: firsts[s])],
+        "finished": finished,
+        "top_series": tops["series"],
+        "top_genres": tops["genres"],
+        "user": "all" if who is None else who,
+    }
 
 
 @router.get("/people")
@@ -158,11 +206,15 @@ class ReadingStats(Plugin):
     category = "library"
     name = "Reading stats"
     version = "1.0"
-    description = ("How much you read: time, pages, chapters and volumes by day, week, month and year, a "
-                   "calendar, streaks, your most read series, genres and authors, and a year in review. "
-                   "Counts from when it's switched on. Built in.")
-    permissions = ["Keeps when and how much each person reads in MangaVibe's database; connects to nothing",
-                   "Adds a Reading stats page (admins also see everyone's)"]
+    description = (
+        "How much you read: time, pages, chapters and volumes by day, week, month and year, a "
+        "calendar, streaks, your most read series, genres and authors, and a year in review. "
+        "Counts from when it's switched on. Built in."
+    )
+    permissions = [
+        "Keeps when and how much each person reads in MangaVibe's database; connects to nothing",
+        "Adds a Reading stats page (admins also see everyone's)",
+    ]
     pages = [Page("stats", N_("Reading stats"), icon="list", category="reading")]
     router = router
     js = _read("stats.js")

@@ -1,5 +1,6 @@
 """The Home page's rows (issue #291, app/api/home.py): GET /api/home and /api/home/sections, the rows' order and
 which are hidden (home_layout), and the libraries plugin's Libraries row."""
+
 import shutil
 from datetime import timedelta
 
@@ -37,16 +38,29 @@ def test_the_rows_and_their_default_order(client):
     found = client.get("/api/home/sections").json()
     assert [s["id"] for s in found][:4] == ["libraries:libraries", *CORE]  # the libraries at the top
     found = [s for s in found if s["id"] in CORE]
-    assert found[0] == {"id": "continue", "plugin": None, "title": "Continue reading", "kind": "series",
-                        "layout": "continue", "shape": "poster", "see_all": "#/continue", "hidden": False}
+    assert found[0] == {
+        "id": "continue",
+        "plugin": None,
+        "title": "Continue reading",
+        "kind": "series",
+        "layout": "continue",
+        "shape": "poster",
+        "see_all": "#/continue",
+        "hidden": False,
+    }
     added = next(s for s in found if s["id"] == "added")
     assert added["see_all"] == "#/library?sort=added" and added["layout"] == "library"
 
 
 def test_recently_added_newest_first(client):
     with SessionLocal() as db:
-        want = [s.id for s in db.query(Series).filter(Series.missing_since.is_(None))
-                .order_by(Series.added_at.desc(), Series.id.desc()).limit(10)]
+        want = [
+            s.id
+            for s in db.query(Series)
+            .filter(Series.missing_since.is_(None))
+            .order_by(Series.added_at.desc(), Series.id.desc())
+            .limit(10)
+        ]
     added = rows(client)["added"]
     assert [s["id"] for s in added["items"]] == want and len(added["items"]) <= 10
     card = added["items"][0]
@@ -114,7 +128,8 @@ def test_every_row_hidden(client):
 
 def test_tiles_without_an_id_or_twice_are_left_out():
     assert tiles([{"title": "A"}, {"id": 1, "title": "B"}, {"id": "1", "title": "C"}, {"id": 2}, "x"]) == [
-        {"id": "1", "title": "B", "subtitle": "", "image": "", "href": "", "icon": ""}]
+        {"id": "1", "title": "B", "subtitle": "", "image": "", "href": "", "icon": ""}
+    ]
 
 
 def test_a_saved_layout_is_cleaned():
@@ -125,7 +140,7 @@ def test_a_saved_layout_is_cleaned():
 
 def test_the_page_has_home(client):
     page = client.get("/").text
-    assert 'x-show="$store.app.view === \'home\'"' in page and 'class="home-page-view"' in page
+    assert "x-show=\"$store.app.view === 'home'\"" in page and 'class="home-page-view"' in page
     # Home is #/ and always there; the library is #/library
     assert 'href="#/library"' in page and 'x-data="homeSettings()"' in page
     assert "home_page" not in client.get("/api/settings").json()  # no switch: Home can't be turned off
@@ -149,6 +164,7 @@ def test_the_libraries_row(client, comics):
     assert "Comic One" not in [s["title"] for s in found["added"]["items"]]
     with SessionLocal() as db:
         from app.plugins.builtin.libraries import core as shelves
+
         shelves.clear_passwords(db, "all")
     client.put("/api/plugins/libraries", json={"enabled": False})
     assert "libraries:libraries" not in rows(client)

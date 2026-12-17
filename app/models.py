@@ -1,10 +1,25 @@
 """Database tables (SPEC section 5). All fields exist now; later phases fill them."""
+
 from collections.abc import Callable, Iterable
 from datetime import datetime, UTC
 from typing import Any, NoReturn
 
-from sqlalchemy import (JSON, Boolean, ColumnElement, DateTime, Float, ForeignKey, Index, Integer, String, Text,
-                        UniqueConstraint, cast, select, text)
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    ColumnElement,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    cast,
+    select,
+    text,
+)
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, object_session, relationship
 
@@ -22,6 +37,7 @@ class Shelf(Base):
     reader default and an optional password. Called a shelf in the code, because `Library` below is
     a scanned library folder (the name it has had since the start). Series are on their folder's
     shelf unless the owner put them on another one (`Series.shelf_id`). See app/shelves.py."""
+
     __tablename__ = "shelf"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String)
@@ -40,6 +56,7 @@ class Shelf(Base):
 class Library(Base):
     """A library folder (LIBRARY_PATHS, or added in Settings): what the scanner reads. Its series show
     on its shelf (the app's "library", see Shelf)."""
+
     __tablename__ = "library"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String)
@@ -86,8 +103,8 @@ class Series(Base):
     match_confidence: Mapped[int | None] = mapped_column(Integer)
     matched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     locked_fields: Mapped[list] = mapped_column(JSON, default=list)
-    match_candidates: Mapped[list | None] = mapped_column(JSON)   # top results when not auto-accepted
-    metadata_source: Mapped[dict | None] = mapped_column(JSON)    # {"provider": "anilist", "id": "123"}
+    match_candidates: Mapped[list | None] = mapped_column(JSON)  # top results when not auto-accepted
+    metadata_source: Mapped[dict | None] = mapped_column(JSON)  # {"provider": "anilist", "id": "123"}
     banner_url: Mapped[str | None] = mapped_column(String)
 
     reader_mode: Mapped[str | None] = mapped_column(String)  # per-series reading mode (paged or vertical)
@@ -124,8 +141,7 @@ class Series(Base):
     numbering: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
 
     books: Mapped[list["Book"]] = relationship(back_populates="series", cascade="all, delete-orphan")
-    external_ids: Mapped[list["SeriesExternalId"]] = relationship(cascade="all, delete-orphan",
-                                                                  passive_deletes=True)
+    external_ids: Mapped[list["SeriesExternalId"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
     meta_rows: Mapped[list["SeriesMeta"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
 
     # --- what only one site has (series_meta, #332): {"mangabaka": {"content_rating": "safe"}, ...}
@@ -139,8 +155,10 @@ class Series(Base):
     def meta_value(self, key: str, source: str | None = None) -> Any:
         """The value one source gave under `key`, or None. Without `source`: the metadata source's, else
         (a locked one kept from an earlier match) the first source's by name."""
-        rows = sorted((x for x in self.meta_rows if x.key == key and source in (None, x.source)),
-                      key=lambda x: (x.source != (self.metadata_source or {}).get("provider"), x.source))
+        rows = sorted(
+            (x for x in self.meta_rows if x.key == key and source in (None, x.source)),
+            key=lambda x: (x.source != (self.metadata_source or {}).get("provider"), x.source),
+        )
         return rows[0].value if rows else None
 
     # --- its ids on other sites (series_external_id, #332): {"anilist": "30013", "mangabaka": "123", ...}
@@ -179,6 +197,7 @@ class Series(Base):
         """The current user's SeriesState row for this series, or None (made when create=True).
         Kept on the object per user, so a list asks the database once (filters.load_states())."""
         from app import users
+
         uid = users.current_id()
         cache = vars(self).setdefault("_mv_states", {})
         if uid in cache and (cache[uid] is not None or not create):
@@ -202,6 +221,7 @@ class Series(Base):
             st = self.state(create=value not in (None, False))  # clearing needs no row (bulk unread)
             if st is not None:
                 setattr(st, name, value)
+
         return setter
 
     reading_status = property(_get("reading_status"), _set("reading_status"))  # set by hand; None: from progress
@@ -226,13 +246,19 @@ class Series(Base):
             self.set_external_id(site, value)
 
         def expr(cls: "type[Series]") -> ColumnElement[Any]:
-            q = (select(SeriesExternalId.value)
-                 .where(SeriesExternalId.series_id == cls.id, SeriesExternalId.site == site).scalar_subquery())
+            q = (
+                select(SeriesExternalId.value)
+                .where(SeriesExternalId.series_id == cls.id, SeriesExternalId.site == site)
+                .scalar_subquery()
+            )
             return (cast(q, Integer) if as_int else q).label(f"{site}_id")
 
         def update(cls: "type[Series]", value: object) -> NoReturn:
-            raise NotImplementedError(f"Series.{site}_id is no column since Plugin API 42: set "
-                                      f"series.set_external_id({site!r}, value) on each series instead")
+            raise NotImplementedError(
+                f"Series.{site}_id is no column since Plugin API 42: set "
+                f"series.set_external_id({site!r}, value) on each series instead"
+            )
+
         return hybrid_property(get, put, expr=expr).update_expression(update)
 
     anilist_id = _old_id("anilist", True)
@@ -246,6 +272,7 @@ class SeriesExternalId(Base):
     """A series' id on another site (#332), the ones metadata providers give: "anilist", "mal",
     "mangaupdates", "mangadex", "mangabaka"... Any site, no column per site. Kept until the series is
     unmatched; a refresh adds and changes ids but doesn't drop the ones it doesn't give."""
+
     __tablename__ = "series_external_id"
     __table_args__ = (Index("ix_series_external_id_site_value", "site", "value"),)
     series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True)
@@ -258,6 +285,7 @@ class SeriesMeta(Base):
     One row per series, source (the provider's id) and key; the value is any JSON value. It belongs to the
     source: a refresh replaces that source's rows, unmatching removes them (except locked ones, "extra" or
     "extra:<key>" in locked_fields). Fine to keep and show; for filtering or sorting a column on series."""
+
     __tablename__ = "series_meta"
     series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True)
     source: Mapped[str] = mapped_column(String, primary_key=True)
@@ -268,11 +296,11 @@ class SeriesMeta(Base):
 class SeriesState(Base):
     """One user's own about a series (app/users.py): reading status set by hand, favorite, last read.
     The owner's (user 1) came from the series table (migration 15)."""
+
     __tablename__ = "series_state"
     __table_args__ = (Index("ix_series_state_read", "user_id", "last_read_at"),)
     user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True,
-                                           index=True)
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True, index=True)
     reading_status: Mapped[str | None] = mapped_column(String)
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -283,9 +311,20 @@ class SeriesState(Base):
 
 # Covering index for what the library grid, reading status and collection checks read about many
 # books at once: SQLite answers those from the index alone, without loading the (wide) book rows.
-BOOK_NUMBERS_COLUMNS = ("series_id", "missing_since", "hidden", "extra", "override_extra", "override_volume",
-                        "volume", "override_chapter", "chapter", "override_chapter_end", "chapter_end",
-                        "page_count")
+BOOK_NUMBERS_COLUMNS = (
+    "series_id",
+    "missing_since",
+    "hidden",
+    "extra",
+    "override_extra",
+    "override_volume",
+    "volume",
+    "override_chapter",
+    "chapter",
+    "override_chapter_end",
+    "chapter_end",
+    "page_count",
+)
 
 
 class Book(Base):
@@ -355,8 +394,10 @@ class Book(Base):
 
     @property
     def has_override(self) -> bool:
-        return any(v is not None for v in (self.override_volume, self.override_chapter,
-                                            self.override_extra)) or self.hidden_by_owner
+        return (
+            any(v is not None for v in (self.override_volume, self.override_chapter, self.override_extra))
+            or self.hidden_by_owner
+        )
 
     # every user's progress in it (one row each, app/users.py); deleted with the book
     progress: Mapped[list["Progress"]] = relationship(back_populates="book", cascade="all, delete-orphan")
@@ -388,8 +429,10 @@ class Link(Base):
 class Progress(Base):
     __tablename__ = "progress"
     # one row per user and book (app/users.py); covering: the per-series counts read only these columns
-    __table_args__ = (Index("ix_progress_user_book", "user_id", "book_id", unique=True),
-                      Index("ix_progress_user_state", "user_id", "book_id", "completed", "page"))
+    __table_args__ = (
+        Index("ix_progress_user_book", "user_id", "book_id", unique=True),
+        Index("ix_progress_user_state", "user_id", "book_id", "completed", "page"),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(Integer, default=1)
     book_id: Mapped[int] = mapped_column(ForeignKey("book.id", ondelete="CASCADE"), index=True)
@@ -405,6 +448,7 @@ class Bookmark(Base):
     """A page someone marked in a book, with an optional note (#400). One per user, book and page; goes
     with the book. page_count: the book's pages when it was made, so a book whose file changed to another
     number of pages can say the page may have moved."""
+
     __tablename__ = "bookmark"
     __table_args__ = (Index("ix_bookmark_user_book_page", "user_id", "book_id", "page", unique=True),)
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -420,6 +464,7 @@ class SeriesTotal(Base):
     """How many visible books a series has (total) and how many of them aren't extras (main). Kept by
     SQLite triggers on book (app/db.py READING_COUNT_TRIGGERS), never written by the app: lists read
     these instead of counting every book of every series."""
+
     __tablename__ = "series_total"
     series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True)
     total: Mapped[int] = mapped_column(Integer, default=0)
@@ -430,10 +475,10 @@ class SeriesRead(Base):
     """One user's reading of a series' visible books: read (done), started but not read (started), and
     read among the ones that aren't extras (done_main). Kept by SQLite triggers on progress and book,
     like SeriesTotal; the reading status, unread count and their filters and sorts come from these."""
+
     __tablename__ = "series_read"
     user_id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True,
-                                           index=True)
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True, index=True)
     done: Mapped[int] = mapped_column(Integer, default=0)
     started: Mapped[int] = mapped_column(Integer, default=0)
     done_main: Mapped[int] = mapped_column(Integer, default=0)
@@ -448,6 +493,7 @@ class Setting(Base):
 class PluginPage(Base):
     """Per-page values written by plugins (e.g. the translated text of one page).
     Deleted with the book, and when the book's file changes."""
+
     __tablename__ = "plugin_page"
     __table_args__ = (UniqueConstraint("plugin", "book_id", "page"),)
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -461,6 +507,7 @@ class PluginPage(Base):
 class PluginSeriesData(Base):
     """Per-series values a plugin keeps for itself (e.g. a translator's notes on the characters).
     Unlike PluginField, never shown in the app. Deleted with the series."""
+
     __tablename__ = "plugin_series"
     __table_args__ = (UniqueConstraint("plugin", "series_id", "key"),)
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -474,6 +521,7 @@ class PluginSeriesData(Base):
 class OverlayHidden(Base):
     """An overlay box the owner hid in the reader (e.g. a wrong translation over the art).
     `box` is the box's position on the page ("x,y"), so it survives the plugin redoing the page."""
+
     __tablename__ = "overlay_hidden"
     __table_args__ = (UniqueConstraint("book_id", "plugin", "page", "box"),)
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -485,6 +533,7 @@ class OverlayHidden(Base):
 
 class PluginField(Base):
     """Extra per-series values written by plugins (e.g. 'translation group')."""
+
     __tablename__ = "plugin_field"
     __table_args__ = (UniqueConstraint("series_id", "plugin", "key"),)
     id: Mapped[int] = mapped_column(primary_key=True)

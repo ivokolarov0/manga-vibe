@@ -1,4 +1,5 @@
 """Content ratings and each account's limit (#404)."""
+
 import pytest
 
 from app import users
@@ -11,13 +12,13 @@ API = "/api/plugins/content-limits/api"
 
 
 def test_rate():
-    assert rating.rate(False, None, []) is None                        # no metadata: unrated
-    assert rating.rate(True, None, ["Action"]) == "safe"               # matched, nothing more: safe
+    assert rating.rate(False, None, []) is None  # no metadata: unrated
+    assert rating.rate(True, None, ["Action"]) == "safe"  # matched, nothing more: safe
     assert rating.rate(True, None, ["Ecchi", "Comedy"]) == "suggestive"
-    assert rating.rate(True, "safe", ["Hentai"]) == "mature"           # the strictest wins
-    assert rating.rate(True, "erotica", []) == "suggestive"            # MangaBaka's erotica: mainstream seinen too
+    assert rating.rate(True, "safe", ["Hentai"]) == "mature"  # the strictest wins
+    assert rating.rate(True, "erotica", []) == "suggestive"  # MangaBaka's erotica: mainstream seinen too
     assert rating.rate(True, "pornographic", []) == "mature"
-    assert rating.rate(False, "suggestive", []) == "suggestive"        # MangaBaka's, even unmatched
+    assert rating.rate(False, "suggestive", []) == "suggestive"  # MangaBaka's, even unmatched
     assert rating.allowed("suggestive") == ["safe", "suggestive"]
 
 
@@ -87,11 +88,16 @@ def test_metadata_sets_it(client):
     On a series of its own (the shared library's stay as they are)."""
     from app.metadata import service
     from app.models import Library
+
     with SessionLocal() as db:
         lib = db.query(Library).first()
         assert lib is not None
-        s = Series(library_id=lib.id, folder_name="Rating Test", folder_path=lib.root_path + "/Rating Test",
-                   sort_title="rating test")
+        s = Series(
+            library_id=lib.id,
+            folder_name="Rating Test",
+            folder_path=lib.root_path + "/Rating Test",
+            sort_title="rating test",
+        )
         db.add(s)
         db.flush()
         version = rating.version

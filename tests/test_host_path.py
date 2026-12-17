@@ -1,5 +1,6 @@
 """A library folder's path outside Docker: set in Settings → Library folders, shown and copied on
 the series page with the series' own folder added."""
+
 from app.api.series import host_path
 from app.db import SessionLocal
 from app.models import Library, Series
@@ -31,7 +32,7 @@ def test_set_and_clear_it(client):
     with SessionLocal() as db:
         s = db.query(Series).filter_by(library_id=lib["id"]).first()
         assert s is not None
-        sid, rest = s.id, s.folder_path[len(lib["root_path"]):].replace("\\", "/").strip("/")
+        sid, rest = s.id, s.folder_path[len(lib["root_path"]) :].replace("\\", "/").strip("/")
     try:
         assert client.get(f"/api/series/{sid}").json()["host_path"] is None
         assert client.patch(f"/api/libraries/{lib['id']}", json={"host_path": "  /volume1/manga/ "}).status_code == 200

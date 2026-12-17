@@ -9,6 +9,7 @@ Home is always the first page (#/; the library is #/library). Each person picks,
 rows' order and which are hidden (`home_layout`: {"order": [ids], "hidden": [ids]}), a personal setting.
 A row's id is its key for the app's own, "<plugin id>:<key>" for a plugin's.
 """
+
 import logging
 from collections.abc import Iterable
 from typing import Any
@@ -29,9 +30,11 @@ log = logging.getLogger("mangavibe.plugins")
 
 LIMIT = 10  # cards per row
 
-CORE = [HomeSection("continue", N_("Continue reading"), see_all="#/continue", order=20),
-        HomeSection("added", N_("Recently added"), see_all="#/library?sort=added", order=30),
-        HomeSection("updated", N_("Recently updated"), see_all="#/library?sort=updated", order=40)]
+CORE = [
+    HomeSection("continue", N_("Continue reading"), see_all="#/continue", order=20),
+    HomeSection("added", N_("Recently added"), see_all="#/library?sort=added", order=30),
+    HomeSection("updated", N_("Recently updated"), see_all="#/library?sort=updated", order=40),
+]
 KINDS = ("series", "tiles")
 SHAPES = ("poster", "wide")  # how a tiles row's cards look: as tall as a series card, or 16:9 with the title on it
 TILE_KEYS = ("id", "title", "subtitle", "image", "href", "icon")
@@ -46,9 +49,20 @@ def all_sections() -> list[tuple[str, Plugin | None, HomeSection]]:
         for s in getattr(p, "home_sections", None) or []:
             sid = f"{p.id}:{getattr(s, 'key', '')}"
             # a row that's made wrong (or twice) is left out and logged; it never takes Home down
-            if not (isinstance(s, HomeSection) and s.kind in KINDS and s.key and isinstance(s.key, str)
-                    and isinstance(s.title, str) and s.title and isinstance(s.see_all, str)
-                    and s.shape in SHAPES and isinstance(s.order, int)) or sid in seen:
+            if (
+                not (
+                    isinstance(s, HomeSection)
+                    and s.kind in KINDS
+                    and s.key
+                    and isinstance(s.key, str)
+                    and isinstance(s.title, str)
+                    and s.title
+                    and isinstance(s.see_all, str)
+                    and s.shape in SHAPES
+                    and isinstance(s.order, int)
+                )
+                or sid in seen
+            ):
                 log.error("Plugin %s: its Home row %r is left out (made wrong, or there twice)", p.id, s)
                 continue
             seen.add(sid)
@@ -62,8 +76,12 @@ def clean_layout(value: Any) -> dict:
 
     def ids(key: str) -> list[str]:
         found = value.get(key)
-        return list(dict.fromkeys(x for x in found if isinstance(x, str) and 0 < len(x) <= 120))[:200] \
-            if isinstance(found, list) else []
+        return (
+            list(dict.fromkeys(x for x in found if isinstance(x, str) and 0 < len(x) <= 120))[:200]
+            if isinstance(found, list)
+            else []
+        )
+
     return {"order": ids("order"), "hidden": ids("hidden")}
 
 
@@ -71,6 +89,7 @@ def ordered(db: Session) -> list[tuple[str, Plugin | None, HomeSection, bool]]:
     """[(id, plugin, section, hidden)] in this person's order: the ones they put in order first, then the
     rest (e.g. a plugin's switched on since) in the default order."""
     from app.api.system import personal_setting
+
     layout = clean_layout(personal_setting(db, "home_layout"))
     rank = {sid: i for i, sid in enumerate(layout["order"])}
     found = sorted(enumerate(all_sections()), key=lambda x: (rank.get(x[1][0], len(rank)), x[0]))
@@ -81,9 +100,15 @@ def ordered(db: Session) -> list[tuple[str, Plugin | None, HomeSection, bool]]:
 def section_info(sid: str, plugin: Plugin | None, s: HomeSection) -> dict:
     """What the page and Settings get of a row. layout: how its series cards are drawn (the card view's
     "continue", with the book and page to go on with, or "library")."""
-    return {"id": sid, "plugin": plugin.id if plugin else None, "title": t(s.title), "kind": s.kind,
-            "layout": "continue" if sid == "continue" else "library", "shape": s.shape,
-            "see_all": s.see_all if s.see_all.startswith("#/") else ""}
+    return {
+        "id": sid,
+        "plugin": plugin.id if plugin else None,
+        "title": t(s.title),
+        "kind": s.kind,
+        "layout": "continue" if sid == "continue" else "library",
+        "shape": s.shape,
+        "see_all": s.see_all if s.see_all.startswith("#/") else "",
+    }
 
 
 def series_cards(db: Session, request: Request, rows: Iterable[Any]) -> list[dict]:
@@ -91,14 +116,19 @@ def series_cards(db: Session, request: Request, rows: Iterable[Any]) -> list[dic
     ids = list(dict.fromkeys(s.id for s in rows if s is not None and getattr(s, "id", None)))[:LIMIT]
     if not ids:
         return []
-    found = {s.id: s for s in db.query(Series).filter(Series.id.in_(ids), Series.missing_since.is_(None),
-                                                      *visible_series(db, request))}
+    found = {
+        s.id: s
+        for s in db.query(Series).filter(
+            Series.id.in_(ids), Series.missing_since.is_(None), *visible_series(db, request)
+        )
+    }
     page = [found[i] for i in ids if i in found]
     load_states(db, page)
     counts, lang = series_counts(db, [s.id for s in page]), title_lang(db)
     have_of = filters.collections(db, [s for s in page if s.publication_status == "FINISHED"])
     latest_of = latest_labels(db, [s.id for s in page])
     from app.api.series import _utc_seconds
+
     out = []
     for s in page:
         card = series_card(s, counts[s.id], lang)
@@ -112,6 +142,7 @@ def series_cards(db: Session, request: Request, rows: Iterable[Any]) -> list[dic
 def core_items(db: Session, request: Request, key: str) -> list[dict]:
     if key == "continue":
         from app.api.series import continue_cards
+
         return continue_cards(db, request, LIMIT)
     q = db.query(Series).filter(Series.missing_since.is_(None), *visible_series(db, request))
     if key == "added":

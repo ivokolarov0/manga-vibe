@@ -1,4 +1,5 @@
 """Import reading (#405): Komga, Kavita and Mihon backups, matched to the library, only forward."""
+
 import gzip
 from types import SimpleNamespace
 
@@ -24,6 +25,7 @@ def unread(client):
     def reset():
         for b in books:
             client.put(f"/api/books/{b['id']}/progress", json={"page": 0, "completed": False})
+
     reset()
     yield sid, books
     reset()
@@ -57,8 +59,7 @@ def test_mihon_preview_and_import(client, unread):
     sid, books = unread
     chapters = sorted({b["chapter"] for b in books if b["chapter"] is not None})
     assert chapters, "the test library's Hana to Akuma has chapter files"
-    data = backup([("hana TO akuma!", [(c, True, 0) for c in chapters[:1]], {}),
-                   ("Nowhere Here", [(1, True, 0)], {})])
+    data = backup([("hana TO akuma!", [(c, True, 0) for c in chapters[:1]], {}), ("Nowhere Here", [(1, True, 0)], {})])
     r = client.post(f"{API}/preview/mihon", files={"file": ("b.tachibk", data)}).json()
     assert r["counts"]["matched"] == 1 and r["counts"]["unmatched"] == 1 and r["counts"]["read"] >= 1
     assert r["series"][0]["match"]["id"] == sid and r["series"][1]["match"] is None
@@ -71,6 +72,7 @@ def test_mihon_preview_and_import(client, unread):
 
 class FakeHttp:
     """http.request for the servers, answering from a table: (method, path) -> JSON."""
+
     ProviderError = Exception
 
     def __init__(self, answers):
@@ -88,13 +90,31 @@ class FakeHttp:
 def test_komga(client, unread, monkeypatch):
     sid, books = unread
     first, second = books[0], books[1]
-    fake = FakeHttp({("GET", "/api/v1/books"): {"last": True, "content": [
-        {"seriesId": "s1", "seriesTitle": "Hana to Akuma", "url": "/komga/Hana/" + first["file_name"],
-         "metadata": {"number": "1"}, "readProgress": {"page": 3, "completed": True}},
-        {"seriesId": "s1", "seriesTitle": "Hana to Akuma", "url": "/komga/Hana/" + second["file_name"],
-         "metadata": {"number": "2"}, "readProgress": {"page": 2, "completed": False}},
-    ]}})
+    fake = FakeHttp(
+        {
+            ("GET", "/api/v1/books"): {
+                "last": True,
+                "content": [
+                    {
+                        "seriesId": "s1",
+                        "seriesTitle": "Hana to Akuma",
+                        "url": "/komga/Hana/" + first["file_name"],
+                        "metadata": {"number": "1"},
+                        "readProgress": {"page": 3, "completed": True},
+                    },
+                    {
+                        "seriesId": "s1",
+                        "seriesTitle": "Hana to Akuma",
+                        "url": "/komga/Hana/" + second["file_name"],
+                        "metadata": {"number": "2"},
+                        "readProgress": {"page": 2, "completed": False},
+                    },
+                ],
+            }
+        }
+    )
     from app.plugins.builtin import import_progress as ip
+
     monkeypatch.setattr(ip, "CLIENT", fake)
     r = client.post(f"{API}/preview/komga", json={"url": "http://komga.local", "key": "k"}).json()
     assert r["counts"]["read"] == 1 and r["counts"]["pages"] == 1
@@ -116,15 +136,31 @@ def test_komga(client, unread, monkeypatch):
 def test_kavita(client, unread, monkeypatch):
     sid, books = unread
     vol = next(b for b in books if b["volume"] is not None)
-    fake = FakeHttp({
-        ("POST", "/api/Plugin/authenticate"): {"token": "jwt"},
-        ("POST", "/api/Series/all-v2"): [{"id": 7, "name": "Hana to Akuma", "pagesRead": 5},
-                                         {"id": 8, "name": "Series B", "pagesRead": 0}],
-        ("POST", "/api/want-to-read/v2"): [{"id": 8}],
-        ("GET", "/api/Series/volumes"): [{"minNumber": vol["volume"], "chapters": [
-            {"minNumber": -100000, "pagesRead": 10, "pages": 10, "files": [{"filePath": "/k/" + vol["file_name"]}]}]}],
-    })
+    fake = FakeHttp(
+        {
+            ("POST", "/api/Plugin/authenticate"): {"token": "jwt"},
+            ("POST", "/api/Series/all-v2"): [
+                {"id": 7, "name": "Hana to Akuma", "pagesRead": 5},
+                {"id": 8, "name": "Series B", "pagesRead": 0},
+            ],
+            ("POST", "/api/want-to-read/v2"): [{"id": 8}],
+            ("GET", "/api/Series/volumes"): [
+                {
+                    "minNumber": vol["volume"],
+                    "chapters": [
+                        {
+                            "minNumber": -100000,
+                            "pagesRead": 10,
+                            "pages": 10,
+                            "files": [{"filePath": "/k/" + vol["file_name"]}],
+                        }
+                    ],
+                }
+            ],
+        }
+    )
     from app.plugins.builtin import import_progress as ip
+
     monkeypatch.setattr(ip, "CLIENT", fake)
     r = client.post(f"{API}/preview/kavita", json={"url": "http://kavita.local", "key": "k"}).json()
     titles = {x["title"]: x for x in r["series"]}
@@ -141,6 +177,7 @@ def test_server_errors():
 
         def request(self, *a, **kw):
             raise self.ProviderError("x answered 401", 401)
+
     with pytest.raises(servers.ServerError, match="refused the login"):
         servers.komga(Down(), "http://komga.local", key="bad")
     assert servers._number("-100000") == -100000.0 and servers._number("Vol 3") == 3.0
@@ -165,6 +202,7 @@ def test_raise_progress_is_the_persons_own(client, unread):
     """For another person: their progress and their Continue reading, not the asker's."""
     from app.api.common import raise_progress
     from app.models import SeriesState
+
     sid, books = unread
     with SessionLocal() as db:
         b = db.get_one(Book, books[0]["id"])

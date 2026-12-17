@@ -1,4 +1,5 @@
 """Deleting a series: its folder on the drive and everything the app keeps about it (issue #104)."""
+
 import shutil
 
 from tests.conftest import TMP, make_zip
@@ -6,6 +7,7 @@ from tests.conftest import TMP, make_zip
 
 def make_series(client, name, files=("ch01.zip", "ch02.zip", "ch05.zip")):
     from app.scanner import walker
+
     folder = TMP / "manga" / name
     for f in files:
         make_zip(folder / f"{name} {f}")
@@ -18,14 +20,19 @@ def rows(sid, book_ids):
     """How many rows still point at the series or its books, per table."""
     from sqlalchemy import text
     from app.db import SessionLocal
+
     out = {}
     with SessionLocal() as db:
         for table in ("series", "series_tag", "link", "plugin_field", "plugin_series"):
             col = "id" if table == "series" else "series_id"
             out[table] = db.execute(text(f"SELECT COUNT(*) FROM {table} WHERE {col} = :s"), {"s": sid}).scalar()
         ids = ",".join(map(str, book_ids)) or "0"
-        for table, col in (("book", "id"), ("progress", "book_id"), ("plugin_page", "book_id"),
-                           ("overlay_hidden", "book_id")):
+        for table, col in (
+            ("book", "id"),
+            ("progress", "book_id"),
+            ("plugin_page", "book_id"),
+            ("overlay_hidden", "book_id"),
+        ):
             out[table] = db.execute(text(f"SELECT COUNT(*) FROM {table} WHERE {col} IN ({ids})")).scalar()
     return out
 
@@ -34,20 +41,24 @@ def add_everything(sid, book_ids):
     """Progress, tags, links, plugin data, a poster, thumbnails and an ignored attention row."""
     from app import config
     from app.db import SessionLocal, set_setting
-    from app.models import (Link, OverlayHidden, PluginField, PluginPage, PluginSeriesData, Progress,
-                            SeriesTag, Tag)
+    from app.models import Link, OverlayHidden, PluginField, PluginPage, PluginSeriesData, Progress, SeriesTag, Tag
+
     with SessionLocal() as db:
         tag = db.query(Tag).filter_by(name="Delete-test tag").one_or_none() or Tag(name="Delete-test tag")
         db.add(tag)
         db.flush()
-        db.add_all([SeriesTag(series_id=sid, tag_id=tag.id), Link(series_id=sid, site="AniList", url="x"),
-                    PluginField(series_id=sid, plugin="p", key="k", label="K", value=1),
-                    PluginSeriesData(series_id=sid, plugin="p", key="k", value=1),
-                    Progress(book_id=book_ids[0], page=2),
-                    PluginPage(plugin="p", book_id=book_ids[0], page=0, value=1),
-                    OverlayHidden(book_id=book_ids[0], plugin="p", page=0, box="1,1")])
-        set_setting(db, "attention_ignored", [f"gap:{sid}", f"err:{book_ids[0]}", f"same:{sid}-999999",
-                                              "gap:999999"])
+        db.add_all(
+            [
+                SeriesTag(series_id=sid, tag_id=tag.id),
+                Link(series_id=sid, site="AniList", url="x"),
+                PluginField(series_id=sid, plugin="p", key="k", label="K", value=1),
+                PluginSeriesData(series_id=sid, plugin="p", key="k", value=1),
+                Progress(book_id=book_ids[0], page=2),
+                PluginPage(plugin="p", book_id=book_ids[0], page=0, value=1),
+                OverlayHidden(book_id=book_ids[0], plugin="p", page=0, box="1,1"),
+            ]
+        )
+        set_setting(db, "attention_ignored", [f"gap:{sid}", f"err:{book_ids[0]}", f"same:{sid}-999999", "gap:999999"])
         db.commit()
     config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     for p in (config.COVERS_DIR / f"{sid}.jpg", config.COVERS_DIR / f"{sid}_sm.webp"):
@@ -69,6 +80,7 @@ def test_delete_removes_folder_and_everything_in_the_database(client):
     from app import config
     from app.db import SessionLocal, get_setting
     from app.scanner import walker
+
     folder, sid = make_series(client, "Unwanted Series")
     book_ids = [b["id"] for b in client.get(f"/api/series/{sid}/books?all=true").json()]
     add_everything(sid, book_ids)
@@ -77,7 +89,7 @@ def test_delete_removes_folder_and_everything_in_the_database(client):
     assert client.delete(f"/api/series/{sid}").json() == {"deleted": True}
 
     assert not folder.exists()
-    assert rows(sid, book_ids) == dict.fromkeys(rows(sid, book_ids), 0)   # nothing left behind
+    assert rows(sid, book_ids) == dict.fromkeys(rows(sid, book_ids), 0)  # nothing left behind
     assert client.get(f"/api/series/{sid}").status_code == 404
     assert not (config.COVERS_DIR / f"{sid}.jpg").exists()
     assert not (config.COVERS_DIR / f"{sid}_sm.webp").exists()
@@ -91,6 +103,7 @@ def test_delete_removes_folder_and_everything_in_the_database(client):
 
 def test_read_only_mount_is_explained_and_nothing_is_touched(client, monkeypatch):
     from app.scanner import deleting
+
     folder, sid = make_series(client, "Read Only Series")
     monkeypatch.setattr(deleting, "read_only_mount", lambda path: True)
     info = client.get(f"/api/series/{sid}/delete-info").json()
@@ -111,6 +124,7 @@ def test_refuses_folders_that_are_not_a_series_folder(client):
     """Only a folder directly inside a library folder: never the library itself or something deeper."""
     from app.db import SessionLocal
     from app.models import Series
+
     folder, sid = make_series(client, "Odd Place Series")
     for bad in (TMP / "manga", folder / "sub"):
         bad.mkdir(exist_ok=True)
@@ -129,6 +143,7 @@ def test_refuses_folders_that_are_not_a_series_folder(client):
 
 def test_partly_deleted_keeps_the_series_with_what_is_left(client, monkeypatch):
     from app.scanner import deleting
+
     folder, sid = make_series(client, "Stuck Series")
     stuck = folder / "Stuck Series ch05.zip"
     real_rmtree = shutil.rmtree
@@ -152,6 +167,7 @@ def test_partly_deleted_keeps_the_series_with_what_is_left(client, monkeypatch):
 
 def test_plugins_see_the_series_before_it_goes(client, monkeypatch):
     from app.plugins import manager
+
     folder, sid = make_series(client, "Hooked Series")
     seen = []
     real = manager.run_hook

@@ -9,6 +9,7 @@ them.
 A copy of this file is a good start for your own: keep the parameter names you keep (saved searches and
 links store them), and see docs/PLUGINS.md, "The library-query job".
 """
+
 from collections.abc import Iterable
 
 from sqlalchemy import ColumnElement, String, and_, cast, exists, func, or_
@@ -20,23 +21,44 @@ from app.plugins.query import ListQuery, day_range, flag, number, values
 
 # The labels stay English in the schema (assistants read it too); N_() marks them, and the page shows them
 # in its language (t() in app.js, issue #263)
-READING = [("unread", N_("Unread")), ("reading", N_("Reading")), ("completed", N_("Completed")),
-           ("on_hold", N_("On hold")), ("dropped", N_("Dropped")), ("plan_to_read", N_("Plan to read"))]
-PUBLICATION = [("RELEASING", N_("Releasing")), ("FINISHED", N_("Finished")), ("HIATUS", N_("Hiatus")),
-               ("CANCELLED", N_("Cancelled")), ("NOT_YET_RELEASED", N_("Not yet released")),
-               ("UNKNOWN", N_("Unknown status"))]
+READING = [
+    ("unread", N_("Unread")),
+    ("reading", N_("Reading")),
+    ("completed", N_("Completed")),
+    ("on_hold", N_("On hold")),
+    ("dropped", N_("Dropped")),
+    ("plan_to_read", N_("Plan to read")),
+]
+PUBLICATION = [
+    ("RELEASING", N_("Releasing")),
+    ("FINISHED", N_("Finished")),
+    ("HIATUS", N_("Hiatus")),
+    ("CANCELLED", N_("Cancelled")),
+    ("NOT_YET_RELEASED", N_("Not yet released")),
+    ("UNKNOWN", N_("Unknown status")),
+]
 METADATA = [("matched", N_("Has metadata")), ("attention", N_("Needs attention")), ("unmatched", N_("No metadata"))]
-FORMAT = [("manga", N_("Manga")), ("manhwa", N_("Manhwa")), ("manhua", N_("Manhua")), ("one_shot", N_("One-shot")),
-          ("novel", N_("Novel"))]
+FORMAT = [
+    ("manga", N_("Manga")),
+    ("manhwa", N_("Manhwa")),
+    ("manhua", N_("Manhua")),
+    ("one_shot", N_("One-shot")),
+    ("novel", N_("Novel")),
+]
 # finished series only: are all volumes/chapters here? (best effort, see collection() in app/api/common.py)
-COLLECTION = [("complete", N_("Complete collection")), ("incomplete", N_("Incomplete collection")),
-              ("unknown", N_("Can't tell if complete"))]
+COLLECTION = [
+    ("complete", N_("Complete collection")),
+    ("incomplete", N_("Incomplete collection")),
+    ("unknown", N_("Can't tell if complete")),
+]
 # the content rating (#404, content_rating.effective()): from the metadata or set by hand; unrated: neither
 RATING = [("safe", N_("Safe")), ("suggestive", N_("Suggestive")), ("mature", N_("Mature")), ("unrated", N_("Unrated"))]
 
 FORMATS = {  # filter value -> SQL condition (AniList format + country of origin)
-    "manga": lambda: and_(or_(Series.format.is_(None), Series.format == "MANGA"),
-                          or_(Series.country_of_origin.is_(None), Series.country_of_origin == "JP")),
+    "manga": lambda: and_(
+        or_(Series.format.is_(None), Series.format == "MANGA"),
+        or_(Series.country_of_origin.is_(None), Series.country_of_origin == "JP"),
+    ),
     "manhwa": lambda: Series.country_of_origin == "KR",
     "manhua": lambda: Series.country_of_origin.in_(["CN", "TW", "HK"]),
     "one_shot": lambda: Series.format == "ONE_SHOT",
@@ -48,11 +70,15 @@ LENGTH_UNITS = [("chapters", N_("Chapters"), Series.chapters_total), ("volumes",
 
 OLDEST = [N_("Oldest first"), N_("Newest first")]
 # key, label, the order it starts in, the order buttons' labels [ascending, descending]
-SORTS = [("title", N_("Title"), "asc", ["A → Z", "Z → A"]), ("added", N_("Recently added"), "desc", OLDEST),
-         ("updated", N_("Recently updated"), "desc", OLDEST), ("read", N_("Recently read"), "desc", OLDEST),
-         ("score", N_("Score"), "desc", [N_("Lowest first"), N_("Highest first")]),
-         ("year", N_("Year"), "desc", OLDEST),
-         ("unread", N_("Unread count"), "desc", [N_("Fewest first"), N_("Most first")])]
+SORTS = [
+    ("title", N_("Title"), "asc", ["A → Z", "Z → A"]),
+    ("added", N_("Recently added"), "desc", OLDEST),
+    ("updated", N_("Recently updated"), "desc", OLDEST),
+    ("read", N_("Recently read"), "desc", OLDEST),
+    ("score", N_("Score"), "desc", [N_("Lowest first"), N_("Highest first")]),
+    ("year", N_("Year"), "desc", OLDEST),
+    ("unread", N_("Unread count"), "desc", [N_("Fewest first"), N_("Most first")]),
+]
 
 
 def choice(key: str, label: str, options: Iterable[tuple[str, str]]) -> dict:
@@ -68,9 +94,13 @@ SCHEMA = {
         choice("format", N_("Format"), FORMAT),
         choice("have", N_("Collection"), COLLECTION),
         choice("rating", N_("Content rating"), RATING),
-        {"key": "length", "label": N_("Length"), "kind": "length",
-         "units": [[u, label] for u, label, _ in LENGTH_UNITS],
-         "params": [p for u, _, _ in LENGTH_UNITS for p in (f"{u}_min", f"{u}_max")] + ["length_unknown"]},
+        {
+            "key": "length",
+            "label": N_("Length"),
+            "kind": "length",
+            "units": [[u, label] for u, label, _ in LENGTH_UNITS],
+            "params": [p for u, _, _ in LENGTH_UNITS for p in (f"{u}_min", f"{u}_max")] + ["length_unknown"],
+        },
         # when the series was added: from and to are whole days (2026-10-01), either may be left out; the
         # page also sends its time zone (tz, not part of the search), so a day is the person's own
         {"key": "added", "label": N_("Added"), "kind": "dates", "params": ["added_from", "added_to"]},
@@ -100,11 +130,24 @@ def have_filter(lq: ListQuery, wanted: list[str]) -> ColumnElement[bool]:
     """SQL condition for the Collection filter. Only finished series (and ones the owner marked
     complete) can be complete or incomplete, so those are worked out (in Python, like the chapter-gap
     check) and everything else is unknown."""
-    cond = (or_(Series.publication_status == "FINISHED", Series.collection_complete.is_(True)),
-            Series.missing_since.is_(None))
-    finished = lq.db.query(Series.id, Series.numbering, Series.chapters_total, Series.volumes_total,
-                           Series.publication_status, Series.collection_complete, Series.editions,
-                           Series.edition_volumes).filter(*cond).all()
+    cond = (
+        or_(Series.publication_status == "FINISHED", Series.collection_complete.is_(True)),
+        Series.missing_since.is_(None),
+    )
+    finished = (
+        lq.db.query(
+            Series.id,
+            Series.numbering,
+            Series.chapters_total,
+            Series.volumes_total,
+            Series.publication_status,
+            Series.collection_complete,
+            Series.editions,
+            Series.edition_volumes,
+        )
+        .filter(*cond)
+        .all()
+    )
     by_state = {k: set() for k in HAVE}
     for sid, c in lq.collections(finished).items():
         by_state[c["state"]].add(sid)
@@ -120,9 +163,11 @@ class LibraryQuery(Plugin):
     name = "Library filters and sorting"
     category = "library"
     version = "1.0"
-    description = ("What the library can be filtered and sorted by: reading status, publication, genres "
-                   "and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a "
-                   "plugin that does the same job.")
+    description = (
+        "What the library can be filtered and sorted by: reading status, publication, genres "
+        "and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a "
+        "plugin that does the same job."
+    )
     permissions = ["Decides which series the library lists and in what order; connects to nothing"]
     provides = {"library-query": 1}
 
@@ -138,17 +183,26 @@ class LibraryQuery(Plugin):
         q = lq.query
         if params.get("q"):
             like = f"%{params['q']}%"
-            q = q.filter(or_(Series.folder_name.ilike(like), Series.title_english.ilike(like),
-                             Series.title_romaji.ilike(like), Series.title_native.ilike(like),
-                             cast(Series.synonyms, String).ilike(like), cast(Series.authors, String).ilike(like)))
+            q = q.filter(
+                or_(
+                    Series.folder_name.ilike(like),
+                    Series.title_english.ilike(like),
+                    Series.title_romaji.ilike(like),
+                    Series.title_native.ilike(like),
+                    cast(Series.synonyms, String).ilike(like),
+                    cast(Series.authors, String).ilike(like),
+                )
+            )
         for name in params.getlist("genre"):
             if name:
-                q = q.filter(exists().where(SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id,
-                                            Tag.name == name))
+                q = q.filter(
+                    exists().where(SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id, Tag.name == name)
+                )
         for name in params.getlist("exclude"):
             if name:
-                q = q.filter(~exists().where(SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id,
-                                             Tag.name == name))
+                q = q.filter(
+                    ~exists().where(SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id, Tag.name == name)
+                )
         for name in params.getlist("author"):
             if name.strip():
                 q = q.filter(by_author(name.strip()))
@@ -170,8 +224,11 @@ class LibraryQuery(Plugin):
                 q = q.filter(or_(*conds))
         if flag(params, "fav"):
             q = q.filter(lq.my_state("favorite").is_(True))
-        for key, col, op in (("year_min", Series.start_year, "ge"), ("year_max", Series.start_year, "le"),
-                             ("score_min", Series.average_score, "ge")):
+        for key, col, op in (
+            ("year_min", Series.start_year, "ge"),
+            ("year_max", Series.start_year, "le"),
+            ("score_min", Series.average_score, "ge"),
+        ):
             n = number(params, key)
             if n:  # 0 is no limit, as before (a score of at least 0 would leave out unscored series)
                 q = q.filter(col >= n if op == "ge" else col <= n)
@@ -185,8 +242,9 @@ class LibraryQuery(Plugin):
             lo, hi = number(params, f"{unit}_min"), number(params, f"{unit}_max")
             if lo is None and hi is None:
                 continue
-            cond = and_(col.is_not(None), *([col >= lo] if lo is not None else []),
-                        *([col <= hi] if hi is not None else []))
+            cond = and_(
+                col.is_not(None), *([col >= lo] if lo is not None else []), *([col <= hi] if hi is not None else [])
+            )
             q = q.filter(or_(col.is_(None), cond) if unknown else cond)
         letter = (params.get("letter") or "").strip().lower()
         first = func.substr(func.ltrim(lq.title), 1, 1)
@@ -202,9 +260,15 @@ class LibraryQuery(Plugin):
         """sort=title|added|updated|read|score|year|unread, order=asc|desc (else the sort's own)."""
         sort = params.get("sort") or "title"
         found = next((s for s in SORTS if s[0] == sort), SORTS[0])
-        cols = {"title": lambda: lq.title, "added": lambda: Series.added_at, "updated": lambda: Series.updated_at,
-                "read": lambda: lq.my_state("last_read_at"), "score": lambda: Series.average_score,
-                "year": lambda: Series.start_year, "unread": lq.unread_count}
+        cols = {
+            "title": lambda: lq.title,
+            "added": lambda: Series.added_at,
+            "updated": lambda: Series.updated_at,
+            "read": lambda: lq.my_state("last_read_at"),
+            "score": lambda: Series.average_score,
+            "year": lambda: Series.start_year,
+            "unread": lq.unread_count,
+        }
         order = params.get("order") or found[2]
         by = lambda c: c.desc().nulls_last() if order == "desc" else c.asc().nulls_last()
         if found[0] == "updated":

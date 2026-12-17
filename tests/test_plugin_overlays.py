@@ -1,5 +1,6 @@
 """Plugin API v3-v5: page overlays, notes and speech, per-page and per-series data, book badges and buttons,
 plugin threads."""
+
 import io
 import os
 import shutil
@@ -14,7 +15,7 @@ from tests.conftest import TMP, make_zip
 PLUGIN = Path(__file__).parent.parent / "examples" / "plugins" / "page_info.py"
 PLUGINS_DIR = TMP / "data" / "plugins"
 
-BROKEN = '''
+BROKEN = """
 from app.plugins import Plugin
 
 class Broken(Plugin):
@@ -26,12 +27,13 @@ class Broken(Plugin):
 
     def book_badges(self, ctx, books):
         raise RuntimeError("boom")
-'''
+"""
 
 
 @pytest.fixture()
 def page_info(client):
     from app.plugins import manager
+
     dest = PLUGINS_DIR / "page_info.py"
     shutil.copy(PLUGIN, dest)
     client.post("/api/plugins/reload")
@@ -44,6 +46,7 @@ def series_id(folder):
     """By folder name: other tests change titles (metadata, edits)."""
     from app.db import SessionLocal
     from app.models import Series
+
     with SessionLocal() as db:
         return db.query(Series.id).filter_by(folder_name=folder).scalar()
 
@@ -108,8 +111,10 @@ def test_hide_a_box(client, page_info):
     client.put(f"{url}/0/hidden", json={"plugin": "page-info", "box": box["id"]})  # twice: still one
     assert client.get(f"/api/books/{book['id']}").json()["hidden_boxes"] == 1
     assert client.get(f"{url}/0").json()["layers"][0]["boxes"][0]["hidden"] is True
-    assert client.get(f"{url}/1").json()["layers"][0]["boxes"] == [] or \
-        not client.get(f"{url}/1").json()["layers"][0]["boxes"][0]["hidden"]  # only that page
+    assert (
+        client.get(f"{url}/1").json()["layers"][0]["boxes"] == []
+        or not client.get(f"{url}/1").json()["layers"][0]["boxes"][0]["hidden"]
+    )  # only that page
 
     r = client.put(f"{url}/0/hidden", json={"plugin": "page-info", "box": box["id"], "hidden": False}).json()
     assert r == {"hidden_boxes": 0}
@@ -146,6 +151,7 @@ def test_read_page_and_page_data(client, page_info):
     from app.db import SessionLocal
     from app.models import Book
     from app.plugins import Context
+
     book_id = first_book(client, "Hana to Akuma")["id"]
     with SessionLocal() as db:
         ctx = Context(page_info, db)
@@ -176,6 +182,7 @@ def test_page_data_cleared_when_the_file_changes(client, page_info):
     from app.models import Book
     from app.plugins import Context
     from app.scanner import walker
+
     book = first_book(client, "Hana to Akuma")
     with SessionLocal() as db:
         ctx = Context(page_info, db)
@@ -196,6 +203,7 @@ def test_page_data_cleared_when_the_file_changes(client, page_info):
 
 def test_threads_stop_on_reload_and_switch_off(client, page_info):
     from app.plugins import manager
+
     book = first_book(client)
     client.post(f"/api/books/{book['id']}/actions/page-info/clear")
     client.get(f"/api/books/{book['id']}/overlays/0")
@@ -223,16 +231,23 @@ def test_a_broken_plugin_does_not_break_the_reader(client):
     try:
         book = first_book(client)
         layers = client.get(f"/api/books/{book['id']}/overlays/0").json()["layers"]
-        assert layers == [{"plugin": "broken-overlay", "pending": False,
-                           "message": "broken-overlay failed: RuntimeError", "note": "", "speech": "",
-                           "boxes": []}]
+        assert layers == [
+            {
+                "plugin": "broken-overlay",
+                "pending": False,
+                "message": "broken-overlay failed: RuntimeError",
+                "note": "",
+                "speech": "",
+                "boxes": [],
+            }
+        ]
         assert first_book(client)["badges"] == []
     finally:
         dest.unlink()
         client.post("/api/plugins/reload")
 
 
-NOTED = '''
+NOTED = """
 from app.plugins import Box, Overlay, Plugin
 
 class Noted(Plugin):
@@ -242,7 +257,7 @@ class Noted(Plugin):
     def page_overlay(self, ctx, book, page):
         return Overlay(boxes=[Box(0.1, 0.1, 0.2, 0.1, text="Hi")], note=f"Full context · page {page + 1}",
                        speech=f"Page {page + 1}. Haruka says: Hi.")
-'''
+"""
 
 
 def test_overlay_note(client):
@@ -274,8 +289,8 @@ def test_series_data(client, page_info):
         series = db.get_one(Series, sid)
         ctx.clear_series_data(series)
         ctx.set_series_data(series, "notes", {"characters": ["Haruka"]})
-        ctx.set_series_data(sid, "count", 1)          # the id works too (e.g. book.series_id)
-        ctx.set_series_data(series, "count", 2)       # replaces
+        ctx.set_series_data(sid, "count", 1)  # the id works too (e.g. book.series_id)
+        ctx.set_series_data(series, "count", 2)  # replaces
         db.commit()
         assert ctx.get_series_data(series, "notes") == {"characters": ["Haruka"]}
         assert ctx.series_data(sid) == {"notes": {"characters": ["Haruka"]}, "count": 2}

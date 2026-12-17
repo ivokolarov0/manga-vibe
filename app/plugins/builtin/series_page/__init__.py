@@ -7,6 +7,7 @@ plugin that replaces this one (provides = {"view:series": 1}) draws the page its
 MangaVibe.series, or extends this one: {% extends "@series-page/views/series.html" %}. See
 docs/PLUGINS.md, "The view:series job".
 """
+
 from pathlib import Path
 
 from app.plugins import Plugin
@@ -19,8 +20,10 @@ class SeriesPage(Plugin):
     name = "Series page"
     category = ["appearance", "library"]
     version = "1.0"
-    description = ("The page a series opens on: poster, details, tags, books and files, with its buttons. "
-                   "Built in; replace it with a plugin that draws the page its own way.")
+    description = (
+        "The page a series opens on: poster, details, tags, books and files, with its buttons. "
+        "Built in; replace it with a plugin that draws the page its own way."
+    )
     permissions = ["Draws the series page; connects to nothing"]
     provides = {"view:series": 1}
     js = (HERE / "series_page.js").read_text(encoding="utf-8")

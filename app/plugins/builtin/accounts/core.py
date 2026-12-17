@@ -8,6 +8,7 @@ A login gives the browser a signed token in the `mv_session` cookie (SESSION_DAY
 id, its version and an end time. Changing an account's password raises its version, which logs out its
 other browsers.
 """
+
 import hashlib
 import hmac
 import re
@@ -57,8 +58,11 @@ def load(db: Session) -> dict:
         if _cache["data"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
             return _cache["data"]
     data = get_setting(db, KEY, None) or {}
-    data = {"next_id": data.get("next_id", 1), "secret": data.get("secret") or secrets.token_hex(32),
-            "list": list(data.get("list") or [])}
+    data = {
+        "next_id": data.get("next_id", 1),
+        "secret": data.get("secret") or secrets.token_hex(32),
+        "list": list(data.get("list") or []),
+    }
     with _lock:
         _cache.update(data=data, at=time.monotonic())
     return data
@@ -94,6 +98,7 @@ def public(account: Account) -> dict:
 
 # ---------------------------------------------------------------- the session cookie
 
+
 def _sign(secret: str, body: str) -> str:
     return hmac.new(bytes.fromhex(secret), body.encode(), hashlib.sha256).hexdigest()[:32]
 
@@ -111,15 +116,20 @@ def account_of_token(data: dict, token: str | None) -> Account | None:
     except ValueError:
         return None
     account = find(data, aid)
-    if (account is None or exp < time.time() or account.get("version", 0) != ver
-            or not hmac.compare_digest(sig, _sign(data["secret"], f"{aid}.{ver}.{exp}"))):
+    if (
+        account is None
+        or exp < time.time()
+        or account.get("version", 0) != ver
+        or not hmac.compare_digest(sig, _sign(data["secret"], f"{aid}.{ver}.{exp}"))
+    ):
         return None
     return account
 
 
 def set_cookie(response: Response, data: dict, account: Account) -> None:
-    response.set_cookie(COOKIE, make_token(data, account), max_age=SESSION_DAYS * 86400, httponly=True,
-                        samesite="lax", path="/")
+    response.set_cookie(
+        COOKIE, make_token(data, account), max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax", path="/"
+    )
 
 
 def session_user(cookie: str) -> users.User | None:
@@ -132,8 +142,10 @@ def session_user(cookie: str) -> users.User | None:
 # ---------------------------------------------------------------- the guard
 
 # what works without logging in: the page itself, its files, the UI kit page (no data on it), and logging in
-PUBLIC = re.compile(r"^/(|kit|manifest\.json|custom\.css|static/.*|plugins/[^/]+\.(js|css)|api/health"
-                    r"|api/plugins/accounts/api/(me|setup|login|logout))$")
+PUBLIC = re.compile(
+    r"^/(|kit|manifest\.json|custom\.css|static/.*|plugins/[^/]+\.(js|css)|api/health"
+    r"|api/plugins/accounts/api/(me|setup|login|logout))$"
+)
 
 
 class AccountsGuard:

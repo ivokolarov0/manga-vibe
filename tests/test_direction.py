@@ -1,6 +1,7 @@
 """How a series reads (app/direction.py): paged or vertical. The owner's choice, a plugin's default (the
 libraries plugin: its library's), then Settings → Reader. Paged always turns forward to the right, so
 there is no right to left any more."""
+
 from sqlalchemy import text
 
 from app import db as appdb
@@ -51,8 +52,9 @@ def test_direction_in_order(client):
 
         # the library's mode
         for shelf in client.get("/api/plugins/libraries/api/shelves").json():
-            changed = client.patch(f"/api/plugins/libraries/api/shelves/{shelf['id']}",
-                                   json={"reader_mode": "vertical"})
+            changed = client.patch(
+                f"/api/plugins/libraries/api/shelves/{shelf['id']}", json={"reader_mode": "vertical"}
+            )
             assert changed.status_code == 200
         assert direction(client, sid) == ("vertical", "plugin")
         assert client.get("/api/plugins/libraries/api/shelves").json()[0]["reader_mode"] == "vertical"
@@ -105,6 +107,7 @@ def test_old_directions_become_pages(client):
 
 def test_plugins_get_the_direction(client):
     from app.plugins import Context, Plugin
+
     sid = series_id()
     with SessionLocal() as db:
         s = db.get_one(Series, sid)

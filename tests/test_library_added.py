@@ -1,5 +1,6 @@
 """The library's "Added" filter (issue #322): added_from and added_to are whole days, inclusive, in the
 person's time zone (the page sends tz); saved searches keep the days but not the time zone."""
+
 from datetime import datetime
 
 import pytest
@@ -58,9 +59,10 @@ def test_added_is_in_the_schema_and_saved_searches_keep_it(client):
     added = next(f for f in schema["filters"] if f["key"] == "added")
     assert added["kind"] == "dates" and added["params"] == ["added_from", "added_to"]
     assert "added_from" in schema["params"] and "tz" not in schema["params"]
-    r = client.post("/api/plugins/saved-searches/api/searches",
-                    json={"name": "Added in autumn",
-                          "query": "added_from=2026-09-01&added_to=2026-11-30&tz=Europe/Sofia"})
+    r = client.post(
+        "/api/plugins/saved-searches/api/searches",
+        json={"name": "Added in autumn", "query": "added_from=2026-09-01&added_to=2026-11-30&tz=Europe/Sofia"},
+    )
     assert r.status_code == 200, r.text
     assert r.json()["query"] == "added_from=2026-09-01&added_to=2026-11-30"  # the days, not the time zone
     client.delete(f"/api/plugins/saved-searches/api/searches/{r.json()['id']}")

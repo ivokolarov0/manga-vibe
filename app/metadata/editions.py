@@ -3,18 +3,22 @@
 AniList has one volume count, usually the regular edition's. MangaUpdates lists every edition
 ("18 Kanzenban Volumes (Complete)") in its status and in the publishers' notes. The pages per file
 tell them apart: a 2-volume perfect edition of a 5-volume manga has much thicker volumes."""
+
 import math
 import re
 
 REGULAR_PAGES = 200  # pages in a regular volume, roughly (most are 180-230)
-THICK = 1.3          # files at least this much thicker than that are from a bigger edition
+THICK = 1.3  # files at least this much thicker than that are from a bigger edition
 
 _NUMBERED = re.compile(r"^\s*(\d+)\s+(.+)$")
 _NOT_VOLUMES = re.compile(r"chapter|episode|webtoon|one[- ]?shot", re.I)
 _VOLUMES = re.compile(r"vol|omnibus|edition|ban\b|bunko|wide", re.I)
 _FILLER = re.compile(r"\b(physical|print|digital|volumes?|vols?)\b\.?", re.I)
-_NOT_A_NAME = re.compile(r"^(complete[d]?|ongoing|hiatus|cancell?ed|discontinued|reprint|incomplete|"
-                         r"by\b.*|in \d{4}|\d{4}.*)$", re.I)
+_NOT_A_NAME = re.compile(
+    r"^(complete[d]?|ongoing|hiatus|cancell?ed|discontinued|reprint|incomplete|"
+    r"by\b.*|in \d{4}|\d{4}.*)$",
+    re.I,
+)
 _BY = re.compile(r"\bby\s+(.+?)(?:\s+in\s+\d{4})?$", re.I)
 
 

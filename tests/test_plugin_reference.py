@@ -1,5 +1,6 @@
 """docs/PLUGIN-REFERENCE.md stays true: every Python sample in it runs, its plugins use only hooks and
 attributes the app has, its jobs exist, and its scripts use only what window.MangaVibe has."""
+
 import re
 from pathlib import Path
 
@@ -10,8 +11,9 @@ from app.plugins import Plugin
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = (ROOT / "docs" / "PLUGIN-REFERENCE.md").read_text(encoding="utf-8")
-APP_JS = "\n".join((ROOT / "app" / "web" / "static" / "js" / f).read_text(encoding="utf-8")
-                   for f in ("app.js", "reader.js", "kit.js"))
+APP_JS = "\n".join(
+    (ROOT / "app" / "web" / "static" / "js" / f).read_text(encoding="utf-8") for f in ("app.js", "reader.js", "kit.js")
+)
 
 
 def blocks(lang):
@@ -22,12 +24,40 @@ PYTHON = blocks("python")
 JS = blocks("js")
 
 # hooks a job's contract adds (docs/PLUGINS.md), on top of the ones on Plugin
-JOB_HOOKS = {"parse_name", "match_query", "match_score", "match_pick", "book_label", "query_schema",
-             "filter_query", "sort_order", "attention_rows", "attention_count"}
+JOB_HOOKS = {
+    "parse_name",
+    "match_query",
+    "match_score",
+    "match_pick",
+    "book_label",
+    "query_schema",
+    "filter_query",
+    "sort_order",
+    "attention_rows",
+    "attention_count",
+}
 JOB_ATTRS = {"attention_lists"}
 # a method named like this is meant as a hook, so it must be one (helpers have other names)
-HOOK_PREFIXES = ("on_", "run_", "get_", "set_", "handle_", "page_", "book_", "series_", "match_", "parse_",
-                 "query_", "filter_", "sort_", "attention_", "can_", "reading_", "find_", "status")
+HOOK_PREFIXES = (
+    "on_",
+    "run_",
+    "get_",
+    "set_",
+    "handle_",
+    "page_",
+    "book_",
+    "series_",
+    "match_",
+    "parse_",
+    "query_",
+    "filter_",
+    "sort_",
+    "attention_",
+    "can_",
+    "reading_",
+    "find_",
+    "status",
+)
 
 
 def plugins_in(code):
@@ -59,6 +89,7 @@ def test_python_sample(code):
         # the jobs' pure hooks answer the way the core expects
         if "parse_name" in vars(cls):
             from app.plugins.sdk import Parsed
+
             assert isinstance(p.parse_name("Demo v03 ch012.cbz", "Demo"), Parsed)
         if "match_query" in vars(cls):
             query, _year = p.match_query("Demo (2020)")

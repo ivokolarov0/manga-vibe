@@ -6,6 +6,7 @@ In this order:
   2. a plugin's default (Plugin.reading_mode), e.g. the libraries plugin: its library's mode
   3. Settings → Reader → Default reading mode (paged unless changed)
 """
+
 from sqlalchemy.orm import Session
 
 from app import users
@@ -22,6 +23,7 @@ def reading_direction(db: Session, series: Series) -> tuple[str, str, str]:
     if series.reader_mode in MODES:
         return series.reader_mode, "series", t("set for this series")
     from app.plugins import manager as plugins
+
     found = plugins.reading_mode(db, series)
     if found and found[0] in MODES:
         return found[0], "plugin", found[1]

@@ -5,6 +5,7 @@ replaces books with smaller ones), and only when the owner asks for one series. 
 that isn't a series folder directly inside a library folder, and it needs the manga folder mounted
 read-write (a `:ro` mount makes deleting impossible on purpose).
 """
+
 import logging
 import os
 import shutil
@@ -22,11 +23,15 @@ from app.scanner import walker
 
 log = logging.getLogger("mangavibe.delete")
 
-READ_ONLY = ("The manga folder is mounted read-only, so MangaVibe can't delete files. To allow it, "
-             "remove `:ro` from the manga folder in the container's settings (on a Synology, untick "
-             "Read-only) and recreate the container.")
-NO_PERMISSION = ("MangaVibe's user can't delete files in this folder. Give it write access to the manga "
-                 "folder, or set PUID/PGID to the user that owns it, and restart the container.")
+READ_ONLY = (
+    "The manga folder is mounted read-only, so MangaVibe can't delete files. To allow it, "
+    "remove `:ro` from the manga folder in the container's settings (on a Synology, untick "
+    "Read-only) and recreate the container."
+)
+NO_PERMISSION = (
+    "MangaVibe's user can't delete files in this folder. Give it write access to the manga "
+    "folder, or set PUID/PGID to the user that owns it, and restart the container."
+)
 
 
 def read_only_mount(path: str | os.PathLike[str]) -> bool:
@@ -113,18 +118,29 @@ def delete_series(series_id: int) -> dict:
                 left, _ = _size(folder)
                 log.warning("Deleting %s left %d files: %s", folder, left, errors[0] if errors else "?")
                 rescan = True
-                activity.log("series.deleted", name, target=("series", series_id),
-                             details={"folder": str(folder), "partly": True, "files_left": left})
-                return {"deleted": False, "left": left,
-                        "error": errors[0] if errors else "Some files could not be deleted."}
+                activity.log(
+                    "series.deleted",
+                    name,
+                    target=("series", series_id),
+                    details={"folder": str(folder), "partly": True, "files_left": left},
+                )
+                return {
+                    "deleted": False,
+                    "left": left,
+                    "error": errors[0] if errors else "Some files could not be deleted.",
+                }
             book_ids = [b.id for b in series.books]
             forget(db, series_id, book_ids)
             db.delete(series)  # books, progress, tags, links and plugin data go with it (ON DELETE CASCADE)
             db.commit()
             remove_cached_files(series_id, book_ids)
             log.info("Deleted series %s (%s) and its folder", name, folder)
-            activity.log("series.deleted", name, target=("series", series_id),
-                         details={"folder": str(folder), "books": len(book_ids)})
+            activity.log(
+                "series.deleted",
+                name,
+                target=("series", series_id),
+                details={"folder": str(folder), "books": len(book_ids)},
+            )
             return {"deleted": True}
     finally:
         walker._lock.release()
@@ -171,6 +187,7 @@ def remove_cached_files(series_id: int, book_ids: list[int]) -> None:
     for p in (config.COVERS_DIR / f"{series_id}.jpg", config.COVERS_DIR / f"{series_id}_sm.webp"):
         p.unlink(missing_ok=True)
     from app.spines import remove_spine_files
+
     remove_spine_files(book_ids)
     for b in book_ids:
         (config.THUMBS_DIR / f"{b}.webp").unlink(missing_ok=True)

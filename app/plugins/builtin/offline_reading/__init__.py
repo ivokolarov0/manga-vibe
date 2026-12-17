@@ -16,6 +16,7 @@ Saved books belong to the account that saved them: another account logging in on
 isn't readable any more (a locked library, deleted), removes them the next time the app is open online. This
 is not a way to read from outside: reaching the server still needs your home network or a VPN.
 """
+
 from pathlib import Path
 
 from fastapi import APIRouter
@@ -36,8 +37,11 @@ def _read(name: str) -> str:
 @router.get("/sw.js")
 def service_worker() -> Response:
     """The service worker: allowed to cover the whole app, never cached (a new version takes over at once)."""
-    return Response(_read("sw.js"), media_type="application/javascript",
-                    headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"})
+    return Response(
+        _read("sw.js"),
+        media_type="application/javascript",
+        headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"},
+    )
 
 
 class OfflineReading(Plugin):
@@ -45,12 +49,20 @@ class OfflineReading(Plugin):
     category = "reader"
     name = "Offline reading"
     version = "1.0"
-    description = ("Save books to this device and read them with no connection, e.g. on a flight; the reading "
-                   "done offline is sent when you're back. Needs the app over HTTPS. Built in.")
-    permissions = ["Keeps saved books in this browser's storage, for the account that saved them",
-                   "Adds a service worker so the app opens without a connection"]
+    description = (
+        "Save books to this device and read them with no connection, e.g. on a flight; the reading "
+        "done offline is sent when you're back. Needs the app over HTTPS. Built in."
+    )
+    permissions = [
+        "Keeps saved books in this browser's storage, for the account that saved them",
+        "Adds a service worker so the app opens without a connection",
+    ]
     router = router
     js = _read("offline.js")
     css = _read("offline.css")
-    html = {"settings": _read("settings.html"), "series-actions": _read("series_action.html"),
-            "book-row": _read("book_row.html"), "sheets": _read("save_dialog.html")}
+    html = {
+        "settings": _read("settings.html"),
+        "series-actions": _read("series_action.html"),
+        "book-row": _read("book_row.html"),
+        "sheets": _read("save_dialog.html"),
+    }

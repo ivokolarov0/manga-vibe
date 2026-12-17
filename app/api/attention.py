@@ -12,6 +12,7 @@ A plugin doing the job gives:
 The core keeps what's the same for every list: ignoring a row (a false alarm) and "Show ignored" (the
 row keys in the `attention_ignored` setting), the count, and the frame in Settings.
 """
+
 import logging
 import re
 from collections.abc import Iterable
@@ -40,7 +41,7 @@ def attention_lists(running: Iterable[Plugin] | None = None) -> list[tuple[Plugi
     already, or that isn't a plain name, is left out (and logged)."""
     out: list[tuple[Plugin, dict]] = []
     seen: set[str] = set()
-    for p in (running if running is not None else plugins.providers_of(JOB)):
+    for p in running if running is not None else plugins.providers_of(JOB):
         for spec in getattr(p, "attention_lists", None) or []:
             key = spec.get("key", "")
             if not LIST_KEY_RE.match(key) or key in RESERVED or key in seen:

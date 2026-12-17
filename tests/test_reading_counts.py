@@ -1,6 +1,7 @@
 """The reading counts the database keeps (series_total, series_read; triggers in app/db.py) always match a
 count of the books and progress, whatever changed them: reading, marking, the owner's numbers, a scan, a
 series deleted with everything in it, another user's data removed."""
+
 import shutil
 
 from sqlalchemy import text
@@ -14,8 +15,11 @@ def stored_and_counted():
     """(the stored counts, a fresh count of everything), as sets of rows. The fresh count is made in a
     transaction that's rolled back."""
     from app import db as database
-    read = lambda c: (set(c.execute(text("SELECT * FROM series_total WHERE total OR main")).all()),
-                      set(c.execute(text("SELECT * FROM series_read WHERE done OR started OR done_main")).all()))
+
+    read = lambda c: (
+        set(c.execute(text("SELECT * FROM series_total WHERE total OR main")).all()),
+        set(c.execute(text("SELECT * FROM series_read WHERE done OR started OR done_main")).all()),
+    )
     with database.get_engine().connect() as c:
         stored = read(c)
         database.rebuild_reading_counts(c)
@@ -119,14 +123,25 @@ def test_old_database_gets_its_counts(tmp_path):
 
     from app import db as database
     from app.models import Book, Library, Progress, Series
+
     eng = create_engine(f"sqlite:///{tmp_path / 'old.db'}")
     database.migrate(eng)
     with Session(eng) as db:
         db.add(Library(id=1, name="m", root_path="/m"))
         db.add(Series(id=1, library_id=1, folder_path="/m/a", folder_name="a", sort_title="a"))
         for i in (1, 2, 3):
-            db.add(Book(id=i, series_id=1, path=f"/m/a/{i}.zip", file_name=f"{i}.zip", format="zip",
-                        page_count=10, extra=i == 3, sort_index=i))
+            db.add(
+                Book(
+                    id=i,
+                    series_id=1,
+                    path=f"/m/a/{i}.zip",
+                    file_name=f"{i}.zip",
+                    format="zip",
+                    page_count=10,
+                    extra=i == 3,
+                    sort_index=i,
+                )
+            )
         db.add(Progress(user_id=1, book_id=1, page=9, completed=True))
         db.commit()
     with eng.begin() as c:
@@ -140,7 +155,9 @@ def test_old_database_gets_its_counts(tmp_path):
     with eng.connect() as c:
         assert c.execute(text("SELECT series_id, total, main FROM series_total")).all() == [(1, 3, 2)]
         assert c.execute(text("SELECT user_id, series_id, done, started, done_main FROM series_read")).all() == [
-            (1, 1, 1, 0, 1)]
+            (1, 1, 1, 0, 1)
+        ]
         assert len(c.execute(text("SELECT name FROM sqlite_master WHERE type = 'trigger'")).all()) == len(
-            database.READING_COUNT_TRIGGERS)
+            database.READING_COUNT_TRIGGERS
+        )
     eng.dispose()

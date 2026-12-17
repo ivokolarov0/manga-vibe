@@ -5,6 +5,7 @@ built-in plugin is switched off.
 
 To check your own: install it as `page()` does below, then run the same checks.
 """
+
 import shutil
 
 import pytest
@@ -15,7 +16,7 @@ BUILTIN = "series-page"
 PLUGINS_DIR = TMP / "data" / "plugins"
 SLOTS = ("series-actions", "series-menu", "series-panels", "series-end", "book-row")
 
-PAGE = '''
+PAGE = """
 from app.plugins import Plugin
 
 class MyPage(Plugin):
@@ -23,7 +24,7 @@ class MyPage(Plugin):
     name = "My series page"
     category = "appearance"
     provides = {"view:series": 1}
-'''
+"""
 
 
 def section(page):
@@ -58,6 +59,7 @@ def page(client, tmp_path):
         client.post("/api/plugins/reload")
         r = client.put("/api/plugins/my-page", json={"enabled": True})
         assert r.status_code == 200 and BUILTIN in r.json()["stopped"], r.text
+
     yield install
     if (PLUGINS_DIR / folder.name).exists():
         assert client.put(f"/api/plugins/{BUILTIN}", json={"enabled": True}).status_code == 200
@@ -77,14 +79,16 @@ def test_a_page_of_its_own(client, page):
 
 
 def test_a_missing_slot_is_reported(client, page):
-    page('<div x-data class="my-page">{{ slot("series-actions") }}{{ slot("series-menu") }}'
-         '{{ slot("series-panels") }}{{ slot("series-end") }}</div>')
+    page(
+        '<div x-data class="my-page">{{ slot("series-actions") }}{{ slot("series-menu") }}'
+        '{{ slot("series-panels") }}{{ slot("series-end") }}</div>'
+    )
     found = warnings(client, "my-page")
     assert len(found) == 1 and "book-row" in found[0]
 
 
 def test_a_page_that_fails_falls_back_to_the_built_in_one(client, page, caplog):
-    page('<div>{{ nothing.here }}</div>')
+    page("<div>{{ nothing.here }}</div>")
     html = client.get("/").text
     assert 'x-data="seriesPage()"' in section(html)  # the built-in page, with its script
     assert '<script src="/plugins/series-page.js">' in html

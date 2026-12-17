@@ -26,6 +26,7 @@ In step 2 the app is restarted the hard way (its process is killed), which the l
 a crash and starts it again; a real update exits with 75 instead, and the result is the same.
 Also used by .github/workflows/mac.yml. Exits non-zero at the first step that goes wrong.
 """
+
 import json
 import os
 import shutil
@@ -155,8 +156,14 @@ def main() -> None:
     data = Path(tempfile.mkdtemp(prefix="mangavibe-try-")).resolve()
     code = data / "code"
     port = free_port()
-    env = {**os.environ, "DATA_DIR": str(data), "PORT": str(port), "LIBRARY_PATHS": str(res / "examples"),
-           "AUTO_UPDATE": "1", "START_WORKERS": "0"}
+    env = {
+        **os.environ,
+        "DATA_DIR": str(data),
+        "PORT": str(port),
+        "LIBRARY_PATHS": str(res / "examples"),
+        "AUTO_UPDATE": "1",
+        "START_WORKERS": "0",
+    }
     print(f"Data folder {data}, port {port}")
     output = open(data / "launcher-output.txt", "a")
     running: list[Launcher] = []
@@ -264,8 +271,13 @@ def launcher_pids(app: Path) -> list[int]:
 def all_windows(res: Path) -> list[dict[str, Any]]:
     """Every window, asked with the app's Python, which must not write bytecode into the signed app."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}  # no conda/pyenv PYTHONHOME
-    out = subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-B", "-c", WINDOWS],
-                         capture_output=True, text=True, check=True, env={**env, "PYTHONDONTWRITEBYTECODE": "1"})
+    out = subprocess.run(
+        [str(res / "python" / "bin" / "python3"), "-s", "-B", "-c", WINDOWS],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**env, "PYTHONDONTWRITEBYTECODE": "1"},
+    )
     return json.loads(out.stdout)
 
 
@@ -299,13 +311,19 @@ def window_round(app: Path, res: Path) -> None:
         pids = launcher_pids(app)
         assert len(pids) == 1, pids
         pid = pids[0]
-        info = subprocess.run(["lsappinfo", "info", "-only", "name", "-only", "bundlepath", "-app", BUNDLE_ID],
-                              capture_output=True, text=True).stdout
+        info = subprocess.run(
+            ["lsappinfo", "info", "-only", "name", "-only", "bundlepath", "-app", BUNDLE_ID],
+            capture_output=True,
+            text=True,
+        ).stdout
         print("LaunchServices:", " ".join(info.split()))
         assert '"LSDisplayName"="MangaVibe"' in info, info  # not "Python"
         print("macOS", subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True).stdout.strip())
-        wait_until("the window", lambda: any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480
-                                             for w in windows_of(res, pid)), 30)
+        wait_until(
+            "the window",
+            lambda: any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480 for w in windows_of(res, pid)),
+            30,
+        )
         wait_until("the menu bar icon", lambda: set(menu_bar_icons(res)) - icons_before, 30)
         icons = menu_bar_icons(res)
         print("   its menu bar icon:", [(icons[n]["owner"], icons[n]["width"]) for n in set(icons) - icons_before])
@@ -324,8 +342,9 @@ def window_round(app: Path, res: Path) -> None:
         wait_until("MangaVibe to quit", lambda: not launcher_pids(app), 60)
         wait_until("the port to be free", lambda: socket.socket().connect_ex(("127.0.0.1", port)) != 0, 20)
         log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
-        assert "MangaVibe stopped" in log and "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], \
+        assert "MangaVibe stopped" in log and "Application shutdown complete" in log.split("Quitting MangaVibe")[-1], (
             "the app wasn't stopped the clean way"
+        )
         assert subprocess.run(["kill", "-0", str(child)], capture_output=True).returncode != 0, "the app still runs"
         wait_until("the menu bar icon to go", lambda: not set(menu_bar_icons(res)) - icons_before, 20)
         print("8. Quit: the app was stopped first, then the window and the menu bar icon went")
@@ -357,14 +376,18 @@ def first_run_round(app: Path, res: Path) -> None:
         subprocess.run(["open", "-a", str(app), "--env", f"DATA_DIR={data}"], check=True)
         wait_until("the launcher to start", lambda: launcher_pids(app), 30)
         pid = launcher_pids(app)[0]
-        wait_until("the first-run window", lambda: any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480
-                                                        for w in windows_of(res, pid)), 30)
+        wait_until(
+            "the first-run window",
+            lambda: any(w["layer"] == 0 and w["onscreen"] and w["width"] >= 480 for w in windows_of(res, pid)),
+            30,
+        )
         time.sleep(3)
         subprocess.run(["screencapture", "-x", str(shots / "first-run.png")], check=False)
         log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
         assert "first run: asking for the settings" in log, log
-        assert not subprocess.run(["pgrep", "-P", str(pid)], capture_output=True).stdout.strip(), \
+        assert not subprocess.run(["pgrep", "-P", str(pid)], capture_output=True).stdout.strip(), (
             "the app started before the first-run page was saved"
+        )
         print("9. First start: the first-run page asks for the settings, nothing runs yet")
         os.kill(pid, signal.SIGTERM)
         wait_until("MangaVibe to quit", lambda: not launcher_pids(app), 30)

@@ -1,4 +1,5 @@
 """Plugin updates from the plugin's GitHub releases (app/plugin_updates.py)."""
+
 import time
 
 import httpx
@@ -11,14 +12,15 @@ REPO = "someone/mv-hello"
 
 
 def plugin_file(version, plugin_id="hello", broken=False, permissions=None):
-    return (f'from app.plugins import Plugin\n'
-            f'{"raise RuntimeError(\"boom\")" if broken else ""}\n'
-            f'class Hello(Plugin):\n'
-            f'    id = "{plugin_id}"\n'
-            f'    name = "Hello"\n'
-            f'    version = "{version}"\n'
-            f'    repo = "{REPO}"\n'
-            + (f'    permissions = {permissions!r}\n' if permissions is not None else ''))
+    return (
+        f"from app.plugins import Plugin\n"
+        f"{'raise RuntimeError("boom")' if broken else ''}\n"
+        f"class Hello(Plugin):\n"
+        f'    id = "{plugin_id}"\n'
+        f'    name = "Hello"\n'
+        f'    version = "{version}"\n'
+        f'    repo = "{REPO}"\n' + (f"    permissions = {permissions!r}\n" if permissions is not None else "")
+    )
 
 
 class FakeGitHub:
@@ -37,9 +39,11 @@ class FakeGitHub:
         if auth and auth != f"Bearer {self.good_token}":
             return httpx.Response(401, json={"message": "Bad credentials"})
         if self.limited and not auth:
-            return httpx.Response(403, json={"message": "API rate limit exceeded"},
-                                  headers={"x-ratelimit-remaining": "0",
-                                           "x-ratelimit-reset": str(int(time.time()) + 1800)})
+            return httpx.Response(
+                403,
+                json={"message": "API rate limit exceeded"},
+                headers={"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(int(time.time()) + 1800)},
+            )
         if self.private and not auth:
             return httpx.Response(404, json={"message": "Not Found"})
         return None
@@ -56,8 +60,9 @@ class FakeGitHub:
             return httpx.Response(200, json=self.releases)
         if request.url.host == "api.github.com":
             assert request.url.path == f"/repos/{REPO}/releases/latest"
-            return httpx.Response(200, json={"tag_name": self.tag,
-                                             "html_url": f"https://github.com/{REPO}/releases/tag/{self.tag}"})
+            return httpx.Response(
+                200, json={"tag_name": self.tag, "html_url": f"https://github.com/{REPO}/releases/tag/{self.tag}"}
+            )
         assert request.url.host == "raw.githubusercontent.com"
         _, owner, name, tag, filename = request.url.path.split("/")
         assert f"{owner}/{name}" == REPO and filename == "hello.py"
@@ -74,6 +79,7 @@ def info(client):
 def gh(client):
     from app import plugin_updates
     from app.db import SessionLocal, set_setting
+
     for f in (PLUGINS / ".backup").glob("hello-*.py"):  # copies left by other tests
         f.unlink()
     (PLUGINS / "hello.py").write_text(plugin_file("1.0.0"))
@@ -114,8 +120,9 @@ def test_new_permissions_need_approval(client, gh):
     client.post("/api/plugins/reload")
     assert info(client)["permissions"] == ["Connects to a.example"]
     client.post("/api/plugins/hello/updates/check")
-    gh.files["v1.1.0"] = plugin_file("1.1.0", permissions=["Connects to a.example",
-                                                            "Connects to b.example", "Reads book files"])
+    gh.files["v1.1.0"] = plugin_file(
+        "1.1.0", permissions=["Connects to a.example", "Connects to b.example", "Reads book files"]
+    )
     # not approved: nothing changes, and the answer names only what's new
     r = client.post("/api/plugins/hello/updates/install")
     assert r.status_code == 409
@@ -123,12 +130,12 @@ def test_new_permissions_need_approval(client, gh):
     assert info(client)["version"] == "1.0.0"
     assert not list((PLUGINS / ".staging").glob("*.py"))
     # approving only part of it isn't enough
-    r = client.post("/api/plugins/hello/updates/install",
-                    json={"accept_permissions": ["Connects to b.example"]})
+    r = client.post("/api/plugins/hello/updates/install", json={"accept_permissions": ["Connects to b.example"]})
     assert r.status_code == 409 and info(client)["version"] == "1.0.0"
     # approved
-    r = client.post("/api/plugins/hello/updates/install",
-                    json={"accept_permissions": ["Connects to b.example", "Reads book files"]})
+    r = client.post(
+        "/api/plugins/hello/updates/install", json={"accept_permissions": ["Connects to b.example", "Reads book files"]}
+    )
     assert r.status_code == 200 and info(client)["version"] == "1.1.0"
     assert info(client)["permissions"][-1] == "Reads book files"
 
@@ -144,9 +151,11 @@ def test_same_or_fewer_permissions_install_directly(client, gh):
 
 def test_bad_downloads_change_nothing(client, gh):
     client.post("/api/plugins/hello/updates/check")
-    for content, why in ((plugin_file("1.1.0", broken=True), "doesn't load"),
-                         (plugin_file("1.1.0", plugin_id="other"), "has no plugin 'hello'"),
-                         (None, "Could not download")):
+    for content, why in (
+        (plugin_file("1.1.0", broken=True), "doesn't load"),
+        (plugin_file("1.1.0", plugin_id="other"), "has no plugin 'hello'"),
+        (None, "Could not download"),
+    ):
         gh.files.pop("v1.1.0", None)
         if content:
             gh.files["v1.1.0"] = content
@@ -172,6 +181,7 @@ def test_github_errors_are_shown(client, gh):
 def _daily():
     from app import plugin_updates
     from app.db import SessionLocal
+
     with SessionLocal() as db:
         plugin_updates.run_daily(db)
 
@@ -179,6 +189,7 @@ def _daily():
 def _later(seconds):
     """Move the saved times back, as if `seconds` had passed."""
     from app.db import SessionLocal, get_setting, set_setting
+
     with SessionLocal() as db:
         st = get_setting(db, "plugin_updates", {})
         for s in st.values():
@@ -191,6 +202,7 @@ def _later(seconds):
 
 def test_a_failed_check_is_tried_again_soon_and_keeps_the_last_answer(client, gh):
     from app import plugin_updates
+
     _daily()
     good = info(client)["update"]
     assert good["latest"] == "v1.1.0" and good["available"]
@@ -228,6 +240,7 @@ def test_a_failed_check_is_tried_again_soon_and_keeps_the_last_answer(client, gh
 
 def test_an_old_saved_failure_is_tried_again(client, gh):
     from app.db import SessionLocal, set_setting
+
     with SessionLocal() as db:  # saved by an earlier version: an error, checked_at, no retry time
         set_setting(db, "plugin_updates", {"hello": {"checked_at": time.time(), "error": "Could not check"}})
         db.commit()
@@ -237,6 +250,7 @@ def test_an_old_saved_failure_is_tried_again(client, gh):
 
 def test_the_request_limit_stops_the_run_until_it_resets(client, gh):
     from app import plugin_updates
+
     gh.status = 403
     gh.headers = {"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(int(time.time()) + 1800)}
     _daily()
@@ -247,6 +261,7 @@ def test_the_request_limit_stops_the_run_until_it_resets(client, gh):
 
     # other plugins aren't checked in the same run, nor in the next ones before the reset
     from app.db import SessionLocal, set_setting
+
     with SessionLocal() as db:
         set_setting(db, "plugin_updates", {})  # even "hello" counts as never checked now
         db.commit()
@@ -268,6 +283,7 @@ def test_the_request_limit_stops_the_run_until_it_resets(client, gh):
 def test_daily_check_only_looks(client, gh):
     from app import plugin_updates
     from app.db import SessionLocal
+
     gh.files["v1.1.0"] = plugin_file("1.1.0")
     with SessionLocal() as db:
         plugin_updates.run_daily(db)
@@ -302,6 +318,7 @@ def test_skip_a_version(client, gh):
 def test_only_plugins_with_a_repo_in_the_plugins_folder(client, gh):
     from app import plugin_updates
     from app.plugins import Plugin, manager
+
     builtin = next(p for p in client.get("/api/plugins").json()["plugins"] if p["id"] == "anilist")
     assert builtin["update"]["supported"] is False
     assert client.post("/api/plugins/anilist/updates/check").status_code == 400
@@ -309,6 +326,7 @@ def test_only_plugins_with_a_repo_in_the_plugins_folder(client, gh):
 
     class NoRepo(Plugin):
         id = "no-repo"
+
     manager.plugins["no-repo"] = NoRepo()
     manager.paths["no-repo"] = PLUGINS / "no_repo.py"
     try:
@@ -326,9 +344,11 @@ def pkg_files(version, plugin_id="hellopkg"):
     """A folder plugin whose version lives in a module of its own, so an update shows whether that
     module was loaded fresh too."""
     return {
-        "__init__.py": (f'from app.plugins import Plugin\nfrom . import core\n'
-                        f'class HelloPkg(Plugin):\n    id = "{plugin_id}"\n    name = "Hello folder"\n'
-                        f'    version = core.VERSION\n    repo = "{REPO}"\n'),
+        "__init__.py": (
+            f"from app.plugins import Plugin\nfrom . import core\n"
+            f'class HelloPkg(Plugin):\n    id = "{plugin_id}"\n    name = "Hello folder"\n'
+            f'    version = core.VERSION\n    repo = "{REPO}"\n'
+        ),
         "core.py": f'VERSION = "{version}"\n',
     }
 
@@ -337,6 +357,7 @@ def source_zip(files, root=f"{PKG}/", extra=None):
     """What GitHub's zipball answers: the repo at the tag under one top folder."""
     import io
     import zipfile
+
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("someone-mv-hello-abc123/README.md", "readme")
@@ -373,6 +394,7 @@ class FakeGitHubZip(FakeGitHub):
 
 def write_pkg(files):
     import shutil
+
     shutil.rmtree(PLUGINS / PKG, ignore_errors=True)
     (PLUGINS / PKG).mkdir()
     for name, text in files.items():
@@ -385,6 +407,7 @@ def ghz(client):
 
     from app import plugin_updates
     from app.db import SessionLocal, set_setting
+
     write_pkg(pkg_files("1.0.0"))
     with SessionLocal() as db:
         set_setting(db, "plugin_updates", {})
@@ -413,10 +436,14 @@ def pkg_info(client):
 def test_folder_plugin_updates_from_the_source_zip(client, ghz):
     assert pkg_info(client)["update"]["supported"]
     client.post("/api/plugins/hellopkg/updates/check")
-    ghz.zips["v1.1.0"] = source_zip(pkg_files("1.1.0"), extra={
-        f"someone-mv-hello-abc123/{PKG}/.secret": "left out",
-        f"someone-mv-hello-abc123/{PKG}/__pycache__/x.pyc": "left out",
-        "someone-mv-hello-abc123/../escape.py": "left out"})
+    ghz.zips["v1.1.0"] = source_zip(
+        pkg_files("1.1.0"),
+        extra={
+            f"someone-mv-hello-abc123/{PKG}/.secret": "left out",
+            f"someone-mv-hello-abc123/{PKG}/__pycache__/x.pyc": "left out",
+            "someone-mv-hello-abc123/../escape.py": "left out",
+        },
+    )
     r = client.post("/api/plugins/hellopkg/updates/install")
     assert r.status_code == 200, r.text
     assert r.json()["message"] == "Hello folder updated from 1.0.0 to 1.1.0"
@@ -439,11 +466,13 @@ def test_folder_plugin_that_is_the_whole_repo(client, ghz):
 
 def test_bad_folder_downloads_change_nothing(client, ghz):
     client.post("/api/plugins/hellopkg/updates/check")
-    for zip_, why in ((source_zip(pkg_files("1.1.0"), root="other/"), "no hellopkg/ folder"),
-                      (source_zip(pkg_files("1.1.0", plugin_id="else")), "has no plugin 'hellopkg'"),
-                      (source_zip({"__init__.py": "raise RuntimeError('boom')"}), "doesn't load"),
-                      (b"not a zip", "isn't a zip"),
-                      (None, "Could not download")):
+    for zip_, why in (
+        (source_zip(pkg_files("1.1.0"), root="other/"), "no hellopkg/ folder"),
+        (source_zip(pkg_files("1.1.0", plugin_id="else")), "has no plugin 'hellopkg'"),
+        (source_zip({"__init__.py": "raise RuntimeError('boom')"}), "doesn't load"),
+        (b"not a zip", "isn't a zip"),
+        (None, "Could not download"),
+    ):
         ghz.zips.pop("v1.1.0", None)
         if zip_ is not None:
             ghz.zips["v1.1.0"] = zip_
@@ -477,6 +506,7 @@ def test_private_repo_token(client, ghz, monkeypatch):
 def _state(plugin_id):
     from app import plugin_updates
     from app.db import SessionLocal
+
     with SessionLocal() as db:
         return plugin_updates._states(db).get(plugin_id, {})
 
@@ -547,6 +577,7 @@ def test_a_public_repos_404_keeps_its_reason(client, ghz):
         return orig(request)
 
     from app import plugin_updates
+
     plugin_updates.transport = httpx.MockTransport(no_release)
     u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
     assert "have a published release" in u["error"] and "refused the token" not in u["error"]
@@ -556,6 +587,7 @@ def test_a_public_repos_404_keeps_its_reason(client, ghz):
 
 def test_the_token_gets_past_the_limit_without_it(client, ghz):
     from app import plugin_updates
+
     client.put("/api/plugins/github-token", json={"token": "secret-token"})
     ghz.limited = True
     u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
@@ -574,6 +606,7 @@ def test_a_private_repos_refused_token_isnt_hidden_by_the_limit(client, ghz):
     client.put("/api/plugins/github-token", json={"token": "expired"})
     from app import plugin_updates
     from app.db import SessionLocal
+
     with SessionLocal() as db:
         plugin_updates._update_state(db, "hellopkg", private=True)
     ghz.private = ghz.limited = True
@@ -591,12 +624,14 @@ def test_a_403_to_the_token_says_so(client, ghz):
     u = client.post("/api/plugins/hellopkg/updates/check").json()["update"]
     assert "to the GitHub token" in u["error"] and "60 requests" not in u["error"]
     from app import plugin_updates
+
     assert plugin_updates.token_paused_until > time.time() and plugin_updates.paused_until == 0.0
 
 
 def test_each_limit_pauses_only_its_own_checks(client, ghz):
     from app import plugin_updates
     from app.db import SessionLocal
+
     client.put("/api/plugins/github-token", json={"token": "secret-token"})
     with SessionLocal() as db:
         plugin_updates._update_state(db, "hellopkg", private=True)
@@ -637,6 +672,7 @@ def test_folder_plugin_restores_its_previous_version(client, ghz):
 
 # ---------------- going back to an earlier version
 
+
 def test_restore_the_previous_version(client, gh):
     client.post("/api/plugins/hello/updates/check")
     assert info(client)["update"]["backups"] == []
@@ -666,6 +702,7 @@ def test_restore_the_previous_version(client, gh):
 
 def test_restore_checks_like_an_update(client, gh):
     from app.plugins import manager
+
     backup = PLUGINS / ".backup"
     backup.mkdir(exist_ok=True)
     # an old copy asks for a permission the installed version doesn't
@@ -681,17 +718,25 @@ def test_restore_checks_like_an_update(client, gh):
     assert "doesn't load" in client.post("/api/plugins/hello/updates/restore", json={"version": "0.7.0"}).text
     assert manager.plugins["hello"].version == "1.0.0" and (PLUGINS / "hello.py").read_text() == plugin_file("1.0.0")
 
-    r = client.post("/api/plugins/hello/updates/restore",
-                    json={"version": "0.9.0", "accept_permissions": ["Reads your files"]})
+    r = client.post(
+        "/api/plugins/hello/updates/restore", json={"version": "0.9.0", "accept_permissions": ["Reads your files"]}
+    )
     assert r.status_code == 200 and info(client)["version"] == "0.9.0"
 
 
 def test_install_an_earlier_release(client, gh):
-    gh.releases = [{"tag_name": "v1.2.0-beta", "prerelease": True},
-                   {"tag_name": "v1.1.0", "published_at": "2026-10-02"}, {"tag_name": "v1.0.0"},
-                   {"tag_name": "v0.9.0"}, {"tag_name": "draft", "draft": True}]
+    gh.releases = [
+        {"tag_name": "v1.2.0-beta", "prerelease": True},
+        {"tag_name": "v1.1.0", "published_at": "2026-10-02"},
+        {"tag_name": "v1.0.0"},
+        {"tag_name": "v0.9.0"},
+        {"tag_name": "draft", "draft": True},
+    ]
     assert [x["version"] for x in client.get("/api/plugins/hello/updates/releases").json()["releases"]] == [
-        "v1.1.0", "v1.0.0", "v0.9.0"]
+        "v1.1.0",
+        "v1.0.0",
+        "v0.9.0",
+    ]
     client.post("/api/plugins/hello/updates/check")
     gh.files["v0.9.0"] = plugin_file("0.9.0")
     r = client.post("/api/plugins/hello/updates/install", json={"version": "v0.9.0"})
@@ -708,6 +753,7 @@ def test_install_an_earlier_release(client, gh):
 
 def test_version_compare():
     from app.plugin_updates import version_tuple
+
     assert version_tuple("v1.2.0") == version_tuple("1.2") == (1, 2)
     assert version_tuple("v1.10.0") > version_tuple("1.9.9")
     assert version_tuple("1.0.1") > version_tuple("1.0")
@@ -717,8 +763,10 @@ def test_built_in_plugins_list_their_permissions(client):
     """Built-in plugins aren't updated from GitHub, but they still say what they use."""
     from app.plugin_updates import permissions_of
     from app.plugins import manager
-    builtin = [p for p in manager.plugins.values()
-               if manager.paths.get(p.id) and "builtin" in manager.paths[p.id].parts]
+
+    builtin = [
+        p for p in manager.plugins.values() if manager.paths.get(p.id) and "builtin" in manager.paths[p.id].parts
+    ]
     assert {p.id for p in builtin} >= {"anilist", "mangaupdates"}
     for p in builtin:
         assert permissions_of(p), f"built-in plugin {p.id} has no permissions"

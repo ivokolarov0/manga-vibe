@@ -6,6 +6,7 @@ Shows the plugin features:
                  {"chapters": {"weird_file_name.zip": 12}}
 - custom action: "Find missing chapters" lists gaps like 14 -> 52
 """
+
 import json
 import re
 from itertools import pairwise
@@ -39,7 +40,8 @@ class TranslationGroups(Plugin):
         ctx.set_field(series, "groups", ", ".join(groups) or None)
 
     def run_action(self, ctx: Context, action_key: str, series: Series, /) -> ActionResult:
-        chapters = sorted({int(b.chapter) for b in series.books
-                           if b.chapter is not None and not b.hidden and b.missing_since is None})
+        chapters = sorted(
+            {int(b.chapter) for b in series.books if b.chapter is not None and not b.hidden and b.missing_since is None}
+        )
         gaps = [f"{a} -> {b}" for a, b in pairwise(chapters) if b - a > 1]
         return "Missing chapters between: " + "; ".join(gaps) if gaps else "No gaps found"

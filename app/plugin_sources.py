@@ -24,6 +24,7 @@ approved first (all of them: it's new), and the download loads on its own and de
 The permissions are read from the plugin's text, so none of its code runs before the owner agreed;
 when they're worked out by code, the owner is asked whether it may run to say them.
 """
+
 import ast
 import json
 import re
@@ -59,6 +60,7 @@ class SourceError(Exception):
 
 # ---------------- which sources ----------------
 
+
 def repo_ok(repo: str) -> bool:
     """A GitHub "owner/name": owners have no dots, and no part is "." or ".." or starts with a dot
     (it goes into api.github.com/repos/<repo>/..., with the token)."""
@@ -87,8 +89,12 @@ def normalize(text: str) -> str:
         repo = f"{parts[0]}/{parts[1].removesuffix('.git')}"
         if repo_ok(repo):
             return _raw(repo, f"HEAD/{INDEX_FILE}")
-    if (u.hostname in ("github.com", "www.github.com") and len(parts) > 4 and parts[2] == "blob"
-            and repo_ok(f"{parts[0]}/{parts[1]}")):
+    if (
+        u.hostname in ("github.com", "www.github.com")
+        and len(parts) > 4
+        and parts[2] == "blob"
+        and repo_ok(f"{parts[0]}/{parts[1]}")
+    ):
         # the page that shows the file: its raw copy is what can be read
         return _raw(f"{parts[0]}/{parts[1]}", "/".join(parts[3:]))
     if u.hostname == "raw.githubusercontent.com" and len(parts) > 3 and repo_ok(f"{parts[0]}/{parts[1]}"):
@@ -102,6 +108,7 @@ def official_url() -> str:
 
 def _added(db: Session) -> list[str]:
     from app.db import get_setting
+
     return [str(x) for x in get_setting(db, SOURCES_KEY, []) or [] if isinstance(x, str)]
 
 
@@ -121,6 +128,7 @@ def urls(db: Session) -> list[str]:
 def add(db: Session, text: str) -> str:
     """Add a source; it has to be readable and valid. Returns its URL."""
     from app.db import set_setting
+
     url = normalize(text)
     if url in urls(db):
         raise SourceError("That source is already listed")
@@ -132,6 +140,7 @@ def add(db: Session, text: str) -> str:
 
 def remove(db: Session, url: str) -> None:
     from app.db import set_setting
+
     if url == official_url():
         raise SourceError("MangaVibe's own source can't be removed")
     left = [u for u in _added(db) if u != url]
@@ -144,6 +153,7 @@ def remove(db: Session, url: str) -> None:
 
 
 # ---------------- reading a source ----------------
+
 
 def _is_github(url: str) -> bool:
     return urlparse(url).hostname in ("raw.githubusercontent.com", "api.github.com")
@@ -169,12 +179,12 @@ def _get(db: Session, url: str) -> bytes:
     # other hosts get a plain client
     try:
         if _is_github(url):
-            data, private = pu.ask_github(db, _github_repo(url), lambda c: download(c, url, MAX_INDEX),
-                                          url in _private)
+            data, private = pu.ask_github(db, _github_repo(url), lambda c: download(c, url, MAX_INDEX), url in _private)
             (_private.add if private else _private.discard)(url)
             return data
-        with httpx.Client(timeout=30, follow_redirects=True, transport=transport,
-                          headers={"User-Agent": "MangaVibe-plugin-sources"}) as c:
+        with httpx.Client(
+            timeout=30, follow_redirects=True, transport=transport, headers={"User-Agent": "MangaVibe-plugin-sources"}
+        ) as c:
             return download(c, url, MAX_INDEX)
     except TooBig as e:
         raise SourceError("The source is too big to be a list of plugins") from e
@@ -200,10 +210,16 @@ def _entry(raw: object) -> dict | None:
     homepage = str(raw.get("homepage") or "").strip()
     if not homepage.startswith(("https://", "http://")):
         homepage = f"https://github.com/{repo}"
-    return {"id": pid, "name": str(raw.get("name") or pid).strip()[:80],
-            "description": str(raw.get("description") or "").strip()[:600],
-            "category": category if category in CATEGORIES else "other",
-            "repo": repo, "file": file or None, "folder": folder or None, "homepage": homepage}
+    return {
+        "id": pid,
+        "name": str(raw.get("name") or pid).strip()[:80],
+        "description": str(raw.get("description") or "").strip()[:600],
+        "category": category if category in CATEGORIES else "other",
+        "repo": repo,
+        "file": file or None,
+        "folder": folder or None,
+        "homepage": homepage,
+    }
 
 
 def parse(data: bytes, strict: bool = False) -> tuple[str, list[dict]]:
@@ -239,8 +255,12 @@ def _read(db: Session, url: str, refresh: bool = False, strict: bool = False) ->
         if strict:
             raise
         # keep what was read before: a source that's down for a moment still lists its plugins
-        out = {"at": time.time(), "name": hit["name"] if hit else "", "plugins": hit["plugins"] if hit else [],
-               "error": str(e)}
+        out = {
+            "at": time.time(),
+            "name": hit["name"] if hit else "",
+            "plugins": hit["plugins"] if hit else [],
+            "error": str(e),
+        }
     with _cache_lock:
         _cache[url] = out
     return out
@@ -254,12 +274,26 @@ def available(db: Session, refresh: bool = False) -> dict:
     for url in urls(db):
         s = _read(db, url, refresh)
         official = url == official_url()
-        sources.append({"url": url, "name": s["name"] or ("MangaVibe" if official else urlparse(url).hostname),
-                        "official": official, "error": s["error"], "count": len(s["plugins"])})
+        sources.append(
+            {
+                "url": url,
+                "name": s["name"] or ("MangaVibe" if official else urlparse(url).hostname),
+                "official": official,
+                "error": s["error"],
+                "count": len(s["plugins"]),
+            }
+        )
         for e in s["plugins"]:
             version, builtin = installed.get(e["id"], (None, False))
-            plugins.append({**e, "source": url, "installed": e["id"] in installed,
-                            "installed_version": version, "builtin": builtin})
+            plugins.append(
+                {
+                    **e,
+                    "source": url,
+                    "installed": e["id"] in installed,
+                    "installed_version": version,
+                    "builtin": builtin,
+                }
+            )
     return {"sources": sources, "plugins": plugins}
 
 
@@ -304,6 +338,7 @@ def declared_permissions(path: Path, plugin_id: str) -> list[str] | None:
             return pu.permissions_of(type("P", (), {"permissions": raw}))
     return None
 
+
 def _find(db: Session, url: str, plugin_id: str) -> dict:
     if url not in urls(db):
         raise pu.UpdateError("That source isn't listed")
@@ -322,24 +357,32 @@ def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = 
             raise pu.UpdateError(f"{e['name']} is installed already")
         name = e["file"] or e["folder"]
         target = config.PLUGINS_DIR / name
-        if target.exists() or (e["folder"] and (config.PLUGINS_DIR / f"{name}.py").exists()) or (
-                e["file"] and (config.PLUGINS_DIR / name.removesuffix(".py")).exists()):
+        if (
+            target.exists()
+            or (e["folder"] and (config.PLUGINS_DIR / f"{name}.py").exists())
+            or (e["file"] and (config.PLUGINS_DIR / name.removesuffix(".py")).exists())
+        ):
             raise pu.UpdateError(f"plugins/{name} is there already. Remove it first, or press Reload plugins.")
         repo = e["repo"]
         try:
             rel, private = pu.ask_github(
-                db, repo, lambda c: pu._json(c, f"https://api.github.com/repos/{repo}/releases/latest"))
+                db, repo, lambda c: pu._json(c, f"https://api.github.com/repos/{repo}/releases/latest")
+            )
             tag = str(rel["tag_name"])[:50]
         except Exception as ex:
             raise pu.UpdateError(f"Could not find {e['name']}'s newest release. {pu._why(ex, repo)}") from ex
         if not pu.TAG_RE.match(tag):
             raise pu.UpdateError("The newest release's tag isn't one MangaVibe can use")
         q = quote(tag, safe="")
-        dl = (f"https://api.github.com/repos/{repo}/zipball/{q}" if e["folder"]
-              else f"https://raw.githubusercontent.com/{repo}/{q}/{quote(name)}")
+        dl = (
+            f"https://api.github.com/repos/{repo}/zipball/{q}"
+            if e["folder"]
+            else f"https://raw.githubusercontent.com/{repo}/{q}/{quote(name)}"
+        )
         try:
             data, private = pu.ask_github(
-                db, repo, lambda c: download(c, dl, pu.MAX_ZIP if e["folder"] else pu.MAX_SIZE), private)
+                db, repo, lambda c: download(c, dl, pu.MAX_ZIP if e["folder"] else pu.MAX_SIZE), private
+            )
         except TooBig as ex:
             raise pu.UpdateError(f"The downloaded {name} is too big to be a plugin") from ex
         except Exception as ex:
@@ -376,8 +419,9 @@ def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = 
             raise
         except Exception as ex:
             discard()
-            raise pu.UpdateError(f"{e['name']} {tag} doesn't load, so it wasn't installed: "
-                                 f"{type(ex).__name__}: {ex}") from ex
+            raise pu.UpdateError(
+                f"{e['name']} {tag} doesn't load, so it wasn't installed: {type(ex).__name__}: {ex}"
+            ) from ex
         match = next(((v, perms) for pid, v, perms in found if pid == plugin_id), None)
         if match is None:
             discard()
@@ -398,13 +442,15 @@ def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = 
         manager.load_switches(db)
         manager.start(db)
         p = manager.plugins.get(plugin_id)
-        pu._update_state(db, plugin_id, latest=tag, checked_at=time.time(), skipped=None,
-                         private=private or None, **pu.GOOD)
+        pu._update_state(
+            db, plugin_id, latest=tag, checked_at=time.time(), skipped=None, private=private or None, **pu.GOOD
+        )
         on = p is not None and plugin_id not in manager.disabled
         return f"{e['name']} {version} installed" + ("" if on else ". Switch it on to use it")
 
 
 # ---------------- uninstalling ----------------
+
 
 def removable_path(p: Plugin) -> Path | None:
     """What uninstalling `p` deletes: its .py file or its folder, when it's one of its own right in the
@@ -430,14 +476,17 @@ def uninstall(db: Session, plugin_id: str) -> str:
     forget it was seen, and reload the plugins. Its settings stay, for when it's installed again.
     Raises UpdateError, or SwitchRefused when it can't be switched off."""
     from app.db import get_setting, set_setting
+
     with pu._lock:
         p = manager.plugins.get(plugin_id)
         if p is None:
             raise pu.UpdateError("That plugin isn't installed")
         path = removable_path(p)
         if path is None:
-            raise pu.UpdateError(f"MangaVibe can't uninstall {p.name}: it comes with the app, or it isn't "
-                                 "a file or folder of its own in the plugins folder")
+            raise pu.UpdateError(
+                f"MangaVibe can't uninstall {p.name}: it comes with the app, or it isn't "
+                "a file or folder of its own in the plugins folder"
+            )
         if plugin_id not in manager.disabled:
             manager.switch(db, plugin_id, False)
         # out of the plugins folder in one step, then deleted: a delete that stops halfway leaves
@@ -465,7 +514,7 @@ def uninstall(db: Session, plugin_id: str) -> str:
         backup = config.PLUGINS_DIR / ".backup"
         if backup.is_dir():
             for f in backup.iterdir():
-                if f.name.startswith(start) and pu.VERSION_RE.match(f.name[len(start):].removesuffix(".py")):
+                if f.name.startswith(start) and pu.VERSION_RE.match(f.name[len(start) :].removesuffix(".py")):
                     delete(f)
 
         # installed again later, it starts like a new plugin (enabled_by_default, never taking a job over)

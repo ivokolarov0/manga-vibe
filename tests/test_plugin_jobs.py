@@ -1,5 +1,6 @@
 """Jobs (Plugin API 15, issue #203): plugins that do a part of the app, replace each other, and need
 each other; safe mode."""
+
 import pytest
 
 from app import contracts
@@ -11,11 +12,15 @@ from tests.conftest import TMP
 @pytest.fixture
 def jobs(monkeypatch):
     """Two test jobs next to the app's own: an exclusive one the app needs, and a shared one."""
-    monkeypatch.setattr(contracts, "JOBS", {
-        **contracts.JOBS,
-        "page": Job("page", "The page", versions=(1, 2), exclusive=True, required=True),
-        "extra": Job("extra", "Extras", exclusive=False),
-    })
+    monkeypatch.setattr(
+        contracts,
+        "JOBS",
+        {
+            **contracts.JOBS,
+            "page": Job("page", "The page", versions=(1, 2), exclusive=True, required=True),
+            "extra": Job("extra", "Extras", exclusive=False),
+        },
+    )
     return contracts.JOBS
 
 
@@ -80,7 +85,7 @@ def test_two_plugins_on_for_one_exclusive_job(jobs):
     m = manager(builtin, mine)
     assert set(m.blocked) == {"builtin"}  # the owner's own wins
     assert "Mine does The page now" in m.blocked["builtin"]
-    m.chosen = {"page": "builtin"}       # ...unless the owner picked the other one last
+    m.chosen = {"page": "builtin"}  # ...unless the owner picked the other one last
     assert set(m.blocked) == {"mine"}
     # a shared job: both run
     m2 = manager(make("a", provides={"extra": 1}), make("b", provides={"extra": 1}))
@@ -95,6 +100,7 @@ def db(client):
     """A session for a test manager's switches. They're saved in the same settings as the app's own
     plugins' (e.g. Accounts off), so they're put back afterwards."""
     from app.db import SessionLocal, get_setting, set_setting
+
     with SessionLocal() as s:
         saved = {k: get_setting(s, k, None) for k in SWITCHES}
         yield s
@@ -115,19 +121,19 @@ def test_switching_on_a_replacement(jobs, db):
     assert m.disabled == {"builtin"} and m.chosen == {"page": "mine"}
     assert getattr(m.provider_of("page"), "id", None) == "mine"
     from app.db import get_setting
+
     assert get_setting(db, "plugins_disabled") == ["builtin"]
     assert get_setting(db, "jobs_chosen") == {"page": "mine"}
 
 
 def test_the_only_plugin_doing_a_required_job_stays_on(jobs, db):
-    m = manager(make("builtin", builtin=True, provides={"page": 1}), make("mine", provides={"page": 1}),
-                off={"mine"})
+    m = manager(make("builtin", builtin=True, provides={"page": 1}), make("mine", provides={"page": 1}), off={"mine"})
     # Settings shows it as Required: the only running plugin doing a job the app needs
     assert m.required_by(m.plugins["builtin"]) == ["page"] and m.required_by(m.plugins["mine"]) == []
     with pytest.raises(SwitchRefused, match="which MangaVibe needs"):
         m.switch(db, "builtin", False)
     assert m.disabled == {"mine"}
-    m.switch(db, "mine", True)       # replacing it is the way
+    m.switch(db, "mine", True)  # replacing it is the way
     assert m.disabled == {"builtin"}
     assert m.required_by(m.plugins["mine"]) == ["page"] and m.required_by(m.plugins["builtin"]) == []
     # a plugin for a job nobody needs switches off as usual
@@ -136,8 +142,9 @@ def test_the_only_plugin_doing_a_required_job_stays_on(jobs, db):
 
 
 def test_a_plugin_that_cant_be_switched_off_isnt_replaced(jobs, db):
-    locked = make("locked", builtin=True, provides={"page": 1},
-                  can_switch_off=lambda self, ctx: "A library has a password")
+    locked = make(
+        "locked", builtin=True, provides={"page": 1}, can_switch_off=lambda self, ctx: "A library has a password"
+    )
     m = manager(locked, make("mine", provides={"page": 1}), off={"mine"})
     with pytest.raises(SwitchRefused, match="Mine can't replace Locked: A library has a password"):
         m.switch(db, "mine", True)
@@ -156,6 +163,7 @@ def test_switching_on_starts_the_plugins_whose_need_is_met(jobs, db):
 
 def test_a_new_replacement_starts_off(jobs, db):
     from app.db import set_setting
+
     builtin = make("builtin", builtin=True, provides={"page": 1})
     mine = make("mine", provides={"page": 1})
     # a fresh install: both new, the built-in one does the job
@@ -182,7 +190,7 @@ def test_a_new_replacement_starts_off(jobs, db):
 
 # --- through the app ----------------------------------------------------------------
 
-MINE = '''
+MINE = """
 from app.plugins import Plugin
 
 class Mine(Plugin):
@@ -193,12 +201,13 @@ class Mine(Plugin):
     html = {"sheets": "<div id='mine-sheet'></div>"}
     js = "window.MINE = 1;"
     css = ".mine-css { color: red; }"
-'''
+"""
 
 
 @pytest.fixture
 def installed(client, jobs):
     from app.plugins import manager as live
+
     path = TMP / "data" / "plugins" / "mine_page.py"
     path.write_text(MINE, encoding="utf-8")
     client.post("/api/plugins/reload")
@@ -237,5 +246,6 @@ def test_safe_mode_leaves_out_the_owners_plugins(client, installed):
 
 def test_builtin_plugins_have_no_job_problems(client):
     from app.plugins import manager as live
+
     for p in live.plugins.values():
         assert job_problem(p) == "", p.id

@@ -5,6 +5,7 @@ script is always in the page and served, as the fallback, even while another plu
 What happens in the browser (paged and vertical, overlays following zoom and scroll, MangaVibe.reader.*, a
 replacement and a broken one) was checked in Firefox with Playwright; see the PR.
 """
+
 import re
 from pathlib import Path
 
@@ -35,6 +36,7 @@ def a_book(client):
 
 def test_the_job(client):
     from app.contracts import JOBS
+
     job = JOBS["reader:images"]
     assert job.required and job.exclusive
     assert getattr(manager.provider_of("reader:images"), "id", None) == "image-reader"
@@ -46,7 +48,7 @@ def test_the_job(client):
 def test_the_built_in_script_registers_the_contract():
     js = SCRIPT.read_text(encoding="utf-8")
     assert 'MangaVibe.registerReader("image-reader", "images", {' in js
-    impl = js[js.index('MangaVibe.registerReader("image-reader"'):]
+    impl = js[js.index('MangaVibe.registerReader("image-reader"') :]
     for name in ("modes", "open", "close", "goTo", "step", "key", "wheel", "pageBox", "drawer", "bindDrawer", "state"):
         assert re.search(rf"\b{name}\b", impl), name
     # it reports what it shows and the end of the book through ctl

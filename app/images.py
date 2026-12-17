@@ -1,4 +1,5 @@
 """Thumbnails, resized pages and the size-limited page cache."""
+
 import hashlib
 import io
 import logging
@@ -37,14 +38,16 @@ CROP_SAMPLE = 1200
 CROP_SPECKS = 0.005
 CROP_MODES = ("all", "sides")  # sides: left and right only (vertical mode: panels running on stay joined)
 _WHITE = bytes(range(255 - CROP_TOLERANCE, 256))  # the grey values that count as near-white
-_BLACK = bytes(range(CROP_TOLERANCE + 1))          # ... and as near-black
+_BLACK = bytes(range(CROP_TOLERANCE + 1))  # ... and as near-black
 
 
 def _border(lines: list[bytes]) -> int:
     """How many of `lines` (rows or columns of grey bytes), from the first on, are a plain border: all
     near-white, or all near-black, the same as the first one (but for a few specks)."""
+
     def specks(line: bytes, plain: bytes) -> int:  # the pixels that aren't plain (counted in C: the plain ones deleted)
         return len(line.translate(None, plain))
+
     allowed = int(len(lines[0]) * CROP_SPECKS)
     plain = next((p for p in (_WHITE, _BLACK) if specks(lines[0], p) <= allowed), None)
     if plain is None:
@@ -67,7 +70,7 @@ def border_box(im: Image.Image, mode: str = "all") -> tuple[int, int, int, int]:
         g = g.resize((max(1, round(g.width * scale)), max(1, round(g.height * scale))), Image.Resampling.BOX)
     w, h = g.size
     data = g.tobytes()
-    rows = [data[y * w:(y + 1) * w] for y in range(h)]
+    rows = [data[y * w : (y + 1) * w] for y in range(h)]
     cols = [data[x::w] for x in range(w)]
 
     def cut(lines: list[bytes]) -> int:
@@ -99,6 +102,7 @@ class PageView:
     """How the reader wants a page besides its width: crop ("all" / "sides", #397), half ("left" /
     "right": one half of a double page, #398) and turn (a wide page turned a quarter clockwise to fit
     an upright screen, #398). Done in that order: the borders of the whole spread first."""
+
     crop: str | None = None
     half: str | None = None
     turn: bool = False
@@ -106,8 +110,11 @@ class PageView:
     @property
     def suffix(self) -> str:
         """Its part of the cached page's file name ("" for the plain page)."""
-        return (f"_c{self.crop}" if self.crop in CROP_MODES else "") + \
-            (f"_h{self.half}" if self.half in HALVES else "") + ("_t" if self.turn else "")
+        return (
+            (f"_c{self.crop}" if self.crop in CROP_MODES else "")
+            + (f"_h{self.half}" if self.half in HALVES else "")
+            + ("_t" if self.turn else "")
+        )
 
 
 PLAIN = PageView()
@@ -153,8 +160,9 @@ def make_thumbnail(data: bytes, book_id: int) -> str:
     return str(path)
 
 
-def cached_resized_page(book_id: int, index: int, width: int, mtime: float, load: Callable[[], bytes],
-                        view: PageView = PLAIN) -> bytes:
+def cached_resized_page(
+    book_id: int, index: int, width: int, mtime: float, load: Callable[[], bytes], view: PageView = PLAIN
+) -> bytes:
     """Return resized page bytes, from the cache when possible. `load()` gives original bytes. A page
     with a view (cropped, a half, turned) is cached on its own, so a border is found only once. width
     0 with a view: the page that way at its own size, for a big zoom (kept sharper: quality 90)."""
@@ -193,7 +201,7 @@ def trim_page_cache() -> None:
 
 
 def _trim() -> None:
-    limit = config.CACHE_MAX_GB * 1024 ** 3
+    limit = config.CACHE_MAX_GB * 1024**3
     files = []
     for p in config.PAGES_DIR.rglob("*.webp"):
         try:
@@ -212,4 +220,4 @@ def _trim() -> None:
         total -= size
         if total <= limit * 0.9:
             break
-    log.info("Page cache trimmed to %.1f GB", total / 1024 ** 3)
+    log.info("Page cache trimmed to %.1f GB", total / 1024**3)

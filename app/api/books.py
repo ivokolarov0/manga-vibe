@@ -1,4 +1,5 @@
 """Book info, page images, thumbnails, reading progress and plugin overlays."""
+
 import logging
 from datetime import datetime, UTC
 from typing import Any, Literal, TypeGuard
@@ -13,9 +14,22 @@ from starlette.concurrency import run_in_threadpool
 from app import images, spines, users
 from app.posters import MAX_UPLOAD
 from app.i18n import t
-from app.api.common import (Route, book_dict, book_label, continue_target, display_title, emit_reading_events,
-                            ensure_inside_library, get_or_404, my_progress, now, retry_on_conflict, status_of,
-                            title_lang, visible_books_query)
+from app.api.common import (
+    Route,
+    book_dict,
+    book_label,
+    continue_target,
+    display_title,
+    emit_reading_events,
+    ensure_inside_library,
+    get_or_404,
+    my_progress,
+    now,
+    retry_on_conflict,
+    status_of,
+    title_lang,
+    visible_books_query,
+)
 from app.users import manage
 from app.db import SessionLocal, get_db
 from app.direction import reading_direction
@@ -55,28 +69,41 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
         prev = books[i - 1] if i > 0 else None
     p = db.query(Progress).filter_by(book_id=b.id, user_id=users.current_id()).one_or_none()
     latest = _latest_in_series(db, b.series_id)
-    return {**book_dict(b, p), "series_title": display_title(s, title_lang(db)),
-            # the newest place saved in the series: the reader sends it back with its saves (#430)
-            "read_at": _read_at(latest),
-            "reader_mode": reading_direction(db, s)[0],  # the series' own, or worked out (app/direction.py)
-            # two pages side by side (#276): printed right to left (Japanese manga, and when it isn't known)
-            # or left to right (Korean and Chinese books). The reader can swap it per series.
-            "right_to_left": (s.country_of_origin or "JP").upper() == "JP",
-            "next": {"id": nxt.id, "label": _neighbour_label(db, nxt, b)} if nxt else None,
-            "prev": {"id": prev.id, "label": _neighbour_label(db, prev, b)} if prev else None,
-            # a plugin's order (Plugin API 59, book_neighbours): the query to keep, and what it follows
-            "keep": (other or {}).get("keep") or "", "follows": (other or {}).get("label") or "",
-            # reader toggles for plugins that draw over pages, and their buttons for this book
-            "overlays": [{"plugin": p.id, "name": t(p.name or p.id), "label": t(p.overlay_label)}
-                         for p in overlay_plugins()],
-            "hidden_boxes": db.query(OverlayHidden).filter_by(book_id=b.id).count(),
-            # the plugin whose reader shows this book (e.g. a light novel), or None: the page reader
-            "reader": (r.id if (r := plugins.reader_for(b.format)) else None),
-            # who draws its pages (the reader:images job, #211): the plugin doing it, then the built-in one
-            "image_readers": [p.id for p in plugins.doing("reader:images")] or ["image-reader"],
-            "actions": [{"plugin": p.id, "name": t(p.name or p.id), "key": a.key, "label": t(a.label),
-                         "confirm": t(a.confirm) if a.confirm else a.confirm}
-                        for p in plugins.enabled() for a in p.book_actions]}
+    return {
+        **book_dict(b, p),
+        "series_title": display_title(s, title_lang(db)),
+        # the newest place saved in the series: the reader sends it back with its saves (#430)
+        "read_at": _read_at(latest),
+        "reader_mode": reading_direction(db, s)[0],  # the series' own, or worked out (app/direction.py)
+        # two pages side by side (#276): printed right to left (Japanese manga, and when it isn't known)
+        # or left to right (Korean and Chinese books). The reader can swap it per series.
+        "right_to_left": (s.country_of_origin or "JP").upper() == "JP",
+        "next": {"id": nxt.id, "label": _neighbour_label(db, nxt, b)} if nxt else None,
+        "prev": {"id": prev.id, "label": _neighbour_label(db, prev, b)} if prev else None,
+        # a plugin's order (Plugin API 59, book_neighbours): the query to keep, and what it follows
+        "keep": (other or {}).get("keep") or "",
+        "follows": (other or {}).get("label") or "",
+        # reader toggles for plugins that draw over pages, and their buttons for this book
+        "overlays": [
+            {"plugin": p.id, "name": t(p.name or p.id), "label": t(p.overlay_label)} for p in overlay_plugins()
+        ],
+        "hidden_boxes": db.query(OverlayHidden).filter_by(book_id=b.id).count(),
+        # the plugin whose reader shows this book (e.g. a light novel), or None: the page reader
+        "reader": (r.id if (r := plugins.reader_for(b.format)) else None),
+        # who draws its pages (the reader:images job, #211): the plugin doing it, then the built-in one
+        "image_readers": [p.id for p in plugins.doing("reader:images")] or ["image-reader"],
+        "actions": [
+            {
+                "plugin": p.id,
+                "name": t(p.name or p.id),
+                "key": a.key,
+                "label": t(a.label),
+                "confirm": t(a.confirm) if a.confirm else a.confirm,
+            }
+            for p in plugins.enabled()
+            for a in p.book_actions
+        ],
+    }
 
 
 def overlay_plugins() -> list[Plugin]:
@@ -88,14 +115,22 @@ def _box_dict(b: Box | dict) -> dict:
         b = Box(**{k: b[k] for k in ("x", "y", "w", "h", "text", "title", "cls") if k in b})
     clamp = lambda v: max(0.0, min(1.0, float(v)))
     x, y = clamp(b.x), clamp(b.y)
-    return {"id": f"{x:.3f},{y:.3f}",  # where it is: what the owner's "hide" remembers
-            "x": x, "y": y, "w": clamp(b.w), "h": clamp(b.h),
-            "text": str(b.text or ""), "title": str(b.title or ""), "cls": str(b.cls or "")}
+    return {
+        "id": f"{x:.3f},{y:.3f}",  # where it is: what the owner's "hide" remembers
+        "x": x,
+        "y": y,
+        "w": clamp(b.w),
+        "h": clamp(b.h),
+        "text": str(b.text or ""),
+        "title": str(b.title or ""),
+        "cls": str(b.cls or ""),
+    }
 
 
 @router.get("/{book_id}/overlays/{n}")
-def page_overlays(book_id: int, n: int, plugins_: str = Query("", alias="plugins"),
-                  db: Session = Depends(get_db)) -> dict:
+def page_overlays(
+    book_id: int, n: int, plugins_: str = Query("", alias="plugins"), db: Session = Depends(get_db)
+) -> dict:
     """What the plugins draw over page n. `plugins` (comma-separated ids) limits it to the
     overlays the reader has switched on. A plugin that fails gives a layer with only a message."""
     b = get_or_404(db, Book, book_id)
@@ -123,9 +158,16 @@ def page_overlays(book_id: int, n: int, plugins_: str = Query("", alias="plugins
             boxes = []
         for box in boxes:
             box["hidden"] = (p.id, box["id"]) in hidden
-        layers.append({"plugin": p.id, "pending": bool(result.pending),
-                       "message": str(result.message or ""), "note": str(getattr(result, "note", "") or ""),
-                       "speech": str(getattr(result, "speech", "") or ""), "boxes": boxes})
+        layers.append(
+            {
+                "plugin": p.id,
+                "pending": bool(result.pending),
+                "message": str(result.message or ""),
+                "note": str(getattr(result, "note", "") or ""),
+                "speech": str(getattr(result, "speech", "") or ""),
+                "boxes": boxes,
+            }
+        )
     return {"page": n, "layers": layers}
 
 
@@ -176,8 +218,9 @@ def run_book_action(book_id: int, plugin_id: str, action_key: str, db: Session =
 
 
 @router.get("/{book_id}/thumbnail")
-def thumbnail(book_id: int,
-              db: Session = Depends(get_db, scope="function")) -> FileResponse:  # closed before the file is sent
+def thumbnail(
+    book_id: int, db: Session = Depends(get_db, scope="function")
+) -> FileResponse:  # closed before the file is sent
     b = get_or_404(db, Book, book_id)
     if not b.thumbnail_path:
         raise HTTPException(404, "No thumbnail")
@@ -185,6 +228,7 @@ def thumbnail(book_id: int,
 
 
 # ---------------------------------------------------------------- the shelf's spine (#337, step 3)
+
 
 @router.get("/{book_id}/spine")
 def spine_picture(book_id: int, db: Session = Depends(get_db, scope="function")) -> FileResponse:
@@ -232,6 +276,7 @@ def set_spine_from(book_id: int, body: SpineFrom, db: Session = Depends(get_db))
 
 # ---------------------------------------------------------------- the book's front on the shelf (#351, step 3)
 # the same as its spine, a choice of its own: an upright picture of the front, or which cover it shows
+
 
 @router.get("/{book_id}/cover")
 def cover_picture(book_id: int, db: Session = Depends(get_db, scope="function")) -> FileResponse:
@@ -295,13 +340,15 @@ def _page_source(book_id: int) -> tuple[int, str, str, float]:
         return b.id, path, b.format, b.mtime
 
 
-def _page_bytes(book_id: int, path: str, fmt: str, mtime: float, n: int, w: int | None,
-                view: images.PageView = images.PLAIN) -> tuple[bytes, str]:
+def _page_bytes(
+    book_id: int, path: str, fmt: str, mtime: float, n: int, w: int | None, view: images.PageView = images.PLAIN
+) -> tuple[bytes, str]:
     """(bytes, mime) of page n, resized to width w when given; with a view (images.PageView: cropped,
     a half, turned), made that way, at width w or, without one, at the page's own size."""
     if w or view != images.PLAIN:
         return images.cached_resized_page(
-            book_id, n, w or 0, mtime, lambda: archives.read_page(path, fmt, n)[0], view), "image/webp"
+            book_id, n, w or 0, mtime, lambda: archives.read_page(path, fmt, n)[0], view
+        ), "image/webp"
     data, mime = archives.read_page(path, fmt, n)
     if mime not in archives.WEB_MIME:  # e.g. TIFF, JPEG XL: browsers can't show it, convert
         data, mime = images.resize(data, 100_000), "image/webp"
@@ -309,9 +356,15 @@ def _page_bytes(book_id: int, path: str, fmt: str, mtime: float, n: int, w: int 
 
 
 @router.get("/{book_id}/pages/{n}")
-async def page(book_id: int, n: int, request: Request, w: int | None = None,
-               crop: Literal["all", "sides"] | None = None, half: Literal["left", "right"] | None = None,
-               turn: bool = False) -> Response:
+async def page(
+    book_id: int,
+    n: int,
+    request: Request,
+    w: int | None = None,
+    crop: Literal["all", "sides"] | None = None,
+    half: Literal["left", "right"] | None = None,
+    turn: bool = False,
+) -> Response:
     """Page n of the book. w: resized to that width (WebP). crop: the page's plain white or black
     borders cut off first, all four sides or only left and right (the reader's Crop borders, #397).
     half: only that half of a double page; turn: turned a quarter clockwise (the reader's Wide pages,
@@ -376,19 +429,36 @@ def _since(value: str | None) -> datetime | None:
 
 def _latest_in_series(db: Session, series_id: int) -> Progress | None:
     """The current user's place saved last in the series, in a book that can be read (as Continue's)."""
-    return (db.query(Progress).join(Book, Book.id == Progress.book_id)
-            .filter(Book.series_id == series_id, my_progress(), Book.missing_since.is_(None),
-                    Book.hidden.is_(False), Book.error.is_(None))
-            .order_by(Progress.updated_at.desc()).first())
+    return (
+        db.query(Progress)
+        .join(Book, Book.id == Progress.book_id)
+        .filter(
+            Book.series_id == series_id,
+            my_progress(),
+            Book.missing_since.is_(None),
+            Book.hidden.is_(False),
+            Book.error.is_(None),
+        )
+        .order_by(Progress.updated_at.desc())
+        .first()
+    )
 
 
-def _further_elsewhere(db: Session, b: Book, page: int, since: datetime | None, device: str | None,
-                       p: Progress | None, latest: Progress | None) -> dict | None:
+def _further_elsewhere(
+    db: Session,
+    b: Book,
+    page: int,
+    since: datetime | None,
+    device: str | None,
+    p: Progress | None,
+    latest: Progress | None,
+) -> dict | None:
     """Where another device read on to, past page `page` of book b, after `since` (the newest place this
     reader knew of; None: nothing) (#430): {book_id, label, page} to continue at, or None. Only forward:
     further in this book, or on in a later one. A save from no device (offline reading sent later, a Read
     button) counts as another device's. The reader goes there when it's back on screen, and its saves of
     an older page are refused meanwhile (the same rule, so the two never disagree)."""
+
     def elsewhere(row: Progress | None) -> TypeGuard[Progress]:
         if row is None or row.device == device:
             return False
@@ -401,8 +471,7 @@ def _further_elsewhere(db: Session, b: Book, page: int, since: datetime | None, 
     def finished(row: Progress) -> bool:
         """Read to the end, or marked read; not a finished book read again from a page. A text book's reader
         says when it's read, from any section (its last is long): read is finished there."""
-        return row.completed and (row.page >= b.page_count - 1 or row.device is None
-                                  or b.format == archives.TEXT_BOOK)
+        return row.completed and (row.page >= b.page_count - 1 or row.device is None or b.format == archives.TEXT_BOOK)
 
     if elsewhere(latest) and (latest.book_id != b.id or finished(latest)):
         # read last in another book, or finished this one: where Continue goes, if it's on from here
@@ -425,13 +494,22 @@ def _read_at(latest: Progress | None) -> str | None:
 
 
 def _progress_out(p: Progress | None, **extra: Any) -> dict:
-    return {"page": p.page if p else 0, "completed": bool(p and p.completed),
-            "updated_at": _stamp(p.updated_at) if p else None, **extra}
+    return {
+        "page": p.page if p else 0,
+        "completed": bool(p and p.completed),
+        "updated_at": _stamp(p.updated_at) if p else None,
+        **extra,
+    }
 
 
 @router.get("/{book_id}/progress")
-def get_progress(book_id: int, since: str | None = None, page: int | None = None, device: str | None = None,
-                 db: Session = Depends(get_db)) -> dict:
+def get_progress(
+    book_id: int,
+    since: str | None = None,
+    page: int | None = None,
+    device: str | None = None,
+    db: Session = Depends(get_db),
+) -> dict:
     """The place saved in the book. With `page` (the reader, back on screen, #430): also `read_at`, the
     newest place saved in the series, and `moved`, where another device read on to after `since`, or None."""
     b = get_or_404(db, Book, book_id)
@@ -439,8 +517,9 @@ def get_progress(book_id: int, since: str | None = None, page: int | None = None
     if page is None:
         return _progress_out(p)
     latest = _latest_in_series(db, b.series_id)
-    return _progress_out(p, read_at=_read_at(latest),
-                         moved=_further_elsewhere(db, b, page, _since(since), device, p, latest))
+    return _progress_out(
+        p, read_at=_read_at(latest), moved=_further_elsewhere(db, b, page, _since(since), device, p, latest)
+    )
 
 
 @router.put("/{book_id}/progress")
@@ -465,8 +544,12 @@ def put_progress(book_id: int, body: ProgressBody, db: Session = Depends(get_db)
             db.delete(p)
             db.flush()
             # nothing left read in the series: drop it from Continue reading
-            others = (db.query(Progress.id).join(Book, Book.id == Progress.book_id)
-                      .filter(Book.series_id == b.series_id, my_progress()).first())
+            others = (
+                db.query(Progress.id)
+                .join(Book, Book.id == Progress.book_id)
+                .filter(Book.series_id == b.series_id, my_progress())
+                .first()
+            )
             if others is None:
                 series.last_read_at = None
             db.commit()
@@ -500,21 +583,36 @@ def put_progress(book_id: int, body: ProgressBody, db: Session = Depends(get_db)
     p.device = body.device
     series.last_read_at = p.updated_at
     db.commit()
-    emit_reading_events(db, series, old_status, started=[b.id] if started else [],
-                        completed=[b.id] if p.completed and not was_completed else [])
+    emit_reading_events(
+        db,
+        series,
+        old_status,
+        started=[b.id] if started else [],
+        completed=[b.id] if p.completed and not was_completed else [],
+    )
     if body.reader or body.completed is None:  # the reader's save, not a Read / Unread button (#394)
         volume = b.override_volume if b.override_volume is not None else b.volume
         chapter = b.override_chapter if b.override_chapter is not None else b.chapter
-        plugins.emit("on_page_read", {
-            "at": p.updated_at.isoformat(), "user_id": users.current_id(), "book_id": b.id,
-            "series_id": b.series_id, "page": page, "previous": previous, "pages": b.page_count,
-            "completed": bool(p.completed and not was_completed),
-            "kind": "volume" if volume is not None and chapter is None else "chapter"})
+        plugins.emit(
+            "on_page_read",
+            {
+                "at": p.updated_at.isoformat(),
+                "user_id": users.current_id(),
+                "book_id": b.id,
+                "series_id": b.series_id,
+                "page": page,
+                "previous": previous,
+                "pages": b.page_count,
+                "completed": bool(p.completed and not was_completed),
+                "kind": "volume" if volume is not None and chapter is None else "chapter",
+            },
+        )
     return _progress_out(p, saved=True)
 
 
 class BookOverride(BaseModel):
     """Manual values for one file. Missing fields are left alone; reset=true clears everything."""
+
     volume: float | None = None
     chapter: float | None = None
     chapter_end: float | None = None

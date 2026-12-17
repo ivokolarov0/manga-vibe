@@ -1,4 +1,5 @@
 """Bookmarks inside books, with notes (#400)."""
+
 from app.db import SessionLocal
 from app.models import Book, Bookmark
 
@@ -70,6 +71,7 @@ def test_moved_when_the_book_changed(client):
 
 def test_goes_with_the_book_and_the_account(client):
     from app import users
+
     _, b = first_book(client)
     client.put(f"/api/books/{b['id']}/bookmarks/1")
     with SessionLocal() as db:
@@ -81,8 +83,16 @@ def test_goes_with_the_book_and_the_account(client):
             db.commit()
             assert db.query(Bookmark).filter_by(user_id=77).count() == 0
             # the book gone: its bookmarks go too (ON DELETE CASCADE)
-            db.add(Book(series_id=db.get_one(Book, b["id"]).series_id, path="/nowhere/x.cbz", file_name="x.cbz",
-                        format="cbz", page_count=3, mtime=0))
+            db.add(
+                Book(
+                    series_id=db.get_one(Book, b["id"]).series_id,
+                    path="/nowhere/x.cbz",
+                    file_name="x.cbz",
+                    format="cbz",
+                    page_count=3,
+                    mtime=0,
+                )
+            )
             db.flush()
             tmp = db.query(Book).filter_by(path="/nowhere/x.cbz").one()
             db.add(Bookmark(user_id=1, book_id=tmp.id, page=0, page_count=3))

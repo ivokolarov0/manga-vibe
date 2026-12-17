@@ -1,5 +1,6 @@
 """linux/make-app.py and the start script (issue #376), the parts that run anywhere. The folder itself
 is built and tried on Linux runners (.github/workflows/linux.yml, linux/try-app.py)."""
+
 import json
 import os
 import subprocess
@@ -43,8 +44,17 @@ def test_base_has_a_copy_of_every_installer_file(tmp_path, monkeypatch):
     assert (tmp_path / "mangavibe").read_bytes() == make_app._lf(make_app.START)
 
 
-@pytest.mark.parametrize("machine, arch", [("x86_64", "x86_64"), ("AMD64", "x86_64"), ("aarch64", "aarch64"),
-                                           ("arm64", "aarch64"), ("armv7l", None), ("riscv64", None)])
+@pytest.mark.parametrize(
+    "machine, arch",
+    [
+        ("x86_64", "x86_64"),
+        ("AMD64", "x86_64"),
+        ("aarch64", "aarch64"),
+        ("arm64", "aarch64"),
+        ("armv7l", None),
+        ("riscv64", None),
+    ],
+)
 def test_arch(machine, arch):
     assert make_app.arch_name(machine) == arch
     if arch:
@@ -101,8 +111,10 @@ def test_start_script_runs_the_launcher(tmp_path):
     folder = tmp_path / "MangaVibe"
     (folder / "python" / "bin").mkdir(parents=True)
     fake = folder / "python" / "bin" / "python3"
-    fake.write_text('#!/bin/sh\n[ "$1" = -c ] && exit 0\necho "args:$*"\necho "path:${PYTHONPATH-unset}"\n'
-                    'echo "cache:${PYTHONPYCACHEPREFIX-unset}"\n')
+    fake.write_text(
+        '#!/bin/sh\n[ "$1" = -c ] && exit 0\necho "args:$*"\necho "path:${PYTHONPATH-unset}"\n'
+        'echo "cache:${PYTHONPYCACHEPREFIX-unset}"\n'
+    )
     fake.chmod(0o755)
     start = folder / "mangavibe"
     start.write_bytes(make_app._lf(make_app.START))
@@ -185,6 +197,7 @@ def app(tmp_path):
 
 def _wait_for(test):
     import time
+
     for _ in range(100):
         if test():
             return True
@@ -223,6 +236,7 @@ def test_quit_while_the_app_restarts_leaves_nothing_running(app):
     """Quit while supervise() is starting the app again (after an update): the process ends right
     after, so Quit waits for supervise() and stops the app it started."""
     import threading
+
     old, new, stopped = FakeProc(), FakeProc(), []
     old.stopped = True  # exited with 75 for the update
     app.control.update(proc=old, stop_app=lambda p: (stopped.append(p), setattr(p, "stopped", True)))
@@ -363,13 +377,15 @@ def test_girepository_from_the_system_else_the_apps_copy(tmp_path, monkeypatch):
 
 def test_linked_libs():
     """ldd's list without GLib's own (they must be the system GTK's): libffi is bundled."""
-    out = ("\tlinux-vdso.so.1 (0x00007ffd)\n"
-           "\tlibglib-2.0.so.0 => /lib/x86_64-linux-gnu/libglib-2.0.so.0 (0x1)\n"
-           "\tlibgirepository-1.0.so.1 => /lib/x86_64-linux-gnu/libgirepository-1.0.so.1 (0x2)\n"
-           "\tlibffi.so.8 => /lib/x86_64-linux-gnu/libffi.so.8 (0x3)\n"
-           "\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x4)\n"
-           "\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x6)\n"  # GLib's, not _gi's
-           "\t/lib64/ld-linux-x86-64.so.2 (0x5)\n")
+    out = (
+        "\tlinux-vdso.so.1 (0x00007ffd)\n"
+        "\tlibglib-2.0.so.0 => /lib/x86_64-linux-gnu/libglib-2.0.so.0 (0x1)\n"
+        "\tlibgirepository-1.0.so.1 => /lib/x86_64-linux-gnu/libgirepository-1.0.so.1 (0x2)\n"
+        "\tlibffi.so.8 => /lib/x86_64-linux-gnu/libffi.so.8 (0x3)\n"
+        "\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x4)\n"
+        "\tlibpcre2-8.so.0 => /lib/x86_64-linux-gnu/libpcre2-8.so.0 (0x6)\n"  # GLib's, not _gi's
+        "\t/lib64/ld-linux-x86-64.so.2 (0x5)\n"
+    )
     run = lambda *a, **k: subprocess.CompletedProcess(a, 0, out, "")
     needed = ["libglib-2.0.so.0", "libgirepository-1.0.so.1", "libffi.so.8", "libc.so.6"]
     assert make_app.linked_libs("x.so", needed, run) == {"libffi.so.8": "/lib/x86_64-linux-gnu/libffi.so.8"}
@@ -389,6 +405,7 @@ def test_second_start_shows_the_window(tmp_path):
 
 
 # ---------------- step 3: AppImage, tarball, first run ----------------
+
 
 @pytest.fixture
 def xdg(tmp_path, monkeypatch):
@@ -516,9 +533,9 @@ def test_every_release_gets_the_linux_files():
     assert "workflow_dispatch:\n    inputs:\n      tag:" in wf  # by hand for a tag: the release skill's redo
     assert "runner: ubuntu-24.04 " in wf and "runner: ubuntu-24.04-arm " in wf
     assert "--appimage --tarball $version" in wf and 'version="--version ${TAG#v}"' in wf
-    newer = wf[wf.index("  newer:"):wf.index("  attach:")]
+    newer = wf[wf.index("  newer:") : wf.index("  attach:")]
     assert "runs-on: ubuntu-latest" in newer and "needs: app" in newer
-    attach = wf[wf.index("  attach:"):]
+    attach = wf[wf.index("  attach:") :]
     assert "needs: [app, newer]" in attach and "contents: write" in attach
     assert "if: github.event_name == 'release' || inputs.tag != ''" in attach
     assert wf.count("contents: write") == 1  # only attach writes
@@ -530,8 +547,10 @@ def test_every_release_gets_the_linux_files():
 
 
 def test_package_names_and_parts():
-    assert make_app.package_names("3.20.0", "x86_64") == ("MangaVibe-3.20.0-x86_64.AppImage",
-                                                          "MangaVibe-3.20.0-linux-x86_64.tar.gz")
+    assert make_app.package_names("3.20.0", "x86_64") == (
+        "MangaVibe-3.20.0-x86_64.AppImage",
+        "MangaVibe-3.20.0-linux-x86_64.tar.gz",
+    )
     assert {"install.sh", "AppRun", ".DirIcon", "mangavibe.desktop"} <= set(make_app.PARTS)
     entry = make_app.APPIMAGE_ENTRY
     assert "Exec=mangavibe\n" in entry and "Icon=mangavibe\n" in entry and "StartupWMClass=mangavibe\n" in entry

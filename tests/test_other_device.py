@@ -1,5 +1,6 @@
 """Reading on several devices (#430): a reader left open on an older page doesn't overwrite the place another
 device read to, and, back on screen, it hears where that is."""
+
 import pytest
 
 
@@ -73,13 +74,15 @@ def test_a_later_book_read_on_another_device_is_kept(client, books):
     phone = _open(client, first)
     client.put(f"/api/books/{second['id']}/progress", json={"page": 1, "reader": True, "device": "tablet"})
     # the phone, still on the first book, turns a page: refused, and told where the tablet is
-    r = client.put(f"/api/books/{first['id']}/progress",
-                   json={"page": 3, "reader": True, "device": "phone", "since": phone}).json()
+    r = client.put(
+        f"/api/books/{first['id']}/progress", json={"page": 3, "reader": True, "device": "phone", "since": phone}
+    ).json()
     assert r["kept"] and r["moved"] == {"book_id": second["id"], "label": second["label"], "page": 1}
     assert client.get(f"/api/books/{first['id']}/progress").json()["updated_at"] is None
     # staying there (it knows the newest place now): its reading is saved again
-    r = client.put(f"/api/books/{first['id']}/progress",
-                   json={"page": 3, "reader": True, "device": "phone", "since": r["read_at"]}).json()
+    r = client.put(
+        f"/api/books/{first['id']}/progress", json={"page": 3, "reader": True, "device": "phone", "since": r["read_at"]}
+    ).json()
     assert r["saved"]
 
 
@@ -103,8 +106,9 @@ def test_back_on_screen_the_reader_hears_where_another_device_read_to(client, bo
     phone = _open(client, first)
 
     def check(page=1, since=None, device="phone", book=first):
-        return client.get(f"/api/books/{book['id']}/progress",
-                          params={"page": page, "since": since or phone, "device": device}).json()
+        return client.get(
+            f"/api/books/{book['id']}/progress", params={"page": page, "since": since or phone, "device": device}
+        ).json()
 
     r = check()
     assert r["moved"] is None and r["read_at"] == phone  # nothing new
@@ -146,8 +150,9 @@ def test_opening_the_page_another_device_is_on_doesnt_take_its_place(client, boo
 def test_marked_unread_the_reader_hears_the_newest_place_left(client, books):
     first, second = books[0], books[1]
     client.put(f"/api/books/{first['id']}/progress", json={"page": 2, "reader": True, "device": "tablet"})
-    r = client.put(f"/api/books/{second['id']}/progress",
-                   json={"page": 0, "completed": False, "reader": True, "device": "phone"}).json()
+    r = client.put(
+        f"/api/books/{second['id']}/progress", json={"page": 0, "completed": False, "reader": True, "device": "phone"}
+    ).json()
     assert r["saved"] and r["updated_at"] is None and r["read_at"] == _open(client, first)
 
 

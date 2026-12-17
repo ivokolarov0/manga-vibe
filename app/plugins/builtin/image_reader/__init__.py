@@ -11,6 +11,7 @@ Replace it with a plugin of your own that provides {"reader:images": 1} and regi
 MangaVibe.registerReader("<its id>", "images", {...}). Its script is always in the page, so it's the
 fallback when the one doing the job fails.
 """
+
 from pathlib import Path
 
 from app.plugins import Plugin
@@ -23,8 +24,10 @@ class ImageReader(Plugin):
     name = "Image reader"
     category = "reader"
     version = "1.0"
-    description = ("Shows the pages of a book: page by page or one long strip (webtoons), with zoom, "
-                   "swipes, tap zones, the fit and the page look. Built in.")
+    description = (
+        "Shows the pages of a book: page by page or one long strip (webtoons), with zoom, "
+        "swipes, tap zones, the fit and the page look. Built in."
+    )
     permissions = ["Shows the pages of the book being read; connects to nothing"]
     provides = {"reader:images": 1}
     js = (HERE / "image_reader.js").read_text(encoding="utf-8")

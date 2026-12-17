@@ -1,4 +1,5 @@
 """Small text helpers shared by providers and the matcher."""
+
 import html
 import re
 import unicodedata

@@ -1,9 +1,11 @@
 """Uninstalling a plugin the owner added (Settings -> Plugins -> a plugin's page, #426)."""
+
 from tests.test_plugin_updates import PKG, PLUGINS, gh, ghz, info, pkg_files, plugin_file, source_zip  # noqa: F401
 
 
 def _setting(key, default=None):
     from app.db import SessionLocal, get_setting
+
     with SessionLocal() as db:
         return get_setting(db, key, default)
 
@@ -15,6 +17,7 @@ def _plugin(client, plugin_id) -> dict | None:
 
 def test_uninstall_a_file_plugin(client, gh):
     from app.plugins import manager
+
     client.post("/api/plugins/hello/updates/check")
     gh.files["v1.1.0"] = plugin_file("1.1.0")
     client.post("/api/plugins/hello/updates/install")  # leaves hello-1.0.0.py in plugins/.backup
@@ -37,8 +40,10 @@ def test_uninstall_a_file_plugin(client, gh):
     assert "hello" not in _setting("plugin_updates", {})
     manager.wait_idle()
     logged = client.get("/api/plugins/activity-log/api/entries").json()["entries"]
-    assert any(e["kind"] == "plugin.uninstalled" and e["summary"] == "Hello" and e["details"] == {"version": "1.1.0"}
-               for e in logged)
+    assert any(
+        e["kind"] == "plugin.uninstalled" and e["summary"] == "Hello" and e["details"] == {"version": "1.1.0"}
+        for e in logged
+    )
 
     assert client.post("/api/plugins/hello/uninstall").status_code == 404
 
@@ -56,6 +61,7 @@ def test_uninstall_a_folder_plugin(client, ghz):
 
 def test_built_in_and_shared_plugins_stay(client, gh):
     from app.plugins import Plugin, manager
+
     builtin = _plugin(client, "anilist")
     assert builtin is not None and builtin["removable"] is False
     assert client.post("/api/plugins/anilist/uninstall").status_code == 400
@@ -64,6 +70,7 @@ def test_built_in_and_shared_plugins_stay(client, gh):
     # a file holding two plugins: deleting it would take the other one too
     class Other(Plugin):
         id = "hello-other"
+
     manager.plugins["hello-other"] = Other()
     manager.paths["hello-other"] = manager.paths["hello"]
     try:
@@ -76,8 +83,10 @@ def test_built_in_and_shared_plugins_stay(client, gh):
 
 def test_a_plugin_that_wont_switch_off_stays(client, gh, monkeypatch):
     from app.plugins import manager
-    monkeypatch.setattr(type(manager.plugins["hello"]), "can_switch_off", lambda self, ctx: "Busy right now",
-                        raising=False)
+
+    monkeypatch.setattr(
+        type(manager.plugins["hello"]), "can_switch_off", lambda self, ctx: "Busy right now", raising=False
+    )
     r = client.post("/api/plugins/hello/uninstall")
     assert r.status_code == 409 and "Busy right now" in r.text
     assert (PLUGINS / "hello.py").exists() and info(client)["enabled"]

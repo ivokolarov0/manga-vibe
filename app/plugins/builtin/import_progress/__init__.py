@@ -19,6 +19,7 @@ Its API, at /api/plugins/import-progress/api/:
   backup file): {token, series: [{title, match, read, pages, want}], counts}
 - POST apply {token}: {read, pages, wanted, series}
 """
+
 import secrets
 import time
 from pathlib import Path
@@ -28,8 +29,19 @@ from pydantic import BaseModel, Field
 
 from app import users
 from app.plugins import Context, Plugin, activity
-from app.plugins.sdk import (Book, Progress, Route, Series, SeriesRead, display_title, emit_reading_events,
-                             raise_progress, safety_copy, status_of, title_lang)
+from app.plugins.sdk import (
+    Book,
+    Progress,
+    Route,
+    Series,
+    SeriesRead,
+    display_title,
+    emit_reading_events,
+    raise_progress,
+    safety_copy,
+    status_of,
+    title_lang,
+)
 from app.plugins.web import plugin_ctx
 
 from . import match, mihon, servers
@@ -69,13 +81,24 @@ def _plan(ctx: Context, request: Request, source: str, entries: list[dict]) -> d
         read = sum(1 for _, _, done in todo if done)
         if e.get("want") and s.id not in want:
             want.append(s.id)
-        rows.append({"title": e["title"], "match": {"id": s.id, "title": display_title(s, lang)},
-                     "read": read, "pages": len(todo) - read, "want": bool(e.get("want"))})
+        rows.append(
+            {
+                "title": e["title"],
+                "match": {"id": s.id, "title": display_title(s, lang)},
+                "read": read,
+                "pages": len(todo) - read,
+                "want": bool(e.get("want")),
+            }
+        )
     actions = list(merged.values())
     # Plan to read: only a wanted series not started here (looked at now, before any progress changes)
     uid = users.current_id()
-    started = {sid for (sid,) in ctx.db.query(SeriesRead.series_id).filter(
-        SeriesRead.user_id == uid, SeriesRead.series_id.in_(want), (SeriesRead.started + SeriesRead.done) > 0)}
+    started = {
+        sid
+        for (sid,) in ctx.db.query(SeriesRead.series_id).filter(
+            SeriesRead.user_id == uid, SeriesRead.series_id.in_(want), (SeriesRead.started + SeriesRead.done) > 0
+        )
+    }
     want = [sid for sid in want if sid not in started and ctx.db.get_one(Series, sid).reading_status is None]
     # what's matched first, then the rest, each by title
     rows.sort(key=lambda r: (r["match"] is None, r["title"].lower()))
@@ -83,13 +106,28 @@ def _plan(ctx: Context, request: Request, source: str, entries: list[dict]) -> d
         if time.monotonic() - p["at"] > PLAN_MINUTES * 60 or p["user"] == users.current_id():
             _plans.pop(token, None)  # old ones, and this person's earlier one
     token = secrets.token_urlsafe(16)
-    _plans[token] = {"user": users.current_id(), "at": time.monotonic(), "source": source, "actions": actions,
-                     "want": want, "series": sum(1 for r in rows if r["match"])}
+    _plans[token] = {
+        "user": users.current_id(),
+        "at": time.monotonic(),
+        "source": source,
+        "actions": actions,
+        "want": want,
+        "series": sum(1 for r in rows if r["match"]),
+    }
     matched = [r for r in rows if r["match"]]
     read = sum(1 for _, _, done in actions if done)
-    return {"token": token, "series": rows,
-            "counts": {"series": len(rows), "matched": len(matched), "unmatched": len(rows) - len(matched),
-                       "read": read, "pages": len(actions) - read, "want": len(want)}}
+    return {
+        "token": token,
+        "series": rows,
+        "counts": {
+            "series": len(rows),
+            "matched": len(matched),
+            "unmatched": len(rows) - len(matched),
+            "read": read,
+            "pages": len(actions) - read,
+            "want": len(want),
+        },
+    }
 
 
 class Server(BaseModel):
@@ -186,10 +224,14 @@ class ImportProgress(Plugin):
     category = "library"
     name = "Import reading"
     version = "1.0"
-    description = ("Bring your reading over from Komga, Kavita or a Mihon / Tachiyomi backup: books read, pages and "
-                   "want-to-read, matched to your library, with a preview first. Built in.")
-    permissions = ["Connects to the Komga or Kavita server you give, only when you ask",
-                   "Marks books read in your account (never unread); copies the database first"]
+    description = (
+        "Bring your reading over from Komga, Kavita or a Mihon / Tachiyomi backup: books read, pages and "
+        "want-to-read, matched to your library, with a preview first. Built in."
+    )
+    permissions = [
+        "Connects to the Komga or Kavita server you give, only when you ask",
+        "Marks books read in your account (never unread); copies the database first",
+    ]
     router = router
     js = _read("import.js")
     css = _read("import.css")
