@@ -152,7 +152,7 @@ class SetupApi:
         import webview
         try:
             chosen = self._desktop.window.create_file_dialog(webview.FileDialog.FOLDER, allow_multiple=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the toolkit's dialog can fail in any way: said, no folder
             self._desktop.log(f"The folder picker didn't open: {e}")
             return []
         return [str(p) for p in chosen or []]
@@ -271,7 +271,7 @@ def _require(namespace: str, *versions: str) -> str | None:
             _said.add("girepository")
             load_girepository()
         import gi
-    except Exception as e:  # e.g. GLib older than 2.64 (RHEL 8): said once, in the log's stderr
+    except Exception as e:  # noqa: BLE001 - e.g. GLib older than 2.64 (RHEL 8): said once, in the log's stderr
         if "gi" not in _said:
             _said.add("gi")
             print(f"PyGObject can't be loaded, so there is no window or tray icon: {e}", file=sys.stderr)
@@ -300,7 +300,7 @@ def _gtk() -> bool:
             Gdk.set_program_class("MangaVibe")
         ok = Gtk.init_check()  # (ok, argv) in older PyGObject
         return bool(ok[0] if isinstance(ok, tuple) else ok)
-    except Exception:
+    except Exception:  # noqa: BLE001 - no display, or a GTK that won't start: no window
         return False
 
 
@@ -310,7 +310,7 @@ def window_available() -> bool:
         return False
     try:
         import webview  # noqa: F401
-    except Exception:
+    except Exception:  # noqa: BLE001 - not only ImportError: a missing system library fails in other ways
         return False
     return True
 
@@ -328,7 +328,7 @@ def indicator_available() -> bool:
                               "NameHasOwner", GLib.Variant("(s)", (WATCHER,)), GLib.VariantType("(b)"),
                               Gio.DBusCallFlags.NONE, 2000, None)
         return bool(found.unpack()[0])
-    except Exception:
+    except Exception:  # noqa: BLE001 - no session bus or no tray watcher, whatever D-Bus says: no tray
         return False
 
 
@@ -628,7 +628,7 @@ class Desktop:
                 self.window.maximize()
             else:
                 self.window.restore()  # from minimized, and to the front
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the toolkit can fail in any way: said in the log
             self.log(f"Could not show the window: {e}")
 
     def open_in_browser(self) -> None:
@@ -677,7 +677,7 @@ class Desktop:
         if self.window is not None:  # gone at once; the app may take a few seconds to finish
             try:
                 self.window.hide()
-            except Exception:
+            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                 pass
         self._stop_proc()
         if self.supervisor is not None and self.supervisor is not threading.current_thread():
@@ -703,7 +703,7 @@ class Desktop:
         if sys.__stderr__ is not None:  # None when started without a terminal
             try:
                 faulthandler.dump_traceback(file=sys.__stderr__, all_threads=True)
-            except Exception:
+            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                 pass
         os._exit(self.rc if isinstance(self.rc, int) else 0)
 
@@ -711,12 +711,12 @@ class Desktop:
         if self.window is not None:
             try:
                 self.window.destroy()  # the last window: pywebview ends GTK's loop
-            except Exception:
+            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                 pass
         if self.icon is not None:
             try:
                 self.icon.stop()
-            except Exception:
+            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                 pass
         if self.loop is not None:
             self.loop.quit()
@@ -765,7 +765,7 @@ class Desktop:
             try:
                 self.icon.notify("MangaVibe keeps running in the tray, so phones can still read. "
                                  "Quit it from the tray icon's menu.", "MangaVibe")
-            except Exception:
+            except Exception:  # noqa: BLE001 - a notification that can't be shown: none
                 pass
         return False  # cancel the close: the window is only hidden
 
@@ -818,7 +818,7 @@ class Desktop:
                 for sig in (signal.SIGTERM, signal.SIGINT):
                     add(GLib.PRIORITY_HIGH, sig, handler)
                 return
-            except Exception as e:  # a GLib whose signature differs: Python's handlers below
+            except Exception as e:  # noqa: BLE001 - a GLib whose signature differs: Python's handlers below
                 self.log(f"GLib's signal handling can't be used ({e}); Python's is")
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda signum, frame: self.quit())
@@ -895,7 +895,7 @@ class Desktop:
             if self.icon is not None:
                 try:
                     self.icon.stop()
-                except Exception:
+                except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                     pass
 
 
@@ -909,7 +909,7 @@ class _WebViewLog(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         try:
             text = record.getMessage().strip()
-        except Exception:
+        except Exception:  # noqa: BLE001 - a record whose arguments don't format: left out
             return
         self.log("pywebview: " + (text.splitlines()[0][:300] if text else "(empty)"))
 
@@ -924,7 +924,7 @@ def unix_signal_add() -> Callable[..., Any] | None:
         try:
             from gi.repository import GLibUnix
             return getattr(GLibUnix, "signal_add", None) or getattr(GLibUnix, "signal_add_full", None)
-        except Exception:
+        except Exception:  # noqa: BLE001 - no GLibUnix, however gi says it: Python's handlers
             return None
     return None
 
@@ -939,7 +939,7 @@ def screens() -> list[Rect]:
             g = display.get_monitor(i).get_geometry()
             rects.append((g.x, g.y, g.width, g.height))
         return rects
-    except Exception:
+    except Exception:  # noqa: BLE001 - no display, or GDK fails in any way: no screens known
         return []
 
 

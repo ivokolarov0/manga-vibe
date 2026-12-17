@@ -165,7 +165,7 @@ OFFICIAL = "official-chapters"  # the Official chapters plugin (its own repo): i
 
 def official_on() -> bool:
     """Is the Official chapters plugin on now? Its saved counts stay when it's switched off or removed."""
-    from app.plugins import manager  # noqa: PLC0415
+    from app.plugins import manager
     return any(p.id == OFFICIAL for p in manager.enabled())
 
 

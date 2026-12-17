@@ -140,7 +140,7 @@ def _fetch(series_id: int, mdx_id: str) -> None:
                 s.volume_list = {"source": "mangadex", "id": mdx_id, "at": int(time.time()), "volumes": volumes}
                 db.commit()
         _failed.pop(series_id, None)
-    except Exception as e:  # a network or answer problem: try again later, the shelf works without it
+    except Exception as e:  # noqa: BLE001 - a network or answer problem: try again later, the shelf works without it
         log.warning("Couldn't get MangaDex's volume list for series %s: %s", series_id, e)
         _failed[series_id] = time.time()
     finally:

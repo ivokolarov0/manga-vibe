@@ -9,6 +9,7 @@
 Options: --port N, --no-browser. Stop with Ctrl+C.
 """
 import argparse
+import http.client
 import os
 import socket
 import subprocess
@@ -29,7 +30,7 @@ def main_checkout() -> Path:
         out = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=HERE,
                              capture_output=True, text=True, check=True).stdout
         return Path(out.splitlines()[0].split(" ", 1)[1])
-    except Exception:
+    except (OSError, subprocess.CalledProcessError, IndexError):  # no git, not a checkout, an odd answer
         return HERE
 
 
@@ -67,7 +68,7 @@ def branch() -> str:
     try:
         return subprocess.run(["git", "branch", "--show-current"], cwd=HERE,
                               capture_output=True, text=True).stdout.strip() or "?"
-    except Exception:
+    except OSError:  # no git
         return "?"
 
 
@@ -107,7 +108,7 @@ def main() -> None:
                 if not args.no_browser:
                     webbrowser.open(url)
                 return
-            except Exception:
+            except (OSError, http.client.HTTPException):  # not answering yet
                 time.sleep(0.5)
 
     threading.Thread(target=open_when_ready, daemon=True).start()

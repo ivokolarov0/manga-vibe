@@ -18,7 +18,6 @@ markup in place (app.js, from GET /api/plugins/<id>/ui); no reload.
 import html as html_lib
 import logging
 import re
-import traceback
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
@@ -221,7 +220,7 @@ def attention_views(lists: Attention) -> Callable[[TemplateContext], Markup]:
             try:
                 markup = templates.get_template(name).render(ctx.get_all())
             except Exception:
-                log.error("Plugin %s: its %s list's template failed:\n%s", p.id, spec["key"], traceback.format_exc())
+                log.exception("Plugin %s: its %s list's template failed", p.id, spec["key"])
                 markup = templates.get_template(plain).render(ctx.get_all())
             # the key is a plain name (app/api/attention.py LIST_KEY_RE): safe in the attribute
             out.append(f'<template x-if="a && kind === \'{spec["key"]}\'">\n{markup}</template>')
@@ -461,7 +460,7 @@ def view(ctx: TemplateContext, name: str, **values: object) -> Markup:
             return markup
         except Exception:  # a plugin's template: whatever it does wrong, the page still draws
             tried.append(p.id)
-            log.error("Plugin %s: its %s view failed:\n%s", p.id, name, traceback.format_exc())
+            log.exception("Plugin %s: its %s view failed", p.id, name)
     if not tried:
         return Markup("")  # an optional view nobody does
     raise RuntimeError(f"No plugin could draw the {name} view (tried {', '.join(tried)})")
@@ -486,7 +485,7 @@ def view_warnings(plugin: Plugin) -> list[str]:
         except TemplateNotFound:
             out.append(f"Its {name} view has no templates/{spec['template']}: the built-in one is used")
             continue
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - a plugin's template: whatever it does wrong is its warning
             out.append(f"Its {name} view fails ({type(e).__name__}: {e}): the built-in one is used")
             continue
         for part, what in spec.get("parts", {}).items():

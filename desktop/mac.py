@@ -135,7 +135,7 @@ class SetupApi:
         window = self._desktop.window
         try:
             chosen = window.create_file_dialog(webview.FileDialog.FOLDER, allow_multiple=True)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the toolkit's dialog can fail in any way: said, no folder
             self._desktop.log(f"The folder picker didn't open: {e}")
             return []
         return [str(p) for p in chosen or []]
@@ -200,7 +200,7 @@ def tray_available() -> bool:
     try:
         import AppKit  # noqa: F401
         from PyObjCTools import AppHelper  # noqa: F401
-    except Exception:
+    except Exception:  # noqa: BLE001 - not only ImportError: PyObjC can fail in other ways as it loads
         return False
     return True
 
@@ -211,7 +211,7 @@ def window_available() -> bool:
         return False
     try:
         import webview  # noqa: F401
-    except Exception:
+    except Exception:  # noqa: BLE001 - not only ImportError: a missing system library fails in other ways
         return False
     return True
 
@@ -386,7 +386,7 @@ class Desktop:
             return
         try:
             self.window.show()  # also brings MangaVibe to the front
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the toolkit can fail in any way: said in the log
             self.log(f"Could not show the window: {e}")
 
     def open_in_browser(self) -> None:
@@ -440,7 +440,7 @@ class Desktop:
         if self.window is not None:  # gone at once; the app may take a few seconds to finish
             try:
                 self.window.hide()
-            except Exception:
+            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                 pass
         self._stop_proc()
         if self.supervisor is not None and self.supervisor is not threading.current_thread():
@@ -493,7 +493,7 @@ class Desktop:
                     prefs.setElementFullscreenEnabled_(True)
                 else:
                     prefs.setValue_forKey_(True, "fullScreenEnabled")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - WebKit's private API can fail in any way: said
                 self.log(f"Fullscreen will only fill the window: {e}")
 
         AppHelper.callAfter(allow)
@@ -537,7 +537,7 @@ class Desktop:
             self._tick = AppKit.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
                 0.5, self._delegate, "tick:", None, True)
             self.status_item = _status_item(self)
-        except Exception:
+        except Exception:  # noqa: BLE001 - AppKit can fail in any way: the app runs without the icon
             import traceback
             self.log("The menu bar icon could not be made:\n" + traceback.format_exc().rstrip())
 
@@ -603,7 +603,7 @@ def _name_the_app() -> None:
         if info is not None:
             info["CFBundleName"] = "MangaVibe"
             info["CFBundleDisplayName"] = "MangaVibe"
-    except Exception:
+    except Exception:  # noqa: BLE001 - only the name in the menu: it stays "Python" then
         pass
 
 
@@ -612,7 +612,7 @@ def screens() -> list[Rect]:
     try:
         import AppKit
         frames = [s.frame() for s in AppKit.NSScreen.screens()]
-    except Exception:
+    except Exception:  # noqa: BLE001 - no AppKit or no screens, however it fails: no screens known
         return []
     if not frames:
         return []
@@ -694,7 +694,7 @@ def _status_item(desktop: Desktop) -> Any:
     button = item.button()
     try:
         button.setImage_(_menu_bar_image())
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a picture AppKit won't take, however: the icon says MV
         desktop.log(f"The menu bar icon has no picture ({e}), so it says MV")
         button.setTitle_("MV")
     button.setToolTip_("MangaVibe")
@@ -788,6 +788,6 @@ class _WebViewLog(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         try:
             text = record.getMessage().strip()
-        except Exception:
+        except Exception:  # noqa: BLE001 - a record whose arguments don't format: left out
             return
         self.log("pywebview: " + (text.splitlines()[0][:300] if text else "(empty)"))

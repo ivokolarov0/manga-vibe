@@ -395,7 +395,7 @@ def test_mark_unread_removes_from_continue(client):
 def test_dropped_series_leaves_continue_but_keeps_progress(client):
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     books = client.get(f"/api/series/{sid}/books").json()
-    in_continue = lambda: sid in [c["id"] for c in client.get("/api/continue-reading").json()]  # noqa: E731
+    in_continue = lambda: sid in [c["id"] for c in client.get("/api/continue-reading").json()]
     try:
         client.put(f"/api/books/{books[0]['id']}/progress", json={"page": 3})
         assert in_continue()
@@ -414,7 +414,7 @@ def test_dropped_series_leaves_continue_but_keeps_progress(client):
 def test_reading_a_dropped_series_makes_it_reading_again(client):
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     books = client.get(f"/api/series/{sid}/books").json()
-    status = lambda: client.get(f"/api/series/{sid}").json()["manual_reading_status"]  # noqa: E731
+    status = lambda: client.get(f"/api/series/{sid}").json()["manual_reading_status"]
     try:
         client.put(f"/api/books/{books[0]['id']}/progress", json={"page": 3})
         client.patch(f"/api/series/{sid}", json={"reading_status": "dropped"})

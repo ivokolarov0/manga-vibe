@@ -469,7 +469,7 @@ def answers(host: str, port: int, timeout: float = 2) -> bool:
     try:
         with urllib.request.urlopen(_url(host, port, "/api/health"), timeout=timeout) as r:
             return json.loads(r.read() or b"{}").get("ok") is True
-    except Exception:
+    except Exception:  # noqa: BLE001 - not up yet, or something else answers there: not healthy
         return False
 
 
@@ -595,7 +595,7 @@ def _desktop(platform: str | None = None) -> ModuleType | None:
             log(getattr(desktop, "NO_TRAY", "No tray icon on this system") + "; MangaVibe opens in the browser")
             return None
         return desktop
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a tray or window toolkit failing in any way: the browser instead
         log(f"No tray icon or window ({e}); MangaVibe opens in the browser")
         return None
     finally:

@@ -348,7 +348,7 @@ def _read_book(db: Session, series: Series, book: Book, path: Path) -> None:
         if cover:
             try:
                 book.thumbnail_path = images.make_thumbnail(cover, book.id)
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001 - a cover Pillow can't read: the book just has no thumbnail
                 log.info("No thumbnail from the cover of %s: %s", path.name, err)
         return
     except archives.ArchiveError as e:
@@ -356,7 +356,7 @@ def _read_book(db: Session, series: Series, book: Book, path: Path) -> None:
         status["errors"] += 1
         log.warning("Unreadable book %s: %s", path, e)
         return
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - a file of any format: whatever fails is the book's error, not the scan's
         book.error, book.page_count = f"Could not read file: {type(e).__name__}: {e}", 0
         status["errors"] += 1
         log.warning("Unreadable book %s: %s", path, e)
@@ -368,7 +368,7 @@ def _read_book(db: Session, series: Series, book: Book, path: Path) -> None:
             data, _ = archives.read_page(str(path), book.format, i)
             book.thumbnail_path = images.make_thumbnail(data, book.id)
             break
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - a page that doesn't decode: try the next one
             log.info("No thumbnail from page %d of %s: %s", i + 1, path.name, e)
 
 

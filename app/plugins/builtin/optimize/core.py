@@ -96,7 +96,7 @@ def _prepare(im: Image.Image) -> Image.Image | None:
             if converted is None:  # only with inPlace=True, which this isn't
                 return None
             im = converted
-        except Exception as e:  # a broken or unusual profile: keep the page rather than guess
+        except Exception as e:  # noqa: BLE001 - a broken or unusual profile: keep the page rather than guess
             log.info("Page not converted: its colour profile can't be used (%s)", e)
             return None
     if im.mode not in ("RGB", "RGBA", "L", "LA"):
@@ -140,7 +140,7 @@ def convert_page(data: bytes, fmt: str, quality: int) -> bytes | None:
                 else:
                     im.save(out, name, quality=quality, method=5)
             size = im.size
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - Pillow's decoders and encoders on any page: keep it as it is
         log.info("Page not converted: %s: %s", type(e).__name__, e)
         return None
     new = out.getvalue()
@@ -468,7 +468,7 @@ def running() -> bool:
 
 
 def _work(ctx: Context) -> None:
-    should_stop = lambda: state["stop"] or ctx.should_stop()  # noqa: E731
+    should_stop = lambda: state["stop"] or ctx.should_stop()
     try:
         while not should_stop():
             q = queue()

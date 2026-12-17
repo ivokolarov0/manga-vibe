@@ -136,7 +136,7 @@ def log(kind: str, summary: str = "", target: tuple | None = None, details: dict
     try:
         from app.plugins import manager
         manager.emit("on_activity", entry_of(kind, summary, target, details))
-    except Exception:  # noqa: BLE001 - the log must never break what it records
+    except Exception:  # the log must never break what it records
         log_.exception("Could not log the activity %r", kind)
 
 

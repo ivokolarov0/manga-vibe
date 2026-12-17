@@ -100,7 +100,7 @@ def check_private(out: Path) -> None:
     if not os.environ.get("GITHUB_ACTIONS"):  # on GitHub it's "runner", a word the page may well use
         try:
             words.add(getpass.getuser())
-        except Exception:
+        except (OSError, KeyError, ImportError):  # no user name: OSError (3.13+), KeyError or no pwd before
             pass
     words = {w.lower() for w in words if len(w) >= 3}
     for f in out.rglob("*"):
@@ -243,7 +243,7 @@ def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str,
     from app.plugins.builtin import new_books, release_calendar
     from app.plugins.builtin.reading_stats import store as stats
     from app.plugins.sdk import SessionLocal
-    book = lambda folder, n: books_of[folder][n - 1]  # noqa: E731
+    book = lambda folder, n: books_of[folder][n - 1]
     lists = "/api/plugins/collections/api/lists"
     for name, folders in COLLECTIONS.items():
         ok(c.post(lists, json={"kind": "collection", "name": name, "ids": [by_folder[f] for f in folders]}))
@@ -313,7 +313,7 @@ def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str,
 def record_lists(rec: Recorder, scopes: list[tuple[str, str]]) -> None:
     """rec/list.json: what sw.js needs to answer GET /api/series for any filters and sort."""
     c = rec.c
-    ids = lambda params: ok(c.get("/api/series", params={**params, "ids_only": "true"})).json()["ids"]  # noqa: E731
+    ids = lambda params: ok(c.get("/api/series", params={**params, "ids_only": "true"})).json()["ids"]
     schema = ok(c.get("/api/library/schema")).json()
     cards, facts = {}, {}
     for item in ok(c.get("/api/series", params={"limit": 200})).json()["items"]:

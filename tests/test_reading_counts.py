@@ -14,7 +14,7 @@ def stored_and_counted():
     """(the stored counts, a fresh count of everything), as sets of rows. The fresh count is made in a
     transaction that's rolled back."""
     from app import db as database
-    read = lambda c: (set(c.execute(text("SELECT * FROM series_total WHERE total OR main")).all()),  # noqa: E731
+    read = lambda c: (set(c.execute(text("SELECT * FROM series_total WHERE total OR main")).all()),
                       set(c.execute(text("SELECT * FROM series_read WHERE done OR started OR done_main")).all()))
     with database.get_engine().connect() as c:
         stored = read(c)

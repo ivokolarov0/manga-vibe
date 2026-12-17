@@ -154,7 +154,7 @@ def search_params(db: Session) -> set[str] | None:
             continue
         try:
             return set(schema_params(p.query_schema(Context(p, db)))) | {"sort", "order"}
-        except Exception:
+        except Exception:  # noqa: BLE001 - a plugin's schema: a broken one is passed over, the next is asked
             continue
     return None
 

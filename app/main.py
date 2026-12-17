@@ -108,7 +108,7 @@ def log_update_finished(db: Session) -> None:
                                   "to": mine["version"] or mine["sha"][:7]})
         database.set_setting(db, RUNNING_VERSION, mine)
         db.commit()
-    except Exception:  # noqa: BLE001 - only the log's business: never stop the app starting
+    except Exception:  # only the log's business: never stop the app starting
         log.exception("Could not note the running version")
 
 

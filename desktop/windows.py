@@ -43,7 +43,7 @@ def tray_available() -> bool:
     try:
         import pystray  # noqa: F401
         from PIL import Image  # noqa: F401
-    except Exception:
+    except Exception:  # noqa: BLE001 - not only ImportError: a broken install fails in other ways
         return False
     return sys.platform == "win32"
 
@@ -73,7 +73,7 @@ def window_available() -> bool:
         return False
     try:
         import webview  # noqa: F401
-    except Exception:
+    except Exception:  # noqa: BLE001 - not only ImportError: pythonnet or WebView2 fail in other ways
         return False
     return True
 
@@ -212,7 +212,7 @@ class Desktop:
             self.prefs["maximized"] = self.maximized
             if not self.maximized and w.width >= MIN_SIZE[0] and w.height >= MIN_SIZE[1]:
                 self.prefs.update(width=w.width, height=w.height, x=w.x, y=w.y)
-        except Exception:
+        except Exception:  # noqa: BLE001 - a window already gone, however: the last size is kept
             pass
         self._save_prefs()
 
@@ -236,7 +236,7 @@ class Desktop:
                 self.window.maximize()
             else:
                 self.window.restore()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - the toolkit can fail in any way: said in the log
             self.log(f"Could not show the window: {e}")
 
     def open_in_browser(self) -> None:
@@ -265,7 +265,7 @@ class Desktop:
         if self.window is not None:  # gone at once; the app may take a few seconds to finish
             try:
                 self.window.hide()
-            except Exception:
+            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                 pass
         proc = self.control.get("proc")
         if proc is not None and proc.poll() is None:
@@ -277,7 +277,7 @@ class Desktop:
         if self.window is not None:
             try:
                 self.window.destroy()
-            except Exception:
+            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                 pass
         if self.icon is not None:
             self.icon.stop()
@@ -314,7 +314,7 @@ class Desktop:
         try:
             from System import Action  # pythonnet: WebView2 must be touched on the window's thread
             form.Invoke(Action(hook))
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - .NET errors come in any type: said in the log
             self.log(f"Fullscreen will only fill the window: {e}")
 
     def _retry_failed_window(self, failed: threading.Event, tries: int = 3, wait: float = 3) -> None:
@@ -351,7 +351,7 @@ class Desktop:
         self.discarded.add(id(window))
         try:
             window.destroy()
-        except Exception:
+        except Exception:  # noqa: BLE001 - a window that's already going: nothing to do
             pass
 
     # ---- window events ----
@@ -367,7 +367,7 @@ class Desktop:
             try:
                 self.icon.notify("MangaVibe keeps running in the tray, so phones can still read. "
                                  "Quit it from the tray icon's menu.", "MangaVibe")
-            except Exception:
+            except Exception:  # noqa: BLE001 - a notification that can't be shown: none
                 pass
         return False  # cancel the close: the window is only hidden
 
@@ -454,7 +454,7 @@ class Desktop:
             if self.icon is not None:
                 try:
                     self.icon.stop()
-                except Exception:
+                except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                     pass
 
 
@@ -471,7 +471,7 @@ class _WebViewLog(logging.Handler):
     def emit(self, record: logging.LogRecord) -> None:
         try:
             text = record.getMessage()
-        except Exception:
+        except Exception:  # noqa: BLE001 - a record whose arguments don't format: left out
             return
         self.log("pywebview: " + text.strip().splitlines()[0][:300] if text.strip() else "pywebview: (empty)")
         if "WebView2 initialization failed" in text:
@@ -482,7 +482,7 @@ def _set_app_id() -> None:
     try:
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
-    except Exception:
+    except Exception:  # noqa: BLE001 - only the taskbar grouping: it groups as Python then
         pass
 
 
@@ -493,7 +493,7 @@ def _on_a_screen(x: int, y: int, width: int) -> bool:
         from ctypes import wintypes
         point = wintypes.POINT(x + min(width, 200) // 2, y + 10)
         return bool(ctypes.windll.user32.MonitorFromPoint(point, 0))  # 0: MONITOR_DEFAULTTONULL
-    except Exception:
+    except Exception:  # noqa: BLE001 - can't ask Windows, however it fails: take the place as it is
         return True
 
 

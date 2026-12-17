@@ -63,7 +63,7 @@ def wait_until(what: str, test: Callable[[], object], limit: float = 120) -> Non
         try:
             if test():
                 return
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - not ready yet can fail in any way; the last error is said
             error = e
         time.sleep(0.5)
     raise SystemExit(f"FAILED: {what} (waited {limit} s)" + (f"; last error: {error!r}" if error else ""))

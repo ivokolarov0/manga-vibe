@@ -131,7 +131,7 @@ def test_the_page_has_home(client):
     assert "home_page" not in client.get("/api/settings").json()  # no switch: Home can't be turned off
 
 
-def test_the_libraries_row(client, comics):  # noqa: F811
+def test_the_libraries_row(client, comics):
     """A card per library once there are two, with its newest series' cover and its count; a locked one
     with neither. It follows the libraries plugin: off, there's no row."""
     assert rows(client)["libraries:libraries"]["shape"] == "wide"  # 16:9, the name across the cover

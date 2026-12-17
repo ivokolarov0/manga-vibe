@@ -14,7 +14,6 @@ row keys in the `attention_ignored` setting), the count, and the frame in Settin
 """
 import logging
 import re
-import traceback
 from collections.abc import Iterable
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -61,7 +60,7 @@ def _rows(p: Plugin, spec: dict, db: Session, request: Request) -> list[dict]:
     except HTTPException:
         raise
     except Exception:
-        log.error("Plugin %s failed in its %s list:\n%s", p.id, spec["key"], traceback.format_exc())
+        log.exception("Plugin %s failed in its %s list", p.id, spec["key"])
         return []
 
 
@@ -108,7 +107,7 @@ def attention_count(request: Request, db: Session = Depends(get_db)) -> dict:
             except HTTPException:
                 raise
             except Exception:
-                log.error("Plugin %s failed counting its %s list:\n%s", p.id, spec["key"], traceback.format_exc())
+                log.exception("Plugin %s failed counting its %s list", p.id, spec["key"])
         total += sum(1 for r in _rows(p, spec, db, request) if r.get("key") not in skip)
     return {"count": total}
 

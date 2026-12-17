@@ -88,7 +88,7 @@ def _svg_to_raster(data: bytes) -> bytes | None:
             page = doc[0]
             zoom = 64 / max(page.rect.width, page.rect.height, 1)
             return page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=True).tobytes("png")
-    except Exception:
+    except Exception:  # noqa: BLE001 - a fetched file: PyMuPDF fails in many ways on a broken one; no icon then
         return None
 
 
@@ -108,7 +108,7 @@ def _to_png(data: bytes) -> bytes | None:
             out = io.BytesIO()
             im.save(out, "PNG")
             return out.getvalue()
-    except Exception:
+    except Exception:  # noqa: BLE001 - a fetched file: Pillow fails in many ways on a broken one; no icon then
         return None
 
 

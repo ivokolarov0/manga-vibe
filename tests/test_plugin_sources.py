@@ -180,7 +180,7 @@ def test_permissions_worked_out_by_code(client, src):
     from app.plugin_sources import UNREADABLE
     asking = plugin_code("srchello").replace('    repo', '    permissions = list(PERMS)\n    repo')
     src.files["someone/srchello"] = "PERMS = ['Reads book files']\n" + asking
-    send = lambda accept: client.post("/api/plugins/available/install",  # noqa: E731
+    send = lambda accept: client.post("/api/plugins/available/install",
                                       json={"source": OFFICIAL, "id": "srchello", "accept_permissions": accept})
     r = send([])
     assert r.status_code == 409 and r.json()["detail"]["permissions"] == [UNREADABLE]
