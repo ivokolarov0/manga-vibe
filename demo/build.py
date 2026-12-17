@@ -50,14 +50,14 @@ os.environ.update(
     }
 )
 
-from library import (
+from library import (  # noqa: E402
     BOOKMARKS,
     COLLECTIONS,
     READING_LISTS,
     RELEASES,
     SERIES,
     WANTED,
-    cover_path,  # noqa: E402
+    cover_path,
     make_library,
     spine_path,
     wanted_cover,

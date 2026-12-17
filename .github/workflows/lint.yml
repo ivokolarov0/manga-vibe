@@ -1,5 +1,6 @@
 # The Python house rules, on every pull request that changes Python:
-# - ruff: ruff.toml, the whole repo (tests/test_lint.py runs the same check with the tests). Only ruff is
+# - ruff: ruff.toml, the whole repo: the lint rules (`ruff check`), then the layout (`ruff format --check`,
+#   fixed by `ruff format .`). tests/test_lint.py runs the same checks with the tests. Only ruff is
 #   installed: it needs nothing else and takes seconds.
 # - pyright: pyrightconfig.json, the type checks of all the Python (the app with the plugin contract, the
 #   example plugins, the desktop apps, the demo, the build scripts and the tests); then
@@ -31,6 +32,8 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install "$(grep '^ruff==' requirements-dev.txt | cut -d' ' -f1)"
       - run: python -m ruff check --output-format github .
+      # the layout ruff.toml's [format] makes; `ruff format .` fixes a file this lists
+      - run: python -m ruff format --check .
 
   pyright:
     runs-on: ubuntu-latest

@@ -22,6 +22,12 @@ indent-style = "space"
 skip-magic-trailing-comma = false  # a trailing comma keeps a call or list one item per line
 line-ending = "auto"               # whatever each file already has
 docstring-code-format = false      # code examples in docstrings stay as written
+# only the .py files: the examples in the docs (docs/*.md) are laid out by hand, with aligned comments
+exclude = ["*.md"]
+# None of the lint rules that fight the formatter are selected (COM812, ISC001/ISC002, the Q and D rules, W191;
+# https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules). E501 stays on: the formatter keeps lines
+# within 120 where it can, and a line it can't shorten (a long string) is still worth a look. A `# noqa` goes on
+# the first line of a statement the formatter splits, where ruff looks for it.
 
 [lint]
 select = [

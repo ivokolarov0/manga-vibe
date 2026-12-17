@@ -41,9 +41,17 @@ The house rules for Python are in [`ruff.toml`](../ruff.toml), checked by [ruff]
 on every pull request.
 
 ```bash
+.venv/Scripts/python -m ruff format .        # lay the code out: run it before committing
 .venv/Scripts/python -m ruff check .         # what's wrong
 .venv/Scripts/python -m ruff check --fix .   # fix what it can by itself
 ```
+
+The layout of the Python (line breaks, indentation, spacing, quotes) is made by `ruff format`, with the
+settings in `ruff.toml`'s `[format]`, and isn't argued over in reviews. `ruff format --check .` (in the tests
+and the Lint workflow) fails on a file it would change; `ruff format .` fixes it. Only `.py` files are
+formatted, never the docs' examples, templates, CSS or JavaScript. The commit that first formatted
+everything is in [`.git-blame-ignore-revs`](../.git-blame-ignore-revs), so `git blame` skips it (GitHub does
+by itself; locally, `git config blame.ignoreRevsFile .git-blame-ignore-revs` once).
 
 `ruff.toml` turns off only the rules that don't fit how MangaVibe is written, each with its reason; the
 others hold everywhere. A `# noqa: CODE` on a line needs a reason after it, and ruff says when one isn't

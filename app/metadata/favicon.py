@@ -59,10 +59,10 @@ def _get(url: str, limit: int, seen: dict) -> bytes | None:
         host = hostname + (f":{parts.port}" if parts.port else "")
         pinned = parts._replace(netloc=(f"[{ip}]" if ":" in ip else ip) + (f":{parts.port}" if parts.port else ""))
         try:
-            with httpx.Client(
+            with httpx.Client(  # noqa: SIM117 - clearer
                 timeout=6,
                 transport=http.transport,
-                follow_redirects=False,  # noqa: SIM117 - clearer
+                follow_redirects=False,
                 headers={"User-Agent": http.USER_AGENT},
             ) as c:
                 with c.stream(
