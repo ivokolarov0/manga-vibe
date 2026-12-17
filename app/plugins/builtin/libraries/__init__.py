@@ -14,11 +14,11 @@ plugin is off.
 """
 from pathlib import Path
 
-from fastapi import HTTPException
-from sqlalchemy import func
+from fastapi import HTTPException, Request
+from sqlalchemy import ColumnElement, func
 
 from app import config
-from app.plugins import HomeSection, Plugin
+from app.plugins import Context, HomeSection, Plugin
 from app.plugins.sdk import N_, Library, Series, Shelf, poster_version, t, tn
 
 from . import api, core
@@ -27,11 +27,11 @@ HERE = Path(__file__).parent
 _cleared = False  # CLEAR_LIBRARY_PASSWORD is applied once per start, not on every Reload plugins
 
 
-def _read(name):
+def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
-def _shelf_param(request):
+def _shelf_param(request: Request) -> int | None:
     value = request.query_params.get("shelf", "")
     return int(value) if value.isdigit() and int(value) > 0 else None
 
@@ -61,7 +61,7 @@ class Libraries(Plugin):
             "sheets": _read("unlock_dialog.html")}
 
     # --- what a request may see -------------------------------------------------------------------
-    def series_filter(self, ctx, request):
+    def series_filter(self, ctx: Context, request: Request, /) -> list[ColumnElement[bool]]:
         """Never a locked library's series; with shelf=<id>, only that library's (the home tabs).
         A locked one asked for is refused."""
         locked = core.locked_for(ctx.db, request)
@@ -73,12 +73,12 @@ class Libraries(Plugin):
             conds.append(core.shelf_column() == shelf)
         return conds
 
-    def series_info(self, ctx, series):
+    def series_info(self, ctx: Context, series: Series, /) -> dict | None:
         """The library it shows in: its own (moved by hand) or its folder's."""
         db = ctx.db
         folder = db.get(Library, series.library_id)
 
-        def shelf_of(shelf_id):
+        def shelf_of(shelf_id: int | None) -> dict | None:
             x = db.get(Shelf, shelf_id) if shelf_id is not None else None
             return {"id": x.id, "name": x.name} if x else None
 
@@ -89,7 +89,7 @@ class Libraries(Plugin):
     # at the top of Home: a card for each library, even when there's just one
     home_sections = [HomeSection("libraries", N_("Libraries"), kind="tiles", shape="wide", order=10)]
 
-    def home_section(self, ctx, request, key, limit):
+    def home_section(self, ctx: Context, request: Request, key: str, limit: int, /) -> list:
         """A card per library this person sees (with accounts, the ones an admin shares with them), with
         the cover of one of its series (a random one, a different one each time) and how many it has; a locked one without either. Opening one shows
         it in the Library (libraries.js, "home-tile"). Every library, even when there's only one."""
@@ -97,7 +97,7 @@ class Libraries(Plugin):
         locked, hidden = core.locked_for(db, request), core.hidden_ids(db)
         found = [s for s in db.query(Shelf).order_by(Shelf.id) if s.id not in hidden]
         n, col = api.counts(db, locked), core.shelf_column()
-        out = []
+        out: list[dict] = []
         for s in found[:limit]:
             # the cover of one of its series, picked at random each time Home loads
             cover = None if s.id in locked else (
@@ -110,7 +110,7 @@ class Libraries(Plugin):
                         "icon": "lock" if s.id in locked else "books"})
         return out
 
-    def reading_mode(self, ctx, series):
+    def reading_mode(self, ctx: Context, series: Series, /) -> tuple[str, str] | None:
         """Its library's reading mode, for series without their own."""
         shelf_id = core.shelf_id_of(ctx.db, series)
         shelf = ctx.db.get(Shelf, shelf_id) if shelf_id is not None else None
@@ -119,7 +119,7 @@ class Libraries(Plugin):
         return None
 
     # --- folders and switching on/off ----------------------------------------------------------------
-    def on_start(self, ctx) -> None:
+    def on_start(self, ctx: Context, /) -> None:
         """Every folder gets a library (also the ones added while the plugin was off)."""
         global _cleared
         if not _cleared:
@@ -127,10 +127,10 @@ class Libraries(Plugin):
             core.clear_from_env(ctx.db, config.CLEAR_LIBRARY_PASSWORD)
         core.ensure_folder_shelves(ctx.db)
 
-    def on_folders_changed(self, ctx) -> None:
+    def on_folders_changed(self, ctx: Context, /) -> None:
         core.ensure_folder_shelves(ctx.db)
 
-    def on_folder_removed(self, ctx, folder) -> None:
+    def on_folder_removed(self, ctx: Context, folder: Library, /) -> None:
         """The library the app made for this folder goes too, if the owner never set it up and it's
         empty now."""
         db = ctx.db
@@ -142,7 +142,7 @@ class Libraries(Plugin):
             db.delete(shelf)
         core.invalidate()
 
-    def can_switch_off(self, ctx) -> str | None:
+    def can_switch_off(self, ctx: Context, /) -> str | None:
         """Not while a library has a password: with libraries off, its series would show to everyone."""
         names = [n for (n,) in ctx.db.query(Shelf.name).filter(Shelf.password_hash.is_not(None))
                  .order_by(func.lower(Shelf.name))]

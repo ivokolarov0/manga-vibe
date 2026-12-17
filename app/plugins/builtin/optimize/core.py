@@ -20,17 +20,25 @@ import threading
 import time
 import warnings
 import zipfile
+from collections.abc import Callable
 from pathlib import Path, PurePosixPath
-from typing import cast
+from typing import Any, cast
 
 from PIL import Image, ImageChops, ImageCms, ImageOps
+from sqlalchemy import Row
+from sqlalchemy.orm import Session
 
 from app import config
+from app.plugins import Context, PluginManager
 from app.plugins.sdk import Book, Series, SessionLocal, get_setting, natural_key, read_only_mount, set_setting
 from app.scanner import archives, walker
 
 
 log = logging.getLogger("mangavibe.plugin.optimize")
+type Stop = Callable[[], bool]  # whether to stop now
+# what optimize_book made, for swap_in: {"pages": {old name: (temp, new name)}, "path", "format": "folder"} or
+# {"temp", "path", "format": "zip"}
+type Result = dict[str, Any]
 
 FORMATS = {"jxl": ("JXL", ".jxl"), "avif": ("AVIF", ".avif"), "webp": ("WEBP", ".webp")}
 QUALITY = {  # each encoder's own scale: these give pages of about the same look
@@ -51,7 +59,7 @@ NO_PERMISSION = ("MangaVibe's user can't write in this folder. Give it write acc
                  "or set PUID/PGID to the user that owns it, and restart the container.")
 
 # what the worker is doing, for status() and the badges; one worker at a time
-state = {"thread": None, "series": None, "series_id": None, "book_id": None, "book": 0, "books": 0,
+state: dict[str, Any] = {"thread": None, "series": None, "series_id": None, "book_id": None, "book": 0, "books": 0,
          "stop": False, "restart": False, "starter": None}
 _state_lock = threading.Lock()
 _queue_lock = threading.Lock()
@@ -68,7 +76,7 @@ class Blocked(Skip):
 
 # ---------------------------------------------------------------- one page
 
-def _prepare(im):
+def _prepare(im: Image.Image) -> Image.Image | None:
     """The page as it looks (EXIF rotation applied), in a mode the encoders take. Colours with an
     embedded profile (Adobe RGB, CMYK…) become sRGB, since the new file has no profile. Grey pages
     saved as colour (most scans) become grey, and an alpha channel nothing uses is dropped. None:
@@ -103,7 +111,7 @@ def _prepare(im):
     return im
 
 
-def _most_apart(a, b) -> int:
+def _most_apart(a: Image.Image, b: Image.Image) -> int:
     """How far apart two colour channels (mode L) are at the pixel where they differ most."""
     # (low, high) for a one-channel image; a tuple of such pairs only for images of several channels
     _, high = cast("tuple[int, int]", ImageChops.difference(a, b).getextrema())
@@ -145,20 +153,21 @@ def convert_page(data: bytes, fmt: str, quality: int) -> bytes | None:
     return new
 
 
-def _convertible(name, fmt):
+def _convertible(name: str, fmt: str) -> bool:
     ext = PurePosixPath(name.replace("\\", "/")).suffix.lower()
     return ext in CONVERT and ext != FORMATS[fmt][1]
 
 
-def _renamed(name, fmt):
+def _renamed(name: str, fmt: str) -> str:
     p = name.rsplit(".", 1)[0]
     return p + FORMATS[fmt][1]
 
 
 # ---------------------------------------------------------------- one book
 
-def candidate(book):
-    """True when the book is of a kind this can optimize (its pages decide the rest)."""
+def candidate(book: Book | Row) -> bool:
+    """True when the book (or a row with its format, error and missing_since) is of a kind this can optimize
+    (its pages decide the rest)."""
     return book.format in BOOK_FORMATS and not book.error and book.missing_since is None
 
 
@@ -170,7 +179,7 @@ def writable(folder: Path) -> None:
         raise Blocked(NO_PERMISSION)
 
 
-def _plan(book, fmt):
+def _plan(book: Book, fmt: str) -> tuple[list[str], dict[str, str]]:
     """(pages, {old name: new name}) for the pages that may be converted. Raises Skip."""
     try:
         pages = archives.list_pages(book.path, book.format)
@@ -180,7 +189,7 @@ def _plan(book, fmt):
         raise Skip("It has archives inside it")
     entries = pages if book.format == "folder" else archives.list_entries(book.path, book.format)
     taken = {e.lower() for e in entries}
-    names = {}
+    names: dict[str, str] = {}
     for p in pages:
         if _convertible(p, fmt):
             new = _renamed(p, fmt)
@@ -195,7 +204,8 @@ def _plan(book, fmt):
     return pages, names
 
 
-def optimize_book(book, fmt, quality, should_stop=lambda: False):
+def optimize_book(book: Book, fmt: str, quality: int,
+                  should_stop: Stop = lambda: False) -> tuple[Result, tuple[int, float]]:
     """Convert one book into hidden file(s) next to the old one. Returns (result, the old file's
     signature) for swap_in(), which puts it in place; raises Skip when there's nothing to do."""
     path = Path(book.path)
@@ -212,9 +222,9 @@ def optimize_book(book, fmt, quality, should_stop=lambda: False):
     return _convert_archive(book, path, pages, names, fmt, quality, should_stop), before
 
 
-def _convert_folder(folder: Path, names, fmt, quality, should_stop):
+def _convert_folder(folder: Path, names: dict[str, str], fmt: str, quality: int, should_stop: Stop) -> Result:
     """Each converted page as a hidden file in the folder: {old name: (hidden temp, new name)}."""
-    done = {}
+    done: dict[str, tuple[Path, str]] = {}
     try:
         for old, new in names.items():
             if should_stop():
@@ -234,7 +244,8 @@ def _convert_folder(folder: Path, names, fmt, quality, should_stop):
     return {"pages": done, "path": folder, "format": "folder"}
 
 
-def _convert_archive(book, path: Path, pages, names, fmt, quality, should_stop):
+def _convert_archive(book: Book, path: Path, pages: list[str], names: dict[str, str], fmt: str, quality: int,
+                     should_stop: Stop) -> Result:
     """The whole book as a new hidden .cbz next to the old file."""
     target = path if book.format == "zip" else path.with_suffix(".cbz")
     if target != path and target.exists():
@@ -271,7 +282,8 @@ def _convert_archive(book, path: Path, pages, names, fmt, quality, should_stop):
     return {"temp": temp, "path": target, "format": "zip"}
 
 
-def swap_in(db, book, result, before, should_stop=lambda: False):
+def swap_in(db: Session, book: Book, result: Result, before: tuple[int, float],
+            should_stop: Stop = lambda: False) -> tuple[int, int]:
     """Put the converted file(s) in place of the old ones and update the book's row, holding the
     scanner's lock so no scan reads the book halfway. Returns (bytes before, bytes after)."""
     while not walker._lock.acquire(timeout=5):  # a full scan is running: wait for it
@@ -309,7 +321,7 @@ def swap_in(db, book, result, before, should_stop=lambda: False):
     return before[0], book.file_size  # the whole book (for a folder: all its pages)
 
 
-def _swap_pages(db, book, folder: Path, result) -> None:
+def _swap_pages(db: Session, book: Book, folder: Path, result: Result) -> None:
     """A folder book: each new page in, then its old one out. A page whose old file can't be removed
     loses its new one again, so no page is ever there twice. If that happens after some pages were
     swapped, the book's row is updated to the folder as it is (those pages stay converted)."""
@@ -332,18 +344,19 @@ def _swap_pages(db, book, folder: Path, result) -> None:
         _discard(result)  # whatever wasn't moved in
 
 
-def _retry(fn, *args, tries=5):
+def _retry(fn: Callable[..., object], *args: object, tries: int = 5) -> None:
     """fn(*args), waiting a moment if Windows still has the file open (a page being read)."""
     for i in range(tries):
         try:
-            return fn(*args)
+            fn(*args)
+            return
         except PermissionError:
             if i == tries - 1:
                 raise
             time.sleep(1)
 
 
-def _discard(result) -> None:
+def _discard(result: Result) -> None:
     if result["format"] == "folder":
         for temp, _ in result["pages"].values():
             temp.unlink(missing_ok=True)
@@ -361,12 +374,12 @@ def clean_leftovers(folder: Path) -> None:
 
 # ---------------------------------------------------------------- the queue
 
-def records(ctx, series):
+def records(ctx: Context, series: Series | int) -> dict[str, dict]:
     """{book id: what happened to it} for a series: {"size", "mtime", "before", "after"} or "error"."""
     return ctx.get_series_data(series, "books", {}) or {}
 
 
-def todo(book, rec, retry=False):
+def todo(book: Book | Row, rec: dict | None, retry: bool = False) -> bool:
     """Whether a book still needs optimizing: never tried at its current file, or it failed and the
     owner asks again (retry). A book that was optimized or had nothing to convert is done."""
     if not candidate(book):
@@ -376,13 +389,13 @@ def todo(book, rec, retry=False):
     return retry and "error" in rec
 
 
-def queue():
+def queue() -> list[int]:
     """The series ids waiting, read fresh (not from a long-lived session's cache)."""
     with SessionLocal() as db:
         return list(get_setting(db, QUEUE_KEY, []) or [])
 
 
-def _edit_queue(change):
+def _edit_queue(change: Callable[[list[int]], list[int]]) -> list[int]:
     """Change the queue in one step: the worker and the buttons both change it, so each reads it
     fresh and writes it back under one lock (no change of the other is lost)."""
     with _queue_lock, SessionLocal() as db:
@@ -392,11 +405,11 @@ def _edit_queue(change):
         return q
 
 
-def add_to_queue(series_ids, first=False):
+def add_to_queue(series_ids: list[int], first: bool = False) -> int:
     """Queue series (first: before the others). Returns how many weren't queued yet."""
-    added = []
+    added: list[int] = []
 
-    def change(q):
+    def change(q: list[int]) -> list[int]:
         added.extend(s for s in series_ids if s not in q)
         if first:
             return list(series_ids) + [s for s in q if s not in series_ids]
@@ -406,11 +419,11 @@ def add_to_queue(series_ids, first=False):
     return len(added)
 
 
-def totals(db):
+def totals(db: Session) -> dict[str, int]:
     return get_setting(db, TOTALS_KEY, {"books": 0, "before": 0, "after": 0}) or {}
 
 
-def series_to_optimize(db):
+def series_to_optimize(db: Session) -> list[int]:
     """Ids of series with books that may still be optimized (not done at their current file), in
     title order. Two queries, however big the library."""
     from app.plugins.sdk import PluginSeriesData
@@ -420,15 +433,17 @@ def series_to_optimize(db):
                      Book.mtime)
             .join(Series, Book.series_id == Series.id).filter(Series.missing_since.is_(None))
             .order_by(Series.sort_title, Series.id))
-    out, seen = [], set()
+    out: list[int] = []
+    seen: set[int] = set()
     for b in rows:
-        if b.series_id not in seen and todo(b, (recs.get(b.series_id) or {}).get(str(b.id))):
+        series_recs = recs.get(b.series_id)
+        if b.series_id not in seen and todo(b, series_recs.get(str(b.id)) if isinstance(series_recs, dict) else None):
             seen.add(b.series_id)
             out.append(b.series_id)
     return out
 
 
-def start(plugin_ctx) -> None:
+def start(plugin_ctx: Context) -> None:
     """Start the worker. One that is still running may be past its last look at the queue, or
     stopping (Stop, Reload plugins): it starts a new one for the queue when it ends."""
     with _state_lock:
@@ -447,12 +462,12 @@ def stop() -> None:
     _edit_queue(lambda q: [])
 
 
-def running():
+def running() -> bool:
     t = state["thread"]
     return t is not None and t.is_alive()
 
 
-def _work(ctx) -> None:
+def _work(ctx: Context) -> None:
     should_stop = lambda: state["stop"] or ctx.should_stop()  # noqa: E731
     try:
         while not should_stop():
@@ -481,12 +496,12 @@ def _work(ctx) -> None:
                 state["thread"] = starter.run_in_thread(_work)
 
 
-def plugins_manager():
+def plugins_manager() -> PluginManager:
     from app.plugins import manager
     return manager
 
 
-def _optimize_series(ctx, series_id, should_stop) -> bool:
+def _optimize_series(ctx: Context, series_id: int, should_stop: Stop) -> bool:
     """Optimize the series' books that need it. True when the owner asked for it again while it ran
     (Optimize this series, to retry failed books): it is then done once more."""
     from app.plugins.builtin.optimize import settings_of
@@ -522,10 +537,10 @@ def _optimize_series(ctx, series_id, should_stop) -> bool:
     return False
 
 
-BLOCKED = object()
+BLOCKED: dict = {}  # a record of its own, told apart by `is`
 
 
-def _optimize_one(ctx, book, fmt, quality, should_stop):
+def _optimize_one(ctx: Context, book: Book, fmt: str, quality: int, should_stop: Stop) -> dict | None:
     """Optimize a book and say what happened, as its record. None when it was stopped, BLOCKED when
     nothing can be written there now (not remembered, so it's tried again later)."""
     t0 = time.monotonic()
@@ -557,7 +572,7 @@ def _optimize_one(ctx, book, fmt, quality, should_stop):
     return {"size": book.file_size, "mtime": book.mtime, "before": old, "after": new}
 
 
-def _size(n) -> str | None:
+def _size(n: float) -> str | None:
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
             return f"{n:.0f} {unit}" if unit in ("B", "KB") else f"{n:.1f} {unit}"

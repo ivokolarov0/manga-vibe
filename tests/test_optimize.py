@@ -335,6 +335,7 @@ def test_read_only_isnt_remembered(on, monkeypatch):
 
 def test_folder_needs_room_for_all_its_pages(monkeypatch):
     from types import SimpleNamespace
+    from app.models import Book
     from app.plugins.builtin.optimize import core
     folder = ROOT / "Optimize Room" / "Chapter 1"
     folder.mkdir(parents=True)
@@ -342,7 +343,7 @@ def test_folder_needs_room_for_all_its_pages(monkeypatch):
         (folder / f"{i:03d}.png").write_bytes(png((40, 40, 40), size=(600, 900)))
     one_page = (folder / "001.png").stat().st_size
     monkeypatch.setattr(core.shutil, "disk_usage", lambda p: SimpleNamespace(free=one_page * 2))
-    book = SimpleNamespace(path=str(folder), format="folder")
+    book = Book(path=str(folder), format="folder")
     with pytest.raises(core.Blocked, match="free space"):
         core.optimize_book(book, "jxl", 85)
     assert not list(folder.glob(".mvopt-*"))

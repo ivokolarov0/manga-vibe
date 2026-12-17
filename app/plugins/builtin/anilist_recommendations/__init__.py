@@ -15,7 +15,7 @@ them itself. Switched off, the series page shows nothing extra. The id stays "an
 import shutil
 from pathlib import Path
 
-from app.plugins import Action, Plugin, SettingDef
+from app.plugins import Action, ActionResult, Context, Plugin, SettingDef
 from app.plugins.sdk import PluginSeriesData, t, tn
 
 from . import core
@@ -62,7 +62,7 @@ class AniListRecommendations(Plugin):
     js = (HERE / "recs.js").read_text(encoding="utf-8")
     css = (HERE / "recs.css").read_text(encoding="utf-8")
 
-    def status(self, ctx):
+    def status(self, ctx: Context, /) -> str:
         series = (ctx.db.query(PluginSeriesData.series_id)
                   .filter(PluginSeriesData.plugin == self.id, PluginSeriesData.key.in_([core.KEY, core.MB_KEY]))
                   .distinct().count())
@@ -72,7 +72,7 @@ class AniListRecommendations(Plugin):
         return " · ".join([tn("Saved for {n} series", "Saved for {n} series", series),
                            tn("{n} cover ({size} MB)", "{n} covers ({size} MB)", covers, size=f"{size / 1048576:.1f}")])
 
-    def run_global_action(self, ctx, action_key) -> str | None:
+    def run_global_action(self, ctx: Context, action_key: str, /) -> ActionResult:
         if action_key == "clear":
             ctx.db.query(PluginSeriesData).filter_by(plugin=self.id).delete(synchronize_session=False)
             shutil.rmtree(core.covers_dir(ctx), ignore_errors=True)
