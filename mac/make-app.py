@@ -82,7 +82,7 @@ DMG_ICONS = {"MangaVibe.app": (170, 190), "Applications": (470, 190)}
 DMG_ICON_SIZE = 128
 
 
-def fetch(url, sha256):
+def fetch(url: str, sha256: str) -> bytes:
     """The file's bytes, from the cache or downloaded; stops when the checksum is wrong."""
     cache = BUILD / "downloads" / url.rsplit("/", 1)[1]
     if cache.is_file() and hashlib.sha256(cache.read_bytes()).hexdigest() == sha256:
@@ -103,7 +103,7 @@ def fetch(url, sha256):
     return data
 
 
-def clear(app):
+def clear(app: Path) -> None:
     """Remove an earlier build of the app. Anything that doesn't look like MangaVibe.app is refused;
     a build that stopped half way (no Resources/base/sha yet) is an app too, so it can simply be run
     again."""
@@ -121,7 +121,7 @@ def clear(app):
     shutil.rmtree(app)
 
 
-def info_plist(version):
+def info_plist(version: str) -> dict:
     """Contents/Info.plist. The version is the release's (3.20.0) or git describe's (3.19.0-4-gabc1234),
     of which macOS wants only the numbers for CFBundleVersion (0.0.0 for a checkout without tags)."""
     numbers = version.split("-", 1)[0]
@@ -145,7 +145,7 @@ def info_plist(version):
     }
 
 
-def arch_name(machine=None):
+def arch_name(machine: str | None = None) -> str:
     """arm64 (Apple Silicon) or x86_64 (Intel): this Mac's processor. An Intel Python under Rosetta
     says x86_64 (platform.machine()), so the hardware is asked too (hw.optional.arm64)."""
     if machine is None:
@@ -159,14 +159,14 @@ def arch_name(machine=None):
     return "arm64" if machine.lower() in ("arm64", "aarch64") else "x86_64"
 
 
-def add_python(res, arch):
+def add_python(res: Path, arch: str) -> None:
     with tarfile.open(fileobj=io.BytesIO(fetch(*PYTHON[arch]))) as tar:
         tar.extractall(res, filter="data")  # the archive's top folder is python/ (relative symlinks are kept)
     if not (res / "python" / "bin" / "python3").is_file():
         sys.exit("The Python archive has no python/bin/python3")
 
 
-def add_tools(res, arch):
+def add_tools(res: Path, arch: str) -> None:
     tools = res / "tools"
     tools.mkdir()
     for (url, sha256), want in ((UV[arch], {"uv": "uv"}),
@@ -185,13 +185,13 @@ def add_tools(res, arch):
         sys.exit("This 7-Zip can't read RAR files")
 
 
-def add_packages(res):
+def add_packages(res: Path) -> None:
     subprocess.run([str(res / "tools" / "uv"), "pip", "install", "--no-cache",
                     "--python", str(res / "python" / "bin" / "python3"), "--break-system-packages",
                     "-r", str(ROOT / "requirements.txt")], check=True)
 
 
-def add_code(res, contents, version):
+def add_code(res: Path, contents: Path, version: str) -> None:
     skip = shutil.ignore_patterns("__pycache__", "*.pyc")
     shutil.copytree(ROOT / "app", res / "app", ignore=skip)
     shutil.copytree(ROOT / "examples", res / "examples", ignore=skip)
@@ -220,13 +220,13 @@ def add_code(res, contents, version):
     (contents / "PkgInfo").write_text("APPL????", encoding="ascii")
 
 
-def stub_command(out, arch):
+def stub_command(out: Path, arch: str) -> list[str]:
     """clang's arguments for Contents/MacOS/MangaVibe."""
     return ["clang", "-O2", "-Wall", "-Werror", "-arch", arch, f"-mmacosx-version-min={MIN_MACOS}",
             "-o", str(out), str(STUB)]
 
 
-def add_program(res, contents, arch):
+def add_program(res: Path, contents: Path, arch: str) -> None:
     """Contents/MacOS/MangaVibe: the small program that runs the launcher on the app's Python in its
     own process (mac/stub.c), so macOS sees MangaVibe.app, its name and its menu bar icon."""
     if not (res / "python" / "lib" / "libpython3.12.dylib").is_file():
@@ -240,7 +240,7 @@ def add_program(res, contents, arch):
     program.chmod(0o755)
 
 
-def is_macho(path):
+def is_macho(path: Path) -> bool:
     """True for a Mach-O program or library (thin or universal), which codesign must sign itself."""
     try:
         with open(path, "rb") as f:
@@ -251,7 +251,7 @@ def is_macho(path):
                      b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca")
 
 
-def sign(app):
+def sign(app: Path) -> None:
     """Ad-hoc sign every program and library inside first, then the app (inside out, as Apple
     asks: --deep doesn't look into Resources), and check the result."""
     files = [p for p in app.rglob("*") if p.is_file() and not p.is_symlink() and is_macho(p)]
@@ -263,7 +263,7 @@ def sign(app):
     subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
 
 
-def dmg_settings(app):
+def dmg_settings(app: Path) -> dict:
     """dmgbuild's settings: the app, an Applications shortcut to drag it onto, the background."""
     return {
         "format": "ULMO",  # lzma: the smallest (macOS 10.15+; the app needs 11)
@@ -282,11 +282,11 @@ def dmg_settings(app):
     }
 
 
-def dmg_name(version, arch):
+def dmg_name(version: str, arch: str) -> str:
     return f"MangaVibe-{version}-mac-{DMG_NAMES[arch]}.dmg"
 
 
-def make_dmg(app, res, version, arch):
+def make_dmg(app: Path, res: Path, version: str, arch: str) -> Path:
     """mac/build/MangaVibe-<version>-mac-<arm64|intel>.dmg. dmgbuild is installed for this build
     only (into a temporary folder, with the app's uv), not into this Mac's Python."""
     if app.name != "MangaVibe.app":  # the .dmg's layout (DMG_ICONS) and its shortcut name the app so
@@ -307,14 +307,14 @@ def make_dmg(app, res, version, arch):
     return dmg
 
 
-def _clean_env(**extra):
+def _clean_env(**extra: str) -> dict[str, str]:
     """No PYTHONPATH or user site from this Mac: only the app's own Python and packages count."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
     env.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", **extra)
     return env
 
 
-def main():
+def main() -> None:
     if sys.platform != "darwin":
         sys.exit("This builds the Mac app; run it on a Mac.")
     sys.stdout.reconfigure(line_buffering=True)  # in order with uv's output
@@ -359,7 +359,7 @@ def main():
         print(f"\nDisk image: {dmg} ({dmg.stat().st_size / 1e6:.0f} MB)")
 
 
-def app_version():
+def app_version() -> str:
     """The version for Info.plist: the newest tag without its v, plus how far past it."""
     out = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True, text=True)
     v = out.stdout.strip() or "0.0.0-dev"

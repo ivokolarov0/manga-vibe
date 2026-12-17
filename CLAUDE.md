@@ -12,9 +12,8 @@
   fails on any error. Fix the type rather than adding `# type: ignore` or `cast`. In tests, `db.get_one()`
   for a row that must be there, and `tests/conftest.py`'s `found`, `pixel` and `load_file`.
   Plugin hooks stay typed and positional-only (`tests/contracts/test_plugin_hooks.py`).
-- Annotate the functions you write or change (arguments and return type), everywhere but tests. ruff
-  requires it in the files `ruff.toml`'s per-file-ignores lists for ANN; when you annotate a whole folder,
-  add it to that list. A router whose routes are annotated says `route_class=Route` (`app/api/common.py`), or
+- Annotate every function (arguments and return type), everywhere but tests: ruff's ANN rules require it.
+  A router whose routes are annotated says `route_class=Route` (`app/api/common.py`), or
   FastAPI takes `-> dict` as a response model (`tests/test_routes.py`).
 - Don't run `ruff check --fix` with import sorting (`I`) or `RUF022`: they reorder hand-grouped imports and
   `__all__`, such as `app/plugins/sdk.py`'s, whose comments are the SDK's documentation.

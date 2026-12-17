@@ -23,15 +23,15 @@ SOFT = (120, 108, 100)
 ACCENT = (255, 122, 89)  # the app icon's orange
 
 
-def draw(scale):
+def draw(scale: int) -> Image.Image:
     w, h = WIDTH * scale, HEIGHT * scale
     img = Image.new("RGB", (w, h), BACKGROUND)
     d = ImageDraw.Draw(img)
 
-    def font(size):
+    def font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
         return ImageFont.load_default(size=size * scale)
 
-    def centered(y, text, size, fill):
+    def centered(y: float, text: str, size: int, fill: tuple[int, int, int]) -> None:
         f = font(size)
         width = d.textlength(text, font=f)
         d.text(((w - width) / 2, y * scale), text, font=f, fill=fill)

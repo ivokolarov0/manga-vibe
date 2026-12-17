@@ -73,17 +73,12 @@ missing), and an answer that may be `None` gets an `assert x is not None` before
 pattern that must be in a page, `pixel()` for a picture's pixel, `load_file()` for a script that isn't a
 module, `connections_in_use()` for the database pool.
 
-Functions carry type annotations, their arguments and what they return (ruff's `ANN` rules). So far that's
-required in the plugin core (`app/contracts/`, and `app/plugins/`'s `__init__.py`, `sdk.py`, `check.py`, `query.py`,
-`web.py`), in `app/api/`, `app/metadata/` and `app/scanner/`, in `app/`'s own modules, in the built-in
-plugins (`app/plugins/builtin/`), in `demo/`, in the example plugins (`examples/plugins/`, whose hooks are
-typed and positional-only like `Plugin`'s), in the desktop apps' launcher (`desktop/`, where pywebview's,
-pystray's and AppKit's objects are `Any`: they aren't in the dev venv) and in `build.py`, `dev.py` and `preview.py`;
-`ruff.toml`'s per-file-ignores lists where it is, and the list grows a folder at a time, each in a pull
-request that annotates it. Not in tests. A built-in plugin's router says `route_class=Route` too (from
-`app.plugins.sdk`), so a route's return annotation isn't taken as a response model. `Any` is fine where a
-value really is anything (a plugin's settings
-and saved data). A job's hooks (`parse_name()`, `query_schema()`, `attention_rows()`...) aren't on `Plugin`:
+Functions carry type annotations, their arguments and what they return (ruff's `ANN` rules), everywhere but
+in tests: the app, the plugins (the example plugins' hooks are typed and positional-only like `Plugin`'s),
+the desktop apps and their build scripts, `demo/` and the scripts at the top. A built-in plugin's router
+says `route_class=Route` too (from `app.plugins.sdk`), so a route's return annotation isn't taken as a
+response model. `Any` is fine where a value really is anything (a plugin's settings and saved data), and
+for pywebview's, pystray's and AppKit's objects in `desktop/` (they aren't in the dev venv). A job's hooks (`parse_name()`, `query_schema()`, `attention_rows()`...) aren't on `Plugin`:
 `app/contracts` has a `Protocol` for each, and `isinstance(p, FileNameParser)` tells the type checker the
 plugin has them.
 

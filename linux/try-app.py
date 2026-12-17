@@ -47,25 +47,28 @@ import sys
 import tempfile
 import time
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+type Launcher = subprocess.Popen[bytes]
 SHA_GOOD, SHA_BAD = "1" * 40, "2" * 40
 UP_LINE = "[launcher] MangaVibe answers at "  # desktop/launcher.py supervise(), once it has seen the app answer
 
 
-def free_port():
+def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
-def get(port, path, timeout=2):
+def get(port: int, path: str, timeout: float = 2) -> Any:
     with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=timeout) as r:
         return json.loads(r.read() or b"{}")
 
 
-def wait_until(what, test, limit=120):
+def wait_until(what: str, test: Callable[[], object], limit: float = 120) -> None:
     end = time.monotonic() + limit
     error = None
     while time.monotonic() < end:
@@ -78,12 +81,12 @@ def wait_until(what, test, limit=120):
     raise SystemExit(f"FAILED: {what} (waited {limit} s)" + (f"; last error: {error!r}" if error else ""))
 
 
-def port_free(port):
+def port_free(port: int) -> bool:
     with socket.socket() as s:
         return s.connect_ex(("127.0.0.1", port)) != 0
 
 
-def app_child(launcher):
+def app_child(launcher: Launcher) -> int | None:
     """The app process the launcher started (python -m uvicorn), or None. The start script execs the
     launcher, so the launcher is the process that was started (an AppImage's too: its runtime execs
     AppRun after mounting, and the process that keeps the mount is a child as well, so by name)."""
@@ -98,7 +101,7 @@ class Target:
     what menu and autostart entries run. Everything runs with a home folder of its own, so a
     MangaVibe of yours (its menu entry, a running one) is never touched."""
 
-    def __init__(self, args, root):
+    def __init__(self, args: list[str], root: Path) -> None:
         self.kind, self.home, self.token = "folder", root / "home", str(root)
         self.home.mkdir()
         if "--appimage" in args:
@@ -118,7 +121,7 @@ class Target:
         self.program = str(self.folder / "mangavibe")
         self.cmd = [self.program]
 
-    def env(self, **extra):
+    def env(self, **extra: str) -> dict[str, str]:
         env = {k: v for k, v in os.environ.items()
                if k not in ("APPIMAGE", "APPDIR", "WAYLAND_DISPLAY") and not k.startswith("XDG_")}
         env.update(HOME=str(self.home), MANGAVIBE_TRY=self.token)  # the token: launchers() finds ours
@@ -128,7 +131,7 @@ class Target:
         return env
 
 
-def install_tarball(tarball, root, home):
+def install_tarball(tarball: Path, root: Path, home: Path) -> None:
     """Unpack the tarball and run its install.sh as a person does, with a home folder of its own;
     check what it put where."""
     unpacked = root / "unpacked"
@@ -147,7 +150,7 @@ def install_tarball(tarball, root, home):
           "its icon, ~/.local/bin/mangavibe")
 
 
-def uninstall_tarball(t):
+def uninstall_tarball(t: Target) -> None:
     """install.sh --uninstall while MangaVibe runs from the installed folder without a window
     (--headless, as a service would): it can't be asked to quit, so install.sh stops it with SIGTERM
     (the clean way), then removes everything but the data."""
@@ -179,7 +182,7 @@ def uninstall_tarball(t):
           "    removed the app, its menu entry and link; the data stayed")
 
 
-def times_up(data):
+def times_up(data: Path) -> int:
     """How often the launcher has seen the app answer, from its log."""
     try:
         return (data / "logs" / "mangavibe.log").read_text(errors="replace").count(UP_LINE)
@@ -187,7 +190,7 @@ def times_up(data):
         return 0
 
 
-def restart_app(launcher, data):
+def restart_app(launcher: Launcher, data: Path) -> None:
     """Kill the app; the launcher starts it again. Returns once the old one is gone."""
     # only an app the launcher has seen answer counts as crashed (started again); killed before
     # that, it counts as a failed start and the launcher stops
@@ -199,7 +202,7 @@ def restart_app(launcher, data):
     wait_until("the old app to go", lambda: app_child(launcher) != pid, 30)
 
 
-def a_version(code, folder, sha, base_sha, broken=False):
+def a_version(code: Path, folder: Path, sha: str, base_sha: str, broken: bool = False) -> Path:
     """DATA_DIR/code/<sha> as the updater leaves a download: the code and .image (the app it was made for)."""
     d = code / sha
     skip = shutil.ignore_patterns("__pycache__", "*.pyc")
@@ -211,12 +214,12 @@ def a_version(code, folder, sha, base_sha, broken=False):
     return d
 
 
-def snapshot(folder):
+def snapshot(folder: Path) -> dict[str, tuple[int, int]]:
     """Every path in the folder with its size and time: what running it must not change."""
     return {str(p.relative_to(folder)): (p.lstat().st_size, p.lstat().st_mtime_ns) for p in folder.rglob("*")}
 
 
-def main():
+def main() -> None:
     global SCREENS
     args = sys.argv[1:]
     root = Path(tempfile.mkdtemp(prefix="mangavibe-target-")).resolve()
@@ -234,14 +237,14 @@ def main():
                 AUTO_UPDATE="1", START_WORKERS="0")
     print(f"Trying {t.program} ({t.kind}); data folder {data}, port {port}")
     output = open(data / "launcher-output.txt", "a")
-    running = []
+    running: list[Launcher] = []
 
-    def start():
+    def start() -> Launcher:
         running.append(subprocess.Popen([*t.cmd, "--headless"], env=env, stdout=output, stderr=subprocess.STDOUT))
         wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
         return running[-1]
 
-    def stop(launcher):
+    def stop(launcher: Launcher) -> None:
         """What logging out, `kill` or systemd does: SIGTERM to the launcher, which stops the app first."""
         launcher.send_signal(signal.SIGTERM)
         rc = launcher.wait(timeout=60)
@@ -424,12 +427,12 @@ print(json.dumps([info for _, info in found]))
 PRELUDE = "import sys; sys.path.insert(0, sys.argv.pop(1)); import linux; linux.load_girepository()\n"
 
 
-def helper_command(folder, script, *args):
+def helper_command(folder: Path, script: str, *args: object) -> list[str]:
     return [str(folder / "python" / "bin" / "python3"), "-s", "-B", "-c", PRELUDE + script, str(folder),
             *map(str, args)]
 
 
-def helper(folder, script, *args):
+def helper(folder: Path, script: str, *args: object) -> Any:
     """Run one of the helpers above on the app's Python; its JSON output."""
     out = subprocess.run(helper_command(folder, script, *args), capture_output=True, text=True, timeout=30)
     if out.returncode != 0:
@@ -437,11 +440,11 @@ def helper(folder, script, *args):
     return json.loads(out.stdout)
 
 
-def launchers(t):
+def launchers(t: Target) -> list[int]:
     """The launchers this run started (the start script execs them): by the token in their
     environment, so a MangaVibe of yours running at the same time doesn't count."""
     out = subprocess.run(["pgrep", "-f", r"/launcher\.py"], capture_output=True, text=True)
-    found = []
+    found: list[int] = []
     for pid in map(int, out.stdout.split()):
         try:
             if f"MANGAVIBE_TRY={t.token}".encode() in Path(f"/proc/{pid}/environ").read_bytes().split(b"\0"):
@@ -454,14 +457,14 @@ def launchers(t):
 SCREENS = ROOT / "linux" / "build" / "screens"  # main() adds the kind: folder, appimage, tarball
 
 
-def screenshot(name):
+def screenshot(name: str) -> None:
     shots = SCREENS
     shots.mkdir(parents=True, exist_ok=True)
     if shutil.which("import"):  # ImageMagick
         subprocess.run(["import", "-window", "root", str(shots / name)], capture_output=True)
 
 
-def window_rounds(t):
+def window_rounds(t: Target) -> None:
     """6-13: the window and the tray icon, as a person uses them."""
     folder = t.folder
     root = Path(tempfile.mkdtemp(prefix="mangavibe-window-")).resolve()
@@ -575,7 +578,7 @@ def window_rounds(t):
     shutil.rmtree(root, ignore_errors=True)
 
 
-def first_run_round(t):
+def first_run_round(t: Target) -> None:
     """14: started the first time (no launcher.json, nothing from the environment), the window shows
     the first-run page and nothing starts until it is saved; quitting from there leaves nothing
     behind. Saving it is tested in tests/test_linux_app.py."""
