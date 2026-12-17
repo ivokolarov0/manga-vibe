@@ -47,7 +47,7 @@ OLD_FILES = ("desktop.py",)  # what 3.19.0 installs had instead of windows.py
 PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, *OLD_FILES, "mangavibe.ico")
 
 
-def fetch(url, sha256):
+def fetch(url: str, sha256: str) -> bytes:
     """The file's bytes, from the cache or downloaded; stops when the checksum is wrong."""
     cache = BUILD / "downloads" / url.rsplit("/", 1)[1]
     if cache.is_file() and hashlib.sha256(cache.read_bytes()).hexdigest() == sha256:
@@ -62,7 +62,7 @@ def fetch(url, sha256):
     return data
 
 
-def clear(dest):
+def clear(dest: Path) -> None:
     """Remove an earlier build's parts. Anything else in the folder stays; a folder that doesn't
     look like an install is refused. A build that stopped half way (only some of PARTS, no base\\sha
     yet) is an install too, so it can simply be run again."""
@@ -82,14 +82,14 @@ def clear(dest):
             p.unlink()
 
 
-def add_python(dest):
+def add_python(dest: Path) -> None:
     with tarfile.open(fileobj=io.BytesIO(fetch(*PYTHON))) as tar:
         tar.extractall(dest, filter="data")  # the archive's top folder is python/
     if not (dest / "python" / "python.exe").is_file():
         sys.exit("The Python archive has no python/python.exe")
 
 
-def add_tools(dest):
+def add_tools(dest: Path) -> None:
     tools = dest / "tools"
     tools.mkdir()
     with zipfile.ZipFile(io.BytesIO(fetch(*UV))) as z:
@@ -108,13 +108,13 @@ def add_tools(dest):
         sys.exit("This 7-Zip can't read RAR files")
 
 
-def add_packages(dest):
+def add_packages(dest: Path) -> None:
     subprocess.run([str(dest / "tools" / "uv.exe"), "pip", "install", "--no-cache",
                     "--python", str(dest / "python" / "python.exe"), "--break-system-packages",
                     "-r", str(ROOT / "requirements.txt")], check=True)
 
 
-def add_code(dest):
+def add_code(dest: Path) -> None:
     skip = shutil.ignore_patterns("__pycache__", "*.pyc")
     shutil.copytree(ROOT / "app", dest / "app", ignore=skip)
     shutil.copytree(ROOT / "examples", dest / "examples", ignore=skip)
@@ -140,7 +140,7 @@ def add_code(dest):
     (base / "sha").write_text(sha + "\n", encoding="utf-8")
 
 
-def main():
+def main() -> None:
     if sys.platform != "win32":
         sys.exit("This builds the Windows folder; run it on Windows.")
     sys.stdout.reconfigure(line_buffering=True)  # in order with uv's output
@@ -176,7 +176,7 @@ def main():
         print(f"\nInstaller: {setup} ({setup.stat().st_size / 1e6:.0f} MB)")
 
 
-def find_iscc():
+def find_iscc() -> Path | None:
     """ISCC.exe of Inno Setup 6: on PATH, or where its installer puts it (for this user or for all)."""
     found = shutil.which("iscc")
     places = [Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Inno Setup 6" / "ISCC.exe",
@@ -185,7 +185,7 @@ def find_iscc():
     return Path(found) if found else next((p for p in places if p.is_file()), None)
 
 
-def app_version():
+def app_version() -> str:
     """The version for the installer's name: the newest tag without its v, plus how far past it."""
     out = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True, text=True)
     v = out.stdout.strip() or "0.0.0-dev"

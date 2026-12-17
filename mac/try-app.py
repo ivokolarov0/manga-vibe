@@ -36,24 +36,27 @@ import sys
 import tempfile
 import time
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 SHA_GOOD, SHA_BAD = "1" * 40, "2" * 40
+type Launcher = subprocess.Popen[bytes]
 
 
-def free_port():
+def free_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
-def get(port, path, timeout=2):
+def get(port: int, path: str, timeout: float = 2) -> Any:
     with urllib.request.urlopen(f"http://127.0.0.1:{port}{path}", timeout=timeout) as r:
         return json.loads(r.read() or b"{}")
 
 
-def wait_until(what, test, limit=120):
+def wait_until(what: str, test: Callable[[], object], limit: float = 120) -> None:
     end = time.monotonic() + limit
     error = None
     while time.monotonic() < end:
@@ -66,7 +69,7 @@ def wait_until(what, test, limit=120):
     raise SystemExit(f"FAILED: {what} (waited {limit} s)" + (f"; last error: {error!r}" if error else ""))
 
 
-def app_child(launcher):
+def app_child(launcher: Launcher) -> int | None:
     """The app process the launcher started (python -m uvicorn), or None."""
     out = subprocess.run(["pgrep", "-P", str(launcher.pid)], capture_output=True, text=True).stdout.split()
     return int(out[0]) if out else None
@@ -75,7 +78,7 @@ def app_child(launcher):
 UP_LINE = "[launcher] MangaVibe answers at "  # desktop/launcher.py supervise(), once it has seen the app answer
 
 
-def times_up(data):
+def times_up(data: Path) -> int:
     """How often the launcher has seen the app answer, from its log."""
     try:
         return (data / "logs" / "mangavibe.log").read_text(errors="replace").count(UP_LINE)
@@ -83,7 +86,7 @@ def times_up(data):
         return 0
 
 
-def restart_app(launcher, data):
+def restart_app(launcher: Launcher, data: Path) -> None:
     """Kill the app; the launcher starts it again. Returns once the old one is gone."""
     # only an app the launcher has seen answer counts as crashed (started again); killed before
     # that, it counts as a failed start and the launcher stops
@@ -95,7 +98,7 @@ def restart_app(launcher, data):
     wait_until("the old app to go", lambda: app_child(launcher) != pid, 30)
 
 
-def a_version(code, res, sha, base_sha, broken=False):
+def a_version(code: Path, res: Path, sha: str, base_sha: str, broken: bool = False) -> Path:
     """DATA_DIR/code/<sha> as the updater leaves a download: the code and .image (the app it was made for)."""
     d = code / sha
     skip = shutil.ignore_patterns("__pycache__", "*.pyc")
@@ -107,7 +110,7 @@ def a_version(code, res, sha, base_sha, broken=False):
     return d
 
 
-def from_dmg(dmg):
+def from_dmg(dmg: Path) -> Path:
     """Install from the .dmg as a person does: open it (a screenshot of its Finder window), check it
     holds the app and an Applications shortcut, copy the app out, eject. Returns the copied app."""
     shots = ROOT / "mac" / "build" / "screens"
@@ -133,7 +136,7 @@ def from_dmg(dmg):
     return apps / "MangaVibe.app"
 
 
-def main():
+def main() -> None:
     given = [a for a in sys.argv[1:] if not a.startswith("--")]
     copied = None
     if "--dmg" in sys.argv:
@@ -155,14 +158,14 @@ def main():
            "AUTO_UPDATE": "1", "START_WORKERS": "0"}
     print(f"Data folder {data}, port {port}")
     output = open(data / "launcher-output.txt", "a")
-    running = []
+    running: list[Launcher] = []
 
-    def start():
+    def start() -> Launcher:
         running.append(subprocess.Popen([str(program), "--headless"], env=env, stdout=output, stderr=subprocess.STDOUT))
         wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
         return running[-1]
 
-    def stop(launcher):
+    def stop(launcher: Launcher) -> None:
         """What logging out or `kill` does: SIGTERM to the launcher, which stops the app first."""
         launcher.send_signal(signal.SIGTERM)
         rc = launcher.wait(timeout=60)
@@ -251,13 +254,13 @@ print(json.dumps([{"owner": w.get("kCGWindowOwnerName"), "pid": int(w["kCGWindow
 """
 
 
-def launcher_pids(app):
+def launcher_pids(app: Path) -> list[int]:
     """The launchers running from this app: its program runs the launcher in its own process."""
     out = subprocess.run(["pgrep", "-f", f"{app}/Contents/MacOS/MangaVibe"], capture_output=True, text=True)
     return [int(p) for p in out.stdout.split()]
 
 
-def all_windows(res):
+def all_windows(res: Path) -> list[dict[str, Any]]:
     """Every window, asked with the app's Python, which must not write bytecode into the signed app."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}  # no conda/pyenv PYTHONHOME
     out = subprocess.run([str(res / "python" / "bin" / "python3"), "-s", "-B", "-c", WINDOWS],
@@ -265,17 +268,17 @@ def all_windows(res):
     return json.loads(out.stdout)
 
 
-def windows_of(res, pid):
+def windows_of(res: Path, pid: int) -> list[dict[str, Any]]:
     return [w for w in all_windows(res) if w["pid"] == pid]
 
 
-def menu_bar_icons(res):
+def menu_bar_icons(res: Path) -> dict[int, dict[str, Any]]:
     """The menu bar icons' windows on the screen: up to macOS 15 the app's own, since macOS 26 Control
     Center's (which keeps an icon's window, off the screen, after the app has quit)."""
     return {w["number"]: w for w in all_windows(res) if w["layer"] == MENU_BAR_LAYER and w["onscreen"]}
 
 
-def window_round(app, res):
+def window_round(app: Path, res: Path) -> None:
     """Open the app as Finder does (LaunchServices), with a data folder of its own; check the Dock
     name, the window, the menu bar icon and a second open; quit with SIGTERM. Screenshots go to
     mac/build/screens (the workflow keeps them)."""
@@ -340,7 +343,7 @@ def window_round(app, res):
     shutil.rmtree(data, ignore_errors=True)
 
 
-def first_run_round(app, res):
+def first_run_round(app: Path, res: Path) -> None:
     """Opened for the first time (no launcher.json, nothing from the environment): the window shows
     the first-run page (screenshot first-run.png) and nothing starts until it is saved; quitting from
     there leaves nothing behind. Saving it is tested in tests/test_mac_app.py."""
