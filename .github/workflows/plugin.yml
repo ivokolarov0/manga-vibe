@@ -9,6 +9,8 @@
 # It checks the plugin out next to MangaVibe (plugin/ and manga-vibe/, the way they sit on a computer), then:
 # - imports: only the SDK (python -m app.plugins.check, Plugin API 68)
 # - ruff: MangaVibe's ruff.toml, the core's own rules, but for the ones in PLUGIN_LATER below
+# - ruff format: the layout ruff.toml's [format] makes (`ruff format --check`, which lists the files it would
+#   change); `python -m ruff format --config ../manga-vibe/ruff.toml .` in the plugin's repo always fixes it
 # - tests: the plugin's pytest, against that MangaVibe (MANGAVIBE_DIR, which the plugins' conftest.py reads)
 # `mangavibe-ref` tests against another branch or tag of MangaVibe; `tests: false` for a plugin without tests.
 # Only workflow_call: it never runs on MangaVibe's own pushes.
@@ -62,6 +64,9 @@ jobs:
           # off while BLE001 is, or a plugin's `# noqa: BLE001` counts as not needed.
           PLUGIN_LATER: ANN,BLE001,B904,E501,E741,PLW2901,RUF100
         run: python -m ruff check --config ../manga-vibe/ruff.toml --extend-ignore "$PLUGIN_LATER" --output-format github .
+      - name: ruff format
+        working-directory: plugin
+        run: python -m ruff format --check --config ../manga-vibe/ruff.toml .
       - name: Tests
         if: inputs.tests
         working-directory: plugin
