@@ -497,9 +497,10 @@ def _unpack_folder(data: bytes, folder_name: str, dest: Path) -> None:
 
 def _swap_folder(new: Path, path: Path, backup: Path, staging: Path) -> None:
     """Put the new folder in the old one's place. The old one is copied to `backup` first, and put
-    back if the new one can't be moved in."""
+    back if the new one can't be moved in. Links are copied as links: one that points nowhere (left
+    in the folder by hand) would otherwise stop the update."""
     shutil.rmtree(backup, ignore_errors=True)
-    shutil.copytree(path, backup, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(path, backup, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
     old = staging / f"{path.name}.old"
     shutil.rmtree(old, ignore_errors=True)
     os.replace(path, old)
@@ -682,7 +683,7 @@ def restore(db: Session, plugin_id: str, version: str, accepted: list[str] | Non
 
         def fill(new: Path) -> None:
             if path.is_dir():
-                shutil.copytree(src, new, ignore=shutil.ignore_patterns("__pycache__"))
+                shutil.copytree(src, new, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
             else:
                 shutil.copy2(src, new)
 
