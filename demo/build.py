@@ -93,7 +93,7 @@ def hide_paths(body: bytes) -> bytes:
     return text.encode("utf-8")
 
 
-def check_private(out: Path):
+def check_private(out: Path) -> None:
     """Stop the build when the builder's home folder or login name is anywhere in the demo."""
     import getpass
     words = {str(Path.home()), json.dumps(str(Path.home()))[1:-1]}
@@ -112,29 +112,28 @@ def check_private(out: Path):
                                      "built the demo in it: hide_paths() missed a path")
 
 
-def official_source(request):
+def official_source(request: httpx.Request) -> httpx.Response:
     """MangaVibe's own plugin source (Settings → Plugins → Get plugins), read from this checkout's
     plugins.json instead of GitHub: no network needed, and it lists what this version lists."""
-    import httpx
     if request.url.path.endswith("/plugins.json"):
         return httpx.Response(200, content=(ROOT / "plugins.json").read_bytes())
     return httpx.Response(404)
 
 
-def ok(r):
+def ok(r: httpx.Response) -> httpx.Response:
     if r.status_code >= 400:
         raise SystemExit(f"{r.request.method} {r.request.url} -> {r.status_code}: {r.text[:300]}")
     return r
 
 
 class Recorder:
-    def __init__(self, client: TestClient, out: Path):
+    def __init__(self, client: TestClient, out: Path) -> None:
         self.c, self.out = client, out
         self.files = out / "rec" / "r"
         self.files.mkdir(parents=True, exist_ok=True)
         self.manifest: dict[str, dict] = {}
 
-    def save(self, key, status, ctype, body: bytes):
+    def save(self, key: str, status: int, ctype: str, body: bytes) -> None:
         ext = mimetypes.guess_extension((ctype or "").split(";")[0].strip()) or ".bin"
         if ctype.startswith(("application/json", "text/")):
             body = hide_paths(body)
@@ -166,14 +165,15 @@ class Recorder:
         r = self.get(url, must)
         return r.json() if r is not None and r.status_code == 200 else None
 
-    def write(self):
+    def write(self) -> None:
         (self.out / "rec" / "manifest.json").write_text(json.dumps(self.manifest, separators=(",", ":")),
                                                         encoding="utf-8")
 
 
-def set_up(c: TestClient):
+def set_up(c: TestClient) -> None:
     """The demo library's details, posters, favorites and progress, through the app's own API."""
-    by_folder, books_of = {}, {}
+    by_folder: dict[str, int] = {}  # folder name: series id
+    books_of: dict[str, list[dict]] = {}  # folder name: its books, as the API lists them
     for item in ok(c.get("/api/series", params={"limit": 200})).json()["items"]:
         by_folder[ok(c.get(f"/api/series/{item['id']}")).json()["folder_name"]] = item["id"]
     for i, s in enumerate(SERIES):
@@ -231,7 +231,8 @@ def set_up(c: TestClient):
     set_up_plugins(c, by_folder, books_of, updated)
 
 
-def set_up_plugins(c: TestClient, by_folder, books_of, updated):
+def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str, list[dict]],
+                   updated: list[tuple[int, Any]]) -> None:
     """What the plugins since #392 show: collections and a reading list, bookmarks, want to read, and what
     they'd have gathered over time (reading stats, releases, new books), put straight into their tables."""
     import random
@@ -308,7 +309,7 @@ def set_up_plugins(c: TestClient, by_folder, books_of, updated):
         db.commit()
 
 
-def record_lists(rec: Recorder, scopes):
+def record_lists(rec: Recorder, scopes: list[tuple[str, str]]) -> None:
     """rec/list.json: what sw.js needs to answer GET /api/series for any filters and sort."""
     c = rec.c
     ids = lambda params: ok(c.get("/api/series", params={**params, "ids_only": "true"})).json()["ids"]  # noqa: E731
@@ -351,7 +352,7 @@ def record_lists(rec: Recorder, scopes):
     }, separators=(",", ":")), encoding="utf-8")
 
 
-def record_switches(rec: Recorder):
+def record_switches(rec: Recorder) -> None:
     """Switch each plugin once and back. rec/switches.json has, per plugin: what PUT /api/plugins/<id>
     answered (`s`, `body`), its /ui while it was on (`ui`: its markup and script for the page), and
     the page as it was put together with it switched (`page`, a file in rec/r/), for the plugins
@@ -396,7 +397,7 @@ def record_switches(rec: Recorder):
     (rec.out / "rec" / "switches.json").write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
 
 
-def record(rec: Recorder):
+def record(rec: Recorder) -> None:
     c = rec.c
     page = rec.get("/", must=True).text
     for src in re.findall(r'src="(/plugins/[^"]+\.js)"', page):
@@ -477,7 +478,7 @@ def record(rec: Recorder):
             rec.get(f"/plugins/{p.id}.css")
 
 
-def main():
+def main() -> None:
     out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "site"
     if out.exists():
         shutil.rmtree(out)

@@ -15,7 +15,7 @@ os.environ.setdefault("DATA_DIR", str(HERE / "dev-data"))
 os.environ.setdefault("LIBRARY_PATHS", str(HERE / "dev-library"))
 
 
-def page_image(text, sub, hue):
+def page_image(text: str, sub: str, hue: int) -> bytes:
     from PIL import Image, ImageDraw, ImageFont
     im = Image.new("RGB", (900, 1350), (hue, 40, 255 - hue))
     d = ImageDraw.Draw(im)
@@ -31,7 +31,7 @@ def page_image(text, sub, hue):
     return buf.getvalue()
 
 
-def make_sample_library(root: Path):
+def make_sample_library(root: Path) -> None:
     print("Creating sample library in", root)
     series = {
         "Hana to Akuma": ["Hana_to_Akuma_v01_ch01_[OT].zip", "Hana_to_Akuma_v01_ch02_[OT].zip",
