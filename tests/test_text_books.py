@@ -1,5 +1,6 @@
 """Text books (light novels, Plugin API 14): the scan keeps them as books whose sections count as
 pages, and a plugin that `reads` the format shows them."""
+
 import shutil
 import zipfile
 
@@ -22,9 +23,12 @@ def make_novel(path, chapters=3, cover=b""):
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("mimetype", "application/epub+zip")
         z.writestr("META-INF/container.xml", CONTAINER)
-        z.writestr("OEBPS/content.opf", f"""<?xml version="1.0"?>
+        z.writestr(
+            "OEBPS/content.opf",
+            f"""<?xml version="1.0"?>
           <package xmlns="http://www.idpf.org/2007/opf" version="3.0"><manifest>{items}</manifest>
-          <spine>{spine}</spine></package>""")
+          <spine>{spine}</spine></package>""",
+        )
         for i in range(chapters):
             z.writestr(f"OEBPS/c{i}.xhtml", f"<html><body><h1>Chapter {i + 1}</h1>{TEXT}</body></html>")
         if cover:
@@ -39,6 +43,7 @@ class NovelReader(Plugin):
 
 def _scan_series(client, name, **kw):
     from app.scanner import walker
+
     make_novel(TMP / "manga" / name / f"{name} v01.epub", **kw)
     walker.scan_all()
     sid = client.get(f"/api/series?q={name}").json()["items"][0]["id"]
@@ -47,6 +52,7 @@ def _scan_series(client, name, **kw):
 
 def _remove(name):
     from app.scanner import walker
+
     shutil.rmtree(TMP / "manga" / name)
     walker.scan_all()
 
@@ -74,6 +80,7 @@ def test_reader_plugin_reads_text_books(client):
         from app.db import SessionLocal
         from app.models import Book
         from app.plugins import Context
+
         with SessionLocal() as db:
             ctx, b = Context(plugin, db), db.get_one(Book, book["id"])
             sections = ctx.text_sections(b)
@@ -108,6 +115,7 @@ def test_light_novels_from_older_versions_are_read_again(client):
     from app.db import MIGRATIONS, SessionLocal
     from app.models import Book
     from app.scanner import walker
+
     sid, book = _scan_series(client, "Old Novel")
     try:
         with SessionLocal() as db:

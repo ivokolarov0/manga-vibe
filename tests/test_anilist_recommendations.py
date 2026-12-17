@@ -1,5 +1,6 @@
 """Recommendations (issue #244): the built-in plugin that shows "If you liked this" (AniList and MangaBaka
 combined) and "Readers also like" (MangaBaka) at the end of the series page. Recorded answers, no network."""
+
 import io
 import json
 
@@ -17,35 +18,69 @@ HANA_AL, B_AL = 70001, 50001
 
 def media(mid, title, rating, adult=False, cover=True):
     out = cover  # a series without a cover in these answers is one still coming out: no totals yet
-    return {"rating": rating, "mediaRecommendation": {
-        "id": mid, "type": "MANGA", "isAdult": adult, "siteUrl": f"https://anilist.co/manga/{mid}",
-        "format": "MANGA", "countryOfOrigin": "KR", "startDate": {"year": 2015},
-        "status": "FINISHED" if out else "RELEASING", "volumes": 10 if out else None, "chapters": 90 if out else None,
-        "title": {"romaji": f"{title} romaji", "english": title, "native": None},
-        "coverImage": {"large": f"https://s4.anilist.co/file/{mid}.jpg" if cover else None}}}
+    return {
+        "rating": rating,
+        "mediaRecommendation": {
+            "id": mid,
+            "type": "MANGA",
+            "isAdult": adult,
+            "siteUrl": f"https://anilist.co/manga/{mid}",
+            "format": "MANGA",
+            "countryOfOrigin": "KR",
+            "startDate": {"year": 2015},
+            "status": "FINISHED" if out else "RELEASING",
+            "volumes": 10 if out else None,
+            "chapters": 90 if out else None,
+            "title": {"romaji": f"{title} romaji", "english": title, "native": None},
+            "coverImage": {"large": f"https://s4.anilist.co/file/{mid}.jpg" if cover else None},
+        },
+    }
 
 
-RECS = [media(B_AL, "Series B on AniList", 40), media(50002, "Elsewhere", 30),
-        media(50003, "Not liked", 0), media(50004, "Adult", 20, adult=True), media(50005, "No cover", 10, cover=False),
-        {"rating": 5, "mediaRecommendation": None}]
+RECS = [
+    media(B_AL, "Series B on AniList", 40),
+    media(50002, "Elsewhere", 30),
+    media(50003, "Not liked", 0),
+    media(50004, "Adult", 20, adult=True),
+    media(50005, "No cover", 10, cover=False),
+    {"rating": 5, "mediaRecommendation": None},
+]
 HANA_MB = 900
 
 
 def baka(mid, title, al=None, mu=None, rating="safe", state="active", cover=True):
     """One series of a MangaBaka rail."""
-    return {"score": 0.5, "series": {
-        "id": mid, "state": state, "title": title, "romanized_title": f"{title} romaji", "native_title": None,
-        "type": "manhwa", "original_language": "ko", "year": 2019, "content_rating": rating,
-        "status": "releasing", "total_chapters": "120", "final_volume": None,
-        "canonical_url": f"https://mangabaka.org/manhwa/{mid}/x",
-        "cover": {"x350": {"x2": f"https://cdn.mangabaka.dev/imgproxy/{mid}"}} if cover else {},
-        "source": {"anilist": {"id": al}, "manga_updates": {"id": mu}}}}
+    return {
+        "score": 0.5,
+        "series": {
+            "id": mid,
+            "state": state,
+            "title": title,
+            "romanized_title": f"{title} romaji",
+            "native_title": None,
+            "type": "manhwa",
+            "original_language": "ko",
+            "year": 2019,
+            "content_rating": rating,
+            "status": "releasing",
+            "total_chapters": "120",
+            "final_volume": None,
+            "canonical_url": f"https://mangabaka.org/manhwa/{mid}/x",
+            "cover": {"x350": {"x2": f"https://cdn.mangabaka.dev/imgproxy/{mid}"}} if cover else {},
+            "source": {"anilist": {"id": al}, "manga_updates": {"id": mu}},
+        },
+    }
 
 
-SIMILAR = [baka(901, "Self", al=HANA_AL), baka(902, "No cover on AniList", al=50005),
-           baka(903, "Only on MangaBaka"), baka(904, "Porn", rating="pornographic"),
-           baka(905, "Merged away", state="merged"), baka(906, "Series B by its MU id", mu="abc1"),
-           baka(907, "Not liked on AniList", al=50003)]
+SIMILAR = [
+    baka(901, "Self", al=HANA_AL),
+    baka(902, "No cover on AniList", al=50005),
+    baka(903, "Only on MangaBaka"),
+    baka(904, "Porn", rating="pornographic"),
+    baka(905, "Merged away", state="merged"),
+    baka(906, "Series B by its MU id", mu="abc1"),
+    baka(907, "Not liked on AniList", al=50003),
+]
 READERS = [baka(911, "Also read"), baka(912, "Series B again", al=B_AL)]
 state = {"up": True, "calls": [], "mb": False}
 
@@ -63,8 +98,9 @@ def handler(request: httpx.Request):
             return httpx.Response(500)
         body = json.loads(request.content)
         if body["variables"]["id"] != HANA_AL:
-            return httpx.Response(404, json={"data": {"Media": None},
-                                             "errors": [{"message": "Not Found.", "status": 404}]})
+            return httpx.Response(
+                404, json={"data": {"Media": None}, "errors": [{"message": "Not Found.", "status": 404}]}
+            )
         return httpx.Response(200, json={"data": {"Media": {"recommendations": {"nodes": RECS}}}})
     if request.url.host in ("s4.anilist.co", "cdn.mangabaka.dev"):
         return httpx.Response(200, content=jpeg())
@@ -85,6 +121,7 @@ def handler(request: httpx.Request):
 def series(client):
     """Hana to Akuma matched on AniList, Series B too (as one of its recommendations); nothing saved."""
     from app.db import SessionLocal
+
     http.transport = httpx.MockTransport(handler)
     state.update(up=True, calls=[], mb=False)
     with SessionLocal() as db:
@@ -166,6 +203,7 @@ def test_no_match_or_anilist_down_shows_nothing(client, series):
     assert client.get(f"{API}/series/{series['b']}").json() == nothing  # AniList: no such manga
     hana = client.get(f"/api/series/{series['hana']}").json()
     from app.db import SessionLocal
+
     with SessionLocal() as db:
         db.get_one(Series, series["hana"]).anilist_id = None
         db.commit()
@@ -189,11 +227,27 @@ def test_an_older_save_is_asked_again(client, series):
     shown without them until it expires."""
     import time
     from app.db import SessionLocal
-    old = {"id": 50002, "rating": 30, "adult": False, "title": {"english": "Elsewhere"}, "format": "MANGA",
-           "country": "KR", "year": 2015, "cover": None, "url": "https://anilist.co/manga/50002"}
+
+    old = {
+        "id": 50002,
+        "rating": 30,
+        "adult": False,
+        "title": {"english": "Elsewhere"},
+        "format": "MANGA",
+        "country": "KR",
+        "year": 2015,
+        "cover": None,
+        "url": "https://anilist.co/manga/50002",
+    }
     with SessionLocal() as db:
-        db.add(PluginSeriesData(plugin=PID, series_id=series["hana"], key="recs",
-                                value={"for": HANA_AL, "until": time.time() + 86400, "items": [old]}))
+        db.add(
+            PluginSeriesData(
+                plugin=PID,
+                series_id=series["hana"],
+                key="recs",
+                value={"for": HANA_AL, "until": time.time() + 86400, "items": [old]},
+            )
+        )
         db.commit()
     items = client.get(f"{API}/series/{series['hana']}").json()["items"]
     assert "graphql.anilist.co" in state["calls"]
@@ -203,11 +257,27 @@ def test_an_older_save_is_asked_again(client, series):
 def test_an_older_save_is_kept_while_anilist_is_down(client, series):
     import time
     from app.db import SessionLocal
-    old = {"id": 50002, "rating": 30, "adult": False, "title": {"english": "Elsewhere"}, "format": "MANGA",
-           "country": "KR", "year": 2015, "cover": None, "url": "https://anilist.co/manga/50002"}
+
+    old = {
+        "id": 50002,
+        "rating": 30,
+        "adult": False,
+        "title": {"english": "Elsewhere"},
+        "format": "MANGA",
+        "country": "KR",
+        "year": 2015,
+        "cover": None,
+        "url": "https://anilist.co/manga/50002",
+    }
     with SessionLocal() as db:
-        db.add(PluginSeriesData(plugin=PID, series_id=series["hana"], key="recs",
-                                value={"for": HANA_AL, "until": time.time() - 1, "items": [old]}))
+        db.add(
+            PluginSeriesData(
+                plugin=PID,
+                series_id=series["hana"],
+                key="recs",
+                value={"for": HANA_AL, "until": time.time() - 1, "items": [old]},
+            )
+        )
         db.commit()
     state["up"] = False
     items = client.get(f"{API}/series/{series['hana']}").json()["items"]
@@ -226,6 +296,7 @@ def test_an_odd_mangabaka_answer_leaves_anilist_alone(client, series):
             state["calls"].append(request.url.host)
             return httpx.Response(200, json={"status": 200, "data": [{"series": "not an object"}]})
         return handler(request)
+
     http.transport = httpx.MockTransport(odd)
     r = client.get(f"{API}/series/{series['hana']}")
     assert r.status_code == 200
@@ -237,6 +308,7 @@ def test_an_odd_mangabaka_answer_leaves_anilist_alone(client, series):
 
 def test_a_series_matched_only_on_mangabaka_is_found_in_the_library(client, series):
     from app.db import SessionLocal
+
     state["mb"] = True
     with SessionLocal() as db:
         b = db.get_one(Series, series["b"])
@@ -307,6 +379,7 @@ def test_anilist_only(client, series):
 
 def test_matched_on_mangabaka_only(client, series):
     from app.db import SessionLocal
+
     state["mb"] = True
     with SessionLocal() as db:
         hana = db.get_one(Series, series["hana"])
@@ -335,6 +408,7 @@ def test_mangabaka_down_still_shows_anilist(client, series):
             state["calls"].append(request.url.host)
             return httpx.Response(500)
         return handler(request)
+
     http.transport = httpx.MockTransport(handler_down)
     r = client.get(f"{API}/series/{series['hana']}").json()
     assert [i["id"] for i in r["items"]] == [str(B_AL), "50002", "50005"] and r["readers"] == []

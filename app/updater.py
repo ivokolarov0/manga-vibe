@@ -30,6 +30,7 @@ starts, the database is copied to DATA_DIR/code/.db-backups/schema-<n>.db. Going
 with fewer migrations than the database needs the owner's choice: put that copy back (changes since
 then are lost) or keep the newer database (the older code may not understand it).
 """
+
 import io
 import json
 import logging
@@ -61,26 +62,48 @@ CHECK_EVERY = 24 * 3600
 IMAGE_FILES = {"Dockerfile": "Dockerfile", "docker/entrypoint.sh": "entrypoint.sh"}
 # the same for each desktop app (install_kind()): the launcher, the platform's window and tray, its build
 INSTALLER_FILES = {
-    "windows": {"desktop/launcher.py": "launcher.py", "desktop/windows.py": "windows.py",
-                "windows/make-folder.py": "make-folder.py"},
-    "mac": {"desktop/launcher.py": "launcher.py", "desktop/mac.py": "mac.py", "mac/make-app.py": "make-app.py",
-            "mac/stub.c": "stub.c"},  # the app's program
-    "linux": {"desktop/launcher.py": "launcher.py", "desktop/linux.py": "linux.py",
-              "linux/make-app.py": "make-app.py", "linux/mangavibe.sh": "mangavibe.sh"},  # the start script
+    "windows": {
+        "desktop/launcher.py": "launcher.py",
+        "desktop/windows.py": "windows.py",
+        "windows/make-folder.py": "make-folder.py",
+    },
+    "mac": {
+        "desktop/launcher.py": "launcher.py",
+        "desktop/mac.py": "mac.py",
+        "mac/make-app.py": "make-app.py",
+        "mac/stub.c": "stub.c",
+    },  # the app's program
+    "linux": {
+        "desktop/launcher.py": "launcher.py",
+        "desktop/linux.py": "linux.py",
+        "linux/make-app.py": "make-app.py",
+        "linux/mangavibe.sh": "mangavibe.sh",
+    },  # the start script
 }
 # the desktop app this would be (install_kind()): from sys.platform, anything but Windows and Mac is
 # linux, as desktop/launcher.py's desktop_module() decides too
 PLATFORM = {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
-KEEP_FILES = ("app/", "examples/", "requirements.txt", "Dockerfile", "docker/entrypoint.sh",
-              "desktop/", "windows/", "mac/", "linux/")
+KEEP_FILES = (
+    "app/",
+    "examples/",
+    "requirements.txt",
+    "Dockerfile",
+    "docker/entrypoint.sh",
+    "desktop/",
+    "windows/",
+    "mac/",
+    "linux/",
+)
 RESTART_EXIT = 75  # desktop/launcher.py starts the app again when it exits with this
 
 NEEDS_IMAGE = N_("This version needs a new Docker image. See github.com/ivokolarov0/manga-vibe#updating")
 NEEDS_INSTALLER = N_("This version needs a new installer. Download it from github.com/ivokolarov0/manga-vibe/releases")
 NEEDS_APP = N_("This version needs a new download of the app. Get it from github.com/ivokolarov0/manga-vibe/releases")
 # going back to a version from before desktop/ (3.19.0 and older): its code doesn't know this launcher
-TOO_OLD_FOR_APP = N_("This version is older than this app and can't run in it. "
-                     "Go back to the version that came with the installer instead.")
+TOO_OLD_FOR_APP = N_(
+    "This version is older than this app and can't run in it. "
+    "Go back to the version that came with the installer instead."
+)
 
 DB_BACKUPS = ".db-backups"  # in code/: copies of the database from before migrations ran
 KEEP_DB_BACKUPS = 3
@@ -95,7 +118,7 @@ lock = threading.Lock()
 latest: dict | None = None
 # state: idle|checking|installing|restarting|error; needs_db: see NeedsDbChoice
 status: dict[str, Any] = {"state": "idle", "message": "", "error": None, "checked_at": None, "needs_db": None}
-offered: dict[str, dict] = {}    # sha -> version, from the last versions() list: what a rollback may switch to
+offered: dict[str, dict] = {}  # sha -> version, from the last versions() list: what a rollback may switch to
 pending_restore: int | None = None  # schema number of the database copy to put back right before the restart
 type Downloader = Callable[[str, Path], None]  # (sha, folder): puts that version's files in the folder
 
@@ -105,8 +128,9 @@ class NeedsDbChoice(RuntimeError):
 
     def __init__(self, have: int, target: int, backup: dict | None) -> None:
         self.detail = {"have": have, "target": target, "backup": backup}
-        super().__init__("This version is older than your database: it knows "
-                         f"{target} of the database's {have} changes.")
+        super().__init__(
+            f"This version is older than your database: it knows {target} of the database's {have} changes."
+        )
 
 
 def code_dir() -> Path:
@@ -120,7 +144,7 @@ def supported() -> bool:
 
 
 def install_kind() -> str:
-    """"docker", or the desktop app's platform: "windows", "mac" or "linux"."""
+    """ "docker", or the desktop app's platform: "windows", "mac" or "linux"."""
     return "docker" if config.DESKTOP_INSTALL is None else PLATFORM
 
 
@@ -151,12 +175,22 @@ def current() -> dict:
     d = running_dir()
     if d is not None:
         info = _read_json(d / ".info.json") or {}
-        return {"sha": d.name, "version": info.get("version"), "date": info.get("date"),
-                "message": info.get("message"), "builtin": False}
+        return {
+            "sha": d.name,
+            "version": info.get("version"),
+            "date": info.get("date"),
+            "message": info.get("message"),
+            "builtin": False,
+        }
     sha = image_sha()
     known = latest if sha and latest and latest.get("sha") == sha else {}  # the image is the newest release
-    return {"sha": sha or None, "version": known.get("version"), "date": known.get("date"),
-            "message": known.get("message"), "builtin": True}
+    return {
+        "sha": sha or None,
+        "version": known.get("version"),
+        "date": known.get("date"),
+        "message": known.get("message"),
+        "builtin": True,
+    }
 
 
 def mark_started() -> None:
@@ -190,14 +224,19 @@ def failed_sha() -> str | None:
 
 # ---------------- GitHub ----------------
 
+
 def _client() -> httpx.Client:
-    return httpx.Client(timeout=30, follow_redirects=True,
-                        headers={"User-Agent": "MangaVibe-updater", "Accept": "application/vnd.github+json"})
+    return httpx.Client(
+        timeout=30,
+        follow_redirects=True,
+        headers={"User-Agent": "MangaVibe-updater", "Accept": "application/vnd.github+json"},
+    )
 
 
 def channel() -> str:
     """The update channel the owner picked (stored on the server): stable, prerelease or main."""
     from app import db as database
+
     with database.SessionLocal() as s:
         c = database.get_setting(s, "update_channel", "stable")
     return c if c in CHANNELS else "stable"
@@ -248,9 +287,14 @@ def fetch_latest(chan: str = "stable") -> dict:
 def release_info(rel: dict, sha: str) -> dict:
     """What the app keeps of a GitHub release. The tag is the version; a title other than the tag is the message."""
     tag, name = rel["tag_name"], (rel.get("name") or "").strip()
-    return {"sha": sha, "version": tag[:50], "date": rel.get("published_at"),
-            "message": name[:200] if name and name != tag else None, "url": rel.get("html_url"),
-            **release_notes(rel.get("body") or "")}
+    return {
+        "sha": sha,
+        "version": tag[:50],
+        "date": rel.get("published_at"),
+        "message": name[:200] if name and name != tag else None,
+        "url": rel.get("html_url"),
+        **release_notes(rel.get("body") or ""),
+    }
 
 
 _MERGE = re.compile(r"^Merge pull request #(\d+) from \S+$")
@@ -270,9 +314,15 @@ def commit_title(message: str | None) -> str:
 def commit_info(commit: dict) -> dict:
     """What the app keeps of a commit on main (GET /commits/main). The change list comes from _compare."""
     sha, c = commit["sha"], commit.get("commit") or {}
-    return {"sha": sha, "version": f"{BRANCH} @ {sha[:7]}", "date": (c.get("committer") or {}).get("date"),
-            "message": commit_title(c.get("message")) or None, "url": commit.get("html_url"),
-            "notes": None, "changes": []}
+    return {
+        "sha": sha,
+        "version": f"{BRANCH} @ {sha[:7]}",
+        "date": (c.get("committer") or {}).get("date"),
+        "message": commit_title(c.get("message")) or None,
+        "url": commit.get("html_url"),
+        "notes": None,
+        "changes": [],
+    }
 
 
 def main_changes(commits: Iterable[dict], head: str) -> list[str]:
@@ -372,6 +422,7 @@ def check(force: bool = False) -> dict | None:
 def _check(force: bool) -> dict | None:
     global latest
     from app import db as database
+
     with database.SessionLocal() as s:
         last = database.get_setting(s, "update_checked_at")
     chan = channel()
@@ -402,6 +453,7 @@ def load_cached() -> None:
     """The last check result survives restarts, so the toast shows without asking GitHub again."""
     global latest
     from app import db as database
+
     with database.SessionLocal() as s:
         latest = database.get_setting(s, "update_latest") or None
         status["checked_at"] = database.get_setting(s, "update_checked_at")
@@ -426,16 +478,27 @@ def info(skipped: str | None = None, chan: str = "stable") -> dict:
     cur = current()
     avail = None
     if latest and latest["sha"] != cur["sha"] and not latest.get("behind"):
-        avail = {**latest, "short": _short(latest), "skipped": latest["sha"] == skipped,
-                 "failed": latest["sha"] == failed_sha()}
-    return {"supported": supported(), "current": {**cur, "short": _short(cur)},
-            "available": avail, "status": status, "repo": config.UPDATE_REPO, "channel": chan,
-            "install": install_kind()}  # docker, windows, mac or linux: what a version that needs more than files needs
+        avail = {
+            **latest,
+            "short": _short(latest),
+            "skipped": latest["sha"] == skipped,
+            "failed": latest["sha"] == failed_sha(),
+        }
+    return {
+        "supported": supported(),
+        "current": {**cur, "short": _short(cur)},
+        "available": avail,
+        "status": status,
+        "repo": config.UPDATE_REPO,
+        "channel": chan,
+        "install": install_kind(),
+    }  # docker, windows, mac or linux: what a version that needs more than files needs
 
 
 def daily_loop() -> None:
     """Background thread: check once a day while automatic checks are on."""
     from app import db as database
+
     time.sleep(60)  # let the first scan start first
     while True:
         try:
@@ -449,6 +512,7 @@ def daily_loop() -> None:
 
 
 # ---------------- install ----------------
+
 
 def _requirements(text: str) -> dict[str, str]:
     """{name: line} of a requirements.txt, comments and blank lines dropped."""
@@ -527,9 +591,11 @@ def _run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, timeout: 
 
 
 # Run in a version's folder: does it start, and how many database migrations does it know?
-_TEST = ("import app.main\n"
-         "try:\n    from app.db import MIGRATIONS\nexcept Exception:\n    MIGRATIONS = None\n"
-         "print('MIGRATIONS', -1 if MIGRATIONS is None else len(MIGRATIONS))\n")
+_TEST = (
+    "import app.main\n"
+    "try:\n    from app.db import MIGRATIONS\nexcept Exception:\n    MIGRATIONS = None\n"
+    "print('MIGRATIONS', -1 if MIGRATIONS is None else len(MIGRATIONS))\n"
+)
 
 
 def _test(folder: Path, import_main: bool = True) -> int | None:
@@ -537,16 +603,21 @@ def _test(folder: Path, import_main: bool = True) -> int | None:
     (None when it can't tell). Raises when it doesn't import."""
     script = _TEST if import_main else _TEST.replace("import app.main\n", "", 1)
     with tempfile.TemporaryDirectory() as tmp:
-        env = {**os.environ, "DATA_DIR": tmp, "START_WORKERS": "0",
-               "PYTHONPATH": os.pathsep.join([str(folder / "deps"), str(folder)])}
+        env = {
+            **os.environ,
+            "DATA_DIR": tmp,
+            "START_WORKERS": "0",
+            "PYTHONPATH": os.pathsep.join([str(folder / "deps"), str(folder)]),
+        }
         # -s: packages from `pip install --user` must not stand in for the version's own
         out = _run([sys.executable, "-s", "-c", script], cwd=folder, env=env, timeout=120) or ""
     m = re.search(r"^MIGRATIONS (-?\d+)$", out, re.M)
     return int(m.group(1)) if m and int(m.group(1)) >= 0 else None
 
 
-def install(sha: str | None = None, downloader: Downloader = _download, meta: dict | None = None,
-            db_choice: str | None = None) -> Path:
+def install(
+    sha: str | None = None, downloader: Downloader = _download, meta: dict | None = None, db_choice: str | None = None
+) -> Path:
     """Download, prepare and switch to a version. Returns the new folder. Raises with a readable message.
     `meta` is what the folder remembers of the version (default: the last check's); `db_choice`
     is the owner's answer to NeedsDbChoice ("restore" or "keep")."""
@@ -569,8 +640,10 @@ def _prepare(sha: str, downloader: Downloader, meta: dict | None = None) -> Path
     try:
         status["message"] = "Downloading…"
         downloader(sha, staging)
-        files = {p: (staging / p).read_bytes().decode("utf-8", "replace") if (staging / p).exists() else ""
-                 for p in base_files()}
+        files = {
+            p: (staging / p).read_bytes().decode("utf-8", "replace") if (staging / p).exists() else ""
+            for p in base_files()
+        }
         if needs_new_image(files):
             if install_kind() != "docker" and not files.get("desktop/launcher.py"):
                 raise RuntimeError(TOO_OLD_FOR_APP)  # a new installer wouldn't help: it's an older version
@@ -583,8 +656,10 @@ def _prepare(sha: str, downloader: Downloader, meta: dict | None = None) -> Path
         if todo:
             status["message"] = "Installing " + ", ".join(todo) + "…"
             log.info("Installing new packages for version %s: %s", sha[:7], ", ".join(todo))
-            _run(["uv", "pip", "install", "--no-cache", "--python", sys.executable,
-                  "--target", str(deps), *todo], cwd=staging)
+            _run(
+                ["uv", "pip", "install", "--no-cache", "--python", sys.executable, "--target", str(deps), *todo],
+                cwd=staging,
+            )
         if extra:
             deps.mkdir(exist_ok=True)
             (deps / DEPS_LIST).write_text("\n".join(extra) + "\n", encoding="utf-8")
@@ -608,8 +683,10 @@ def _prepare(sha: str, downloader: Downloader, meta: dict | None = None) -> Path
 
 # ---------------- the database across versions ----------------
 
+
 def _db_file() -> Path | None:
     from app import db as database
+
     return database.db_file() if database.engine is not None else None
 
 
@@ -671,8 +748,7 @@ def backup_db(schema: int | None, version: str) -> None:
     tmp.unlink(missing_ok=True)
     _copy_db(_live_db(), tmp)
     os.replace(tmp, d / f"schema-{schema}.db")
-    (d / f"schema-{schema}.json").write_text(json.dumps(
-        {"date": datetime.now(UTC).isoformat(), "version": version}))
+    (d / f"schema-{schema}.json").write_text(json.dumps({"date": datetime.now(UTC).isoformat(), "version": version}))
     copies = sorted(d.glob("schema-*.json"), key=lambda f: (_read_json(f) or {}).get("date") or "", reverse=True)
     for f in copies[KEEP_DB_BACKUPS:]:
         f.unlink(missing_ok=True)
@@ -683,6 +759,7 @@ def backup_db(schema: int | None, version: str) -> None:
 def restore_db(schema: int) -> None:
     """Put back the copy made at `schema` migrations. Run right before the restart."""
     from app import db as database
+
     src = _backups() / f"schema-{schema}.db"
     dst = _live_db()  # raises before anything is touched when there's no database yet
     database.dispose()
@@ -759,6 +836,7 @@ def _cleanup() -> None:
 
 # ---------------- going back ----------------
 
+
 def _on_disk() -> dict[str, dict]:
     """{sha: {sha, version, date, message}} of the downloaded versions this image can run right
     away (not the one that failed to start)."""
@@ -767,8 +845,12 @@ def _on_disk() -> dict[str, dict]:
     if not code_dir().is_dir():
         return out
     for d in code_dir().iterdir():
-        if (re.fullmatch(r"[0-9a-f]{40}", d.name) and d.name != failed and (d / "app" / "main.py").is_file()
-                and (_read(d / ".image") or "") == img):
+        if (
+            re.fullmatch(r"[0-9a-f]{40}", d.name)
+            and d.name != failed
+            and (d / "app" / "main.py").is_file()
+            and (_read(d / ".image") or "") == img
+        ):
             info = _read_json(d / ".info.json") or {}
             out[d.name] = {"sha": d.name, **{k: info.get(k) for k in ("version", "date", "message")}}
     return out
@@ -792,12 +874,20 @@ def versions() -> dict:
         found[sha] = {**meta, **found.get(sha, {}), "on_disk": True, "builtin": False}
     img = image_sha()
     if img and not cur["builtin"] and (config.BUILTIN_DIR / "app" / "main.py").is_file():
-        found[img] = {"sha": img, "version": None, "date": None, "message": None,
-                      **found.get(img, {}), "on_disk": True, "builtin": True}
+        found[img] = {
+            "sha": img,
+            "version": None,
+            "date": None,
+            "message": None,
+            **found.get(img, {}),
+            "on_disk": True,
+            "builtin": True,
+        }
     since = cur["date"] or found.get(cur["sha"], {}).get("date")
     found.pop(cur["sha"], None)
-    items = [{**v, "short": _short(v)} for v in found.values()
-             if not (since and v.get("date") and v["date"] > since)]  # newer ones are updates
+    items = [
+        {**v, "short": _short(v)} for v in found.values() if not (since and v.get("date") and v["date"] > since)
+    ]  # newer ones are updates
     items.sort(key=lambda v: v.get("date") or "", reverse=True)
     offered = {v["sha"]: v for v in items}
     return {"current": {**cur, "short": _short(cur)}, "versions": items, "error": error}
@@ -849,6 +939,7 @@ def rollback(sha: str, db_choice: str | None = None, downloader: Downloader | No
 def skip_left(left: str | None) -> None:
     """After going back: don't offer the version that was left until a newer one is out."""
     from app import db as database
+
     if not left or (latest and latest.get("sha") != left):
         return  # what's offered is newer than the version left, so it may be offered
     with database.SessionLocal() as s:
@@ -907,6 +998,7 @@ def _in_background(job: Callable[[], str | None], what: str) -> None:
             log.exception("%s failed", what)
             status.update(state="error", message="", error=f"{what} failed. {_why(e)}")
             from app import activity
+
             activity.log("update.failed", what, details={"error": _why(e)[:500]})
         finally:
             lock.release()

@@ -22,6 +22,7 @@ Start at login is ~/.config/autostart/mangavibe.desktop, which runs MangaVibe wi
 applications menu entry (~/.local/share/applications/mangavibe.desktop) is written by the tarball's
 install.sh, or by the first-run page when MangaVibe runs from an AppImage (step 3).
 """
+
 import json
 import logging
 import os
@@ -143,13 +144,18 @@ class SetupApi:
 
     def defaults(self) -> dict:
         manga = Path.home() / "Manga"
-        return {"folders": [str(manga)] if manga.is_dir() else [], "port": DEFAULT_PORT, "lan": False,
-                "offer_menu": bool(os.environ.get("APPIMAGE", "").strip()) and not menu_entry_file().exists()}
+        return {
+            "folders": [str(manga)] if manga.is_dir() else [],
+            "port": DEFAULT_PORT,
+            "lan": False,
+            "offer_menu": bool(os.environ.get("APPIMAGE", "").strip()) and not menu_entry_file().exists(),
+        }
 
     def choose_folders(self) -> list[str]:
         if self._desktop.set_up.is_set():  # pywebview keeps the api for the app's pages too: not theirs
             return []
         import webview
+
         try:
             chosen = self._desktop.window.create_file_dialog(webview.FileDialog.FOLDER, allow_multiple=True)
         except Exception as e:  # noqa: BLE001 - the toolkit's dialog can fail in any way: said, no folder
@@ -176,9 +182,11 @@ class SetupApi:
                 add_to_menu(self._desktop.install)
             except OSError as e:
                 self._desktop.log(f"MangaVibe couldn't be added to the applications menu: {e}")
-        self._desktop.log(f"First run: {len(result['library_paths'])} folder(s), port {result['port']}, "
-                          f"{'phones and tablets too' if result['host'] == '0.0.0.0' else 'only this computer'}"
-                          + (", added to the menu" if answers.get("menu") else ""))
+        self._desktop.log(
+            f"First run: {len(result['library_paths'])} folder(s), port {result['port']}, "
+            f"{'phones and tablets too' if result['host'] == '0.0.0.0' else 'only this computer'}"
+            + (", added to the menu" if answers.get("menu") else "")
+        )
         self._desktop.setup_done(result)
         return {"ok": True}
 
@@ -220,6 +228,7 @@ def _port_free(port: int) -> bool:
 
 # ---------------- what this desktop has ----------------
 
+
 def _has_display() -> bool:
     return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
@@ -227,18 +236,22 @@ def _has_display() -> bool:
 _said: set[str] = set()
 GIREPOSITORY = "libgirepository-1.0.so.1"
 # where distributions keep the GObject data (typelibs) of GTK, WebKitGTK and AppIndicator
-TYPELIB_DIRS = ("/usr/lib64/girepository-1.0", "/usr/lib/x86_64-linux-gnu/girepository-1.0",
-                "/usr/lib/aarch64-linux-gnu/girepository-1.0", "/usr/lib/girepository-1.0")
+TYPELIB_DIRS = (
+    "/usr/lib64/girepository-1.0",
+    "/usr/lib/x86_64-linux-gnu/girepository-1.0",
+    "/usr/lib/aarch64-linux-gnu/girepository-1.0",
+    "/usr/lib/girepository-1.0",
+)
 
 
-def load_girepository(cdll: Callable[[str], object] | None = None,
-                      fallback: Path | str | None = None) -> str | None:
+def load_girepository(cdll: Callable[[str], object] | None = None, fallback: Path | str | None = None) -> str | None:
     """Before PyGObject loads: GObject introspection's library from the system if it has one (it
     matches the system's GLib), else the copy linux/make-app.py keeps in gi/fallback. The newest
     systems (Ubuntu 26.04) only have GLib's girepository-2.0 unless something asks for 1.0. The
     copy looks for the system's typelibs where it was built: GI_TYPELIB_PATH tells it the others.
     Returns which was loaded: "system", "fallback" or None."""
     import ctypes
+
     cdll = cdll or (lambda path: ctypes.CDLL(path, mode=ctypes.RTLD_GLOBAL))
     try:
         cdll(GIREPOSITORY)
@@ -247,6 +260,7 @@ def load_girepository(cdll: Callable[[str], object] | None = None,
         pass
     if fallback is None:
         import importlib.util
+
         spec = importlib.util.find_spec("gi")
         if spec is None or not spec.submodule_search_locations:
             return None
@@ -287,11 +301,16 @@ def _require(namespace: str, *versions: str) -> str | None:
 
 def _gtk() -> bool:
     """True when GTK 3 can be used: PyGObject, GTK and a desktop to show it on."""
-    if not sys.platform.startswith("linux") or not _has_display() or not _require("Gtk", "3.0") \
-            or not _require("Gdk", "3.0"):
+    if (
+        not sys.platform.startswith("linux")
+        or not _has_display()
+        or not _require("Gtk", "3.0")
+        or not _require("Gdk", "3.0")
+    ):
         return False
     try:
         from gi.repository import Gdk, GLib, Gtk
+
         # before GTK starts: the window's class (WM_CLASS, the Wayland app id) is the menu entry's
         # StartupWMClass, so the dock shows MangaVibe's icon and name, not "Launcher.py"
         if GLib.get_prgname() != APP_ID:  # once: GLib warns when the name is set again
@@ -323,10 +342,19 @@ def indicator_available() -> bool:
     try:
         import pystray  # noqa: F401
         from gi.repository import Gio, GLib
+
         bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-        found = bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
-                              "NameHasOwner", GLib.Variant("(s)", (WATCHER,)), GLib.VariantType("(b)"),
-                              Gio.DBusCallFlags.NONE, 2000, None)
+        found = bus.call_sync(
+            "org.freedesktop.DBus",
+            "/org/freedesktop/DBus",
+            "org.freedesktop.DBus",
+            "NameHasOwner",
+            GLib.Variant("(s)", (WATCHER,)),
+            GLib.VariantType("(b)"),
+            Gio.DBusCallFlags.NONE,
+            2000,
+            None,
+        )
         return bool(found.unpack()[0])
     except Exception:  # noqa: BLE001 - no session bus or no tray watcher, whatever D-Bus says: no tray
         return False
@@ -339,6 +367,7 @@ def tray_available() -> bool:
 
 
 # ---------------- the applications menu (install.sh, the AppImage's first run) ----------------
+
 
 def _xdg(name: str, default: str) -> Path:
     base = os.environ.get(name, "").strip()  # a relative one is invalid (XDG spec): ignored
@@ -360,11 +389,13 @@ def menu_icon_file() -> Path:
 def menu_entry(install: Path | str) -> str:
     """The applications menu's entry: MangaVibe with its icon, grouped with its window in the dock
     (StartupWMClass is the window's class, see _gtk())."""
-    return ("[Desktop Entry]\nType=Application\nName=MangaVibe\nGenericName=Manga reader\n"
-            "Comment=Read your manga and comics library\n"
-            f"Exec={_exec_quote(program(install))}\nIcon={APP_ID}\nTerminal=false\n"
-            "Categories=Graphics;Viewer;\nKeywords=manga;comics;cbz;cbr;reader;library;\n"
-            f"StartupWMClass={APP_ID}\nX-MangaVibe-Program={program(install)}\n")
+    return (
+        "[Desktop Entry]\nType=Application\nName=MangaVibe\nGenericName=Manga reader\n"
+        "Comment=Read your manga and comics library\n"
+        f"Exec={_exec_quote(program(install))}\nIcon={APP_ID}\nTerminal=false\n"
+        "Categories=Graphics;Viewer;\nKeywords=manga;comics;cbz;cbr;reader;library;\n"
+        f"StartupWMClass={APP_ID}\nX-MangaVibe-Program={program(install)}\n"
+    )
 
 
 def add_to_menu(install: Path | str) -> None:
@@ -446,9 +477,11 @@ def autostart_entry(install: Path | str) -> str:
     icon = Path(install) / "mangavibe.png"
     appimage = os.environ.get("APPIMAGE", "").strip()
     icon = icon if icon.is_file() and not appimage and not menu_icon_file().is_file() else APP_ID
-    return ("[Desktop Entry]\nType=Application\nName=MangaVibe\nComment=Your manga library\n"
-            f"Exec={_exec_quote(program(install))} --tray\nIcon={icon}\n"
-            f"Terminal=false\nX-GNOME-Autostart-enabled=true\nX-MangaVibe-Program={program(install)}\n")
+    return (
+        "[Desktop Entry]\nType=Application\nName=MangaVibe\nComment=Your manga library\n"
+        f"Exec={_exec_quote(program(install))} --tray\nIcon={icon}\n"
+        f"Terminal=false\nX-GNOME-Autostart-enabled=true\nX-MangaVibe-Program={program(install)}\n"
+    )
 
 
 def _exec_quote(path: str) -> str:
@@ -476,6 +509,7 @@ def set_autostart(on: bool, install: Path | str) -> None:
 
 # ---------------- "show the window" from a second start ----------------
 
+
 def ask_running(data: Path, command: str = "show") -> bool:
     """Ask the running launcher to "show" its window or to "quit". False when nothing answers."""
     try:
@@ -494,8 +528,7 @@ def ask_running_to_show(data: Path) -> bool:
 class _ShowListener(threading.Thread):
     """Listens on 127.0.0.1 (a random port, written to DATA_DIR/launcher.port) for "show" and "quit"."""
 
-    def __init__(self, data: Path, on_show: Callable[[], object],
-                 on_quit: Callable[[], object] | None = None) -> None:
+    def __init__(self, data: Path, on_show: Callable[[], object], on_quit: Callable[[], object] | None = None) -> None:
         super().__init__(daemon=True, name="show-listener")
         self.file = data / "launcher.port"
         self.on_show = on_show
@@ -534,14 +567,23 @@ class _ShowListener(threading.Thread):
 
 # ---------------- the app ----------------
 
+
 class Desktop:
     """Window (pywebview on WebKitGTK) and/or tray icon (pystray). run(supervise) blocks until Quit.
 
     supervise(on_up, control) is launcher.supervise: it calls on_up(url) each time the app answers,
     and stops when control["stopping"] is set and the app has ended."""
 
-    def __init__(self, install: Path, data: Path, url: str, log: Log, start_hidden: bool = False,
-                 with_window: bool = True, first_run: bool = False) -> None:
+    def __init__(
+        self,
+        install: Path,
+        data: Path,
+        url: str,
+        log: Log,
+        start_hidden: bool = False,
+        with_window: bool = True,
+        first_run: bool = False,
+    ) -> None:
         self.install, self.data, self.url, self.log = Path(install), Path(data), url, log
         self.with_window = with_window
         self.with_tray = indicator_available()
@@ -699,6 +741,7 @@ class Desktop:
 
     def _exit_anyway(self) -> None:
         import faulthandler
+
         self.log(f"MangaVibe didn't end {EXIT_WAIT} s after quitting, so it is ended now")
         if sys.__stderr__ is not None:  # None when started without a terminal
             try:
@@ -732,15 +775,26 @@ class Desktop:
 
     def _make_window(self, hidden: bool) -> Any:
         import webview
+
         width, height, x, y = self._place()
         maximized = bool(self.prefs.get("maximized"))
         self.maximize_on_show = maximized and hidden  # a hidden window can't be made maximized
         first = self.first_run and not self.set_up.is_set()
         w = webview.create_window(
-            "MangaVibe", html=SETUP_PAGE if first else LOADING, js_api=SetupApi(self) if first else None,
-            width=width, height=height, x=x, y=y, min_size=MIN_SIZE,
-            hidden=hidden, maximized=maximized and not hidden,
-            background_color="#141110", text_select=True, zoomable=True)
+            "MangaVibe",
+            html=SETUP_PAGE if first else LOADING,
+            js_api=SetupApi(self) if first else None,
+            width=width,
+            height=height,
+            x=x,
+            y=y,
+            min_size=MIN_SIZE,
+            hidden=hidden,
+            maximized=maximized and not hidden,
+            background_color="#141110",
+            text_select=True,
+            zoomable=True,
+        )
         w.events.closing += self._on_closing
         w.events.resized += self._on_resized
         w.events.moved += self._on_moved
@@ -763,8 +817,10 @@ class Desktop:
             self.prefs["told_tray"] = True
             self._save_prefs()
             try:
-                self.icon.notify("MangaVibe keeps running in the tray, so phones can still read. "
-                                 "Quit it from the tray icon's menu.", "MangaVibe")
+                self.icon.notify(
+                    "MangaVibe keeps running in the tray, so phones can still read. Quit it from the tray icon's menu.",
+                    "MangaVibe",
+                )
             except Exception:  # noqa: BLE001 - a notification that can't be shown: none
                 pass
         return False  # cancel the close: the window is only hidden
@@ -784,6 +840,7 @@ class Desktop:
     def _tray(self) -> Any:
         import pystray
         from PIL import Image
+
         pic = self.install / "mangavibe.png"
         if not pic.is_file():
             pic = self.install / "app" / "web" / "static" / "icons" / "icon-192.png"
@@ -826,6 +883,7 @@ class Desktop:
 
     def run(self, supervise: Supervise) -> int:
         from gi.repository import GLib
+
         self.running = True
         self.listener = _ShowListener(self.data, self.show, self.quit)
         self.listener.start()
@@ -868,8 +926,10 @@ class Desktop:
 
         try:
             if not self.with_window:
-                self.log("No window: MangaVibe opens in the browser"
-                         + (", and its tray icon has the rest" if self.icon else ""))
+                self.log(
+                    "No window: MangaVibe opens in the browser"
+                    + (", and its tray icon has the rest" if self.icon else "")
+                )
                 icon = self.icon
                 if icon is not None:  # pystray's GLib loop owns the main thread until Quit
                     return main_loop(lambda: icon.run(start_supervising))
@@ -877,6 +937,7 @@ class Desktop:
                 start_supervising()
                 return main_loop(self.loop.run)
             import webview
+
             webview.settings["ALLOW_DOWNLOADS"] = True  # Settings -> Backup downloads a file
             webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # AniList, MangaBaka, GitHub
             logging.getLogger("pywebview").addHandler(_WebViewLog(self.log))
@@ -887,9 +948,15 @@ class Desktop:
             if not self.with_tray:
                 self.log("No tray icon on this desktop: closing the window quits MangaVibe")
             icon = self.install / "mangavibe.png"
-            return main_loop(lambda: webview.start(
-                start_supervising, gui="gtk", private_mode=False, storage_path=str(self.data / "webview"),
-                icon=str(icon) if icon.is_file() else None))
+            return main_loop(
+                lambda: webview.start(
+                    start_supervising,
+                    gui="gtk",
+                    private_mode=False,
+                    storage_path=str(self.data / "webview"),
+                    icon=str(icon) if icon.is_file() else None,
+                )
+            )
         finally:
             self.listener.close()
             if self.icon is not None:
@@ -918,11 +985,13 @@ def unix_signal_add() -> Callable[..., Any] | None:
     """GLib's g_unix_signal_add, or None: GLib.unix_signal_add until GLib 2.86 or so, since then in
     the GLibUnix namespace (Ubuntu 26.04)."""
     from gi.repository import GLib
+
     if hasattr(GLib, "unix_signal_add"):
         return GLib.unix_signal_add
     if _require("GLibUnix", "2.0"):
         try:
             from gi.repository import GLibUnix
+
             return getattr(GLibUnix, "signal_add", None) or getattr(GLibUnix, "signal_add_full", None)
         except Exception:  # noqa: BLE001 - no GLibUnix, however gi says it: Python's handlers
             return None
@@ -933,6 +1002,7 @@ def screens() -> list[Rect]:
     """(x, y, width, height) of each monitor, from GDK; [] when it can't tell (then any place goes)."""
     try:
         from gi.repository import Gdk
+
         display = Gdk.Display.get_default()
         rects: list[Rect] = []
         for i in range(display.get_n_monitors()):

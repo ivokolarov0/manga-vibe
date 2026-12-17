@@ -1,4 +1,5 @@
 """New books (#395): what a scan adds, as a feed and as a message."""
+
 import zipfile
 from datetime import datetime, timedelta, UTC
 
@@ -23,6 +24,7 @@ def test_a_scan_tells_what_it_added(client, monkeypatch):
     sends one message for the scan."""
     from app.scanner import walker
     from tests.conftest import TMP, png
+
     clean()
     sent = []
     monkeypatch.setattr(nb, "send", lambda ctx, title, body: sent.append((title, body)) or [])
@@ -43,6 +45,7 @@ def test_a_scan_tells_what_it_added(client, monkeypatch):
             book = db.query(Book).filter(Book.path == str(new)).one()
             assert [(r.book_id, r.new_series) for r in rows] == [(book.id, False)]
         import time
+
         for _ in range(50):  # the message goes out in a thread of its own
             if sent:
                 break
@@ -94,18 +97,28 @@ def test_targets(client, monkeypatch):
         calls.append((url, kw))
         if "discord" in url:
             raise RuntimeError("down")
+
     monkeypatch.setattr(nb.http, "request", fake)
     p = plugins.plugins["new-books"]
     from app.plugins import Context
+
     with SessionLocal() as db:
         ctx = Context(p, db)
-        ctx.save_settings({"ntfy_url": "https://ntfy.example/t", "discord_webhook": "https://discord.example/w",
-                           "apprise_url": "http://apprise.example/notify/x"})
+        ctx.save_settings(
+            {
+                "ntfy_url": "https://ntfy.example/t",
+                "discord_webhook": "https://discord.example/w",
+                "apprise_url": "http://apprise.example/notify/x",
+            }
+        )
         db.commit()
         try:
             assert p.run_global_action(Context(p, db), "test") == "Not sent to: Discord"
-            assert [u for u, _ in calls] == ["https://ntfy.example/t", "https://discord.example/w",
-                                             "http://apprise.example/notify/x"]
+            assert [u for u, _ in calls] == [
+                "https://ntfy.example/t",
+                "https://discord.example/w",
+                "http://apprise.example/notify/x",
+            ]
             assert calls[0][1]["params"]["title"] and calls[2][1]["json"]["body"]
         finally:
             Context(p, db).save_settings({})
@@ -116,10 +129,17 @@ def test_youre_behind_with_official_chapters(client, monkeypatch):
     """With the Official chapters plugin's count (its series data "last"), a followed series with more
     chapters out than the library has is listed: Hana to Akuma has up to chapter 52, 55 are out."""
     from app.models import PluginSeriesData
+
     with SessionLocal() as db:
         sid = db.query(Series.id).filter(Series.folder_name == "Hana to Akuma").scalar()
-        db.add(PluginSeriesData(plugin=nb.OFFICIAL, series_id=sid, key="last",
-                                value={"best": {"chapters": 55, "source": "Shonen Jump+", "url": "https://example.org"}}))
+        db.add(
+            PluginSeriesData(
+                plugin=nb.OFFICIAL,
+                series_id=sid,
+                key="last",
+                value={"best": {"chapters": 55, "source": "Shonen Jump+", "url": "https://example.org"}},
+            )
+        )
         # another series' data that isn't what's expected: skipped, not an error
         other = db.query(Series.id).filter(Series.id != sid).limit(1).scalar()
         db.add(PluginSeriesData(plugin=nb.OFFICIAL, series_id=other, key="last", value={"best": 55}))
@@ -132,8 +152,9 @@ def test_youre_behind_with_official_chapters(client, monkeypatch):
         assert [x["series"] for x in client.get(f"{API}/behind", params={"scope": "all"}).json()["series"]] == [sid]
         client.patch(f"/api/series/{sid}", json={"favorite": True})
         found = client.get(f"{API}/behind").json()["series"]
-        assert [(x["series"], x["out"], x["have"], x["behind"], x["source"], x["url"]) for x in found] == \
-            [(sid, 55, 52, 3, "Shonen Jump+", "https://example.org")]
+        assert [(x["series"], x["out"], x["have"], x["behind"], x["source"], x["url"]) for x in found] == [
+            (sid, 55, 52, 3, "Shonen Jump+", "https://example.org")
+        ]
         with SessionLocal() as db:  # the library caught up: nothing to say
             row = db.query(PluginSeriesData).filter_by(plugin=nb.OFFICIAL, series_id=sid).one()
             row.value = {"best": {"chapters": 52}}

@@ -1,6 +1,7 @@
 """The libraries plugin's API, at /api/plugins/libraries/api/...: list, add, rename, delete, reading
 mode, password, unlock and lock (/shelves), and where series and folders show (/series, /move,
 /folders). Libraries are shelves in the code, see core.py."""
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func
@@ -30,8 +31,7 @@ def _set_cookie(response: Response, value: str | None) -> None:
 def counts(db: Session, locked: set[int]) -> dict[int | None, int]:
     """{shelf id: series} of the series shown, none for locked shelves."""
     col = shelves.shelf_column().label("shelf")
-    rows = (db.query(col, func.count(Series.id)).filter(Series.missing_since.is_(None))
-            .group_by(col).all())
+    rows = db.query(col, func.count(Series.id)).filter(Series.missing_since.is_(None)).group_by(col).all()
     return {sid: n for sid, n in rows if sid not in locked}
 
 
@@ -46,10 +46,19 @@ def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     if users.current().can_manage:
         for f in db.query(Library).order_by(Library.id):
             folders.setdefault(f.shelf_id, []).append({"id": f.id, "name": f.name, "root_path": f.root_path})
-    return [{"id": s.id, "name": s.name, "reader_mode": s.reader_mode, "has_password": bool(s.password_hash),
-             "locked": s.id in locked, "series": None if s.id in locked else n.get(s.id, 0),
-             "folders": folders.get(s.id, [])}
-            for s in db.query(Shelf).order_by(Shelf.id) if s.id not in hidden]
+    return [
+        {
+            "id": s.id,
+            "name": s.name,
+            "reader_mode": s.reader_mode,
+            "has_password": bool(s.password_hash),
+            "locked": s.id in locked,
+            "series": None if s.id in locked else n.get(s.id, 0),
+            "folders": folders.get(s.id, []),
+        }
+        for s in db.query(Shelf).order_by(Shelf.id)
+        if s.id not in hidden
+    ]
 
 
 Name = Field(min_length=1, max_length=60)
@@ -125,8 +134,7 @@ def delete_shelf(shelf_id: int, request: Request, db: Session = Depends(get_db))
     db.delete(shelf)
     db.commit()
     shelves.invalidate()
-    activity.log("library.removed", shelf.name, target=("library", shelf_id),
-                 details={"moved_to": other.name})
+    activity.log("library.removed", shelf.name, target=("library", shelf_id), details={"moved_to": other.name})
     return {"ok": True, "moved_to": {"id": other.id, "name": other.name}}
 
 
@@ -138,18 +146,21 @@ class PasswordBody(BaseModel):
 def _verify_or_403(shelf: Shelf, password: str) -> None:
     try:
         if not shelves.verify(shelf, password):
-            activity.log("library.unlock_failed", shelf.name, target=("library", shelf.id),
-                         details={"reason": "wrong_password"})
+            activity.log(
+                "library.unlock_failed", shelf.name, target=("library", shelf.id), details={"reason": "wrong_password"}
+            )
             raise HTTPException(403, "Wrong password")
     except shelves.TooManyTries as e:
-        activity.log("library.unlock_failed", shelf.name, target=("library", shelf.id),
-                     details={"reason": "too_many_tries"})
+        activity.log(
+            "library.unlock_failed", shelf.name, target=("library", shelf.id), details={"reason": "too_many_tries"}
+        )
         raise HTTPException(429, str(e)) from None
 
 
 @router.put("/{shelf_id}/password", dependencies=[manage])
-def set_password(shelf_id: int, body: PasswordBody, request: Request, response: Response,
-                 db: Session = Depends(get_db)) -> dict:
+def set_password(
+    shelf_id: int, body: PasswordBody, request: Request, response: Response, db: Session = Depends(get_db)
+) -> dict:
     """Set, change or remove the password. Changing or removing it needs the current one. Browsers
     unlocked with the old password are locked again; this one stays unlocked."""
     shelf = get_or_404(db, Shelf, shelf_id)
@@ -167,8 +178,11 @@ def set_password(shelf_id: int, body: PasswordBody, request: Request, response: 
     db.commit()
     shelves.invalidate()
     _set_cookie(response, cookie)
-    activity.log("library.password_set" if shelf.password_hash else "library.password_removed", shelf.name,
-                 target=("library", shelf.id))
+    activity.log(
+        "library.password_set" if shelf.password_hash else "library.password_removed",
+        shelf.name,
+        target=("library", shelf.id),
+    )
     return {"ok": True, "has_password": bool(shelf.password_hash)}
 
 
@@ -177,8 +191,9 @@ class UnlockBody(BaseModel):
 
 
 @router.post("/{shelf_id}/unlock")
-def unlock(shelf_id: int, body: UnlockBody, request: Request, response: Response,
-           db: Session = Depends(get_db)) -> dict:
+def unlock(
+    shelf_id: int, body: UnlockBody, request: Request, response: Response, db: Session = Depends(get_db)
+) -> dict:
     shelf = get_or_404(db, Shelf, shelf_id)
     if not shelf.password_hash:
         return {"ok": True}
@@ -204,6 +219,7 @@ def lock_all(response: Response) -> dict:
 
 
 # ---------------------------------------------------------------- where series and folders show
+
 
 def _shelf_choice(db: Session, shelf_id: int) -> int | None:
     """What a series' shelf_id becomes: None for 0 (its folder's), else an existing library's id."""
@@ -256,10 +272,16 @@ def move_many(body: MoveBody, request: Request, db: Session = Depends(get_db)) -
     db.commit()
     shelves.invalidate()
     if found:
-        activity.log("series.moved", found[0].folder_name if len(found) == 1 else "",
-                     target=("series", found[0].id) if len(found) == 1 else None,
-                     details={"to": _shelf_name(db, shelf_id), "count": len(found),
-                              "series": [s.folder_name for s in found[:20]]})
+        activity.log(
+            "series.moved",
+            found[0].folder_name if len(found) == 1 else "",
+            target=("series", found[0].id) if len(found) == 1 else None,
+            details={
+                "to": _shelf_name(db, shelf_id),
+                "count": len(found),
+                "series": [s.folder_name for s in found[:20]],
+            },
+        )
     return {"done": len(found), "skipped": len(ids) - len(found)}
 
 
@@ -275,12 +297,17 @@ def folder_shelf(folder_id: int, body: PlaceBody, request: Request, db: Session 
         folder.shelf_id = body.shelf_id
         db.commit()
         shelves.invalidate()
-        activity.log("folder.changed", folder.root_path, target=("folder", folder.id),
-                     details={"library": _shelf_name(db, folder.shelf_id)})
+        activity.log(
+            "folder.changed",
+            folder.root_path,
+            target=("folder", folder.id),
+            details={"library": _shelf_name(db, folder.shelf_id)},
+        )
     return {"ok": True}
 
 
 # ---------------------------------------------------------------- who sees which (with accounts)
+
 
 @access_router.get("")
 def get_access(db: Session = Depends(get_db)) -> dict:
@@ -305,8 +332,12 @@ def put_access(user_id: int, body: AccessBody, db: Session = Depends(get_db)) ->
     after = None if body.shelves is None else sorted(set(body.shelves))
     if before != after:
         user = manager.find_user(db, user_id)  # the accounts plugin knows the name
-        activity.log("account.access_changed", user.name if user else "", target=("account", user_id),
-                     details={"libraries": None if after is None else [_shelf_name(db, i) for i in after]})
+        activity.log(
+            "account.access_changed",
+            user.name if user else "",
+            target=("account", user_id),
+            details={"libraries": None if after is None else [_shelf_name(db, i) for i in after]},
+        )
     return {"ok": True}
 
 

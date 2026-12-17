@@ -16,6 +16,7 @@ The core does the rest: what the person may see at all (plugins' `series_filter(
 library; a filter plugin never sees or changes those conditions), the last sort on the title and the
 series' id (paging needs a stable order), paging, counts and the cards.
 """
+
 from collections.abc import Iterable, Mapping
 from datetime import date, datetime, time, timedelta, tzinfo, UTC
 from typing import Any
@@ -30,8 +31,7 @@ from app.i18n import t
 from app.api.common import my_state
 from app.models import Series
 
-__all__ = ["ListQuery", "values", "number", "day", "day_range", "time_zone", "flag", "schema_params",
-           "search_params"]
+__all__ = ["ListQuery", "values", "number", "day", "day_range", "time_zone", "flag", "schema_params", "search_params"]
 
 
 class ListQuery:
@@ -39,8 +39,8 @@ class ListQuery:
 
     def __init__(self, db: Session, query: Query[Series], lang: str) -> None:
         self.db = db
-        self.query = query    # on models.Series
-        self.lang = lang      # the title language picked in Settings -> Display
+        self.query = query  # on models.Series
+        self.lang = lang  # the title language picked in Settings -> Display
         # the displayed title in lower case (as the cards show it), for sorting and the first letter
         self.title = _core.title_expr(lang)
         self._reading: Subquery | None = None
@@ -149,6 +149,7 @@ def search_params(db: Session) -> set[str] | None:
     job (e.g. what a saved search keeps). None if no plugin can say."""
     from app.contracts import LibraryQuery
     from app.plugins import Context, manager
+
     for p in manager.doing("library-query"):
         if not isinstance(p, LibraryQuery):
             continue

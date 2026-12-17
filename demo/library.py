@@ -1,6 +1,7 @@
 """The demo's made-up library: series, covers and pages drawn here, so nothing in the demo is anyone's
 manga. `make_library(root)` writes the folders; SERIES holds the details demo/build.py sets through the
 app's own API (the edit dialog's PUT /api/series/<id>/metadata)."""
+
 import io
 import random
 import re
@@ -10,8 +11,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-PAGE = (720, 1080)        # paged books
-STRIP = (720, 2400)       # webtoon pages, read vertically
+PAGE = (720, 1080)  # paged books
+STRIP = (720, 2400)  # webtoon pages, read vertically
 PAGES_PER_BOOK = 6
 
 type RGB = tuple[int, int, int]
@@ -51,8 +52,9 @@ def _shapes(d: ImageDraw.ImageDraw, box: Box, rng: random.Random, colors: Palett
     x0, y0, x1, y1 = box
     w, h = x1 - x0, y1 - y0
     # ground
-    d.polygon([(x0, y1), (x0, y0 + h * 0.7), (x0 + w * 0.4, y0 + h * 0.55), (x1, y0 + h * 0.72), (x1, y1)],
-              fill=colors[1])
+    d.polygon(
+        [(x0, y1), (x0, y0 + h * 0.7), (x0 + w * 0.4, y0 + h * 0.55), (x1, y0 + h * 0.72), (x1, y1)], fill=colors[1]
+    )
     # sky body
     r = min(w, h) * rng.uniform(0.08, 0.14)
     cx, cy = x0 + w * rng.uniform(0.15, 0.85), y0 + h * rng.uniform(0.15, 0.35)
@@ -73,16 +75,20 @@ def _bubble(d: ImageDraw.ImageDraw, box: Box, rng: random.Random, text: str) -> 
     bx = x0 + (x1 - x0 - w) * rng.uniform(0.05, 0.95)
     by = y0 + 14
     d.ellipse([bx, by, bx + w, by + h], fill="white", outline="black", width=3)
-    d.polygon([(bx + w * 0.4, by + h * 0.9), (bx + w * 0.5, by + h * 1.3), (bx + w * 0.55, by + h * 0.9)],
-              fill="white", outline="black")
+    d.polygon(
+        [(bx + w * 0.4, by + h * 0.9), (bx + w * 0.5, by + h * 1.3), (bx + w * 0.55, by + h * 0.9)],
+        fill="white",
+        outline="black",
+    )
     d.text((bx + w / 2, by + h / 2), text, fill="black", font=_font(int(h * 0.28)), anchor="mm")
 
 
 LINES = ["Hey!", "Look!", "Wait…", "Huh?", "Let's go!", "Really?", "…!", "Over there!", "Hmm.", "Run!"]
 
 
-def page_image(title: str, palette: Palette, book_label: str, n: int, rng: random.Random,
-               size: Size = PAGE) -> Image.Image:
+def page_image(
+    title: str, palette: Palette, book_label: str, n: int, rng: random.Random, size: Size = PAGE
+) -> Image.Image:
     """One page: a few panels with shapes and speech bubbles, and its number at the bottom."""
     w, h = size
     img = Image.new("RGB", size, "white")
@@ -109,8 +115,7 @@ def page_image(title: str, palette: Palette, book_label: str, n: int, rng: rando
         if rng.random() < 0.8:
             _bubble(d, box, rng, rng.choice(LINES))
     title = title.encode("ascii", "ignore").decode() or title
-    d.text((w / 2, h - 30), f"{title} - {book_label} - page {n + 1}", fill=(90, 90, 90), font=_font(20),
-           anchor="mm")
+    d.text((w / 2, h - 30), f"{title} - {book_label} - page {n + 1}", fill=(90, 90, 90), font=_font(20), anchor="mm")
     return img
 
 
@@ -129,14 +134,22 @@ def cover_image(title: str, palette: Palette, subtitle: str = "", size: Size = P
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=palette[2])
     far = _mix(palette[1], palette[0], 0.45)
     d.polygon([(0, h), (0, h * 0.66), (w * 0.25, h * 0.58), (w * 0.6, h * 0.66), (w, h * 0.56), (w, h)], fill=far)
-    d.polygon([(0, h), (0, h * rng.uniform(0.72, 0.8)), (w * 0.4, h * 0.68), (w * 0.75, h * 0.76),
-               (w, h * rng.uniform(0.66, 0.74)), (w, h)], fill=palette[1])
+    d.polygon(
+        [
+            (0, h),
+            (0, h * rng.uniform(0.72, 0.8)),
+            (w * 0.4, h * 0.68),
+            (w * 0.75, h * 0.76),
+            (w, h * rng.uniform(0.66, 0.74)),
+            (w, h),
+        ],
+        fill=palette[1],
+    )
     people = [w / 2] if rng.random() < 0.5 else [w * 0.38, w * 0.62]
     for i, fx in enumerate(people):
         s = w * (0.11 if len(people) == 1 else 0.09) * (1 - 0.1 * i)
         top = h * 0.5 + i * s * 0.4
-        d.rounded_rectangle([fx - s * 0.8, top, fx + s * 0.8, top + s * 3], radius=int(s * 0.5),
-                            fill=palette[3])
+        d.rounded_rectangle([fx - s * 0.8, top, fx + s * 0.8, top + s * 3], radius=int(s * 0.5), fill=palette[3])
         d.ellipse([fx - s * 0.7, top - s * 1.4, fx + s * 0.7, top], fill=palette[4])
     title = title.encode("ascii", "ignore").decode() or title
     font = _font(int(w * 0.085))
@@ -150,11 +163,25 @@ def cover_image(title: str, palette: Palette, subtitle: str = "", size: Size = P
             line = test
     lines.append(line)
     for i, text in enumerate(lines):
-        d.text((w / 2, h * 0.06 + i * w * 0.1), text, fill="white", font=font, anchor="mt",
-               stroke_width=3, stroke_fill="black")
+        d.text(
+            (w / 2, h * 0.06 + i * w * 0.1),
+            text,
+            fill="white",
+            font=font,
+            anchor="mt",
+            stroke_width=3,
+            stroke_fill="black",
+        )
     if subtitle:
-        d.text((w / 2, h - 40), subtitle, fill="white", font=_font(int(w * 0.05)), anchor="mm",
-               stroke_width=2, stroke_fill="black")
+        d.text(
+            (w / 2, h - 40),
+            subtitle,
+            fill="white",
+            font=_font(int(w * 0.05)),
+            anchor="mm",
+            stroke_width=2,
+            stroke_fill="black",
+        )
     return img
 
 
@@ -180,8 +207,9 @@ def spine_image(title: str, palette: Palette, number: int, width: int) -> Image.
     # the number and the publisher's mark
     box = int(w * 0.72)
     top = h - int(h * 0.075) - box - 8
-    d.rounded_rectangle([(w - box) / 2, top, (w + box) / 2, top + box], radius=6, fill=palette[4],
-                        outline=palette[2], width=3)
+    d.rounded_rectangle(
+        [(w - box) / 2, top, (w + box) / 2, top + box], radius=6, fill=palette[4], outline=palette[2], width=3
+    )
     d.text((w / 2, top + box / 2), str(number), fill=palette[3], font=_font(int(box * 0.58)), anchor="mm")
     d.rectangle([0, h - int(h * 0.075), w, h], fill=palette[2])
     d.text((w / 2, h - int(h * 0.0375)), "MV", fill=palette[3], font=_font(int(w * 0.3)), anchor="mm")
@@ -194,8 +222,15 @@ def spine_image(title: str, palette: Palette, number: int, width: int) -> Image.
         size -= 2
         font = _font(size)
     strip = Image.new("RGBA", (room, w), (0, 0, 0, 0))
-    ImageDraw.Draw(strip).text((room / 2, w / 2), _ascii(title), fill="white", font=font, anchor="mm",
-                               stroke_width=2, stroke_fill=_mix(palette[3], (0, 0, 0), 0.5))
+    ImageDraw.Draw(strip).text(
+        (room / 2, w / 2),
+        _ascii(title),
+        fill="white",
+        font=font,
+        anchor="mm",
+        stroke_width=2,
+        stroke_fill=_mix(palette[3], (0, 0, 0), 0.5),
+    )
     turned = strip.rotate(-90, expand=True)
     img.paste(turned, (0, band + 20), turned)
     return img
@@ -204,8 +239,16 @@ def spine_image(title: str, palette: Palette, number: int, width: int) -> Image.
 VOLUME_FILE = re.compile(r" v(\d+)\.cbz$")
 
 
-def write_book(path: Path, title: str, palette: Palette, label: str, rng: random.Random,
-               pages: int = PAGES_PER_BOOK, size: Size = PAGE, cover: bool = True) -> None:
+def write_book(
+    path: Path,
+    title: str,
+    palette: Palette,
+    label: str,
+    rng: random.Random,
+    pages: int = PAGES_PER_BOOK,
+    size: Size = PAGE,
+    cover: bool = True,
+) -> None:
     """A .cbz of drawn pages; the first one is a cover."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as z:
@@ -236,13 +279,31 @@ P = {
 AUTHOR = [{"name": "Demo Studio", "role": "Story & Art"}]
 
 
-def S(folder: str, palette: str, books: list[str], meta: dict, library: str = "Manga", strip: bool = False,
-      progress: dict | None = None, favorite: bool = False, broken: tuple[str, ...] | list[str] = (),
-      split: list[list[int]] | None = None) -> dict:
+def S(
+    folder: str,
+    palette: str,
+    books: list[str],
+    meta: dict,
+    library: str = "Manga",
+    strip: bool = False,
+    progress: dict | None = None,
+    favorite: bool = False,
+    broken: tuple[str, ...] | list[str] = (),
+    split: list[list[int]] | None = None,
+) -> dict:
     """split: the owner's own chapters per volume ([[first, last], ...]) for the Shelf view."""
-    return {"folder": folder, "palette": P[palette], "books": books, "meta": meta, "library": library,
-            "strip": strip, "progress": progress or {}, "favorite": favorite, "broken": list(broken),
-            "split": split}
+    return {
+        "folder": folder,
+        "palette": P[palette],
+        "books": books,
+        "meta": meta,
+        "library": library,
+        "strip": strip,
+        "progress": progress or {},
+        "favorite": favorite,
+        "broken": list(broken),
+        "split": split,
+    }
 
 
 def vols(name: str, numbers: Iterable[int]) -> list[str]:
@@ -255,108 +316,277 @@ def chs(name: str, numbers: Iterable[int]) -> list[str]:
 
 # Every name, story and picture here is made up for the demo.
 SERIES = [
-    S("Starlight Courier", "night", vols("Starlight Courier", range(1, 6)), {
-        "title_english": "Starlight Courier", "title_native": "星明かりの配達人",
-        "description": "Mina delivers letters between floating islands on a bicycle that can ride the "
-                       "wind. Every letter is a story, and one of them is addressed to a city nobody has "
-                       "seen in a hundred years.",
-        "publication_status": "FINISHED", "start_year": 2019, "volumes_total": 5, "average_score": 86,
-        "genres": ["Adventure", "Fantasy", "Slice of Life"], "tags": ["Found Family", "Flying", "Journey"]},
-        progress={1: "done", 2: "done", 3: 3}, favorite=True),
-    S("Kitsune Cafe", "candy", chs("Kitsune Cafe", range(1, 13)), {
-        "title_english": "Kitsune Café", "title_native": "きつねカフェ",
-        "description": "A fox spirit opens a café in a quiet shopping street and has no idea how coffee "
-                       "works. The regulars don't mind. A comedy about small wins and very bad latte art.",
-        "publication_status": "RELEASING", "start_year": 2023, "average_score": 79,
-        "genres": ["Comedy", "Slice of Life", "Supernatural"], "tags": ["Food", "Yokai", "Iyashikei"]},
-        progress={1: "done", 2: "done", 3: "done", 4: 2}, split=[[1, 4], [5, 8], [9, 12]]),
-    S("Iron Bloom", "ember", vols("Iron Bloom", [1, 2, 4, 5]), {
-        "title_english": "Iron Bloom", "title_native": "鉄の花",
-        "description": "In a city of rust and rain, a mechanic finds a flower growing inside a broken "
-                       "war machine. Volume 3 is missing from this shelf on purpose: see Needs attention.",
-        "publication_status": "FINISHED", "start_year": 2016, "volumes_total": 5, "average_score": 82,
-        "genres": ["Action", "Sci-Fi", "Drama"], "tags": ["Mecha", "Post-Apocalyptic", "Robots"]}),
-    S("Moonlit Archive", "plum", [*chs("Moonlit Archive", range(1, 7)), "Moonlit Archive ch003v2.cbz"], {
-        "title_english": "Moonlit Archive", "title_native": "月夜の書庫",
-        "description": "A library that only opens at night lends out memories instead of books. Its new "
-                       "librarian has to find out who keeps returning them changed.",
-        "publication_status": "RELEASING", "start_year": 2022, "average_score": 88,
-        "genres": ["Mystery", "Supernatural"], "tags": ["Library", "Memory", "Twist"]},
-        progress={1: "done", 2: 4}),
-    S("Paper Lanterns", "dawn", ["Paper Lanterns.cbz"], {
-        "title_english": "Paper Lanterns", "title_native": "紙灯籠",
-        "description": "One summer festival night, two old friends meet again. A one-shot.",
-        "publication_status": "FINISHED", "start_year": 2021, "format": "ONE_SHOT", "average_score": 74,
-        "genres": ["Drama", "Romance"], "tags": ["Festival", "Childhood Friends", "One-shot"]}),
-    S("Cloud Garden", "mint", chs("Cloud Garden", range(1, 9)), {
-        "title_english": "Cloud Garden", "title_native": "구름 정원", "country_of_origin": "KR",
-        "description": "A gardener grows plants on the clouds above Seoul. A webtoon: it opens in "
-                       "vertical mode.",
-        "publication_status": "RELEASING", "start_year": 2024, "average_score": 81,
-        "genres": ["Fantasy", "Romance"], "tags": ["Webtoon", "Full Color", "Gardening"]},
-        strip=True, progress={1: "done", 2: 1}),
-    S("Shogi Club Days", "forest", vols("Shogi Club Days", range(1, 4)), {
-        "title_english": "Shogi Club Days", "title_native": "将棋部の日々",
-        "description": "The school shogi club has two members and one board. Then a transfer student "
-                       "who has never lost a game walks in.",
-        "publication_status": "HIATUS", "start_year": 2018, "average_score": 77,
-        "genres": ["Slice of Life", "Sports", "Comedy"], "tags": ["School Club", "Board Games"]}),
-    S("Neon Ronin", "neon", vols("Neon Ronin", [1, 2, 3]), {
-        "title_english": "Neon Ronin", "title_native": "ネオン浪人",
-        "description": "A swordsman without a master takes odd jobs in a city that never turns its lights "
-                       "off. One of the files of this series can't be opened, on purpose: see Needs "
-                       "attention.",
-        "publication_status": "RELEASING", "start_year": 2020, "average_score": 84,
-        "genres": ["Action", "Sci-Fi"], "tags": ["Cyberpunk", "Samurai", "Anti-Hero"]},
-        broken=["Neon Ronin v04.cbz"]),
-    S("The Quiet Lighthouse", "sea", vols("The Quiet Lighthouse", range(1, 4)), {
-        "title_english": "The Quiet Lighthouse", "title_native": "静かな灯台",
-        "description": "A lighthouse keeper on a tiny island writes down everything the sea brings in. "
-                       "Today it brought a girl who doesn't remember her name.",
-        "publication_status": "FINISHED", "start_year": 2015, "volumes_total": 3, "average_score": 90,
-        "genres": ["Drama", "Mystery", "Slice of Life"], "tags": ["Island", "Amnesia", "Seinen"]},
-        progress={1: "done", 2: "done", 3: "done"}, favorite=True),
-    S("Pixel Witch", "candy", chs("Pixel Witch", [1, 2, 3, 5, 6, 7]), {
-        "title_english": "Pixel Witch", "title_native": "ピクセル魔女",
-        "description": "A witch who learned magic from old video games casts spells in 8-bit. Her "
-                       "spells work. Mostly. Chapter 4 is missing on purpose: see Needs attention.",
-        "publication_status": "RELEASING", "start_year": 2024, "average_score": 72,
-        "genres": ["Comedy", "Fantasy"], "tags": ["Magic", "Video Games", "Gag"]}),
-    S("Deep Sea Post Office", "sea", vols("Deep Sea Post Office", range(1, 3)), {
-        "title_english": "Deep Sea Post Office", "title_native": "深海郵便局",
-        "description": "The only post office at the bottom of the ocean is run by an octopus and a very "
-                       "patient diver.",
-        "publication_status": "RELEASING", "start_year": 2022, "average_score": 76,
-        "genres": ["Adventure", "Slice of Life", "Fantasy"], "tags": ["Ocean", "Animals", "Iyashikei"]}),
-    S("Glass Tide", "steel", vols("Glass Tide", range(1, 5)), {
-        "title_english": "Glass Tide", "title_native": "硝子の潮",
-        "description": "Every night at 3:14 the sea outside town turns to glass for one minute. Four "
-                       "students decide to walk on it.",
-        "publication_status": "FINISHED", "start_year": 2017, "volumes_total": 4, "average_score": 85,
-        "genres": ["Mystery", "Psychological", "Thriller"], "tags": ["Small Town", "Time Loop"]}),
-    S("Snowfield Bakery", "snow", [*chs("Snowfield Bakery", range(1, 6)), "[Other Group] Snowfield Bakery ch003.cbz"], {
-        "title_english": "Snowfield Bakery", "title_native": "雪原のパン屋",
-        "description": "A bakery in a village that is snowed in six months a year. Bread, soup and a lot "
-                       "of very warm people. Chapter 3 is here twice on purpose: see Needs attention.",
-        "publication_status": "RELEASING", "start_year": 2023, "average_score": 80,
-        "genres": ["Slice of Life", "Romance"], "tags": ["Food", "Countryside"]}),
-    S("Desert Cartographer", "sand", vols("Desert Cartographer", range(1, 3)), {
-        "title_english": "Desert Cartographer", "title_native": "砂漠の地図師",
-        "description": "The dunes move every night, so the maps have to be drawn again every morning.",
-        "publication_status": "RELEASING", "start_year": 2021, "average_score": 78,
-        "genres": ["Adventure", "Fantasy"], "tags": ["Desert", "Maps", "Journey"]}),
+    S(
+        "Starlight Courier",
+        "night",
+        vols("Starlight Courier", range(1, 6)),
+        {
+            "title_english": "Starlight Courier",
+            "title_native": "星明かりの配達人",
+            "description": "Mina delivers letters between floating islands on a bicycle that can ride the "
+            "wind. Every letter is a story, and one of them is addressed to a city nobody has "
+            "seen in a hundred years.",
+            "publication_status": "FINISHED",
+            "start_year": 2019,
+            "volumes_total": 5,
+            "average_score": 86,
+            "genres": ["Adventure", "Fantasy", "Slice of Life"],
+            "tags": ["Found Family", "Flying", "Journey"],
+        },
+        progress={1: "done", 2: "done", 3: 3},
+        favorite=True,
+    ),
+    S(
+        "Kitsune Cafe",
+        "candy",
+        chs("Kitsune Cafe", range(1, 13)),
+        {
+            "title_english": "Kitsune Café",
+            "title_native": "きつねカフェ",
+            "description": "A fox spirit opens a café in a quiet shopping street and has no idea how coffee "
+            "works. The regulars don't mind. A comedy about small wins and very bad latte art.",
+            "publication_status": "RELEASING",
+            "start_year": 2023,
+            "average_score": 79,
+            "genres": ["Comedy", "Slice of Life", "Supernatural"],
+            "tags": ["Food", "Yokai", "Iyashikei"],
+        },
+        progress={1: "done", 2: "done", 3: "done", 4: 2},
+        split=[[1, 4], [5, 8], [9, 12]],
+    ),
+    S(
+        "Iron Bloom",
+        "ember",
+        vols("Iron Bloom", [1, 2, 4, 5]),
+        {
+            "title_english": "Iron Bloom",
+            "title_native": "鉄の花",
+            "description": "In a city of rust and rain, a mechanic finds a flower growing inside a broken "
+            "war machine. Volume 3 is missing from this shelf on purpose: see Needs attention.",
+            "publication_status": "FINISHED",
+            "start_year": 2016,
+            "volumes_total": 5,
+            "average_score": 82,
+            "genres": ["Action", "Sci-Fi", "Drama"],
+            "tags": ["Mecha", "Post-Apocalyptic", "Robots"],
+        },
+    ),
+    S(
+        "Moonlit Archive",
+        "plum",
+        [*chs("Moonlit Archive", range(1, 7)), "Moonlit Archive ch003v2.cbz"],
+        {
+            "title_english": "Moonlit Archive",
+            "title_native": "月夜の書庫",
+            "description": "A library that only opens at night lends out memories instead of books. Its new "
+            "librarian has to find out who keeps returning them changed.",
+            "publication_status": "RELEASING",
+            "start_year": 2022,
+            "average_score": 88,
+            "genres": ["Mystery", "Supernatural"],
+            "tags": ["Library", "Memory", "Twist"],
+        },
+        progress={1: "done", 2: 4},
+    ),
+    S(
+        "Paper Lanterns",
+        "dawn",
+        ["Paper Lanterns.cbz"],
+        {
+            "title_english": "Paper Lanterns",
+            "title_native": "紙灯籠",
+            "description": "One summer festival night, two old friends meet again. A one-shot.",
+            "publication_status": "FINISHED",
+            "start_year": 2021,
+            "format": "ONE_SHOT",
+            "average_score": 74,
+            "genres": ["Drama", "Romance"],
+            "tags": ["Festival", "Childhood Friends", "One-shot"],
+        },
+    ),
+    S(
+        "Cloud Garden",
+        "mint",
+        chs("Cloud Garden", range(1, 9)),
+        {
+            "title_english": "Cloud Garden",
+            "title_native": "구름 정원",
+            "country_of_origin": "KR",
+            "description": "A gardener grows plants on the clouds above Seoul. A webtoon: it opens in vertical mode.",
+            "publication_status": "RELEASING",
+            "start_year": 2024,
+            "average_score": 81,
+            "genres": ["Fantasy", "Romance"],
+            "tags": ["Webtoon", "Full Color", "Gardening"],
+        },
+        strip=True,
+        progress={1: "done", 2: 1},
+    ),
+    S(
+        "Shogi Club Days",
+        "forest",
+        vols("Shogi Club Days", range(1, 4)),
+        {
+            "title_english": "Shogi Club Days",
+            "title_native": "将棋部の日々",
+            "description": "The school shogi club has two members and one board. Then a transfer student "
+            "who has never lost a game walks in.",
+            "publication_status": "HIATUS",
+            "start_year": 2018,
+            "average_score": 77,
+            "genres": ["Slice of Life", "Sports", "Comedy"],
+            "tags": ["School Club", "Board Games"],
+        },
+    ),
+    S(
+        "Neon Ronin",
+        "neon",
+        vols("Neon Ronin", [1, 2, 3]),
+        {
+            "title_english": "Neon Ronin",
+            "title_native": "ネオン浪人",
+            "description": "A swordsman without a master takes odd jobs in a city that never turns its lights "
+            "off. One of the files of this series can't be opened, on purpose: see Needs "
+            "attention.",
+            "publication_status": "RELEASING",
+            "start_year": 2020,
+            "average_score": 84,
+            "genres": ["Action", "Sci-Fi"],
+            "tags": ["Cyberpunk", "Samurai", "Anti-Hero"],
+        },
+        broken=["Neon Ronin v04.cbz"],
+    ),
+    S(
+        "The Quiet Lighthouse",
+        "sea",
+        vols("The Quiet Lighthouse", range(1, 4)),
+        {
+            "title_english": "The Quiet Lighthouse",
+            "title_native": "静かな灯台",
+            "description": "A lighthouse keeper on a tiny island writes down everything the sea brings in. "
+            "Today it brought a girl who doesn't remember her name.",
+            "publication_status": "FINISHED",
+            "start_year": 2015,
+            "volumes_total": 3,
+            "average_score": 90,
+            "genres": ["Drama", "Mystery", "Slice of Life"],
+            "tags": ["Island", "Amnesia", "Seinen"],
+        },
+        progress={1: "done", 2: "done", 3: "done"},
+        favorite=True,
+    ),
+    S(
+        "Pixel Witch",
+        "candy",
+        chs("Pixel Witch", [1, 2, 3, 5, 6, 7]),
+        {
+            "title_english": "Pixel Witch",
+            "title_native": "ピクセル魔女",
+            "description": "A witch who learned magic from old video games casts spells in 8-bit. Her "
+            "spells work. Mostly. Chapter 4 is missing on purpose: see Needs attention.",
+            "publication_status": "RELEASING",
+            "start_year": 2024,
+            "average_score": 72,
+            "genres": ["Comedy", "Fantasy"],
+            "tags": ["Magic", "Video Games", "Gag"],
+        },
+    ),
+    S(
+        "Deep Sea Post Office",
+        "sea",
+        vols("Deep Sea Post Office", range(1, 3)),
+        {
+            "title_english": "Deep Sea Post Office",
+            "title_native": "深海郵便局",
+            "description": "The only post office at the bottom of the ocean is run by an octopus and a very "
+            "patient diver.",
+            "publication_status": "RELEASING",
+            "start_year": 2022,
+            "average_score": 76,
+            "genres": ["Adventure", "Slice of Life", "Fantasy"],
+            "tags": ["Ocean", "Animals", "Iyashikei"],
+        },
+    ),
+    S(
+        "Glass Tide",
+        "steel",
+        vols("Glass Tide", range(1, 5)),
+        {
+            "title_english": "Glass Tide",
+            "title_native": "硝子の潮",
+            "description": "Every night at 3:14 the sea outside town turns to glass for one minute. Four "
+            "students decide to walk on it.",
+            "publication_status": "FINISHED",
+            "start_year": 2017,
+            "volumes_total": 4,
+            "average_score": 85,
+            "genres": ["Mystery", "Psychological", "Thriller"],
+            "tags": ["Small Town", "Time Loop"],
+        },
+    ),
+    S(
+        "Snowfield Bakery",
+        "snow",
+        [*chs("Snowfield Bakery", range(1, 6)), "[Other Group] Snowfield Bakery ch003.cbz"],
+        {
+            "title_english": "Snowfield Bakery",
+            "title_native": "雪原のパン屋",
+            "description": "A bakery in a village that is snowed in six months a year. Bread, soup and a lot "
+            "of very warm people. Chapter 3 is here twice on purpose: see Needs attention.",
+            "publication_status": "RELEASING",
+            "start_year": 2023,
+            "average_score": 80,
+            "genres": ["Slice of Life", "Romance"],
+            "tags": ["Food", "Countryside"],
+        },
+    ),
+    S(
+        "Desert Cartographer",
+        "sand",
+        vols("Desert Cartographer", range(1, 3)),
+        {
+            "title_english": "Desert Cartographer",
+            "title_native": "砂漠の地図師",
+            "description": "The dunes move every night, so the maps have to be drawn again every morning.",
+            "publication_status": "RELEASING",
+            "start_year": 2021,
+            "average_score": 78,
+            "genres": ["Adventure", "Fantasy"],
+            "tags": ["Desert", "Maps", "Journey"],
+        },
+    ),
     # a second library: Comics
-    S("Captain Comet", "night", [f"Captain Comet #{n:03d}.cbz" for n in range(1, 5)], {
-        "title_english": "Captain Comet",
-        "description": "A retired superhero runs a repair shop for jetpacks. The villains keep coming in "
-                       "as customers.",
-        "publication_status": "RELEASING", "start_year": 2020, "average_score": 73,
-        "genres": ["Action", "Comedy"], "tags": ["Superhero"]}, library="Comics"),
-    S("Night Shift Detectives", "steel", [f"Night Shift Detectives #{n:03d}.cbz" for n in range(1, 4)], {
-        "title_english": "Night Shift Detectives",
-        "description": "Two detectives who only work between midnight and six in the morning.",
-        "publication_status": "FINISHED", "start_year": 2014, "average_score": 79,
-        "genres": ["Mystery", "Thriller"], "tags": ["Detective", "Noir"]}, library="Comics"),
+    S(
+        "Captain Comet",
+        "night",
+        [f"Captain Comet #{n:03d}.cbz" for n in range(1, 5)],
+        {
+            "title_english": "Captain Comet",
+            "description": "A retired superhero runs a repair shop for jetpacks. The villains keep coming in "
+            "as customers.",
+            "publication_status": "RELEASING",
+            "start_year": 2020,
+            "average_score": 73,
+            "genres": ["Action", "Comedy"],
+            "tags": ["Superhero"],
+        },
+        library="Comics",
+    ),
+    S(
+        "Night Shift Detectives",
+        "steel",
+        [f"Night Shift Detectives #{n:03d}.cbz" for n in range(1, 4)],
+        {
+            "title_english": "Night Shift Detectives",
+            "description": "Two detectives who only work between midnight and six in the morning.",
+            "publication_status": "FINISHED",
+            "start_year": 2014,
+            "average_score": 79,
+            "genres": ["Mystery", "Thriller"],
+            "tags": ["Detective", "Noir"],
+        },
+        library="Comics",
+    ),
 ]
 
 
@@ -370,8 +600,13 @@ COLLECTIONS = {
 # Reading lists (#392): {name: [(series folder, book number from 1)]}, books across series in an order of
 # their own
 READING_LISTS = {
-    "Letters and the sea": [("Starlight Courier", 1), ("Deep Sea Post Office", 1), ("The Quiet Lighthouse", 1),
-                            ("Deep Sea Post Office", 2), ("Starlight Courier", 2)],
+    "Letters and the sea": [
+        ("Starlight Courier", 1),
+        ("Deep Sea Post Office", 1),
+        ("The Quiet Lighthouse", 1),
+        ("Deep Sea Post Office", 2),
+        ("Starlight Courier", 2),
+    ],
 }
 # Bookmarks with notes (#400): (series folder, book number from 1, page from 0, note)
 BOOKMARKS = [
@@ -383,17 +618,39 @@ BOOKMARKS = [
 # Want to read (#396): series that aren't in the library. The covers are drawn like the posters and put
 # where the plugin keeps the covers it downloaded, under a made-up address on AniList's picture server
 WANTED = [
-    {"title": "Harbor of Paper Cranes", "native": "折り鶴の港", "palette": "dawn", "status": "RELEASING",
-     "chapters": 42},
-    {"title": "Clockwork Orchard", "native": "ぜんまいの果樹園", "palette": "forest", "status": "FINISHED",
-     "volumes": 6, "chapters": 48},
-    {"title": "The Last Train to Aurora", "native": "オーロラ行き最終列車", "palette": "night",
-     "status": "RELEASING", "chapters": 17},
+    {
+        "title": "Harbor of Paper Cranes",
+        "native": "折り鶴の港",
+        "palette": "dawn",
+        "status": "RELEASING",
+        "chapters": 42,
+    },
+    {
+        "title": "Clockwork Orchard",
+        "native": "ぜんまいの果樹園",
+        "palette": "forest",
+        "status": "FINISHED",
+        "volumes": 6,
+        "chapters": 48,
+    },
+    {
+        "title": "The Last Train to Aurora",
+        "native": "オーロラ行き最終列車",
+        "palette": "night",
+        "status": "RELEASING",
+        "chapters": 17,
+    },
 ]
 # Release calendar (#403): the series still coming out, as MangaUpdates' release lists would have them:
 # {series folder: (days between chapters, chapters out past the library's last one)}
-RELEASES = {"Kitsune Cafe": (7, 2), "Moonlit Archive": (14, 1), "Cloud Garden": (7, 0), "Pixel Witch": (10, 1),
-            "Snowfield Bakery": (14, 0), "Captain Comet": (30, 0)}
+RELEASES = {
+    "Kitsune Cafe": (7, 2),
+    "Moonlit Archive": (14, 1),
+    "Cloud Garden": (7, 0),
+    "Pixel Witch": (10, 1),
+    "Snowfield Bakery": (14, 0),
+    "Captain Comet": (30, 0),
+}
 
 
 def wanted_cover(w: dict) -> bytes:
@@ -411,8 +668,15 @@ def make_library(root: Path) -> dict[str, Path]:
         title = s["meta"]["title_english"]
         for name in s["books"]:
             label = Path(name).stem.replace(s["folder"], "").strip() or "One-shot"
-            write_book(lib / s["folder"] / name, title, s["palette"], label, rng,
-                       size=STRIP if s["strip"] else PAGE, cover=not s["strip"] or name == s["books"][0])
+            write_book(
+                lib / s["folder"] / name,
+                title,
+                s["palette"],
+                label,
+                rng,
+                size=STRIP if s["strip"] else PAGE,
+                cover=not s["strip"] or name == s["books"][0],
+            )
         for name in s["broken"]:
             (lib / s["folder"] / name).write_bytes(b"this file is not a comic book archive")
         # the series' own poster, uploaded through the app by demo/build.py

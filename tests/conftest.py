@@ -1,4 +1,5 @@
 """Test setup: a temporary /data and a small generated library, and helpers the tests share."""
+
 import importlib.util
 import io
 import os
@@ -45,6 +46,7 @@ def connections_in_use() -> int:
     from sqlalchemy.pool import QueuePool
 
     from app import db
+
     pool = db.get_engine().pool
     assert isinstance(pool, QueuePool), "app/db.py makes a pool of connections (pool_size)"
     return pool.checkedout()
@@ -97,6 +99,7 @@ def client():
 
     from app.main import app
     from app.scanner import walker
+
     with TestClient(app) as c:
         # startup kicked off a background scan; wait for it, then scan again synchronously
         while walker.status["running"]:

@@ -11,6 +11,7 @@ A RAR or 7z book that is being read page after page is unpacked once into /data/
 - Archives inside archives (a volume zip holding chapter zips) are read one level
   deep. Their pages are named "inner.zip!/001.jpg".
 """
+
 import hashlib
 import io
 import os
@@ -39,20 +40,44 @@ type StrPath = str | os.PathLike[str]
 type Manifest = dict[str | None, tuple[str, str, str]]
 
 IMAGE_EXT = {".jpg", ".jpeg", ".jpe", ".jfif", ".png", ".webp", ".gif", ".avif", ".bmp", ".tif", ".tiff", ".jxl"}
-ARCHIVE_FORMATS = {".cbz": "zip", ".zip": "zip", ".cbr": "rar", ".rar": "rar",
-                   ".cb7": "7z", ".7z": "7z", ".epub": "epub", ".pdf": "pdf"}
+ARCHIVE_FORMATS = {
+    ".cbz": "zip",
+    ".zip": "zip",
+    ".cbr": "rar",
+    ".rar": "rar",
+    ".cb7": "7z",
+    ".7z": "7z",
+    ".epub": "epub",
+    ".pdf": "pdf",
+}
 TEXT_BOOK = "epub-text"  # a text EPUB (a light novel): read by a plugin's reader, not as pages (Plugin API 14)
 SUPPORTED = {"zip", "rar", "7z", "folder", "epub", "pdf", TEXT_BOOK}
 # start of the message older versions saved for light novels; the migration to API 14 reads them again
 TEXT_EPUB = "Text EPUB"
-PDF_WIDTH = 1600         # PDF pages are rendered this wide (px)
-MIME = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".jpe": "image/jpeg", ".jfif": "image/jpeg",
-        ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif",
-        ".bmp": "image/bmp", ".tif": "image/tiff", ".tiff": "image/tiff", ".jxl": "image/jxl"}
+PDF_WIDTH = 1600  # PDF pages are rendered this wide (px)
+MIME = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".jpe": "image/jpeg",
+    ".jfif": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".avif": "image/avif",
+    ".bmp": "image/bmp",
+    ".tif": "image/tiff",
+    ".tiff": "image/tiff",
+    ".jxl": "image/jxl",
+}
 WEB_MIME = {"image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "image/bmp"}
 NESTED = "!/"  # separator between an inner archive and a page inside it
-MAGIC = [(b"PK\x03\x04", "zip"), (b"PK\x05\x06", "zip"), (b"Rar!\x1a\x07", "rar"),
-         (b"7z\xbc\xaf\x27\x1c", "7z"), (b"%PDF", "pdf")]
+MAGIC = [
+    (b"PK\x03\x04", "zip"),
+    (b"PK\x05\x06", "zip"),
+    (b"Rar!\x1a\x07", "rar"),
+    (b"7z\xbc\xaf\x27\x1c", "7z"),
+    (b"%PDF", "pdf"),
+]
 SKIP_PARTS = {"__MACOSX", "@eaDir"}
 
 
@@ -81,6 +106,7 @@ def not_yet_supported(fmt: str | None, error: str | None) -> bool:
 
 
 # ---------------------------------------------------------------- helpers
+
 
 def _find_7zip() -> str | None:
     for name in ("7zz", "7z"):
@@ -138,6 +164,7 @@ def _sorted_pages(names: Iterable[str]) -> list[str]:
 
 # ---------------------------------------------------------------- 7-Zip program
 
+
 def _7z_run(args: list[StrPath], timeout: float = 120) -> bytes:
     if not SEVENZIP:
         raise ArchiveError("This file needs the 7-Zip program, which is not installed")
@@ -186,6 +213,7 @@ class _Unpacked:
 
     def root(self) -> Path:
         from app import config
+
         return config.CACHE_DIR / "unpacked"
 
     def read(self, path: StrPath, name: str) -> bytes:
@@ -211,8 +239,12 @@ class _Unpacked:
             last = self.recent.get(key)
             self.recent = {k: t for k, t in self.recent.items() if now - t < UNPACK_AFTER}
             self.recent[key] = now
-            if (last is None or now - last >= UNPACK_AFTER or key in self.failed
-                    or os.path.getsize(key[0]) > UNPACK_MAX_BYTES):
+            if (
+                last is None
+                or now - last >= UNPACK_AFTER
+                or key in self.failed
+                or os.path.getsize(key[0]) > UNPACK_MAX_BYTES
+            ):
                 return None
             book_lock = self.locks.setdefault(key, threading.Lock())
         with book_lock:  # other pages of the same book wait for this one unpack
@@ -264,6 +296,7 @@ def _7z_read(path: StrPath, name: str) -> bytes:
 
 # ---------------------------------------------------------------- one archive level
 
+
 def _entries(path: StrPath, fmt: str | None) -> list[str]:
     """All file names inside a book (not only images)."""
     if fmt in ("epub", TEXT_BOOK):
@@ -282,11 +315,14 @@ def _entries(path: StrPath, fmt: str | None) -> list[str]:
                     return _7z_list(path)
                 except ArchiveError:
                     pass
-            raise ArchiveError("The ZIP file is damaged or incomplete (maybe it didn't finish "
-                               "downloading). Try getting a new copy of it.") from e
+            raise ArchiveError(
+                "The ZIP file is damaged or incomplete (maybe it didn't finish "
+                "downloading). Try getting a new copy of it."
+            ) from e
     if fmt == "rar":
         try:
             import rarfile
+
             with rarfile.RarFile(path) as r:
                 return [i.filename for i in r.infolist() if not i.is_dir()]
         except Exception as e:
@@ -322,6 +358,7 @@ def _read(path: StrPath, fmt: str | None, name: str) -> bytes:
         if SEVENZIP:  # the Docker image reads RARs with 7-Zip (it has no unrar for rarfile to use)
             return _7z_read(path, name)
         import rarfile
+
         with rarfile.RarFile(path) as r:
             return r.read(name)
     if fmt == "7z":
@@ -330,6 +367,7 @@ def _read(path: StrPath, fmt: str | None, name: str) -> bytes:
 
 
 # ---------------------------------------------------------------- nested archives
+
 
 class _InnerCache:
     """The last few inner archives (bytes), so turning pages doesn't re-extract them.
@@ -389,6 +427,7 @@ def _inner_read(name: str) -> Callable[[str | IO[bytes], str], bytes]:
             with zipfile.ZipFile(src) as z:
                 return z.read(name)
         return _read(src, ifmt, name)
+
     return fn
 
 
@@ -416,14 +455,16 @@ def _epub_package(z: zipfile.ZipFile) -> tuple[Manifest, list[tuple[str, str]], 
     opf = ElementTree.fromstring(z.read(opf_path))
     base = posixpath.dirname(opf_path)
     # an item without href raises KeyError: not a well-formed EPUB
-    manifest = {i.get("id"): (_epub_join(base, i.attrib["href"]), i.get("media-type") or "", i.get("properties") or "")
-                for i in opf.findall(".//{*}manifest/{*}item")}
-    spine = [manifest[r.get("idref")][:2] for r in opf.findall(".//{*}spine/{*}itemref")
-             if r.get("idref") in manifest]
+    manifest = {
+        i.get("id"): (_epub_join(base, i.attrib["href"]), i.get("media-type") or "", i.get("properties") or "")
+        for i in opf.findall(".//{*}manifest/{*}item")
+    }
+    spine = [manifest[r.get("idref")][:2] for r in opf.findall(".//{*}spine/{*}itemref") if r.get("idref") in manifest]
     cover = next((k for k, (_, _, props) in manifest.items() if "cover-image" in props.split()), None)
     if cover is None:  # EPUB 2: <meta name="cover" content="<item id>"/>
-        cover = next((m.get("content") for m in opf.findall(".//{*}metadata/{*}meta")
-                      if m.get("name") == "cover"), None)
+        cover = next(
+            (m.get("content") for m in opf.findall(".//{*}metadata/{*}meta") if m.get("name") == "cover"), None
+        )
     return manifest, spine, cover
 
 
@@ -503,8 +544,10 @@ def epub_cover(path: str) -> bytes | None:
 
 # ---------------------------------------------------------------- PDF
 
+
 def _pdf_open(path: StrPath) -> "pymupdf.Document":
     import pymupdf  # PyMuPDF renders PDF pages to images
+
     try:
         doc = pymupdf.open(path)
     except Exception as e:
@@ -522,6 +565,7 @@ def _pdf_count(path: StrPath) -> int:
 
 def _pdf_page(path: StrPath, index: int) -> bytes:
     import pymupdf
+
     with _pdf_open(path) as doc:
         page = doc[index]
         zoom = max(1.0, min(4.0, PDF_WIDTH / max(page.rect.width, 1)))
@@ -532,8 +576,9 @@ def _pdf_page(path: StrPath, index: int) -> bytes:
 @lru_cache(maxsize=256)
 def _pages_cached(path: str, fmt: str, mtime: float) -> tuple[str, ...]:
     if fmt == TEXT_BOOK:
-        raise ArchiveError("This is a text book (a light novel): it has no page pictures. "
-                           "A reader for text books (a plugin) shows it.")
+        raise ArchiveError(
+            "This is a text book (a light novel): it has no page pictures. A reader for text books (a plugin) shows it."
+        )
     if fmt == "epub":
         return tuple(_epub_pages(path))
     if fmt == "pdf":

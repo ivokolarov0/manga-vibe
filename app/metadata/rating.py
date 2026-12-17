@@ -13,6 +13,7 @@ Edit) always does.
 Series.content_rating keeps what the metadata says (refresh() after a match or a change of tags);
 effective() is the one that counts, in SQL.
 """
+
 import json
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
@@ -34,6 +35,8 @@ version = 0
 def changed() -> None:
     global version
     version += 1
+
+
 MATURE = {"hentai", "adult", "smut", "mature", "erotica", "pornographic"}
 SUGGESTIVE = {"ecchi", "nudity", "sexual content", "fan service"}
 MATCHED = ("auto", "manual")  # Series.match_status of a series with metadata
@@ -61,8 +64,13 @@ def rate(matched: bool, mangabaka: object, names: Iterable[str] | None) -> str |
 def refresh(db: "Session", series: "Series") -> str | None:
     """Work the series' rating out again from its metadata (not committed)."""
     from app.models import SeriesTag, Tag
-    names = [n for (n,) in db.query(Tag.name).join(SeriesTag, SeriesTag.tag_id == Tag.id)
-             .filter(SeriesTag.series_id == series.id)]
+
+    names = [
+        n
+        for (n,) in db.query(Tag.name)
+        .join(SeriesTag, SeriesTag.tag_id == Tag.id)
+        .filter(SeriesTag.series_id == series.id)
+    ]
     new = rate(series.match_status in MATCHED, series.meta_value("content_rating", "mangabaka"), names)
     if new != series.content_rating:
         series.content_rating = new
@@ -73,27 +81,32 @@ def refresh(db: "Session", series: "Series") -> str | None:
 def effective() -> ColumnElement[str | None]:
     """The rating that counts, as SQL on Series: the owner's own, else the metadata's (None: unrated)."""
     from app.models import Series
+
     return func.coalesce(Series.content_rating_manual, Series.content_rating)
 
 
 def allowed(limit: str) -> list[str]:
     """The ratings an account with this highest rating may see."""
-    return list(RATINGS[:RATINGS.index(limit) + 1]) if limit in RATINGS else list(RATINGS)
+    return list(RATINGS[: RATINGS.index(limit) + 1]) if limit in RATINGS else list(RATINGS)
 
 
 def fill_all(conn: Connection) -> None:
     """Migration 26: every series' rating, from what the database has."""
     tags: dict[int, list[str]] = {}
-    for sid, name in conn.execute(text("SELECT st.series_id, t.name FROM series_tag st "
-                                       "JOIN tag t ON t.id = st.tag_id")):
+    for sid, name in conn.execute(
+        text("SELECT st.series_id, t.name FROM series_tag st JOIN tag t ON t.id = st.tag_id")
+    ):
         tags.setdefault(sid, []).append(name)
     baka: dict[int, object] = {}
-    for sid, value in conn.execute(text("SELECT series_id, value FROM series_meta "
-                                        "WHERE source = 'mangabaka' AND key = 'content_rating'")):
+    for sid, value in conn.execute(
+        text("SELECT series_id, value FROM series_meta WHERE source = 'mangabaka' AND key = 'content_rating'")
+    ):
         try:
             baka[sid] = json.loads(value) if isinstance(value, str) else value
         except ValueError:
             baka[sid] = value
     for sid, status in conn.execute(text("SELECT id, match_status FROM series")).all():
-        conn.execute(text("UPDATE series SET content_rating = :r WHERE id = :id"),
-                     {"r": rate(status in MATCHED, baka.get(sid), tags.get(sid)), "id": sid})
+        conn.execute(
+            text("UPDATE series SET content_rating = :r WHERE id = :id"),
+            {"r": rate(status in MATCHED, baka.get(sid), tags.get(sid)), "id": sid},
+        )

@@ -15,6 +15,7 @@ with AppHelper.callAfter.
 Start at login is a LaunchAgent (~/Library/LaunchAgents) that opens the app with --tray: the menu
 bar icon, no window. Without pywebview or PyObjC the launcher opens the browser instead.
 """
+
 import json
 import logging
 import os
@@ -132,6 +133,7 @@ class SetupApi:
         if self._desktop.set_up.is_set():  # pywebview keeps the api for the app's pages too: not theirs
             return []
         import webview
+
         window = self._desktop.window
         try:
             chosen = window.create_file_dialog(webview.FileDialog.FOLDER, allow_multiple=True)
@@ -153,8 +155,10 @@ class SetupApi:
             (self._desktop.data / "launcher.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
         except OSError as e:
             return {"error": f"The settings couldn't be saved in {self._desktop.data}: {e}"}
-        self._desktop.log(f"First run: {len(result['library_paths'])} folder(s), port {result['port']}, "
-                          f"{'phones and tablets too' if result['host'] == '0.0.0.0' else 'only this Mac'}")
+        self._desktop.log(
+            f"First run: {len(result['library_paths'])} folder(s), port {result['port']}, "
+            f"{'phones and tablets too' if result['host'] == '0.0.0.0' else 'only this Mac'}"
+        )
         self._desktop.setup_done(result)
         return {"ok": True}
 
@@ -218,6 +222,7 @@ def window_available() -> bool:
 
 # ---------------- start at login ----------------
 
+
 def login_agent() -> Path:
     return Path.home() / "Library" / "LaunchAgents" / f"{LOGIN_LABEL}.plist"
 
@@ -226,9 +231,13 @@ def login_plist() -> dict:
     """What launchd runs at login: `open` starts the app through LaunchServices, in the background,
     with only the menu bar icon. By its bundle id, not its path: the app may have been ticked while it
     ran from the .dmg or a Gatekeeper copy (AppTranslocation), or be moved to Applications later."""
-    return {"Label": LOGIN_LABEL, "RunAtLoad": True, "LimitLoadToSessionType": "Aqua",
-            "ProcessType": "Interactive",
-            "ProgramArguments": ["/usr/bin/open", "-g", "-b", LOGIN_LABEL, "--args", "--tray"]}
+    return {
+        "Label": LOGIN_LABEL,
+        "RunAtLoad": True,
+        "LimitLoadToSessionType": "Aqua",
+        "ProcessType": "Interactive",
+        "ProgramArguments": ["/usr/bin/open", "-g", "-b", LOGIN_LABEL, "--args", "--tray"],
+    }
 
 
 def autostart_on() -> bool:
@@ -250,6 +259,7 @@ def set_autostart(on: bool, install: Path | None = None) -> None:
 # A second start through Finder or the Dock doesn't start a second process (LaunchServices sends the
 # running one "reopen" instead, see _AppDelegate). This is for the rest: `open -n`, the terminal.
 
+
 def ask_running(data: Path, command: str = "show") -> bool:
     """Ask the running launcher to "show" its window or to "quit". False when nothing answers."""
     try:
@@ -268,8 +278,7 @@ def ask_running_to_show(data: Path) -> bool:
 class _ShowListener(threading.Thread):
     """Listens on 127.0.0.1 (a random port, written to DATA_DIR/launcher.port) for "show" and "quit"."""
 
-    def __init__(self, data: Path, on_show: Callable[[], object],
-                 on_quit: Callable[[], object] | None = None) -> None:
+    def __init__(self, data: Path, on_show: Callable[[], object], on_quit: Callable[[], object] | None = None) -> None:
         super().__init__(daemon=True, name="show-listener")
         self.file = data / "launcher.port"
         self.on_show = on_show
@@ -308,14 +317,23 @@ class _ShowListener(threading.Thread):
 
 # ---------------- the app ----------------
 
+
 class Desktop:
     """Window (pywebview) + menu bar icon. run(supervise) blocks until Quit.
 
     supervise(on_up, control) is launcher.supervise: it calls on_up(url) each time the app answers,
     and stops when control["stopping"] is set and the app has ended."""
 
-    def __init__(self, install: Path, data: Path, url: str, log: Log, start_hidden: bool = False,
-                 with_window: bool = True, first_run: bool = False) -> None:
+    def __init__(
+        self,
+        install: Path,
+        data: Path,
+        url: str,
+        log: Log,
+        start_hidden: bool = False,
+        with_window: bool = True,
+        first_run: bool = False,
+    ) -> None:
         self.install, self.data, self.url, self.log = Path(install), Path(data), url, log
         self.start_hidden = start_hidden
         self.with_window = with_window
@@ -396,8 +414,11 @@ class Desktop:
         webbrowser.open(self.url)
 
     def open_logs(self) -> None:
-        folder = self.data / "logs" if os.environ.get("DATA_DIR", "").strip() else \
-            Path.home() / "Library" / "Logs" / "MangaVibe"  # launcher.log_dir()
+        folder = (
+            self.data / "logs"
+            if os.environ.get("DATA_DIR", "").strip()
+            else Path.home() / "Library" / "Logs" / "MangaVibe"
+        )  # launcher.log_dir()
         try:
             subprocess.run(["open", str(folder)], check=False)
         except OSError as e:
@@ -414,6 +435,7 @@ class Desktop:
         Safe from any thread (and from a signal handler)."""
         from PyObjCTools import AppHelper
         import AppKit
+
         # NSApp is only there once AppKit has started: looked up on the main thread, when it runs
         AppHelper.callAfter(lambda: AppKit.NSApplication.sharedApplication().terminate_(None))
 
@@ -465,12 +487,23 @@ class Desktop:
 
     def _make_window(self, hidden: bool) -> Any:
         import webview
+
         width, height, x, y = self._place()
         first = self.first_run and not self.set_up.is_set()
         w = webview.create_window(
-            "MangaVibe", html=SETUP_PAGE if first else LOADING, js_api=SetupApi(self) if first else None,
-            width=width, height=height, x=x, y=y, min_size=MIN_SIZE,
-            hidden=hidden, background_color="#141110", text_select=True, zoomable=True)
+            "MangaVibe",
+            html=SETUP_PAGE if first else LOADING,
+            js_api=SetupApi(self) if first else None,
+            width=width,
+            height=height,
+            x=x,
+            y=y,
+            min_size=MIN_SIZE,
+            hidden=hidden,
+            background_color="#141110",
+            text_select=True,
+            zoomable=True,
+        )
         w.events.closing += self._on_closing
         w.events.resized += self._on_resized
         w.events.moved += self._on_moved
@@ -488,6 +521,7 @@ class Desktop:
         def allow() -> None:
             try:
                 from webview.platforms.cocoa import BrowserView
+
                 prefs = BrowserView.instances[window.uid].webview.configuration().preferences()
                 if hasattr(prefs, "setElementFullscreenEnabled_"):
                     prefs.setElementFullscreenEnabled_(True)
@@ -527,6 +561,7 @@ class Desktop:
         """On the main thread, once AppKit runs: the menu bar icon, the app's delegate (Quit, Dock
         clicks), and a timer that lets Python's signal handlers (SIGTERM) run."""
         import AppKit
+
         self.screen_sizes = [(w, h) for _, _, w, h in screens()]
         try:
             app = AppKit.NSApp()
@@ -535,16 +570,19 @@ class Desktop:
             # AppKit's loop runs no Python code by itself, and Python only runs signal handlers
             # between its own lines: a tick every half second lets a SIGTERM get through
             self._tick = AppKit.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
-                0.5, self._delegate, "tick:", None, True)
+                0.5, self._delegate, "tick:", None, True
+            )
             self.status_item = _status_item(self)
         except Exception:  # noqa: BLE001 - AppKit can fail in any way: the app runs without the icon
             import traceback
+
             self.log("The menu bar icon could not be made:\n" + traceback.format_exc().rstrip())
 
     def run(self, supervise: Supervise) -> int:
         _name_the_app()
         import AppKit
         from PyObjCTools import AppHelper
+
         self.listener = _ShowListener(self.data, self.show, self.quit)
         self.listener.start()
         signal.signal(signal.SIGTERM, lambda signum, frame: self.quit())  # logging out, kill
@@ -573,6 +611,7 @@ class Desktop:
                 AppHelper.runEventLoop(installInterrupt=True)
                 return self.rc
             import webview
+
             webview.settings["ALLOW_DOWNLOADS"] = True  # Settings -> Backup downloads a file
             webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # AniList, MangaBaka, GitHub
             logging.getLogger("pywebview").addHandler(_WebViewLog(self.log))
@@ -582,8 +621,7 @@ class Desktop:
                 AppHelper.callAfter(self._setup_app)  # after pywebview has set up the app
                 start_supervising()
 
-            webview.start(started, gui="cocoa", private_mode=False,
-                          icon=str(icon) if icon.is_file() else None)
+            webview.start(started, gui="cocoa", private_mode=False, icon=str(icon) if icon.is_file() else None)
             if not self.quitting:  # the window loop ended some other way
                 self.stop_everything()
             return self.rc
@@ -593,12 +631,14 @@ class Desktop:
 
 # ---------------- AppKit parts (made only on a Mac) ----------------
 
+
 def _name_the_app() -> None:
     """MangaVibe.app's own program (mac/stub.c) makes the app's bundle the process's, with its name.
     Started any other way (python3 desktop/launcher.py from a checkout) the process has no bundle and
     the menus would say "Python": the name is set before AppKit reads it."""
     try:
         from Foundation import NSBundle
+
         info = NSBundle.mainBundle().infoDictionary()
         if info is not None:
             info["CFBundleName"] = "MangaVibe"
@@ -611,6 +651,7 @@ def screens() -> list[Rect]:
     """The screens as (x, y, width, height) with y from the top of the main screen (pywebview's)."""
     try:
         import AppKit
+
         frames = [s.frame() for s in AppKit.NSScreen.screens()]
     except Exception:  # noqa: BLE001 - no AppKit or no screens, however it fails: no screens known
         return []
@@ -637,7 +678,8 @@ def _menu_bar_image() -> Any:
         AppKit.NSColor.blackColor().set()
         for x in (3.5, 9.4):  # two pages with the spine between them
             AppKit.NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(
-                AppKit.NSMakeRect(x, 2.5, 5.1, 13.0), 1.2, 1.2).fill()
+                AppKit.NSMakeRect(x, 2.5, 5.1, 13.0), 1.2, 1.2
+            ).fill()
         return True
 
     image = AppKit.NSImage.imageWithSize_flipped_drawingHandler_((18.0, 18.0), False, draw)
@@ -689,6 +731,7 @@ def _menu_target_class() -> Any:
 def _status_item(desktop: Desktop) -> Any:
     """The menu bar icon and its menu. On the main thread."""
     import AppKit
+
     item = AppKit.NSStatusBar.systemStatusBar().statusItemWithLength_(AppKit.NSSquareStatusItemLength)
     item.setBehavior_(0)  # the person can't drag it out of the menu bar by accident
     button = item.button()
@@ -701,10 +744,15 @@ def _status_item(desktop: Desktop) -> Any:
     target = _menu_target_class().alloc().initWithDesktop_(desktop)
     menu = AppKit.NSMenu.alloc().init()
     menu.setAutoenablesItems_(False)
-    for title, action, tag in (("Open MangaVibe", "openWindow:", 0), ("Open in browser", "openBrowser:", 0),
-                               (None, None, 0), ("Start at login", "toggleLogin:", 1),
-                               ("Open log folder", "openLogs:", 0), (None, None, 0),
-                               ("Quit MangaVibe", "quit:", 0)):
+    for title, action, tag in (
+        ("Open MangaVibe", "openWindow:", 0),
+        ("Open in browser", "openBrowser:", 0),
+        (None, None, 0),
+        ("Start at login", "toggleLogin:", 1),
+        ("Open log folder", "openLogs:", 0),
+        (None, None, 0),
+        ("Quit MangaVibe", "quit:", 0),
+    ):
         if title is None:
             menu.addItem_(AppKit.NSMenuItem.separatorItem())
             continue
@@ -747,6 +795,7 @@ def _app_delegate_class() -> Any:
                     if self.desktop.rc:
                         os._exit(self.desktop.rc)
                     from PyObjCTools import AppHelper
+
                     AppHelper.callAfter(app.replyToApplicationShouldTerminate_, True)
 
             if not self.desktop.quitting:

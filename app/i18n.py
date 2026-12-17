@@ -20,6 +20,7 @@ Plurals follow the .po file's Plural-Forms header, so languages with more than t
 The language of a page: the person's setting (Settings → Display → Language), else the first of the
 browser's languages (Accept-Language) that the app has, else English.
 """
+
 import gettext as gettext_lib
 import re
 import sys
@@ -47,11 +48,12 @@ def N_(text: str) -> str:
 
 # --- reading .po files ---------------------------------------------------------------------------
 
+
 def _unquote(s: str) -> str:
     s = s.strip()
     if len(s) < 2 or s[0] != '"' or s[-1] != '"':
         raise ValueError(f"not a quoted string: {s}")
-    return re.sub(r'\\(.)', lambda m: {"n": "\n", "t": "\t"}.get(m[1], m[1]), s[1:-1])
+    return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m[1], m[1]), s[1:-1])
 
 
 def parse_po(text: str) -> list[dict]:
@@ -143,8 +145,9 @@ def plural_parts(forms: str) -> tuple[int, str]:
 class Catalog:
     """One language's translations: msgid -> msgstr, or msgid -> [forms] for plurals."""
 
-    def __init__(self, lang: str, messages: dict[str, str | list[str]] | None = None,
-                 plural: str = DEFAULT_PLURAL) -> None:
+    def __init__(
+        self, lang: str, messages: dict[str, str | list[str]] | None = None, plural: str = DEFAULT_PLURAL
+    ) -> None:
         self.lang = lang
         self.messages: dict[str, str | list[str]] = dict(messages or {})
         self.nplurals, self.plural_expr = plural_parts(plural)
@@ -221,6 +224,7 @@ def _load(lang: str, path: Path) -> Catalog | None:
             _cache[key] = Catalog.from_po(lang, path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             import logging
+
             logging.getLogger("mangavibe.i18n").exception("Translations in %s could not be read", path)
             _cache[key] = None
     return _cache[key]
@@ -239,6 +243,7 @@ def plugin_po_files(lang: str) -> list[Path]:
     """The switched-on folder plugins' i18n/<lang>.po (Plugin API 27). Built-in plugins' texts are in the
     app's own files."""
     from app.plugins import manager
+
     out = []
     for p in manager.enabled():
         path = manager.paths.get(p.id)
@@ -329,6 +334,7 @@ def pick_language(setting: str | None, accept: str | None) -> str:
 
 
 # --- translating --------------------------------------------------------------------------------
+
 
 class Lazy:
     """A language worked out the first time it's needed (a request's: the person's setting needs the
@@ -463,8 +469,12 @@ def python_texts(text: str) -> list[tuple[str | None, str | None]]:
                                 out.append((const(opt.elts[1]), None))
         elif isinstance(node, ast.ClassDef) and any(name_of(b) == "Plugin" for b in node.bases):
             for item in node.body:
-                if not (isinstance(item, ast.Assign) and len(item.targets) == 1
-                        and isinstance(item.targets[0], ast.Name) and item.targets[0].id in PLUGIN_TEXTS):
+                if not (
+                    isinstance(item, ast.Assign)
+                    and len(item.targets) == 1
+                    and isinstance(item.targets[0], ast.Name)
+                    and item.targets[0].id in PLUGIN_TEXTS
+                ):
                     continue
                 values = item.value.elts if isinstance(item.value, ast.List) else [item.value]
                 out += [(const(v), None) for v in values if const(v)]
@@ -499,8 +509,12 @@ def render_po(header: dict, entries: Iterable[tuple[str, str | None, list[str], 
     return "\n".join(out)
 
 
-POT_HEADER = {"Project-Id-Version": "MangaVibe", "MIME-Version": "1.0",
-              "Content-Type": "text/plain; charset=UTF-8", "Content-Transfer-Encoding": "8bit"}
+POT_HEADER = {
+    "Project-Id-Version": "MangaVibe",
+    "MIME-Version": "1.0",
+    "Content-Type": "text/plain; charset=UTF-8",
+    "Content-Transfer-Encoding": "8bit",
+}
 
 
 type Found = dict[tuple[str, str | None], list[str]]  # extract(): (msgid, plural) -> the files it's in

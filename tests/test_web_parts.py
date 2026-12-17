@@ -1,5 +1,6 @@
 """The page is put together from Jinja templates (app/web/templates, issue #213): includes, macros,
 slot() and safe mode."""
+
 import re
 
 import pytest
@@ -28,11 +29,21 @@ def test_page_is_put_together(client):
     assert page.startswith("<!doctype html>")  # nothing before it, not even the templates' notes
     assert "{{" not in page and "{%" not in page and "<!-- part:" not in page
     assert page.count('class="meta-progress"') == 2  # Settings → Metadata and Needs attention
-    row = ('<div x-field class="setting-row" :class="{ sub: r.sub, \'bookshelf-row\': r.bookshelf }"'
-           ' x-show="!r.show || r.show(st)"')
+    row = (
+        '<div x-field class="setting-row" :class="{ sub: r.sub, \'bookshelf-row\': r.bookshelf }"'
+        ' x-show="!r.show || r.show(st)"'
+    )
     assert page.count(row) == 3  # Display, Reader, app
-    for view in ("libraryPage()", "seriesPage()", "settingsView()", "attentionView()",
-                 "fixMatch()", "editSeries()", "folderPicker()", "filterSheet()"):
+    for view in (
+        "libraryPage()",
+        "seriesPage()",
+        "settingsView()",
+        "attentionView()",
+        "fixMatch()",
+        "editSeries()",
+        "folderPicker()",
+        "filterSheet()",
+    ):
         assert f'x-data="{view}"' in page, view
     assert page.rstrip().endswith("</html>")
 
@@ -53,11 +64,18 @@ def test_every_template_is_used():
     """Each template is included, imported or is the page: a file nobody uses is markup that's lost."""
     used = {"page.html"}
     for path in templates():
-        used |= set(re.findall(r"""\{%-?\s*(?:include|import|from|extends)\s+["']([^"']+)["']""",
-                               path.read_text(encoding="utf-8")))
+        used |= set(
+            re.findall(
+                r"""\{%-?\s*(?:include|import|from|extends)\s+["']([^"']+)["']""", path.read_text(encoding="utf-8")
+            )
+        )
     # and the ones the page's code draws by name (e.g. the plain Needs attention list)
-    used |= set(re.findall(r'"((?:settings|ui|shell|views|sheets|dialogs)/[a-z-]+\.html)"',
-                           (web.TEMPLATES_DIR.parent.parent / "plugins" / "web.py").read_text(encoding="utf-8")))
+    used |= set(
+        re.findall(
+            r'"((?:settings|ui|shell|views|sheets|dialogs)/[a-z-]+\.html)"',
+            (web.TEMPLATES_DIR.parent.parent / "plugins" / "web.py").read_text(encoding="utf-8"),
+        )
+    )
     names = {p.relative_to(web.TEMPLATES_DIR).as_posix() for p in templates()}
     assert names <= used, names - used  # (used also names plugins' view templates, which live in the plugins)
 
@@ -81,6 +99,7 @@ def test_misspelt_name_or_missing_template_fails(monkeypatch, tmp_path):
 
 def test_template_text_is_escaped_and_plugin_markup_is_not(monkeypatch, tmp_path):
     from types import SimpleNamespace
+
     (tmp_path / "t.html").write_text('{{ "<b>" }}|{{ slot("sheets") }}', encoding="utf-8")
     monkeypatch.setattr(web.templates, "loader", web.FileSystemLoader(tmp_path))
     plugin = SimpleNamespace(id="x", html={"sheets": "<i>hi</i>"}, js="")

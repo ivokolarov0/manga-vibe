@@ -11,6 +11,7 @@ again as soon as the answer starts, not when a poster has reached a slow phone. 
 something else (another website, a plugin, files being deleted, a backup) don't take a slot: they'd hold
 it while doing nothing. Pages of a book have their own limit (app/api/books.py PAGE_THREADS).
 """
+
 import re
 
 import anyio
@@ -20,9 +21,11 @@ QUICK_SLOTS = 2
 
 # what the quick lane takes: method -> the paths (only the core's own routes, whose work is the database)
 QUICK = {
-    "GET": re.compile(r"^/api/(series|series/\d+|series/\d+/books|series/\d+/poster|continue-reading|tags|authors"
-                      r"|libraries|settings|library/schema|scan/status|books/\d+|books/\d+/progress"
-                      r"|books/\d+/thumbnail)$"),
+    "GET": re.compile(
+        r"^/api/(series|series/\d+|series/\d+/books|series/\d+/poster|continue-reading|tags|authors"
+        r"|libraries|settings|library/schema|scan/status|books/\d+|books/\d+/progress"
+        r"|books/\d+/thumbnail)$"
+    ),
     "PUT": re.compile(r"^/api/books/\d+/progress$"),
 }
 QUICK["HEAD"] = QUICK["GET"]

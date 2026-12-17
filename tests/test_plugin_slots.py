@@ -1,5 +1,6 @@
 """The page's slots for plugin markup ({{ slot("<name>") }} in the templates, <!-- slot:<name> --> in a
 plugin's own markup; SLOTS in app/plugins/web.py)."""
+
 import re
 from types import SimpleNamespace
 
@@ -27,9 +28,15 @@ def test_slot_names_match():
 def test_repeated_slots_are_filled_everywhere(client, monkeypatch):  # client: the plugins are loaded (views)
     """card-badges is in every card list (library, Continue, and Home's two kinds of card), book-row in each
     book's row."""
-    plugin = SimpleNamespace(id="tags", js="", html={"card-badges": '<span class="badge">EN</span>',
-                                                     "book-row": '<span class="book-badge" x-text="b.id"></span>',
-                                                     "series-menu": "<button>Sync</button>"})
+    plugin = SimpleNamespace(
+        id="tags",
+        js="",
+        html={
+            "card-badges": '<span class="badge">EN</span>',
+            "book-row": '<span class="book-badge" x-text="b.id"></span>',
+            "series-menu": "<button>Sync</button>",
+        },
+    )
     monkeypatch.setattr(web, "page_plugins", lambda safe=False: [plugin])
     out = web.render_index()
     assert out.count('<span class="badge">EN</span>') == 4

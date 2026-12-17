@@ -1,4 +1,5 @@
 """Crop borders (#397): plain white or black borders cut off the resized pages, never into the art."""
+
 import io
 import random
 
@@ -102,6 +103,7 @@ def test_page_endpoint_crop(client):
     import zipfile
     from app.scanner import walker
     from tests.conftest import TMP
+
     folder = TMP / "manga" / "Crop Test"
     folder.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(folder / "Crop Test v01.cbz", "w") as z:
@@ -114,8 +116,11 @@ def test_page_endpoint_crop(client):
     sides = client.get(f"/api/books/{book}/pages/0?w=400&crop=sides")
     assert whole.status_code == cut.status_code == sides.status_code == 200
     assert len({whole.headers["etag"], cut.headers["etag"], sides.headers["etag"]}) == 3
-    with Image.open(io.BytesIO(whole.content)) as a, Image.open(io.BytesIO(cut.content)) as b, \
-            Image.open(io.BytesIO(sides.content)) as c:
+    with (
+        Image.open(io.BytesIO(whole.content)) as a,
+        Image.open(io.BytesIO(cut.content)) as b,
+        Image.open(io.BytesIO(sides.content)) as c,
+    ):
         assert a.size == (400, 600)
         # the art (280×480) scaled up to the width asked for: no enlarging, so it stays 280 wide
         assert b.width == 280 and abs(b.height - 480) <= 4

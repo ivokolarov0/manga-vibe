@@ -5,13 +5,14 @@ the owner marks one: extras are written too many ways to guess, 12+extra, 12.5, 
 Replace it with a plugin of your own that provides {"scanner:parser": 1} and has parse_name(); the
 contract tests in tests/contracts/test_parser_job.py show what this one does.
 """
+
 import re
 
 from app.plugins import Plugin
 from app.plugins.sdk import Parsed
 
 ARCHIVE_EXT = re.compile(r"\.(cbz|zip|cbr|rar|cb7|7z|epub|pdf)$", re.I)
-BRACKETS = re.compile(r"\[[^\]]*\]|\{[^}]*\}")           # [Group], {tags}
+BRACKETS = re.compile(r"\[[^\]]*\]|\{[^}]*\}")  # [Group], {tags}
 PARENS = re.compile(r"\((?:digital|\d{4}|[^)]*scan[^)]*|[^)]*rip[^)]*)\)", re.I)
 # "v01", "vol.1", "volume 1", "Vol_01", "第1巻"
 VOL = re.compile(r"(?:\bvolume|\bvol|\bv)[ ._-]*(\d+(?:\.\d+)?)|第\s*(\d+)\s*巻", re.I)
@@ -55,7 +56,7 @@ def parse(filename: str, series_title: str = "") -> Parsed:
     m = VERSION.search(s)
     if m:
         p.version = int(m.group(1))
-        s = s[:m.start()] + s[m.end():]
+        s = s[: m.start()] + s[m.end() :]
 
     # drop a chapter's title, so numbers in it ("Around Volume 15") don't give it a volume
     m = CH.search(s)
@@ -67,18 +68,18 @@ def parse(filename: str, series_title: str = "") -> Parsed:
     m = CH_RANGE.search(s)
     if m:
         p.chapter, p.chapter_end = float(m.group(1)), float(m.group(2))
-        s = s[:m.start()] + " " + s[m.end():]
+        s = s[: m.start()] + " " + s[m.end() :]
     else:
         m = CH.search(s)
         if m:
             num = m.group(1) or m.group(3)
             p.chapter = float(num) + (_suffix(m.group(2)))
-            s = s[:m.start()] + " " + s[m.end():]
+            s = s[: m.start()] + " " + s[m.end() :]
 
     m = VOL.search(s)
     if m:
         p.volume = float(m.group(1) or m.group(2))
-        s = s[:m.start()] + " " + s[m.end():]
+        s = s[: m.start()] + " " + s[m.end() :]
 
     # bare number ("Title52", "Title 12+omake") -> chapter, the most common convention
     if p.chapter is None and p.volume is None:
@@ -95,8 +96,7 @@ class FilenameParser(Plugin):
     name = "File name parser"
     category = "library"
     version = "1.0"
-    description = ("Reads volume, chapter and revision from file names (Vol 3, c012-014, c012v2, 第1巻). "
-                   "Built in.")
+    description = "Reads volume, chapter and revision from file names (Vol 3, c012-014, c012v2, 第1巻). Built in."
     permissions = ["Reads book file names; connects to nothing"]
     provides = {"scanner:parser": 1}
 

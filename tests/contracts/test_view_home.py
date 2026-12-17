@@ -1,6 +1,7 @@
 """The view:home contract and Home's rows from plugins (Plugin API 30, issue #291): the built-in page, a page
 plugin of one's own in its place, a plugin's own rows (series and tiles) in GET /api/home and in the settings'
 list, and a row that fails left out without breaking Home."""
+
 import shutil
 
 import pytest
@@ -37,6 +38,7 @@ def install(client, tmp_path):
         shutil.copytree(folder, PLUGINS_DIR / name)
         names.append(name)
         assert client.post("/api/plugins/reload").status_code == 200
+
     yield put
     client.put("/api/plugins/home-page", json={"enabled": True})
     for name in names:
@@ -52,7 +54,7 @@ def test_the_built_in_page(client):
     assert plugin_info(client, "home-page")["warnings"] == []
 
 
-PAGE = '''
+PAGE = """
 from app.plugins import Plugin
 
 class MyHome(Plugin):
@@ -60,14 +62,20 @@ class MyHome(Plugin):
     name = "My home"
     category = "appearance"
     provides = {"view:home": 1}
-'''
+"""
 
 
 def test_a_home_page_of_its_own(client, install):
-    install("my_home", PAGE, {"views/home.html": '{% from "ui/macros.html" import home_card with context %}'
-                              '<div x-data class="my-home"><template x-for="sec in $store.home.sections || []">'
-                              '<div><template x-for="s in sec.items">{{ home_card() }}</template></div></template>'
-                              '{{ slot("home-end") }}</div>'})
+    install(
+        "my_home",
+        PAGE,
+        {
+            "views/home.html": '{% from "ui/macros.html" import home_card with context %}'
+            '<div x-data class="my-home"><template x-for="sec in $store.home.sections || []">'
+            '<div><template x-for="s in sec.items">{{ home_card() }}</template></div></template>'
+            '{{ slot("home-end") }}</div>'
+        },
+    )
     r = client.put("/api/plugins/my-home", json={"enabled": True})
     assert r.status_code == 200 and "home-page" in r.json()["stopped"], r.text
     s = section(client.get("/").text)
@@ -82,7 +90,7 @@ def test_a_missing_slot_is_reported(client, install):
     assert any("home-end" in w for w in found) and any("card-badges" in w for w in found)
 
 
-ROWS = '''
+ROWS = """
 from app.plugins import HomeSection, Plugin
 from app.plugins.sdk import N_, Series
 
@@ -104,7 +112,7 @@ class Rows(Plugin):
         if key == "broken":
             raise RuntimeError("oops")
         return []
-'''
+"""
 
 
 def test_rows_from_a_plugin(client, install, caplog):
@@ -113,8 +121,9 @@ def test_rows_from_a_plugin(client, install, caplog):
     az = found["my-rows:az"]
     assert az["plugin"] == "my-rows" and az["kind"] == "series" and az["see_all"] == "#/library?sort=title"
     assert 0 < len(az["items"]) <= 10 and {"title", "poster"} <= set(az["items"][0])
-    assert found["my-rows:links"]["items"] == [{"id": "1", "title": "Docs", "subtitle": "", "image": "",
-                                                 "href": "#/settings", "icon": ""}]
+    assert found["my-rows:links"]["items"] == [
+        {"id": "1", "title": "Docs", "subtitle": "", "image": "", "href": "#/settings", "icon": ""}
+    ]
     # a row that fails, or has nothing, is left out; Home still answers
     assert "my-rows:broken" not in found and "my-rows:nothing" not in found
     assert "my-rows failed in home_section('broken')" in caplog.text

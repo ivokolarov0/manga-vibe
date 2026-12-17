@@ -3,6 +3,8 @@
 #
 #   .venv/Scripts/python -m ruff check .          what's wrong
 #   .venv/Scripts/python -m ruff check --fix .    fix what it can by itself (imports, old syntax...)
+#   .venv/Scripts/python -m ruff format .         lay the code out as [format] below says; run it before committing
+#                                                 (`ruff format --check .` only says which files it would change)
 #
 # The rules turned off below don't fit how MangaVibe is written, each for the reason beside it; all the
 # others hold everywhere. Don't silence a hit with `# noqa: CODE` unless the line says why after it
@@ -10,6 +12,22 @@
 
 line-length = 120
 target-version = "py312"  # Docker, the Windows/Mac/Linux apps' own Python and the docs all say 3.12+
+
+[format]
+# One fixed layout for all the Python, as Black would make it, with the line length above. The plugin repos
+# use these same settings (`ruff format --config ../manga-vibe/ruff.toml .`). Written out, though most are
+# ruff's defaults, so that a change of defaults in a newer ruff can't reformat everything by surprise.
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false  # a trailing comma keeps a call or list one item per line
+line-ending = "auto"               # whatever each file already has
+docstring-code-format = false      # code examples in docstrings stay as written
+# only the .py files: the examples in the docs (docs/*.md) are laid out by hand, with aligned comments
+exclude = ["*.md"]
+# None of the lint rules that fight the formatter are selected (COM812, ISC001/ISC002, the Q and D rules, W191;
+# https://docs.astral.sh/ruff/formatter/#conflicting-lint-rules). E501 stays on: the formatter keeps lines
+# within 120 where it can, and a line it can't shorten (a long string) is still worth a look. A `# noqa` goes on
+# the first line of a statement the formatter splits, where ruff looks for it.
 
 [lint]
 select = [

@@ -17,6 +17,7 @@ matches the code it's built from:
 The library's filters and sorting are recorded as the ids each filter value and each sort gives
 (rec/list.json); sw.js combines them, so the demo has no copy of the library-query plugin's logic.
 """
+
 import hashlib
 import json
 import mimetypes
@@ -38,17 +39,29 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
 TMP = Path(tempfile.mkdtemp(prefix="mangavibe-demo-"))
-os.environ.update({
-    "DATA_DIR": str(TMP / "data"),
-    "LIBRARY_PATHS": f"{TMP / 'library' / 'Manga'},{TMP / 'library' / 'Comics'}",
-    "RESCAN_HOURS": "0",
-    "START_WORKERS": "0",   # no metadata lookups: the details come from demo/library.py
-    "WATCH_FOLDERS": "0",
-    "AUTO_UPDATE": "0",     # no update checks against GitHub
-})
+os.environ.update(
+    {
+        "DATA_DIR": str(TMP / "data"),
+        "LIBRARY_PATHS": f"{TMP / 'library' / 'Manga'},{TMP / 'library' / 'Comics'}",
+        "RESCAN_HOURS": "0",
+        "START_WORKERS": "0",  # no metadata lookups: the details come from demo/library.py
+        "WATCH_FOLDERS": "0",
+        "AUTO_UPDATE": "0",  # no update checks against GitHub
+    }
+)
 
-from library import (BOOKMARKS, COLLECTIONS, READING_LISTS, RELEASES, SERIES, WANTED, cover_path,  # noqa: E402
-                     make_library, spine_path, wanted_cover)
+from library import (  # noqa: E402
+    BOOKMARKS,
+    COLLECTIONS,
+    READING_LISTS,
+    RELEASES,
+    SERIES,
+    WANTED,
+    cover_path,
+    make_library,
+    spine_path,
+    wanted_cover,
+)
 from website import write_site  # noqa: E402
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -63,8 +76,10 @@ from app.scanner import walker  # noqa: E402
 IGNORED_PARAMS = {"v", "w", "_", "tz"}
 # Plugins the demo doesn't let you switch: Accounts would ask for a login nobody has, and Remote
 # control needs a server to talk to.
-NO_SWITCH = {"accounts": "Accounts can't be switched on in the demo: it would ask for a login.",
-             "mcp": "Remote control needs a MangaVibe of your own to talk to."}
+NO_SWITCH = {
+    "accounts": "Accounts can't be switched on in the demo: it would ask for a login.",
+    "mcp": "Remote control needs a MangaVibe of your own to talk to.",
+}
 
 
 def key_of(method: str, url: str) -> str:
@@ -79,8 +94,13 @@ def hide_paths(body: bytes) -> bytes:
     data folder under /data, with / between folders also when built on Windows. The demo must not show
     where, or by whom, it was built."""
     text = body.decode("utf-8")
-    for folder, shown in ((TMP / "library" / "Manga", "/manga"), (TMP / "library" / "Comics", "/comics"),
-                          (TMP / "library", "/library"), (TMP / "data", "/data"), (TMP, "/tmp")):
+    for folder, shown in (
+        (TMP / "library" / "Manga", "/manga"),
+        (TMP / "library" / "Comics", "/comics"),
+        (TMP / "library", "/library"),
+        (TMP / "data", "/data"),
+        (TMP, "/tmp"),
+    ):
         for form in (json.dumps(str(folder))[1:-1], str(folder)):
             start = 0
             while (i := text.find(form, start)) >= 0:
@@ -88,7 +108,7 @@ def hide_paths(body: bytes) -> bytes:
                 m = re.match(r'(?:\\\\|\\|/)[^"<>\n]*', text[end:])  # the rest of the path
                 rest = m.group(0) if m else ""
                 new = shown + re.sub(r"\\\\|\\", "/", rest)
-                text = text[:i] + new + text[end + len(rest):]
+                text = text[:i] + new + text[end + len(rest) :]
                 start = i + len(new)
     return text.encode("utf-8")
 
@@ -96,6 +116,7 @@ def hide_paths(body: bytes) -> bytes:
 def check_private(out: Path) -> None:
     """Stop the build when the builder's home folder or login name is anywhere in the demo."""
     import getpass
+
     words = {str(Path.home()), json.dumps(str(Path.home()))[1:-1]}
     if not os.environ.get("GITHUB_ACTIONS"):  # on GitHub it's "runner", a word the page may well use
         try:
@@ -108,8 +129,10 @@ def check_private(out: Path) -> None:
             data = f.read_bytes().lower()
             for w in words:
                 if w.encode() in data:
-                    raise SystemExit(f"{f.relative_to(out)} has the home folder or login name of whoever "
-                                     "built the demo in it: hide_paths() missed a path")
+                    raise SystemExit(
+                        f"{f.relative_to(out)} has the home folder or login name of whoever "
+                        "built the demo in it: hide_paths() missed a path"
+                    )
 
 
 def official_source(request: httpx.Request) -> httpx.Response:
@@ -166,8 +189,9 @@ class Recorder:
         return r.json() if r is not None and r.status_code == 200 else None
 
     def write(self) -> None:
-        (self.out / "rec" / "manifest.json").write_text(json.dumps(self.manifest, separators=(",", ":")),
-                                                        encoding="utf-8")
+        (self.out / "rec" / "manifest.json").write_text(
+            json.dumps(self.manifest, separators=(",", ":")), encoding="utf-8"
+        )
 
 
 def set_up(c: TestClient) -> None:
@@ -178,14 +202,19 @@ def set_up(c: TestClient) -> None:
         by_folder[ok(c.get(f"/api/series/{item['id']}")).json()["folder_name"]] = item["id"]
     for i, s in enumerate(SERIES):
         sid = by_folder[s["folder"]]
-        ok(c.put(f"/api/series/{sid}/metadata", json={
-            "authors": [{"name": "Demo Studio", "role": "Story & Art"}],
-            "links": [{"site": "MangaVibe", "url": "https://github.com/ivokolarov0/manga-vibe"}],
-            **s["meta"]}))
+        ok(
+            c.put(
+                f"/api/series/{sid}/metadata",
+                json={
+                    "authors": [{"name": "Demo Studio", "role": "Story & Art"}],
+                    "links": [{"site": "MangaVibe", "url": "https://github.com/ivokolarov0/manga-vibe"}],
+                    **s["meta"],
+                },
+            )
+        )
         with (TMP / "library" / f"_poster_{i}.webp").open("rb") as f:
             ok(c.post(f"/api/series/{sid}/poster/upload", files={"file": ("poster.webp", f, "image/webp")}))
-        patch = {**({"favorite": True} if s["favorite"] else {}),
-                 **({"reader_mode": "vertical"} if s["strip"] else {})}
+        patch = {**({"favorite": True} if s["favorite"] else {}), **({"reader_mode": "vertical"} if s["strip"] else {})}
         if patch:
             ok(c.patch(f"/api/series/{sid}", json=patch))
         books = ok(c.get(f"/api/series/{sid}/books")).json()
@@ -213,6 +242,7 @@ def set_up(c: TestClient) -> None:
     from app.metadata import rating
     from app.models import Series
     from app.plugins.sdk import SessionLocal
+
     with SessionLocal() as db:
         for s in db.query(Series):
             s.match_status, s.match_confidence = "auto", 100
@@ -221,6 +251,7 @@ def set_up(c: TestClient) -> None:
         # Home's Recently updated (#291): the demo's library comes from one scan, so nothing got new books
         # after it was added. A few long series did here: added a month ago, a new book in the last days
         from datetime import UTC, datetime, timedelta
+
         now = datetime.now(UTC)
         longest = sorted(db.query(Series), key=lambda s: (-len(s.books), s.folder_name))[:4]
         for days, s in enumerate(longest, start=1):
@@ -231,8 +262,9 @@ def set_up(c: TestClient) -> None:
     set_up_plugins(c, by_folder, books_of, updated)
 
 
-def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str, list[dict]],
-                   updated: list[tuple[int, Any]]) -> None:
+def set_up_plugins(
+    c: TestClient, by_folder: dict[str, int], books_of: dict[str, list[dict]], updated: list[tuple[int, Any]]
+) -> None:
     """What the plugins since #392 show: collections and a reading list, bookmarks, want to read, and what
     they'd have gathered over time (reading stats, releases, new books), put straight into their tables."""
     import random
@@ -243,6 +275,7 @@ def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str,
     from app.plugins.builtin import new_books, release_calendar
     from app.plugins.builtin.reading_stats import store as stats
     from app.plugins.sdk import SessionLocal
+
     book = lambda folder, n: books_of[folder][n - 1]
     lists = "/api/plugins/collections/api/lists"
     for name, folders in COLLECTIONS.items():
@@ -256,11 +289,22 @@ def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str,
     for i, w in enumerate(WANTED):
         url = f"https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/mangavibe-demo-{i + 1}.webp"
         (covers / (hashlib.sha1(url.encode()).hexdigest() + ".webp")).write_bytes(wanted_cover(w))
-        ok(c.post("/api/plugins/want-to-read/api/items", json={
-            "title": {"english": w["title"], "native": w["native"]}, "cover": url, "authors": "Demo Studio",
-            "status": w["status"], "volumes": w.get("volumes"), "chapters": w.get("chapters"),
-            "url": "https://github.com/ivokolarov0/manga-vibe", "site": "AniList",
-            "ids": {"anilist": str(990000001 + i)}}))  # far past AniList's real ids
+        ok(
+            c.post(
+                "/api/plugins/want-to-read/api/items",
+                json={
+                    "title": {"english": w["title"], "native": w["native"]},
+                    "cover": url,
+                    "authors": "Demo Studio",
+                    "status": w["status"],
+                    "volumes": w.get("volumes"),
+                    "chapters": w.get("chapters"),
+                    "url": "https://github.com/ivokolarov0/manga-vibe",
+                    "site": "AniList",
+                    "ids": {"anilist": str(990000001 + i)},
+                },
+            )
+        )  # far past AniList's real ids
         time.sleep(0.01)  # distinct "added" times
 
     now = datetime.now(UTC).replace(tzinfo=None)
@@ -283,10 +327,21 @@ def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str,
                 pages = max(1, min(b["page_count"] or 6, seconds // 40))
                 done = rng.random() < 0.3
                 volume = b.get("volume") is not None and b.get("chapter") is None
-                rows.append({"user_id": 1, "book_id": b["id"], "series_id": by_folder[folder],
-                             "started_at": at - timedelta(seconds=seconds), "ended_at": at, "seconds": seconds,
-                             "pages": pages, "first_page": 0, "last_page": pages - 1,
-                             "chapters": int(done and not volume), "volumes": int(done and volume)})
+                rows.append(
+                    {
+                        "user_id": 1,
+                        "book_id": b["id"],
+                        "series_id": by_folder[folder],
+                        "started_at": at - timedelta(seconds=seconds),
+                        "ended_at": at,
+                        "seconds": seconds,
+                        "pages": pages,
+                        "first_page": 0,
+                        "last_page": pages - 1,
+                        "chapters": int(done and not volume),
+                        "volumes": int(done and volume),
+                    }
+                )
         db.execute(stats.table.insert(), rows)
         # Release calendar (#403): the latest releases of the series still coming out, a chapter every few
         # days up to a few days ago, some past the library's last chapter
@@ -295,17 +350,24 @@ def set_up_plugins(c: TestClient, by_folder: dict[str, int], books_of: dict[str,
             db.add(SeriesExternalId(series_id=sid, site="mangaupdates", value=f"demo-{sid}"))
             newest = last + ahead
             out = today - timedelta(days=rng.randint(1, max(1, every - 1)))
-            releases = [{"chapter": str(n), "volume": None, "groups": rng.choice(["Demo Scans", "Official"]),
-                         "date": out - timedelta(days=every * (newest - n))}
-                        for n in range(newest, max(0, newest - 12), -1)]
+            releases = [
+                {
+                    "chapter": str(n),
+                    "volume": None,
+                    "groups": rng.choice(["Demo Scans", "Official"]),
+                    "date": out - timedelta(days=every * (newest - n)),
+                }
+                for n in range(newest, max(0, newest - 12), -1)
+            ]
             release_calendar.store(db, sid, f"demo-{sid}", releases, today)
         # New books (#395): what the last scans brought (the "Recently updated" series above): their newest books
         news = []
         for sid, at in updated:
             folder = next(f for f, i in by_folder.items() if i == sid)
-            for b in books_of[folder][-rng.randint(1, 2):]:
-                news.append({"book_id": b["id"], "series_id": sid, "new_series": False,
-                             "added_at": at.replace(tzinfo=None)})
+            for b in books_of[folder][-rng.randint(1, 2) :]:
+                news.append(
+                    {"book_id": b["id"], "series_id": sid, "new_series": False, "added_at": at.replace(tzinfo=None)}
+                )
         db.execute(new_books.table.insert(), news)
         db.commit()
 
@@ -320,11 +382,23 @@ def record_lists(rec: Recorder, scopes: list[tuple[str, str]]) -> None:
         cards[item["id"]] = item
         d = ok(c.get(f"/api/series/{item['id']}")).json()
         facts[item["id"]] = {
-            "text": " ".join(str(x) for x in [d.get("folder_name"), d.get("title_english"), d.get("title_romaji"),
-                                               d.get("title_native"), *(d.get("synonyms") or []),
-                                               *[a.get("name") for a in d.get("authors") or []]] if x).lower(),
-            "year": d.get("start_year"), "score": d.get("average_score"),
-            "chapters": d.get("chapters_total"), "volumes": d.get("volumes_total")}
+            "text": " ".join(
+                str(x)
+                for x in [
+                    d.get("folder_name"),
+                    d.get("title_english"),
+                    d.get("title_romaji"),
+                    d.get("title_native"),
+                    *(d.get("synonyms") or []),
+                    *[a.get("name") for a in d.get("authors") or []],
+                ]
+                if x
+            ).lower(),
+            "year": d.get("start_year"),
+            "score": d.get("average_score"),
+            "chapters": d.get("chapters_total"),
+            "volumes": d.get("volumes_total"),
+        }
     # each filter value on its own: {param: {value: [ids]}}
     values: dict[str, dict[str, list]] = {}
     for f in schema["filters"]:
@@ -347,10 +421,21 @@ def record_lists(rec: Recorder, scopes: list[tuple[str, str]]) -> None:
         sorts[key] = {o: ids({"sort": key, "order": o}) for o in ("asc", "desc")}
         sorts[key]["default"] = ids({"sort": key})
     scope_ids = {f"{k}={v}": ids({k: v}) for k, v in scopes}
-    (rec.out / "rec" / "list.json").write_text(json.dumps({
-        "cards": cards, "facts": facts, "values": values, "sorts": sorts, "scopes": scope_ids,
-        "default_sort": schema.get("default_sort") or "title", "all": ids({}),
-    }, separators=(",", ":")), encoding="utf-8")
+    (rec.out / "rec" / "list.json").write_text(
+        json.dumps(
+            {
+                "cards": cards,
+                "facts": facts,
+                "values": values,
+                "sorts": sorts,
+                "scopes": scope_ids,
+                "default_sort": schema.get("default_sort") or "title",
+                "all": ids({}),
+            },
+            separators=(",", ":"),
+        ),
+        encoding="utf-8",
+    )
 
 
 def record_switches(rec: Recorder) -> None:
@@ -403,12 +488,26 @@ def record(rec: Recorder) -> None:
     page = rec.get("/", must=True).text
     for src in re.findall(r'src="(/plugins/[^"]+\.js)"', page):
         rec.get(src, must=True)
-    for url in ("/custom.css", "/manifest.json", "/api/settings", "/api/plugins", "/api/library/schema",
-                "/api/libraries", "/api/providers", "/api/metadata/providers", "/api/metadata/status",
-                "/api/scan/status", "/api/update", "/api/update/versions", "/api/health",
-                "/api/plugins/libraries/api/shelves", "/api/plugins/libraries/api/access",
-                "/api/plugins/saved-searches/api/searches", "/api/plugins/accounts/api/me",
-                "/api/plugins/available"):
+    for url in (
+        "/custom.css",
+        "/manifest.json",
+        "/api/settings",
+        "/api/plugins",
+        "/api/library/schema",
+        "/api/libraries",
+        "/api/providers",
+        "/api/metadata/providers",
+        "/api/metadata/status",
+        "/api/scan/status",
+        "/api/update",
+        "/api/update/versions",
+        "/api/health",
+        "/api/plugins/libraries/api/shelves",
+        "/api/plugins/libraries/api/access",
+        "/api/plugins/saved-searches/api/searches",
+        "/api/plugins/accounts/api/me",
+        "/api/plugins/available",
+    ):
         rec.get(url)
     # the Home page (#291): every row as the demo starts (none hidden) and the list Settings → Display
     # shows; sw.js puts the visitor's order and hidden rows on them
@@ -419,10 +518,15 @@ def record(rec: Recorder) -> None:
     shelves = rec.json("/api/plugins/libraries/api/shelves", must=False) or []
     scopes = [("shelf", str(s["id"])) for s in shelves]
     # the plugins since #392
-    for url in ("/api/bookmarks", "/api/plugins/content-limits/api/limits",
-                "/api/plugins/reading-stats/api/people", "/api/plugins/new-books/api/unseen",
-                "/api/plugins/want-to-read/api/items?sort=added", "/api/plugins/want-to-read/api/items?sort=title",
-                "/api/plugins/want-to-read/api/export.csv"):
+    for url in (
+        "/api/bookmarks",
+        "/api/plugins/content-limits/api/limits",
+        "/api/plugins/reading-stats/api/people",
+        "/api/plugins/new-books/api/unseen",
+        "/api/plugins/want-to-read/api/items?sort=added",
+        "/api/plugins/want-to-read/api/items?sort=title",
+        "/api/plugins/want-to-read/api/export.csv",
+    ):
         rec.get(url)
     for scope in ("mine", "all"):
         rec.get(f"/api/plugins/new-books/api/feed?scope={scope}", must=True)
@@ -447,15 +551,27 @@ def record(rec: Recorder) -> None:
                 rec.get(f"/api/books/{bid}?list={row['id']}", must=True)
     for scope in [None, *scopes]:
         q = f"{scope[0]}={scope[1]}&" if scope else ""
-        for url in (f"/api/tags?{q}", f"/api/continue-reading?{q}", f"/api/attention/count?{q}",
-                    f"/api/attention?{q}", f"/api/attention?{q}ignored=true"):
+        for url in (
+            f"/api/tags?{q}",
+            f"/api/continue-reading?{q}",
+            f"/api/attention/count?{q}",
+            f"/api/attention?{q}",
+            f"/api/attention?{q}ignored=true",
+        ):
             rec.get(url, must=True)
     for sid in ok(c.get("/api/series", params={"ids_only": "true"})).json()["ids"]:
-        for url in (f"/api/series/{sid}", f"/api/series/{sid}/books", f"/api/series/{sid}/books?all=1",
-                    f"/api/series/{sid}/badges", f"/api/series/{sid}/badges?all=1",
-                    f"/api/series/{sid}/poster", f"/api/series/{sid}/poster?size=sm",
-                    f"/api/series/{sid}/bookcase", f"/api/series/{sid}/bookmarks",
-                    f"/api/plugins/collections/api/series/{sid}/collections"):
+        for url in (
+            f"/api/series/{sid}",
+            f"/api/series/{sid}/books",
+            f"/api/series/{sid}/books?all=1",
+            f"/api/series/{sid}/badges",
+            f"/api/series/{sid}/badges?all=1",
+            f"/api/series/{sid}/poster",
+            f"/api/series/{sid}/poster?size=sm",
+            f"/api/series/{sid}/bookcase",
+            f"/api/series/{sid}/bookmarks",
+            f"/api/plugins/collections/api/series/{sid}/collections",
+        ):
             rec.get(url, must=True)
         books = c.get(f"/api/series/{sid}/books?all=1").json()
         for b in books["books"] if isinstance(books, dict) else books:
@@ -488,6 +604,7 @@ def main() -> None:
     import httpx
 
     from app import plugin_sources
+
     plugin_sources.transport = httpx.MockTransport(official_source)
     with TestClient(app) as c:
         while walker.status["running"]:

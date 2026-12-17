@@ -1,4 +1,5 @@
 """AniList metadata provider (primary). GraphQL, no API key."""
+
 import re
 
 from app.plugins.sdk import clean_html, get_setting, http
@@ -12,8 +13,10 @@ FIELDS = """
   staff(perPage: 8, sort: RELEVANCE) { edges { role node { name { full } } } }
   externalLinks { site url type }
 """
-SEARCH = "query ($s: String, $adult: Boolean) { Page(perPage: 10) { media(search: $s, type: MANGA, " \
-         "isAdult: $adult, sort: SEARCH_MATCH) {" + FIELDS + "} } }"
+SEARCH = (
+    "query ($s: String, $adult: Boolean) { Page(perPage: 10) { media(search: $s, type: MANGA, "
+    "isAdult: $adult, sort: SEARCH_MATCH) {" + FIELDS + "} } }"
+)
 BY_ID = "query ($id: Int) { Media(id: $id, type: MANGA) {" + FIELDS + "} }"
 URL_ID = re.compile(r"anilist\.co/manga/(\d+)")
 
@@ -38,15 +41,24 @@ def normalize(m: dict) -> dict:
         authors.append(seen[name])
     t = m["title"]
     return {
-        "title_english": t.get("english"), "title_romaji": t.get("romaji"), "title_native": t.get("native"),
-        "synonyms": m.get("synonyms") or [], "description": clean_html(m.get("description")),
+        "title_english": t.get("english"),
+        "title_romaji": t.get("romaji"),
+        "title_native": t.get("native"),
+        "synonyms": m.get("synonyms") or [],
+        "description": clean_html(m.get("description")),
         "publication_status": m.get("status") or "UNKNOWN",
-        "start_year": (m.get("startDate") or {}).get("year"), "format": m.get("format"),
-        "country_of_origin": m.get("countryOfOrigin"), "chapters_total": m.get("chapters"),
-        "volumes_total": m.get("volumes"), "average_score": m.get("averageScore"), "authors": authors,
+        "start_year": (m.get("startDate") or {}).get("year"),
+        "format": m.get("format"),
+        "country_of_origin": m.get("countryOfOrigin"),
+        "chapters_total": m.get("chapters"),
+        "volumes_total": m.get("volumes"),
+        "average_score": m.get("averageScore"),
+        "authors": authors,
         "genres": m.get("genres") or [],
-        "tags": [{"name": x["name"], "rank": x.get("rank"), "spoiler": bool(x.get("isMediaSpoiler"))}
-                 for x in m.get("tags") or []],
+        "tags": [
+            {"name": x["name"], "rank": x.get("rank"), "spoiler": bool(x.get("isMediaSpoiler"))}
+            for x in m.get("tags") or []
+        ],
         "links": links,
         "cover_url": (m.get("coverImage") or {}).get("extraLarge") or (m.get("coverImage") or {}).get("large"),
         "banner_url": m.get("bannerImage"),
@@ -57,9 +69,17 @@ def normalize(m: dict) -> dict:
 def to_candidate(m: dict) -> Candidate:
     d = normalize(m)
     titles = [d["title_romaji"], d["title_english"], d["title_native"], *d["synonyms"]]
-    return Candidate(provider_id=str(m["id"]), title=d["title_romaji"] or d["title_english"] or "?",
-                     url=m["siteUrl"], cover_url=d["cover_url"], year=d["start_year"], format=d["format"],
-                     status=d["publication_status"], other_titles=[x for x in titles[1:] if x], data=d)
+    return Candidate(
+        provider_id=str(m["id"]),
+        title=d["title_romaji"] or d["title_english"] or "?",
+        url=m["siteUrl"],
+        cover_url=d["cover_url"],
+        year=d["start_year"],
+        format=d["format"],
+        status=d["publication_status"],
+        other_titles=[x for x in titles[1:] if x],
+        data=d,
+    )
 
 
 def _gql(query: str, variables: dict) -> dict:

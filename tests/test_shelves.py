@@ -1,6 +1,7 @@
 """Libraries (Manga, Comics...), the built-in libraries plugin (app/plugins/builtin/libraries/), called
 shelves in the code: a folder's series show in the folder's library unless a series is moved to another
 one; per-library reading mode; passwords; switching the plugin off."""
+
 import shutil
 import time
 
@@ -32,8 +33,9 @@ def shelf_named(client, name):
 
 def folder_shelf(client, folder_id):
     """The library a folder's series show in."""
-    return next((s["id"] for s in client.get(f"{L}/shelves").json()
-                 if any(f["id"] == folder_id for f in s["folders"])), None)
+    return next(
+        (s["id"] for s in client.get(f"{L}/shelves").json() if any(f["id"] == folder_id for f in s["folders"])), None
+    )
 
 
 def move(client, sid, shelf_id):
@@ -259,9 +261,15 @@ def test_password(client, comics):
     assert client.get("/api/series", params={"shelf": cid}).status_code == 403
     assert client.get("/api/attention").status_code == 200
     # the server refuses its content, not only the page
-    for url in (f"/api/series/{one}", f"/api/series/{one}/books", f"/api/series/{one}/poster",
-                f"/api/books/{book}", f"/api/books/{book}/pages/0", f"/api/books/{book}/thumbnail",
-                f"/api/books/{book}/progress"):
+    for url in (
+        f"/api/series/{one}",
+        f"/api/series/{one}/books",
+        f"/api/series/{one}/poster",
+        f"/api/books/{book}",
+        f"/api/books/{book}/pages/0",
+        f"/api/books/{book}/thumbnail",
+        f"/api/books/{book}/progress",
+    ):
         r = client.get(url)
         assert r.status_code == 403 and r.json()["detail"]["shelf"] == cid, url  # the page asks for the password
     assert move(client, one, 0).status_code == 403
@@ -309,8 +317,10 @@ def test_password(client, comics):
     client.cookies.clear()
 
     # removing it
-    assert client.put(f"{L}/shelves/{cid}/password", json={"current": "new", "password": ""}).json() == \
-        {"ok": True, "has_password": False}
+    assert client.put(f"{L}/shelves/{cid}/password", json={"current": "new", "password": ""}).json() == {
+        "ok": True,
+        "has_password": False,
+    }
     assert client.get(f"/api/series/{one}").status_code == 200
 
 

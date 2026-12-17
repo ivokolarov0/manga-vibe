@@ -7,6 +7,7 @@ libraryPage() (library_page.js) gives their names to the markup. A plugin that r
 (provides = {"view:library": 1}) draws the page its own way, or extends this one:
 {% extends "@library-page/views/library.html" %}. See docs/PLUGINS.md, "The view:library job".
 """
+
 from pathlib import Path
 
 from app.plugins import Plugin
@@ -19,8 +20,10 @@ class LibraryPage(Plugin):
     name = "Library page"
     category = ["appearance", "library"]
     version = "1.0"
-    description = ("The library: its buttons and filters, the cards, pages and multi-select. Built in; "
-                   "replace it with a plugin that draws the library its own way.")
+    description = (
+        "The library: its buttons and filters, the cards, pages and multi-select. Built in; "
+        "replace it with a plugin that draws the library its own way."
+    )
     permissions = ["Draws the library page; connects to nothing"]
     provides = {"view:library": 1}
     js = (HERE / "library_page.js").read_text(encoding="utf-8")

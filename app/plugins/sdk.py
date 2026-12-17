@@ -8,16 +8,30 @@ minor version of the Plugin API.
 
     from app.plugins.sdk import Series, Book, get_setting, display_title
 """
+
 # The database rows a plugin may read. Change library files only through the app (ctx, the scanner);
 # rows a plugin owns are its own (PluginSeriesData through ctx.set_series_data, settings).
-from app.models import (Book, Library, Link, PluginSeriesData, Series, SeriesExternalId, SeriesMeta, SeriesTag,
-                        Shelf, Tag)
+from app.models import (
+    Book,
+    Library,
+    Link,
+    PluginSeriesData,
+    Series,
+    SeriesExternalId,
+    SeriesMeta,
+    SeriesTag,
+    Shelf,
+    Tag,
+)
+
 # Each person's reading of a series (done, started, done_main) and how many books it has (total, main),
 # kept by the database itself; read only (Plugin API 58, the Reading stats plugin)
 from app.models import SeriesRead, SeriesTotal
+
 # Each person's place in a book (user_id, book_id, page, completed); read only (Plugin API 59, Collections'
 # reading lists)
 from app.models import Progress
+
 # Each person's own about a series (user_id, series_id, reading_status, favorite); read only (Plugin API 63,
 # the Release calendar: the series anyone follows). Series.favorite / reading_status are the current person's.
 from app.models import SeriesState
@@ -44,19 +58,25 @@ from app.api.common import book_label, chapter_gaps, display_title, numberings, 
 
 # For a plugin's own API (router): a row or 404, and the series the person asking may see
 from app.api.common import get_or_404
+
 # APIRouter(route_class=Route): a route's return annotation is a type, not a response model (Plugin API 69)
 from app.api.common import Route
+
 # someone's progress in a book, only ever forward: an import's (Plugin API 62, #405)
 from app.api.common import raise_progress
+
 # tell plugins about reading changed by your plugin: status_of(db, series) before, then
 # emit_reading_events(db, series, old_status, started=[book ids], completed=[book ids]) after the commit
 # (Plugin API 62; like the reader does: only the owner's reading reaches them)
 from app.api.common import emit_reading_events, status_of
+
 # a copy of the running database in /data/backups (before-import-<date>.db), before a big change (Plugin API 62)
 from app.backup import safety_copy
 from app.api.filters import visible_series
+
 # the reading statuses a person can pick for a series (besides "unread", worked out from progress)
 from app.api.common import READING_STATUSES
+
 # The app's settings (Settings, GET /api/settings): every one with its default, and the ones each person has of
 # their own (theme, reader...); the rest are the admins' (Plugin API 68)
 from app.api.system import DEFAULT_SETTINGS, PERSONAL_SETTINGS
@@ -71,19 +91,24 @@ from app.scanner.deleting import read_only_mount
 from app.metadata import editions, http
 from app.metadata.service import ID_FIELDS, ID_SITES  # ID_FIELDS: the old id columns (deprecated, API 42)
 from app.metadata.text import clean_html, has_script, normalize_title
+
 # what a folder name is searched as: (query, year), the metadata:matcher job's answer (Plugin API 68)
 from app.metadata.matcher import clean_query
+
 # Series.authors' writers and artists, each name once with its roles: [{"name", "roles"}] (Plugin API 58)
 from app.metadata.creators import creators
+
 # a series' content rating (Plugin API 60, #404): RATINGS (safe, suggestive, mature), effective() the one that
 # counts as SQL on Series, allowed(limit), strictest(...), refresh(db, series)
 from app.metadata import rating as content_rating
+
 # the app in other languages (Plugin API 27, issue #263): N_() marks a text (e.g. a Settings page's label)
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
 
 # types only, after the SDK's names (they're its documentation)
 from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from fastapi import FastAPI
 
@@ -92,6 +117,7 @@ if TYPE_CHECKING:
 def app_version() -> str:
     """The running MangaVibe's version, e.g. "1.12.0"; "dev" when it runs from a checkout."""
     from app import updater
+
     return updater.current().get("version") or "dev"
 
 
@@ -99,19 +125,72 @@ def asgi_app() -> "FastAPI":
     """The app as an ASGI application, to send it a request of its own (e.g. the MCP server calls the app's API
     as the person asking, through every plugin's middleware)."""
     from app.main import app
+
     return app
 
 
 __all__ = [
-    "Book", "Library", "Link", "PluginSeriesData", "Series", "SeriesExternalId", "SeriesMeta", "SeriesTag", "Shelf",
-    "Tag", "SeriesRead", "SeriesTotal", "creators", "Progress", "SeriesState", "content_rating",
-    "SessionLocal", "get_db", "get_setting", "set_setting",
-    "MAX_TRIES", "Throttle", "TooManyTries", "check_password", "hash_password",
-    "READING_MODES", "Parsed", "natural_key", "normalize_title", "BOOK_FORMATS", "TEXT_BOOK", "TEXT_EPUB",
-    "book_label", "chapter_gaps", "display_title", "numberings", "poster_version", "title_lang",
-    "get_or_404", "Route", "visible_series", "raise_progress", "safety_copy", "emit_reading_events", "status_of",
-    "editions", "http", "ID_FIELDS", "ID_SITES", "clean_html", "has_script",
-    "N_", "t", "tn",
-    "READING_STATUSES", "DEFAULT_SETTINGS", "PERSONAL_SETTINGS", "ScanBusy", "scan_folder", "read_only_mount",
-    "clean_query", "app_version", "asgi_app",
+    "Book",
+    "Library",
+    "Link",
+    "PluginSeriesData",
+    "Series",
+    "SeriesExternalId",
+    "SeriesMeta",
+    "SeriesTag",
+    "Shelf",
+    "Tag",
+    "SeriesRead",
+    "SeriesTotal",
+    "creators",
+    "Progress",
+    "SeriesState",
+    "content_rating",
+    "SessionLocal",
+    "get_db",
+    "get_setting",
+    "set_setting",
+    "MAX_TRIES",
+    "Throttle",
+    "TooManyTries",
+    "check_password",
+    "hash_password",
+    "READING_MODES",
+    "Parsed",
+    "natural_key",
+    "normalize_title",
+    "BOOK_FORMATS",
+    "TEXT_BOOK",
+    "TEXT_EPUB",
+    "book_label",
+    "chapter_gaps",
+    "display_title",
+    "numberings",
+    "poster_version",
+    "title_lang",
+    "get_or_404",
+    "Route",
+    "visible_series",
+    "raise_progress",
+    "safety_copy",
+    "emit_reading_events",
+    "status_of",
+    "editions",
+    "http",
+    "ID_FIELDS",
+    "ID_SITES",
+    "clean_html",
+    "has_script",
+    "N_",
+    "t",
+    "tn",
+    "READING_STATUSES",
+    "DEFAULT_SETTINGS",
+    "PERSONAL_SETTINGS",
+    "ScanBusy",
+    "scan_folder",
+    "read_only_mount",
+    "clean_query",
+    "app_version",
+    "asgi_app",
 ]

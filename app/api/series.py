@@ -1,4 +1,5 @@
 """Library grid, series details, continue reading, plugin actions."""
+
 import logging
 import math
 import traceback
@@ -16,10 +17,23 @@ from sqlalchemy.orm import Session
 from app.api import filters
 from app.contracts import LibraryQuery
 from app.i18n import t
-from app.api.common import (READING_STATUSES, Route, book_dict, continue_target, continue_targets, emit_reading_events,
-                            get_or_404, now, poster_version,
-                            latest_labels, series_card, series_counts, status_of, title_lang,
-                            visible_books_query)
+from app.api.common import (
+    READING_STATUSES,
+    Route,
+    book_dict,
+    continue_target,
+    continue_targets,
+    emit_reading_events,
+    get_or_404,
+    now,
+    poster_version,
+    latest_labels,
+    series_card,
+    series_counts,
+    status_of,
+    title_lang,
+    visible_books_query,
+)
 from app.api.common import load_states, my_progress, retry_on_conflict
 from app.api.filters import visible_series
 from app.api.system import BOOK_VIEWS, personal_setting
@@ -39,8 +53,10 @@ router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
 
 # 1x1 transparent PNG for series without any readable page
-BLANK_PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010806000000"
-                          "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082")
+BLANK_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
+    "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"
+)
 
 
 JOB = "library-query"
@@ -61,8 +77,9 @@ def _ask_query_plugin[T](db: Session, what: str, run: Callable[[LibraryQuery, Co
         except Exception:
             if i == len(found) - 1:
                 raise
-            log.error("Plugin %s failed in %s, using %s instead:\n%s", p.id, what, found[i + 1].id,
-                      traceback.format_exc())
+            log.error(
+                "Plugin %s failed in %s, using %s instead:\n%s", p.id, what, found[i + 1].id, traceback.format_exc()
+            )
     return None
 
 
@@ -75,13 +92,24 @@ def library_schema(db: Session = Depends(get_db)) -> dict:
     if schema is None:
         return {"plugin": None, "filters": [], "sorts": [], "default_sort": "", "params": []}
     pid, found = schema
-    return {"plugin": pid, "filters": found.get("filters") or [], "sorts": found.get("sorts") or [],
-            "default_sort": found.get("default_sort") or "", "params": schema_params(found)}
+    return {
+        "plugin": pid,
+        "filters": found.get("filters") or [],
+        "sorts": found.get("sorts") or [],
+        "default_sort": found.get("default_sort") or "",
+        "params": schema_params(found),
+    }
 
 
 @router.get("/series")
-def list_series(request: Request, cursor: int = 0, limit: int = 60, library: int | None = None,
-                ids_only: bool = False, db: Session = Depends(get_db)) -> dict:
+def list_series(
+    request: Request,
+    cursor: int = 0,
+    limit: int = 60,
+    library: int | None = None,
+    ids_only: bool = False,
+    db: Session = Depends(get_db),
+) -> dict:
     """Library grid. What it can be filtered and sorted by is the library-query plugin's (#204; the
     built-in one: q, genre, exclude, read, pub, match, format, have, fav, letter, chapters_min/max,
     volumes_min/max, length_unknown, year_min/max, score_min, sort, order; GET /api/library/schema).
@@ -126,8 +154,7 @@ def list_series(request: Request, cursor: int = 0, limit: int = 60, library: int
         card["latest"] = latest_of.get(s.id)
         card["updated_at"] = _utc_seconds(s.updated_at)
         items.append(card)
-    return {"items": items,
-            "next_cursor": nxt if nxt < total else None, "total": total}
+    return {"items": items, "next_cursor": nxt if nxt < total else None, "total": total}
 
 
 def _utc_seconds(t: datetime | None) -> int | None:
@@ -141,11 +168,15 @@ def _utc_seconds(t: datetime | None) -> int | None:
 def list_tags(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """Genres and tags with the number of series using them (for the filter panel), of the series the
     request may see (e.g. one library)."""
-    rows = (db.query(Tag.name, Tag.kind, func.count(SeriesTag.series_id))
-            .join(SeriesTag, SeriesTag.tag_id == Tag.id)
-            .join(Series, Series.id == SeriesTag.series_id)
-            .filter(Series.missing_since.is_(None), *visible_series(db, request))
-            .group_by(Tag.id).order_by(Tag.name).all())
+    rows = (
+        db.query(Tag.name, Tag.kind, func.count(SeriesTag.series_id))
+        .join(SeriesTag, SeriesTag.tag_id == Tag.id)
+        .join(Series, Series.id == SeriesTag.series_id)
+        .filter(Series.missing_since.is_(None), *visible_series(db, request))
+        .group_by(Tag.id)
+        .order_by(Tag.name)
+        .all()
+    )
     return [{"name": n, "kind": k, "count": c} for n, k, c in rows]
 
 
@@ -155,8 +186,7 @@ def list_authors(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     the request may see. Only the creators (story, art), as on the series page: not translators and
     other staff. A name listed twice on a series (Author and Artist) counts it once."""
     counts: Counter[str] = Counter()
-    for (people,) in (db.query(Series.authors)
-                      .filter(Series.missing_since.is_(None), *visible_series(db, request))):
+    for (people,) in db.query(Series.authors).filter(Series.missing_since.is_(None), *visible_series(db, request)):
         counts.update(p["name"] for p in creators(people))
     return [{"name": n, "count": counts[n]} for n in sorted(counts)]
 
@@ -170,7 +200,7 @@ def host_path(lib: Library | None, folder: str) -> str | None:
     root, path = lib.root_path.replace("\\", "/").rstrip("/"), folder.replace("\\", "/")
     if path != root and not path.startswith(root + "/"):
         return None
-    rest = [p for p in path[len(root):].split("/") if p]
+    rest = [p for p in path[len(root) :].split("/") if p]
     sep = "\\" if "\\" in lib.host_path else "/"
     return sep.join([lib.host_path.rstrip("/\\"), *rest])
 
@@ -181,8 +211,13 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     counts = series_counts(db, [s.id])[s.id]
     lang = title_lang(db)
     book, page = continue_target(db, s.id)
-    tags = (db.query(Tag, SeriesTag).join(SeriesTag, SeriesTag.tag_id == Tag.id)
-            .filter(SeriesTag.series_id == s.id).order_by(SeriesTag.rank.desc().nulls_last()).all())
+    tags = (
+        db.query(Tag, SeriesTag)
+        .join(SeriesTag, SeriesTag.tag_id == Tag.id)
+        .filter(SeriesTag.series_id == s.id)
+        .order_by(SeriesTag.rank.desc().nulls_last())
+        .all()
+    )
     choices = _series_choices(db, s)
     shown = {(c["plugin"], c["key"]) for c in choices}  # a dropdown replaces the field with its key
     fields = [f for f in db.query(PluginField).filter_by(series_id=s.id) if (f.plugin, f.key) not in shown]
@@ -191,46 +226,70 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
 
     return {
         **series_card(s, counts, lang),
-        "folder_name": s.folder_name, "folder_path": s.folder_path,
+        "folder_name": s.folder_name,
+        "folder_path": s.folder_path,
         "host_path": host_path(folder, s.folder_path),
         # what plugins add, e.g. the library it shows in: {"libraries": {"shelf": {...}, ...}}
         "plugin_data": _series_info(db, s),
         "titles": {"english": s.title_english, "romaji": s.title_romaji, "native": s.title_native},
-        "synonyms": s.synonyms or [], "description": s.description, "start_year": s.start_year,
-        "format": s.format, "chapters_total": s.chapters_total, "volumes_total": s.volumes_total,
+        "synonyms": s.synonyms or [],
+        "description": s.description,
+        "start_year": s.start_year,
+        "format": s.format,
+        "chapters_total": s.chapters_total,
+        "volumes_total": s.volumes_total,
         "collection": filters.collections(db, [s])[s.id],
-        "editions": s.editions or [], "edition_volumes": s.edition_volumes,
-        "average_score": s.average_score, "authors": s.authors or [],
+        "editions": s.editions or [],
+        "edition_volumes": s.edition_volumes,
+        "average_score": s.average_score,
+        "authors": s.authors or [],
         # the writers and artists among them, each once (the page shows these; the editor all of them)
         "creators": creators(s.authors),
-        "match_status": s.match_status, "match_confidence": s.match_confidence,
-        "metadata_source": s.metadata_source, "match_candidates": s.match_candidates or [],
+        "match_status": s.match_status,
+        "match_confidence": s.match_confidence,
+        "metadata_source": s.metadata_source,
+        "match_candidates": s.match_candidates or [],
         "ids": s.ids,  # its id on other sites: {"anilist": "30013", "mangabaka": "123", ...}
         # what only one site has: all of it ({source: {key: value}}), and the ones its provider labels, to show
-        "meta": s.meta, "extra": _extra(s),
-        "publication_status": s.publication_status, "country_of_origin": s.country_of_origin,
+        "meta": s.meta,
+        "extra": _extra(s),
+        "publication_status": s.publication_status,
+        "country_of_origin": s.country_of_origin,
         # its content rating (#404): the one that counts (None: unrated), the metadata's and the owner's own
         "content_rating": s.content_rating_manual or s.content_rating,
-        "content_rating_auto": s.content_rating, "content_rating_manual": s.content_rating_manual,
-        "banner_url": s.banner_url, "has_duplicates": s.has_duplicates,
-        "reader_mode": s.reader_mode, "manual_reading_status": s.reading_status,
+        "content_rating_auto": s.content_rating,
+        "content_rating_manual": s.content_rating_manual,
+        "banner_url": s.banner_url,
+        "has_duplicates": s.has_duplicates,
+        "reader_mode": s.reader_mode,
+        "manual_reading_status": s.reading_status,
         # how the page shows the books for this person: picked for this series (None: not), else their setting
         "book_view": s.book_view if s.book_view in BOOK_VIEWS else None,
         "book_view_default": book_view_default(db),
         # the reading mode the reader uses, what decided it (series, plugin or default) and in words
         "direction": {"mode": mode, "source": source, "why": why},
         "tags": [{"name": t.name, "kind": t.kind, "spoiler": st.is_spoiler} for t, st in tags],
-        "links": [{"id": link.id, "site": link.site, "url": link.url}
-                  for link in db.query(Link).filter_by(series_id=s.id)],
-        "locked_fields": s.locked_fields or [], "poster_source": s.poster_source,
-        "plugin_fields": [{"plugin": f.plugin, "key": f.key, "label": t(f.label), "value": f.value}
-                          for f in fields],
-        "actions": [{"plugin": p.id, "key": a.key, "label": t(a.label),
-                     "confirm": t(a.confirm) if a.confirm else a.confirm}
-                    for p in plugins.enabled() for a in p.actions],
+        "links": [
+            {"id": link.id, "site": link.site, "url": link.url} for link in db.query(Link).filter_by(series_id=s.id)
+        ],
+        "locked_fields": s.locked_fields or [],
+        "poster_source": s.poster_source,
+        "plugin_fields": [{"plugin": f.plugin, "key": f.key, "label": t(f.label), "value": f.value} for f in fields],
+        "actions": [
+            {"plugin": p.id, "key": a.key, "label": t(a.label), "confirm": t(a.confirm) if a.confirm else a.confirm}
+            for p in plugins.enabled()
+            for a in p.actions
+        ],
         "choices": choices,
-        "continue": {"book_id": book.id, "page": page, "label": book_dict(book)["label"],
-                     "page_count": book.page_count, "started": bool(counts[1] or counts[2])} if book else None,
+        "continue": {
+            "book_id": book.id,
+            "page": page,
+            "label": book_dict(book)["label"],
+            "page_count": book.page_count,
+            "started": bool(counts[1] or counts[2]),
+        }
+        if book
+        else None,
     }
 
 
@@ -280,8 +339,12 @@ def patch_series(series_id: int, body: SeriesPatch, db: Session = Depends(get_db
     db.commit()
     emit_reading_events(db, s, old_status)
     if body.reader_mode is not None and s.reader_mode != was_mode:  # the series' own, for everyone
-        activity.log("metadata.changed", s.folder_name, target=("series", s.id),
-                     details={"fields": ["reader_mode"], "old": was_mode, "new": s.reader_mode})
+        activity.log(
+            "metadata.changed",
+            s.folder_name,
+            target=("series", s.id),
+            details={"fields": ["reader_mode"], "old": was_mode, "new": s.reader_mode},
+        )
     return {"ok": True}
 
 
@@ -292,8 +355,7 @@ def series_books(series_id: int, all: bool = False, db: Session = Depends(get_db
     if not all:
         q = q.filter(Book.hidden.is_(False))
     books = q.order_by(Book.sort_index).all()
-    prog = {p.book_id: p for p in db.query(Progress).filter(Progress.book_id.in_([b.id for b in books]),
-                                                             my_progress())}
+    prog = {p.book_id: p for p in db.query(Progress).filter(Progress.book_id.in_([b.id for b in books]), my_progress())}
     badges = _book_badges(db, books)
     return [{**book_dict(b, prog.get(b.id)), "badges": badges.get(b.id, [])} for b in books]
 
@@ -302,6 +364,7 @@ class BooksPatch(BaseModel):
     """The same change to several files of one series (the Files tab's selection, issue #340). Missing
     fields are left alone. volume / extra null: back to what the file name says. reset: every number of
     those files back to the file name's, and shown again (like PATCH /api/books/<id> with reset)."""
+
     ids: list[int]
     volume: float | None = None
     extra: bool | None = None
@@ -342,8 +405,9 @@ def patch_series_books(series_id: int, body: BooksPatch, db: Session = Depends(g
             b.hidden_by_owner = bool(body.hidden)
     apply_order(s)  # re-sort the series with the new numbers, once
     db.commit()
-    change = ({"reset": True} if body.reset
-              else {k: getattr(body, k) for k in ("volume", "extra", "hidden") if k in fields})
+    change = (
+        {"reset": True} if body.reset else {k: getattr(body, k) for k in ("volume", "extra", "hidden") if k in fields}
+    )
     activity.log("books.changed", s.folder_name, target=("series", s.id), details={"count": len(books), **change})
     return {"done": len(books)}
 
@@ -450,8 +514,9 @@ def _set_read(db: Session, series_id: int, completed: bool, up_to_book: int | No
     return {"ok": True, "count": len(books)}
 
 
-def _apply_read(db: Session, series: Series, completed: bool,
-                up_to_book: int | None = None) -> tuple[list[Book], list[int]]:
+def _apply_read(
+    db: Session, series: Series, completed: bool, up_to_book: int | None = None
+) -> tuple[list[Book], list[int]]:
     """Mark the series' visible books read (or unread), all or those before up_to_book. Doesn't commit.
     Returns (the books, ids of the ones that weren't read before)."""
     newly_read: list[int] = []
@@ -461,9 +526,11 @@ def _apply_read(db: Session, series: Series, completed: bool,
         if idx is None:
             raise HTTPException(404, "Book not in this series")
         books = books[:idx]
-    prog = ({p.book_id: p for p in db.query(Progress).filter(Progress.book_id.in_([b.id for b in books]),
-                                                              my_progress())}
-            if books else {})
+    prog = (
+        {p.book_id: p for p in db.query(Progress).filter(Progress.book_id.in_([b.id for b in books]), my_progress())}
+        if books
+        else {}
+    )
     for b in books:
         p = prog.get(b.id)
         if completed:
@@ -557,12 +624,19 @@ def continue_cards(db: Session, request: Request, limit: int) -> list[dict]:
     to go on with. A series the user marked Dropped is left out; its progress is kept, so it comes back
     when the status is changed."""
     # from the user's own rows (index user_id, last_read_at), not a look at every series
-    rows = (db.query(Series)
-            .join(SeriesState, and_(SeriesState.series_id == Series.id, SeriesState.user_id == users.current_id()))
-            .filter(SeriesState.last_read_at.is_not(None), Series.missing_since.is_(None),
-                    or_(SeriesState.reading_status.is_(None), SeriesState.reading_status != "dropped"),
-                    *visible_series(db, request))
-            .order_by(SeriesState.last_read_at.desc()).limit(limit * 2).all())
+    rows = (
+        db.query(Series)
+        .join(SeriesState, and_(SeriesState.series_id == Series.id, SeriesState.user_id == users.current_id()))
+        .filter(
+            SeriesState.last_read_at.is_not(None),
+            Series.missing_since.is_(None),
+            or_(SeriesState.reading_status.is_(None), SeriesState.reading_status != "dropped"),
+            *visible_series(db, request),
+        )
+        .order_by(SeriesState.last_read_at.desc())
+        .limit(limit * 2)
+        .all()
+    )
     load_states(db, rows)
     lang = title_lang(db)
     counts = series_counts(db, [s.id for s in rows])
@@ -573,8 +647,12 @@ def continue_cards(db: Session, request: Request, limit: int) -> list[dict]:
         if book is None:
             continue
         card = series_card(s, counts[s.id], lang)
-        card["continue"] = {"book_id": book.id, "page": page, "label": book_dict(book)["label"],
-                            "page_count": book.page_count}
+        card["continue"] = {
+            "book_id": book.id,
+            "page": page,
+            "label": book_dict(book)["label"],
+            "page_count": book.page_count,
+        }
         out.append(card)
         if len(out) >= limit:
             break
@@ -624,9 +702,15 @@ def _series_choices(db: Session, series: Series) -> list[dict]:
                 continue
             if value is False:
                 continue
-            out.append({"plugin": p.id, "key": c.key, "label": t(c.label),
-                        "options": [[str(v), t(str(label))] for v, label in c.options],
-                        "value": None if value is None else str(value)})
+            out.append(
+                {
+                    "plugin": p.id,
+                    "key": c.key,
+                    "label": t(c.label),
+                    "options": [[str(v), t(str(label))] for v, label in c.options],
+                    "value": None if value is None else str(value),
+                }
+            )
     return out
 
 
@@ -635,8 +719,7 @@ class ChoiceBody(BaseModel):
 
 
 @router.put("/series/{series_id}/choices/{plugin_id}/{key}", dependencies=[manage])
-def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody,
-               db: Session = Depends(get_db)) -> dict:
+def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     p = plugins.get(plugin_id)
     c = next((c for c in p.choices if c.key == key), None) if p else None
@@ -672,23 +755,43 @@ def run_action(series_id: int, plugin_id: str, action_key: str, db: Session = De
 
 # ---------------------------------------------------------------- metadata matching
 
+
 @router.get("/providers")
 def providers() -> list[dict]:
-    return [{"id": p.id, "name": p.name, "available": not metadata._is_down(p.id)}
-            for p in metadata.ordered_providers()]
+    return [
+        {"id": p.id, "name": p.name, "available": not metadata._is_down(p.id)} for p in metadata.ordered_providers()
+    ]
 
 
 @router.get("/metadata/providers")
 def metadata_providers() -> list[dict]:
     """All provider plugins for the Settings page: enabled ones in the order they are tried
     (the first is the main source, the rest are fallbacks), then disabled ones."""
-    out = [{"id": p.id, "name": p.name, "description": t(p.description), "url": p.url or None,
-            "enabled": True, "role": "main" if i == 0 else "fallback",
-            "available": not metadata._is_down(p.id)}
-           for i, p in enumerate(metadata.ordered_providers())]
-    out += [{"id": p.id, "name": p.name, "description": t(p.description), "url": p.url or None,
-             "enabled": False, "role": None, "available": False}
-            for p in plugins.plugins.values() if p.is_provider and p.id in plugins.disabled]
+    out = [
+        {
+            "id": p.id,
+            "name": p.name,
+            "description": t(p.description),
+            "url": p.url or None,
+            "enabled": True,
+            "role": "main" if i == 0 else "fallback",
+            "available": not metadata._is_down(p.id),
+        }
+        for i, p in enumerate(metadata.ordered_providers())
+    ]
+    out += [
+        {
+            "id": p.id,
+            "name": p.name,
+            "description": t(p.description),
+            "url": p.url or None,
+            "enabled": False,
+            "role": None,
+            "available": False,
+        }
+        for p in plugins.plugins.values()
+        if p.is_provider and p.id in plugins.disabled
+    ]
     return out
 
 
@@ -739,9 +842,17 @@ def match(series_id: int, body: MatchBody, db: Session = Depends(get_db)) -> dic
         raise HTTPException(400, "Give a provider and id, or a URL")
     _metadata_call(db, metadata.manual_match, s, body.provider, body.provider_id, body.url)
     src = s.metadata_source or {}
-    activity.log("metadata.matched", s.folder_name, target=("series", s.id),
-                 details={"provider": src.get("provider") or body.provider, "id": src.get("id") or body.provider_id,
-                          "url": body.url, "title": s.title_english or s.title_romaji})
+    activity.log(
+        "metadata.matched",
+        s.folder_name,
+        target=("series", s.id),
+        details={
+            "provider": src.get("provider") or body.provider,
+            "id": src.get("id") or body.provider_id,
+            "url": body.url,
+            "title": s.title_english or s.title_romaji,
+        },
+    )
     return get_series(series_id, db)
 
 
@@ -775,8 +886,12 @@ def retry_auto_match(series_id: int, db: Session = Depends(get_db)) -> dict:
 def refresh(series_id: int, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     _metadata_call(db, metadata.refresh, s)
-    activity.log("metadata.refetched", s.folder_name, target=("series", s.id),
-                 details={"provider": (s.metadata_source or {}).get("provider")})
+    activity.log(
+        "metadata.refetched",
+        s.folder_name,
+        target=("series", s.id),
+        details={"provider": (s.metadata_source or {}).get("provider")},
+    )
     return get_series(series_id, db)
 
 
@@ -784,6 +899,7 @@ def refresh(series_id: int, db: Session = Depends(get_db)) -> dict:
 def delete_info(series_id: int, db: Session = Depends(get_db)) -> dict:
     """For the confirmation: the folder, how many files and bytes, and whether it can be deleted."""
     from app.scanner import deleting
+
     return deleting.info(db, get_or_404(db, Series, series_id))
 
 
@@ -793,6 +909,7 @@ def delete_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     get_or_404(db, Series, series_id)
     db.close()  # the delete uses its own session
     from app.scanner import deleting, walker
+
     try:
         result = deleting.delete_series(series_id)
     except deleting.CannotDelete as e:
@@ -802,9 +919,14 @@ def delete_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     except KeyError:
         raise HTTPException(404, "Series not found") from None
     if not result["deleted"]:
-        raise HTTPException(500, t("{n} files could not be deleted ({error}). "
-                                   "The series stays in the library with what is left.",
-                                   n=result["left"], error=result["error"]))
+        raise HTTPException(
+            500,
+            t(
+                "{n} files could not be deleted ({error}). The series stays in the library with what is left.",
+                n=result["left"],
+                error=result["error"],
+            ),
+        )
     return result
 
 
@@ -814,6 +936,7 @@ def rescan(series_id: int, db: Session = Depends(get_db)) -> dict:
     If the folder itself was deleted, the series is removed from the library."""
     get_or_404(db, Series, series_id)
     from app.scanner import walker
+
     try:
         result = walker.rescan_series(series_id)
     except walker.Busy as e:

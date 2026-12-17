@@ -19,6 +19,7 @@ Its API, at /api/plugins/new-books/api/:
 - GET behind: the series you follow with more chapters out than the library has, by the Official chapters
   plugin's counts (its own repo; nothing without it): {series: [{series, title, out, have, behind, ...}]}
 """
+
 from collections import OrderedDict
 from collections.abc import Iterable
 from datetime import datetime, timedelta, tzinfo, UTC
@@ -32,8 +33,22 @@ from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import Action, ActionResult, Context, HomeSection, Page, Plugin, SettingDef
-from app.plugins.sdk import (N_, Book, PluginSeriesData, Route, Series, SeriesRead, book_label, display_title, http,
-                             numberings, poster_version, t, title_lang, visible_series)
+from app.plugins.sdk import (
+    N_,
+    Book,
+    PluginSeriesData,
+    Route,
+    Series,
+    SeriesRead,
+    book_label,
+    display_title,
+    http,
+    numberings,
+    poster_version,
+    t,
+    title_lang,
+    visible_series,
+)
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent
@@ -43,7 +58,8 @@ FOLLOWED = ("reading", "plan_to_read", "on_hold")  # with favorites: the series 
 
 metadata = MetaData()
 table = Table(
-    "new_book", metadata,
+    "new_book",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("book_id", Integer, nullable=False),
     Column("series_id", Integer, nullable=False),
@@ -52,7 +68,8 @@ table = Table(
     Index("ix_new_book_added", "added_at"),
 )
 seen = Table(
-    "new_book_seen", metadata,
+    "new_book_seen",
+    metadata,
     Column("user_id", Integer, primary_key=True),
     Column("seen_at", DateTime, nullable=False),
 )
@@ -76,8 +93,10 @@ def _utc(iso: str) -> datetime:
 def record(db: Session, event: dict) -> list[dict]:
     """Keep a scan's news (not committed); the rows it added."""
     at = _utc(event["at"])
-    rows = [{"book_id": b["book"], "series_id": b["series"], "new_series": bool(b.get("new_series")), "added_at": at}
-            for b in event.get("books") or []]
+    rows = [
+        {"book_id": b["book"], "series_id": b["series"], "new_series": bool(b.get("new_series")), "added_at": at}
+        for b in event.get("books") or []
+    ]
     if rows:
         db.execute(table.insert(), rows)
     db.execute(delete(table).where(T.added_at < at - timedelta(days=KEEP_DAYS)))
@@ -94,8 +113,9 @@ def follows(s: Series, started: set) -> bool:
     return s.id in started
 
 
-def _entries(db: Session, request: Request, scope: str,
-             since: datetime | None = None) -> list[tuple[Row, Series, Book]]:
+def _entries(
+    db: Session, request: Request, scope: str, since: datetime | None = None
+) -> list[tuple[Row, Series, Book]]:
     """[(row, Series, Book)] of the kept news this request may see, newest first: of the series the person
     follows (scope "mine") or all."""
     q = select(table).order_by(T.added_at.desc(), T.id)
@@ -104,18 +124,34 @@ def _entries(db: Session, request: Request, scope: str,
     rows = db.execute(q).all()
     if not rows:
         return []
-    series = {s.id: s for s in db.query(Series).filter(Series.id.in_({r.series_id for r in rows}),
-                                                         Series.missing_since.is_(None), *visible_series(db, request))}
-    books = {b.id: b for b in db.query(Book).filter(Book.id.in_({r.book_id for r in rows}),
-                                                    Book.missing_since.is_(None), Book.hidden.is_(False))}
+    series = {
+        s.id: s
+        for s in db.query(Series).filter(
+            Series.id.in_({r.series_id for r in rows}), Series.missing_since.is_(None), *visible_series(db, request)
+        )
+    }
+    books = {
+        b.id: b
+        for b in db.query(Book).filter(
+            Book.id.in_({r.book_id for r in rows}), Book.missing_since.is_(None), Book.hidden.is_(False)
+        )
+    }
     if scope == "mine":
-        started = {sid for (sid,) in db.query(SeriesRead.series_id).filter(
-            SeriesRead.user_id == users.current_id(), SeriesRead.series_id.in_(list(series)),
-            (SeriesRead.started + SeriesRead.done) > 0)}  # one query for them all
+        started = {
+            sid
+            for (sid,) in db.query(SeriesRead.series_id).filter(
+                SeriesRead.user_id == users.current_id(),
+                SeriesRead.series_id.in_(list(series)),
+                (SeriesRead.started + SeriesRead.done) > 0,
+            )
+        }  # one query for them all
         series = {k: s for k, s in series.items() if follows(s, started)}
     # the book still in that series (a purged book's id can come back on another one)
-    return [(r, series[r.series_id], books[r.book_id]) for r in rows
-            if r.series_id in series and r.book_id in books and books[r.book_id].series_id == r.series_id]
+    return [
+        (r, series[r.series_id], books[r.book_id])
+        for r in rows
+        if r.series_id in series and r.book_id in books and books[r.book_id].series_id == r.series_id
+    ]
 
 
 def books_text(books: Iterable[Book]) -> str:
@@ -139,23 +175,46 @@ def _seen_at(db: Session) -> datetime | None:
 
 
 @router.get("/feed")
-def feed(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"),
-         tz: str | None = Query(None, max_length=60), ctx: Context = Depends(plugin_ctx)) -> dict:
+def feed(
+    request: Request,
+    scope: str = Query("mine", pattern="^(mine|all)$"),
+    tz: str | None = Query(None, max_length=60),
+    ctx: Context = Depends(plugin_ctx),
+) -> dict:
     """The news by day (in the person's time zone), each day's series with their new books."""
     zone, lang = _zone(tz), title_lang(ctx.db)
     at = datetime.now(UTC).replace(tzinfo=None)  # what POST seen marks as seen: up to here
     days: OrderedDict[str, OrderedDict[int, dict]] = OrderedDict()
     for r, s, b in _entries(ctx.db, request, scope):
         day = r.added_at.replace(tzinfo=UTC).astimezone(zone).date().isoformat()
-        group = days.setdefault(day, OrderedDict()).setdefault(s.id, {"series": s.id, "title": display_title(s, lang),
-            "poster": f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}", "books": [], "new_series": False})
+        group = days.setdefault(day, OrderedDict()).setdefault(
+            s.id,
+            {
+                "series": s.id,
+                "title": display_title(s, lang),
+                "poster": f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}",
+                "books": [],
+                "new_series": False,
+            },
+        )
         group["books"].append(b)
         group["new_series"] = group["new_series"] or r.new_series
-    out = [{"date": d, "groups": [{**g, "count": len(g["books"]), "books": books_text(g["books"]),
-                                   "first": sorted(g["books"], key=lambda b: b.sort_index or 0)[0].id}
-                                  for g in groups.values()]} for d, groups in days.items()]
-    return {"days": out, "unseen": _unseen(ctx, request), "scope": scope,
-            "at": at.replace(tzinfo=UTC).isoformat()}
+    out = [
+        {
+            "date": d,
+            "groups": [
+                {
+                    **g,
+                    "count": len(g["books"]),
+                    "books": books_text(g["books"]),
+                    "first": sorted(g["books"], key=lambda b: b.sort_index or 0)[0].id,
+                }
+                for g in groups.values()
+            ],
+        }
+        for d, groups in days.items()
+    ]
+    return {"days": out, "unseen": _unseen(ctx, request), "scope": scope, "at": at.replace(tzinfo=UTC).isoformat()}
 
 
 # ---------------------------------------------------------------- you're behind (#395)
@@ -166,6 +225,7 @@ OFFICIAL = "official-chapters"  # the Official chapters plugin (its own repo): i
 def official_on() -> bool:
     """Is the Official chapters plugin on now? Its saved counts stay when it's switched off or removed."""
     from app.plugins import manager
+
     return any(p.id == OFFICIAL for p in manager.enabled())
 
 
@@ -177,8 +237,11 @@ def behind(db: Session, request: Request, scope: str = "mine") -> list[dict]:
     (only volumes) can't be compared and are left out."""
     if not official_on():
         return []
-    rows = db.query(PluginSeriesData.series_id, PluginSeriesData.value).filter(
-        PluginSeriesData.plugin == OFFICIAL, PluginSeriesData.key == "last").all()
+    rows = (
+        db.query(PluginSeriesData.series_id, PluginSeriesData.value)
+        .filter(PluginSeriesData.plugin == OFFICIAL, PluginSeriesData.key == "last")
+        .all()
+    )
     out_of: dict[int, tuple[int, dict]] = {}
     for sid, value in rows:  # another plugin's data: anything unexpected is skipped, not an error
         best = value.get("best") if isinstance(value, dict) else None
@@ -192,12 +255,21 @@ def behind(db: Session, request: Request, scope: str = "mine") -> list[dict]:
             out_of[sid] = (n, best)
     if not out_of:
         return []
-    series = {s.id: s for s in db.query(Series).filter(Series.id.in_(list(out_of)), Series.missing_since.is_(None),
-                                                         *visible_series(db, request))}
+    series = {
+        s.id: s
+        for s in db.query(Series).filter(
+            Series.id.in_(list(out_of)), Series.missing_since.is_(None), *visible_series(db, request)
+        )
+    }
     if scope == "mine":
-        started = {sid for (sid,) in db.query(SeriesRead.series_id).filter(
-            SeriesRead.user_id == users.current_id(), SeriesRead.series_id.in_(list(series)),
-            (SeriesRead.started + SeriesRead.done) > 0)}
+        started = {
+            sid
+            for (sid,) in db.query(SeriesRead.series_id).filter(
+                SeriesRead.user_id == users.current_id(),
+                SeriesRead.series_id.in_(list(series)),
+                (SeriesRead.started + SeriesRead.done) > 0,
+            )
+        }
         series = {k: s for k, s in series.items() if follows(s, started)}
     nums, lang = numberings(db, list(series.values())), title_lang(db)
     out: list[dict] = []
@@ -210,25 +282,37 @@ def behind(db: Session, request: Request, scope: str = "mine") -> list[dict]:
         n, best = out_of[sid]
         if n > have:
             url = str(best.get("url") or "")
-            out.append({"series": sid, "title": display_title(s, lang),
-                        "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}",
-                        "out": n, "have": have, "behind": n - have, "source": str(best.get("source") or "") or None,
-                        "url": url if url.startswith(("https://", "http://")) else None})
+            out.append(
+                {
+                    "series": sid,
+                    "title": display_title(s, lang),
+                    "poster": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}",
+                    "out": n,
+                    "have": have,
+                    "behind": n - have,
+                    "source": str(best.get("source") or "") or None,
+                    "url": url if url.startswith(("https://", "http://")) else None,
+                }
+            )
     out.sort(key=lambda x: (-x["behind"], x["title"].lower()))
     return out
 
 
 @router.get("/behind")
-def get_behind(request: Request, scope: str = Query("mine", pattern="^(mine|all)$"),
-               ctx: Context = Depends(plugin_ctx)) -> dict:
+def get_behind(
+    request: Request, scope: str = Query("mine", pattern="^(mine|all)$"), ctx: Context = Depends(plugin_ctx)
+) -> dict:
     """The series (you follow, or all) with chapters out that the library doesn't have (Official chapters' counts)."""
     return {"series": behind(ctx.db, request, scope)}
 
 
 def _unseen(ctx: Context, request: Request) -> int:
     since = _seen_at(ctx.db)
-    return len(_entries(ctx.db, request, "mine", since)) if since is not None else \
-        len(_entries(ctx.db, request, "mine", datetime.now(UTC).replace(tzinfo=None) - timedelta(days=7)))
+    return (
+        len(_entries(ctx.db, request, "mine", since))
+        if since is not None
+        else len(_entries(ctx.db, request, "mine", datetime.now(UTC).replace(tzinfo=None) - timedelta(days=7)))
+    )
 
 
 @router.get("/unseen")
@@ -262,12 +346,17 @@ def mark_seen(body: Seen | None = None, ctx: Context = Depends(plugin_ctx)) -> d
 
 # ---------------------------------------------------------------- notifications
 
+
 def message(db: Session, rows: list[dict], only_read: bool) -> tuple[str, str] | None:
     """(title, body) for a scan's news, or None (nothing to say): one line per series."""
     series_ids = {r["series_id"] for r in rows}
     if only_read:
-        read = {sid for (sid,) in db.query(SeriesRead.series_id).filter(
-            SeriesRead.series_id.in_(series_ids), (SeriesRead.started + SeriesRead.done) > 0).distinct()}
+        read = {
+            sid
+            for (sid,) in db.query(SeriesRead.series_id)
+            .filter(SeriesRead.series_id.in_(series_ids), (SeriesRead.started + SeriesRead.done) > 0)
+            .distinct()
+        }
         rows = [r for r in rows if r["series_id"] in read]
     if not rows:
         return None
@@ -291,8 +380,11 @@ def message(db: Session, rows: list[dict], only_read: bool) -> tuple[str, str] |
 def send(ctx: Context, title: str, body: str) -> list[str]:
     """Send to every target that's set; what failed (no addresses: they're secret)."""
     failed: list[str] = []
-    targets = [("ntfy", ctx.setting("ntfy_url")), ("Discord", ctx.setting("discord_webhook")),
-               ("Apprise", ctx.setting("apprise_url"))]
+    targets = [
+        ("ntfy", ctx.setting("ntfy_url")),
+        ("Discord", ctx.setting("discord_webhook")),
+        ("Apprise", ctx.setting("apprise_url")),
+    ]
     for name, setting in targets:
         url = (setting or "").strip()
         if not url:
@@ -320,20 +412,42 @@ class NewBooks(Plugin):
     category = "library"
     name = "New books"
     version = "1.0"
-    description = ("What turned up in your library: a feed by day for the series you follow (with a Home row), "
-                   "and a message per scan to ntfy, Discord or Apprise if you like. Built in.")
-    permissions = ["Keeps the last 90 days of new books in MangaVibe's database",
-                   "Sends a message to the ntfy, Discord or Apprise addresses you give, and nowhere else"]
+    description = (
+        "What turned up in your library: a feed by day for the series you follow (with a Home row), "
+        "and a message per scan to ntfy, Discord or Apprise if you like. Built in."
+    )
+    permissions = [
+        "Keeps the last 90 days of new books in MangaVibe's database",
+        "Sends a message to the ntfy, Discord or Apprise addresses you give, and nowhere else",
+    ]
     settings_fields = [
-        SettingDef("ntfy_url", N_("ntfy topic address"), secret=True,
-                   help=N_("e.g. https://ntfy.sh/my-manga (your server and topic). Empty: no ntfy message")),
-        SettingDef("discord_webhook", N_("Discord webhook"), secret=True,
-                   help=N_("The webhook address from a Discord channel's settings → Integrations")),
-        SettingDef("apprise_url", N_("Apprise API address"), secret=True,
-                   help=N_("An Apprise API server's notify address, e.g. http://apprise:8000/notify/manga: "
-                           "it passes the message on to the services set up there")),
-        SettingDef("notify_about", N_("Messages about"), default="all",
-                   options=[("all", N_("Every series")), ("read", N_("Series someone reads"))]),
+        SettingDef(
+            "ntfy_url",
+            N_("ntfy topic address"),
+            secret=True,
+            help=N_("e.g. https://ntfy.sh/my-manga (your server and topic). Empty: no ntfy message"),
+        ),
+        SettingDef(
+            "discord_webhook",
+            N_("Discord webhook"),
+            secret=True,
+            help=N_("The webhook address from a Discord channel's settings → Integrations"),
+        ),
+        SettingDef(
+            "apprise_url",
+            N_("Apprise API address"),
+            secret=True,
+            help=N_(
+                "An Apprise API server's notify address, e.g. http://apprise:8000/notify/manga: "
+                "it passes the message on to the services set up there"
+            ),
+        ),
+        SettingDef(
+            "notify_about",
+            N_("Messages about"),
+            default="all",
+            options=[("all", N_("Every series")), ("read", N_("Series someone reads"))],
+        ),
     ]
     global_actions = [Action("test", N_("Send a test message"))]
     home_sections = [HomeSection("new", N_("New for you"), see_all="#/p/new-books")]

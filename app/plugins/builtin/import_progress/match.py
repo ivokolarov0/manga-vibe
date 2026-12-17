@@ -9,6 +9,7 @@ that volume and no chapter), a chapter (a book whose chapter, or range of chapte
 when the other app doesn't say. Mihon gives chapters, not files: every book here whose chapters are all at or
 below the highest chapter read there is read, and the chapter being read gets its page.
 """
+
 from fastapi import Request
 from sqlalchemy.orm import Session
 
@@ -37,9 +38,13 @@ def series_index(db: Session, request: Request) -> Index:
     """(visible, by_id, by_title) of the series this request may see: {series id: Series},
     {(site, id): series id} and {normalized title: series id}."""
     visible = {s.id: s for s in db.query(Series).filter(Series.missing_since.is_(None), *visible_series(db, request))}
-    by_id = {(site, value): sid for site, value, sid in db.query(SeriesExternalId.site, SeriesExternalId.value,
-                                                                 SeriesExternalId.series_id)
-             .filter(SeriesExternalId.site.in_(SITES)) if sid in visible}
+    by_id = {
+        (site, value): sid
+        for site, value, sid in db.query(
+            SeriesExternalId.site, SeriesExternalId.value, SeriesExternalId.series_id
+        ).filter(SeriesExternalId.site.in_(SITES))
+        if sid in visible
+    }
     by_title: dict[str, int] = {}
     for s in visible.values():
         for t in [s.title_english, s.title_romaji, s.title_native, s.folder_name, *(s.synonyms or [])]:
@@ -79,12 +84,18 @@ def find_book(books: list[Book], item: dict) -> Book | None:
 
 def plan_series(db: Session, series: Series, entry: dict, source: str) -> list[tuple[int, int, bool]]:
     """[(book id, page, completed)] to bring over for one matched series."""
-    books = (db.query(Book).filter(Book.series_id == series.id, Book.missing_since.is_(None),
-                                   Book.hidden.is_(False), Book.error.is_(None)).all())
+    books = (
+        db.query(Book)
+        .filter(Book.series_id == series.id, Book.missing_since.is_(None), Book.hidden.is_(False), Book.error.is_(None))
+        .all()
+    )
     out: dict[int, tuple[int, int, bool]] = {}
     if source == "mihon":
-        read = [c["number"] for c in entry.get("chapters") or [] if c.get("read") and c.get("number") is not None
-                and c["number"] >= 0]
+        read = [
+            c["number"]
+            for c in entry.get("chapters") or []
+            if c.get("read") and c.get("number") is not None and c["number"] >= 0
+        ]
         highest = max(read + [entry.get("tracked_chapter") or 0.0])
         if highest > 0:
             for b in books:

@@ -5,6 +5,7 @@ Fetched by the server, never by the browser, and cached on disk. Safety rules:
 - small size limits, short timeouts
 - the image is decoded with Pillow and re-encoded as a 32x32 PNG; the original bytes are never served
 """
+
 import io
 import ipaddress
 import logging
@@ -58,10 +59,15 @@ def _get(url: str, limit: int, seen: dict) -> bytes | None:
         host = hostname + (f":{parts.port}" if parts.port else "")
         pinned = parts._replace(netloc=(f"[{ip}]" if ":" in ip else ip) + (f":{parts.port}" if parts.port else ""))
         try:
-            with httpx.Client(timeout=6, transport=http.transport, follow_redirects=False,  # noqa: SIM117 - clearer
-                              headers={"User-Agent": http.USER_AGENT}) as c:
-                with c.stream("GET", pinned.geturl(), headers={"Host": host},
-                              extensions={"sni_hostname": parts.hostname}) as r:
+            with httpx.Client(  # noqa: SIM117 - clearer
+                timeout=6,
+                transport=http.transport,
+                follow_redirects=False,
+                headers={"User-Agent": http.USER_AGENT},
+            ) as c:
+                with c.stream(
+                    "GET", pinned.geturl(), headers={"Host": host}, extensions={"sni_hostname": parts.hostname}
+                ) as r:
                     if r.status_code < 500:
                         seen["answered"] = True
                     if r.is_redirect:
@@ -84,6 +90,7 @@ def _svg_to_raster(data: bytes) -> bytes | None:
     """Draw an SVG icon to PNG with PyMuPDF. The SVG itself is never served (it could hold scripts)."""
     try:
         import pymupdf
+
         with pymupdf.open(stream=data, filetype="svg") as doc:
             page = doc[0]
             zoom = 64 / max(page.rect.width, page.rect.height, 1)

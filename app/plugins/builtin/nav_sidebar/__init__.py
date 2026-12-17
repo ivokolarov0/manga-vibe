@@ -10,6 +10,7 @@ where the top bar was the built-in default the owner never changed (NEW_DEFAULTS
 bar is the alternative, picked in Settings → Plugins (Navigation: pick one). See docs/PLUGINS.md, "The
 view:nav job".
 """
+
 from pathlib import Path
 
 from app.plugins import Plugin
@@ -22,8 +23,10 @@ class NavSidebar(Plugin):
     name = "Sidebar"
     category = "appearance"
     version = "1.0"
-    description = ("Library, Continue and Settings in a sidebar on the left, the search box at the top. "
-                   "On phones, the usual bar. Built in.")
+    description = (
+        "Library, Continue and Settings in a sidebar on the left, the search box at the top. "
+        "On phones, the usual bar. Built in."
+    )
     permissions = ["Draws the sidebar and the top bar; connects to nothing"]
     provides = {"view:nav": 1}
     css = (HERE / "sidebar.css").read_text(encoding="utf-8")

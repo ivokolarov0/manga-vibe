@@ -12,6 +12,7 @@ the first admin's reading.
 - api.py: its API at /api/plugins/accounts/api/...
 - accounts.js, *.html, accounts.css: the login, the account menu, Settings → Accounts
 """
+
 from pathlib import Path
 
 from app.plugins import Context, Plugin
@@ -31,19 +32,25 @@ class Accounts(Plugin):
     category = "system"
     name = "Accounts"
     version = "1.0"
-    description = ("Everyone logs in; each account has its own progress, favorites, saved searches and "
-                   "reader settings. Admins manage the app and pick the libraries each account sees. Built in.")
-    permissions = ["Asks everyone to log in; adds Settings → Accounts and an account menu",
-                   "Keeps the accounts (password hashes) in MangaVibe's database; connects to nothing"]
+    description = (
+        "Everyone logs in; each account has its own progress, favorites, saved searches and "
+        "reader settings. Admins manage the app and pick the libraries each account sees. Built in."
+    )
+    permissions = [
+        "Asks everyone to log in; adds Settings → Accounts and an account menu",
+        "Keeps the accounts (password hashes) in MangaVibe's database; connects to nothing",
+    ]
     enabled_by_default = False  # an update mustn't start asking everyone to log in
     router = api.router
     middleware = core.AccountsGuard
     middleware_order = 0  # before every other plugin's guard: they need to know who is asking
     js = _read("accounts.js")
     css = _read("accounts.css")
-    html = {"topbar": (_read("menu.html"), 90),  # the account menu last, next to Settings
-            "settings": _read("settings.html"),
-            "sheets": _read("login.html")}
+    html = {
+        "topbar": (_read("menu.html"), 90),  # the account menu last, next to Settings
+        "settings": _read("settings.html"),
+        "sheets": _read("login.html"),
+    }
 
     def find_user(self, ctx: Context, user_id: int, /) -> User | None:
         """The account with this id as a user (e.g. for an MCP key), or None once it was deleted."""

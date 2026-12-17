@@ -1,4 +1,5 @@
 """MangaVibe entry point: `uvicorn app.main:app`."""
+
 import hashlib
 import logging
 import mimetypes
@@ -48,6 +49,7 @@ def _stop_when_asked() -> None:
     lifespan) instead of being killed in the middle of a write."""
     import signal
     import sys
+
     try:
         for line in sys.stdin or ():
             if line.strip() == "stop":
@@ -60,8 +62,7 @@ def _stop_when_asked() -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    log.info("Starting MangaVibe. Data folder: %s, libraries: %s", config.DATA_DIR,
-             ", ".join(config.LIBRARY_PATHS))
+    log.info("Starting MangaVibe. Data folder: %s, libraries: %s", config.DATA_DIR, ", ".join(config.LIBRARY_PATHS))
     database.init_db()
     with database.SessionLocal() as s:
         walker.ensure_libraries(s, config.LIBRARY_PATHS)
@@ -103,9 +104,14 @@ def log_update_finished(db: Session) -> None:
         if before == mine:
             return
         if before and before.get("sha") != mine["sha"]:
-            activity.log("update.finished", mine["version"] or mine["sha"][:7],
-                         details={"from": before.get("version") or (before.get("sha") or "")[:7],
-                                  "to": mine["version"] or mine["sha"][:7]})
+            activity.log(
+                "update.finished",
+                mine["version"] or mine["sha"][:7],
+                details={
+                    "from": before.get("version") or (before.get("sha") or "")[:7],
+                    "to": mine["version"] or mine["sha"][:7],
+                },
+            )
         database.set_setting(db, RUNNING_VERSION, mine)
         db.commit()
     except Exception:  # only the log's business: never stop the app starting
@@ -141,7 +147,7 @@ class UploadSizeLimit:
                 received += len(message.get("body", b""))
                 if received > self.limit:  # no or wrong Content-Length: count as it arrives
                     too_large = True
-                    raise _TooLarge()      # stop reading here; nothing more is spooled
+                    raise _TooLarge()  # stop reading here; nothing more is spooled
             return message
 
         async def guarded_send(message: Message) -> None:
@@ -163,8 +169,13 @@ class UploadSizeLimit:
     @staticmethod
     async def _reject(send: Send) -> None:
         body = b'{"detail":"The image is larger than 10 MB"}'
-        await send({"type": "http.response.start", "status": 413,
-                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 413,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())],
+            }
+        )
         await send({"type": "http.response.body", "body": body})
 
 
@@ -295,6 +306,7 @@ app.include_router(bookmarks.router)
 # a plugin's own API (Plugin.router), e.g. the built-in saved searches
 app.mount("/api/plugins/{plugin_id}/api", plugin_web.PluginApi())
 
+
 class StaticNoCache(StaticFiles):
     """The browser re-checks static files on every load (a quick 304 when unchanged),
     so a new version of the app shows up without ?v= numbers in the HTML."""
@@ -344,8 +356,9 @@ def manifest() -> FileResponse:
 
 
 # the UI kit page (app/web/kit/kit.html); it includes the app's icons from the page's templates
-KIT_PAGE = Environment(loader=FileSystemLoader([config.WEB_DIR / "kit", plugin_web.TEMPLATES_DIR]),
-                       autoescape=True, auto_reload=True)
+KIT_PAGE = Environment(
+    loader=FileSystemLoader([config.WEB_DIR / "kit", plugin_web.TEMPLATES_DIR]), autoescape=True, auto_reload=True
+)
 
 
 @app.get("/kit")
@@ -363,8 +376,9 @@ def index(request: Request, safe: str = "") -> HTMLResponse:
     on = safe not in ("", "0", "false")
     lang = i18n.current()  # the person's language, else the browser's (the Language middleware, #263)
     page = plugin_web.render_index(safe=on)
-    response = HTMLResponse(page, headers={"Cache-Control": "no-cache", "Content-Language": lang,
-                                           "Vary": "Accept-Language"})
+    response = HTMLResponse(
+        page, headers={"Cache-Control": "no-cache", "Content-Language": lang, "Vary": "Accept-Language"}
+    )
     was_safe = SAFE_COOKIE in request.cookies
     if on:
         response.set_cookie(SAFE_COOKIE, "1", httponly=True, samesite="strict")  # for /custom.css

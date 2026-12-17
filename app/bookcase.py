@@ -18,6 +18,7 @@ on the shelf:
 
 Only the numbers are read (the owner's own numbers win, as everywhere), so it is the same for every
 reader; reading progress is joined in the page."""
+
 import math
 from collections.abc import Callable, Sequence
 
@@ -40,8 +41,11 @@ def _chapter_span(books: Sequence[Book]) -> Span:
     firsts = [b.eff_chapter for b in books if b.eff_chapter is not None]
     if not firsts:
         return None
-    lasts = [b.eff_chapter_end if b.eff_chapter_end is not None else b.eff_chapter
-             for b in books if b.eff_chapter is not None]
+    lasts = [
+        b.eff_chapter_end if b.eff_chapter_end is not None else b.eff_chapter
+        for b in books
+        if b.eff_chapter is not None
+    ]
     return [_num(min(firsts)), _num(max(lasts))]
 
 
@@ -137,8 +141,14 @@ def bookcase(series: Series, books: Sequence[Book], vmap: dict | None = None) ->
             files, source, also = whole[v], "file", chapters
         else:
             files, source, also = chapters, "chapters", []
-        volumes[v] = {"kind": "volume", "number": _num(v), "books": files, "source": source,
-                      "chapters": span, "also": also}
+        volumes[v] = {
+            "kind": "volume",
+            "number": _num(v),
+            "books": files,
+            "source": source,
+            "chapters": span,
+            "also": also,
+        }
 
     # a chapter without a volume number that falls inside a volume's known chapters belongs to it
     still_loose = []
@@ -168,8 +178,14 @@ def bookcase(series: Series, books: Sequence[Book], vmap: dict | None = None) ->
                 rest.append(b)
                 continue
             if v not in volumes:
-                volumes[v] = {"kind": "volume", "number": _num(v), "books": [], "source": vmap["source"],
-                              "chapters": [_num(entry["first"]), _num(entry["last"])], "also": []}
+                volumes[v] = {
+                    "kind": "volume",
+                    "number": _num(v),
+                    "books": [],
+                    "source": vmap["source"],
+                    "chapters": [_num(entry["first"]), _num(entry["last"])],
+                    "also": [],
+                }
                 entries[v] = entry
             item = volumes[v]
             (item["also"] if item["source"] == "file" else item["books"]).append(b)
@@ -195,9 +211,10 @@ def bookcase(series: Series, books: Sequence[Book], vmap: dict | None = None) ->
             else:
                 extras_end.append(b)
 
-    ordered = sorted([(v, volumes[v]) for v in volumes]
-                     + [(float(n), {"kind": "missing", "number": n}) for n in missing],
-                     key=lambda pair: pair[0])
+    ordered = sorted(
+        [(v, volumes[v]) for v in volumes] + [(float(n), {"kind": "missing", "number": n}) for n in missing],
+        key=lambda pair: pair[0],
+    )
     items, order = [], _reading_order(books)
     for v, item in ordered:
         if item["kind"] == "volume":
@@ -234,11 +251,18 @@ def spine_of(series: Series, book: Book, poster_version: int = 0) -> dict:
     own = book.spine_picture or None
     chosen = book.spine_from
     picked = chosen or series.spine_from or "volume"
-    cover = (f"/api/series/{series.id}/poster?size=sm&v={poster_version}" if picked == "series"
-             else f"/api/books/{book.id}/thumbnail?v={int(book.mtime or 0)}")
-    return {"from": picked, "chosen": chosen, "cover": cover,
-            "picture": f"/api/books/{book.id}/spine?v={own['v']}" if own else None,
-            "ratio": own["ratio"] if own else None}
+    cover = (
+        f"/api/series/{series.id}/poster?size=sm&v={poster_version}"
+        if picked == "series"
+        else f"/api/books/{book.id}/thumbnail?v={int(book.mtime or 0)}"
+    )
+    return {
+        "from": picked,
+        "chosen": chosen,
+        "cover": cover,
+        "picture": f"/api/books/{book.id}/spine?v={own['v']}" if own else None,
+        "ratio": own["ratio"] if own else None,
+    }
 
 
 def front_of(series: Series, book: Book, poster_version: int = 0) -> dict:
@@ -249,19 +273,28 @@ def front_of(series: Series, book: Book, poster_version: int = 0) -> dict:
     own = book.cover_picture or None
     chosen = book.cover_from
     picked = chosen or series.cover_from or "volume"
-    cover = (f"/api/series/{series.id}/poster?size=sm&v={poster_version}" if picked == "series"
-             else f"/api/books/{book.id}/thumbnail?v={int(book.mtime or 0)}")
-    return {"from": picked, "chosen": chosen, "cover": cover,
-            "picture": f"/api/books/{book.id}/cover?v={own['v']}" if own else None}
+    cover = (
+        f"/api/series/{series.id}/poster?size=sm&v={poster_version}"
+        if picked == "series"
+        else f"/api/books/{book.id}/thumbnail?v={int(book.mtime or 0)}"
+    )
+    return {
+        "from": picked,
+        "chosen": chosen,
+        "cover": cover,
+        "picture": f"/api/books/{book.id}/cover?v={own['v']}" if own else None,
+    }
 
 
-def as_json(case: dict, series: Series | None = None, poster_version: int = 0, vmap: dict | None = None,
-            pending: bool = False) -> dict:
+def as_json(
+    case: dict, series: Series | None = None, poster_version: int = 0, vmap: dict | None = None, pending: bool = False
+) -> dict:
     """bookcase() with the books as their ids, for the API; with the series, each spine's picture
     (spine_of(), from the item's first file) and each front's (front_of()), the series' own choices,
     `spine_from` and `cover_from`, and `volumes`: the
     volume list in use ({"source", "list": [[volume, first, last]], "split": the owner's,
     "pending": MangaDex is being asked})."""
+
     def ids(item: dict) -> dict:
         out = dict(item)
         for key in ("books", "also"):
@@ -271,11 +304,15 @@ def as_json(case: dict, series: Series | None = None, poster_version: int = 0, v
             out["spine"] = spine_of(series, item["books"][0], poster_version)
             out["front"] = front_of(series, item["books"][0], poster_version)
         return out
+
     out = {"total": case["total"], "items": [ids(i) for i in case["items"]]}
     if series is not None:
         out["spine_from"] = series.spine_from or "volume"
         out["cover_from"] = series.cover_from or "volume"
-        out["volumes"] = {"source": vmap["source"] if vmap else None,
-                          "list": [[e["number"], e["first"], e["last"]] for e in (vmap or {}).get("volumes") or []],
-                          "split": series.volume_split or None, "pending": bool(pending)}
+        out["volumes"] = {
+            "source": vmap["source"] if vmap else None,
+            "list": [[e["number"], e["first"], e["last"]] for e in (vmap or {}).get("volumes") or []],
+            "split": series.volume_split or None,
+            "pending": bool(pending),
+        }
     return out

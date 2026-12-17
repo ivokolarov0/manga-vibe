@@ -1,4 +1,5 @@
 """Want to read (#396): a list of series you don't have yet."""
+
 from app.db import SessionLocal
 from app.models import Series
 from app.plugins.builtin import want_to_read as w
@@ -14,9 +15,17 @@ def clean():
 
 
 def entry(**kw):
-    return {"title": {"english": "Far Away", "romaji": "Tooi"}, "cover": "https://img.example/c.jpg",
-            "status": "RELEASING", "volumes": 4, "chapters": 30, "url": "https://anilist.co/manga/990001",
-            "site": "AniList", "ids": {"anilist_id": 990001, "mal_id": 5}, **kw}
+    return {
+        "title": {"english": "Far Away", "romaji": "Tooi"},
+        "cover": "https://img.example/c.jpg",
+        "status": "RELEASING",
+        "volumes": 4,
+        "chapters": 30,
+        "url": "https://anilist.co/manga/990001",
+        "site": "AniList",
+        "ids": {"anilist_id": 990001, "mal_id": 5},
+        **kw,
+    }
 
 
 def test_add_list_remove_export(client):
@@ -56,8 +65,11 @@ def test_it_leaves_the_list_when_it_turns_up(client):
         # in the library already: not added
         assert client.post(f"{API}/items", json=entry(ids={"anilist": 990002})).status_code == 409
         with SessionLocal() as db:  # wanted before it arrived
-            db.execute(w.table.insert().values(user_id=1, title={"english": "B"}, ids={"anilist": "990002"},
-                                               added_at=w.datetime(2026, 1, 1)))
+            db.execute(
+                w.table.insert().values(
+                    user_id=1, title={"english": "B"}, ids={"anilist": "990002"}, added_at=w.datetime(2026, 1, 1)
+                )
+            )
             db.commit()
         r = client.get(f"{API}/items").json()
         assert r["arrived"] == [{"title": "B", "series": sid}]
@@ -86,11 +98,17 @@ def test_search_merges_and_limits(client, monkeypatch):
     def cand(pid, ids, genres=(), extra=None):
         d = {"title_english": f"T{pid}", "ids": ids, "genres": list(genres), "extra": extra or {}}
         return SimpleNamespace(data=d, provider_id=pid, url=None, cover_url=None)
-    monkeypatch.setattr(manager.plugins["anilist"], "search",
-                        lambda ctx, q, year=None: [cand("10", {"anilist": 10}),
-                                                   cand("11", {"anilist": 11}, ["Hentai"])])
-    monkeypatch.setattr(manager.plugins["mangabaka"], "search",
-                        lambda ctx, q, year=None: [cand("5", {"anilist": 10}, extra={"content_rating": "safe"})])
+
+    monkeypatch.setattr(
+        manager.plugins["anilist"],
+        "search",
+        lambda ctx, q, year=None: [cand("10", {"anilist": 10}), cand("11", {"anilist": 11}, ["Hentai"])],
+    )
+    monkeypatch.setattr(
+        manager.plugins["mangabaka"],
+        "search",
+        lambda ctx, q, year=None: [cand("5", {"anilist": 10}, extra={"content_rating": "safe"})],
+    )
     clean()
     r = client.get(f"{API}/search", params={"q": "x"}).json()["results"]
     assert [x["ids"] for x in r] == [{"anilist": "10", "mangabaka": "5"}, {"anilist": "11"}]
@@ -100,6 +118,7 @@ def test_search_merges_and_limits(client, monkeypatch):
     token = users._current.set(users.User(id=42, name="Kid", can_manage=False))
     try:
         from app.db import SessionLocal
+
         with SessionLocal() as db:
             assert w._limit(db) == ["safe"]
     finally:
@@ -116,9 +135,18 @@ def test_cover_and_csv_guards(client):
 def test_search_by_link(client, monkeypatch):
     """An AniList address: that one series, fetched (no network here: the provider's fetch is faked)."""
     from app.plugins import manager
+
     p = manager.plugins["anilist"]
-    monkeypatch.setattr(p, "fetch", lambda ctx, pid: {"title_english": "Linked", "ids": {"anilist": int(pid)},
-                                                      "authors": [{"name": "A"}], "volumes_total": 2})
+    monkeypatch.setattr(
+        p,
+        "fetch",
+        lambda ctx, pid: {
+            "title_english": "Linked",
+            "ids": {"anilist": int(pid)},
+            "authors": [{"name": "A"}],
+            "volumes_total": 2,
+        },
+    )
     clean()
     r = client.get(f"{API}/search", params={"q": "https://anilist.co/manga/990003/Linked"}).json()
     assert [x["shown"] for x in r["results"]] == ["Linked"]

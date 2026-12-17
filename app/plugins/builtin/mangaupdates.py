@@ -1,5 +1,6 @@
 """MangaUpdates metadata provider. Adds its link/ID to AniList matches, and is the
 fallback for titles not on AniList (or while AniList is down)."""
+
 import re
 
 from app.plugins.sdk import clean_html, editions, has_script, http
@@ -8,8 +9,14 @@ from app.plugins import Candidate, Context, Plugin
 API = "https://api.mangaupdates.com/v1"
 URL_ID = re.compile(r"mangaupdates\.com/series/([0-9a-z]+)", re.I)
 # MangaUpdates type -> (AniList-style format, country)
-TYPES = {"Manga": ("MANGA", "JP"), "Manhwa": ("MANGA", "KR"), "Manhua": ("MANGA", "CN"),
-         "Novel": ("NOVEL", None), "Doujinshi": ("MANGA", "JP"), "OEL": ("MANGA", None)}
+TYPES = {
+    "Manga": ("MANGA", "JP"),
+    "Manhwa": ("MANGA", "KR"),
+    "Manhua": ("MANGA", "CN"),
+    "Novel": ("NOVEL", None),
+    "Doujinshi": ("MANGA", "JP"),
+    "OEL": ("MANGA", None),
+}
 NATIVE_SCRIPT = {"JP": "ja", "KR": "ko", "CN": "zh"}
 MAX_TAGS = 20
 
@@ -49,15 +56,24 @@ def normalize(s: dict) -> dict:
     rating = s.get("bayesian_rating")
     image = ((s.get("image") or {}).get("url") or {}).get("original")
     return {
-        "title_english": None, "title_romaji": s.get("title"), "title_native": native,
-        "synonyms": [a for a in assoc if a != native], "description": clean_html(s.get("description")),
-        "publication_status": status_of(s), "start_year": year_of(s), "format": fmt,
-        "country_of_origin": country, "chapters_total": None, "volumes_total": None,
-        "average_score": round(rating * 10) if rating else None, "authors": authors,
+        "title_english": None,
+        "title_romaji": s.get("title"),
+        "title_native": native,
+        "synonyms": [a for a in assoc if a != native],
+        "description": clean_html(s.get("description")),
+        "publication_status": status_of(s),
+        "start_year": year_of(s),
+        "format": fmt,
+        "country_of_origin": country,
+        "chapters_total": None,
+        "volumes_total": None,
+        "average_score": round(rating * 10) if rating else None,
+        "authors": authors,
         "genres": [g["genre"] for g in s.get("genres") or []],
         "tags": [{"name": c["category"], "rank": None, "spoiler": False} for c in cats],
         "links": [{"site": "MangaUpdates", "url": s["url"]}] if s.get("url") else [],
-        "cover_url": image, "banner_url": None,
+        "cover_url": image,
+        "banner_url": None,
         "ids": {"mangaupdates": str(s["series_id"])},
         "editions": editions.from_mangaupdates(s),
     }
@@ -78,10 +94,17 @@ class MangaUpdates(Plugin):
         for res in r.get("results") or []:
             rec = res["record"]
             others = [res["hit_title"]] if res.get("hit_title") and res["hit_title"] != rec["title"] else []
-            out.append(Candidate(
-                provider_id=str(rec["series_id"]), title=clean_html(rec["title"]) or "?", url=rec.get("url"),
-                cover_url=((rec.get("image") or {}).get("url") or {}).get("original"),
-                year=year_of(rec), format=rec.get("type"), other_titles=others))
+            out.append(
+                Candidate(
+                    provider_id=str(rec["series_id"]),
+                    title=clean_html(rec["title"]) or "?",
+                    url=rec.get("url"),
+                    cover_url=((rec.get("image") or {}).get("url") or {}).get("original"),
+                    year=year_of(rec),
+                    format=rec.get("type"),
+                    other_titles=others,
+                )
+            )
         return out
 
     def fetch(self, ctx: Context, provider_id: str, /) -> dict:

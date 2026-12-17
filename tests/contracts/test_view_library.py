@@ -2,6 +2,7 @@
 the app does with a page plugin of one's own: its markup is drawn with the card view and the page's
 card links (multi-select), a missing slot is reported, a page that fails falls back to the built-in one.
 """
+
 import shutil
 
 import pytest
@@ -34,7 +35,7 @@ def test_the_built_in_pages(client, view):
     assert plugin_info(client, builtin)["warnings"] == []
 
 
-CODE = '''
+CODE = """
 from app.plugins import Plugin
 
 class Mine(Plugin):
@@ -42,7 +43,7 @@ class Mine(Plugin):
     name = "My {view} page"
     category = "appearance"
     provides = {{"view:{view}": 1}}
-'''
+"""
 
 
 @pytest.fixture
@@ -60,6 +61,7 @@ def mine(client, tmp_path):
         r = client.put(f"/api/plugins/my-{view}", json={"enabled": True})
         assert r.status_code == 200 and JOBS[view][0] in r.json()["stopped"], r.text
         installed.append((view, folder.name))
+
     yield install
     for view, name in installed:
         client.put(f"/api/plugins/{JOBS[view][0]}", json={"enabled": True})
@@ -69,10 +71,13 @@ def mine(client, tmp_path):
 
 def test_a_library_page_of_its_own(client, mine):
     """The cards with the page's links, the slots: e.g. a page with just a grid and the plugins' places."""
-    mine("library", '{% from "ui/macros.html" import library_card with context %}'
-         '<div x-data class="my-library"><template x-for="s in $store.library.items" :key="s.id">'
-         '{{ library_card() }}</template>{{ slot("library-tools") }}{{ slot("library-filters") }}'
-         '{{ slot("select-menu") }}{{ slot("library-end") }}<div x-init="$store.library.watchEnd($el)"></div></div>')
+    mine(
+        "library",
+        '{% from "ui/macros.html" import library_card with context %}'
+        '<div x-data class="my-library"><template x-for="s in $store.library.items" :key="s.id">'
+        '{{ library_card() }}</template>{{ slot("library-tools") }}{{ slot("library-filters") }}'
+        '{{ slot("select-menu") }}{{ slot("library-end") }}<div x-init="$store.library.watchEnd($el)"></div></div>',
+    )
     s = section(client.get("/").text, "library")
     assert "my-library" in s and "libraryPage()" not in s
     assert '@pointerdown="$store.library.press($event, s)"' in s and 'data-slot="card-badges"' in s
@@ -80,13 +85,13 @@ def test_a_library_page_of_its_own(client, mine):
 
 
 def test_a_missing_slot_is_reported(client, mine):
-    mine("continue", '<div x-data><h2>In progress</h2></div>')  # no continue-top, no cards
+    mine("continue", "<div x-data><h2>In progress</h2></div>")  # no continue-top, no cards
     found = plugin_info(client, "my-continue")["warnings"]
     assert any("continue-top" in w for w in found) and any("card-badges" in w for w in found)
 
 
 def test_a_page_that_fails_falls_back(client, mine, caplog):
-    mine("library", '{{ library_card() }}')  # not imported: an error
+    mine("library", "{{ library_card() }}")  # not imported: an error
     s = section(client.get("/").text, "library")
     assert 'x-data="libraryPage()"' in s
     assert "my-library: its library view failed" in caplog.text

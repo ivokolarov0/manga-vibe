@@ -1,4 +1,5 @@
 """Scanner, archive reading and API smoke tests."""
+
 import shutil
 import time
 from pathlib import Path
@@ -36,8 +37,7 @@ def test_list_view_details(client):
     # the last book in reading order, skipping the unnumbered one (the omake) after it
     assert names["Hana to Akuma"]["latest"] == "Ch 52"
     assert names["Series B"]["latest"] == "Ch 5"
-    assert all(isinstance(s["updated_at"], int) and abs(s["updated_at"] - time.time()) < 86400
-               for s in names.values())
+    assert all(isinstance(s["updated_at"], int) and abs(s["updated_at"] - time.time()) < 86400 for s in names.values())
 
 
 def test_image_folder_book(client):
@@ -86,6 +86,7 @@ def test_files_are_sent_without_holding_a_database_connection(client):
     sent: a library page of thumbnails to a slow phone took all 60 and the site froze."""
     import anyio
     from app.plugins import manager as plugins
+
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     book = client.get(f"/api/series/{sid}/books").json()[0]
     # the count is of every connection: plugins' background work from earlier tests (e.g. Reading stats
@@ -94,9 +95,19 @@ def test_files_are_sent_without_holding_a_database_connection(client):
     held = []
 
     async def get(path):
-        scope = {"type": "http", "method": "GET", "path": path, "raw_path": path.encode(), "query_string": b"",
-                 "headers": [], "http_version": "1.1", "scheme": "http", "server": ("test", 80),
-                 "client": ("test", 1), "root_path": ""}
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": path,
+            "raw_path": path.encode(),
+            "query_string": b"",
+            "headers": [],
+            "http_version": "1.1",
+            "scheme": "http",
+            "server": ("test", 80),
+            "client": ("test", 1),
+            "root_path": "",
+        }
         sent = anyio.Event()
         asked = []
 
@@ -112,6 +123,7 @@ def test_files_are_sent_without_holding_a_database_connection(client):
                 held.append(connections_in_use())
                 if not message.get("more_body"):
                     sent.set()
+
         with anyio.fail_after(20):
             await client.app(scope, receive, send)
 
@@ -128,6 +140,7 @@ def test_waiting_pages_dont_freeze_the_app(client):
     import threading
     from app import images
     from app.api.books import PAGE_THREADS
+
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     book = client.get(f"/api/series/{sid}/books").json()[0]
     count = 50
@@ -135,9 +148,12 @@ def test_waiting_pages_dont_freeze_the_app(client):
         images._resize_slots.acquire()  # the resizer is busy: page requests queue up
     statuses, threads = [], []
     try:
-        threads = [threading.Thread(target=lambda w=w: statuses.append(
-            client.get(f"/api/books/{book['id']}/pages/2?w={w}").status_code))
-            for w in range(300, 300 + count)]
+        threads = [
+            threading.Thread(
+                target=lambda w=w: statuses.append(client.get(f"/api/books/{book['id']}/pages/2?w={w}").status_code)
+            )
+            for w in range(300, 300 + count)
+        ]
         for t in threads:
             t.start()
         deadline = time.monotonic() + 20
@@ -167,7 +183,11 @@ def test_progress_and_continue_reading(client):
     client.put(f"/api/books/{first['id']}/progress", json={"page": 4})
     cont = client.get("/api/continue-reading").json()
     assert cont[0]["id"] == sid and cont[0]["continue"] == {
-        "book_id": first["id"], "page": 4, "label": "Vol 1 Ch 1", "page_count": 10}
+        "book_id": first["id"],
+        "page": 4,
+        "label": "Vol 1 Ch 1",
+        "page_count": 10,
+    }
     assert series_by_name(client)["Hana to Akuma"]["reading_status"] == "reading"
 
     r = client.put(f"/api/books/{first['id']}/progress", json={"page": 9}).json()
@@ -184,6 +204,7 @@ def test_progress_and_continue_reading(client):
 
 def test_incremental_rescan_and_missing(client):
     from app.scanner import walker
+
     hana = TMP / "manga" / "Hana to Akuma"
     moved = TMP / "moved.zip"
     shutil.move(hana / "[KnO]Hana_to_Akuma52.zip", moved)
@@ -204,6 +225,7 @@ def test_long_missing_books_and_series_leave_no_files(client):
     from app.models import Book, Series
     from app.scanner import walker
     from tests.conftest import make_zip
+
     folder = TMP / "manga" / "Purge Me"
     make_zip(folder / "Purge Me v01.zip")
     make_zip(folder / "Purge Me v02.zip")
@@ -245,6 +267,7 @@ def test_path_safety(client):
 
     from app.api.common import ensure_inside_library
     from app.db import SessionLocal
+
     with SessionLocal() as db:
         try:
             ensure_inside_library(db, str(TMP / "manga" / ".." / "data" / "mangavibe.db"))
@@ -285,8 +308,16 @@ def test_library_grid_settings(client):
     client.put("/api/settings", json={"page_width_series": True, "card_width": 200})
     s = client.get("/api/settings").json()
     assert (s["page_width_series"], s["card_width"]) == (True, 200)
-    client.put("/api/settings", json={"library_page_size": 80, "grid_columns": "auto", "page_width": "contained",
-                                      "page_width_series": False, "card_width": "auto"})
+    client.put(
+        "/api/settings",
+        json={
+            "library_page_size": 80,
+            "grid_columns": "auto",
+            "page_width": "contained",
+            "page_width_series": False,
+            "card_width": "auto",
+        },
+    )
 
 
 def test_settings(client):
@@ -330,16 +361,26 @@ def test_settings(client):
 def test_settings_autohide_saved_before():
     """Values saved before the check (#253) come back as the reader uses them: never, or in range."""
     from app.api.system import _autohide
-    assert [_autohide(v) for v in (-1, "abc", None, True, 0.01, 4000, "3", 2.5, 8)] == \
-        [0, 0, 0, 0, 0.5, 3600, 3, 2.5, 8]
+
+    assert [_autohide(v) for v in (-1, "abc", None, True, 0.01, 4000, "3", 2.5, 8)] == [
+        0,
+        0,
+        0,
+        0,
+        0.5,
+        3600,
+        3,
+        2.5,
+        8,
+    ]
 
 
 def test_example_plugin(client):
     from app.plugins import manager
     from app.scanner import walker
+
     plugin_dir = TMP / "data" / "plugins"
-    shutil.copy(Path(__file__).parent.parent / "examples" / "plugins" / "translation_groups.py",
-                plugin_dir)
+    shutil.copy(Path(__file__).parent.parent / "examples" / "plugins" / "translation_groups.py", plugin_dir)
     (plugin_dir / "broken.py").write_text("raise RuntimeError('boom')")
     data = client.post("/api/plugins/reload").json()
     ids = [p["id"] for p in data["plugins"]]
@@ -348,8 +389,7 @@ def test_example_plugin(client):
     assert ids[-1] == "translation-groups" and all(p["builtin"] for p in data["plugins"][:-1])
     assert "broken.py" in data["errors"]  # a broken plugin is reported, app keeps working
 
-    (TMP / "manga" / "Hana to Akuma" / "series.json").write_text(
-        '{"chapters": {"Hana_to_Akuma_Omake.zip": 7}}')
+    (TMP / "manga" / "Hana to Akuma" / "series.json").write_text('{"chapters": {"Hana_to_Akuma_Omake.zip": 7}}')
     time.sleep(0.01)
     (TMP / "manga" / "Hana to Akuma" / "Hana_to_Akuma_Omake.zip").touch()  # force re-read
     walker.scan_all()
@@ -437,6 +477,7 @@ def test_old_mangashelf_database_is_adopted(tmp_path, monkeypatch):
     import sqlite3
 
     from app import config, db
+
     old = tmp_path / "mangashelf.db"
     con = sqlite3.connect(old)
     con.execute("CREATE TABLE marker (x)")
@@ -454,9 +495,10 @@ def test_old_mangashelf_database_is_adopted(tmp_path, monkeypatch):
 def test_manual_chapter_range_reorders_and_survives_rescan(client):
     from app.scanner import walker
     from tests.conftest import make_zip
+
     folder = TMP / "manga" / "Odd Names"
     make_zip(folder / "Odd Names ch05.zip")
-    make_zip(folder / "random_upload_final.zip")   # really chapters 10-18
+    make_zip(folder / "random_upload_final.zip")  # really chapters 10-18
     make_zip(folder / "Odd Names ch20.zip")
     walker.scan_all()
     sid = series_by_name(client)["Odd Names"]["id"]
@@ -471,7 +513,7 @@ def test_manual_chapter_range_reorders_and_survives_rescan(client):
 
     assert client.post(f"/api/series/{sid}/rescan").json() == {"removed": False, "books": 3, "errors": 0}
     walker.scan_all()
-    assert order() == ["Ch 5", "Ch 10-18", "Ch 20"]          # kept after rescans
+    assert order() == ["Ch 5", "Ch 10-18", "Ch 20"]  # kept after rescans
 
     assert client.patch(f"/api/books/{odd['id']}", json={"chapter": 18, "chapter_end": 10}).status_code == 400
     client.patch(f"/api/books/{odd['id']}", json={"hidden": True})
@@ -479,6 +521,7 @@ def test_manual_chapter_range_reorders_and_survives_rescan(client):
     client.patch(f"/api/books/{odd['id']}", json={"reset": True})
     assert order()[-1] == "random_upload_final"
     import shutil
+
     shutil.rmtree(folder)
     walker.scan_all()
 
@@ -489,6 +532,7 @@ def test_several_files_changed_at_once(client, monkeypatch):
     from app import activity
     from app.scanner import walker
     from tests.conftest import make_zip
+
     folder = TMP / "manga" / "Bulk Volume"
     for name in ("Bulk Volume ch01.zip", "Bulk Volume ch02.zip", "Bulk Volume v02 ch03.zip", "Bulk Volume ch04.zip"):
         make_zip(folder / name)
@@ -510,8 +554,9 @@ def test_several_files_changed_at_once(client, monkeypatch):
     assert v02["override"]["volume"] is None and not v02["manual"]
     assert now["Bulk Volume ch01.zip"]["override"]["volume"] == 2
     assert now["Bulk Volume ch04.zip"]["override"]["volume"] is None
-    assert logged == [("books.changed", "Bulk Volume",
-                       {"target": ("series", sid), "details": {"count": 3, "volume": 2}})]
+    assert logged == [
+        ("books.changed", "Bulk Volume", {"target": ("series", sid), "details": {"count": 3, "volume": 2}})
+    ]
 
     client.patch(url, json={"ids": [ids["ch01"], ids["ch02"]], "extra": True})
     assert all(books()[f"Bulk Volume {k}.zip"]["override"]["extra"] is True for k in ("ch01", "ch02"))
@@ -526,14 +571,24 @@ def test_several_files_changed_at_once(client, monkeypatch):
     assert not any(b["manual"] or b["hidden"] for b in books().values())
 
     assert client.patch(url, json={"ids": [], "volume": 1}).status_code == 400
-    assert client.patch(url, json={"ids": [ids["ch01"]]}).status_code == 400            # nothing to change
+    assert client.patch(url, json={"ids": [ids["ch01"]]}).status_code == 400  # nothing to change
     assert client.patch(url, json={"ids": [ids["ch01"]], "volume": -1}).status_code == 400
     for bad in ("NaN", "Infinity"):  # Python's json reads them; they'd break the order
-        assert client.patch(url, content=f'{{"ids": [{ids["ch01"]}], "volume": {bad}}}',
-                            headers={"content-type": "application/json"}).status_code == 400
+        assert (
+            client.patch(
+                url,
+                content=f'{{"ids": [{ids["ch01"]}], "volume": {bad}}}',
+                headers={"content-type": "application/json"},
+            ).status_code
+            == 400
+        )
     assert client.patch(url, json={"ids": [ids["ch01"]], "reset": True, "volume": 1}).status_code == 400
-    other = next(b for s in client.get("/api/series").json()["items"] if s["id"] != sid
-                 for b in client.get(f"/api/series/{s['id']}/books").json())
+    other = next(
+        b
+        for s in client.get("/api/series").json()["items"]
+        if s["id"] != sid
+        for b in client.get(f"/api/series/{s['id']}/books").json()
+    )
     assert client.patch(url, json={"ids": [ids["ch01"], other["id"]], "volume": 1}).status_code == 404
     shutil.rmtree(folder)
     walker.scan_all()
@@ -541,6 +596,7 @@ def test_several_files_changed_at_once(client, monkeypatch):
 
 def test_rescan_single_series_picks_up_new_file(client):
     from tests.conftest import make_zip
+
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     before = len(client.get(f"/api/series/{sid}/books").json())
     new = TMP / "manga" / "Hana to Akuma" / "Hana_to_Akuma99.zip"
@@ -555,6 +611,7 @@ def test_rescan_deleted_series_removes_it(client):
     """Issue #9: rescanning a series whose folder was deleted hides it instead of a 404."""
     from app.scanner import walker
     from tests.conftest import make_zip
+
     folder = TMP / "manga" / "Gone Series"
     folder.mkdir()
     make_zip(folder / "Gone Series ch01.zip")
@@ -575,14 +632,20 @@ def test_rescan_deleted_series_removes_it(client):
 def test_duplicate_groups_and_ignoring_rows(client):
     from app.scanner import walker
     from tests.conftest import make_zip
+
     folder = TMP / "manga" / "Dup Series"
-    for name in ("[A] Dup Series ch01.zip", "[B] Dup Series ch01.zip", "[A] Dup Series ch02.zip",
-                 "[B] Dup Series ch02.zip", "Dup Series ch09.zip"):
+    for name in (
+        "[A] Dup Series ch01.zip",
+        "[B] Dup Series ch01.zip",
+        "[A] Dup Series ch02.zip",
+        "[B] Dup Series ch02.zip",
+        "Dup Series ch09.zip",
+    ):
         make_zip(folder / name)
     walker.scan_all()
     att = client.get("/api/attention").json()
     groups = [d for d in att["duplicates"] if d["series"] == "Dup Series"]
-    assert [g["label"] for g in groups] == ["Ch 1", "Ch 2"]          # one card per chapter
+    assert [g["label"] for g in groups] == ["Ch 1", "Ch 2"]  # one card per chapter
     assert [len(g["files"]) for g in groups] == [2, 2]
     assert {"thumbnail", "page_count", "file_size"} <= set(groups[0]["files"][0])
     assert groups[0]["cover"].startswith(f"/api/series/{groups[0]['series_id']}/poster?size=sm&v=")
@@ -604,6 +667,7 @@ def test_duplicate_groups_and_ignoring_rows(client):
     assert len([g for g in client.get("/api/attention").json()["duplicates"] if g["series"] == "Dup Series"]) == 2
     assert client.post("/api/attention/ignore", json={"key": "drop table;"}).status_code == 400
     import shutil
+
     shutil.rmtree(folder)
     walker.scan_all()
 
@@ -611,6 +675,7 @@ def test_duplicate_groups_and_ignoring_rows(client):
 def test_attention_count_matches_full_lists(client):
     from app.scanner import walker
     from tests.conftest import make_zip
+
     folder = TMP / "manga" / "Count Series"
     for name in ("[A] Count Series ch01.zip", "[B] Count Series ch01.zip"):
         make_zip(folder / name)
@@ -630,14 +695,22 @@ def test_attention_count_matches_full_lists(client):
     assert client.post(f"/api/series/{sid}/rescan").json()["errors"] == 1
     assert walker.status["errors"] == errors
     import shutil
+
     shutil.rmtree(folder)
     walker.scan_all()
 
 
 def test_same_match_groups_link_through_any_id():
     from app.plugins.builtin.attention_lists import same_match_groups
-    rows = [(1, {"anilist": "5"}), (2, {"anilist": "5", "mal": "9"}), (3, {"mal": "9", "mangabaka": "7"}),
-            (4, {"anilist": "6"}), (5, {"mangadex": "x"}), (6, {"mangabaka": "7"})]
+
+    rows = [
+        (1, {"anilist": "5"}),
+        (2, {"anilist": "5", "mal": "9"}),
+        (3, {"mal": "9", "mangabaka": "7"}),
+        (4, {"anilist": "6"}),
+        (5, {"mangadex": "x"}),
+        (6, {"mangabaka": "7"}),
+    ]
     [(key, ids, shared)] = same_match_groups(rows)
     assert key == "same:1-2-3-6" and ids == [1, 2, 3, 6]
     assert shared == [("anilist", "5"), ("mal", "9"), ("mangabaka", "7")]  # any site, the known ones first
@@ -649,6 +722,7 @@ def test_same_match_attention_list(client):
     """Issue #96: two series matched to the same entry are listed together; they can be ignored."""
     from app.db import SessionLocal
     from app.models import Series
+
     by_name = series_by_name(client)
     a, b = by_name["Hana to Akuma"]["id"], by_name["Series B"]["id"]
     with SessionLocal() as db:
@@ -677,8 +751,12 @@ def test_tag_with_comma_filters(client):
     from app.db import SessionLocal
     from app.metadata import service
     from app.models import Series
-    sid = series_by_name(client)["Berserk"]["id"] if "Berserk" in series_by_name(client) else \
-        client.get("/api/series").json()["items"][0]["id"]
+
+    sid = (
+        series_by_name(client)["Berserk"]["id"]
+        if "Berserk" in series_by_name(client)
+        else client.get("/api/series").json()["items"][0]["id"]
+    )
     with SessionLocal() as db:
         service.set_tags(db, db.get_one(Series, sid), ["Dark, Gritty"], [])
         db.commit()
@@ -696,6 +774,7 @@ def test_scan_single_library_only_touches_that_library(client):
     from app.models import Library, Series
     from app.scanner import walker
     from tests.conftest import make_zip
+
     other_root = TMP / "manga2"
     make_zip(other_root / "Other Series" / "Other_ch01.zip")
     while walker.status["running"]:
@@ -734,6 +813,7 @@ def test_numbering_is_stored_and_kept_current(client):
     from app.models import Series
     from app.scanner import walker
     from tests.conftest import make_zip
+
     folder = TMP / "manga" / "Numbered Series"
     for name in ("Numbered Series ch01.zip", "Numbered Series ch02.zip", "Numbered Series ch05.zip"):
         make_zip(folder / name)

@@ -20,6 +20,7 @@ and keeps it in a table of its own, `activity`. Switched off, nothing is kept: l
 Old entries are removed by a thread of the plugin's own: at start, then once a day, and at once when the
 time is made shorter.
 """
+
 import time
 from datetime import datetime
 from pathlib import Path
@@ -90,7 +91,10 @@ def mark_targets(db: Session, entries: list[dict]) -> list[dict]:
     """Set `target_exists` on each entry: its series, account, plugin, folder or library is still there."""
     there: dict[str, set[str]] = {}
     models: tuple[tuple[str, type[Series | Library | Shelf]], ...] = (
-        ("series", Series), ("folder", Library), ("library", Shelf))
+        ("series", Series),
+        ("folder", Library),
+        ("library", Shelf),
+    )
     for kind, model in models:
         ids = _ids(entries, kind)
         there[kind] = {str(i) for (i,) in db.query(model.id).filter(model.id.in_(ids))} if ids else set()
@@ -102,16 +106,25 @@ def mark_targets(db: Session, entries: list[dict]) -> list[dict]:
     return entries
 
 
-def _filters(user: str | None = None, kind: str | None = None, group: str | None = None,
-             q: str | None = Query(None, max_length=200), since: datetime | None = None,
-             until: datetime | None = None) -> dict:
+def _filters(
+    user: str | None = None,
+    kind: str | None = None,
+    group: str | None = None,
+    q: str | None = Query(None, max_length=200),
+    since: datetime | None = None,
+    until: datetime | None = None,
+) -> dict:
     """The page's filters, the same for the list and the export."""
     return {"user": user, "kind": kind, "group": group, "q_text": q, "since": since, "until": until}
 
 
 @router.get("/entries")
-def entries(before: int | None = Query(None, ge=1), limit: int = Query(50, ge=1, le=store.MAX_PAGE),
-            filters: dict = Depends(_filters), ctx: Context = Depends(plugin_ctx)) -> dict:
+def entries(
+    before: int | None = Query(None, ge=1),
+    limit: int = Query(50, ge=1, le=store.MAX_PAGE),
+    filters: dict = Depends(_filters),
+    ctx: Context = Depends(plugin_ctx),
+) -> dict:
     """A page of entries, newest first. `user`: an id, or "system" for the app's own work; `kind` one kind
     ("series.deleted") or a prefix ending in a dot ("account."); `group` one or more of activity.GROUPS
     (comma-separated); `q` words to find; `since` / `until` ISO times (from, and before)."""
@@ -145,8 +158,12 @@ def put_options(body: Options, ctx: Context = Depends(plugin_ctx)) -> dict:
     gone = clean_up(ctx)
     ctx.db.commit()
     if old != body.keep_days:
-        activity.log("setting.changed", "activity-log.keep_days", target=("plugin", ActivityLog.id),
-                     details={"plugin": ActivityLog.id, "setting": "keep_days", "old": old, "new": body.keep_days})
+        activity.log(
+            "setting.changed",
+            "activity-log.keep_days",
+            target=("plugin", ActivityLog.id),
+            details={"plugin": ActivityLog.id, "setting": "keep_days", "old": old, "new": body.keep_days},
+        )
     return {"keep_days": body.keep_days, "removed": gone}
 
 
@@ -160,16 +177,21 @@ def clear(ctx: Context = Depends(plugin_ctx)) -> dict:
 
 
 @router.get("/export.csv")
-def export_csv(filters: dict = Depends(_filters), tz: str | None = Query(None, max_length=60),
-               offset: int = Query(0, ge=-900, le=900)) -> StreamingResponse:
+def export_csv(
+    filters: dict = Depends(_filters),
+    tz: str | None = Query(None, max_length=60),
+    offset: int = Query(0, ge=-900, le=900),
+) -> StreamingResponse:
     """What the filters show, as CSV (newest first): the time in UTC and in the person's time zone (`tz`, an
     IANA name, else `offset`: minutes east of UTC), who, what, the target and the details as JSON. Streamed
     from a session of its own, so a long log never sits in memory."""
     rows = export.csv_rows(filters, export.zone(tz, offset))
     name = f"mangavibe-activity-{datetime.now().strftime('%Y-%m-%d')}.csv"
-    return StreamingResponse(rows, media_type="text/csv; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{name}"',
-                                      "Cache-Control": "no-store"})
+    return StreamingResponse(
+        rows,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"},
+    )
 
 
 class ActivityLog(Plugin):
@@ -177,10 +199,14 @@ class ActivityLog(Plugin):
     category = "system"
     name = "Activity log"
     version = "1.0"
-    description = ("Keeps a log of who did what, and when: logins, accounts, folders and scans, deleted series, "
-                   "plugins and settings. Only admins can see it. Built in.")
-    permissions = ["Adds Settings → Activity, for admins only",
-                   "Keeps the log in MangaVibe's database; connects to nothing"]
+    description = (
+        "Keeps a log of who did what, and when: logins, accounts, folders and scans, deleted series, "
+        "plugins and settings. Only admins can see it. Built in."
+    )
+    permissions = [
+        "Adds Settings → Activity, for admins only",
+        "Keeps the log in MangaVibe's database; connects to nothing",
+    ]
     router = router
     js = _read("activity_log.js")
     css = _read("activity_log.css")

@@ -7,6 +7,7 @@ Every poster, whatever its source, goes through save_poster_bytes():
   metadata (EXIF, comments) and anything hidden in them are never stored or served;
 - the file name is always covers/<series id>.jpg, never something the browser sent.
 """
+
 import io
 import os
 from pathlib import Path
@@ -17,7 +18,7 @@ from app import config, images  # noqa: F401  (images registers JPEG XL)
 from app.models import Series
 
 MAX_UPLOAD = 10 * 1024 * 1024
-MAX_PIXELS = 40_000_000           # e.g. 5000 x 8000
+MAX_PIXELS = 40_000_000  # e.g. 5000 x 8000
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF", "BMP", "AVIF", "MPO", "JXL"}
 BIG_WIDTH, SMALL_BOX = 600, (300, 450)
 

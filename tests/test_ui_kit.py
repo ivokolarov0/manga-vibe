@@ -1,5 +1,6 @@
 """The UI kit (issue #294): its CSS files are in the kit layer and imported, every piece is documented in
 docs/UI-KIT.md and shown on the kit page (/kit), and MangaVibe.kit lets a plugin change a piece."""
+
 import json
 import re
 import shutil
@@ -215,18 +216,23 @@ def test_a_plugin_can_change_a_piece(tmp_path):
     assert out["locked"] == ["kit-gutter", "kit-modal-open"]  # the page had a scrollbar: its room is kept
     assert out["focusBack"] and out["pageFree"]
     assert out["events"] == ["kit-open", "kit-close", "kit-close", "kit-closed"]
-    assert out["topOnly"] == [0, 1]                      # Escape closes the top dialog only
+    assert out["topOnly"] == [0, 1]  # Escape closes the top dialog only
     assert out["unlockedAtTheEnd"]
-    assert out["plain"] == 2 and out["afterUndo"] == 2   # backdrop and Escape; nothing once undone
+    assert out["plain"] == 2 and out["afterUndo"] == 2  # backdrop and Escape; nothing once undone
     assert out["extendedBackdrop"] == 0 and out["extendedEscape"] == 1
-    assert out["pluginOff"] == 1                         # switched off: the plain dialog again
-    assert out["optionEscape"] == 0                      # data-kit-options on one dialog
-    assert out["prevented"] == 0                         # kit-close with preventDefault() keeps it open
+    assert out["pluginOff"] == 1  # switched off: the plain dialog again
+    assert out["optionEscape"] == 0  # data-kit-options on one dialog
+    assert out["prevented"] == 0  # kit-close with preventDefault() keeps it open
     assert out["names"] == ["dialog", "menu", "choice", "tabs", "field", "toast", "ask", "tooltip", "date"]
 
 
-MARKUP = sorted([*(ROOT / "app" / "web" / "templates").rglob("*.html"),
-                 *(ROOT / "app" / "plugins" / "builtin").rglob("*.html"), KIT_PAGE])
+MARKUP = sorted(
+    [
+        *(ROOT / "app" / "web" / "templates").rglob("*.html"),
+        *(ROOT / "app" / "plugins" / "builtin").rglob("*.html"),
+        KIT_PAGE,
+    ]
+)
 
 
 def test_menus_use_x_menu():
@@ -263,23 +269,62 @@ def test_tabs_and_choices_use_the_kit():
             counts["tabs" if want == "x-tabs" else "choice"] += 1
             assert want in m.group(0), f"{name}: {m.group(0)[:80]}"
             assert 'role="' not in m.group(0), f"{name}: the kit sets the role: {m.group(0)[:80]}"
-        assert not re.search(r'role="(tab|radio)"|:aria-selected=', text), \
+        assert not re.search(r'role="(tab|radio)"|:aria-selected=', text), (
             f"{name}: the kit sets the tabs' and choices' roles and state"
+        )
         # a checked state of its own only on a menu's checkable items, which the kit leaves to the page
         for tag in re.findall(r"<[^<>]*:aria-checked=[^<>]*>", text):
-            assert re.search(r'role="menuitem(radio|checkbox)"', tag), \
+            assert re.search(r'role="menuitem(radio|checkbox)"', tag), (
                 f"{name}: the kit sets the tabs' and choices' roles and state: {tag[:80]}"
+            )
     assert counts["tabs"] >= 6 and counts["choice"] >= 6, counts
 
 
 BUILTIN = ROOT / "app" / "plugins" / "builtin"
 # the kit's classes, and what makes a piece look the way it does: a plugin changes those with the piece's
 # custom properties (--btn-bg…), not by drawing the piece again (#301)
-KIT_CLASSES = {"btn", "iconbtn", "icon-btn", "link-btn", "chip", "chips", "tabs", "segmented", "options", "panel",
-               "menu", "menu-pop", "modal", "sheet", "sheet-head", "setting-row", "settings-card", "field", "empty",
-               "loading-line", "progress", "skeleton", "skeleton-card", "tooltip", "ask"}
-LOOK = {"background", "background-color", "border", "border-color", "border-radius", "border-width", "color",
-        "padding", "height", "min-height", "font-size", "font-weight", "box-shadow"}
+KIT_CLASSES = {
+    "btn",
+    "iconbtn",
+    "icon-btn",
+    "link-btn",
+    "chip",
+    "chips",
+    "tabs",
+    "segmented",
+    "options",
+    "panel",
+    "menu",
+    "menu-pop",
+    "modal",
+    "sheet",
+    "sheet-head",
+    "setting-row",
+    "settings-card",
+    "field",
+    "empty",
+    "loading-line",
+    "progress",
+    "skeleton",
+    "skeleton-card",
+    "tooltip",
+    "ask",
+}
+LOOK = {
+    "background",
+    "background-color",
+    "border",
+    "border-color",
+    "border-radius",
+    "border-width",
+    "color",
+    "padding",
+    "height",
+    "min-height",
+    "font-size",
+    "font-weight",
+    "box-shadow",
+}
 
 
 def css_rules(css):
@@ -292,8 +337,10 @@ def css_rules(css):
             if sel.startswith("@"):
                 full = parent
             else:
-                full = ", ".join(s.replace("&", parent) if "&" in s else f"{parent} {s}".strip()
-                                 for s in (x.strip() for x in sel.split(",")))
+                full = ", ".join(
+                    s.replace("&", parent) if "&" in s else f"{parent} {s}".strip()
+                    for s in (x.strip() for x in sel.split(","))
+                )
             stack.append([full, set()])
             rules.append(stack[-1])
             buf = ""
@@ -331,8 +378,11 @@ def test_css_rules_reads_nesting():
 def test_built_in_plugins_draw_icons_from_the_sprite():
     """The app's icons are one sprite (templates/shell/icons.html); a plugin's own <svg viewBox> copy of one
     goes out of step with it. The image reader keeps its own set (its controls' icons aren't in the sprite)."""
-    own = [p.relative_to(ROOT).as_posix() for p in sorted([*BUILTIN.rglob("*.html"), *BUILTIN.rglob("*.py")])
-           if "<svg viewBox" in p.read_text(encoding="utf-8")]
+    own = [
+        p.relative_to(ROOT).as_posix()
+        for p in sorted([*BUILTIN.rglob("*.html"), *BUILTIN.rglob("*.py")])
+        if "<svg viewBox" in p.read_text(encoding="utf-8")
+    ]
     assert not own, own
 
 
@@ -379,8 +429,9 @@ console.log(JSON.stringify(out));
 def run_date(tmp_path, lang, texts):
     harness = tmp_path / "date.js"
     harness.write_text(DATE_HARNESS, encoding="utf-8")
-    r = subprocess.run(["node", str(harness), str(KIT_JS), lang, json.dumps(texts)],
-                       capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run(
+        ["node", str(harness), str(KIT_JS), lang, json.dumps(texts)], capture_output=True, text=True, encoding="utf-8"
+    )
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
 
@@ -390,13 +441,29 @@ def test_the_date_pickers_keys_and_typing(tmp_path):
     gb = run_date(tmp_path, "en-GB", ["27/11/2026", "2026-11-27", "27 Nov 2026", "5 march", "31/02/2026", "soon", ""])
     assert gb["first"] == 1  # Monday
     # 31 Mar 2026 is a Tuesday
-    assert gb["moves"] == {"ArrowLeft": "2026-03-30", "ArrowRight": "2026-04-01", "ArrowUp": "2026-03-24",
-                           "ArrowDown": "2026-04-07", "Home": "2026-03-30", "End": "2026-04-05",
-                           "PageUp": "2026-02-28", "PageDown": "2026-04-30", "Enter": None,
-                           "Shift+PageUp": "2023-02-28", "leap": "2024-02-29"}
+    assert gb["moves"] == {
+        "ArrowLeft": "2026-03-30",
+        "ArrowRight": "2026-04-01",
+        "ArrowUp": "2026-03-24",
+        "ArrowDown": "2026-04-07",
+        "Home": "2026-03-30",
+        "End": "2026-04-05",
+        "PageUp": "2026-02-28",
+        "PageDown": "2026-04-30",
+        "Enter": None,
+        "Shift+PageUp": "2023-02-28",
+        "leap": "2024-02-29",
+    }
     year = gb["parsed"]["5 march"][:4]
-    assert gb["parsed"] == {"27/11/2026": "2026-11-27", "2026-11-27": "2026-11-27", "27 Nov 2026": "2026-11-27",
-                            "5 march": f"{year}-03-05", "31/02/2026": None, "soon": None, "": ""}
+    assert gb["parsed"] == {
+        "27/11/2026": "2026-11-27",
+        "2026-11-27": "2026-11-27",
+        "27 Nov 2026": "2026-11-27",
+        "5 march": f"{year}-03-05",
+        "31/02/2026": None,
+        "soon": None,
+        "": "",
+    }
     assert gb["format"] == "27 Nov 2026"
     assert gb["quick"] == [["2026-02-27", ""], ["2026-02-04", ""], ["2026-01-01", ""]]
     us = run_date(tmp_path, "en-US", ["11/27/2026", "Nov 27, 2026"])
@@ -430,16 +497,30 @@ def browser_dialogs(text):
 def test_no_browser_confirm_or_prompt():
     """The browser's confirm(), prompt() and alert() look out of place and broken on phones: the app and
     the built-in plugins ask with MangaVibe.confirm / MangaVibe.prompt (the kit's "ask" piece, #323)."""
-    files = [*(ROOT / "app" / "web" / "static" / "js").glob("*.js"), KIT_PAGE, *MARKUP,
-             *BUILTIN.rglob("*.js"), *BUILTIN.rglob("*.py"), *(ROOT / "examples").rglob("*.py")]
-    found = [f"{p.relative_to(ROOT).as_posix()}:{hit}"
-             for p in files for hit in browser_dialogs(p.read_text(encoding="utf-8"))]
-    assert not found, ("Use await MangaVibe.confirm({ … }) / MangaVibe.prompt({ … }) (docs/UI-KIT.md):\n"
-                       + "\n".join(found))
+    files = [
+        *(ROOT / "app" / "web" / "static" / "js").glob("*.js"),
+        KIT_PAGE,
+        *MARKUP,
+        *BUILTIN.rglob("*.js"),
+        *BUILTIN.rglob("*.py"),
+        *(ROOT / "examples").rglob("*.py"),
+    ]
+    found = [
+        f"{p.relative_to(ROOT).as_posix()}:{hit}"
+        for p in files
+        for hit in browser_dialogs(p.read_text(encoding="utf-8"))
+    ]
+    assert not found, "Use await MangaVibe.confirm({ … }) / MangaVibe.prompt({ … }) (docs/UI-KIT.md):\n" + "\n".join(
+        found
+    )
 
 
 def test_the_browser_dialog_check_finds_them():
     hits = list(browser_dialogs('if (!confirm(t("Sure?"))) return;\nconst n = window.prompt("Name");\nalert ("x");'))
     assert len(hits) == 3
-    assert not list(browser_dialogs("await MangaVibe.confirm({ title });\nawait kit.prompt(o);\n"
-                                    "  confirm(o) {\n// confirm(x)\n/* prompt(y) */\nconst a = MV.ask({});"))
+    assert not list(
+        browser_dialogs(
+            "await MangaVibe.confirm({ title });\nawait kit.prompt(o);\n"
+            "  confirm(o) {\n// confirm(x)\n/* prompt(y) */\nconst a = MV.ask({});"
+        )
+    )

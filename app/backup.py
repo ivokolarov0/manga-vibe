@@ -25,6 +25,7 @@ Books are matched by path: the next scan reads every file again (new thumbnails,
 progress of books that aren't there is kept like any missing file's (hidden, removed after 30 days; a
 library folder that isn't there at all is left alone, so mount it and scan).
 """
+
 import json
 import logging
 import re
@@ -105,20 +106,24 @@ def _copy_db(src: StrPath, dst: StrPath) -> None:
 
 def _schema_now() -> int:
     from app.db import MIGRATIONS
+
     return len(MIGRATIONS)
 
 
 def _version() -> str | None:
     from app import updater
+
     cur = updater.current()
     return cur.get("version") or (cur.get("sha") or "")[:7] or None
 
 
 # ---------------------------------------------------------------- export
 
+
 def _secret_keys() -> dict[str, list[str]]:
     """{settings key: [keys inside it]} of the plugin settings marked secret, for the loaded plugins."""
     from app.plugins import manager as plugins
+
     out = {}
     for p in plugins.plugins.values():
         keys = [f.key for f in getattr(p, "settings_fields", None) or [] if f.secret]
@@ -133,6 +138,7 @@ def _strip_tokens(path: StrPath) -> None:
     them are secret is only known from the plugin itself."""
     from app.plugin_updates import TOKEN_KEY
     from app.plugins import manager as plugins
+
     loaded = {f"plugin:{pid}" for pid in plugins.plugins}
     conn = sqlite3.connect(path)
     try:
@@ -158,8 +164,10 @@ def _strip_tokens(path: StrPath) -> None:
 def _counts(path: StrPath) -> dict:
     conn = sqlite3.connect(path)
     try:
-        return {name: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-                for name, table in (("series", "series"), ("books", "book"), ("progress", "progress"))}
+        return {
+            name: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for name, table in (("series", "series"), ("books", "book"), ("progress", "progress"))
+        }
     finally:
         conn.close()
 
@@ -169,8 +177,9 @@ def _strip_activity(path: StrPath) -> bool:
     there was one to empty."""
     conn = sqlite3.connect(path)
     try:
-        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
-                            (ACTIVITY_TABLE,)).fetchone():
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (ACTIVITY_TABLE,)
+        ).fetchone():
             return False
         conn.execute(f"DELETE FROM {ACTIVITY_TABLE}")
         conn.commit()
@@ -191,6 +200,7 @@ def export_to(dest: Path, include_tokens: bool = False, include_activity: bool =
     """Write the export to `dest` (a .zip). Returns its manifest. The activity log (who did what, with
     addresses) stays out unless `include_activity`."""
     from app import db as database
+
     with _work_dir() as work:
         copy = work / DB_NAME
         _copy_db(database.db_file(), copy)
@@ -204,9 +214,16 @@ def export_to(dest: Path, include_tokens: bool = False, include_activity: bool =
             schema = conn.execute("SELECT version FROM schema_version").fetchone()[0]
         finally:
             conn.close()
-        manifest = {"app": "MangaVibe", "format": FORMAT, "schema": schema, "version": _version(),
-                    "created": datetime.now(UTC).isoformat(timespec="seconds"),
-                    "tokens": bool(include_tokens), "activity_log": bool(include_activity), **_counts(copy)}
+        manifest = {
+            "app": "MangaVibe",
+            "format": FORMAT,
+            "schema": schema,
+            "version": _version(),
+            "created": datetime.now(UTC).isoformat(timespec="seconds"),
+            "tokens": bool(include_tokens),
+            "activity_log": bool(include_activity),
+            **_counts(copy),
+        }
         with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
             z.writestr(MANIFEST, json.dumps(manifest, indent=2))
             z.write(copy, DB_NAME)
@@ -221,6 +238,7 @@ def export_to(dest: Path, include_tokens: bool = False, include_activity: bool =
 
 
 # ---------------------------------------------------------------- import
+
 
 def _manifest(z: zipfile.ZipFile) -> dict:
     try:
@@ -239,10 +257,13 @@ def _manifest(z: zipfile.ZipFile) -> dict:
 def _newer(manifest: dict) -> ImportRefused:
     version = manifest.get("version")
     if not version:
-        return ImportRefused(N_("This file comes from a newer MangaVibe than this one. Update MangaVibe first, "
-                                "then import it."))
-    return ImportRefused(N_("This file comes from a newer MangaVibe ({version}) than this one. Update MangaVibe "
-                            "first, then import it."), version=str(version))
+        return ImportRefused(
+            N_("This file comes from a newer MangaVibe than this one. Update MangaVibe first, then import it.")
+        )
+    return ImportRefused(
+        N_("This file comes from a newer MangaVibe ({version}) than this one. Update MangaVibe first, then import it."),
+        version=str(version),
+    )
 
 
 def _check_db(path: Path, manifest: dict) -> None:
@@ -266,6 +287,7 @@ def _check_db(path: Path, manifest: dict) -> None:
 def _migrate_copy(path: Path) -> None:
     """Bring the file's database up to this version's tables, on its own (not the running one)."""
     from app.db import migrate
+
     eng = create_engine(f"sqlite:///{path}")
     try:
         migrate(eng)
@@ -277,6 +299,7 @@ def safety_copy(prefix: str = "before-import") -> Path:
     """Copy the running database to /data/backups/<prefix>-<date>.db; the newest few of each prefix are
     kept (a plugin's copies, e.g. before-reading-import, never push out Backup import's)."""
     from app import db as database
+
     if not re.fullmatch(r"[a-z0-9-]{1,40}", prefix):
         raise ValueError("prefix: lowercase letters, digits and dashes")
     d = backups_dir()
@@ -298,7 +321,7 @@ def _unpack_files(z: zipfile.ZipFile, work: Path) -> Path:
     new = work / "new"
     (new / "covers").mkdir(parents=True)
     for n in z.namelist():
-        name = n[len(COVERS):]
+        name = n[len(COVERS) :]
         if n.startswith(COVERS) and _SAFE_NAME.match(name):
             with z.open(n) as src, open(new / "covers" / name, "wb") as dst:
                 shutil.copyfileobj(src, dst)
@@ -351,6 +374,7 @@ def import_from(src: Path) -> dict:
     from app.metadata import worker
     from app.plugins import manager as plugins
     from app.scanner import walker
+
     try:
         z = zipfile.ZipFile(src)
     except (zipfile.BadZipFile, OSError):
@@ -405,8 +429,16 @@ def import_from(src: Path) -> dict:
                         plugins.start(db)
         finally:
             walker._lock.release()
-    log.info("Imported an export from %s (MangaVibe %s); the database before it is in %s",
-             manifest.get("created"), manifest.get("version"), saved)
+    log.info(
+        "Imported an export from %s (MangaVibe %s); the database before it is in %s",
+        manifest.get("created"),
+        manifest.get("version"),
+        saved,
+    )
     walker.start_scan_in_background()
-    return {"ok": True, "safety_copy": str(saved), "from": {k: manifest.get(k) for k in ("version", "created")},
-            **counts}
+    return {
+        "ok": True,
+        "safety_copy": str(saved),
+        "from": {k: manifest.get(k) for k in ("version", "created")},
+        **counts,
+    }

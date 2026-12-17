@@ -1,5 +1,6 @@
 """The activity log (issue #279, step 1 #280): activity.log() in the core, the on_activity event, and the
 built-in Activity log plugin that keeps the entries and shows them to admins only."""
+
 import shutil
 
 import pytest
@@ -17,6 +18,7 @@ def fresh(client):
     """The log empty, and on."""
     from app.db import SessionLocal
     from app.plugins.builtin.activity_log import store
+
     manager.wait_idle()
     with SessionLocal() as db:
         store.ensure_table(db)
@@ -44,6 +46,7 @@ def test_an_entry_is_kept_and_read_back(client, fresh):
 
 def test_a_request_is_the_persons(client):
     from app.main import app
+
     assert any(m.cls is activity.Requests for m in app.user_middleware)
     scope = {"type": "http", "client": ("10.0.0.7", 5000)}
     token = activity._request.set(scope)
@@ -76,9 +79,18 @@ def test_newest_first_paged_and_filtered(client, fresh):
 
 
 def test_secrets_are_never_kept(client, fresh):
-    activity.log("account.password_changed", "Ivo",
-                 details={"password": "hunter2", "new_password": "x", "token": "t", "api_key": "k",
-                          "nested": {"secret": "s", "ok": 1}, "name": "Ivo"})
+    activity.log(
+        "account.password_changed",
+        "Ivo",
+        details={
+            "password": "hunter2",
+            "new_password": "x",
+            "token": "t",
+            "api_key": "k",
+            "nested": {"secret": "s", "ok": 1},
+            "name": "Ivo",
+        },
+    )
     [e] = entries(client)
     assert e["details"] == {"nested": {"ok": 1}, "name": "Ivo"}
 
@@ -115,6 +127,7 @@ def test_only_admins_can_read_it(client, fresh, accounts_on):
 def test_a_missing_table_is_made_again(client, fresh):
     from app.db import SessionLocal
     from app.plugins.builtin.activity_log import store
+
     with SessionLocal() as db:
         store.table.drop(db.get_bind())
         assert store.page(db) == {"entries": [], "more": False}  # nothing logged, no error
@@ -123,6 +136,7 @@ def test_a_missing_table_is_made_again(client, fresh):
 
 
 # ---------------------------------------------------------------- step 2 (#281): what the app logs
+
 
 def kinds(client, **params):
     return [e["kind"] for e in entries(client, **params)]
@@ -150,8 +164,10 @@ def test_accounts_are_logged_with_the_right_person(client, fresh, accounts_on):
     assert client.delete(f"{A}/accounts/{added['id']}").status_code == 200
 
     failed = entries(client, kind="account.login_failed")
-    assert [(e["summary"], e["details"]["reason"]) for e in failed] == [("ghost", "no_such_account"),
-                                                                       ("Kid", "wrong_password")]
+    assert [(e["summary"], e["details"]["reason"]) for e in failed] == [
+        ("ghost", "no_such_account"),
+        ("Kid", "wrong_password"),
+    ]
     assert all(e["user_id"] == 0 and e["ip"] == "testclient" for e in failed)
     login = one(client, "account.login")
     assert (login["user_id"], login["user_name"]) == (added["id"], "Kid")  # the one logging in
@@ -161,17 +177,22 @@ def test_accounts_are_logged_with_the_right_person(client, fresh, accounts_on):
     assert one(client, "account.password_reset")["summary"] == "Kiddo"
     assert len(entries(client, kind="account.access_changed")) == 2
     removed = one(client, "account.removed")
-    assert (removed["summary"], removed["target"], removed["user_name"]) == \
-        ("Kiddo", ["account", str(added["id"])], "Ivo")
+    assert (removed["summary"], removed["target"], removed["user_name"]) == (
+        "Kiddo",
+        ["account", str(added["id"])],
+        "Ivo",
+    )
     assert {"account.added", "account.admin_given", "account.admin_taken"} <= set(kinds(client))
 
 
 def test_folders_scans_and_deleting_a_series(client, fresh):
     from tests.test_delete import make_series
+
     folder = TMP / "extra-folder"
     make_zip(folder / "Extra One" / "Extra One ch01.zip")
     lib = client.post("/api/libraries", json={"root_path": str(folder)}).json()["id"]
     from app.scanner import walker
+
     while walker.status["running"]:
         pass
     added = one(client, "folder.added")
@@ -216,6 +237,7 @@ def test_a_plugin_switched_off_and_on(client, fresh):
 
 def test_settings_the_apps_not_each_persons(client, fresh):
     from app.db import SessionLocal, get_setting
+
     with SessionLocal() as db:
         before = get_setting(db, "match_threshold", 90)
     client.put("/api/settings", json={"match_threshold": 77, "theme": "light"})
@@ -240,6 +262,7 @@ def test_safe_mode(client, fresh):
 def test_no_entry_keeps_a_password_key_or_token(client, fresh, accounts_on):
     """Everything above that takes a password or token, and then not one of them anywhere in the log."""
     import json
+
     other = accounts_on
     secrets = ["Pw-admin-9137", "Pw-kid-5521", "Pw-wrong-4410", "Pw-new-7783", "ghp_Tok3n-8812", "Lib-pw-6650"]
     client.post(f"{A}/setup", json={"name": "Ivo", "password": secrets[0]})
@@ -256,8 +279,14 @@ def test_no_entry_keeps_a_password_key_or_token(client, fresh, accounts_on):
     client.put(f"/api/plugins/libraries/api/shelves/{shelf}/password", json={"current": secrets[5], "password": ""})
     client.delete(f"/api/plugins/libraries/api/shelves/{shelf}")
     logged = entries(client, limit=200)
-    assert {"account.password_changed", "account.password_reset", "library.password_set",
-            "library.password_removed", "library.unlock_failed", "account.login_failed"} <= {e["kind"] for e in logged}
+    assert {
+        "account.password_changed",
+        "account.password_reset",
+        "library.password_set",
+        "library.password_removed",
+        "library.unlock_failed",
+        "account.login_failed",
+    } <= {e["kind"] for e in logged}
     text = json.dumps(logged)
     assert not [s for s in secrets if s in text]
     assert "password_hash" not in text and "scrypt" not in text
@@ -265,8 +294,10 @@ def test_no_entry_keeps_a_password_key_or_token(client, fresh, accounts_on):
 
 # ---------------------------------------------------------------- step 3 (#282): Settings → Activity
 
+
 def test_search_dates_people_and_targets(client, fresh):
     from datetime import UTC, datetime, timedelta
+
     sid = next(s["id"] for s in client.get("/api/series").json()["items"] if s["title"] == "Series B")
     activity.log("series.moved", "Series B", target=("series", sid), details={"to": "Comics 100%"})
     activity.log("series.deleted", "Long Gone", target=("series", 999999))
@@ -312,6 +343,7 @@ def test_the_page_is_the_plugins_and_only_while_it_is_on(client, fresh):
 def test_the_page_knows_every_kind_the_app_logs():
     """Each of the app's kinds has its sentence on the page (activity_log.js SAID)."""
     from pathlib import Path
+
     folder = Path(activity.__file__).parent / "plugins" / "builtin" / "activity_log"
     script = (folder / "activity_log.js").read_text("utf-8")
     missing = [k for k in activity.KINDS if f'"{k}":' not in script]
@@ -348,14 +380,16 @@ def _aged(summaries_days: dict):
     from datetime import UTC, datetime, timedelta
     from app.db import SessionLocal
     from app.plugins.builtin.activity_log import store
+
     for summary in summaries_days:
         activity.log("folder.changed", summary)
     manager.wait_idle()
     now = datetime.now(UTC).replace(tzinfo=None)
     with SessionLocal() as db:
         for summary, days in summaries_days.items():
-            db.execute(store.table.update().where(store.table.c.summary == summary)
-                       .values(at=now - timedelta(days=days)))
+            db.execute(
+                store.table.update().where(store.table.c.summary == summary).values(at=now - timedelta(days=days))
+            )
         db.commit()
 
 
@@ -370,6 +404,7 @@ def test_old_entries_are_removed_after_the_time_chosen(client, fresh, keep_defau
     from app.db import SessionLocal
     from app.plugins import Context
     from app.plugins.builtin import activity_log
+
     assert client.get(OPTIONS).json() == {"keep_days": 90, "choices": [30, 90, 365, 0]}
     _aged({"new": 1, "month": 40, "year": 200, "ancient": 400})
     # the daily clean-up (the plugin's thread runs clean_up(); here it's called once)
@@ -392,6 +427,7 @@ def test_old_entries_are_removed_after_the_time_chosen(client, fresh, keep_defau
 
 def test_the_clean_up_runs_in_the_plugins_thread(client, fresh):
     import threading
+
     assert any(t.name == "plugin-activity-log" and t.is_alive() for t in threading.enumerate())
 
 
@@ -407,12 +443,15 @@ def test_clearing_leaves_one_entry_saying_who(client, fresh):
 def test_export_as_csv_what_the_filters_show(client, fresh):
     import csv
     import io
-    activity.log("plugin.enabled", "=HYPERLINK(\"http://evil\")", target=("plugin", "x"), details={"v": "Ä"})
+
+    activity.log("plugin.enabled", '=HYPERLINK("http://evil")', target=("plugin", "x"), details={"v": "Ä"})
     activity.log("account.login_failed", "+mira")
     activity.log("folder.added", "Not this one")
     manager.wait_idle()
-    r = client.get("/api/plugins/activity-log/api/export.csv",
-                   params={"group": "plugins,accounts", "tz": "No/Such_Zone", "offset": 120})
+    r = client.get(
+        "/api/plugins/activity-log/api/export.csv",
+        params={"group": "plugins,accounts", "tz": "No/Such_Zone", "offset": 120},
+    )
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
     assert 'filename="mangavibe-activity-' in r.headers["content-disposition"]
     assert r.content.startswith(b"\xef\xbb\xbf")  # the byte order mark: spreadsheet programs read it as UTF-8
@@ -422,6 +461,7 @@ def test_export_as_csv_what_the_filters_show(client, fresh):
     assert failed[8] == "'+mira" and enabled[8].startswith("'=HYPERLINK")  # not run as formulas
     assert failed[3] == "System" and enabled[9:11] == ["plugin", "x"] and '"v": "Ä"' in enabled[11]
     from datetime import datetime
+
     utc, local = (datetime.strptime(enabled[i], "%Y-%m-%d %H:%M:%S") for i in (0, 1))
     assert (local - utc).total_seconds() == 7200  # the browser's offset, as the zone isn't known here
 
@@ -442,6 +482,7 @@ def test_the_backup_has_the_log_only_when_asked(client, fresh, tmp_path):
     import json
     import sqlite3
     import zipfile
+
     activity.log("folder.added", "kept or not")
     manager.wait_idle()
 

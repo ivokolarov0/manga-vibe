@@ -1,4 +1,5 @@
 """SQLite engine, sessions, first-start setup and small hand-written migrations."""
+
 import logging
 import sys
 from collections.abc import Iterator
@@ -21,36 +22,50 @@ SessionLocal = sessionmaker(expire_on_commit=False)
 # Example: lambda conn: conn.execute(text("ALTER TABLE series ADD COLUMN foo TEXT"))
 MIGRATIONS = [
     # 1: metadata matching (phase 2)
-    lambda conn: [conn.execute(text(f"ALTER TABLE series ADD COLUMN {c}")) for c in
-                  ("match_candidates JSON", "metadata_source JSON", "banner_url VARCHAR")],
+    lambda conn: [
+        conn.execute(text(f"ALTER TABLE series ADD COLUMN {c}"))
+        for c in ("match_candidates JSON", "metadata_source JSON", "banner_url VARCHAR")
+    ],
     # 2: manual chapter ranges per file
     lambda conn: conn.execute(text("ALTER TABLE book ADD COLUMN override_chapter_end FLOAT")),
     # 3: a reading direction per library folder, for its series that aren't matched
     lambda conn: conn.execute(text("ALTER TABLE library ADD COLUMN reader_mode VARCHAR")),
     # 4: no more right to left: every paged series reads like a digital comic (next page on the right)
-    lambda conn: [conn.execute(text(q)) for q in (
-        "UPDATE series SET reader_mode='paged' WHERE reader_mode IN ('rtl', 'ltr')",
-        "UPDATE library SET reader_mode='paged' WHERE reader_mode IN ('rtl', 'ltr')",
-        "UPDATE setting SET value='\"paged\"' WHERE key='reader_mode' AND value IN ('\"rtl\"', '\"ltr\"')",
-        "DELETE FROM setting WHERE key='reader_tap_invert'")],
+    lambda conn: [
+        conn.execute(text(q))
+        for q in (
+            "UPDATE series SET reader_mode='paged' WHERE reader_mode IN ('rtl', 'ltr')",
+            "UPDATE library SET reader_mode='paged' WHERE reader_mode IN ('rtl', 'ltr')",
+            "UPDATE setting SET value='\"paged\"' WHERE key='reader_mode' AND value IN ('\"rtl\"', '\"ltr\"')",
+            "DELETE FROM setting WHERE key='reader_tap_invert'",
+        )
+    ],
     # 5: indexes for big libraries (see Book and Progress in app/models.py)
-    lambda conn: [conn.execute(text(q)) for q in (
-        f"CREATE INDEX IF NOT EXISTS ix_book_numbers ON book ({', '.join(BOOK_NUMBERS_COLUMNS)})",
-        "CREATE INDEX IF NOT EXISTS ix_book_error ON book (series_id) WHERE error IS NOT NULL",
-        "CREATE INDEX IF NOT EXISTS ix_book_duplicate ON book (series_id) WHERE duplicate_flag IS 1",
-        "CREATE INDEX IF NOT EXISTS ix_progress_book_state ON progress (book_id, completed, page)")],
+    lambda conn: [
+        conn.execute(text(q))
+        for q in (
+            f"CREATE INDEX IF NOT EXISTS ix_book_numbers ON book ({', '.join(BOOK_NUMBERS_COLUMNS)})",
+            "CREATE INDEX IF NOT EXISTS ix_book_error ON book (series_id) WHERE error IS NOT NULL",
+            "CREATE INDEX IF NOT EXISTS ix_book_duplicate ON book (series_id) WHERE duplicate_flag IS 1",
+            "CREATE INDEX IF NOT EXISTS ix_progress_book_state ON progress (book_id, completed, page)",
+        )
+    ],
     # 6: the books' numbering stored per series (filled in by fill_numbering() at start)
     lambda conn: conn.execute(text("ALTER TABLE series ADD COLUMN numbering JSON")),
     # 7: a collection marked complete by hand (omnibus editions)
     lambda conn: conn.execute(text("ALTER TABLE series ADD COLUMN collection_complete BOOLEAN DEFAULT 0")),
     # 8: editions (omnibus, kanzenban...): the list from MangaUpdates, the owner's pick, and the
     # pages per file in the numbering (cleared so fill_numbering() works it out again)
-    lambda conn: [conn.execute(text(q)) for q in (
-        "ALTER TABLE series ADD COLUMN editions JSON",
-        "ALTER TABLE series ADD COLUMN edition_volumes INTEGER",
-        "UPDATE series SET numbering = NULL",
-        "DROP INDEX IF EXISTS ix_book_numbers",
-        f"CREATE INDEX ix_book_numbers ON book ({', '.join(BOOK_NUMBERS_COLUMNS)})")],
+    lambda conn: [
+        conn.execute(text(q))
+        for q in (
+            "ALTER TABLE series ADD COLUMN editions JSON",
+            "ALTER TABLE series ADD COLUMN edition_volumes INTEGER",
+            "UPDATE series SET numbering = NULL",
+            "DROP INDEX IF EXISTS ix_book_numbers",
+            f"CREATE INDEX ix_book_numbers ON book ({', '.join(BOOK_NUMBERS_COLUMNS)})",
+        )
+    ],
     # 9: chapter titles no longer make a file an extra ("Chapter 333 - Something Special"):
     # the next scan reads the files marked extra again
     lambda conn: conn.execute(text("UPDATE book SET mtime = -1 WHERE extra = 1")),
@@ -59,59 +74,73 @@ MIGRATIONS = [
     lambda conn: conn.execute(text("UPDATE book SET mtime = -1 WHERE extra = 1")),
     # 11: extras with a chapter or volume number stay in their place: the next scan sorts the
     # series that have extras again (a sort_index of 0 makes it)
-    lambda conn: conn.execute(text("UPDATE book SET sort_index = 0 "
-                                   "WHERE COALESCE(override_extra, extra) = 1")),
+    lambda conn: conn.execute(text("UPDATE book SET sort_index = 0 WHERE COALESCE(override_extra, extra) = 1")),
     # 12: each library folder's path outside Docker, for the series page's "Copy path"
     lambda conn: conn.execute(text("ALTER TABLE library ADD COLUMN host_path VARCHAR")),
     # 13: the numbering marks one-file series (one-shots) for the collection check, so it's worked
     # out again; and the next scan reads the files without a number again: ones read before the
     # parser knew names like "001 Read Online" kept no number, as unchanged files aren't re-read
-    lambda conn: [conn.execute(text(q)) for q in (
-        "UPDATE series SET numbering = NULL",
-        "UPDATE book SET mtime = -1 WHERE volume IS NULL AND chapter IS NULL")],
+    lambda conn: [
+        conn.execute(text(q))
+        for q in (
+            "UPDATE series SET numbering = NULL",
+            "UPDATE book SET mtime = -1 WHERE volume IS NULL AND chapter IS NULL",
+        )
+    ],
     # 14: libraries (Manga, Comics...) apart from the folders: the shelf table comes from create_all;
     # each folder gets one, named like it and with its reading mode (shelves.ensure_folder_shelves())
-    lambda conn: [conn.execute(text(q)) for q in (
-        "ALTER TABLE library ADD COLUMN shelf_id INTEGER REFERENCES shelf(id) ON DELETE SET NULL",
-        "ALTER TABLE series ADD COLUMN shelf_id INTEGER REFERENCES shelf(id) ON DELETE SET NULL",
-        "CREATE INDEX IF NOT EXISTS ix_series_shelf_id ON series (shelf_id)")],
+    lambda conn: [
+        conn.execute(text(q))
+        for q in (
+            "ALTER TABLE library ADD COLUMN shelf_id INTEGER REFERENCES shelf(id) ON DELETE SET NULL",
+            "ALTER TABLE series ADD COLUMN shelf_id INTEGER REFERENCES shelf(id) ON DELETE SET NULL",
+            "CREATE INDEX IF NOT EXISTS ix_series_shelf_id ON series (shelf_id)",
+        )
+    ],
     # 15: a user's own reading (app/users.py): progress gets a user, and the reading status set by
     # hand, favorite and last read move to series_state (table from create_all). Everything there is
     # now is the owner's (user 1; with accounts, the first admin). progress is rebuilt: SQLite can't
     # drop its one-row-per-book rule otherwise.
-    lambda conn: [conn.execute(text(q)) for q in (
-        "INSERT INTO series_state (user_id, series_id, reading_status, favorite, last_read_at) "
-        "SELECT 1, id, reading_status, COALESCE(favorite, 0), last_read_at FROM series "
-        "WHERE reading_status IS NOT NULL OR favorite = 1 OR last_read_at IS NOT NULL",
-        "DROP INDEX IF EXISTS ix_series_last_read_at",
-        "ALTER TABLE series DROP COLUMN reading_status",
-        "ALTER TABLE series DROP COLUMN favorite",
-        "ALTER TABLE series DROP COLUMN last_read_at",
-        "CREATE TABLE progress_new (id INTEGER NOT NULL PRIMARY KEY, user_id INTEGER NOT NULL DEFAULT 1, "
-        "book_id INTEGER NOT NULL REFERENCES book (id) ON DELETE CASCADE, page INTEGER NOT NULL, "
-        "completed BOOLEAN NOT NULL, updated_at DATETIME NOT NULL)",
-        "INSERT INTO progress_new (id, user_id, book_id, page, completed, updated_at) "
-        "SELECT id, 1, book_id, page, completed, updated_at FROM progress",
-        "DROP TABLE progress",
-        "ALTER TABLE progress_new RENAME TO progress",
-        "CREATE UNIQUE INDEX ix_progress_user_book ON progress (user_id, book_id)",
-        "CREATE INDEX ix_progress_user_state ON progress (user_id, book_id, completed, page)",
-        "CREATE INDEX ix_progress_book_id ON progress (book_id)",
-        "CREATE INDEX ix_progress_updated_at ON progress (updated_at)")],
+    lambda conn: [
+        conn.execute(text(q))
+        for q in (
+            "INSERT INTO series_state (user_id, series_id, reading_status, favorite, last_read_at) "
+            "SELECT 1, id, reading_status, COALESCE(favorite, 0), last_read_at FROM series "
+            "WHERE reading_status IS NOT NULL OR favorite = 1 OR last_read_at IS NOT NULL",
+            "DROP INDEX IF EXISTS ix_series_last_read_at",
+            "ALTER TABLE series DROP COLUMN reading_status",
+            "ALTER TABLE series DROP COLUMN favorite",
+            "ALTER TABLE series DROP COLUMN last_read_at",
+            "CREATE TABLE progress_new (id INTEGER NOT NULL PRIMARY KEY, user_id INTEGER NOT NULL DEFAULT 1, "
+            "book_id INTEGER NOT NULL REFERENCES book (id) ON DELETE CASCADE, page INTEGER NOT NULL, "
+            "completed BOOLEAN NOT NULL, updated_at DATETIME NOT NULL)",
+            "INSERT INTO progress_new (id, user_id, book_id, page, completed, updated_at) "
+            "SELECT id, 1, book_id, page, completed, updated_at FROM progress",
+            "DROP TABLE progress",
+            "ALTER TABLE progress_new RENAME TO progress",
+            "CREATE UNIQUE INDEX ix_progress_user_book ON progress (user_id, book_id)",
+            "CREATE INDEX ix_progress_user_state ON progress (user_id, book_id, completed, page)",
+            "CREATE INDEX ix_progress_book_id ON progress (book_id)",
+            "CREATE INDEX ix_progress_updated_at ON progress (updated_at)",
+        )
+    ],
     # 16: books sort by volume, then chapter ("v07 c01" after "v06", not after all volume-only
     # books): the next scan sorts the series that have volume numbers again
-    lambda conn: conn.execute(text("UPDATE book SET sort_index = 0 "
-                                   "WHERE COALESCE(override_volume, volume) IS NOT NULL")),
+    lambda conn: conn.execute(
+        text("UPDATE book SET sort_index = 0 WHERE COALESCE(override_volume, volume) IS NOT NULL")
+    ),
     # 17: text EPUBs (light novels) are books now, read by a plugin's reader (Plugin API 14): the next
     # scan reads the ones that were listed under "Not supported" again
     lambda conn: conn.execute(text("UPDATE book SET mtime = -1 WHERE error LIKE 'Text EPUB%'")),
     # 18: saved searches belong to the saved-searches job, not to the plugin (Plugin API 22, #209): the
     # owner's saved_searches and each account's user:<id>:saved_searches move to ...jobs:saved-searches
-    lambda conn: conn.execute(text(
-        "UPDATE setting SET key = substr(key, 1, length(key) - length(:old)) || :new "
-        "WHERE key = :old OR (key LIKE :each AND key NOT LIKE :done)"),
-        {"old": "saved_searches", "new": "jobs:saved-searches", "each": "user:%:saved_searches",
-         "done": "%jobs:%"}),
+    lambda conn: conn.execute(
+        text(
+            "UPDATE setting SET key = substr(key, 1, length(key) - length(:old)) || :new "
+            "WHERE key = :old OR (key LIKE :each AND key NOT LIKE :done)"
+        ),
+        {"old": "saved_searches", "new": "jobs:saved-searches", "each": "user:%:saved_searches", "done": "%jobs:%"},
+    ),
     # 19: the reading counts per series and user, kept by triggers from now on (READING_COUNT_TRIGGERS);
     # the tables come from create_all, this fills them from what's read so far
     lambda conn: rebuild_reading_counts(conn),
@@ -125,13 +154,15 @@ MIGRATIONS = [
     # 22: each person's view of a series' books (grid, list or shelf), kept per series instead of per browser
     lambda conn: add_columns(conn, {"series_state": {"book_view": "VARCHAR"}}),
     # 23: the shelf's spine pictures (#337, step 3): the series' and a book's cover choice, a book's own
-    lambda conn: add_columns(conn, {"series": {"spine_from": "VARCHAR"},
-                                    "book": {"spine_from": "VARCHAR", "spine_picture": "JSON"}}),
+    lambda conn: add_columns(
+        conn, {"series": {"spine_from": "VARCHAR"}, "book": {"spine_from": "VARCHAR", "spine_picture": "JSON"}}
+    ),
     # 24: which chapters make up each volume (#337, step 4): the owner's own split, MangaDex's list
     lambda conn: add_columns(conn, {"series": {"volume_split": "JSON", "volume_list": "JSON"}}),
     # 25: the shelf's cover pictures, the books' fronts (#351, step 3): as the spines' (23), apart from them
-    lambda conn: add_columns(conn, {"series": {"cover_from": "VARCHAR"},
-                                    "book": {"cover_from": "VARCHAR", "cover_picture": "JSON"}}),
+    lambda conn: add_columns(
+        conn, {"series": {"cover_from": "VARCHAR"}, "book": {"cover_from": "VARCHAR", "cover_picture": "JSON"}}
+    ),
     # 26: a series' content rating (#404): what its metadata says, worked out for every series now, and the
     # owner's own
     lambda conn: add_content_rating(conn),
@@ -144,6 +175,7 @@ MIGRATIONS = [
 def add_content_rating(conn: Connection) -> None:
     """Migration 26."""
     from app.metadata import rating
+
     add_columns(conn, {"series": {"content_rating": "VARCHAR", "content_rating_manual": "VARCHAR"}})
     conn.execute(text("CREATE INDEX IF NOT EXISTS ix_series_content_rating ON series (content_rating)"))
     rating.fill_all(conn)
@@ -158,8 +190,13 @@ def add_columns(conn: Connection, tables: dict[str, dict[str, str]]) -> None:
             if col not in have:
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {kind}"))
 
-OLD_ID_COLUMNS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates",
-                  "mangadex_id": "mangadex"}
+
+OLD_ID_COLUMNS = {
+    "anilist_id": "anilist",
+    "mal_id": "mal",
+    "mangaupdates_id": "mangaupdates",
+    "mangadex_id": "mangadex",
+}
 
 
 def move_external_ids(conn: Connection) -> None:
@@ -168,15 +205,24 @@ def move_external_ids(conn: Connection) -> None:
     for col, site in OLD_ID_COLUMNS.items():
         if col not in cols:
             continue
-        conn.execute(text(f"INSERT OR REPLACE INTO series_external_id (series_id, site, value) "
-                          f"SELECT id, :site, trim(CAST({col} AS TEXT)) FROM series "
-                          f"WHERE {col} IS NOT NULL AND trim(CAST({col} AS TEXT)) != ''"), {"site": site})
+        conn.execute(
+            text(
+                f"INSERT OR REPLACE INTO series_external_id (series_id, site, value) "
+                f"SELECT id, :site, trim(CAST({col} AS TEXT)) FROM series "
+                f"WHERE {col} IS NOT NULL AND trim(CAST({col} AS TEXT)) != ''"
+            ),
+            {"site": site},
+        )
         conn.execute(text(f"ALTER TABLE series DROP COLUMN {col}"))
     # the source's own id, which apply() keeps from now on (MangaBaka's had no column)
-    conn.execute(text("INSERT OR IGNORE INTO series_external_id (series_id, site, value) "
-                      "SELECT id, json_extract(metadata_source, '$.provider'), json_extract(metadata_source, '$.id') "
-                      "FROM series WHERE json_extract(metadata_source, '$.provider') IS NOT NULL "
-                      "AND json_extract(metadata_source, '$.id') IS NOT NULL"))
+    conn.execute(
+        text(
+            "INSERT OR IGNORE INTO series_external_id (series_id, site, value) "
+            "SELECT id, json_extract(metadata_source, '$.provider'), json_extract(metadata_source, '$.id') "
+            "FROM series WHERE json_extract(metadata_source, '$.provider') IS NOT NULL "
+            "AND json_extract(metadata_source, '$.id') IS NOT NULL"
+        )
+    )
 
 
 def add_books_added_at(conn: Connection) -> None:
@@ -185,8 +231,12 @@ def add_books_added_at(conn: Connection) -> None:
     cols = {row[1] for row in conn.execute(text("PRAGMA table_info(series)"))}
     if "books_added_at" not in cols:
         conn.execute(text("ALTER TABLE series ADD COLUMN books_added_at DATETIME"))
-    conn.execute(text("UPDATE series SET books_added_at = updated_at WHERE books_added_at IS NULL "
-                      "AND julianday(updated_at) - julianday(added_at) > 1.0 / 24"))
+    conn.execute(
+        text(
+            "UPDATE series SET books_added_at = updated_at WHERE books_added_at IS NULL "
+            "AND julianday(updated_at) - julianday(added_at) > 1.0 / 24"
+        )
+    )
 
 
 # ---------------------------------------------------------------- reading counts (series_total, series_read)
@@ -216,31 +266,43 @@ def _book_of(p: str, what: str) -> str:
 def _add_progress(p: str, sign: str) -> list[str]:
     """Statements adding (sign "+") or taking off ("-") progress row p's share of its series' counts.
     Taking off never makes a row: the series may be going (a cascade), and its rows with it."""
-    made = [] if sign == "-" else [
-        f"INSERT OR IGNORE INTO series_read (user_id, series_id, done, started, done_main) "
-        f"SELECT {p}.user_id, b.series_id, 0, 0, 0 FROM book b WHERE b.id = {p}.book_id"]
+    made = (
+        []
+        if sign == "-"
+        else [
+            f"INSERT OR IGNORE INTO series_read (user_id, series_id, done, started, done_main) "
+            f"SELECT {p}.user_id, b.series_id, 0, 0, 0 FROM book b WHERE b.id = {p}.book_id"
+        ]
+    )
     return made + [
         f"UPDATE series_read SET done = done {sign} {_book_of(p, _shown('b'))} * {_done(p)}, "
         f"started = started {sign} {_book_of(p, _shown('b'))} * {_started(p)}, "
         f"done_main = done_main {sign} {_book_of(p, _main('b'))} * {_done(p)} "
-        f"WHERE user_id = {p}.user_id AND series_id = {_book_of(p, 'b.series_id')}"]
+        f"WHERE user_id = {p}.user_id AND series_id = {_book_of(p, 'b.series_id')}"
+    ]
 
 
 def _add_book(b: str, sign: str) -> list[str]:
     """Statements adding or taking off book row b's share: of its series' totals, and of each reader's
     counts (one progress row per reader)."""
     reader = f"(SELECT {{}} FROM progress p WHERE p.book_id = {b}.id AND p.user_id = series_read.user_id)"
-    made = [] if sign == "-" else [  # taking off never makes a row (see _add_progress)
-        f"INSERT OR IGNORE INTO series_total (series_id, total, main) VALUES ({b}.series_id, 0, 0)",
-        f"INSERT OR IGNORE INTO series_read (user_id, series_id, done, started, done_main) "
-        f"SELECT p.user_id, {b}.series_id, 0, 0, 0 FROM progress p WHERE p.book_id = {b}.id"]
+    made = (
+        []
+        if sign == "-"
+        else [  # taking off never makes a row (see _add_progress)
+            f"INSERT OR IGNORE INTO series_total (series_id, total, main) VALUES ({b}.series_id, 0, 0)",
+            f"INSERT OR IGNORE INTO series_read (user_id, series_id, done, started, done_main) "
+            f"SELECT p.user_id, {b}.series_id, 0, 0, 0 FROM progress p WHERE p.book_id = {b}.id",
+        ]
+    )
     return made + [
         f"UPDATE series_total SET total = total {sign} {_shown(b)}, main = main {sign} {_main(b)} "
         f"WHERE series_id = {b}.series_id",
         f"UPDATE series_read SET done = done {sign} {_shown(b)} * {reader.format(_done('p'))}, "
         f"started = started {sign} {_shown(b)} * {reader.format(_started('p'))}, "
         f"done_main = done_main {sign} {_main(b)} * {reader.format(_done('p'))} "
-        f"WHERE series_id = {b}.series_id AND user_id IN (SELECT user_id FROM progress WHERE book_id = {b}.id)"]
+        f"WHERE series_id = {b}.series_id AND user_id IN (SELECT user_id FROM progress WHERE book_id = {b}.id)",
+    ]
 
 
 def _trigger(name: str, when: str, body: list[str]) -> tuple[str, str]:
@@ -254,15 +316,24 @@ def _trigger(name: str, when: str, body: list[str]) -> tuple[str, str]:
 READING_COUNT_TRIGGERS = [
     _trigger("mv_progress_insert", "AFTER INSERT ON progress", _add_progress("new", "+")),
     _trigger("mv_progress_delete", "AFTER DELETE ON progress", _add_progress("old", "-")),
-    _trigger("mv_progress_update", "AFTER UPDATE OF user_id, book_id, page, completed ON progress",
-             _add_progress("old", "-") + _add_progress("new", "+")),
+    _trigger(
+        "mv_progress_update",
+        "AFTER UPDATE OF user_id, book_id, page, completed ON progress",
+        _add_progress("old", "-") + _add_progress("new", "+"),
+    ),
     _trigger("mv_book_insert", "AFTER INSERT ON book", _add_book("new", "+")),
     # before: its progress rows go first (taking their share off while the book is still there), so the
     # database's own cascade finds none
-    _trigger("mv_book_delete", "BEFORE DELETE ON book",
-             ["DELETE FROM progress WHERE book_id = old.id"] + _add_book("old", "-")),
-    _trigger("mv_book_update", "AFTER UPDATE OF series_id, missing_since, hidden, extra, override_extra ON book",
-             _add_book("old", "-") + _add_book("new", "+")),
+    _trigger(
+        "mv_book_delete",
+        "BEFORE DELETE ON book",
+        ["DELETE FROM progress WHERE book_id = old.id"] + _add_book("old", "-"),
+    ),
+    _trigger(
+        "mv_book_update",
+        "AFTER UPDATE OF series_id, missing_since, hidden, extra, override_extra ON book",
+        _add_book("old", "-") + _add_book("new", "+"),
+    ),
 ]
 
 
@@ -270,12 +341,20 @@ def rebuild_reading_counts(conn: Connection) -> None:
     """Count everything again (the migration that added the counts, and after rebuilding a table)."""
     conn.execute(text("DELETE FROM series_total"))
     conn.execute(text("DELETE FROM series_read"))
-    conn.execute(text(f"INSERT INTO series_total (series_id, total, main) "
-                      f"SELECT series_id, sum({_shown('book')}), sum({_main('book')}) FROM book GROUP BY series_id"))
-    conn.execute(text(f"INSERT INTO series_read (user_id, series_id, done, started, done_main) "
-                      f"SELECT p.user_id, b.series_id, sum({_shown('b')} * {_done('p')}), "
-                      f"sum({_shown('b')} * {_started('p')}), sum({_main('b')} * {_done('p')}) "
-                      f"FROM progress p JOIN book b ON b.id = p.book_id GROUP BY p.user_id, b.series_id"))
+    conn.execute(
+        text(
+            f"INSERT INTO series_total (series_id, total, main) "
+            f"SELECT series_id, sum({_shown('book')}), sum({_main('book')}) FROM book GROUP BY series_id"
+        )
+    )
+    conn.execute(
+        text(
+            f"INSERT INTO series_read (user_id, series_id, done, started, done_main) "
+            f"SELECT p.user_id, b.series_id, sum({_shown('b')} * {_done('p')}), "
+            f"sum({_shown('b')} * {_started('p')}), sum({_main('b')} * {_done('p')}) "
+            f"FROM progress p JOIN book b ON b.id = p.book_id GROUP BY p.user_id, b.series_id"
+        )
+    )
 
 
 CUSTOM_CSS_TEMPLATE = """/*
@@ -302,8 +381,7 @@ CUSTOM_CSS_TEMPLATE = """/*
 def ensure_data_dir() -> None:
     """Create /data folders. Exit with a plain-English hint if /data is not writable."""
     try:
-        for d in (config.DATA_DIR, config.COVERS_DIR, config.THUMBS_DIR, config.PAGES_DIR,
-                  config.PLUGINS_DIR):
+        for d in (config.DATA_DIR, config.COVERS_DIR, config.THUMBS_DIR, config.PAGES_DIR, config.PLUGINS_DIR):
             d.mkdir(parents=True, exist_ok=True)
         if not config.CUSTOM_CSS.exists():
             config.CUSTOM_CSS.write_text(CUSTOM_CSS_TEMPLATE, encoding="utf-8")
@@ -316,7 +394,9 @@ def ensure_data_dir() -> None:
             "  Fix: give the user the container runs as (PUID:PGID, or root) read and write access to the\n"
             "  folder mounted as /data, e.g. `chown -R 1000:1000 <folder>`, or on a NAS in the folder's\n"
             "  permission settings. Then restart the container.",
-            config.DATA_DIR, e)
+            config.DATA_DIR,
+            e,
+        )
         sys.exit(1)
 
 
@@ -343,8 +423,12 @@ def init_db() -> None:
     # 30 s for a connection and failed: the site froze. SQLite connections are cheap, so the pool
     # keeps as many as the threads that can use them (opening extra ones per burst re-ran the PRAGMAs
     # below each time), with room for the background threads on top.
-    engine = create_engine(f"sqlite:///{config.DB_PATH}", pool_size=40, max_overflow=20,
-                           connect_args={"check_same_thread": False, "timeout": 30})
+    engine = create_engine(
+        f"sqlite:///{config.DB_PATH}",
+        pool_size=40,
+        max_overflow=20,
+        connect_args={"check_same_thread": False, "timeout": 30},
+    )
 
     @event.listens_for(engine, "connect")
     def _pragmas(conn: DBAPIConnection, _: object) -> None:

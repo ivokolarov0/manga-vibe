@@ -37,16 +37,48 @@ CASES = [
     ("Title 12.5.cbz", "Title", None, 12.5, None, 1, False, None),
     ("001 Read Online", "Oyasumi Punpun Manga", None, 1, None, 1, False, None),  # a folder of images
     # digits in a release group's name aren't a number: a one-shot stays unnumbered
-    ("A Vampire in the Bathhouse (2025) (Digital) (1r0n).cbz", "A Vampire in the Bathhouse",
-     None, None, None, 1, False, None),
-    ("Azumanga Daioh {Omnibus Edition} (2009) (Scanned) (senfgurke2).cbz", "Azumanga Daioh",
-     None, None, None, 1, False, None),
+    (
+        "A Vampire in the Bathhouse (2025) (Digital) (1r0n).cbz",
+        "A Vampire in the Bathhouse",
+        None,
+        None,
+        None,
+        1,
+        False,
+        None,
+    ),
+    (
+        "Azumanga Daioh {Omnibus Edition} (2009) (Scanned) (senfgurke2).cbz",
+        "Azumanga Daioh",
+        None,
+        None,
+        None,
+        1,
+        False,
+        None,
+    ),
     ("Title 12 (1r0n).cbz", "Title", None, 12, None, 1, False, None),
     # the series title is the folder name, tags and all: numbers in the title don't count
-    ("Mob Psycho 100 - Reigen (2020) (Digital) (1r0n).cbz", "Mob Psycho 100 - Reigen (2020) (Digital) (1r0n)",
-     None, None, None, 1, False, None),
-    ("Uzumaki (3-in-1 Edition) (2018) (Digital) (1r0n).cbz", "Uzumaki (3-in-1 Edition) (2018) (Digital) (1r0n)",
-     None, None, None, 1, False, None),
+    (
+        "Mob Psycho 100 - Reigen (2020) (Digital) (1r0n).cbz",
+        "Mob Psycho 100 - Reigen (2020) (Digital) (1r0n)",
+        None,
+        None,
+        None,
+        1,
+        False,
+        None,
+    ),
+    (
+        "Uzumaki (3-in-1 Edition) (2018) (Digital) (1r0n).cbz",
+        "Uzumaki (3-in-1 Edition) (2018) (Digital) (1r0n)",
+        None,
+        None,
+        None,
+        1,
+        False,
+        None,
+    ),
     ("Mob Psycho 100 v02 (2021) (Digital) (f).cbz", "Mob Psycho 100 (Digital) (1r0n)", 2, None, None, 1, False, None),
     ("Mob Psycho 100 - 12 (Digital) (f).cbz", "Mob Psycho 100 (Digital) (1r0n)", None, 12, None, 1, False, None),
 ]
@@ -55,14 +87,24 @@ CASES = [
 def test_chapter_titles_leave_no_false_gaps():
     """Hayate the Combat Butler (issue #129): titles with "Special" / "Extra" used to make extras."""
     from app.api.common import BookNumbers, chapter_gaps, numbering
-    names = ["Chapter 052 - Nagi - Andalucia dream", "Chapter 053 - Good Luck With Special Training, Nagi!",
-             "Chapter 054 - Winning or Losing Is For The Runner", "Chapter 219 - We Are Not Innovators!",
-             "Chapter 224 - Getting a Girl into a Good Mood", "Chapter 266 - And It Becomes a Smile",
-             "Chapter 267 - Extra The President Has Donkey Ears", "Chapter 268 - The Long Stroy Is Over",
-             "Chapter 332 - A Genius's Strategy", "Chapter 333 - Something Special", "Chapter 334 - Identity Crisis",
-             "Chapter 347 - Are You A Magnet Or Someting",
-             "Chapter 348 - Chef Maria's Summer Vegetable Special, Round 1",
-             "Chapter 349 - I Don't Want to Think About Getting Fat Anymore", "Chapter 328"]
+
+    names = [
+        "Chapter 052 - Nagi - Andalucia dream",
+        "Chapter 053 - Good Luck With Special Training, Nagi!",
+        "Chapter 054 - Winning or Losing Is For The Runner",
+        "Chapter 219 - We Are Not Innovators!",
+        "Chapter 224 - Getting a Girl into a Good Mood",
+        "Chapter 266 - And It Becomes a Smile",
+        "Chapter 267 - Extra The President Has Donkey Ears",
+        "Chapter 268 - The Long Stroy Is Over",
+        "Chapter 332 - A Genius's Strategy",
+        "Chapter 333 - Something Special",
+        "Chapter 334 - Identity Crisis",
+        "Chapter 347 - Are You A Magnet Or Someting",
+        "Chapter 348 - Chef Maria's Summer Vegetable Special, Round 1",
+        "Chapter 349 - I Don't Want to Think About Getting Fat Anymore",
+        "Chapter 328",
+    ]
     ps = [parse(n) for n in names]
     num = numbering([BookNumbers(p.volume, p.chapter, p.chapter_end, p.extra) for p in ps])
     assert chapter_gaps(num) == [(54, 219), (219, 224), (224, 266), (268, 328), (328, 332), (334, 347)]
@@ -107,7 +149,7 @@ def test_full_folder(seed):
 
     numbered = [p for p in kept if p.chapter is not None]
     assert [p.chapter for p in numbered] == list(range(1, 15)) + list(range(52, 59))
-    assert [p.name for p in kept[len(numbered):]] == sorted(unnumbered)
+    assert [p.name for p in kept[len(numbered) :]] == sorted(unnumbered)
     assert not any(p.extra for p in kept)  # extras are only marked by the owner
     assert [p.name for p in skipped] == ["Hana_to_Akuma_v01_ch03_[OT].zip"]
     assert dups == []
@@ -125,32 +167,65 @@ def test_natural_sort_of_unnumbered():
 
 def test_group_order_volumes_chapters_extras_unnumbered():
     from app.scanner.parser import Parsed, order_parsed
+
     files = ["Readme thing.zip", "T Omake.zip", "T ch05.zip", "Vol 02.cbz", "Vol 01.cbz"]
     parsed = [parse(f, "T") for f in files] + [Parsed(name="Marked extra.zip", extra=True)]  # by the owner
     kept, _, _ = order_parsed(parsed)
-    assert [p.name for p in kept] == ["Vol 01.cbz", "Vol 02.cbz", "T ch05.zip", "Marked extra.zip",
-                                      "Readme thing.zip", "T Omake.zip"]
+    assert [p.name for p in kept] == [
+        "Vol 01.cbz",
+        "Vol 02.cbz",
+        "T ch05.zip",
+        "Marked extra.zip",
+        "Readme thing.zip",
+        "T Omake.zip",
+    ]
 
 
 def test_volumes_and_chapters_sort_by_volume_then_chapter():
-    files = ["BotI - v07 - c02.zip", "BotI - v06.zip", "BotI - v01 - c01 - Criminal.zip", "BotI - v05.zip",
-             "BotI - c200.zip", "BotI - v07 - c01.zip", "BotI - v01 - c02.zip", "BotI - v07.zip"]
+    files = [
+        "BotI - v07 - c02.zip",
+        "BotI - v06.zip",
+        "BotI - v01 - c01 - Criminal.zip",
+        "BotI - v05.zip",
+        "BotI - c200.zip",
+        "BotI - v07 - c01.zip",
+        "BotI - v01 - c02.zip",
+        "BotI - v07.zip",
+    ]
     kept, _, dups = order(files, "BotI")
-    assert [p.name for p in kept] == ["BotI - v01 - c01 - Criminal.zip", "BotI - v01 - c02.zip", "BotI - v05.zip",
-                                      "BotI - v06.zip", "BotI - v07.zip", "BotI - v07 - c01.zip",
-                                      "BotI - v07 - c02.zip", "BotI - c200.zip"]
+    assert [p.name for p in kept] == [
+        "BotI - v01 - c01 - Criminal.zip",
+        "BotI - v01 - c02.zip",
+        "BotI - v05.zip",
+        "BotI - v06.zip",
+        "BotI - v07.zip",
+        "BotI - v07 - c01.zip",
+        "BotI - v07 - c02.zip",
+        "BotI - c200.zip",
+    ]
     assert dups == []
 
 
 def test_marked_extra_with_a_chapter_stays_after_that_chapter():
     from app.scanner.parser import Parsed, order_parsed
+
     names = ["Nana ch06.zip", "Nana ch05.zip", "Nana ch04.zip", "Nana v02.cbz", "Nana v01.cbz"]
     parsed = [parse(f, "Nana") for f in names]
-    parsed += [Parsed(name="Nana ch05 side.zip", chapter=5, extra=True),  # marked extra by the owner
-               Parsed(name="Nana v02 bonus.cbz", volume=2, extra=True),
-               Parsed(name="Nana loose extra.zip", extra=True)]
+    parsed += [
+        Parsed(name="Nana ch05 side.zip", chapter=5, extra=True),  # marked extra by the owner
+        Parsed(name="Nana v02 bonus.cbz", volume=2, extra=True),
+        Parsed(name="Nana loose extra.zip", extra=True),
+    ]
     kept, _, dups = order_parsed(parsed)
-    assert [p.name for p in kept] == ["Nana v01.cbz", "Nana v02.cbz", "Nana v02 bonus.cbz", "Nana ch04.zip",
-                                      "Nana ch05.zip", "Nana ch05 side.zip", "Nana ch06.zip", "Nana loose extra.zip"]
+    assert [p.name for p in kept] == [
+        "Nana v01.cbz",
+        "Nana v02.cbz",
+        "Nana v02 bonus.cbz",
+        "Nana ch04.zip",
+        "Nana ch05.zip",
+        "Nana ch05 side.zip",
+        "Nana ch06.zip",
+        "Nana loose extra.zip",
+    ]
     assert dups == []  # an extra is not a duplicate of its chapter
     assert kept[5].label() == "Ch 5 extra"

@@ -2,6 +2,7 @@
 replacement can always do what the built-in one does. And data a replacement needs is the job's: saved
 searches live in jobs:saved-searches, moved there by a migration.
 """
+
 import re
 from pathlib import Path
 
@@ -43,6 +44,7 @@ def test_built_in_plugins_import_only_the_sdk():
 
 def test_sdk_names_exist():
     from app.plugins import sdk
+
     assert all(hasattr(sdk, n) for n in sdk.__all__)
 
 
@@ -52,12 +54,14 @@ def test_a_plugins_repo_can_check_its_imports(tmp_path, capsys):
         "from app.plugins import Plugin\nfrom app.plugins.sdk import Series\nfrom app import users\n"
         "try:\n    from app.plugins.sdk import scan_folder\n"
         "except ImportError:  # an older MangaVibe\n    from app.scanner.walker import scan_folder\n",
-        encoding="utf-8")
+        encoding="utf-8",
+    )
     (tmp_path / "tests").mkdir()
     (tmp_path / "tests" / "test_it.py").write_text("from app.main import app\n", encoding="utf-8")
     assert main([str(tmp_path)]) == 0  # tests may start the whole app
-    (tmp_path / "bad.py").write_text("import json\nfrom app.models import Series\nfrom app.scanner import walker\n",
-                                     encoding="utf-8")
+    (tmp_path / "bad.py").write_text(
+        "import json\nfrom app.models import Series\nfrom app.scanner import walker\n", encoding="utf-8"
+    )
     capsys.readouterr()
     assert main([str(tmp_path)]) == 1
     out = capsys.readouterr().out
@@ -71,6 +75,7 @@ def test_the_sdk_has_what_the_plugins_reached_inside_for():
 
     from app.plugins import sdk
     from app.scanner import deleting
+
     assert sdk.read_only_mount is deleting.read_only_mount is deleting._read_only_mount  # the old name still works
     assert sdk.clean_query("Berserk (1989)")[0] == "Berserk"
     assert "reading" in sdk.READING_STATUSES and "theme" in sdk.PERSONAL_SETTINGS <= set(sdk.DEFAULT_SETTINGS)
@@ -96,7 +101,7 @@ def _code_only(js):
     out, i, n = [], 0, len(js)
     braces = []  # per open ${: how many { are open inside it
     while i < n:
-        c, two = js[i], js[i:i + 2]
+        c, two = js[i], js[i : i + 2]
         if two == "/*":
             j = js.find("*/", i + 2)
             i = n if j < 0 else j + 2
@@ -114,10 +119,10 @@ def _code_only(js):
             if c == "}":
                 braces.pop()  # the end of a ${...}: the template's text goes on
             j = i + 1
-            while j < n and js[j] != "`" and js[j:j + 2] != "${":
+            while j < n and js[j] != "`" and js[j : j + 2] != "${":
                 j += 2 if js[j] == "\\" else 1
             out.append('""')
-            if js[j:j + 2] == "${":
+            if js[j : j + 2] == "${":
                 braces.append(0)
                 i = j + 2
             else:
@@ -148,23 +153,31 @@ def test_built_in_scripts_use_only_window_mangavibe():
 def test_saved_searches_move_to_the_job():
     """Migration 18 keeps every person's list: the owner's and each account's."""
     engine = create_engine("sqlite://")
-    lists = {"saved_searches": [{"id": 1, "name": "Isekai", "query": "genre=Isekai"}],
-             "user:2:saved_searches": [{"id": 1, "name": "Mine", "query": "sort=year"}],
-             "user:3:saved_searches": []}
+    lists = {
+        "saved_searches": [{"id": 1, "name": "Isekai", "query": "genre=Isekai"}],
+        "user:2:saved_searches": [{"id": 1, "name": "Mine", "query": "sort=year"}],
+        "user:3:saved_searches": [],
+    }
     with engine.begin() as conn:
         conn.execute(text("CREATE TABLE setting (key VARCHAR PRIMARY KEY, value JSON)"))
         for k, v in {**lists, "user:2:reader": "x", "other": 1}.items():
             conn.execute(text("INSERT INTO setting VALUES (:k, json(:v))"), {"k": k, "v": repr(v).replace("'", '"')})
         MIGRATIONS[17](conn)
         rows = dict(conn.execute(text("SELECT key, value FROM setting")).fetchall())
-    assert set(rows) == {"jobs:saved-searches", "user:2:jobs:saved-searches", "user:3:jobs:saved-searches",
-                         "user:2:reader", "other"}
+    assert set(rows) == {
+        "jobs:saved-searches",
+        "user:2:jobs:saved-searches",
+        "user:3:jobs:saved-searches",
+        "user:2:reader",
+        "other",
+    }
     assert '"Isekai"' in rows["jobs:saved-searches"] and '"Mine"' in rows["user:2:jobs:saved-searches"]
 
 
 def test_saved_searches_is_the_jobs_data(client):
     from app.contracts import JOBS
     from app.db import SessionLocal, get_setting
+
     assert JOBS["saved-searches"].exclusive is False
     saved = client.post("/api/plugins/saved-searches/api/searches", json={"name": "Job", "query": "genre=Job"})
     assert saved.status_code == 200, saved.text

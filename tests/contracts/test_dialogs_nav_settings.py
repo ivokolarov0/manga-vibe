@@ -2,6 +2,7 @@
 plugins. A top bar without the Settings button gets the built-in one instead; a Settings section whose
 plugin is off is gone, menu entry and all; Settings -> Plugins can't be replaced.
 """
+
 import json
 import shutil
 from pathlib import Path
@@ -45,7 +46,7 @@ def test_a_section_switched_off_is_gone(client):
         client.put("/api/plugins/settings-updates", json={"enabled": True})
 
 
-CODE = '''
+CODE = """
 from app.plugins import Plugin
 
 class Mine(Plugin):
@@ -54,7 +55,7 @@ class Mine(Plugin):
     category = "appearance"
     provides = {provides}
     settings_pages = {pages}
-'''
+"""
 
 
 @pytest.fixture
@@ -73,6 +74,7 @@ def mine(client, tmp_path):
         r = client.put(f"/api/plugins/{pid}", json={"enabled": True})
         made.append((folder.name, r.json().get("stopped", [])))
         return r
+
     yield install
     for name, stopped in made:
         for builtin in stopped:
@@ -90,8 +92,12 @@ def test_a_top_bar_without_settings_gets_the_built_in_one(client, mine, caplog):
 
 
 def test_a_top_bar_of_its_own(client, mine):
-    mine("my-nav", {"view:nav": 1}, "nav.html",
-         '<header class="my-nav" x-data>{{ slot("topbar") }}{{ settings_link() }}</header>')
+    mine(
+        "my-nav",
+        {"view:nav": 1},
+        "nav.html",
+        '<header class="my-nav" x-data>{{ slot("topbar") }}{{ settings_link() }}</header>',
+    )
     page = client.get("/").text
     assert 'class="my-nav"' in page and 'id="settings-link"' in page
     assert info(client, "my-nav")["warnings"] == []
@@ -102,6 +108,7 @@ def test_the_sidebar(client):
     Settings as an entry and the libraries in it. The top bar is the alternative: picking it switches the
     sidebar off."""
     from app.plugins import manager
+
     assert info(client, "nav-sidebar")["enabled"] is True and info(client, "nav")["enabled"] is False
     assert getattr(manager.builtin_for("view:nav"), "id", None) == "nav-sidebar"
     page = client.get("/").text
@@ -143,8 +150,12 @@ def test_the_sidebar_takes_over_once_on_the_update(monkeypatch):
             pass
 
     def run(disabled, chosen=None, seen=None, mine=False):
-        db = FakeDb(plugins_disabled=disabled, jobs_chosen=chosen or {}, plugins_known=sorted(m.plugins),
-                    jobs_defaults_seen=seen or {})
+        db = FakeDb(
+            plugins_disabled=disabled,
+            jobs_chosen=chosen or {},
+            plugins_known=sorted(m.plugins),
+            jobs_defaults_seen=seen or {},
+        )
         m.disabled, m.chosen = set(disabled), dict(chosen or {})
         with monkeypatch.context() as mp:
             if mine:
@@ -167,9 +178,13 @@ def test_the_sidebar_takes_over_once_on_the_update(monkeypatch):
 
 
 def test_a_settings_section_of_its_own(client, mine):
-    r = mine("my-display", {"settings:display": 1}, "settings-display.html",
-             '<section x-show="section === \'display\'"><h2>My display</h2></section>',
-             pages=[{"key": "display", "label": "Looks", "icon": "palette", "order": 20, "personal": True}])
+    r = mine(
+        "my-display",
+        {"settings:display": 1},
+        "settings-display.html",
+        "<section x-show=\"section === 'display'\"><h2>My display</h2></section>",
+        pages=[{"key": "display", "label": "Looks", "icon": "palette", "order": 20, "personal": True}],
+    )
     assert "settings-display" in r.json()["stopped"]
     page = client.get("/").text
     assert "My display" in page and settings_menu(page).count("display") == 1
@@ -187,25 +202,43 @@ def test_settings_categories(client):
     assert all(c["label"] and c["description"] and c["icon"] for c in cats)
     pages = settings_pages_of(page)
     assert {k: p["category"] for k, p in pages.items()} == {
-        "library": "library", "display": "preferences", "app": "preferences", "reader": "preferences",
-        "metadata": "library", "plugins": "plugins", "updates": "server", "backup": "server"}
+        "library": "library",
+        "display": "preferences",
+        "app": "preferences",
+        "reader": "preferences",
+        "metadata": "library",
+        "plugins": "plugins",
+        "updates": "server",
+        "backup": "server",
+    }
     # the overview's cards, and the breadcrumbs on a section's page
-    assert 'class="settings-overview"' in page and "x-for=\"c in categories\"" in page
+    assert 'class="settings-overview"' in page and 'x-for="c in categories"' in page
     assert 'class="settings-crumbs" aria-label="Breadcrumbs"' in page and 'aria-current="page"' in page
     assert "settings-nav" not in page  # no side menu any more
     # the plugins' pages in the browser say theirs too
-    for script, category in (("accounts/accounts.js", "server"), ("import_progress/import.js", "reading"),
-                             ("offline_reading/offline.js", "preferences"), ("libraries/libraries.js", "library")):
+    for script, category in (
+        ("accounts/accounts.js", "server"),
+        ("import_progress/import.js", "reading"),
+        ("offline_reading/offline.js", "preferences"),
+        ("libraries/libraries.js", "library"),
+    ):
         text = (BUILTIN / script).read_text(encoding="utf-8")
         assert f'category: "{category}"' in text, script
 
 
 def test_a_settings_page_without_a_category_is_under_plugins(client, mine):
-    mine("my-categories", {}, "x.html", "",
-         pages=[{"key": "mine", "label": "Mine", "icon": "star"},
-                {"key": "mine2", "label": "Mine 2", "icon": "star", "category": "nonsense"},
-                {"key": "mine4", "label": "Mine 4", "icon": "star", "category": ["reading"]},
-                {"key": "mine3", "label": "Mine 3", "icon": "star", "category": "reading", "personal": True}])
+    mine(
+        "my-categories",
+        {},
+        "x.html",
+        "",
+        pages=[
+            {"key": "mine", "label": "Mine", "icon": "star"},
+            {"key": "mine2", "label": "Mine 2", "icon": "star", "category": "nonsense"},
+            {"key": "mine4", "label": "Mine 4", "icon": "star", "category": ["reading"]},
+            {"key": "mine3", "label": "Mine 3", "icon": "star", "category": "reading", "personal": True},
+        ],
+    )
     pages = settings_pages_of(client.get("/").text)
     assert pages["mine"]["category"] == "plugins" and pages["mine2"]["category"] == "plugins"
     assert pages["mine3"]["category"] == "reading" and pages["mine4"]["category"] == "plugins"

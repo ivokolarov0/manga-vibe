@@ -13,6 +13,7 @@ volume_map() gives the list, from the best source there is:
 
 Each entry: {"number", "first", "last", "chapters"}: the volume, its first and last chapter, and the
 exact chapter numbers when the source lists them (MangaDex), else None (the whole numbers between)."""
+
 import logging
 import math
 import re
@@ -26,13 +27,13 @@ from app.metadata import editions, http
 from app.models import Book, Series
 
 log = logging.getLogger("mangavibe.volumes")
-LIST_DAYS = 30        # MangaDex's list is asked again after this
+LIST_DAYS = 30  # MangaDex's list is asked again after this
 RETRY_SECONDS = 6 * 3600  # after a failed ask
 MAX_VOLUMES = 500
 AGGREGATE = "https://api.mangadex.org/manga/{id}/aggregate"
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
-_asking: set[int] = set()       # series ids being asked about now
+_asking: set[int] = set()  # series ids being asked about now
 _failed: dict[int, float] = {}  # series id -> when the last ask failed
 _lock = threading.Lock()
 
@@ -43,8 +44,10 @@ def _num(v: float) -> float:
 
 # ---------------------------------------------------------------- the owner's split
 
+
 class SplitError(ValueError):
     """Why the owner's split can't be used: a text to translate (t(text, **values))."""
+
     def __init__(self, text: str, **values: object) -> None:
         super().__init__(text.format(**values))
         self.text, self.values = text, values
@@ -73,6 +76,7 @@ def check_split(ranges: object) -> list[list[float]]:
 
 # ---------------------------------------------------------------- MangaDex
 
+
 def parse_aggregate(data: Any) -> list:
     """MangaDex's aggregate answer -> [[volume, [chapter numbers]], ...] by volume. Volumes and
     chapters that aren't numbers ("none", "Extra") are left out."""
@@ -86,7 +90,7 @@ def parse_aggregate(data: Any) -> list:
         except (TypeError, ValueError):
             continue
         chapters = []
-        for ch in ((v or {}).get("chapters") or {}):
+        for ch in (v or {}).get("chapters") or {}:
             try:
                 chapters.append(float(ch))
             except (TypeError, ValueError):
@@ -130,6 +134,7 @@ def _start(series_id: int, mdx_id: str) -> None:
 def _fetch(series_id: int, mdx_id: str) -> None:
     from app.db import SessionLocal
     from app.models import Series
+
     try:
         http.run_in_background()  # this thread's requests give way to the owner's
         data = http.get_json(AGGREGATE.format(id=mdx_id))
@@ -149,6 +154,7 @@ def _fetch(series_id: int, mdx_id: str) -> None:
 
 
 # ---------------------------------------------------------------- the guess
+
 
 def estimate(series: Series, loose: Iterable[Book]) -> list[dict] | None:
     """Volumes guessed from the series' counts, for chapter files (`loose`): None unless the series
@@ -176,23 +182,33 @@ def estimate(series: Series, loose: Iterable[Book]) -> list[dict] | None:
         per = total / n
         starts = [math.floor(per * k) + 1 for k in range(n)]
     ends = [s - 1 for s in starts[1:]] + [total]
-    return [{"number": k + 1, "first": a, "last": b, "chapters": None}
-            for k, (a, b) in enumerate(zip(starts, ends, strict=True))]
+    return [
+        {"number": k + 1, "first": a, "last": b, "chapters": None}
+        for k, (a, b) in enumerate(zip(starts, ends, strict=True))
+    ]
 
 
 # ---------------------------------------------------------------- which one
+
 
 def volume_map(series: Series, loose: Iterable[Book]) -> dict | None:
     """{"source", "volumes": [{"number", "first", "last", "chapters"}]} for these chapter files with no
     volume number, or None when there's nothing to go by."""
     if series.volume_split:
-        return {"source": "owner", "volumes": [{"number": i, "first": a, "last": b, "chapters": None}
-                                               for i, (a, b) in enumerate(series.volume_split, 1)]}
+        return {
+            "source": "owner",
+            "volumes": [
+                {"number": i, "first": a, "last": b, "chapters": None}
+                for i, (a, b) in enumerate(series.volume_split, 1)
+            ],
+        }
     lst = series.volume_list
     # only the list of the MangaDex entry the series has now: one fetched for an earlier (wrong)
     # match, or kept after the id was removed, is another series' volumes
     if lst and lst.get("volumes") and lst.get("id") and lst.get("id") == mangadex_id(series):
-        return {"source": "mangadex", "volumes": [{"number": v, "first": chs[0], "last": chs[-1], "chapters": chs}
-                                                  for v, chs in lst["volumes"]]}
+        return {
+            "source": "mangadex",
+            "volumes": [{"number": v, "first": chs[0], "last": chs[-1], "chapters": chs} for v, chs in lst["volumes"]],
+        }
     guess = estimate(series, loose)
     return {"source": "estimate", "volumes": guess} if guess else None

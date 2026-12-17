@@ -1,4 +1,5 @@
 """Collections and reading lists (#392)."""
+
 from app.db import SessionLocal
 from app.plugins.builtin.collections import store
 
@@ -24,8 +25,11 @@ def test_a_collection_shows_like_the_library(client):
     try:
         c = client.post(f"{API}/lists", json={"kind": "collection", "name": "  Picks  ", "ids": [hana]}).json()
         assert c["name"] == "Picks" and c["count"] == 1 and c["cover"] and c["mine"]
-        assert client.post(f"{API}/lists/{c['id']}/items", json={"ids": [hana, other, 999999]}).json() == \
-            {"added": 1, "skipped": 2, "ids": [other]}  # one already in it, one that doesn't exist
+        assert client.post(f"{API}/lists/{c['id']}/items", json={"ids": [hana, other, 999999]}).json() == {
+            "added": 1,
+            "skipped": 2,
+            "ids": [other],
+        }  # one already in it, one that doesn't exist
         # the library with ?collection= shows only its series
         shown = {s["id"] for s in client.get("/api/series", params={"collection": c["id"]}).json()["items"]}
         assert shown == {hana, other}
@@ -105,6 +109,7 @@ def test_a_reading_list_goes_on_in_its_own_order(client):
 
 def test_a_removed_account_takes_its_lists(client):
     from app import users
+
     clean()
     with SessionLocal() as db:
         lid = store.create(db, 77, "list", "Gone")

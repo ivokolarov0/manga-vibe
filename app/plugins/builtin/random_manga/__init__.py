@@ -9,6 +9,7 @@ to pick, it says so.
 The pick is GET /api/plugins/random-manga/api/pick (current=<id>: never this one; recent=<ids>: these
 only when nothing else is left); the UI is random_manga.js and the markup in *.html (one file per slot).
 """
+
 from pathlib import Path
 
 from collections.abc import Collection
@@ -31,8 +32,11 @@ router = APIRouter(route_class=Route)
 
 def excluded(ctx: Context) -> list[str]:
     """The reading statuses the settings leave out."""
-    return [status for key, status in (("exclude_completed", "completed"), ("exclude_dropped", "dropped"))
-            if ctx.setting(key) != "no"]
+    return [
+        status
+        for key, status in (("exclude_completed", "completed"), ("exclude_dropped", "dropped"))
+        if ctx.setting(key) != "no"
+    ]
 
 
 def _candidates(db: Session, base: Query[Series], leave_out: list[str]) -> Query[Series]:
@@ -83,20 +87,39 @@ class RandomManga(Plugin):
     name = "Random manga"
     category = "library"
     version = "1.0"
-    description = ("Can't decide what to read next? A button on the library page opens a series picked at "
-                   "random, and Pick another picks again. Built in.")
-    permissions = ["Adds a Random series button to the library page, the Sidebar and the picked series' page",
-                   "Reads the library and your reading status; keeps nothing and connects to nothing"]
+    description = (
+        "Can't decide what to read next? A button on the library page opens a series picked at "
+        "random, and Pick another picks again. Built in."
+    )
+    permissions = [
+        "Adds a Random series button to the library page, the Sidebar and the picked series' page",
+        "Reads the library and your reading status; keeps nothing and connects to nothing",
+    ]
     settings_fields = [
-        SettingDef("exclude_completed", "Exclude read manga", default="yes", options=YES_NO,
-                   help="Don't pick series whose reading status is Completed."),
-        SettingDef("exclude_dropped", "Exclude dropped manga", default="yes", options=YES_NO,
-                   help="Don't pick series whose reading status is Dropped."),
+        SettingDef(
+            "exclude_completed",
+            "Exclude read manga",
+            default="yes",
+            options=YES_NO,
+            help="Don't pick series whose reading status is Completed.",
+        ),
+        SettingDef(
+            "exclude_dropped",
+            "Exclude dropped manga",
+            default="yes",
+            options=YES_NO,
+            help="Don't pick series whose reading status is Dropped.",
+        ),
     ]
     router = router
-    mcp_tools = [McpTool("pick", "A series picked at random from the library, for when you can't decide what to "
-                                 "read next (read and dropped series are left out, unless the plugin's settings "
-                                 "say otherwise)")]
+    mcp_tools = [
+        McpTool(
+            "pick",
+            "A series picked at random from the library, for when you can't decide what to "
+            "read next (read and dropped series are left out, unless the plugin's settings "
+            "say otherwise)",
+        )
+    ]
 
     def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> dict:
         if name == "pick":
@@ -106,7 +129,9 @@ class RandomManga(Plugin):
 
     js = (HERE / "random_manga.js").read_text(encoding="utf-8")
     css = (HERE / "random_manga.css").read_text(encoding="utf-8")
-    html = {"library-tools": (HERE / "tool.html").read_text(encoding="utf-8"),
-            # in the Sidebar's column, right after Library and Continue (before the libraries)
-            "nav-items": ((HERE / "nav.html").read_text(encoding="utf-8"), 10),
-            "series-actions": (HERE / "series_action.html").read_text(encoding="utf-8")}
+    html = {
+        "library-tools": (HERE / "tool.html").read_text(encoding="utf-8"),
+        # in the Sidebar's column, right after Library and Continue (before the libraries)
+        "nav-items": ((HERE / "nav.html").read_text(encoding="utf-8"), 10),
+        "series-actions": (HERE / "series_action.html").read_text(encoding="utf-8"),
+    }

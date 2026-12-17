@@ -1,5 +1,6 @@
 """The plugin's API, at /api/plugins/anilist-recommendations/api/...: a series' recommendations, ready
 to show (/series/<id>), and the covers saved on the server (/covers/<row key>?series=<id>)."""
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import selectinload
@@ -13,14 +14,16 @@ from . import core
 router = APIRouter(route_class=Route)
 COVER_CACHE = "public, max-age=2592000"  # a month: a cover's file never changes under its name
 # how a row is found in the library, in this order: the key in a row's ids, and the site (series.ids)
-ID_FIELDS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates",
-             "mangabaka_id": "mangabaka"}
+ID_FIELDS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "mangaupdates", "mangabaka_id": "mangabaka"}
 
 
 def _series(ctx: Context, request: Request, series_id: int) -> Series:
     """The series, if the person asking may see it (e.g. not in a locked library)."""
-    s = (ctx.db.query(Series).filter(Series.id == series_id, Series.missing_since.is_(None),
-                                     *visible_series(ctx.db, request)).one_or_none())
+    s = (
+        ctx.db.query(Series)
+        .filter(Series.id == series_id, Series.missing_since.is_(None), *visible_series(ctx.db, request))
+        .one_or_none()
+    )
     if s is None:
         raise HTTPException(404, "Series not found")
     return s
@@ -39,9 +42,11 @@ def _use_mb(ctx: Context) -> bool:
 
 def _is_self(s: Series, mb_id: object, row: dict) -> bool:
     ids, al, mal = row["ids"], core.site_id(s, "anilist"), core.site_id(s, "mal")
-    return bool((al and ids.get("anilist_id") == al)
-                or (mb_id and ids.get("mangabaka_id") == mb_id)
-                or (mal and ids.get("mal_id") == mal))
+    return bool(
+        (al and ids.get("anilist_id") == al)
+        or (mb_id and ids.get("mangabaka_id") == mb_id)
+        or (mal and ids.get("mal_id") == mal)
+    )
 
 
 type Have = dict[tuple[str, str | None], Series]  # (id field, value): the series here
@@ -54,17 +59,24 @@ def _in_library(ctx: Context, request: Request, rows: list[dict]) -> Have:
         values = {str(r["ids"][field]) for r in rows if r["ids"].get(field)}
         if not values:
             continue
-        found = (ctx.db.query(Series).options(selectinload(Series.external_ids))  # one query for their ids
-                 .filter(Series.has_external_id(site, values), Series.missing_since.is_(None),
-                         *visible_series(ctx.db, request)).order_by(Series.id))
+        found = (
+            ctx.db.query(Series)
+            .options(selectinload(Series.external_ids))  # one query for their ids
+            .filter(
+                Series.has_external_id(site, values), Series.missing_since.is_(None), *visible_series(ctx.db, request)
+            )
+            .order_by(Series.id)
+        )
         for x in found:
             have.setdefault((field, x.external_id(site)), x)  # two folders of one series: the first
     return have
 
 
 def _local(have: Have, row: dict) -> Series | None:
-    return next((have[(f, str(row["ids"][f]))] for f in ID_FIELDS
-                 if row["ids"].get(f) and (f, str(row["ids"][f])) in have), None)
+    return next(
+        (have[(f, str(row["ids"][f]))] for f in ID_FIELDS if row["ids"].get(f) and (f, str(row["ids"][f])) in have),
+        None,
+    )
 
 
 @router.get("/series/{series_id}")
@@ -106,9 +118,17 @@ def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_c
     lang, hotlink = title_lang(ctx.db), ctx.setting("covers") == "hotlink"
 
     def show(r: dict) -> dict:
-        row = {"id": r["key"], "format": r["format"], "country": r.get("country"), "year": r["year"],
-               "site": r["sites"][0], "sites": r["sites"],
-               "status": r.get("status"), "volumes": r.get("volumes"), "chapters": r.get("chapters")}
+        row = {
+            "id": r["key"],
+            "format": r["format"],
+            "country": r.get("country"),
+            "year": r["year"],
+            "site": r["sites"][0],
+            "sites": r["sites"],
+            "status": r.get("status"),
+            "volumes": r.get("volumes"),
+            "chapters": r.get("chapters"),
+        }
         local = _local(have, r)
         if local:
             # what its own series page says, where it knows
@@ -116,13 +136,24 @@ def for_series(series_id: int, request: Request, ctx: Context = Depends(plugin_c
                 row["status"] = local.publication_status
             row["volumes"] = local.volumes_total or row["volumes"]
             row["chapters"] = local.chapters_total or row["chapters"]
-            row.update(title=display_title(local, lang), href=f"#/series/{local.id}", local=True,
-                       cover=f"/api/series/{local.id}/poster?size=sm&v={poster_version(local)}")
+            row.update(
+                title=display_title(local, lang),
+                href=f"#/series/{local.id}",
+                local=True,
+                cover=f"/api/series/{local.id}/poster?size=sm&v={poster_version(local)}",
+            )
         else:
             cover = r["cover"] if hotlink else f"/api/plugins/{ctx.plugin.id}/api/covers/{r['key']}?series={s.id}"
-            row.update(title=core.title(r, lang), href=r["url"], local=False, cover=cover if r["cover"] else None,
-                       # for Want to read (#396): its ids and titles, and the cover's address on the site
-                       ids=r["ids"], titles=r["title"], site_cover=r["cover"])
+            row.update(
+                title=core.title(r, lang),
+                href=r["url"],
+                local=False,
+                cover=cover if r["cover"] else None,
+                # for Want to read (#396): its ids and titles, and the cover's address on the site
+                ids=r["ids"],
+                titles=r["title"],
+                site_cover=r["cover"],
+            )
         return row
 
     return {"items": [show(r) for r in items], "readers": [show(r) for r in readers]}

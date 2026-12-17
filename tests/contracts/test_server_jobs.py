@@ -6,6 +6,7 @@ of each: a rescan after switching the parser reads the numbers again and keeps p
 the plugin, and with the job off books are called by their file names; a parser that fails falls back
 to the built-in one.
 """
+
 import shutil
 
 import pytest
@@ -40,22 +41,33 @@ def matcher(client) -> TitleMatcher:
 
 # --- scanner:parser ----------------------------------------------------------------------------
 
+
 @pytest.mark.parametrize("name,series,vol,ch,ch_end,rev,extra,extra_idx", CASES)
 def test_parser_contract(client, name, series, vol, ch, ch_end, rev, extra, extra_idx):
     p = parser(client).parse_name(name, series)
-    assert (p.name, p.volume, p.chapter_end, p.version, p.extra, p.extra_index) == \
-           (name, vol, ch_end, rev, extra, extra_idx)
+    assert (p.name, p.volume, p.chapter_end, p.version, p.extra, p.extra_index) == (
+        name,
+        vol,
+        ch_end,
+        rev,
+        extra,
+        extra_idx,
+    )
     assert p.chapter == pytest.approx(ch) if ch is not None else p.chapter is None
 
 
 # --- metadata:matcher ----------------------------------------------------------------------------
 
-@pytest.mark.parametrize("folder,query,year", [
-    ("[Group] Berserk (1989) (Digital)", "Berserk", 1989),
-    ("Hana_to_Akuma", "Hana to Akuma", None),
-    ("One Piece {tags} (Official)", "One Piece", None),
-    ("20th Century Boys", "20th Century Boys", None),
-])
+
+@pytest.mark.parametrize(
+    "folder,query,year",
+    [
+        ("[Group] Berserk (1989) (Digital)", "Berserk", 1989),
+        ("Hana_to_Akuma", "Hana to Akuma", None),
+        ("One Piece {tags} (Official)", "One Piece", None),
+        ("20th Century Boys", "20th Century Boys", None),
+    ],
+)
 def test_matcher_query_contract(client, folder, query, year):
     assert tuple(matcher(client).match_query(folder)) == (query, year)
 
@@ -64,18 +76,18 @@ def test_matcher_score_and_pick_contract(client):
     m = matcher(client)
     assert m.match_score("Hana to Akuma", ["Hana to Akuma!"]) == 100
     assert m.match_score("hana to akuma", ["Devil with Flower", "花と悪魔", "Hana to Akuma"]) == 100
-    assert m.match_score("Berserk", ["Berserk"], cand_format="NOVEL") == 85    # manga library: not the novel
+    assert m.match_score("Berserk", ["Berserk"], cand_format="NOVEL") == 85  # manga library: not the novel
     assert m.match_score("Berserk", ["Berserk"], novel=True, cand_format="MANGA") == 85  # and the other way
-    assert m.match_score("Berserk", ["Berserk"], 1989, 2016) == 90             # the year is off
-    assert m.match_pick([(100, "a"), (95, "b")], 90, 10) is None              # not 10 points ahead
+    assert m.match_score("Berserk", ["Berserk"], 1989, 2016) == 90  # the year is off
+    assert m.match_pick([(100, "a"), (95, "b")], 90, 10) is None  # not 10 points ahead
     assert m.match_pick([(100, "a"), (60, "b")], 90, 10) == "a"
-    assert m.match_pick([(85, "a")], 90, 10) is None                          # below the threshold
+    assert m.match_pick([(85, "a")], 90, 10) is None  # below the threshold
     assert m.match_pick([], 90, 10) is None
 
 
 # --- replacements ----------------------------------------------------------------------------------
 
-VOLUME_SEVEN = '''
+VOLUME_SEVEN = """
 from app.plugins import Plugin
 from app.plugins.sdk import Parsed
 
@@ -88,9 +100,9 @@ class Sevens(Plugin):
         if "boom" in filename:
             raise RuntimeError("broken")
         return Parsed(name=filename, volume=7, chapter=float(len(filename)))
-'''
+"""
 
-LABELS = '''
+LABELS = """
 from app.plugins import Plugin
 
 class Words(Plugin):
@@ -100,7 +112,7 @@ class Words(Plugin):
 
     def book_label(self, book):
         return f"Volume {book.eff_volume:g}" if book.eff_volume is not None else "Something"
-'''
+"""
 
 
 @pytest.fixture
@@ -114,6 +126,7 @@ def plugin(client):
         made.append(path)
         assert client.post("/api/plugins/reload").status_code == 200
         assert client.put(f"/api/plugins/{name}", json={"enabled": True}).status_code == 200
+
     yield install
     for path in made:
         path.unlink()
@@ -125,6 +138,7 @@ def plugin(client):
 @pytest.fixture
 def folder(client):
     from app.scanner import walker
+
     make_zip(FOLDER / "Parser Test v01.zip")
     make_zip(FOLDER / "Parser Test v02.zip")
     make_zip(FOLDER / "Parser Test boom v03.zip")
@@ -141,6 +155,7 @@ def books(client, sid):
 
 def test_switching_the_parser_reads_the_numbers_again(client, plugin, folder):
     from app.scanner import walker
+
     before = books(client, folder)
     assert [before[f"Parser Test v0{i}.zip"]["volume"] for i in (1, 2)] == [1, 2]
     first = before["Parser Test v01.zip"]["id"]
@@ -162,6 +177,7 @@ def test_switching_the_parser_reads_the_numbers_again(client, plugin, folder):
 
 def test_switching_back(client, folder):
     from app.scanner import walker
+
     walker.scan_all()  # the plugin from the test before is gone: the built-in parser again
     assert books(client, folder)["Parser Test v01.zip"]["volume"] == 1
 
@@ -180,8 +196,10 @@ def test_labels_follow_the_plugin(client, plugin, folder):
 
 def test_the_jobs(client):
     from app.contracts import JOBS
+
     assert JOBS["scanner:parser"].required and JOBS["scanner:parser"].exclusive
     assert JOBS["metadata:matcher"].required and JOBS["metadata:matcher"].exclusive
     assert not JOBS["book:label"].required and JOBS["book:label"].exclusive
-    assert {getattr(manager.builtin_for(j), "id", None) for j in ("scanner:parser", "metadata:matcher", "book:label")} \
-        == {"filename-parser", "title-matcher", "book-labels"}
+    assert {
+        getattr(manager.builtin_for(j), "id", None) for j in ("scanner:parser", "metadata:matcher", "book:label")
+    } == {"filename-parser", "title-matcher", "book-labels"}

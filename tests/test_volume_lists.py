@@ -1,4 +1,5 @@
 """Which chapters make up each volume (issue #337, step 4): app/volume_lists.py and the shelf using it."""
+
 from itertools import count
 
 import pytest
@@ -11,16 +12,32 @@ _ids = count(1000)
 
 
 def book(volume=None, chapter=None, chapter_end=None, pages=30, extra=False):
-    return Book(id=next(_ids), volume=volume, chapter=chapter, chapter_end=chapter_end, extra=extra, hidden=False,
-                page_count=pages)
+    return Book(
+        id=next(_ids),
+        volume=volume,
+        chapter=chapter,
+        chapter_end=chapter_end,
+        extra=extra,
+        hidden=False,
+        page_count=pages,
+    )
 
 
 MDX = "6b8f2a1e-1111-4222-8333-944455556666"
 
 
 def series(volumes=None, chapters=None, split=None, listed=None, status="FINISHED", mdx: str | None = MDX):
-    s = Series(id=1, volumes_total=volumes, chapters_total=chapters, publication_status=status,
-               collection_complete=False, editions=None, edition_volumes=None, volume_split=split, volume_list=listed)
+    s = Series(
+        id=1,
+        volumes_total=volumes,
+        chapters_total=chapters,
+        publication_status=status,
+        collection_complete=False,
+        editions=None,
+        edition_volumes=None,
+        volume_split=split,
+        volume_list=listed,
+    )
     s.set_external_id("mangadex", mdx)
     return s
 
@@ -30,11 +47,15 @@ def kinds(case):
 
 
 def test_mangadex_answer():
-    data = {"result": "ok", "volumes": {
-        "none": {"volume": "none", "chapters": {"60": {}, "61": {}}},
-        "2": {"volume": "2", "chapters": {"7": {}, "8": {}, "8.5": {}, "Extra": {}}},
-        "1": {"volume": "1", "chapters": {"1": {}, "2": {}}},
-        "3": {"volume": "3", "chapters": {}}}}
+    data = {
+        "result": "ok",
+        "volumes": {
+            "none": {"volume": "none", "chapters": {"60": {}, "61": {}}},
+            "2": {"volume": "2", "chapters": {"7": {}, "8": {}, "8.5": {}, "Extra": {}}},
+            "1": {"volume": "1", "chapters": {"1": {}, "2": {}}},
+            "3": {"volume": "3", "chapters": {}},
+        },
+    }
     assert volume_lists.parse_aggregate(data) == [[1, [1, 2]], [2, [7, 8, 8.5]]]
     assert volume_lists.parse_aggregate({"result": "ok", "volumes": []}) == []
 
@@ -85,9 +106,13 @@ def test_which_list_wins():
 
 def test_a_stray_chapter_in_mangadexs_list_pulls_nothing_in():
     files = [book(chapter=c) for c in range(1, 13)]
-    vmap = {"source": "mangadex",
-            "volumes": [{"number": 1, "first": 1, "last": 150, "chapters": [1, 2, 3, 4, 5, 6, 150]},
-                        {"number": 2, "first": 7, "last": 12, "chapters": [7, 8, 9, 10, 11, 12]}]}
+    vmap = {
+        "source": "mangadex",
+        "volumes": [
+            {"number": 1, "first": 1, "last": 150, "chapters": [1, 2, 3, 4, 5, 6, 150]},
+            {"number": 2, "first": 7, "last": 12, "chapters": [7, 8, 9, 10, 11, 12]},
+        ],
+    }
     v1, v2 = [i for i in bookcase(series(), files, vmap)["items"] if i["kind"] == "volume"]
     assert [b.eff_chapter for b in v1["books"]] == [1, 2, 3, 4, 5, 6]
     assert [b.eff_chapter for b in v2["books"]] == [7, 8, 9, 10, 11, 12] and "partial" not in v2
@@ -95,23 +120,38 @@ def test_a_stray_chapter_in_mangadexs_list_pulls_nothing_in():
 
 def test_a_wild_volume_number_in_the_list_doesnt_fill_the_shelf():
     files = [book(chapter=c) for c in (1, 2, 7)]
-    vmap = {"source": "mangadex", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": [1, 2, 3, 4, 5, 6]},
-                                              {"number": 2019, "first": 7, "last": 7, "chapters": [7]}]}
+    vmap = {
+        "source": "mangadex",
+        "volumes": [
+            {"number": 1, "first": 1, "last": 6, "chapters": [1, 2, 3, 4, 5, 6]},
+            {"number": 2019, "first": 7, "last": 7, "chapters": [7]},
+        ],
+    }
     case = bookcase(series(volumes=10), files, vmap)
     assert len(case["items"]) < 40 and case["total"] == 10
-    assert case["items"][-1]["kind"] == "loose"            # chapter 7 isn't put in "volume 2019"
+    assert case["items"][-1]["kind"] == "loose"  # chapter 7 isn't put in "volume 2019"
 
 
 def test_ranges_run_up_to_the_next_volume():
     files = [book(chapter=c) for c in (1, 6, 6.5, 7, 12, 12.5)]
-    vmap = {"source": "estimate", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": None},
-                                              {"number": 2, "first": 7, "last": 12, "chapters": None}]}
+    vmap = {
+        "source": "estimate",
+        "volumes": [
+            {"number": 1, "first": 1, "last": 6, "chapters": None},
+            {"number": 2, "first": 7, "last": 12, "chapters": None},
+        ],
+    }
     v1, v2 = [i for i in bookcase(series(), files, vmap)["items"] if i["kind"] == "volume"]
     assert [b.eff_chapter for b in v1["books"]] == [1, 6, 6.5]
-    assert [b.eff_chapter for b in v2["books"]] == [7, 12, 12.5]   # the last volume: up to just before 13
+    assert [b.eff_chapter for b in v2["books"]] == [7, 12, 12.5]  # the last volume: up to just before 13
     # a gap the owner left between volumes isn't filled: 7-9 belong to neither
-    gap = {"source": "owner", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": None},
-                                          {"number": 2, "first": 10, "last": 12, "chapters": None}]}
+    gap = {
+        "source": "owner",
+        "volumes": [
+            {"number": 1, "first": 1, "last": 6, "chapters": None},
+            {"number": 2, "first": 10, "last": 12, "chapters": None},
+        ],
+    }
     case = bookcase(series(), [book(chapter=c) for c in (1, 8, 10)], gap)
     assert [b.eff_chapter for b in case["items"][-1]["books"]] == [8]
 
@@ -129,23 +169,33 @@ def test_a_guess_never_hides_chapters_in_a_volume_file():
 def test_chapters_only_become_volumes_with_partial_and_missing_ones():
     files = [book(chapter=c) for c in (1, 2, 3, 4, 5, 6, 7, 9, 10, 20, 21)]
     s = series(volumes=4)
-    vmap = {"source": "mangadex", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": [1, 2, 3, 4, 5, 6]},
-                                              {"number": 2, "first": 7, "last": 12, "chapters": [7, 8, 9, 10, 11, 12]},
-                                              {"number": 3, "first": 13, "last": 18, "chapters": None}]}
+    vmap = {
+        "source": "mangadex",
+        "volumes": [
+            {"number": 1, "first": 1, "last": 6, "chapters": [1, 2, 3, 4, 5, 6]},
+            {"number": 2, "first": 7, "last": 12, "chapters": [7, 8, 9, 10, 11, 12]},
+            {"number": 3, "first": 13, "last": 18, "chapters": None},
+        ],
+    }
     case = bookcase(s, files, vmap)
     # no slot for volume 4: the loose chapters 20-21 may be in it
     assert kinds(case) == [("volume", 1), ("volume", 2), ("missing", 3), ("loose", None)]
     v1, v2 = case["items"][:2]
     assert v1["source"] == "mangadex" and v1["chapters"] == [1, 6] and "partial" not in v1 and len(v1["books"]) == 6
     assert v2["partial"] == {"have": 3, "of": 6} and v2["chapters"] == [7, 12]
-    assert case["items"][-1]["chapters"] == [20, 21]       # newer than the list: still loose
+    assert case["items"][-1]["chapters"] == [20, 21]  # newer than the list: still loose
     assert case["total"] == 4
 
 
 def test_the_list_folds_chapters_into_a_whole_volume_file():
     whole, c3, c4, c8 = book(volume=1, pages=190), book(chapter=3), book(chapter=4), book(chapter=8)
-    vmap = {"source": "owner", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": None},
-                                           {"number": 2, "first": 7, "last": 12, "chapters": None}]}
+    vmap = {
+        "source": "owner",
+        "volumes": [
+            {"number": 1, "first": 1, "last": 6, "chapters": None},
+            {"number": 2, "first": 7, "last": 12, "chapters": None},
+        ],
+    }
     case = bookcase(series(), [whole, c3, c4, c8], vmap)
     v1, v2 = case["items"]
     assert v1["books"] == [whole] and v1["also"] == [c3, c4] and v1["source"] == "file"
@@ -153,9 +203,14 @@ def test_the_list_folds_chapters_into_a_whole_volume_file():
 
 
 def test_estimate_spines_and_ranges_that_only_overlap():
-    files = [book(chapter=1, chapter_end=4), book(chapter=5, chapter_end=8)]   # 5-8 crosses the split
-    vmap = {"source": "estimate", "volumes": [{"number": 1, "first": 1, "last": 6, "chapters": None},
-                                              {"number": 2, "first": 7, "last": 12, "chapters": None}]}
+    files = [book(chapter=1, chapter_end=4), book(chapter=5, chapter_end=8)]  # 5-8 crosses the split
+    vmap = {
+        "source": "estimate",
+        "volumes": [
+            {"number": 1, "first": 1, "last": 6, "chapters": None},
+            {"number": 2, "first": 7, "last": 12, "chapters": None},
+        ],
+    }
     case = bookcase(series(), files, vmap)
     assert kinds(case) == [("volume", 1), ("missing", 2), ("loose", None)]
     assert case["items"][0]["source"] == "estimate" and case["items"][0]["partial"] == {"have": 4, "of": 6}
@@ -165,6 +220,7 @@ def _hana(client):
     """By its folder: other tests may match it to metadata, which changes its title."""
     from app.db import SessionLocal
     from app.models import Series
+
     with SessionLocal() as db:
         return db.query(Series).filter(Series.folder_name == "Hana to Akuma").one().id
 
@@ -179,8 +235,8 @@ def test_owner_split_api(client):
         case = client.get(url).json()
         assert case["volumes"]["source"] == "owner" and case["volumes"]["split"] == [[1, 9], [10, 20], [50, 60]]
         by_number = {i.get("number"): (i["kind"], i) for i in case["items"] if "number" in i}
-        assert by_number[2][0] == "missing"                    # nothing of chapters 10-20 here
-        assert by_number[3][1]["source"] == "owner" and by_number[3][1]["partial"]["of"] == 11   # ch 52
+        assert by_number[2][0] == "missing"  # nothing of chapters 10-20 here
+        assert by_number[3][1]["source"] == "owner" and by_number[3][1]["partial"]["of"] == 11  # ch 52
         # the spines' choice is kept when only the split is sent, and the other way round
         assert client.patch(url, json={"spine_from": "series"}).status_code == 200
         assert client.get(url).json()["volumes"]["split"] == [[1, 9], [10, 20], [50, 60]]
@@ -193,14 +249,21 @@ def test_mangadex_list_is_asked_in_the_background(client, monkeypatch):
     from app.db import SessionLocal
     from app.metadata import http
     from app.models import Series
+
     sid = _hana(client)
     mdx = "6b8f2a1e-1111-4222-8333-944455556666"
     asked = []
 
     def fake_get_json(u, **kw):
         asked.append(u)
-        return {"result": "ok", "volumes": {"2": {"chapters": {str(c): {} for c in range(7, 13)}},
-                                            "9": {"chapters": {str(c): {} for c in range(49, 56)}}}}
+        return {
+            "result": "ok",
+            "volumes": {
+                "2": {"chapters": {str(c): {} for c in range(7, 13)}},
+                "9": {"chapters": {str(c): {} for c in range(49, 56)}},
+            },
+        }
+
     monkeypatch.setattr(http, "get_json", fake_get_json)
     monkeypatch.setattr(volume_lists, "_start", lambda *a: volume_lists._fetch(*a))  # at once, not in a thread
     with SessionLocal() as db:
@@ -210,7 +273,7 @@ def test_mangadex_list_is_asked_in_the_background(client, monkeypatch):
     try:
         first = client.get(url).json()
         assert first["volumes"]["pending"] is True and asked == [volume_lists.AGGREGATE.format(id=mdx)]
-        case = client.get(url).json()                          # the list is there now: not asked again
+        case = client.get(url).json()  # the list is there now: not asked again
         assert len(asked) == 1 and case["volumes"]["source"] == "mangadex" and not case["volumes"]["pending"]
         v9 = next(i for i in case["items"] if i.get("number") == 9)
         assert v9["source"] == "mangadex" and v9["partial"] == {"have": 1, "of": 7}

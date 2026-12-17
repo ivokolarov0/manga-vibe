@@ -1,4 +1,5 @@
 """Every web script must parse: one syntax error stops the whole UI from loading."""
+
 import shutil
 import subprocess
 from pathlib import Path

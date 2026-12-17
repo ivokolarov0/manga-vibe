@@ -10,6 +10,7 @@ folders on Windows report nothing. Folders on such file systems (NO_EVENTS) are 
 POLL_SECONDS instead, and so is a folder the system can't watch (e.g. Linux's limit on watched
 folders). WATCH_FOLDERS=poll checks every folder that way.
 """
+
 import logging
 import os
 import re
@@ -131,8 +132,12 @@ class Watcher:
         handler = _Handler(self.pending, lib_id, Path(root))
         kind = file_system(root) if self.mode != "poll" else None
         if kind in NO_EVENTS:
-            log.info("%s is on a %s file system, which doesn't report changes: checking it every %d "
-                     "seconds instead", root, kind, POLL_SECONDS)
+            log.info(
+                "%s is on a %s file system, which doesn't report changes: checking it every %d seconds instead",
+                root,
+                kind,
+                POLL_SECONDS,
+            )
         elif self.mode != "poll":
             observer = Observer()
             try:
@@ -142,8 +147,9 @@ class Watcher:
                 return observer
             except OSError as e:
                 observer.stop()
-                log.warning("Can't watch %s for changes (%s); checking it every %d seconds instead",
-                            root, e, POLL_SECONDS)
+                log.warning(
+                    "Can't watch %s for changes (%s); checking it every %d seconds instead", root, e, POLL_SECONDS
+                )
         observer = PollingObserver(timeout=POLL_SECONDS)
         try:
             observer.schedule(handler, root, recursive=True)

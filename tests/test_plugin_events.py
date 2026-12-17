@@ -1,4 +1,5 @@
 """Plugin API v2: reading events, settings fields, global actions, web callback."""
+
 import shutil
 from pathlib import Path
 
@@ -12,6 +13,7 @@ PLUGIN = Path(__file__).parent.parent / "examples" / "plugins" / "reading_log.py
 @pytest.fixture()
 def log_plugin(client):
     from app.plugins import manager
+
     dest = TMP / "data" / "plugins" / "reading_log.py"
     shutil.copy(PLUGIN, dest)
     client.post("/api/plugins/reload")
@@ -31,11 +33,12 @@ def plugin_info(client):
 
 def test_reading_events(client, log_plugin):
     from app.plugins import manager
+
     sid = series_id(client, "Series B")
     client.post(f"/api/series/{sid}/mark-unread")
     manager.wait_idle()
     client.post("/api/plugins/reading-log/actions/clear")
-    book =client.get(f"/api/series/{sid}/books").json()[0]
+    book = client.get(f"/api/series/{sid}/books").json()[0]
 
     client.put(f"/api/books/{book['id']}/progress", json={"page": 1})
     client.put(f"/api/books/{book['id']}/progress", json={"page": 1})  # same page again: no new event
@@ -66,6 +69,7 @@ def test_plugin_changes_do_not_fire_events(client, log_plugin):
     from app.db import SessionLocal
     from app.models import Series
     from app.plugins import Context, manager
+
     sid = series_id(client, "Series B")
     client.post("/api/plugins/reading-log/actions/clear")
     with SessionLocal() as db:
@@ -107,8 +111,15 @@ def test_secret_settings_never_sent_back(client):
     try:
         client.put("/api/plugins/secret-test/settings", json={"token": "abc"})
         info = next(p for p in client.get("/api/plugins").json()["plugins"] if p["id"] == "secret-test")
-        assert info["settings"][0] == {"key": "token", "label": "Token", "help": "", "secret": True,
-                                       "options": [], "value": "", "saved": True}
+        assert info["settings"][0] == {
+            "key": "token",
+            "label": "Token",
+            "help": "",
+            "secret": True,
+            "options": [],
+            "value": "",
+            "saved": True,
+        }
     finally:
         del manager.plugins["secret-test"]
 
@@ -119,8 +130,9 @@ def test_dropdown_setting_with_a_default(client):
 
     class Modes(Plugin):
         id = "mode-test"
-        settings_fields = [SettingDef("mode", "Mode", options=[("auto", "Automatic"), ("manual", "Manual")],
-                                      default="auto")]
+        settings_fields = [
+            SettingDef("mode", "Mode", options=[("auto", "Automatic"), ("manual", "Manual")], default="auto")
+        ]
 
     manager.plugins["mode-test"] = p = Modes()
 
@@ -177,8 +189,15 @@ def test_choices_on_the_series_page(client):
     sid = series_id(client, "Series B")
     try:
         s = client.get(f"/api/series/{sid}").json()  # hidden and broken ones are left out
-        assert s["choices"] == [{"plugin": "choice-test", "key": "site", "label": "Site",
-                                 "options": [["reading", "Reading"], ["", "Not on my list"]], "value": None}]
+        assert s["choices"] == [
+            {
+                "plugin": "choice-test",
+                "key": "site",
+                "label": "Site",
+                "options": [["reading", "Reading"], ["", "Not on my list"]],
+                "value": None,
+            }
+        ]
 
         url = f"/api/series/{sid}/choices/choice-test/site"
         assert client.put(url, json={"value": "reading"}).json()["message"] == "Set to reading"
@@ -201,6 +220,7 @@ def test_choices_on_the_series_page(client):
 def test_provider_error_has_the_status_code():
     import httpx
     from app.metadata import http
+
     old = http.transport
     http.transport = httpx.MockTransport(lambda req: httpx.Response(404, json={"error": "not_found"}))
     try:

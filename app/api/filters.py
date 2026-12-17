@@ -2,6 +2,7 @@
 never a locked one), and the SQL pieces the library filters use. The filters themselves are the
 `library-query` job's (issue #204): app/plugins/builtin/library_query/, reached through
 app/plugins/query.py."""
+
 from collections.abc import Iterable
 from typing import Any
 
@@ -27,19 +28,28 @@ def reading_aggregates() -> Subquery:
     reading status, unread count and sorting: the stored ones (SeriesTotal, and the current user's
     SeriesRead, kept by the database's triggers), not a count of every book."""
     mine = and_(SeriesRead.series_id == SeriesTotal.series_id, SeriesRead.user_id == users.current_id())
-    return (select(SeriesTotal.series_id.label("sid"), SeriesTotal.total.label("total"),
-                   func.coalesce(SeriesRead.done, 0).label("done"),
-                   func.coalesce(SeriesRead.started, 0).label("started"),
-                   SeriesTotal.main.label("total_main"),
-                   func.coalesce(SeriesRead.done_main, 0).label("done_main"))
-            .outerjoin(SeriesRead, mine).subquery())
+    return (
+        select(
+            SeriesTotal.series_id.label("sid"),
+            SeriesTotal.total.label("total"),
+            func.coalesce(SeriesRead.done, 0).label("done"),
+            func.coalesce(SeriesRead.started, 0).label("started"),
+            SeriesTotal.main.label("total_main"),
+            func.coalesce(SeriesRead.done_main, 0).label("done_main"),
+        )
+        .outerjoin(SeriesRead, mine)
+        .subquery()
+    )
 
 
 def title_expr(lang: str) -> ColumnElement[str]:
     """The displayed title (empty fields skipped, like display_title), lower case for sorting."""
-    return func.lower(func.coalesce(*[func.nullif(getattr(Series, f), "")
-                                      for f in TITLE_FIELDS.get(lang, TITLE_FIELDS["english"])],
-                                    Series.folder_name))
+    return func.lower(
+        func.coalesce(
+            *[func.nullif(getattr(Series, f), "") for f in TITLE_FIELDS.get(lang, TITLE_FIELDS["english"])],
+            Series.folder_name,
+        )
+    )
 
 
 def status_expr(agg: Subquery) -> ColumnElement[str]:
@@ -49,7 +59,8 @@ def status_expr(agg: Subquery) -> ColumnElement[str]:
         (manual.is_not(None), manual),
         (and_(total_c > 0, agg.c.total_main > 0, agg.c.done_main == agg.c.total_main), "completed"),
         (or_(done_c > 0, func.coalesce(agg.c.started, 0) > 0), "reading"),
-        else_="unread")
+        else_="unread",
+    )
 
 
 def visible_series(db: Session, request: Request) -> list:

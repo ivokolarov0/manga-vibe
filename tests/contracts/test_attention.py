@@ -2,6 +2,7 @@
 keep their keys; a plugin adds a list of its own (shown, counted, ignorable); with the built-in plugin off
 only the others' show.
 """
+
 import json
 
 import pytest
@@ -11,7 +12,7 @@ from tests.conftest import TMP, found
 PLUGINS_DIR = TMP / "data" / "plugins"
 BUILTIN = ["unreadable", "matches", "same", "duplicates", "gaps", "unsupported"]
 
-CODE = '''
+CODE = """
 from app.models import Series
 from app.plugins import Plugin
 
@@ -28,7 +29,7 @@ class NoCover(Plugin):
         rows = ctx.db.query(Series).filter(Series.missing_since.is_(None)).order_by(Series.id).limit(2).all()
         return [{"key": f"nocover:{s.id}", "series_id": s.id, "series": s.folder_name, "text": "No poster"}
                 for s in rows]
-'''
+"""
 
 
 def page_lists(client):

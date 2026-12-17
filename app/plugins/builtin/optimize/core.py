@@ -12,6 +12,7 @@ The only part of the app besides Delete series that changes the owner's files, s
   next scan sees nothing new: reading progress, manual numbers and plugins' per-page data (e.g.
   translations) stay, since the pages are the same pages in the same order.
 """
+
 import io
 import logging
 import os
@@ -53,14 +54,27 @@ TEMP = ".mvopt-"  # hidden: the scanner and the folder watcher skip names starti
 QUEUE_KEY, TOTALS_KEY = "optimize_queue", "optimize_totals"
 THREADS = max(1, (os.cpu_count() or 2) // 2)  # leave the rest for reading
 
-READ_ONLY = ("The manga folder is mounted read-only, so MangaVibe can't change files. To allow it, "
-             "remove `:ro` from the manga folder in the container's settings and recreate the container.")
-NO_PERMISSION = ("MangaVibe's user can't write in this folder. Give it write access to the manga folder, "
-                 "or set PUID/PGID to the user that owns it, and restart the container.")
+READ_ONLY = (
+    "The manga folder is mounted read-only, so MangaVibe can't change files. To allow it, "
+    "remove `:ro` from the manga folder in the container's settings and recreate the container."
+)
+NO_PERMISSION = (
+    "MangaVibe's user can't write in this folder. Give it write access to the manga folder, "
+    "or set PUID/PGID to the user that owns it, and restart the container."
+)
 
 # what the worker is doing, for status() and the badges; one worker at a time
-state: dict[str, Any] = {"thread": None, "series": None, "series_id": None, "book_id": None, "book": 0, "books": 0,
-         "stop": False, "restart": False, "starter": None}
+state: dict[str, Any] = {
+    "thread": None,
+    "series": None,
+    "series_id": None,
+    "book_id": None,
+    "book": 0,
+    "books": 0,
+    "stop": False,
+    "restart": False,
+    "starter": None,
+}
 _state_lock = threading.Lock()
 _queue_lock = threading.Lock()
 
@@ -76,6 +90,7 @@ class Blocked(Skip):
 
 # ---------------------------------------------------------------- one page
 
+
 def _prepare(im: Image.Image) -> Image.Image | None:
     """The page as it looks (EXIF rotation applied), in a mode the encoders take. Colours with an
     embedded profile (Adobe RGB, CMYK…) become sRGB, since the new file has no profile. Grey pages
@@ -90,9 +105,12 @@ def _prepare(im: Image.Image) -> Image.Image | None:
         try:
             if im.mode not in ("RGB", "RGBA", "L", "CMYK"):
                 im = im.convert("RGBA" if alpha else "RGB")
-            converted = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)),
-                                                  ImageCms.createProfile("sRGB"),
-                                                  outputMode="RGBA" if alpha and im.mode == "RGBA" else "RGB")
+            converted = ImageCms.profileToProfile(
+                im,
+                ImageCms.ImageCmsProfile(io.BytesIO(icc)),
+                ImageCms.createProfile("sRGB"),
+                outputMode="RGBA" if alpha and im.mode == "RGBA" else "RGB",
+            )
             if converted is None:  # only with inPlace=True, which this isn't
                 return None
             im = converted
@@ -165,6 +183,7 @@ def _renamed(name: str, fmt: str) -> str:
 
 # ---------------------------------------------------------------- one book
 
+
 def candidate(book: Book | Row) -> bool:
     """True when the book (or a row with its format, error and missing_since) is of a kind this can optimize
     (its pages decide the rest)."""
@@ -204,8 +223,9 @@ def _plan(book: Book, fmt: str) -> tuple[list[str], dict[str, str]]:
     return pages, names
 
 
-def optimize_book(book: Book, fmt: str, quality: int,
-                  should_stop: Stop = lambda: False) -> tuple[Result, tuple[int, float]]:
+def optimize_book(
+    book: Book, fmt: str, quality: int, should_stop: Stop = lambda: False
+) -> tuple[Result, tuple[int, float]]:
     """Convert one book into hidden file(s) next to the old one. Returns (result, the old file's
     signature) for swap_in(), which puts it in place; raises Skip when there's nothing to do."""
     path = Path(book.path)
@@ -244,8 +264,9 @@ def _convert_folder(folder: Path, names: dict[str, str], fmt: str, quality: int,
     return {"pages": done, "path": folder, "format": "folder"}
 
 
-def _convert_archive(book: Book, path: Path, pages: list[str], names: dict[str, str], fmt: str, quality: int,
-                     should_stop: Stop) -> Result:
+def _convert_archive(
+    book: Book, path: Path, pages: list[str], names: dict[str, str], fmt: str, quality: int, should_stop: Stop
+) -> Result:
     """The whole book as a new hidden .cbz next to the old file."""
     target = path if book.format == "zip" else path.with_suffix(".cbz")
     if target != path and target.exists():
@@ -282,8 +303,9 @@ def _convert_archive(book: Book, path: Path, pages: list[str], names: dict[str, 
     return {"temp": temp, "path": target, "format": "zip"}
 
 
-def swap_in(db: Session, book: Book, result: Result, before: tuple[int, float],
-            should_stop: Stop = lambda: False) -> tuple[int, int]:
+def swap_in(
+    db: Session, book: Book, result: Result, before: tuple[int, float], should_stop: Stop = lambda: False
+) -> tuple[int, int]:
     """Put the converted file(s) in place of the old ones and update the book's row, holding the
     scanner's lock so no scan reads the book halfway. Returns (bytes before, bytes after)."""
     while not walker._lock.acquire(timeout=5):  # a full scan is running: wait for it
@@ -374,6 +396,7 @@ def clean_leftovers(folder: Path) -> None:
 
 # ---------------------------------------------------------------- the queue
 
+
 def records(ctx: Context, series: Series | int) -> dict[str, dict]:
     """{book id: what happened to it} for a series: {"size", "mtime", "before", "after"} or "error"."""
     return ctx.get_series_data(series, "books", {}) or {}
@@ -427,12 +450,18 @@ def series_to_optimize(db: Session) -> list[int]:
     """Ids of series with books that may still be optimized (not done at their current file), in
     title order. Two queries, however big the library."""
     from app.plugins.sdk import PluginSeriesData
-    recs = dict(db.query(PluginSeriesData.series_id, PluginSeriesData.value)
-                .filter(PluginSeriesData.plugin == "optimize", PluginSeriesData.key == "books"))
-    rows = (db.query(Book.id, Book.series_id, Book.format, Book.error, Book.missing_since, Book.file_size,
-                     Book.mtime)
-            .join(Series, Book.series_id == Series.id).filter(Series.missing_since.is_(None))
-            .order_by(Series.sort_title, Series.id))
+
+    recs = dict(
+        db.query(PluginSeriesData.series_id, PluginSeriesData.value).filter(
+            PluginSeriesData.plugin == "optimize", PluginSeriesData.key == "books"
+        )
+    )
+    rows = (
+        db.query(Book.id, Book.series_id, Book.format, Book.error, Book.missing_since, Book.file_size, Book.mtime)
+        .join(Series, Book.series_id == Series.id)
+        .filter(Series.missing_since.is_(None))
+        .order_by(Series.sort_title, Series.id)
+    )
     out: list[int] = []
     seen: set[int] = set()
     for b in rows:
@@ -498,6 +527,7 @@ def _work(ctx: Context) -> None:
 
 def plugins_manager() -> PluginManager:
     from app.plugins import manager
+
     return manager
 
 
@@ -505,6 +535,7 @@ def _optimize_series(ctx: Context, series_id: int, should_stop: Stop) -> bool:
     """Optimize the series' books that need it. True when the owner asked for it again while it ran
     (Optimize this series, to retry failed books): it is then done once more."""
     from app.plugins.builtin.optimize import settings_of
+
     series = ctx.db.get(Series, series_id)
     if series is None:
         return False
@@ -557,8 +588,12 @@ def _optimize_one(ctx: Context, book: Book, fmt: str, quality: int, should_stop:
         ctx.db.rollback()
         ctx.db.refresh(book)
         if str(e) in ("Nothing to convert", "No page got smaller"):
-            return {"size": book.file_size, "mtime": book.mtime, "before": book.file_size or 0,
-                    "after": book.file_size or 0}
+            return {
+                "size": book.file_size,
+                "mtime": book.mtime,
+                "before": book.file_size or 0,
+                "after": book.file_size or 0,
+            }
         log.info("Not optimized: %s: %s", book.path, e)
         return {"size": book.file_size, "mtime": book.mtime, "error": str(e)}
     except Exception as e:
@@ -566,8 +601,11 @@ def _optimize_one(ctx: Context, book: Book, fmt: str, quality: int, should_stop:
         log.exception("Optimizing %s failed", book.path)
         return {"size": book.file_size, "mtime": book.mtime, "error": f"{type(e).__name__}: {e}"}
     t = totals(ctx.db)
-    set_setting(ctx.db, TOTALS_KEY, {"books": t.get("books", 0) + 1, "before": t.get("before", 0) + old,
-                                     "after": t.get("after", 0) + new})
+    set_setting(
+        ctx.db,
+        TOTALS_KEY,
+        {"books": t.get("books", 0) + 1, "before": t.get("before", 0) + old, "after": t.get("after", 0) + new},
+    )
     log.info("Optimized %s: %s -> %s in %.0fs", book.file_name, _size(old), _size(new), time.monotonic() - t0)
     return {"size": book.file_size, "mtime": book.mtime, "before": old, "after": new}
 

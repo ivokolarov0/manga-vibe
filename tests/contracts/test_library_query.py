@@ -4,6 +4,7 @@ built-in "Library filters and sorting" and the example that extends it.
 To check your own plugin: put its file in examples/plugins (or point PLUGINS at its path) and add it
 below. Each test runs with that plugin doing the job, through the app's own API.
 """
+
 import shutil
 from pathlib import Path
 
@@ -93,8 +94,10 @@ def test_every_filter_works_and_narrows(doing, client):
 def test_every_parameter_is_kept_by_saved_searches(doing, client):
     _, schema = doing
     query = "&".join(f"{k}={v}" for f in schema["filters"] for k, v in sample(f, client).items())
-    saved = client.post("/api/plugins/saved-searches/api/searches",
-                        json={"name": "contract", "query": query + "&page=3&sort=" + schema["sorts"][-1]["key"]})
+    saved = client.post(
+        "/api/plugins/saved-searches/api/searches",
+        json={"name": "contract", "query": query + "&page=3&sort=" + schema["sorts"][-1]["key"]},
+    )
     assert saved.status_code == 200, saved.text
     try:
         kept = saved.json()["query"]
@@ -124,6 +127,7 @@ def test_a_hidden_series_stays_hidden(doing, client, monkeypatch):
     """What another plugin hides (series_filter, e.g. a locked library) no filter or sort brings back."""
     from app.models import Series
     from app.plugins import manager
+
     _, schema = doing
     hide = ids(client)[0]
     monkeypatch.setattr(manager, "series_conditions", lambda db, request: [Series.id != hide])

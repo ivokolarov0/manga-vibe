@@ -17,6 +17,7 @@ Its API, at /api/plugins/content-limits/api/ (admins):
 - PUT series/<id> {rating: null | "safe" | "suggestive" | "mature"}: the owner's own rating (null: the
   metadata's again)
 """
+
 import re
 import threading
 import time
@@ -32,8 +33,17 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import users
 from app.plugins import Context, Plugin, activity, manager
-from app.plugins.sdk import (Book, Link, Route, SessionLocal, Series, content_rating, get_or_404, get_setting,
-                             set_setting)
+from app.plugins.sdk import (
+    Book,
+    Link,
+    Route,
+    SessionLocal,
+    Series,
+    content_rating,
+    get_or_404,
+    get_setting,
+    set_setting,
+)
 from app.users import manage
 from app.plugins.web import plugin_ctx
 
@@ -100,8 +110,11 @@ def _series_rating(db: Session, kind: str, item_id: int) -> tuple[bool, str | No
             return hit[0]
     table = Book if kind == "books" else Link
     sid = item_id if kind == "series" else db.execute(select(table.series_id).where(table.id == item_id)).scalar()
-    row = db.execute(select(Series.content_rating_manual, Series.content_rating).where(Series.id == sid)).first() \
-        if sid is not None else None
+    row = (
+        db.execute(select(Series.content_rating_manual, Series.content_rating).where(Series.id == sid)).first()
+        if sid is not None
+        else None
+    )
     found = (row is not None, (row[0] or row[1]) if row else None)
     with _lock:
         if len(_cache["rating_of"]) > 50000:
@@ -171,8 +184,12 @@ def put_limit(user_id: int, body: LimitBody, ctx: Context = Depends(plugin_ctx))
     invalidate()
     if before != after:
         user = manager.find_user(ctx.db, user_id)
-        activity.log("account.content_limit_changed", user.name if user else "", target=("account", user_id),
-                     details={"old": before, "new": after})
+        activity.log(
+            "account.content_limit_changed",
+            user.name if user else "",
+            target=("account", user_id),
+            details={"old": before, "new": after},
+        )
     return {"ok": True, "limit": after}
 
 
@@ -191,10 +208,17 @@ def put_rating(series_id: int, body: RatingBody, ctx: Context = Depends(plugin_c
     ctx.db.commit()
     content_rating.changed()
     if old != body.rating:
-        activity.log("metadata.changed", s.folder_name, target=("series", s.id),
-                     details={"fields": ["content_rating"], "old": old, "new": body.rating})
-    return {"ok": True, "content_rating": s.content_rating_manual or s.content_rating,
-            "content_rating_manual": s.content_rating_manual}
+        activity.log(
+            "metadata.changed",
+            s.folder_name,
+            target=("series", s.id),
+            details={"fields": ["content_rating"], "old": old, "new": body.rating},
+        )
+    return {
+        "ok": True,
+        "content_rating": s.content_rating_manual or s.content_rating,
+        "content_rating_manual": s.content_rating_manual,
+    }
 
 
 class ContentLimits(Plugin):
@@ -202,16 +226,23 @@ class ContentLimits(Plugin):
     category = "system"
     name = "Content rating limits"
     version = "1.0"
-    description = ("With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), "
-                   "e.g. kids only see Safe series, everywhere. Admins have no limit. Built in.")
-    permissions = ["Hides series above an account's limit everywhere, their books and pages too",
-                   "Adds the limit to Settings → Accounts and the rating to a series' Edit"]
+    description = (
+        "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), "
+        "e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
+    )
+    permissions = [
+        "Hides series above an account's limit everywhere, their books and pages too",
+        "Adds the limit to Settings → Accounts and the rating to a series' Edit",
+    ]
     router = router
     middleware = ContentGuard
     js = _read("content_limits.js")
     css = _read("content_limits.css")
-    html = {"account-row": _read("account_row.html"), "series-edit": _read("edit_field.html"),
-            "series-panels": _read("series_panel.html")}
+    html = {
+        "account-row": _read("account_row.html"),
+        "series-edit": _read("edit_field.html"),
+        "series-panels": _read("series_panel.html"),
+    }
 
     def on_start(self, ctx: Context, /) -> None:
         invalidate()

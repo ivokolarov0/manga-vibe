@@ -1,5 +1,6 @@
 """Auto-scroll in vertical mode (#399): its settings, and MangaVibe.reader.autoScroll() (Plugin API 55)
 passed from the page script through the reader host to the image reader."""
+
 from pathlib import Path
 
 from app.plugins import API_VERSION
@@ -31,12 +32,13 @@ def test_script_api():
     assert "autoScroll: (on = true, speed = null) => Reader.autoScroll(on, speed)" in APP
     assert 'imgCall("autoScroll", !!on, speed)' in HOST
     assert "pan, autoScroll," in HOST
-    registered = IMAGES[IMAGES.index('MangaVibe.registerReader("image-reader"'):]
+    registered = IMAGES[IMAGES.index('MangaVibe.registerReader("image-reader"') :]
     assert "autoScroll: setAutoScroll" in registered
 
 
 def test_speed_steps_match():
     # the server's steps (1-10) and the reader's speeds in px per second
     from app.api.system import SCROLL_SPEEDS
-    speeds = IMAGES[IMAGES.index("const SPEEDS = ["):].split("]", 1)[0]
+
+    speeds = IMAGES[IMAGES.index("const SPEEDS = [") :].split("]", 1)[0]
     assert len(speeds.split(",")) == len(SCROLL_SPEEDS) == 10

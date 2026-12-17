@@ -11,6 +11,7 @@ It shows the pattern a slow page plugin (e.g. a translator) follows:
 
 The "work" here is only measuring the page: its size and how dark it is.
 """
+
 import io
 import queue
 import threading
@@ -50,13 +51,17 @@ class PageInfo(Plugin):
         info = done.get(page)
         if info is None:
             return Overlay(pending=True, message="Working…")
-        return Overlay(boxes=[Box(0.02, 0.94, 0.5, 0.05, text=info, title="Made by the Page info plugin",
-                                  cls="page-info")])
+        return Overlay(
+            boxes=[Box(0.02, 0.94, 0.5, 0.05, text=info, title="Made by the Page info plugin", cls="page-info")]
+        )
 
     def book_badges(self, ctx: Context, books: list[Book], /) -> dict[int, str]:
         done = ctx.page_data_counts(books)
-        return {b.id: ("Info ✓" if done[b.id] >= b.page_count else f"Info {done[b.id]}/{b.page_count}")
-                for b in books if b.id in done}
+        return {
+            b.id: ("Info ✓" if done[b.id] >= b.page_count else f"Info {done[b.id]}/{b.page_count}")
+            for b in books
+            if b.id in done
+        }
 
     def run_book_action(self, ctx: Context, key: str, book: Book, /) -> ActionResult:
         if key == "clear":

@@ -33,6 +33,7 @@ Arguments: --tray starts in the tray only (start at sign-in), --browser opens th
 the window, --headless runs only the server (no window, tray or browser), --quit asks a running
 MangaVibe to quit (the installer).
 """
+
 import argparse
 import json
 import os
@@ -62,14 +63,17 @@ def desktop_module(platform: str | None = None) -> str:
     """windows, mac or linux: this platform's window module, and the app/updater.py PLATFORM whose
     installer files a version is compared with."""
     return DESKTOP_MODULES.get(platform or sys.platform, "linux")
-RESTART_EXIT = 75   # the app exits with this to be started again (app/updater.py restart())
-MAX_TRIES = 3       # failed starts before a downloaded version is given up (as in docker/entrypoint.sh)
+
+
+RESTART_EXIT = 75  # the app exits with this to be started again (app/updater.py restart())
+MAX_TRIES = 3  # failed starts before a downloaded version is given up (as in docker/entrypoint.sh)
 LOG_MAX = 5 * 1024 * 1024
 CRASH_WINDOW = 600  # seconds: 3 crashes of a running app within this time and the launcher gives up
 DEFAULT_PORT = 8090
 
 
 # ---------------- settings ----------------
+
 
 def data_dir(platform: str | None = None) -> Path:
     """DATA_DIR from the environment, else where each platform keeps an app's data:
@@ -126,8 +130,12 @@ def settings(data: Path) -> dict[str, Any]:
     # Only this PC by default: a laptop on a café's Wi-Fi doesn't show its library to the room.
     # "host": "0.0.0.0" lets phones and tablets on the network read too (Windows asks about the firewall).
     host = os.environ.get("HOST", "").strip() or str(saved.get("host") or "127.0.0.1")
-    return {"port": port, "host": host, "library_paths": paths,
-            "open_browser": saved.get("open_browser", True) is not False}
+    return {
+        "port": port,
+        "host": host,
+        "library_paths": paths,
+        "open_browser": saved.get("open_browser", True) is not False,
+    }
 
 
 def first_run_needed(data: Path, desktop: ModuleType | None) -> bool:
@@ -148,6 +156,7 @@ def install_sha(install: Path = INSTALL) -> str:
 
 
 # ---------------- which code runs (docker/entrypoint.sh) ----------------
+
 
 def _read(path: Path) -> str | None:
     try:
@@ -209,6 +218,7 @@ def pick_code(code: Path, base_sha: str, auto_update: bool = True, say: Say | No
 
 
 # ---------------- log ----------------
+
 
 class LogFile:
     """DATA_DIR\\logs\\mangavibe.log; at LOG_MAX it moves to mangavibe.1.log and starts again."""
@@ -302,15 +312,25 @@ def _no_console() -> bool:
         return True
 
 
-def _dialog_command(message: str, platform: str | None = None,
-                    which: Callable[[str], str | None] | None = None) -> list[str] | None:
+def _dialog_command(
+    message: str, platform: str | None = None, which: Callable[[str], str | None] | None = None
+) -> list[str] | None:
     """The command that shows `message` on a Mac or Linux desktop, or None when there is none. The
     text goes in as an argument, never into a script, so quotes in it can't break anything."""
     import shutil
+
     platform, which = platform or sys.platform, which or shutil.which
     if platform == "darwin":
-        return ["osascript", "-e", "on run argv", "-e",
-                'display alert "MangaVibe" message (item 1 of argv) as warning', "-e", "end run", message]
+        return [
+            "osascript",
+            "-e",
+            "on run argv",
+            "-e",
+            'display alert "MangaVibe" message (item 1 of argv) as warning',
+            "-e",
+            "end run",
+            message,
+        ]
     if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         return None  # no desktop to show it on
     if which("zenity"):
@@ -330,6 +350,7 @@ def tell(message: str) -> None:
     try:
         if sys.platform == "win32":  # pythonw.exe (stderr may be _StderrToLog)
             import ctypes
+
             ctypes.windll.user32.MessageBoxW(None, message, "MangaVibe", 0x30)  # MB_ICONWARNING
             return
         cmd = _dialog_command(message)
@@ -341,21 +362,24 @@ def tell(message: str) -> None:
 
 # ---------------- the app process ----------------
 
+
 def app_env(data: Path, opts: dict[str, Any], app_dir: Path, install: Path = INSTALL) -> dict[str, str]:
     env = dict(os.environ)
-    env.update({
-        "DATA_DIR": str(data),
-        "PORT": str(opts["port"]),
-        # no folders chosen: "," is an empty list to the app (an empty value would mean its /manga),
-        # and the person adds folders in Settings > Library folders
-        "LIBRARY_PATHS": ",".join(opts["library_paths"]) or ",",
-        "MANGAVIBE_INSTALL": str(install),  # app/config.py: base\ and app\ take the Docker image's place
-        "PYTHONUNBUFFERED": "1",
-        "PYTHONUTF8": "1",
-        # packages someone once put in %APPDATA%\Python with `pip install --user` must not replace
-        # the install's own (also for what the app starts itself: the updater's test run, uv)
-        "PYTHONNOUSERSITE": "1",
-    })
+    env.update(
+        {
+            "DATA_DIR": str(data),
+            "PORT": str(opts["port"]),
+            # no folders chosen: "," is an empty list to the app (an empty value would mean its /manga),
+            # and the person adds folders in Settings > Library folders
+            "LIBRARY_PATHS": ",".join(opts["library_paths"]) or ",",
+            "MANGAVIBE_INSTALL": str(install),  # app/config.py: base\ and app\ take the Docker image's place
+            "PYTHONUNBUFFERED": "1",
+            "PYTHONUTF8": "1",
+            # packages someone once put in %APPDATA%\Python with `pip install --user` must not replace
+            # the install's own (also for what the app starts itself: the updater's test run, uv)
+            "PYTHONNOUSERSITE": "1",
+        }
+    )
     env.pop("PYTHONHOME", None)
     tools = install / "tools"
     if tools.is_dir():  # app/scanner/archives.py looks for 7z on PATH
@@ -383,8 +407,21 @@ def python_exe(install: Path | None = None) -> str:
 
 
 def app_command(app_dir: Path, opts: dict[str, Any]) -> list[str]:
-    return [python_exe(), "-s", "-m", "uvicorn", "app.main:app", "--app-dir", str(app_dir),  # -s: no user site
-            "--host", opts["host"], "--port", str(opts["port"]), "--proxy-headers", "--no-access-log"]
+    return [
+        python_exe(),
+        "-s",
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        str(app_dir),  # -s: no user site
+        "--host",
+        opts["host"],
+        "--port",
+        str(opts["port"]),
+        "--proxy-headers",
+        "--no-access-log",
+    ]
 
 
 def _kill_with_launcher(proc: App) -> None:
@@ -398,21 +435,40 @@ def _kill_with_launcher(proc: App) -> None:
     from ctypes import wintypes
 
     class Basic(ctypes.Structure):
-        _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
-                    ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
-                    ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
-                    ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
-                    ("SchedulingClass", wintypes.DWORD)]
+        _fields_ = [
+            ("PerProcessUserTimeLimit", ctypes.c_int64),
+            ("PerJobUserTimeLimit", ctypes.c_int64),
+            ("LimitFlags", wintypes.DWORD),
+            ("MinimumWorkingSetSize", ctypes.c_size_t),
+            ("MaximumWorkingSetSize", ctypes.c_size_t),
+            ("ActiveProcessLimit", wintypes.DWORD),
+            ("Affinity", ctypes.c_size_t),
+            ("PriorityClass", wintypes.DWORD),
+            ("SchedulingClass", wintypes.DWORD),
+        ]
 
     class Io(ctypes.Structure):
-        _fields_ = [(n, ctypes.c_uint64) for n in ("ReadOperationCount", "WriteOperationCount",
-                                                    "OtherOperationCount", "ReadTransferCount",
-                                                    "WriteTransferCount", "OtherTransferCount")]
+        _fields_ = [
+            (n, ctypes.c_uint64)
+            for n in (
+                "ReadOperationCount",
+                "WriteOperationCount",
+                "OtherOperationCount",
+                "ReadTransferCount",
+                "WriteTransferCount",
+                "OtherTransferCount",
+            )
+        ]
 
     class Extended(ctypes.Structure):
-        _fields_ = [("BasicLimitInformation", Basic), ("IoInfo", Io),
-                    ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
-                    ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+        _fields_ = [
+            ("BasicLimitInformation", Basic),
+            ("IoInfo", Io),
+            ("ProcessMemoryLimit", ctypes.c_size_t),
+            ("JobMemoryLimit", ctypes.c_size_t),
+            ("PeakProcessMemoryUsed", ctypes.c_size_t),
+            ("PeakJobMemoryUsed", ctypes.c_size_t),
+        ]
 
     k32 = ctypes.WinDLL("kernel32", use_last_error=True)
     k32.CreateJobObjectW.restype = wintypes.HANDLE
@@ -422,19 +478,30 @@ def _kill_with_launcher(proc: App) -> None:
     job = k32.CreateJobObjectW(None, None)
     info = Extended()
     info.BasicLimitInformation.LimitFlags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-    ok = (job and k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))  # extended info
-          and k32.AssignProcessToJobObject(job, int(proc._handle)))
+    ok = (
+        job
+        and k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info))  # extended info
+        and k32.AssignProcessToJobObject(job, int(proc._handle))
+    )
     if not ok:
-        log(f"Could not tie the app to the launcher (error {ctypes.get_last_error()}); "
-            "ending the launcher may leave the app running")
+        log(
+            f"Could not tie the app to the launcher (error {ctypes.get_last_error()}); "
+            "ending the launcher may leave the app running"
+        )
     proc._mangavibe_job = job  # the handle stays open as long as the launcher runs
 
 
 def start_app(app_dir: Path, data: Path, opts: dict[str, Any]) -> App:
     flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-    proc = subprocess.Popen(app_command(app_dir, opts), cwd=str(app_dir), env=app_env(data, opts, app_dir),
-                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            creationflags=flags)
+    proc = subprocess.Popen(
+        app_command(app_dir, opts),
+        cwd=str(app_dir),
+        env=app_env(data, opts, app_dir),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        creationflags=flags,
+    )
     _kill_with_launcher(proc)
 
     def copy() -> None:
@@ -475,6 +542,7 @@ def answers(host: str, port: int, timeout: float = 2) -> bool:
 
 def port_taken(host: str, port: int) -> bool:
     import socket
+
     try:
         with socket.create_connection((reach_at(host), port), timeout=1):
             return True
@@ -536,8 +604,7 @@ def stop_app(proc: App | None, wait: float = 15) -> None:
         proc.kill()
 
 
-def supervise(data: Path, opts: dict[str, Any], on_up: Callable[[str], object],
-              control: Control | None = None) -> int:
+def supervise(data: Path, opts: dict[str, Any], on_up: Callable[[str], object], control: Control | None = None) -> int:
     """Start the app and start it again after an update or a crash, until it stops for good.
     on_up(url) is called each time it answers. control: {"proc": the running app, "stopping": set by
     Quit in the tray, which then stops the app with stop_app()}. Returns the exit code."""
@@ -576,8 +643,11 @@ def supervise(data: Path, opts: dict[str, Any], on_up: Callable[[str], object],
             if rc != 0:
                 tell(f"MangaVibe stopped with an error (exit code {rc}). The log is in {log_dir(data)}.")
             return rc
-        log("MangaVibe exited to be restarted" if rc == RESTART_EXIT
-            else f"MangaVibe exited with code {rc}, starting it again")
+        log(
+            "MangaVibe exited to be restarted"
+            if rc == RESTART_EXIT
+            else f"MangaVibe exited with code {rc}, starting it again"
+        )
 
 
 def _desktop(platform: str | None = None) -> ModuleType | None:
@@ -590,6 +660,7 @@ def _desktop(platform: str | None = None) -> ModuleType | None:
     try:
         sys.path.insert(0, str(INSTALL))
         import importlib
+
         desktop = importlib.import_module(name)
         if not desktop.tray_available():
             log(getattr(desktop, "NO_TRAY", "No tray icon on this system") + "; MangaVibe opens in the browser")
@@ -652,8 +723,11 @@ def run(argv: list[str] | None = None) -> int:
     args.add_argument("--tray", action="store_true", help="start in the tray, without a window (start at sign-in)")
     args.add_argument("--browser", action="store_true", help="open the browser instead of the MangaVibe window")
     args.add_argument("--quit", action="store_true", help="ask a running MangaVibe to quit, and wait (the installer)")
-    args.add_argument("--headless", action="store_true",
-                      help="only the server: no window, tray or browser (the release workflow's check)")
+    args.add_argument(
+        "--headless",
+        action="store_true",
+        help="only the server: no window, tray or browser (the release workflow's check)",
+    )
     args = args.parse_args(argv)
     data = data_dir()
     if args.quit:  # before the log: --quit mustn't make a data folder where there is none
@@ -684,16 +758,22 @@ def run(argv: list[str] | None = None) -> int:
             open_browser(host, port)
         return 0
     elif port_taken(host, port):
-        tell(f"Port {port} is used by another program, so MangaVibe can't start. "
-             f"Choose another port in {data / 'launcher.json'}.")
+        tell(
+            f"Port {port} is used by another program, so MangaVibe can't start. "
+            f"Choose another port in {data / 'launcher.json'}."
+        )
         return 1
-    log(f"Starting MangaVibe from {INSTALL}, data in {data}, "
-        + ("first run: asking for the settings" if first_run else f"{host} port {port}"))
+    log(
+        f"Starting MangaVibe from {INSTALL}, data in {data}, "
+        + ("first run: asking for the settings" if first_run else f"{host} port {port}")
+    )
     hidden = (args.tray or args.headless or not opts["open_browser"]) and not first_run
     if desktop is not None:
         if not window and not args.browser:
-            log(getattr(desktop, "NO_WINDOW", "The app window can't be shown here")
-                + ", so MangaVibe opens in the browser")
+            log(
+                getattr(desktop, "NO_WINDOW", "The app window can't be shown here")
+                + ", so MangaVibe opens in the browser"
+            )
         url = _url(host, port, "/").replace("127.0.0.1", "localhost", 1)
         extra = {"first_run": True} if first_run else {}
         app = desktop.Desktop(INSTALL, data, url, log, start_hidden=hidden, with_window=window, **extra)

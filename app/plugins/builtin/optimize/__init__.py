@@ -5,6 +5,7 @@ in Settings -> Plugins -> Optimize. Starts switched off: it replaces the owner's
 How it converts and swaps files safely is in core.py. MangaVibe shows every format in any browser
 (pages are sent to the reader as WebP), but other comic apps may not open JPEG XL or AVIF.
 """
+
 from pathlib import Path
 
 from app.plugins import Action, ActionResult, Context, Plugin, SettingDef
@@ -13,8 +14,9 @@ from app.plugins.builtin.optimize import core
 
 FORMAT_OPTIONS = [("jxl", "JPEG XL (smallest)"), ("avif", "AVIF"), ("webp", "WebP (opens in the most apps)")]
 QUALITY_OPTIONS = [("high", "High (bigger files)"), ("normal", "Normal"), ("small", "Small (smaller files)")]
-REPLACES = ("Pages are converted to {fmt} and the old files are replaced. The original pages can't be "
-            "brought back. Continue?")
+REPLACES = (
+    "Pages are converted to {fmt} and the old files are replaced. The original pages can't be brought back. Continue?"
+)
 
 
 def settings_of(ctx: Context) -> tuple[str, int]:
@@ -34,23 +36,44 @@ class Optimize(Plugin):
     name = "Optimize"
     category = ["library", "system"]  # listed under Library; tagged System (maintenance)
     version = "1.0"
-    description = ("Makes books smaller: converts PNG and JPEG pages to JPEG XL (or AVIF, WebP), lossy. "
-                   "For one series from its page, or for all of them here. It replaces your files. Built in.")
-    permissions = ["Replaces book files in your manga folder when you ask it to (never on its own)",
-                   "Connects to nothing"]
+    description = (
+        "Makes books smaller: converts PNG and JPEG pages to JPEG XL (or AVIF, WebP), lossy. "
+        "For one series from its page, or for all of them here. It replaces your files. Built in."
+    )
+    permissions = [
+        "Replaces book files in your manga folder when you ask it to (never on its own)",
+        "Connects to nothing",
+    ]
     enabled_by_default = False
     settings_fields = [
-        SettingDef("format", "Convert pages to", options=FORMAT_OPTIONS, default="jxl",
-                   help="MangaVibe shows all three in every browser. Other comic apps may not open "
-                        "JPEG XL or AVIF."),
-        SettingDef("quality", "Quality", options=QUALITY_OPTIONS, default="normal",
-                   help="Lossy: Normal looks the same as the original when reading."),
+        SettingDef(
+            "format",
+            "Convert pages to",
+            options=FORMAT_OPTIONS,
+            default="jxl",
+            help="MangaVibe shows all three in every browser. Other comic apps may not open JPEG XL or AVIF.",
+        ),
+        SettingDef(
+            "quality",
+            "Quality",
+            options=QUALITY_OPTIONS,
+            default="normal",
+            help="Lossy: Normal looks the same as the original when reading.",
+        ),
     ]
-    actions = [Action("optimize", "Optimize this series",
-                      confirm=REPLACES.format(fmt="the format picked in Settings → Plugins → Optimize"))]
+    actions = [
+        Action(
+            "optimize",
+            "Optimize this series",
+            confirm=REPLACES.format(fmt="the format picked in Settings → Plugins → Optimize"),
+        )
+    ]
     global_actions = [
-        Action("all", "Optimize all series", confirm=REPLACES.format(fmt="the format picked above")
-               + " This can take hours; reading works meanwhile."),
+        Action(
+            "all",
+            "Optimize all series",
+            confirm=REPLACES.format(fmt="the format picked above") + " This can take hours; reading works meanwhile.",
+        ),
         Action("stop", "Stop"),
     ]
 
@@ -98,8 +121,12 @@ class Optimize(Plugin):
     def _writable(ctx: Context, ids: list[int]) -> tuple[list[int], str]:
         """The series whose library folder can be written, and why the others can't (or "")."""
         from app.plugins.sdk import Library
-        roots = dict(ctx.db.query(Series.id, Library.root_path)
-                     .join(Library, Series.library_id == Library.id).filter(Series.id.in_(ids)))
+
+        roots = dict(
+            ctx.db.query(Series.id, Library.root_path)
+            .join(Library, Series.library_id == Library.id)
+            .filter(Series.id.in_(ids))
+        )
         why: dict[str, str] = {}
         for root in set(roots.values()):
             try:
@@ -113,14 +140,23 @@ class Optimize(Plugin):
         """In the language of the person asking (#263)."""
         totals = core.totals(ctx.db)
         saved = totals.get("before", 0) - totals.get("after", 0)
-        done = (tn("Saved {size} in {n} book", "Saved {size} in {n} books", totals["books"], size=core._size(saved))
-                if totals.get("books") else t("Nothing optimized yet"))
+        done = (
+            tn("Saved {size} in {n} book", "Saved {size} in {n} books", totals["books"], size=core._size(saved))
+            if totals.get("books")
+            else t("Nothing optimized yet")
+        )
         if not core.running():
             return done
         waiting = max(0, len(core.queue()) - 1)
         s = core.state
-        parts = [t("Optimizing {series}, book {book} of {books}", series=s["series"] or "…", book=s["book"],
-                   books=s["books"])]
+        parts = [
+            t(
+                "Optimizing {series}, book {book} of {books}",
+                series=s["series"] or "…",
+                book=s["book"],
+                books=s["books"],
+            )
+        ]
         if waiting:
             parts.append(tn("{n} series waiting", "{n} series waiting", waiting))
         return " · ".join(parts + [done])

@@ -1,4 +1,5 @@
 """The app in other languages (issue #263, app/i18n.py): .po files, t() / tn(), the page's language."""
+
 import json
 import os
 import re
@@ -23,6 +24,7 @@ def po_files():
 
 
 # --- the files ----------------------------------------------------------------------------------
+
 
 def test_messages_pot_is_up_to_date():
     """messages.pot has every text the code marks with t() / tn() / N_(): run `python -m app.i18n` after
@@ -71,7 +73,7 @@ def test_t_is_not_used_as_a_variable_in_the_markup():
 
 # --- reading and translating --------------------------------------------------------------------
 
-PO = r'''msgid ""
+PO = r"""msgid ""
 msgstr ""
 "Language: xx\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
@@ -93,7 +95,7 @@ msgstr[2] "{n} knig"
 
 msgid "Untranslated"
 msgstr ""
-'''
+"""
 
 
 def test_reading_a_po_file():
@@ -102,8 +104,12 @@ def test_reading_a_po_file():
     assert cat.gettext('Say "hi"\ntwice') == 'Sag "hallo"\nzweimal'
     assert cat.gettext("Untranslated") == "Untranslated"  # falls back to English
     assert cat.gettext("Not there") == "Not there"
-    assert [cat.ngettext("{n} book", "{n} books", n) for n in (1, 3, 5, 21)] == \
-           ["{n} kniga", "{n} knigi", "{n} knig", "{n} kniga"]
+    assert [cat.ngettext("{n} book", "{n} books", n) for n in (1, 3, 5, 21)] == [
+        "{n} kniga",
+        "{n} knigi",
+        "{n} knig",
+        "{n} kniga",
+    ]
     assert cat.ngettext("{n} book", "{n} books", 1.5) == "{n} knigi"  # a fraction: the form of 2
     assert cat.ngettext("{n} chapter", "{n} chapters", 2) == "{n} chapters"  # English for a missing one
 
@@ -144,14 +150,19 @@ def test_templates_t_escapes_the_text_and_keeps_markup_values():
     assert tpl.render() == '<p title="Don&#x27;t show again">'
 
 
-@pytest.mark.parametrize("header, lang", [
-    ("bg-BG,bg;q=0.9,en;q=0.8", "bg"),
-    ("de-AT", "de"),
-    ("fr-FR,ja;q=0.5", "ja"),
-    ("fr, de;q=0", "en"),          # q=0: not wanted
-    ("en;q=0.5, de;q=0.9", "de"),  # by quality, not order
-    ("", "en"), (None, "en"), ("*", "en"),
-])
+@pytest.mark.parametrize(
+    "header, lang",
+    [
+        ("bg-BG,bg;q=0.9,en;q=0.8", "bg"),
+        ("de-AT", "de"),
+        ("fr-FR,ja;q=0.5", "ja"),
+        ("fr, de;q=0", "en"),  # q=0: not wanted
+        ("en;q=0.5, de;q=0.9", "de"),  # by quality, not order
+        ("", "en"),
+        (None, "en"),
+        ("*", "en"),
+    ],
+)
 def test_language_from_the_browser(header, lang):
     assert i18n.match_language(header) == lang
 
@@ -164,8 +175,10 @@ def test_saved_language_wins_unless_the_app_lacks_it():
 
 def test_a_plugins_own_file_adds_texts_but_does_not_change_the_apps(tmp_path, monkeypatch):
     po = tmp_path / "bg.po"
-    po.write_text('msgid "Hello from a plugin"\nmsgstr "Здравей от добавка"\n\n'
-                  'msgid "Settings"\nmsgstr "Something else"\n', encoding="utf-8")
+    po.write_text(
+        'msgid "Hello from a plugin"\nmsgstr "Здравей от добавка"\n\nmsgid "Settings"\nmsgstr "Something else"\n',
+        encoding="utf-8",
+    )
     monkeypatch.setattr(i18n, "plugin_po_files", lambda lang: [po] if lang == "bg" else [])
     cat = i18n.catalog("bg")
     assert cat.gettext("Hello from a plugin") == "Здравей от добавка"
@@ -202,6 +215,7 @@ def test_a_plugins_broken_file_is_logged_once_and_the_others_still_count(tmp_pat
 
 def test_a_request_that_translates_nothing_doesnt_look_up_the_language(client, monkeypatch):
     from app import main
+
     asked = []
     real = main.request_language
     monkeypatch.setattr(main, "request_language", lambda request: asked.append(1) or real(request))
@@ -212,6 +226,7 @@ def test_a_request_that_translates_nothing_doesnt_look_up_the_language(client, m
 
 
 # --- the page -----------------------------------------------------------------------------------
+
 
 def test_page_in_the_browsers_language(client):
     r = client.get("/", headers={"Accept-Language": "bg-BG,bg;q=0.9"})
@@ -253,8 +268,10 @@ def test_error_messages_and_plugin_texts_are_found_in_python():
     found = i18n.extract()
     assert ("Only an admin can do this", None) in found
     assert ("Book labels", None) in found
-    assert ("Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. "
-            "Built in.", None) in found
+    assert (
+        "Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. Built in.",
+        None,
+    ) in found
     assert ("Vol {n}", None) in found
 
 

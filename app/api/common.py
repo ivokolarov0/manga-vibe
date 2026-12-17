@@ -1,4 +1,5 @@
 """Shared helpers for the API: titles, reading status, serialisation."""
+
 import functools
 import os
 from collections.abc import Callable, Collection, Iterable, Sequence
@@ -26,8 +27,9 @@ class Route(APIRoute):
     convert every answer against it (slower, and `dict | FileResponse` is refused at start). Give the
     routers `route_class=Route`; a route that wants a response model still says response_model=."""
 
-    def __init__(self, path: str, endpoint: Callable[..., Any], *, response_model: Any = Default(None),
-                 **kwargs: Any) -> None:
+    def __init__(
+        self, path: str, endpoint: Callable[..., Any], *, response_model: Any = Default(None), **kwargs: Any
+    ) -> None:
         if isinstance(response_model, DefaultPlaceholder):
             response_model = None
         super().__init__(path, endpoint, response_model=response_model, **kwargs)
@@ -47,15 +49,18 @@ def my_progress() -> ColumnElement[bool]:
 def my_state(name: str) -> ScalarSelect[Any]:
     """The current user's SeriesState column (reading_status, favorite, last_read_at) for each Series row,
     as SQL (NULL without a row)."""
-    return (select(getattr(SeriesState, name))
-            .where(SeriesState.series_id == Series.id, SeriesState.user_id == users.current_id())
-            .scalar_subquery())
+    return (
+        select(getattr(SeriesState, name))
+        .where(SeriesState.series_id == Series.id, SeriesState.user_id == users.current_id())
+        .scalar_subquery()
+    )
 
 
 def retry_on_conflict[**P, R](route: Callable[P, R]) -> Callable[P, R]:
     """Run a route once more when another request made the same per-user row (Progress, SeriesState)
     at the same moment, e.g. pages turned quickly in two tabs: the second insert fails, and the second
     run finds the row. For routes that get the session as `db`."""
+
     @functools.wraps(route)
     def run(*args: P.args, **kwargs: P.kwargs) -> R:
         try:
@@ -66,6 +71,7 @@ def retry_on_conflict[**P, R](route: Callable[P, R]) -> Callable[P, R]:
             db.rollback()
             db.expunge_all()  # fresh rows (and no per-user cache) for the second run
             return route(*args, **kwargs)
+
     return run
 
 
@@ -74,15 +80,24 @@ def load_states(db: Session, series_list: Sequence[Series]) -> None:
     each doesn't ask the database again."""
     uid = users.current_id()
     ids = [s.id for s in series_list]
-    found = {st.series_id: st for st in db.query(SeriesState).filter(SeriesState.user_id == uid,
-                                                                      SeriesState.series_id.in_(ids))} if ids else {}
+    found = (
+        {
+            st.series_id: st
+            for st in db.query(SeriesState).filter(SeriesState.user_id == uid, SeriesState.series_id.in_(ids))
+        }
+        if ids
+        else {}
+    )
     for s in series_list:
         vars(s).setdefault("_mv_states", {})[uid] = found.get(s.id)
 
+
 READING_STATUSES = {"plan_to_read", "reading", "completed", "on_hold", "dropped"}  # manual choices
-TITLE_FIELDS = {"english": ["title_english", "title_romaji", "title_native"],
-                "romaji": ["title_romaji", "title_english", "title_native"],
-                "native": ["title_native", "title_romaji", "title_english"]}
+TITLE_FIELDS = {
+    "english": ["title_english", "title_romaji", "title_native"],
+    "romaji": ["title_romaji", "title_english", "title_native"],
+    "native": ["title_native", "title_romaji", "title_english"],
+}
 
 
 def raise_progress(db: Session, user_id: int, book: Book, page: int = 0, completed: bool = False) -> str | None:
@@ -130,9 +145,11 @@ def title_lang(db: Session) -> str:
 
 
 def visible_books_query(db: Session, series_id: int) -> Query[Book]:
-    return (db.query(Book)
-            .filter(Book.series_id == series_id, Book.missing_since.is_(None), Book.hidden.is_(False))
-            .order_by(Book.sort_index))
+    return (
+        db.query(Book)
+        .filter(Book.series_id == series_id, Book.missing_since.is_(None), Book.hidden.is_(False))
+        .order_by(Book.sort_index)
+    )
 
 
 def series_counts(db: Session, series_ids: Collection[int]) -> dict[int, list[int]]:
@@ -143,9 +160,19 @@ def series_counts(db: Session, series_ids: Collection[int]) -> dict[int, list[in
     # per book was slow, and far slower while other requests ran: Python's sqlite3 lets go of the GIL
     # for every row, and waits to get it back each time.
     mine = and_(SeriesRead.series_id == SeriesTotal.series_id, SeriesRead.user_id == users.current_id())
-    rows = (db.query(SeriesTotal.series_id, SeriesTotal.total, SeriesRead.done, SeriesRead.started,
-                     SeriesRead.done_main, SeriesTotal.main)
-            .outerjoin(SeriesRead, mine).filter(SeriesTotal.series_id.in_(series_ids)).all())
+    rows = (
+        db.query(
+            SeriesTotal.series_id,
+            SeriesTotal.total,
+            SeriesRead.done,
+            SeriesRead.started,
+            SeriesRead.done_main,
+            SeriesTotal.main,
+        )
+        .outerjoin(SeriesRead, mine)
+        .filter(SeriesTotal.series_id.in_(series_ids))
+        .all()
+    )
     out = {sid: [0, 0, 0, 0, 0] for sid in series_ids}
     for sid, *counts in rows:
         out[sid] = [n or 0 for n in counts]
@@ -159,13 +186,24 @@ def latest_labels(db: Session, series_ids: Collection[int]) -> dict[int, str]:
     if not series_ids:
         return {}
     shown = and_(Book.series_id.in_(series_ids), Book.missing_since.is_(None), Book.hidden.is_(False))
-    numbered = and_(func.coalesce(Book.override_extra, Book.extra).is_not(True),
-                    (func.coalesce(Book.override_volume, Book.volume).is_not(None)
-                     | func.coalesce(Book.override_chapter, Book.chapter).is_not(None)))
+    numbered = and_(
+        func.coalesce(Book.override_extra, Book.extra).is_not(True),
+        (
+            func.coalesce(Book.override_volume, Book.volume).is_not(None)
+            | func.coalesce(Book.override_chapter, Book.chapter).is_not(None)
+        ),
+    )
     # per series: the highest sort_index, of the numbered books first
-    ranked = (select(Book.id, func.row_number().over(
-        partition_by=Book.series_id, order_by=(case((numbered, 0), else_=1), Book.sort_index.desc())).label("n"))
-              .where(shown).subquery())
+    ranked = (
+        select(
+            Book.id,
+            func.row_number()
+            .over(partition_by=Book.series_id, order_by=(case((numbered, 0), else_=1), Book.sort_index.desc()))
+            .label("n"),
+        )
+        .where(shown)
+        .subquery()
+    )
     books = db.query(Book).join(ranked, and_(ranked.c.id == Book.id, ranked.c.n == 1)).all()
     return {b.series_id: book_label(b) for b in books}
 
@@ -186,12 +224,14 @@ def status_of(db: Session, series: Series) -> str:
     return derived_status(series, series_counts(db, [series.id])[series.id])
 
 
-def emit_reading_events(db: Session, series: Series, old_status: str, started: Iterable[int] = (),
-                        completed: Iterable[int] = ()) -> None:
+def emit_reading_events(
+    db: Session, series: Series, old_status: str, started: Iterable[int] = (), completed: Iterable[int] = ()
+) -> None:
     """Tell plugins what the owner just changed. Call after commit; plugins run in the background.
     Only the owner's reading (user 1, the first admin with accounts): plugins like tracker syncs are set
     up once for the app, so another account's reading must not go to the owner's tracker."""
     from app.plugins import manager as plugins
+
     if users.current_id() != users.OWNER.id:
         return
     for book_id in started:
@@ -236,6 +276,7 @@ def book_label(b: Book) -> str:
     """What the lists, the reader and Continue call a book ("Vol 3", "Ch 12-14"): the `book:label` job
     (#210), built in app/plugins/builtin/book_labels/. With that job off, the file's name."""
     from app.plugins import ask_job
+
     label = ask_job("book:label", "book_label", b, fallback=_file_label)
     return label if isinstance(label, str) and label else _file_label(b)
 
@@ -246,15 +287,32 @@ def _file_label(b: Book) -> str:
 
 def book_dict(b: Book, progress: Progress | None = None) -> dict:
     return {
-        "id": b.id, "series_id": b.series_id, "label": book_label(b), "file_name": b.file_name,
-        "format": b.format, "page_count": b.page_count, "error": b.error,
-        "volume": b.volume, "chapter": b.chapter, "chapter_end": b.chapter_end,
-        "extra": b.extra, "extra_index": b.extra_index, "revision": b.revision,
-        "hidden": b.hidden, "duplicate": b.duplicate_flag, "sort_index": b.sort_index,
-        "hidden_by_owner": b.hidden_by_owner, "manual": b.has_override,
-        "override": {"volume": b.override_volume, "chapter": b.override_chapter,
-                     "chapter_end": b.override_chapter_end, "extra": b.override_extra},
-        "file_size": b.file_size, "version": int(b.mtime),
+        "id": b.id,
+        "series_id": b.series_id,
+        "label": book_label(b),
+        "file_name": b.file_name,
+        "format": b.format,
+        "page_count": b.page_count,
+        "error": b.error,
+        "volume": b.volume,
+        "chapter": b.chapter,
+        "chapter_end": b.chapter_end,
+        "extra": b.extra,
+        "extra_index": b.extra_index,
+        "revision": b.revision,
+        "hidden": b.hidden,
+        "duplicate": b.duplicate_flag,
+        "sort_index": b.sort_index,
+        "hidden_by_owner": b.hidden_by_owner,
+        "manual": b.has_override,
+        "override": {
+            "volume": b.override_volume,
+            "chapter": b.override_chapter,
+            "chapter_end": b.override_chapter_end,
+            "extra": b.override_extra,
+        },
+        "file_size": b.file_size,
+        "version": int(b.mtime),
         "thumbnail": f"/api/books/{b.id}/thumbnail?v={int(b.mtime)}",
         "page": progress.page if progress else 0,
         "completed": bool(progress and progress.completed),
@@ -277,10 +335,15 @@ def continue_targets(db: Session, series_ids: Iterable[int]) -> dict[int, tuple[
     readable = and_(Book.missing_since.is_(None), Book.hidden.is_(False), Book.error.is_(None))
     # per series, the user's progress row read last. SQLite takes the other columns from the row with
     # the max() (its "bare columns"), so this is one pass over the series' progress rows.
-    latest = {sid: (book_id, page, done) for sid, book_id, page, done, _ in (
-        db.query(Book.series_id, Progress.book_id, Progress.page, Progress.completed, func.max(Progress.updated_at))
-        .join(Progress, my_progress_join()).filter(Book.series_id.in_(ids), readable)
-        .group_by(Book.series_id))}
+    latest = {
+        sid: (book_id, page, done)
+        for sid, book_id, page, done, _ in (
+            db.query(Book.series_id, Progress.book_id, Progress.page, Progress.completed, func.max(Progress.updated_at))
+            .join(Progress, my_progress_join())
+            .filter(Book.series_id.in_(ids), readable)
+            .group_by(Book.series_id)
+        )
+    }
     books = {b.id: b for b in db.query(Book).filter(Book.id.in_([v[0] for v in latest.values()]))} if latest else {}
     out: dict[int, tuple[Book | None, int]] = {}
     for sid in ids:
@@ -295,9 +358,13 @@ def continue_targets(db: Session, series_ids: Iterable[int]) -> dict[int, tuple[
             continue
         # finished: the next book in reading order that isn't read
         after = or_(Book.sort_index > last.sort_index, and_(Book.sort_index == last.sort_index, Book.id > last.id))
-        row = (db.query(Book, Progress.page).outerjoin(Progress, my_progress_join())
-               .filter(Book.series_id == sid, readable, after, Progress.completed.is_not(True))
-               .order_by(Book.sort_index, Book.id).first())
+        row = (
+            db.query(Book, Progress.page)
+            .outerjoin(Progress, my_progress_join())
+            .filter(Book.series_id == sid, readable, after, Progress.completed.is_not(True))
+            .order_by(Book.sort_index, Book.id)
+            .first()
+        )
         out[sid] = (row[0], row[1] or 0) if row else (None, 0)
     return out
 
@@ -308,8 +375,9 @@ def get_or_404[M](db: Session, model: type[M], id_: int) -> M:
     if obj is None:
         # whole sentences for the usual ones (a translation can't decline an English class name)
         known = {"Series": N_("Series not found"), "Book": N_("Book not found"), "Library": N_("Library not found")}
-        raise HTTPException(404, t(known[model.__name__]) if model.__name__ in known
-                            else t("{what} not found", what=model.__name__))
+        raise HTTPException(
+            404, t(known[model.__name__]) if model.__name__ in known else t("{what} not found", what=model.__name__)
+        )
     return obj
 
 
@@ -325,6 +393,7 @@ def ensure_inside_library(db: Session, path: str) -> Path:
 
 class BookNumbers(NamedTuple):
     """The numbering of a visible book: what covered_chapters() and collection() read."""
+
     eff_volume: float | None
     eff_chapter: float | None
     eff_chapter_end: float | None
@@ -340,10 +409,14 @@ def book_numbers(db: Session, *conditions: ColumnElement[bool]) -> dict[int, lis
     """{series id: [BookNumbers]} for the visible books matching the conditions. Reads only the
     number columns: much cheaper than loading whole Book rows for many series."""
     chapter = func.coalesce(Book.override_chapter, Book.chapter)
-    q = (db.query(Book.series_id, func.coalesce(Book.override_volume, Book.volume), chapter,
-                  case((Book.override_chapter.is_not(None), Book.override_chapter_end), else_=Book.chapter_end),
-                  func.coalesce(Book.override_extra, Book.extra), Book.page_count)
-         .filter(Book.missing_since.is_(None), Book.hidden.is_(False), *conditions))
+    q = db.query(
+        Book.series_id,
+        func.coalesce(Book.override_volume, Book.volume),
+        chapter,
+        case((Book.override_chapter.is_not(None), Book.override_chapter_end), else_=Book.chapter_end),
+        func.coalesce(Book.override_extra, Book.extra),
+        Book.page_count,
+    ).filter(Book.missing_since.is_(None), Book.hidden.is_(False), *conditions)
     out: dict[int, list[BookNumbers]] = {}
     for sid, vol, ch, end, extra, pages in q:
         out.setdefault(sid, []).append(BookNumbers(vol, ch, end, bool(extra), page_count=pages or 0))
@@ -442,8 +515,9 @@ def edition_of(series: Series, num: dict) -> int | None:
         return picked
     have = num.get("have") or []
     listed = getattr(series, "editions", None)
-    return editions.pick(editions.regular_of(series.volumes_total, listed), listed, num.get("pages"),
-                         have[-1][1] if have else 0)
+    return editions.pick(
+        editions.regular_of(series.volumes_total, listed), listed, num.get("pages"), have[-1][1] if have else 0
+    )
 
 
 def _single_file_unit(series: Series, num: dict) -> str | None:
@@ -473,8 +547,14 @@ def _counted(series: Series, num: dict) -> dict:
         listed = getattr(series, "editions", None)
         regular = editions.regular_of(series.volumes_total, listed)
         if total and (total != regular or picked):
-            extra = {"edition": {"volumes": total, "names": editions.names_of(listed, total),
-                                 "regular": regular, "manual": picked}}
+            extra = {
+                "edition": {
+                    "volumes": total,
+                    "names": editions.names_of(listed, total),
+                    "regular": regular,
+                    "manual": picked,
+                }
+            }
     if not total:
         return {"unit": unit, "owned": sum(b - a + 1 for a, b in have), "total": None, "state": "unknown", **extra}
     owned = sum(max(0, min(b, total) - max(a, 1) + 1) for a, b in have)

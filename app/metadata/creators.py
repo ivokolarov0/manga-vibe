@@ -1,12 +1,25 @@
 """Who made a series: the writers and artists among Series.authors, without the translators, letterers,
 assistants and other staff a provider lists (AniList's staff list has them all)."""
+
 import re
 from collections.abc import Iterable
 
 # role names (lower case, a provider's note in brackets dropped) that make someone a creator:
 # AniList's Story & Art / Story / Art / Original Story / Original Creator, MangaUpdates' Author / Artist
-CREATOR_ROLES = {"story & art", "story and art", "story", "art", "original story", "original creator",
-                 "original work", "author", "artist", "writer", "illustration", "illustrator"}
+CREATOR_ROLES = {
+    "story & art",
+    "story and art",
+    "story",
+    "art",
+    "original story",
+    "original creator",
+    "original work",
+    "author",
+    "artist",
+    "writer",
+    "illustration",
+    "illustrator",
+}
 
 
 def creator_roles(role: str | None) -> list[str] | None:

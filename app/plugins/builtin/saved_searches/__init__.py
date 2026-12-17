@@ -9,6 +9,7 @@ accounts, each person has their own list (user:<id>:jobs:saved-searches, app/use
 The UI is saved_searches.js, the markup in *.html (one file per slot of the page) and the styles in
 saved_searches.css. Switch it off in Settings -> Plugins, or replace it with a plugin of your own.
 """
+
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode
 
@@ -44,8 +45,13 @@ def _clean(db: Session, query: str) -> str:
     """What a saved search keeps: the library's filters and sort, the parameters the library-query
     plugin names (#204), so a replacement's own filters are kept too. Not the page."""
     keep = search_params(db)
-    return urlencode([(k, v) for k, v in parse_qsl(query.lstrip("?"))
-                      if v and (k in keep if keep is not None else k not in NOT_KEPT)])
+    return urlencode(
+        [
+            (k, v)
+            for k, v in parse_qsl(query.lstrip("?"))
+            if v and (k in keep if keep is not None else k not in NOT_KEPT)
+        ]
+    )
 
 
 @router.get("")
@@ -99,10 +105,14 @@ class SavedSearches(Plugin):
     name = "Saved searches"
     category = "library"
     version = "1.0"
-    description = ("Keep the library page's filters and sort under a name (e.g. Isekai) and pick them "
-                   "again from the Saved button. Built in.")
-    permissions = ["Adds the Saved and Save search buttons to the library page",
-                   "Keeps its searches in MangaVibe's database; connects to nothing"]
+    description = (
+        "Keep the library page's filters and sort under a name (e.g. Isekai) and pick them "
+        "again from the Saved button. Built in."
+    )
+    permissions = [
+        "Adds the Saved and Save search buttons to the library page",
+        "Keeps its searches in MangaVibe's database; connects to nothing",
+    ]
     router = router
     # it keeps the library's filters, which are that job's (#204): without a plugin doing it, it doesn't run
     requires = {"library-query": 1}
@@ -118,6 +128,8 @@ class SavedSearches(Plugin):
 
     js = _read("saved_searches.js")
     css = _read("saved_searches.css")
-    html = {"library-tools": _read("tool.html"),
-            "library-filters": _read("save_button.html"),
-            "sheets": _read("sheet.html")}
+    html = {
+        "library-tools": _read("tool.html"),
+        "library-filters": _read("save_button.html"),
+        "sheets": _read("sheet.html"),
+    }

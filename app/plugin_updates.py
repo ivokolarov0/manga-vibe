@@ -35,6 +35,7 @@ Going back: a version in plugins/.backup/ can be put back (restore), or any publ
 installed (install with `version`), with the same checks. The version that was left is skipped
 when it's the newest release, so it isn't offered again until a newer one is out.
 """
+
 import importlib.util
 import io
 import logging
@@ -106,13 +107,16 @@ def new_permissions(old: list[str], new: Iterable[str]) -> list[str]:
 
 # ---------------- what's saved ----------------
 
+
 def _states(db: Session) -> dict[str, dict]:
     from app.db import get_setting
+
     return get_setting(db, "plugin_updates", {}) or {}
 
 
 def _save(db: Session, states: dict[str, dict]) -> None:
     from app.db import set_setting
+
     set_setting(db, "plugin_updates", states)
     db.commit()
 
@@ -137,6 +141,7 @@ def unskip(db: Session, plugin_id: str) -> None:
 
 
 # ---------------- which plugins, which versions ----------------
+
 
 def path_of(p: Plugin) -> Path | None:
     """What an update replaces: the plugin's .py file, or its folder (a folder plugin). None when
@@ -171,26 +176,36 @@ def info(db: Session, p: Plugin) -> dict:
     error = st.get("error")
     # one short failure (the network not ready yet, a GitHub hiccup) isn't worth a red chip: only
     # what the owner must fix, or a check that has been failing for a day
-    alert = bool(error and (st.get("needs_owner")
-                            or time.time() - (st.get("failed_since") or 0) >= CHECK_EVERY))
-    return {"supported": supported, "repo": p.repo or None,
-            "latest": latest, "url": st.get("url"), "checked_at": st.get("checked_at"),
-            "error": error, "alert": alert, "retry_at": st.get("retry_at") if error else None,
-            "available": newer, "skipped": newer and st.get("skipped") == latest,
-            "backups": backups(p) if supported else []}
+    alert = bool(error and (st.get("needs_owner") or time.time() - (st.get("failed_since") or 0) >= CHECK_EVERY))
+    return {
+        "supported": supported,
+        "repo": p.repo or None,
+        "latest": latest,
+        "url": st.get("url"),
+        "checked_at": st.get("checked_at"),
+        "error": error,
+        "alert": alert,
+        "retry_at": st.get("retry_at") if error else None,
+        "available": newer,
+        "skipped": newer and st.get("skipped") == latest,
+        "backups": backups(p) if supported else [],
+    }
 
 
 # ---------------- GitHub ----------------
 
+
 def token(db: Session) -> str:
     """The GitHub token for private plugin repos: the one saved in Settings, else GITHUB_TOKEN."""
     from app.db import get_setting
+
     return str(get_setting(db, TOKEN_KEY, "") or os.environ.get("GITHUB_TOKEN") or "").strip()
 
 
 def token_source(db: Session) -> str:
     """Where the token comes from, for Settings: "settings", "env" or ""."""
     from app.db import get_setting
+
     if str(get_setting(db, TOKEN_KEY, "") or "").strip():
         return "settings"
     return "env" if os.environ.get("GITHUB_TOKEN", "").strip() else ""
@@ -199,6 +214,7 @@ def token_source(db: Session) -> str:
 def set_token(db: Session, value: str) -> None:
     global paused_until, token_paused_until
     from app.db import set_setting
+
     set_setting(db, TOKEN_KEY, (value or "").strip())
     db.commit()
     # another token is another limit, and a token gets past the limit without one
@@ -233,8 +249,7 @@ def _is_public(repo: str) -> bool:
         return False
 
 
-def ask_github[T](db: Session, repo: str, ask: Callable[[httpx.Client], T],
-                  private: bool = False) -> tuple[T, bool]:
+def ask_github[T](db: Session, repo: str, ask: Callable[[httpx.Client], T], private: bool = False) -> tuple[T, bool]:
     """Run ask(client) against GitHub for `repo`, with the token only when it's needed:
     - a public repo is asked without it, so a bad token can't break it. When that answers 404, the
       repo itself is looked at (without the token): a private one is asked again with the token,
@@ -319,16 +334,22 @@ def _why(e: BaseException, repo: str | None) -> str:
     if isinstance(e, httpx.HTTPStatusError):
         code = e.response.status_code
         if code == 404:
-            return (f"GitHub answered 404. Does {repo} have a published release? If the repo is "
-                    "private, add a GitHub token that can read it (Settings → Plugins).")
+            return (
+                f"GitHub answered 404. Does {repo} have a published release? If the repo is "
+                "private, add a GitHub token that can read it (Settings → Plugins)."
+            )
         if code == 401:
             return "GitHub refused the token. Check it in Settings → Plugins."
         if code in (403, 429) and _with_token(e):
-            return (f"GitHub answered {code} to the GitHub token: its request limit was reached, or "
-                    f"it may not read {repo} (an organisation may have to approve the token first).")
+            return (
+                f"GitHub answered {code} to the GitHub token: its request limit was reached, or "
+                f"it may not read {repo} (an organisation may have to approve the token first)."
+            )
         if code in (403, 429):
-            return ("GitHub's request limit was reached. Without a token GitHub allows 60 requests "
-                    "an hour from one network; a GitHub token (Settings → Plugins) raises it.")
+            return (
+                "GitHub's request limit was reached. Without a token GitHub allows 60 requests "
+                "an hour from one network; a GitHub token (Settings → Plugins) raises it."
+            )
         return f"GitHub answered {code}"
     if isinstance(e, httpx.RequestError):
         return "GitHub is not reachable. Is the NAS online?"
@@ -371,10 +392,15 @@ def check(db: Session, p: Plugin) -> bool:
             token_paused_until = max(token_paused_until, reset)
         elif reset:
             paused_until = max(paused_until, reset)
-        _update_state(db, p.id, error=f"Could not check for updates. {_why(e, p.repo)}",
-                      needs_owner=_status(e) in (401, 404), failures=failures,
-                      failed_since=st.get("failed_since") or now,
-                      retry_at=reset or now + min(RETRY_FIRST * 2 ** min(failures - 1, 10), CHECK_EVERY))
+        _update_state(
+            db,
+            p.id,
+            error=f"Could not check for updates. {_why(e, p.repo)}",
+            needs_owner=_status(e) in (401, 404),
+            failures=failures,
+            failed_since=st.get("failed_since") or now,
+            retry_at=reset or now + min(RETRY_FIRST * 2 ** min(failures - 1, 10), CHECK_EVERY),
+        )
         return False
     _update_state(db, p.id, latest=latest, url=rel.get("html_url"), checked_at=now, **GOOD)
     return True
@@ -386,9 +412,11 @@ type Found = list[tuple[str, str, list[str]]]  # [(id, version, permissions)] of
 
 
 def _found(module: types.ModuleType, name: str) -> Found:
-    return [(cls.id, cls.version, permissions_of(cls)) for cls in vars(module).values()
-            if isinstance(cls, type) and issubclass(cls, Plugin) and cls is not Plugin
-            and cls.__module__ == name]
+    return [
+        (cls.id, cls.version, permissions_of(cls))
+        for cls in vars(module).values()
+        if isinstance(cls, type) and issubclass(cls, Plugin) and cls is not Plugin and cls.__module__ == name
+    ]
 
 
 def _plugins_in(file: Path) -> Found:
@@ -411,8 +439,9 @@ def _plugins_in_folder(folder: Path) -> Found:
     [(id, version, permissions)] of the plugins it defines."""
     name = f"mangavibe_plugin_update_check_{folder.name}"
     try:
-        spec = importlib.util.spec_from_file_location(name, folder / "__init__.py",
-                                                      submodule_search_locations=[str(folder)])
+        spec = importlib.util.spec_from_file_location(
+            name, folder / "__init__.py", submodule_search_locations=[str(folder)]
+        )
         if spec is None or spec.loader is None:
             raise ImportError(f"Can't load {folder}")
         module = importlib.util.module_from_spec(spec)
@@ -440,19 +469,22 @@ def _unpack_folder(data: bytes, folder_name: str, dest: Path) -> None:
         if len(tops) != 1:
             raise UpdateError("The release's download isn't a GitHub source zip")
         top = tops.pop()
-        prefix = next((pre for pre in (f"{top}/{folder_name}/", f"{top}/")
-                       if f"{pre}__init__.py" in names), None)
+        prefix = next((pre for pre in (f"{top}/{folder_name}/", f"{top}/") if f"{pre}__init__.py" in names), None)
         if prefix is None:
             raise UpdateError(f"The release has no {folder_name}/ folder with an __init__.py")
         total = 0
         for info in zf.infolist():
             if info.is_dir() or not info.filename.startswith(prefix):
                 continue
-            rel = PurePosixPath(info.filename[len(prefix):])
+            rel = PurePosixPath(info.filename[len(prefix) :])
             parts = rel.parts
-            if not parts or rel.is_absolute() or any(
-                    x in ("", "..") or x.startswith(".") or x == "__pycache__" or "\\" in x or ":" in x
-                    for x in parts):
+            if (
+                not parts
+                or rel.is_absolute()
+                or any(
+                    x in ("", "..") or x.startswith(".") or x == "__pycache__" or "\\" in x or ":" in x for x in parts
+                )
+            ):
                 continue  # dot-files (.github, .gitignore), caches, and anything leaving the folder
             total += info.file_size
             if total > MAX_FOLDER:
@@ -481,6 +513,7 @@ def _swap_folder(new: Path, path: Path, backup: Path, staging: Path) -> None:
 
 def reload_plugins(db: Session) -> None:
     from app.db import get_setting
+
     manager.load()
     manager.disabled = set(get_setting(db, "plugins_disabled", []) or [])
 
@@ -501,8 +534,11 @@ def _fetch(db: Session, p: Plugin, path: Path, tag: str) -> bytes:
     """The plugin's file (or the release's source zip, for a folder plugin) at a tag."""
     folder = path.is_dir()
     q = quote(tag, safe="")
-    url = (f"https://api.github.com/repos/{p.repo}/zipball/{q}" if folder
-           else f"https://raw.githubusercontent.com/{p.repo}/{q}/{quote(path.name)}")
+    url = (
+        f"https://api.github.com/repos/{p.repo}/zipball/{q}"
+        if folder
+        else f"https://raw.githubusercontent.com/{p.repo}/{q}/{quote(path.name)}"
+    )
     try:
         return _ask(db, p, lambda c: download(c, url, MAX_ZIP if folder else MAX_SIZE))
     except TooBig as e:
@@ -511,8 +547,9 @@ def _fetch(db: Session, p: Plugin, path: Path, tag: str) -> bytes:
         raise UpdateError(f"Could not download {_what(path)} {tag}. {_why(e, p.repo)}") from e
 
 
-def _put_in(db: Session, p: Plugin, path: Path, fill: Callable[[Path], None], label: str,
-            accepted: list[str] | None) -> tuple[str, str]:
+def _put_in(
+    db: Session, p: Plugin, path: Path, fill: Callable[[Path], None], label: str, accepted: list[str] | None
+) -> tuple[str, str]:
     """Write a version into plugins/.staging (fill(new) does it), check that it loads on its own,
     defines the same plugin and asks for no unapproved permissions, then swap it in (the installed
     one is kept in plugins/.backup/) and reload the plugins. Returns (old version, new version)."""
@@ -536,8 +573,7 @@ def _put_in(db: Session, p: Plugin, path: Path, fill: Callable[[Path], None], la
         raise
     except Exception as e:
         discard()
-        raise UpdateError(f"{p.name} {label} doesn't load, so it wasn't installed: "
-                          f"{type(e).__name__}: {e}") from e
+        raise UpdateError(f"{p.name} {label} doesn't load, so it wasn't installed: {type(e).__name__}: {e}") from e
     match = next(((v, perms) for pid, v, perms in found if pid == p.id), None)
     if match is None:
         discard()
@@ -625,9 +661,13 @@ def backups(p: Plugin) -> list[str]:
         if f.is_dir() != folder or (not folder and f.suffix != ".py"):
             continue
         name = f.name if folder else f.stem
-        v = name[len(start):] if name.startswith(start) else ""
-        if (VERSION_RE.match(v) and version_tuple(v) != version_tuple(p.version)
-                and v not in out and _backup_of(path, v) == f):
+        v = name[len(start) :] if name.startswith(start) else ""
+        if (
+            VERSION_RE.match(v)
+            and version_tuple(v) != version_tuple(p.version)
+            and v not in out
+            and _backup_of(path, v) == f
+        ):
             out.append(v)
     return sorted(out, key=version_tuple, reverse=True)
 
@@ -658,11 +698,15 @@ def releases(db: Session, p: Plugin) -> list[dict]:
         rels = _ask(db, p, lambda c: _json(c, f"https://api.github.com/repos/{p.repo}/releases?per_page=30"))
     except Exception as e:
         raise UpdateError(f"Could not list the releases. {_why(e, p.repo)}") from e
-    return [{"version": str(x["tag_name"])[:50], "date": x.get("published_at"), "url": x.get("html_url")}
-            for x in rels if not x.get("draft") and not x.get("prerelease") and TAG_RE.match(str(x["tag_name"]))]
+    return [
+        {"version": str(x["tag_name"])[:50], "date": x.get("published_at"), "url": x.get("html_url")}
+        for x in rels
+        if not x.get("draft") and not x.get("prerelease") and TAG_RE.match(str(x["tag_name"]))
+    ]
 
 
 # ---------------- daily ----------------
+
 
 def _due(st: dict, now: float) -> bool:
     if st.get("error"):  # failed last time: at its retry time (an older saved failure has none: now)
@@ -691,6 +735,7 @@ def run_daily(db: Session) -> None:
 def daily_loop() -> None:
     """Background thread. Follows Settings -> Updates "Check for updates every day"."""
     from app import db as database
+
     time.sleep(90)  # after the app's own update check
     while True:
         try:

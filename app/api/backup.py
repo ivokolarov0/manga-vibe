@@ -1,4 +1,5 @@
 """Settings → Backup: export everything into one file, import it again (app/backup.py, issue #262)."""
+
 import os
 import re
 import tempfile
@@ -56,8 +57,12 @@ def export(tokens: bool = False, activity_log: bool = False) -> FileResponse:
     `activity_log`: the activity log does (Settings → Activity, #283)."""
     path = _build(tokens, activity_log)
     _exported(path, tokens, activity_log)
-    return FileResponse(path, media_type="application/zip", filename=_file_name(),
-                        background=BackgroundTask(path.unlink, missing_ok=True))
+    return FileResponse(
+        path,
+        media_type="application/zip",
+        filename=_file_name(),
+        background=BackgroundTask(path.unlink, missing_ok=True),
+    )
 
 
 @router.post("/export")
@@ -78,9 +83,15 @@ def prepare_export(tokens: bool = False, activity_log: bool = False) -> dict:
 
 def _exported(path: Path, tokens: bool, activity_log: bool) -> None:
     # whether the tokens went along is worth knowing (named so the log's secret filter keeps it: it isn't one)
-    activity.log("backup.exported", _file_name(), details={"private_settings_included": bool(tokens),
-                                                           "activity_log": bool(activity_log),
-                                                           "size": path.stat().st_size})
+    activity.log(
+        "backup.exported",
+        _file_name(),
+        details={
+            "private_settings_included": bool(tokens),
+            "activity_log": bool(activity_log),
+            "size": path.stat().st_size,
+        },
+    )
 
 
 @router.get("/download/{export_id}")
@@ -89,8 +100,12 @@ def download(export_id: str) -> FileResponse:
     path = _work() / export_id
     if not READY_NAME.match(export_id) or not path.is_file():
         raise HTTPException(404, "This export isn't there anymore: export again.")
-    return FileResponse(path, media_type="application/zip", filename=_file_name(),
-                        background=BackgroundTask(path.unlink, missing_ok=True))
+    return FileResponse(
+        path,
+        media_type="application/zip",
+        filename=_file_name(),
+        background=BackgroundTask(path.unlink, missing_ok=True),
+    )
 
 
 @router.post("/import")
@@ -105,8 +120,11 @@ async def import_(request: Request) -> dict:
                 out.write(chunk)
         result = await run_in_threadpool(backup.import_from, path)
         # written after the import, so it's in the database now in use
-        activity.log("backup.imported", (result.get("from") or {}).get("created") or "",
-                     details={"from": result.get("from"), "safety_copy": result.get("safety_copy")})
+        activity.log(
+            "backup.imported",
+            (result.get("from") or {}).get("created") or "",
+            details={"from": result.get("from"), "safety_copy": result.get("safety_copy")},
+        )
         return result
     except backup.ImportRefused as e:
         raise HTTPException(400, t(e.text, **e.values)) from None

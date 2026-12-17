@@ -2,8 +2,10 @@
 
 ## Python rules
 
-- Python follows `ruff.toml`. Run `.venv/Scripts/python -m ruff check .` before you finish; `tests/test_lint.py`
-  and the Lint workflow fail on any hit.
+- Python follows `ruff.toml`. Run `.venv/Scripts/python -m ruff format .` and then
+  `.venv/Scripts/python -m ruff check .` before you commit; `tests/test_lint.py` and the Lint workflow fail on
+  any hit and on a file `ruff format` would change. Running the formatter is fine: it only lays the `.py` text
+  out. Put a `# noqa` on the first line of a statement it splits over several lines.
 - Fix the code rather than silencing it. A `# noqa: CODE` needs a reason after it (`# noqa: SIM115 - kept open`),
   and don't add rules to `ignore` to get a change through.
 - When you change Python (tests too), run pyright too (`pyrightconfig.json`; with the venv first on PATH:

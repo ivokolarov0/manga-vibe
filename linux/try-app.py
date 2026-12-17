@@ -37,6 +37,7 @@ In step 2 the app is restarted the hard way (its process is killed), which the l
 a crash and starts it again; a real update exits with 75 instead, and the result is the same.
 Exits non-zero at the first step that goes wrong.
 """
+
 import json
 import os
 import shutil
@@ -123,8 +124,11 @@ class Target:
         self.cmd = [self.program]
 
     def env(self, **extra: str) -> dict[str, str]:
-        env = {k: v for k, v in os.environ.items()
-               if k not in ("APPIMAGE", "APPDIR", "WAYLAND_DISPLAY") and not k.startswith("XDG_")}
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("APPIMAGE", "APPDIR", "WAYLAND_DISPLAY") and not k.startswith("XDG_")
+        }
         env.update(HOME=str(self.home), MANGAVIBE_TRY=self.token)  # the token: launchers() finds ours
         if os.environ.get("XDG_RUNTIME_DIR"):
             env["XDG_RUNTIME_DIR"] = os.environ["XDG_RUNTIME_DIR"]  # D-Bus and FUSE live there
@@ -147,8 +151,10 @@ def install_tarball(tarball: Path, root: Path, home: Path) -> None:
     assert f"Exec={dest}/mangavibe\n" in entry.read_text(), entry.read_text()
     assert (home / ".local" / "share" / "icons" / "hicolor" / "512x512" / "apps" / "mangavibe.png").is_file()
     assert (home / ".local" / "bin" / "mangavibe").resolve() == (dest / "mangavibe").resolve()
-    print(f"0. Installed from {tarball.name} with install.sh: ~/.local/opt/MangaVibe, the menu entry, "
-          "its icon, ~/.local/bin/mangavibe")
+    print(
+        f"0. Installed from {tarball.name} with install.sh: ~/.local/opt/MangaVibe, the menu entry, "
+        "its icon, ~/.local/bin/mangavibe"
+    )
 
 
 def uninstall_tarball(t: Target) -> None:
@@ -161,8 +167,9 @@ def uninstall_tarball(t: Target) -> None:
     port = free_port()  # not one of yours on 8090
     env = t.env(PORT=str(port), LIBRARY_PATHS=str(t.folder / "examples"), START_WORKERS="0")
     with open(t.home / "headless-output.txt", "w") as output:
-        running = subprocess.Popen([str(t.folder / "mangavibe"), "--headless"], env=env, stdout=output,
-                                   stderr=subprocess.STDOUT)
+        running = subprocess.Popen(
+            [str(t.folder / "mangavibe"), "--headless"], env=env, stdout=output, stderr=subprocess.STDOUT
+        )
         try:
             wait_until("the installed MangaVibe to answer", lambda: get(port, "/api/health")["ok"])
             wait_until("its launcher to see it", lambda: times_up(data) >= 1, 30)
@@ -173,14 +180,24 @@ def uninstall_tarball(t: Target) -> None:
             if running.poll() is None:
                 running.kill()
     log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
-    assert "Application shutdown complete" in log.split("Stopping MangaVibe, as the system asked")[-1], \
+    assert "Application shutdown complete" in log.split("Stopping MangaVibe, as the system asked")[-1], (
         "install.sh didn't stop MangaVibe the clean way"
-    left = [p for p in (t.folder, t.home / ".local" / "share" / "applications" / "mangavibe.desktop",
-                        t.home / ".local" / "bin" / "mangavibe") if p.exists() or p.is_symlink()]
+    )
+    left = [
+        p
+        for p in (
+            t.folder,
+            t.home / ".local" / "share" / "applications" / "mangavibe.desktop",
+            t.home / ".local" / "bin" / "mangavibe",
+        )
+        if p.exists() or p.is_symlink()
+    ]
     assert not left, left
     assert (data / "keep.txt").is_file()
-    print("15. install.sh --uninstall stopped the MangaVibe running without a window (the clean way),\n"
-          "    removed the app, its menu entry and link; the data stayed")
+    print(
+        "15. install.sh --uninstall stopped the MangaVibe running without a window (the clean way),\n"
+        "    removed the app, its menu entry and link; the data stayed"
+    )
 
 
 def times_up(data: Path) -> int:
@@ -240,8 +257,9 @@ def main() -> None:
     data = Path(tempfile.mkdtemp(prefix="mangavibe-try-")).resolve()
     code = data / "code"
     port = free_port()
-    env = t.env(DATA_DIR=str(data), PORT=str(port), LIBRARY_PATHS=str(folder / "examples"),
-                AUTO_UPDATE="1", START_WORKERS="0")
+    env = t.env(
+        DATA_DIR=str(data), PORT=str(port), LIBRARY_PATHS=str(folder / "examples"), AUTO_UPDATE="1", START_WORKERS="0"
+    )
     print(f"Trying {t.program} ({t.kind}); data folder {data}, port {port}")
     output = open(data / "launcher-output.txt", "a")
     running: list[Launcher] = []
@@ -275,8 +293,9 @@ def main() -> None:
 
         stop(launcher)  # the launcher gives up after 3 crashes in 10 minutes: quit and start it again from here
         log = (data / "logs" / "mangavibe.log").read_text(errors="replace")
-        assert "Application shutdown complete" in log.split("Stopping MangaVibe, as the system asked")[-1], \
+        assert "Application shutdown complete" in log.split("Stopping MangaVibe, as the system asked")[-1], (
             "the app wasn't stopped the clean way"
+        )
         print("   SIGTERM stopped the app the clean way, then the launcher")
         (code / "current").unlink()
         launcher = start()
@@ -325,8 +344,10 @@ def main() -> None:
     shutil.rmtree(data, ignore_errors=True)
     if "--no-window" not in args:
         if not (os.environ.get("DISPLAY") and os.environ.get("DBUS_SESSION_BUS_ADDRESS")):
-            sys.exit("The window rounds need a desktop: run it as\n  dbus-run-session -- xvfb-run -a "
-                     "python3 linux/try-app.py\n(or add --no-window)")
+            sys.exit(
+                "The window rounds need a desktop: run it as\n  dbus-run-session -- xvfb-run -a "
+                "python3 linux/try-app.py\n(or add --no-window)"
+            )
         window_rounds(t)
         first_run_round(t)
     if t.kind == "tarball":
@@ -438,8 +459,15 @@ PRELUDE = "import sys; sys.path.insert(0, sys.argv.pop(1)); import linux; linux.
 
 
 def helper_command(folder: Path, script: str, *args: object) -> list[str]:
-    return [str(folder / "python" / "bin" / "python3"), "-s", "-B", "-c", PRELUDE + script, str(folder),
-            *map(str, args)]
+    return [
+        str(folder / "python" / "bin" / "python3"),
+        "-s",
+        "-B",
+        "-c",
+        PRELUDE + script,
+        str(folder),
+        *map(str, args),
+    ]
 
 
 def helper(folder: Path, script: str, *args: object) -> Any:
@@ -481,8 +509,14 @@ def window_rounds(t: Target) -> None:
     data = root / "data"
     port = free_port()
     # GDK_BACKEND: the window must open on Xvfb, not on a real desktop (GTK finds WSLg's by itself)
-    env = t.env(DATA_DIR=str(data), PORT=str(port), LIBRARY_PATHS=str(folder / "examples"),
-                XDG_CONFIG_HOME=str(root / "config"), GDK_BACKEND="x11", START_WORKERS="0")
+    env = t.env(
+        DATA_DIR=str(data),
+        PORT=str(port),
+        LIBRARY_PATHS=str(folder / "examples"),
+        XDG_CONFIG_HOME=str(root / "config"),
+        GDK_BACKEND="x11",
+        START_WORKERS="0",
+    )
     found = root / "tray.jsonl"
     output = open(root / "launcher-output.txt", "a")
     watcher = subprocess.Popen(helper_command(folder, WATCHER, found), stdout=output, stderr=subprocess.STDOUT)
@@ -492,8 +526,9 @@ def window_rounds(t: Target) -> None:
         launcher = subprocess.Popen(t.cmd, env=env, stdout=output, stderr=subprocess.STDOUT)
         wait_until("the app to answer", lambda: get(port, "/api/health")["ok"])
         wait_until("the launcher to load the page", lambda: times_up(data) >= 1, 30)
-        wait_until("the window",
-                   lambda: any(w["viewable"] and w["width"] >= 480 for w in helper(folder, X_WINDOWS)), 30)
+        wait_until(
+            "the window", lambda: any(w["viewable"] and w["width"] >= 480 for w in helper(folder, X_WINDOWS)), 30
+        )
         print("   its window:", helper(folder, X_WINDOWS))
         wait_until("the tray icon to register", lambda: '"service"' in found.read_text(), 30)
         item = json.loads([line for line in found.read_text().splitlines() if '"service"' in line][-1])
@@ -600,8 +635,11 @@ def first_run_round(t: Target) -> None:
     ok, launcher = False, None
     try:
         launcher = subprocess.Popen(t.cmd, env=env, stdout=output, stderr=subprocess.STDOUT)
-        wait_until("the first-run window", lambda: any(w["viewable"] and w["width"] >= 480
-                                                        for w in helper(t.folder, X_WINDOWS)), 60)
+        wait_until(
+            "the first-run window",
+            lambda: any(w["viewable"] and w["width"] >= 480 for w in helper(t.folder, X_WINDOWS)),
+            60,
+        )
         time.sleep(3)
         screenshot("first-run.png")
         log = (data / "logs" / "mangavibe.log").read_text(errors="replace")

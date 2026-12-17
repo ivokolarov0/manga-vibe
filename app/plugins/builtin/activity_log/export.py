@@ -6,6 +6,7 @@ as JSON. The column names are in the admin's language; the rest is the data as k
 order mark, so spreadsheet programs read it as UTF-8. A cell that a spreadsheet would run as a formula
 (=, +, -, @ at the start) gets a ' in front.
 """
+
 import csv
 import io
 import json
@@ -40,18 +41,42 @@ def safe(value: object) -> str:
 
 
 def header() -> list[str]:
-    return [t("Time (UTC)"), t("Time (local)"), t("User ID"), t("User"), t("Address"), t("With a key"),
-            t("Kind"), t("Group"), t("Summary"), t("Target"), t("Target ID"), t("Details")]
+    return [
+        t("Time (UTC)"),
+        t("Time (local)"),
+        t("User ID"),
+        t("User"),
+        t("Address"),
+        t("With a key"),
+        t("Kind"),
+        t("Group"),
+        t("Summary"),
+        t("Target"),
+        t("Target ID"),
+        t("Details"),
+    ]
 
 
 def row_of(r: Row, tz: tzinfo, words: dict[str, str]) -> list[str]:
     at = r.at.replace(tzinfo=UTC)
     who = words["system"] if r.user_id is None else r.user_name
-    return [safe(v) for v in (
-        at.strftime("%Y-%m-%d %H:%M:%S"), at.astimezone(tz).strftime("%Y-%m-%d %H:%M:%S"),
-        "" if r.user_id is None else r.user_id, who, r.ip, words["yes"] if r.via == "key" else "",
-        r.kind, r.grp, r.summary, r.target_type, r.target_id,
-        json.dumps(r.details or {}, ensure_ascii=False, sort_keys=True))]
+    return [
+        safe(v)
+        for v in (
+            at.strftime("%Y-%m-%d %H:%M:%S"),
+            at.astimezone(tz).strftime("%Y-%m-%d %H:%M:%S"),
+            "" if r.user_id is None else r.user_id,
+            who,
+            r.ip,
+            words["yes"] if r.via == "key" else "",
+            r.kind,
+            r.grp,
+            r.summary,
+            r.target_type,
+            r.target_id,
+            json.dumps(r.details or {}, ensure_ascii=False, sort_keys=True),
+        )
+    ]
 
 
 def csv_rows(filters: dict, tz: tzinfo) -> Iterator[str]:

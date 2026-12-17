@@ -5,6 +5,7 @@ The providers themselves stay plugins of their own (is_provider).
 Replace it with a plugin of your own that provides {"metadata:matcher": 1} and has match_query(),
 match_score() and match_pick(); tests/contracts/test_matcher_job.py shows what this one does.
 """
+
 import re
 
 from rapidfuzz import fuzz
@@ -42,8 +43,14 @@ def title_similarity(query: str, titles: list[str]) -> float:
     return best
 
 
-def score(query: str, titles: list[str], year: int | None = None, cand_year: int | None = None,
-          cand_format: str | None = None, novel: bool = False) -> int:
+def score(
+    query: str,
+    titles: list[str],
+    year: int | None = None,
+    cand_year: int | None = None,
+    cand_format: str | None = None,
+    novel: bool = False,
+) -> int:
     """novel: the series' books are light novels (text EPUBs), so the novel is the right match."""
     s = title_similarity(query, titles)
     if year and cand_year:
@@ -71,16 +78,25 @@ class TitleMatcher(Plugin):
     name = "Title matcher"
     category = "metadata"
     version = "1.0"
-    description = ("Finds a series' entry from its folder name: cleans the name, scores each provider's "
-                   "results by title, year and format, and takes the best one only when it's sure. Built in.")
+    description = (
+        "Finds a series' entry from its folder name: cleans the name, scores each provider's "
+        "results by title, year and format, and takes the best one only when it's sure. Built in."
+    )
     permissions = ["Reads series folder names; connects to nothing (the providers do)"]
     provides = {"metadata:matcher": 1}
 
     def match_query(self, folder_name: str) -> tuple[str, int | None]:
         return clean_query(folder_name)
 
-    def match_score(self, query: str, titles: list[str], year: int | None = None, cand_year: int | None = None,
-                    cand_format: str | None = None, novel: bool = False) -> int:
+    def match_score(
+        self,
+        query: str,
+        titles: list[str],
+        year: int | None = None,
+        cand_year: int | None = None,
+        cand_format: str | None = None,
+        novel: bool = False,
+    ) -> int:
         return score(query, titles, year, cand_year, cand_format, novel)
 
     def match_pick[T](self, scored: list[tuple[int, T]], threshold: int = 90, lead: int = 10) -> T | None:

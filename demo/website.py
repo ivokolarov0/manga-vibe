@@ -2,6 +2,7 @@
 pages, redirects from the addresses the site used to have, and the files they share. demo/build.py
 calls write_site(); `python demo/website.py [out_dir]` writes only the website, to look at it without
 building the demo (serve out_dir's parent, as for the demo, see docs/developers.md)."""
+
 import json
 import re
 import shutil
@@ -87,6 +88,7 @@ def write_kit(folder: Path) -> None:
     app's CSS, fonts and the kit's script beside it in static/: the docs page shows each piece live from it
     (kit.html?piece=buttons, demo/docs.html). The real pieces, not copies, so they can't drift apart."""
     from jinja2 import Environment, FileSystemLoader
+
     web = ROOT / "app" / "web"
     env = Environment(loader=FileSystemLoader([web / "kit", web / "templates"]), autoescape=True)
     html = env.get_template("kit.html").render()
@@ -121,8 +123,10 @@ def sitemap_paths(folder: str = "") -> list[str]:
 def sitemap(folder: str = HOME) -> str:
     """sitemap.xml for search engines, for the sitemap in `folder` (see sitemap_paths)."""
     urls = "".join(f"  <url><loc>{escape(SITE + path)}</loc></url>\n" for path in sitemap_paths(folder))
-    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n"
+    )
 
 
 def write_site(out: Path) -> None:
@@ -149,8 +153,9 @@ def write_site(out: Path) -> None:
         if page["src"] == KIT_DOC:  # the UI kit's pieces, live under their headings
             write_kit(folder)
             extra["kit"] = "kit.html"
-        (folder / "index.html").write_text(fill(viewer, page["path"], src=page["src"], pages=pages, **extra),
-                                           encoding="utf-8")
+        (folder / "index.html").write_text(
+            fill(viewer, page["path"], src=page["src"], pages=pages, **extra), encoding="utf-8"
+        )
         shutil.copy2(ROOT / page["src"], folder / "page.md")
 
     for old, target in REDIRECTS.items():

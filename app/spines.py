@@ -6,6 +6,7 @@ checks (app/posters.py: a real image of a normal format, size limits) and is re-
 most MAX_HEIGHT tall; the original bytes are never kept. The file is covers/<kind>-<book id>.webp, so a
 backup carries it with the posters. book.spine_picture / book.cover_picture keep its shape (`ratio`,
 width / height: a spine is as wide as the picture says) and a version for the browser's cache."""
+
 import logging
 import os
 import tempfile
@@ -30,10 +31,16 @@ MIN_RATIO, MAX_RATIO = 0.05, 0.35
 # another shape is refused. A cover is upright, about 0.7 (it fills the front, cropped to fit); a strip
 # or a landscape photo isn't one
 KINDS = {
-    "spine": {"attr": "spine_picture", "ratio": (MIN_RATIO, MAX_RATIO),
-              "bad": N_("That doesn't look like a spine: use a tall, narrow picture of the book's back")},
-    "cover": {"attr": "cover_picture", "ratio": (0.4, 1.1),
-              "bad": N_("That doesn't look like a cover: use an upright picture of the book's front")},
+    "spine": {
+        "attr": "spine_picture",
+        "ratio": (MIN_RATIO, MAX_RATIO),
+        "bad": N_("That doesn't look like a spine: use a tall, narrow picture of the book's back"),
+    },
+    "cover": {
+        "attr": "cover_picture",
+        "ratio": (0.4, 1.1),
+        "bad": N_("That doesn't look like a cover: use an upright picture of the book's front"),
+    },
 }
 
 
@@ -81,8 +88,7 @@ def save_spine_bytes(book: Book, data: bytes, kind: str = "spine") -> None:
     # a new version every time, also for two uploads within a second (the picture is cached for a year).
     # In milliseconds: a picture removed and uploaded again has no old version to count on
     old = (getattr(book, k["attr"]) or {}).get("v") or 0
-    setattr(book, k["attr"], {"ratio": round(im.width / im.height, 4),
-                              "v": max(int(time.time() * 1000), int(old) + 1)})
+    setattr(book, k["attr"], {"ratio": round(im.width / im.height, 4), "v": max(int(time.time() * 1000), int(old) + 1)})
 
 
 def remove_spine(book: Book, kind: str = "spine") -> None:

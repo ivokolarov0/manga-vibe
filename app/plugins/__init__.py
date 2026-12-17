@@ -46,6 +46,7 @@ that leaves its arguments untyped gets the ones of Plugin's version. Hook argume
 (the `/`): the app always passes them in order, so a plugin may call them what it likes (`key` for
 `action_key`).
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -84,10 +85,10 @@ NEW_DEFAULTS = {"view:nav": "nav-sidebar"}
 
 # Where a plugin is listed in Settings -> Plugins (Plugin.category), in the order shown there
 CATEGORIES = {  # the labels are shown in the page's language (catLabel in app.js)
-    "metadata": N_("Metadata"),      # metadata providers (is_provider)
-    "reader": N_("Reader"),          # draws on pages, buttons in the reader
-    "library": N_("Library"),        # lists, series pages, fields and actions, libraries, searches
-    "system": N_("System"),          # accounts, access, middleware, maintenance
+    "metadata": N_("Metadata"),  # metadata providers (is_provider)
+    "reader": N_("Reader"),  # draws on pages, buttons in the reader
+    "library": N_("Library"),  # lists, series pages, fields and actions, libraries, searches
+    "system": N_("System"),  # accounts, access, middleware, maintenance
     "appearance": N_("Appearance"),  # themes: CSS only
     "other": N_("Other"),
 }
@@ -114,6 +115,7 @@ class Choice:
     """A dropdown on the series page, e.g. a status on a tracker site. `options` is a list of
     (value, label); a value may be "". A plugin field with the same key is hidden while the
     dropdown shows, so the plugin can keep its value there."""
+
     key: str
     label: str
     options: list = field(default_factory=list)
@@ -124,6 +126,7 @@ class SettingDef:
     """A text box on the plugin's page (Settings -> Plugins -> the plugin), or a dropdown when `options` is given
     ([(value, label)]). The value lands in ctx.settings[key]; ctx.setting(key) falls back to
     `default` while nothing is saved."""
+
     key: str
     label: str
     help: str = ""
@@ -136,6 +139,7 @@ class SettingDef:
 class OpenUrl:
     """Return this from an action or handle_web() to send the browser to `url`
     (for example a login page). `message` is shown as a toast first."""
+
     url: str
     message: str = ""
 
@@ -150,6 +154,7 @@ class Box:
     """One box drawn over a reader page. x, y, w, h are fractions of the page (0 to 1), so they fit
     any page size and zoom. `title` is shown when the box is held or hovered (e.g. the original text);
     `cls` adds CSS classes, which the plugin's `css` can style."""
+
     x: float
     y: float
     w: float
@@ -167,6 +172,7 @@ class Overlay:
     "Full context · Haruka, Taro"), shown in the reader's top bar only while the controls are open.
     `speech` is the page as plain text in reading order, for listening: the reader's "Read aloud" reads
     it, and screen readers get it. Without it, read aloud reads the boxes' text (plugin API 5)."""
+
     boxes: list = field(default_factory=list)  # [Box]
     pending: bool = False
     message: str = ""
@@ -181,6 +187,7 @@ class McpTool:
     "description": "..."}}; `required` lists the ones that must be given. `admin`: only for people who
     may manage the app (it's left out of the list for the others). The tool is called
     `<plugin id>__<name>` (hyphens become _). Plugin API 13."""
+
     name: str
     description: str
     params: dict = field(default_factory=dict)
@@ -198,6 +205,7 @@ class HomeSection:
     title written across its picture (e.g. the libraries). Its id on the page and in the settings is
     "<plugin id>:<key>". `order`: where it comes by default (lower first; the app's own rows are 20, 30 and
     40, e.g. the libraries are 10: at the top); each person can move it in Settings → Display."""
+
     key: str
     title: str
     kind: str = "series"
@@ -215,6 +223,7 @@ class Page:
     language (the page's title, Settings' row). `icon`: a built-in icon's name or any character. `category`:
     the card of Settings' overview that lists it too (a row that opens #/p/<key>, so it's reachable on phones),
     one of web.SETTINGS_CATEGORIES; "" for none."""
+
     key: str
     label: str
     icon: str = ""
@@ -224,6 +233,7 @@ class Page:
 @dataclass
 class Candidate:
     """A search result from a metadata provider."""
+
     provider_id: str
     title: str
     url: str | None = None
@@ -236,8 +246,8 @@ class Candidate:
 
 
 class Plugin:
-    id = ""            # unique, e.g. "translation-groups"
-    name = ""          # shown in Settings
+    id = ""  # unique, e.g. "translation-groups"
+    name = ""  # shown in Settings
     version = "1.0"
     description = ""
     # Where Settings -> Plugins lists it: one of CATEGORIES, or a list whose first one is the main
@@ -250,21 +260,21 @@ class Plugin:
     is_provider = False  # True for metadata providers
     # a provider's "extra" keys the series page shows, with their label (the others are only kept). API 43
     extra_fields: list[FieldDef] = []
-    url = ""             # optional: the site a provider gets its data from (shown in Settings)
-    css = ""             # extra CSS for the web app (loaded after the built-in styles, so it wins)
+    url = ""  # optional: the site a provider gets its data from (shown in Settings)
+    css = ""  # extra CSS for the web app (loaded after the built-in styles, so it wins)
     settings_fields: list[SettingDef] = []  # text boxes on the plugin's page in Settings -> Plugins
-    global_actions: list[Action] = []       # buttons on the plugin's page (not tied to a series)
+    global_actions: list[Action] = []  # buttons on the plugin's page (not tied to a series)
     repo = ""  # "owner/name" on GitHub: its releases update this plugin (see app/plugin_updates.py)
     # What the plugin uses, in short sentences, e.g. "Connects to api.myanimelist.net". Shown in
     # Settings. Not enforced (a plugin is Python); an update that adds one asks the owner first.
     permissions: list[str] = []
-    overlay_label = ""   # e.g. "Translation": a reader toggle that draws page_overlay() over pages
+    overlay_label = ""  # e.g. "Translation": a reader toggle that draws page_overlay() over pages
     # buttons for the open book, in the reader's options. The plugin's `js` can do one's work in the
     # page instead of run_book_action(), with a "book-action" handler (e.g. open an editor; Plugin API 12)
     book_actions: list[Action] = []
     # --- its own API and UI (Plugin API 7, see app/plugins/web.py) ---
     router: APIRouter | None = None  # served at /api/plugins/<id>/api/<its paths>
-    js = ""              # JavaScript run in the web app before it starts (window.MangaVibe is there)
+    js = ""  # JavaScript run in the web app before it starts (window.MangaVibe is there)
     # slot name -> markup put into that slot of the page (web.SLOTS), or (markup, order): lower goes first
     # among the plugins in that slot, 50 when not given (Plugin API 11)
     html: dict[str, str | tuple[str, int]] = {}
@@ -489,13 +499,32 @@ def implements(plugin: Plugin, hook: str) -> bool:
 
 
 # what a plugin can set besides css; a plugin with css and none of these is a theme
-_FEATURES = ("fields", "actions", "choices", "settings_fields", "global_actions", "book_actions",
-             "overlay_label", "router", "js", "html", "middleware", "is_provider", "mcp_tools", "reads",
-             "provides", "home_sections", "pages")
+_FEATURES = (
+    "fields",
+    "actions",
+    "choices",
+    "settings_fields",
+    "global_actions",
+    "book_actions",
+    "overlay_label",
+    "router",
+    "js",
+    "html",
+    "middleware",
+    "is_provider",
+    "mcp_tools",
+    "reads",
+    "provides",
+    "home_sections",
+    "pages",
+)
 # the hooks that do something, so a theme overriding one isn't only a theme. status() only shows a line,
 # and search()/fetch()/id_from_url() count only for providers (is_provider is in _FEATURES)
-_HOOKS = tuple(k for k, v in vars(Plugin).items()
-               if callable(v) and not k.startswith("_") and k not in ("status", "search", "fetch", "id_from_url"))
+_HOOKS = tuple(
+    k
+    for k, v in vars(Plugin).items()
+    if callable(v) and not k.startswith("_") and k not in ("status", "search", "fetch", "id_from_url")
+)
 
 
 def categories_of(plugin: Plugin) -> list[str]:
@@ -514,8 +543,7 @@ def categories_of(plugin: Plugin) -> list[str]:
         return ["metadata"]
     if plugin.overlay_label or plugin.book_actions or plugin.reads:
         return ["reader"]
-    if plugin.css and not any(getattr(plugin, k) for k in _FEATURES) \
-            and not any(implements(plugin, h) for h in _HOOKS):
+    if plugin.css and not any(getattr(plugin, k) for k in _FEATURES) and not any(implements(plugin, h) for h in _HOOKS):
         return ["appearance"]
     return ["other"]
 
@@ -525,6 +553,7 @@ class Context:
 
     def __init__(self, plugin: Plugin, db: Session) -> None:
         from app.metadata import http
+
         self.plugin = plugin
         self.db = db
         self.log = logging.getLogger(f"mangavibe.plugin.{plugin.id}")
@@ -553,16 +582,19 @@ class Context:
         """paged or vertical (webtoons): the way the reader shows the series (its own setting, its
         library's default, then Settings → Reader). Paged always turns forward to the right. Plugin API 5."""
         from app.direction import reading_direction
+
         return reading_direction(self.db, series)[0]
 
     def reading_status(self, series: Series) -> str:
         from app.api.common import derived_status, series_counts
+
         return derived_status(series, series_counts(self.db, [series.id])[series.id])
 
     def set_reading_status(self, series: Series, status: str | None) -> None:
         """Set the series' status by hand (None = work it out from progress again).
         Does not fire on_series_status_changed, so a sync can't loop back to itself."""
         from app.api.common import READING_STATUSES
+
         if status is not None and status not in READING_STATUSES:
             raise ValueError(f"unknown reading status {status!r}")
         series.reading_status = status
@@ -571,6 +603,7 @@ class Context:
     @property
     def settings(self) -> dict[str, Any]:
         from app.db import get_setting
+
         return get_setting(self.db, f"plugin:{self.plugin.id}", {}) or {}
 
     def setting(self, key: str) -> Any:
@@ -582,13 +615,14 @@ class Context:
 
     def save_settings(self, values: dict[str, Any]) -> None:
         from app.db import set_setting
+
         set_setting(self.db, f"plugin:{self.plugin.id}", values)
 
     def set_field(self, series: Series, key: str, value: Any) -> None:
         from app.models import PluginField
+
         labels = {f.key: f.label for f in self.plugin.fields}
-        row = self.db.query(PluginField).filter_by(series_id=series.id, plugin=self.plugin.id,
-                                                   key=key).one_or_none()
+        row = self.db.query(PluginField).filter_by(series_id=series.id, plugin=self.plugin.id, key=key).one_or_none()
         if value is None:
             if row:
                 self.db.delete(row)
@@ -601,28 +635,32 @@ class Context:
 
     def get_field(self, series: Series, key: str, default: Any = None) -> Any:
         from app.models import PluginField
-        row = self.db.query(PluginField).filter_by(series_id=series.id, plugin=self.plugin.id,
-                                                   key=key).one_or_none()
+
+        row = self.db.query(PluginField).filter_by(series_id=series.id, plugin=self.plugin.id, key=key).one_or_none()
         return default if row is None else row.value
 
     def list_pages(self, book: Book) -> list[str]:
         from app.scanner import archives
+
         return archives.list_pages(book.path, book.format)
 
     def read_entry(self, book: Book, name: str) -> bytes:
         """Read any entry inside a book, e.g. 'ComicInfo.xml'."""
         from app.scanner import archives
+
         return archives.read_entry(book.path, book.format, name)
 
     def list_entries(self, book: Book) -> list[str]:
         """All entry names inside a book (not only images)."""
         from app.scanner import archives
+
         return archives.list_entries(book.path, book.format)
 
     def text_sections(self, book: Book) -> list[str]:
         """The sections of a text book (format "epub-text"): its spine documents in reading order,
         entry names for read_entry(). Section n is page n of the book's progress. Plugin API 14."""
         from app.scanner import archives
+
         return archives.text_sections(book.path)
 
     def read_series_file(self, series: Series, name: str) -> bytes | None:
@@ -646,6 +684,7 @@ class Context:
 
         from app import images
         from app.scanner import archives
+
         data, mime = archives.read_page(book.path, book.format, index)
         if max_width and mime in archives.WEB_MIME:
             with Image.open(io.BytesIO(data)) as im:  # reads only the header
@@ -657,11 +696,13 @@ class Context:
 
     def _page_rows(self, book: Book) -> Query[PluginPage]:
         from app.models import PluginPage
+
         return self.db.query(PluginPage).filter_by(plugin=self.plugin.id, book_id=book.id)
 
     def set_page_data(self, book: Book, page: int, value: Any) -> None:
         """Save a value (anything JSON can hold) for one page; None removes it."""
         from app.models import PluginPage, now
+
         row = self._page_rows(book).filter_by(page=page).one_or_none()
         if value is None:
             if row:
@@ -685,17 +726,21 @@ class Context:
         One query for a whole list, e.g. for book_badges()."""
         from sqlalchemy import func
         from app.models import PluginPage
+
         ids = [b.id for b in books]
         if not ids:
             return {}
-        rows = (self.db.query(PluginPage.book_id, func.count(PluginPage.id))
-                .filter(PluginPage.plugin == self.plugin.id, PluginPage.book_id.in_(ids))
-                .group_by(PluginPage.book_id))
+        rows = (
+            self.db.query(PluginPage.book_id, func.count(PluginPage.id))
+            .filter(PluginPage.plugin == self.plugin.id, PluginPage.book_id.in_(ids))
+            .group_by(PluginPage.book_id)
+        )
         return dict(rows.all())
 
     def clear_page_data(self, book: Book | None = None) -> None:
         """Remove the saved pages of one book, or of every book with book=None."""
         from app.models import PluginPage
+
         q = self.db.query(PluginPage).filter_by(plugin=self.plugin.id)
         if book is not None:
             q = q.filter_by(book_id=book.id)
@@ -704,6 +749,7 @@ class Context:
     # --- per-series data (never shown in the app) --------------------------------
     def _series_rows(self, series: Series | int) -> Query[PluginSeriesData]:
         from app.models import PluginSeriesData
+
         series_id = getattr(series, "id", series)  # a Series or its id (e.g. book.series_id)
         return self.db.query(PluginSeriesData).filter_by(plugin=self.plugin.id, series_id=series_id)
 
@@ -711,6 +757,7 @@ class Context:
         """Save a value (anything JSON can hold) under `key` for a series (a Series or its id);
         None removes it. For the plugin's own use: unlike set_field(), nothing is shown."""
         from app.models import PluginSeriesData, now
+
         row = self._series_rows(series).filter_by(key=key).one_or_none()
         if value is None:
             if row:
@@ -747,6 +794,7 @@ class Context:
 
         def run() -> None:
             from app.db import SessionLocal
+
             try:
                 with SessionLocal() as db:
                     ctx = Context(self.plugin, db)
@@ -775,8 +823,8 @@ class Context:
 class PluginManager:
     def __init__(self) -> None:
         self.plugins: dict[str, Plugin] = {}
-        self.errors: dict[str, str] = {}   # file name -> error text
-        self.paths: dict[str, Path] = {}   # plugin id -> the file it was loaded from
+        self.errors: dict[str, str] = {}  # file name -> error text
+        self.paths: dict[str, Path] = {}  # plugin id -> the file it was loaded from
         self.categories: dict[str, list[str]] = {}  # plugin id -> categories_of(), worked out at load
         self.disabled: set[str] = set()
         self.moved: dict[str, dict] = {}  # built-in plugins someone used that moved to a repo of their own
@@ -897,9 +945,11 @@ class PluginManager:
                 module = importlib.util.module_from_spec(spec)
                 sys.modules[mod_name] = module
                 spec.loader.exec_module(module)
-            found = [v for v in vars(module).values()
-                     if isinstance(v, type) and issubclass(v, Plugin) and v is not Plugin
-                     and v.__module__ == mod_name]
+            found = [
+                v
+                for v in vars(module).values()
+                if isinstance(v, type) and issubclass(v, Plugin) and v is not Plugin and v.__module__ == mod_name
+            ]
             for cls in found:
                 p = cls()
                 if not p.id:
@@ -954,14 +1004,20 @@ class PluginManager:
         have, a need no running plugin meets, or another plugin doing its exclusive job. Worked out
         again whenever the plugins, the switches or the jobs change (tests change `disabled` directly)."""
         from app.contracts import JOBS
-        key = (tuple((pid, id(p)) for pid, p in self.plugins.items()), frozenset(self.disabled),
-               tuple(self.chosen.items()), tuple((k, j.versions) for k, j in JOBS.items()))
+
+        key = (
+            tuple((pid, id(p)) for pid, p in self.plugins.items()),
+            frozenset(self.disabled),
+            tuple(self.chosen.items()),
+            tuple((k, j.versions) for k, j in JOBS.items()),
+        )
         if key != self._blocked_key:
             self._blocked, self._blocked_key = self._work_out_blocked(), key
         return self._blocked
 
     def _work_out_blocked(self) -> dict[str, str]:
         from app.contracts import job_label
+
         on = self.switched_on()
         if not any(p.provides or p.requires for p in on):
             return {}  # no plugin uses jobs: nothing to do (the usual case before #204)
@@ -982,8 +1038,9 @@ class PluginManager:
             running = [p for p in on if p.id not in blocked]
             for p in running:
                 for job, v in plugin_jobs(p, "requires").items():
-                    if not any(q is not p and q.id not in blocked and plugin_jobs(q, "provides").get(job) == v
-                               for q in running):
+                    if not any(
+                        q is not p and q.id not in blocked and plugin_jobs(q, "provides").get(job) == v for q in running
+                    ):
                         blocked[p.id] = f"Needs a plugin that does {job_label(job)} (v{v}): switch one on"
                         changed = True
                         break
@@ -1023,25 +1080,37 @@ class PluginManager:
     def jobs_info(self) -> list[dict]:
         """The jobs, for Settings -> Plugins: which plugins can do each one and which do it now."""
         from app.contracts import JOBS
+
         running = {p.id for p in self.enabled()}
         out = []
         for key, job in JOBS.items():
             can = [pid for pid, p in self.plugins.items() if key in plugin_jobs(p, "provides")]
-            out.append({"key": key, "label": job.label, "description": job.description,
-                        "exclusive": job.exclusive, "required": job.required,
-                        "versions": list(job.versions), "plugins": can,
-                        "doing": [pid for pid in can if pid in running]})
+            out.append(
+                {
+                    "key": key,
+                    "label": job.label,
+                    "description": job.description,
+                    "exclusive": job.exclusive,
+                    "required": job.required,
+                    "versions": list(job.versions),
+                    "plugins": can,
+                    "doing": [pid for pid in can if pid in running],
+                }
+            )
         return out
 
     def required_by(self, plugin: Plugin) -> list[str]:
         """The jobs the app needs that this running plugin is the only one doing: it can't be switched
         off until another plugin does them (Settings shows it as Required)."""
         from app.contracts import JOBS
+
         if not any(q is plugin for q in self.enabled()):
             return []
-        return [job for job in plugin_jobs(plugin, "provides")
-                if job in JOBS and JOBS[job].required
-                and not any(q is not plugin for q in self.providers_of(job))]
+        return [
+            job
+            for job in plugin_jobs(plugin, "provides")
+            if job in JOBS and JOBS[job].required and not any(q is not plugin for q in self.providers_of(job))
+        ]
 
     def switch(self, db: Session, plugin_id: str, on: bool) -> dict:
         """Switch a plugin on or off, as Settings does, and save it. On: the other plugins doing one of
@@ -1051,6 +1120,7 @@ class PluginManager:
         stopped running, because of it (a plugin whose need is met now starts too), each started once."""
         from app.contracts import job_label
         from app.db import set_setting
+
         p = self.plugins.get(plugin_id)
         if p is None:
             raise KeyError(plugin_id)
@@ -1066,8 +1136,10 @@ class PluginManager:
         elif plugin_id not in self.disabled:
             self._check_can_switch_off(db, p, None)
             for job in self.required_by(p):
-                raise SwitchRefused(f"{p.name} does {job_label(job)}, which MangaVibe needs. "
-                                    "Switch on another plugin that does it instead")
+                raise SwitchRefused(
+                    f"{p.name} does {job_label(job)}, which MangaVibe needs. "
+                    "Switch on another plugin that does it instead"
+                )
         for qid in off:
             self.set_enabled(qid, False)
         self.set_enabled(plugin_id, on)
@@ -1105,11 +1177,15 @@ class PluginManager:
         """Which plugins are switched off (plugins_disabled). A plugin seen for the first time that
         isn't enabled_by_default starts off (plugins_known remembers which were seen)."""
         from app.db import get_setting, set_setting
+
         self.disabled = set(get_setting(db, "plugins_disabled", []) or [])
         _forget_translations()
         chosen = get_setting(db, "jobs_chosen", {}) or {}
-        self.chosen = {k: v for k, v in chosen.items() if isinstance(k, str) and isinstance(v, str)} \
-            if isinstance(chosen, dict) else {}
+        self.chosen = (
+            {k: v for k, v in chosen.items() if isinstance(k, str) and isinstance(v, str)}
+            if isinstance(chosen, dict)
+            else {}
+        )
         known = set(get_setting(db, "plugins_known", []) or [])
         self._forget_moved(db, known)
         new = [pid for pid in self.plugins if pid not in known]
@@ -1140,6 +1216,7 @@ class PluginManager:
         (jobs_defaults_seen). Not on a fresh install (enabled_by_default already did it), not when the owner
         picked a plugin for the job, not from a plugin they installed. True if a switch changed."""
         from app.db import get_setting, set_setting
+
         seen = get_setting(db, "jobs_defaults_seen", {}) or {}
         seen = seen if isinstance(seen, dict) else {}
         changed = False
@@ -1181,6 +1258,7 @@ class PluginManager:
         don't come back to life on their own); and remember to tell the owner where it went
         (plugins_moved, shown in Settings -> Plugins until it is installed again)."""
         from app.db import get_setting, set_setting
+
         moved = set(get_setting(db, "plugins_moved", []) or [])
         gone = {pid for pid in MOVED if pid in known and pid not in self.plugins}
         if gone:
@@ -1198,13 +1276,18 @@ class PluginManager:
     def series_conditions(self, db: Session, request: Request) -> list:
         """Every enabled plugin's series_filter() for this request. Errors are not caught: a request
         whose filter fails fails too, instead of showing what a plugin hides."""
-        return [cond for p in self.enabled() if implements(p, "series_filter")
-                for cond in p.series_filter(Context(p, db), request)]
+        return [
+            cond
+            for p in self.enabled()
+            if implements(p, "series_filter")
+            for cond in p.series_filter(Context(p, db), request)
+        ]
 
     def find_user(self, db: Session, user_id: int) -> User | None:
         """Who user `user_id` is, from the first enabled plugin that knows (find_user()), else the
         owner for id 1 (the app without accounts), else None."""
         from app import users
+
         for p in self.enabled():
             if implements(p, "find_user"):
                 return p.find_user(Context(p, db), user_id)
@@ -1248,8 +1331,12 @@ class PluginManager:
                 except Exception as e:
                     db.rollback()
                     log.exception("Plugin %s failed in on_start", p.id)
-                    activity.log("plugin.failed", p.name or p.id, target=("plugin", p.id),
-                                 details={"version": p.version, "error": f"{type(e).__name__}: {e}"[:500]})
+                    activity.log(
+                        "plugin.failed",
+                        p.name or p.id,
+                        target=("plugin", p.id),
+                        details={"version": p.version, "error": f"{type(e).__name__}: {e}"[:500]},
+                    )
 
     def log_load_errors(self) -> None:
         """The plugin files that didn't load, in the activity log (at start, after Reload plugins)."""
@@ -1265,7 +1352,6 @@ class PluginManager:
                 getattr(p, hook)(Context(p, db), *args)
             except Exception:
                 log.exception("Plugin %s failed in %s", p.id, hook)
-
 
     # --- background worker for reading events and run_in_background() ------
     def emit(self, event: str, *args: object) -> None:
@@ -1308,6 +1394,7 @@ class PluginManager:
     def _run_event(self, event: str, args: tuple) -> None:
         from app.db import SessionLocal
         from app.models import Book, Series
+
         for p in self.enabled():
             if not implements(p, event):
                 continue
@@ -1334,6 +1421,7 @@ class PluginManager:
 
     def _run_job(self, plugin: Plugin, fn: Callable[..., object], args: tuple) -> None:
         from app.db import SessionLocal
+
         with SessionLocal() as db:
             try:
                 fn(Context(plugin, db), *args)
@@ -1351,6 +1439,7 @@ def plugin_jobs(plugin: Plugin, attr: str) -> dict[str, int]:
     """The plugin's provides or requires as {job: version}, {} when they're set up wrong (it's
     blocked for that, see PluginManager.blocked)."""
     from app.contracts import jobs_of
+
     try:
         return jobs_of(getattr(plugin, attr, None))
     except ValueError:
@@ -1360,6 +1449,7 @@ def plugin_jobs(plugin: Plugin, attr: str) -> dict[str, int]:
 def exclusive_jobs(plugin: Plugin) -> list[str]:
     """The exclusive jobs this plugin does (app/contracts)."""
     from app.contracts import JOBS
+
     return [k for k in plugin_jobs(plugin, "provides") if k in JOBS and JOBS[k].exclusive]
 
 
@@ -1367,6 +1457,7 @@ def job_problem(plugin: Plugin) -> str:
     """Why this plugin can't run in this MangaVibe, whatever else is on: a job or contract version it
     doesn't have. "" when there's none."""
     from app.contracts import JOBS, job_label, jobs_of
+
     try:
         provides, requires = jobs_of(plugin.provides), jobs_of(plugin.requires)
     except ValueError as e:
@@ -1398,6 +1489,7 @@ def ask_job[T](job: str, hook: str, *args: object, fallback: Callable[..., T]) -
     that fails is logged (once) and the built-in one is asked instead; `fallback(*args)` when nobody
     answers: the plugins aren't loaded yet (a script, a test), or the job isn't required and is off."""
     from app.contracts import JOBS
+
     found = manager.doing(job)
     if not JOBS[job].required and manager.provider_of(job) is None:
         found = []  # switched off: the app's plain way

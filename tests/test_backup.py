@@ -1,5 +1,6 @@
 """Settings → Backup (issue #262): everything in one file, and back. The round trip, the tokens left out,
 and files from older and newer versions."""
+
 import io
 import json
 import sqlite3
@@ -10,6 +11,7 @@ from tests.conftest import TMP
 
 def _wait_for_scan():
     from app.scanner import walker
+
     while walker.status["running"]:
         pass
     walker.scan_all()  # the import marked every file for reading again: done here, before other tests
@@ -61,6 +63,7 @@ def _first_book(client):
 def test_export_holds_the_database_posters_and_a_manifest(client):
     from app import config
     from app.db import MIGRATIONS
+
     (config.COVERS_DIR / "999999.jpg").write_bytes(b"poster")  # an uploaded poster exists nowhere else
     try:
         z = zipfile.ZipFile(io.BytesIO(export(client)))
@@ -75,6 +78,7 @@ def test_export_holds_the_database_posters_and_a_manifest(client):
 
 def test_round_trip_gives_back_progress_and_settings(client, tmp_path):
     from app import config
+
     s, book = _first_book(client)
     client.put(f"/api/books/{book['id']}/progress", json={"page": 4})
     client.put("/api/settings", json={"card_size": "large"})
@@ -114,12 +118,14 @@ def test_round_trip_gives_back_progress_and_settings(client, tmp_path):
 def test_tokens_stay_out_unless_asked_for(client, tmp_path):
     client.put("/api/plugins/github-token", json={"token": "ghp_secret"})
     try:
+
         def token(data, name):
             conn = sqlite3.connect(_db_of(data, tmp_path, name))
             try:
                 return conn.execute("SELECT value FROM setting WHERE key = 'plugin_github_token'").fetchone()
             finally:
                 conn.close()
+
         assert token(export(client), "without.db") is None
         assert token(export(client, tokens=True), "with.db") == ('"ghp_secret"',)
         assert json.loads(zipfile.ZipFile(io.BytesIO(export(client, tokens=True))).read("manifest.json"))["tokens"]
@@ -129,11 +135,14 @@ def test_tokens_stay_out_unless_asked_for(client, tmp_path):
 
 def test_a_file_from_a_newer_version_is_refused(client, tmp_path):
     from app.db import MIGRATIONS
+
     data = export(client)
     before = client.get("/api/settings").json()["card_size"]
-    for bad in (_rewrite(data, tmp_path, manifest={"schema": len(MIGRATIONS) + 1, "version": "v99.0.0"}),
-                _rewrite(data, tmp_path, manifest={"format": 2}),
-                _rewrite(data, tmp_path, schema=len(MIGRATIONS) + 1)):  # the manifest says otherwise
+    for bad in (
+        _rewrite(data, tmp_path, manifest={"schema": len(MIGRATIONS) + 1, "version": "v99.0.0"}),
+        _rewrite(data, tmp_path, manifest={"format": 2}),
+        _rewrite(data, tmp_path, schema=len(MIGRATIONS) + 1),
+    ):  # the manifest says otherwise
         r = import_(client, bad)
         assert r.status_code == 400, r.text
         assert "newer MangaVibe" in r.json()["detail"] and "Update MangaVibe first" in r.json()["detail"]
@@ -145,12 +154,13 @@ def test_a_file_from_a_newer_version_is_refused(client, tmp_path):
 def test_a_file_from_an_older_version_is_updated(client, tmp_path):
     from app import backup
     from app.db import MIGRATIONS
-    older = _rewrite(export(client), tmp_path, manifest={"schema": len(MIGRATIONS) - 1},
-                     schema=len(MIGRATIONS) - 1)
+
+    older = _rewrite(export(client), tmp_path, manifest={"schema": len(MIGRATIONS) - 1}, schema=len(MIGRATIONS) - 1)
     r = import_(client, older)
     assert r.status_code == 200, r.text
     _wait_for_scan()
     from app import db as database
+
     conn = sqlite3.connect(database.db_file())
     try:
         assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == len(MIGRATIONS)
@@ -172,8 +182,8 @@ def test_not_an_export_is_refused(client):
 def test_settings_has_a_backup_page(client):
     page = client.get("/").text
     assert "section === 'backup'" in page
-    assert '@click="exportBackup()"' in page and ":class=\"{ busy: exporting }\"" in page
-    assert 'importBackup($event)' in page and 'x-text="importText()"' in page
+    assert '@click="exportBackup()"' in page and ':class="{ busy: exporting }"' in page
+    assert "importBackup($event)" in page and 'x-text="importText()"' in page
 
 
 def test_export_is_prepared_then_downloaded_once(client):
@@ -192,16 +202,19 @@ def test_export_is_prepared_then_downloaded_once(client):
 
 def test_settings_of_a_plugin_that_isnt_loaded_stay_out(client, tmp_path):
     from app.db import SessionLocal, set_setting
+
     with SessionLocal() as db:
         set_setting(db, "plugin:gone-plugin", {"api_key": "secret", "shown": 1})
         db.commit()
     try:
+
         def row(data, name):
             conn = sqlite3.connect(_db_of(data, tmp_path, name))
             try:
                 return conn.execute("SELECT value FROM setting WHERE key = 'plugin:gone-plugin'").fetchone()
             finally:
                 conn.close()
+
         assert row(export(client), "without.db") is None
         assert "secret" in row(export(client, tokens=True), "with.db")[0]
     finally:
@@ -212,6 +225,7 @@ def test_settings_of_a_plugin_that_isnt_loaded_stay_out(client, tmp_path):
 
 def test_a_failed_import_puts_everything_back(client, monkeypatch):
     from app import backup, config
+
     data = export(client)
     client.put("/api/settings", json={"card_size": "small"})
     (config.COVERS_DIR / "999997.jpg").write_bytes(b"this server's")
@@ -221,6 +235,7 @@ def test_a_failed_import_puts_everything_back(client, monkeypatch):
     def swap_then_fail(new, old):
         real_swap(new, old)
         raise OSError("disk full")
+
     monkeypatch.setattr(backup, "_swap_files", swap_then_fail)
     try:
         try:
@@ -239,6 +254,7 @@ def test_a_failed_import_puts_everything_back(client, monkeypatch):
 
 def test_import_removes_a_custom_css_the_file_doesnt_have(client, tmp_path):
     from app import config
+
     data = export(client)
     src = zipfile.ZipFile(io.BytesIO(data))
     out = io.BytesIO()
@@ -270,19 +286,22 @@ def test_bad_poster_names_in_the_file_are_skipped(client, tmp_path):
 
 def test_import_errors_are_in_the_persons_language(client, tmp_path):
     from app.db import MIGRATIONS
+
     bad = _rewrite(export(client), tmp_path, manifest={"schema": len(MIGRATIONS) + 1, "version": "v99.0.0"})
-    r = client.post("/api/backup/import", content=bad,
-                    headers={"Content-Type": "application/zip", "Accept-Language": "de"})
+    r = client.post(
+        "/api/backup/import", content=bad, headers={"Content-Type": "application/zip", "Accept-Language": "de"}
+    )
     assert r.status_code == 400
     assert "v99.0.0" in r.json()["detail"] and "newer MangaVibe" not in r.json()["detail"]
 
 
 def test_a_metadata_job_from_before_an_import_is_dropped(monkeypatch):
     from app.metadata import worker
+
     ran = []
     monkeypatch.setattr(worker, "_handle_now", lambda kind, sid: ran.append((kind, sid)))
     generation = worker._generation  # taken from the queue now...
-    worker.clear()                   # ...an import ran meanwhile
+    worker.clear()  # ...an import ran meanwhile
     assert worker._handle("refresh", 42, generation) is None and ran == []
     worker._handle("refresh", 42, worker._generation)
     assert ran == [("refresh", 42)]
@@ -291,15 +310,19 @@ def test_a_metadata_job_from_before_an_import_is_dropped(monkeypatch):
 def test_import_waits_for_plugin_threads(client):
     import threading
     from app.plugins import manager
+
     stopped = threading.Event()
     p = next(iter(manager.plugins.values()))
     from app.db import SessionLocal
     from app.plugins import Context
+
     with SessionLocal() as db:
+
         def work(ctx):
             while not ctx.should_stop():
                 stopped.wait(0.05)
             stopped.set()
+
         Context(p, db).run_in_thread(work)
     assert manager.stop_all_threads(timeout=10)
     assert stopped.is_set()

@@ -1,4 +1,5 @@
 """Plugin categories (Plugin API 10): what a plugin says, else worked out; built in or installed."""
+
 import shutil
 from pathlib import Path
 
@@ -44,6 +45,7 @@ def test_no_category_is_not_warned_about(caplog):
 
 def test_every_builtin_and_example_says_its_category(client):
     from app.plugins import manager
+
     assert manager.plugins, "the built-in plugins are loaded"
     for p in manager.plugins.values():
         assert p.category, f"{p.id} has no category"

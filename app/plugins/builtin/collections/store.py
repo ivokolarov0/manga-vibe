@@ -8,12 +8,29 @@ items behind, which the lists skip (and clean up when they're read).
 
 The plugin's own tables, made when it starts.
 """
+
 from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime, UTC
 from typing import Any
 
-from sqlalchemy import (Boolean, Column, ColumnElement, CursorResult, DateTime, Index, Integer, MetaData, Row, String,
-                        Table, delete, func, or_, select, update)
+from sqlalchemy import (
+    Boolean,
+    Column,
+    ColumnElement,
+    CursorResult,
+    DateTime,
+    Index,
+    Integer,
+    MetaData,
+    Row,
+    String,
+    Table,
+    delete,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.orm import Session
 
 KINDS = ("collection", "list")
@@ -21,23 +38,25 @@ NAME_MAX = 80
 
 metadata = MetaData()
 lists = Table(
-    "collection", metadata,
+    "collection",
+    metadata,
     Column("id", Integer, primary_key=True),
-    Column("user_id", Integer, nullable=False),   # who made it (only they change it)
-    Column("kind", String, nullable=False),        # collection | list
+    Column("user_id", Integer, nullable=False),  # who made it (only they change it)
+    Column("kind", String, nullable=False),  # collection | list
     Column("name", String, nullable=False),
     Column("shared", Boolean, nullable=False, default=False),  # everyone sees it (read only)
-    Column("cover_series_id", Integer),            # the poster shown for it; None: its first series'
+    Column("cover_series_id", Integer),  # the poster shown for it; None: its first series'
     Column("created_at", DateTime, nullable=False),
     Column("updated_at", DateTime, nullable=False),
     Index("ix_collection_user", "user_id", "kind"),
 )
 items = Table(
-    "collection_item", metadata,
+    "collection_item",
+    metadata,
     Column("id", Integer, primary_key=True),
     Column("collection_id", Integer, nullable=False),
-    Column("series_id", Integer),   # a collection's
-    Column("book_id", Integer),     # a reading list's
+    Column("series_id", Integer),  # a collection's
+    Column("book_id", Integer),  # a reading list's
     Column("position", Integer, nullable=False, default=0),
     Column("added_at", DateTime, nullable=False),
     Index("ix_collection_item_list", "collection_id", "position"),
@@ -73,8 +92,11 @@ def of_user(db: Session, user_id: int, kind: str | None = None) -> Sequence[Row]
 
 def create(db: Session, user_id: int, kind: str, name: str, shared: bool = False) -> int:
     t = now()
-    return db.execute(lists.insert().values(user_id=user_id, kind=kind, name=name, shared=bool(shared),
-                                            created_at=t, updated_at=t).returning(L.id)).scalar_one()
+    return db.execute(
+        lists.insert()
+        .values(user_id=user_id, kind=kind, name=name, shared=bool(shared), created_at=t, updated_at=t)
+        .returning(L.id)
+    ).scalar_one()
 
 
 def change(db: Session, list_id: int, **values: Any) -> None:
@@ -103,8 +125,7 @@ def add(db: Session, list_id: int, kind: str, ids: Iterable[int]) -> list[int]:
         if i in have:
             continue
         pos += 1
-        db.execute(items.insert().values(collection_id=list_id, position=pos, added_at=t,
-                                         **{col.name: i}))
+        db.execute(items.insert().values(collection_id=list_id, position=pos, added_at=t, **{col.name: i}))
         added.append(i)
     if added:
         change(db, list_id)
@@ -129,18 +150,21 @@ def reorder(db: Session, list_id: int, item_ids: list[int]) -> None:
     change(db, list_id)
 
 
-def containing(db: Session, user_id: int, kind: str, series_id: int | None = None,
-               book_id: int | None = None) -> list[int]:
+def containing(
+    db: Session, user_id: int, kind: str, series_id: int | None = None, book_id: int | None = None
+) -> list[int]:
     """The ids of someone's own lists of `kind` that hold this series (or book)."""
     col, val = (It.series_id, series_id) if series_id is not None else (It.book_id, book_id)
-    q = (select(L.id).join(items, It.collection_id == L.id)
-         .where(L.user_id == user_id, L.kind == kind, col == val))
+    q = select(L.id).join(items, It.collection_id == L.id).where(L.user_id == user_id, L.kind == kind, col == val)
     return [i for (i,) in db.execute(q)]
 
 
 def counts(db: Session, list_ids: Collection[int]) -> dict[int, int]:
     if not list_ids:
         return {}
-    q = (select(It.collection_id, func.count(It.id)).where(It.collection_id.in_(list(list_ids)))
-         .group_by(It.collection_id))
+    q = (
+        select(It.collection_id, func.count(It.id))
+        .where(It.collection_id.in_(list(list_ids)))
+        .group_by(It.collection_id)
+    )
     return dict(db.execute(q).all())

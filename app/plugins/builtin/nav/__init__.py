@@ -8,6 +8,7 @@ a plugin is switched off, is always one tap away. See docs/PLUGINS.md, "The view
 Starts switched off since the redesign (issue #303): the sidebar (nav-sidebar) is the app's navigation;
 pick this one in Settings → Plugins (Navigation: pick one).
 """
+
 from app.plugins import Plugin
 
 

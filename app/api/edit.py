@@ -1,4 +1,5 @@
 """Editing a series by hand: metadata fields (locked against refresh), poster, link icons."""
+
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
@@ -44,13 +45,15 @@ class LinkIn(BaseModel):
 
 class MetadataEdit(BaseModel):
     """Only the fields that are sent are changed; each changed field is locked."""
+
     title_english: str | None = Short
     title_romaji: str | None = Short
     title_native: str | None = Short
     synonyms: list[str] | None = Field(default=None, max_length=60)
     description: str | None = Field(default=None, max_length=20000)
-    publication_status: Literal["RELEASING", "FINISHED", "HIATUS", "CANCELLED", "NOT_YET_RELEASED",
-                                "UNKNOWN"] | None = None
+    publication_status: (
+        Literal["RELEASING", "FINISHED", "HIATUS", "CANCELLED", "NOT_YET_RELEASED", "UNKNOWN"] | None
+    ) = None
     start_year: int | None = Field(default=None, ge=1900, le=2100)
     format: Literal["MANGA", "ONE_SHOT", "NOVEL"] | None = None
     country_of_origin: Literal["JP", "KR", "CN", "TW"] | None = None
@@ -72,8 +75,20 @@ class MetadataEdit(BaseModel):
     edition_volumes: int | None = Field(default=None, ge=0, le=10000)
 
 
-SIMPLE = ["title_english", "title_romaji", "title_native", "synonyms", "description", "publication_status",
-          "start_year", "format", "country_of_origin", "volumes_total", "chapters_total", "average_score"]
+SIMPLE = [
+    "title_english",
+    "title_romaji",
+    "title_native",
+    "synonyms",
+    "description",
+    "publication_status",
+    "start_year",
+    "format",
+    "country_of_origin",
+    "volumes_total",
+    "chapters_total",
+    "average_score",
+]
 
 
 def _clean(v: Any) -> Any:
@@ -125,23 +140,33 @@ def edit_metadata(series_id: int, body: MetadataEdit, db: Session = Depends(get_
     db.commit()
     fields = sorted(body.model_fields_set - {"unlock"})
     if fields or body.unlock:
-        activity.log("metadata.changed", s.folder_name, target=("series", s.id),
-                     details={"fields": fields, **({"unlocked": sorted(body.unlock)} if body.unlock else {})})
+        activity.log(
+            "metadata.changed",
+            s.folder_name,
+            target=("series", s.id),
+            details={"fields": fields, **({"unlocked": sorted(body.unlock)} if body.unlock else {})},
+        )
     return {"ok": True, "locked_fields": s.locked_fields}
 
 
 def _poster_changed(s: Series, source: str) -> None:
-    activity.log("metadata.changed", s.folder_name, target=("series", s.id),
-                 details={"fields": ["poster"], "poster": source})
+    activity.log(
+        "metadata.changed", s.folder_name, target=("series", s.id), details={"fields": ["poster"], "poster": source}
+    )
 
 
 def _tags(db: Session, s: Series) -> list[Row[str, str]]:
     """[(name, kind)] of the series' current genres and tags."""
-    return (db.query(Tag.name, Tag.kind).join(SeriesTag, SeriesTag.tag_id == Tag.id)
-            .filter(SeriesTag.series_id == s.id).all())
+    return (
+        db.query(Tag.name, Tag.kind)
+        .join(SeriesTag, SeriesTag.tag_id == Tag.id)
+        .filter(SeriesTag.series_id == s.id)
+        .all()
+    )
 
 
 # ---------------------------------------------------------------- poster
+
 
 def _lock_poster(s: Series, lock: bool) -> None:
     locked = set(s.locked_fields or [])
@@ -211,6 +236,7 @@ def choose_poster(series_id: int, body: PosterChoice, db: Session = Depends(get_
 
 
 # ---------------------------------------------------------------- link icons
+
 
 @router.get("/links/{link_id}/icon")
 def link_icon(link_id: int, db: Session = Depends(get_db)) -> Response:

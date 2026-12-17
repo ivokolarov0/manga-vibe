@@ -6,6 +6,7 @@ def series_ids():
     """{folder name: series id} (other tests give the series titles)."""
     from app.db import SessionLocal
     from app.models import Series
+
     with SessionLocal() as db:
         return dict(db.query(Series.folder_name, Series.id))
 
@@ -35,10 +36,12 @@ def test_changes_from_another_website_are_refused(client):
     # reading is fine from anywhere (images, links)
     assert client.get(f"/api/series/{sid}", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 200
     # the app's own page, the address typed in, a reverse proxy, and scripts without browser headers
-    for headers in ({"Sec-Fetch-Site": "same-origin", "Origin": "http://testserver"},
-                    {"Origin": "http://testserver"},
-                    {"Origin": "https://manga.example", "X-Forwarded-Host": "manga.example"},
-                    {}):
+    for headers in (
+        {"Sec-Fetch-Site": "same-origin", "Origin": "http://testserver"},
+        {"Origin": "http://testserver"},
+        {"Origin": "https://manga.example", "X-Forwarded-Host": "manga.example"},
+        {},
+    ):
         assert client.post(url, headers=headers).status_code == 200, headers
     client.post(f"/api/series/{sid}/mark-unread")
 

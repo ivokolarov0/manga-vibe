@@ -8,6 +8,7 @@
 
 Options: --port N, --no-browser. Stop with Ctrl+C.
 """
+
 import argparse
 import http.client
 import os
@@ -27,8 +28,9 @@ HERE = Path(__file__).resolve().parent
 def main_checkout() -> Path:
     """The main working tree (first entry of `git worktree list`), or this folder."""
     try:
-        out = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=HERE,
-                             capture_output=True, text=True, check=True).stdout
+        out = subprocess.run(
+            ["git", "worktree", "list", "--porcelain"], cwd=HERE, capture_output=True, text=True, check=True
+        ).stdout
         return Path(out.splitlines()[0].split(" ", 1)[1])
     except (OSError, subprocess.CalledProcessError, IndexError):  # no git, not a checkout, an odd answer
         return HERE
@@ -66,8 +68,10 @@ def lan_ip() -> str | None:
 
 def branch() -> str:
     try:
-        return subprocess.run(["git", "branch", "--show-current"], cwd=HERE,
-                              capture_output=True, text=True).stdout.strip() or "?"
+        return (
+            subprocess.run(["git", "branch", "--show-current"], cwd=HERE, capture_output=True, text=True).stdout.strip()
+            or "?"
+        )
     except OSError:  # no git
         return "?"
 
@@ -81,8 +85,10 @@ def main() -> None:
     main_dir = main_checkout()
     python = venv_python(HERE) or venv_python(main_dir)
     if not python:
-        raise SystemExit(f"No .venv found in {HERE} or {main_dir}.\n"
-                         f"Create one: python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt")
+        raise SystemExit(
+            f"No .venv found in {HERE} or {main_dir}.\n"
+            f"Create one: python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt"
+        )
 
     port = args.port or pick_port()
     env = dict(os.environ, PORT=str(port), PYTHONUNBUFFERED="1")
@@ -92,9 +98,12 @@ def main() -> None:
 
     url = f"http://localhost:{port}"
     ip = lan_ip()
-    print(f"\n  Branch:  {branch()}\n  Folder:  {HERE}\n  Local:   {url}"
-          + (f"\n  Phone:   http://{ip}:{port}" if ip else "")
-          + f"\n  Library: {env.get('LIBRARY_PATHS', HERE / 'dev-library')}\n", flush=True)
+    print(
+        f"\n  Branch:  {branch()}\n  Folder:  {HERE}\n  Local:   {url}"
+        + (f"\n  Phone:   http://{ip}:{port}" if ip else "")
+        + f"\n  Library: {env.get('LIBRARY_PATHS', HERE / 'dev-library')}\n",
+        flush=True,
+    )
 
     proc = subprocess.Popen([str(python), str(HERE / "dev.py")], cwd=HERE, env=env)
 

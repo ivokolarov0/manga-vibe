@@ -5,6 +5,7 @@ the series' MangaUpdates entry, so a MangaBaka match still gets the editions Man
 Public endpoints need no key. An optional personal access token (mb-..., from the MangaBaka account
 settings) is sent as x-api-key; with "Include adult titles" on, it lets the search return the
 entries MangaBaka hides from anonymous requests."""
+
 import re
 from typing import Any
 
@@ -13,8 +14,13 @@ from app.plugins import Candidate, Context, FieldDef, Plugin, SettingDef
 
 API = "https://api.mangabaka.org/v1"
 URL_ID = re.compile(r"mangabaka\.(?:org|dev)/(?:manga/)?(\d+)", re.I)
-STATUSES = {"releasing": "RELEASING", "completed": "FINISHED", "hiatus": "HIATUS",
-            "cancelled": "CANCELLED", "upcoming": "NOT_YET_RELEASED"}
+STATUSES = {
+    "releasing": "RELEASING",
+    "completed": "FINISHED",
+    "hiatus": "HIATUS",
+    "cancelled": "CANCELLED",
+    "upcoming": "NOT_YET_RELEASED",
+}
 # original language -> AniList's countryOfOrigin, which only knows JP, KR, CN and TW: AniList files
 # Hong Kong manhua under CN, so zh-hk does too (the CN filter shows them with the other manhua)
 COUNTRIES = {"ja": "JP", "ko": "KR", "zh": "CN", "zh-hk": "CN", "zh-tw": "TW"}
@@ -67,8 +73,11 @@ def _authors(s: dict) -> list[dict]:
 
 def _tags(s: dict) -> list[dict]:
     if s.get("tags_v2"):
-        return [{"name": x["name"], "rank": None, "spoiler": bool(x.get("is_spoiler"))}
-                for x in s["tags_v2"][:MAX_TAGS] if x.get("name")]
+        return [
+            {"name": x["name"], "rank": None, "spoiler": bool(x.get("is_spoiler"))}
+            for x in s["tags_v2"][:MAX_TAGS]
+            if x.get("name")
+        ]
     return [{"name": x, "rank": None, "spoiler": False} for x in (s.get("tags") or [])[:MAX_TAGS]]
 
 
@@ -114,17 +123,24 @@ def normalize(s: dict) -> dict:
     english = s.get("title") if s.get("title") and s.get("title") != romaji else None
     rating = s.get("rating")
     return {
-        "title_english": english, "title_romaji": romaji, "title_native": native,
+        "title_english": english,
+        "title_romaji": romaji,
+        "title_native": native,
         "synonyms": [t for t in dict.fromkeys(_titles(s)) if t not in (native, romaji, english)],
         "description": clean_html(s.get("description")),
         "publication_status": STATUSES.get(s.get("status") or "", "UNKNOWN"),
-        "start_year": _int(s.get("year")), "format": "NOVEL" if kind == "novel" else "MANGA",
-        "country_of_origin": COUNTRIES.get(lang), "chapters_total": _int(s.get("total_chapters")),
+        "start_year": _int(s.get("year")),
+        "format": "NOVEL" if kind == "novel" else "MANGA",
+        "country_of_origin": COUNTRIES.get(lang),
+        "chapters_total": _int(s.get("total_chapters")),
         "volumes_total": _int(s.get("final_volume")),
-        "average_score": round(rating) if rating else None, "authors": _authors(s),
-        "genres": [_genre(g) for g in s.get("genres") or []], "tags": _tags(s),
+        "average_score": round(rating) if rating else None,
+        "authors": _authors(s),
+        "genres": [_genre(g) for g in s.get("genres") or []],
+        "tags": _tags(s),
         "links": ([{"site": "MangaBaka", "url": s["canonical_url"]}] if s.get("canonical_url") else []) + links,
-        "cover_url": _cover(s), "banner_url": None,
+        "cover_url": _cover(s),
+        "banner_url": None,
         "ids": {"mangabaka": s.get("id"), **ids},
         "extra": {"content_rating": s.get("content_rating") or None},
     }
@@ -139,12 +155,26 @@ class MangaBaka(Plugin):
     url = "https://mangabaka.org"
     permissions = ["Connects to api.mangabaka.org", "Fills in series metadata and covers"]
     # what MangaBaka has and the other sites don't (its "extra", kept in series_meta), shown on the series page
-    extra_fields = [FieldDef("content_rating", "Content rating", options=[
-        ("safe", "Safe"), ("suggestive", "Suggestive"), ("erotica", "Erotica"), ("pornographic", "Pornographic")])]
+    extra_fields = [
+        FieldDef(
+            "content_rating",
+            "Content rating",
+            options=[
+                ("safe", "Safe"),
+                ("suggestive", "Suggestive"),
+                ("erotica", "Erotica"),
+                ("pornographic", "Pornographic"),
+            ],
+        )
+    ]
     settings_fields = [
-        SettingDef("api_key", "API key (optional)", secret=True,
-                   help="Not needed for matching. A personal access token (mb-…) from your MangaBaka "
-                        "account lets the search find adult entries too, when Include adult titles is on."),
+        SettingDef(
+            "api_key",
+            "API key (optional)",
+            secret=True,
+            help="Not needed for matching. A personal access token (mb-…) from your MangaBaka "
+            "account lets the search find adult entries too, when Include adult titles is on.",
+        ),
     ]
 
     def _get(self, ctx: Context, path: str, **params: object) -> Any:
@@ -164,11 +194,19 @@ class MangaBaka(Plugin):
                 continue
             d = normalize(s)
             titles = [d["title_romaji"], d["title_english"], d["title_native"], *d["synonyms"]]
-            out.append(Candidate(
-                provider_id=str(s["id"]), title=d["title_romaji"] or d["title_english"] or "?",
-                url=s.get("canonical_url"), cover_url=_cover(s, "x350"), year=d["start_year"],
-                format=d["format"], status=d["publication_status"],
-                other_titles=[t for t in titles[1:] if t], data=d))
+            out.append(
+                Candidate(
+                    provider_id=str(s["id"]),
+                    title=d["title_romaji"] or d["title_english"] or "?",
+                    url=s.get("canonical_url"),
+                    cover_url=_cover(s, "x350"),
+                    year=d["start_year"],
+                    format=d["format"],
+                    status=d["publication_status"],
+                    other_titles=[t for t in titles[1:] if t],
+                    data=d,
+                )
+            )
         return out
 
     def fetch(self, ctx: Context, provider_id: str, /) -> dict:

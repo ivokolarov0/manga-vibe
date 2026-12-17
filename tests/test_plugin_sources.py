@@ -1,4 +1,5 @@
 """Plugin sources: lists of plugins installed with one button (app/plugin_sources.py)."""
+
 import io
 import json
 import shutil
@@ -15,13 +16,14 @@ OTHER = "https://example.com/mv/list.json"
 
 
 def plugin_code(pid, version="1.2.0", permissions=None):
-    return (f'from app.plugins import Plugin\n'
-            f'class P(Plugin):\n'
-            f'    id = "{pid}"\n'
-            f'    name = "{pid.title()}"\n'
-            f'    version = "{version}"\n'
-            f'    repo = "someone/{pid}"\n'
-            + (f'    permissions = {permissions!r}\n' if permissions is not None else ''))
+    return (
+        f"from app.plugins import Plugin\n"
+        f"class P(Plugin):\n"
+        f'    id = "{pid}"\n'
+        f'    name = "{pid.title()}"\n'
+        f'    version = "{version}"\n'
+        f'    repo = "someone/{pid}"\n' + (f"    permissions = {permissions!r}\n" if permissions is not None else "")
+    )
 
 
 def zipball(top, files):
@@ -34,19 +36,36 @@ def zipball(top, files):
 
 class Fake:
     def __init__(self):
-        self.indexes = {OFFICIAL: {"name": "MangaVibe", "plugins": [
-            {"id": "srchello", "name": "Source hello", "description": "Says hello", "category": "reader",
-             "repo": "someone/srchello", "file": "srchello.py"},
-            {"id": "srcfolder", "name": "Folder one", "repo": "someone/srcfolder", "folder": "srcfolder"},
-            {"id": "bad", "repo": "not a repo", "file": "x.py"},  # left out
-        ]}}
+        self.indexes = {
+            OFFICIAL: {
+                "name": "MangaVibe",
+                "plugins": [
+                    {
+                        "id": "srchello",
+                        "name": "Source hello",
+                        "description": "Says hello",
+                        "category": "reader",
+                        "repo": "someone/srchello",
+                        "file": "srchello.py",
+                    },
+                    {"id": "srcfolder", "name": "Folder one", "repo": "someone/srcfolder", "folder": "srcfolder"},
+                    {"id": "bad", "repo": "not a repo", "file": "x.py"},  # left out
+                ],
+            }
+        }
         self.files = {"someone/srchello": plugin_code("srchello")}
-        self.zips = {"someone/srcfolder": zipball("someone-srcfolder-abc", {
-            "srcfolder/__init__.py": "from app.plugins import Plugin\nfrom .core import VERSION\n"
-                                     "class P(Plugin):\n"
-                                     "    id = 'srcfolder'\n    name = 'Folder one'\n    version = VERSION\n",
-            "srcfolder/core.py": "VERSION = '0.3.0'\n",
-            ".github/x.yml": "junk"})}
+        self.zips = {
+            "someone/srcfolder": zipball(
+                "someone-srcfolder-abc",
+                {
+                    "srcfolder/__init__.py": "from app.plugins import Plugin\nfrom .core import VERSION\n"
+                    "class P(Plugin):\n"
+                    "    id = 'srcfolder'\n    name = 'Folder one'\n    version = VERSION\n",
+                    "srcfolder/core.py": "VERSION = '0.3.0'\n",
+                    ".github/x.yml": "junk",
+                },
+            )
+        }
         self.requests = []
         self.private = set()  # repos that answer 404 without the token
 
@@ -78,6 +97,7 @@ class Fake:
 def src(client):
     from app import plugin_sources, plugin_updates
     from app.db import SessionLocal, set_setting
+
     fake = Fake()
     old = plugin_updates.transport, plugin_sources.transport
     plugin_updates.transport = plugin_sources.transport = httpx.MockTransport(fake)
@@ -124,6 +144,7 @@ def test_install_a_file_plugin(client, src):
 def test_a_private_repo_gets_the_token(client, src):
     from app import plugin_sources, plugin_updates
     from app.db import SessionLocal, set_setting
+
     with SessionLocal() as db:
         set_setting(db, "plugin_github_token", "secret")
         db.commit()
@@ -157,31 +178,38 @@ def test_permissions_are_asked_for(client, src):
     r = client.post("/api/plugins/available/install", json={"source": OFFICIAL, "id": "srchello"})
     assert r.status_code == 409 and r.json()["detail"]["permissions"] == ["Reads book files"]
     assert not (PLUGINS / "srchello.py").exists()
-    r = client.post("/api/plugins/available/install",
-                    json={"source": OFFICIAL, "id": "srchello", "accept_permissions": ["Reads book files"]})
+    r = client.post(
+        "/api/plugins/available/install",
+        json={"source": OFFICIAL, "id": "srchello", "accept_permissions": ["Reads book files"]},
+    )
     assert r.status_code == 200 and (PLUGINS / "srchello.py").exists()
 
 
 def test_nothing_runs_before_the_permissions_are_approved(client, src):
     marker = TMP / "srchello-ran"
     marker.unlink(missing_ok=True)
-    src.files["someone/srchello"] = (f"open({str(marker)!r}, 'w').close()\n"
-                                     + plugin_code("srchello", permissions=["Reads book files"]))
+    src.files["someone/srchello"] = f"open({str(marker)!r}, 'w').close()\n" + plugin_code(
+        "srchello", permissions=["Reads book files"]
+    )
     r = client.post("/api/plugins/available/install", json={"source": OFFICIAL, "id": "srchello"})
     assert r.status_code == 409 and r.json()["detail"]["permissions"] == ["Reads book files"]
     assert not marker.exists()
-    r = client.post("/api/plugins/available/install",
-                    json={"source": OFFICIAL, "id": "srchello", "accept_permissions": ["Reads book files"]})
+    r = client.post(
+        "/api/plugins/available/install",
+        json={"source": OFFICIAL, "id": "srchello", "accept_permissions": ["Reads book files"]},
+    )
     assert r.status_code == 200 and marker.exists()
     marker.unlink()
 
 
 def test_permissions_worked_out_by_code(client, src):
     from app.plugin_sources import UNREADABLE
-    asking = plugin_code("srchello").replace('    repo', '    permissions = list(PERMS)\n    repo')
+
+    asking = plugin_code("srchello").replace("    repo", "    permissions = list(PERMS)\n    repo")
     src.files["someone/srchello"] = "PERMS = ['Reads book files']\n" + asking
-    send = lambda accept: client.post("/api/plugins/available/install",
-                                      json={"source": OFFICIAL, "id": "srchello", "accept_permissions": accept})
+    send = lambda accept: client.post(
+        "/api/plugins/available/install", json={"source": OFFICIAL, "id": "srchello", "accept_permissions": accept}
+    )
     r = send([])
     assert r.status_code == 409 and r.json()["detail"]["permissions"] == [UNREADABLE]
     r = send([UNREADABLE])  # it may run to say them: then they're asked for
@@ -196,7 +224,8 @@ def test_installing_starts_the_other_plugins_again(client, src):
     (PLUGINS / "starter.py").write_text(
         "from app.plugins import Plugin\n"
         "class S(Plugin):\n    id = 'starter'\n    name = 'Starter'\n    version = '1'\n"
-        f"    def on_start(self, ctx):\n        open({str(log)!r}, 'a').write('x')\n")
+        f"    def on_start(self, ctx):\n        open({str(log)!r}, 'a').write('x')\n"
+    )
     try:
         client.post("/api/plugins/reload")
         before = log.read_text()
@@ -216,6 +245,7 @@ def test_a_too_big_download_is_refused(client, src):
 
 def test_a_download_without_the_plugin_changes_nothing(client, src):
     from app.plugin_sources import UNREADABLE
+
     body = {"source": OFFICIAL, "id": "srchello"}
     # no class with that id in its text: it's asked whether it may run, then refused
     src.files["someone/srchello"] = plugin_code("someone-else")
@@ -240,8 +270,12 @@ def test_an_existing_file_is_never_replaced(client, src):
 
 
 def test_add_and_remove_a_source(client, src):
-    src.indexes[OTHER] = {"name": "Someone's plugins", "plugins": [
-        {"id": "other", "name": "Other", "repo": "someone/other", "file": "other.py", "category": "library"}]}
+    src.indexes[OTHER] = {
+        "name": "Someone's plugins",
+        "plugins": [
+            {"id": "other", "name": "Other", "repo": "someone/other", "file": "other.py", "category": "library"}
+        ],
+    }
     src.files["someone/other"] = plugin_code("other")
     r = client.post("/api/plugins/sources", json={"url": OTHER}).json()
     assert [s["url"] for s in r["sources"]] == [OFFICIAL, OTHER]
@@ -249,6 +283,7 @@ def test_add_and_remove_a_source(client, src):
     # the GitHub token never goes to a source that isn't on GitHub
     from app import plugin_sources
     from app.db import SessionLocal, set_setting
+
     with SessionLocal() as db:
         set_setting(db, "plugin_github_token", "secret")
         db.commit()
@@ -292,11 +327,14 @@ def test_a_plugin_from_another_source_cant_be_installed(client, src):
 
 def test_source_addresses():
     from app.plugin_sources import normalize
+
     assert normalize("someone/list") == "https://raw.githubusercontent.com/someone/list/HEAD/plugins.json"
     assert normalize("https://github.com/someone/list") == normalize("someone/list")
     assert normalize("https://github.com/someone/list.git") == normalize("someone/list")
-    assert (normalize("https://github.com/someone/list/blob/main/x/plugins.json")
-            == "https://raw.githubusercontent.com/someone/list/main/x/plugins.json")
+    assert (
+        normalize("https://github.com/someone/list/blob/main/x/plugins.json")
+        == "https://raw.githubusercontent.com/someone/list/main/x/plugins.json"
+    )
     assert normalize(" https://example.com/a.json ") == "https://example.com/a.json"
     # one spelling per GitHub repo, so a source isn't listed twice
     assert normalize("IvoKolarov0/Manga-Vibe") == OFFICIAL
@@ -308,6 +346,7 @@ def test_source_addresses():
 
 def test_entries_with_odd_repos_are_left_out():
     from app.plugin_sources import parse
+
     good = {"id": "a", "repo": "someone/a", "file": "a.py"}
     for repo in ("../user", "someone/..", "someone/.hidden", "some.one/a"):
         _, plugins = parse(json.dumps({"plugins": [good, {**good, "id": "b", "repo": repo}]}).encode())
@@ -323,6 +362,7 @@ def test_the_official_list_is_valid():
     """plugins.json at the top of this repo is MangaVibe's own source."""
     from pathlib import Path
     from app.plugin_sources import parse
+
     raw = json.loads((Path(__file__).parent.parent / "plugins.json").read_text(encoding="utf-8"))
     name, plugins = parse(json.dumps(raw).encode(), strict=True)
     assert name == "MangaVibe" and len(plugins) == len(raw["plugins"]) >= 5

@@ -1,4 +1,5 @@
 """Watching the library folders: a changed series is rescanned on its own (app/scanner/watcher.py)."""
+
 import shutil
 import time
 from pathlib import Path
@@ -13,6 +14,7 @@ ROOT = TMP / "manga"
 def library_id():
     from app.db import SessionLocal
     from app.models import Library
+
     with SessionLocal() as db:
         return db.query(Library).filter_by(root_path=str(ROOT)).one().id
 
@@ -21,6 +23,7 @@ def series(folder: Path):
     """(missing, number of active books) of the series in this folder, or None."""
     from app.db import SessionLocal
     from app.models import Series
+
     with SessionLocal() as db:
         s = db.query(Series).filter_by(folder_path=str(folder)).one_or_none()
         if s is None:
@@ -30,6 +33,7 @@ def series(folder: Path):
 
 def test_series_folder():
     from app.scanner.watcher import series_folder
+
     root = Path("/manga")
     assert series_folder(root, str(root / "One Piece" / "v01" / "ch1.cbz")) == root / "One Piece"
     assert series_folder(root, str(root / "One Piece")) == root / "One Piece"
@@ -42,6 +46,7 @@ def test_series_folder():
 
 def test_pending_waits_for_quiet():
     from app.scanner.watcher import Pending
+
     now = [0.0]
     p = Pending(10, clock=lambda: now[0])
     p.touch("a")
@@ -57,6 +62,7 @@ def test_pending_waits_for_quiet():
 
 def test_scan_folder(client):
     from app.scanner import walker
+
     lib = library_id()
     folder = ROOT / "Watched Series"
     make_zip(folder / "Watched Series ch01.zip")
@@ -78,6 +84,7 @@ def test_scan_folder(client):
 
 def test_scan_folder_waits_for_a_full_scan(client):
     from app.scanner import walker
+
     assert walker._lock.acquire(blocking=False)
     try:
         with pytest.raises(walker.Busy):
@@ -114,16 +121,17 @@ MOUNTS = """\
 
 def test_file_system(monkeypatch, tmp_path):
     from app.scanner import watcher
+
     (tmp_path / "mountinfo").write_text(MOUNTS)
     monkeypatch.setattr(watcher, "MOUNTINFO", tmp_path / "mountinfo")
     monkeypatch.setattr(watcher.os.path, "realpath", lambda p: p)
     assert watcher.file_system("/manga") == "cifs"
     assert watcher.file_system("/manga/One Piece") == "cifs"
     assert watcher.file_system("/manga/local/x") == "btrfs"  # the deepest mount wins
-    assert watcher.file_system("/mangaX") == "ext4"          # not inside /manga
+    assert watcher.file_system("/mangaX") == "ext4"  # not inside /manga
     assert watcher.file_system("/mnt/my drive/Manga") == "9p"
     monkeypatch.setattr(watcher, "MOUNTINFO", tmp_path / "missing")
-    assert watcher.file_system("/manga") is None              # not Linux
+    assert watcher.file_system("/manga") is None  # not Linux
 
 
 def test_share_is_checked_not_watched(client, monkeypatch, tmp_path):
@@ -131,6 +139,7 @@ def test_share_is_checked_not_watched(client, monkeypatch, tmp_path):
     import os
     from watchdog.observers.polling import PollingObserver
     from app.scanner import watcher
+
     (tmp_path / "mountinfo").write_text(f"40 22 0:50 / {os.path.realpath(ROOT)} rw - 9p D: rw\n")
     monkeypatch.setattr(watcher, "MOUNTINFO", tmp_path / "mountinfo")
     w = watcher.Watcher(mode="1", delay=0.3)
@@ -144,6 +153,7 @@ def test_share_is_checked_not_watched(client, monkeypatch, tmp_path):
 @pytest.mark.parametrize("mode", ["1", "poll"])
 def test_new_series_is_found(client, monkeypatch, mode):
     from app.scanner import watcher
+
     monkeypatch.setattr(watcher, "POLL_SECONDS", 0.2)
     w = watcher.Watcher(mode=mode, delay=0.3)
     w.sync()

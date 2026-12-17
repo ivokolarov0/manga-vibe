@@ -8,6 +8,7 @@ Two ways to change the look (docs/UI-KIT.md, "Restyling"):
 - a piece of the UI kit (buttons, chips, dialogs…) has custom properties of its own (--btn-radius,
   --chip-bg, --dialog-radius…), so one piece can change without the others.
 """
+
 from app.plugins import Plugin
 
 

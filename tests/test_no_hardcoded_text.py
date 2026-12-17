@@ -10,6 +10,7 @@ so it can be translated (app/i18n.py, docs/developers.md "Languages"). Checked h
 That every t() text is in messages.pot (and so in every language's file) is test_i18n.py's
 test_messages_pot_is_up_to_date. A word that must stay as it is (a name, a symbol) goes in ALLOWED.
 """
+
 import re
 from pathlib import Path
 
@@ -19,12 +20,33 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 
 # words that are the same in every language: names, symbols, units, examples of what to type
-ALLOWED = {"MangaVibe", "A", "z", "Az", "…", "‹", "›", "×", "–", "·", "#", "/volume1/manga", "github_pat_…",
-           "https://anilist.co/manga/…", "https://www.mangaupdates.com/series/…"}
+ALLOWED = {
+    "MangaVibe",
+    "A",
+    "z",
+    "Az",
+    "…",
+    "‹",
+    "›",
+    "×",
+    "–",
+    "·",
+    "#",
+    "/volume1/manga",
+    "github_pat_…",
+    "https://anilist.co/manga/…",
+    "https://www.mangaupdates.com/series/…",
+}
 
 MARKUP = sorted([*(APP / "web" / "templates").rglob("*.html"), *(APP / "plugins" / "builtin").rglob("*.html")])
-SCRIPTS = sorted([APP / "web" / "static" / "js" / "app.js", APP / "web" / "static" / "js" / "reader.js",
-                  APP / "web" / "static" / "js" / "common.js", *(APP / "plugins" / "builtin").rglob("*.js")])
+SCRIPTS = sorted(
+    [
+        APP / "web" / "static" / "js" / "app.js",
+        APP / "web" / "static" / "js" / "reader.js",
+        APP / "web" / "static" / "js" / "common.js",
+        *(APP / "plugins" / "builtin").rglob("*.js"),
+    ]
+)
 
 LETTERS = re.compile(r"[^\W\d_]{2,}")  # two letters in a row: a word, not a symbol or a number
 
@@ -65,8 +87,10 @@ def static_attributes(text: str):
 
 BOUND = re.compile(r"""(?:x-text|x-html|:title|:aria-label|:placeholder|:alt)="([^"]*)\"""")
 QUOTED = re.compile(r"""'((?:[^'\\]|\\.)*)'|`([^`]*)`""")
-CALL = re.compile(r"""(?:\b(?:t|tn|th)|MangaVibe\.t|MV\.t)\(\s*"""
-                  r"""(?:'(?:[^'\\]|\\.)*'|`[^`]*`)(?:\s*,\s*'(?:[^'\\]|\\.)*')?""")
+CALL = re.compile(
+    r"""(?:\b(?:t|tn|th)|MangaVibe\.t|MV\.t)\(\s*"""
+    r"""(?:'(?:[^'\\]|\\.)*'|`[^`]*`)(?:\s*,\s*'(?:[^'\\]|\\.)*')?"""
+)
 
 
 def looks_like_words(s: str) -> bool:
@@ -88,8 +112,10 @@ def bound_texts(text: str):
                 yield f"{s!r} in {m[0][:80]}"
 
 
-SCRIPT_CALL = re.compile(r"""(?<![\w.])(?:MV\.|MangaVibe\.)?(toast|confirm|prompt)\(\s*"""
-                         r"""(["'`])((?:(?!\2)[^\\]|\\.)*)\2""")
+SCRIPT_CALL = re.compile(
+    r"""(?<![\w.])(?:MV\.|MangaVibe\.)?(toast|confirm|prompt)\(\s*"""
+    r"""(["'`])((?:(?!\2)[^\\]|\\.)*)\2"""
+)
 
 
 def script_texts(text: str):
@@ -121,5 +147,7 @@ def test_the_checks_find_hardcoded_text():
     tag = '<b title="Close it" :title="x" aria-label="{{ t(\'Fine\') }}">'
     assert list(static_attributes(tag)) == ['title="Close it"']
     assert len(list(bound_texts("""<b x-text="on ? 'Turn it off' : t('Fine')" :title="'files'">"""))) == 1
-    assert list(script_texts('toast("Saved it"); toast(t("Fine")); confirm(`Delete ${x}?`)')) == \
-        ['toast("Saved it")', "confirm(`Delete ${x}?`)"]
+    assert list(script_texts('toast("Saved it"); toast(t("Fine")); confirm(`Delete ${x}?`)')) == [
+        'toast("Saved it")',
+        "confirm(`Delete ${x}?`)",
+    ]

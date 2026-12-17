@@ -4,6 +4,7 @@ often chapters came out lately (an estimate: no site gives future dates for mang
 - releases(): POST /v1/releases/search for one series, newest first ({chapter, volume, groups, date}).
 - estimate(): the next chapter and date from the gaps between recent releases, or None.
 """
+
 import re
 import statistics
 from datetime import date, timedelta
@@ -12,10 +13,10 @@ from itertools import pairwise
 from types import ModuleType
 
 API = "https://api.mangaupdates.com/v1"
-MIN_RELEASES = 3     # fewer chapters with a date: no estimate
-GAPS = 12            # the last this many gaps between chapters count
-MIN_GAP = 1          # days: a bunch of chapters on one day is one release
-BREAK_FACTOR = 3     # no chapter for this many usual gaps (and BREAK_DAYS): on a break, no estimate
+MIN_RELEASES = 3  # fewer chapters with a date: no estimate
+GAPS = 12  # the last this many gaps between chapters count
+MIN_GAP = 1  # days: a bunch of chapters on one day is one release
+BREAK_FACTOR = 3  # no chapter for this many usual gaps (and BREAK_DAYS): on a break, no estimate
 BREAK_DAYS = 45
 NUMBER = re.compile(r"\d+(?:\.\d+)?")
 
@@ -36,10 +37,14 @@ def parse(results: list[dict] | None) -> list[dict]:
             day = date.fromisoformat(str(r.get("release_date") or "")[:10])
         except ValueError:
             continue
-        out.append({"chapter": (str(r["chapter"]).strip() or None) if r.get("chapter") else None,
-                    "volume": (str(r["volume"]).strip() or None) if r.get("volume") else None,
-                    "groups": ", ".join(g.get("name", "") for g in r.get("groups") or [] if g.get("name")),
-                    "date": day})
+        out.append(
+            {
+                "chapter": (str(r["chapter"]).strip() or None) if r.get("chapter") else None,
+                "volume": (str(r["volume"]).strip() or None) if r.get("volume") else None,
+                "groups": ", ".join(g.get("name", "") for g in r.get("groups") or [] if g.get("name")),
+                "date": day,
+            }
+        )
     out.sort(key=lambda x: x["date"], reverse=True)
     return out
 
@@ -79,7 +84,7 @@ def estimate(rows: Iterable[dict], today: date) -> dict | None:
     by_day: dict[date, float] = {}
     for day, n in days:
         by_day[day] = max(n, by_day.get(day, n))
-    dates = sorted(by_day)[-(GAPS + 1):]
+    dates = sorted(by_day)[-(GAPS + 1) :]
     gaps = [(b - a).days for a, b in pairwise(dates) if (b - a).days >= MIN_GAP]
     if len(gaps) < MIN_RELEASES - 1:
         return None
@@ -87,8 +92,11 @@ def estimate(rows: Iterable[dict], today: date) -> dict | None:
     last = dates[-1]
     if (today - last).days > max(BREAK_FACTOR * every, BREAK_DAYS):
         return None
-    return {"date": roll(last + timedelta(days=round(every)), every, today), "chapter": int(by_day[last]) + 1,
-            "every": every}
+    return {
+        "date": roll(last + timedelta(days=round(every)), every, today),
+        "chapter": int(by_day[last]) + 1,
+        "every": every,
+    }
 
 
 def roll(day: date, every: float, today: date) -> date:

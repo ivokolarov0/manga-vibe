@@ -1,4 +1,5 @@
 """Wide pages (#398): a double page served as one of its halves, or turned a quarter."""
+
 import io
 import zipfile
 
@@ -53,6 +54,7 @@ def test_jpeg_half_is_decoded_big_enough():
 def test_page_endpoint(client):
     from app.scanner import walker
     from tests.conftest import TMP
+
     folder = TMP / "manga" / "Wide Test"
     folder.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(folder / "Wide Test v01.cbz", "w") as z:
@@ -62,8 +64,13 @@ def test_page_endpoint(client):
     book = client.get(f"/api/series/{sid}/books").json()[0]["id"]
     url = f"/api/books/{book}/pages/0"
     tags = set()
-    for q, size in (("?w=1200", (1200, 800)), ("?w=1200&half=right", (600, 800)), ("?half=left", (600, 800)),
-                    ("?w=800&turn=true", (800, 1200)), ("?w=1200&half=left&crop=all", (600, 800))):
+    for q, size in (
+        ("?w=1200", (1200, 800)),
+        ("?w=1200&half=right", (600, 800)),
+        ("?half=left", (600, 800)),
+        ("?w=800&turn=true", (800, 1200)),
+        ("?w=1200&half=left&crop=all", (600, 800)),
+    ):
         r = client.get(url + q)
         assert r.status_code == 200, q
         tags.add(r.headers["etag"])
