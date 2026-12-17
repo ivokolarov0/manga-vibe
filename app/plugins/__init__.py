@@ -74,7 +74,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 69
+API_VERSION = 70
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -449,6 +449,12 @@ class Plugin:
         return "Not implemented"
 
     # --- settings page ------------------------------------------------------
+    def setting_defs(self, /) -> list[SettingDef]:
+        """The plugin's settings, asked for each time the app needs them (its page, saving, a default):
+        `settings_fields`. Override it for settings worked out anew each time, e.g. a dropdown of the
+        library folders. Plugin API 70; MangaVibe before that reads `settings_fields` itself."""
+        return list(self.settings_fields)
+
     def status(self, ctx: Context, /) -> str:
         """A short line shown under the plugin in Settings, e.g. "Connected as Ivo"."""
         return ""
@@ -610,7 +616,7 @@ class Context:
         """One saved setting, or its SettingDef default while nothing is saved."""
         value = self.settings.get(key)
         if value in (None, ""):
-            value = next((f.default for f in self.plugin.settings_fields if f.key == key), None)
+            value = next((f.default for f in self.plugin.setting_defs() if f.key == key), None)
         return value
 
     def save_settings(self, values: dict[str, Any]) -> None:

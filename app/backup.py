@@ -126,7 +126,7 @@ def _secret_keys() -> dict[str, list[str]]:
 
     out = {}
     for p in plugins.plugins.values():
-        keys = [f.key for f in getattr(p, "settings_fields", None) or [] if f.secret]
+        keys = [f.key for f in p.setting_defs() if f.secret]
         if keys:
             out[f"plugin:{p.id}"] = keys
     return out
