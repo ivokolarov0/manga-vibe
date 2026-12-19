@@ -52,6 +52,7 @@ from __future__ import annotations
 import importlib.util
 import logging
 import queue
+import re
 import sys
 import threading
 import time
@@ -74,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 73
+API_VERSION = 74
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -231,6 +232,19 @@ class Page:
 
 
 @dataclass
+class Private:
+    """Tables of the plugin's own that a backup copies empty unless the admin includes them (Plugin API 74,
+    #481): something not everyone who sees a backup file should, like the activity log's addresses. `tables`:
+    their names (letters, digits and _; never one of the app's own tables). `label` and `hint` (marked
+    N_(), shown in the admin's language) are the Backup page's row, e.g. "Include the activity log". The
+    app remembers the tables, so a backup leaves them out even after the plugin is gone."""
+
+    tables: list[str]
+    label: str
+    hint: str = ""
+
+
+@dataclass
 class Candidate:
     """A search result from a metadata provider."""
 
@@ -311,6 +325,9 @@ class Plugin:
     # pages of its own outside Settings, at #/p/<key> (Plugin API 66): Page(key, label, icon, category), each
     # with its markup in html["page:<key>"]. Old #/settings/<key> addresses of the same key go there
     pages: list[Page] = []
+    # tables of its own a backup copies empty unless the admin includes them (Plugin API 74): Private(tables,
+    # label, hint), e.g. the activity log's
+    private: Private | None = None
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
     def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> Any:
@@ -538,6 +555,7 @@ _FEATURES = (
     "provides",
     "home_sections",
     "pages",
+    "private",
 )
 # the hooks that do something, so a theme overriding one isn't only a theme. status() only shows a line,
 # and search()/fetch()/id_from_url() count only for providers (is_provider is in _FEATURES)
@@ -1231,6 +1249,33 @@ class PluginManager:
         if changed:
             set_setting(db, "plugins_disabled", sorted(self.disabled))
             db.commit()
+        self._remember_private(db)
+
+    def private_tables(self, db: Session, warn: bool = False) -> dict[str, list[str]]:
+        """{plugin id: [tables]} a backup empties unless included (Plugin API 74): the loaded plugins' `private`
+        now, what plugins that are gone (removed, failed to load) said before, and the built-in ones'
+        (BUILTIN_PRIVATE) while they aren't loaded. Every name is checked again (private_name_ok): a saved one
+        could come from an imported backup."""
+        from app.db import get_setting
+
+        saved = get_setting(db, PRIVATE_KEY, {}) or {}
+        out: dict[str, list[str]] = {pid: list(tables) for pid, tables in BUILTIN_PRIVATE.items()}
+        for pid, tables in saved.items() if isinstance(saved, dict) else []:
+            if isinstance(pid, str) and isinstance(tables, list):
+                out[pid] = list(dict.fromkeys(out.get(pid, []) + [t for t in tables if private_name_ok(t)]))
+        for pid, p in self.plugins.items():
+            out[pid] = private_tables_of(p, warn)  # a loaded plugin says it now (none: nothing private any more)
+        return {pid: tables for pid, tables in out.items() if tables}
+
+    def _remember_private(self, db: Session) -> None:
+        """Keep what private_tables() says, so a backup still empties a gone plugin's tables. Not committed
+        here (the caller may hold work it hasn't finished): start(), which every caller of load_switches()
+        runs next, commits it."""
+        from app.db import get_setting, set_setting
+
+        found = self.private_tables(db, warn=True)
+        if found != (get_setting(db, PRIVATE_KEY, {}) or {}):
+            set_setting(db, PRIVATE_KEY, found)
 
     def _new_defaults(self, db: Session, known: set[str]) -> bool:
         """A job whose built-in default changed (NEW_DEFAULTS): the new default takes it over, once
@@ -1500,6 +1545,41 @@ class PluginManager:
 
 class SwitchRefused(Exception):
     """A plugin can't be switched on or off now; the message says why (shown to the owner)."""
+
+
+# the plugins' private tables a backup empties ({plugin id: [tables]}), remembered for a plugin that's gone
+PRIVATE_KEY = "backup_private_tables"
+_TABLE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+
+
+# the built-in plugins' private tables, before a start remembered them (e.g. the first start after an
+# update, with the plugin failing to load): a backup leaves them out all the same
+BUILTIN_PRIVATE = {"activity-log": ["activity"]}
+
+
+def private_name_ok(name: object) -> bool:
+    """A table a backup may empty: a plain name, never one of the app's own (series, progress...) or SQLite's
+    (SQLite's names are case-insensitive, so neither is this)."""
+    from app.models import Base
+
+    if not isinstance(name, str) or not _TABLE_NAME.match(name) or name.lower().startswith("sqlite_"):
+        return False
+    return name.lower() not in {t.lower() for t in (*Base.metadata.tables, "schema_version")}
+
+
+def private_tables_of(plugin: Plugin, warn: bool = False) -> list[str]:
+    """The tables a plugin's `private` names that a backup may empty (private_name_ok); the others are left
+    out, with a warning when `warn` (once, as the plugins load)."""
+    spec = plugin.private
+    if not isinstance(spec, Private):
+        return []
+    out = []
+    for name in spec.tables if isinstance(spec.tables, (list, tuple)) else []:
+        if private_name_ok(name):
+            out.append(name)
+        elif warn:
+            log.warning("Plugin %s: private table %r left out (not a name of its own tables)", plugin.id, name)
+    return out
 
 
 def plugin_jobs(plugin: Plugin, attr: str) -> dict[str, int]:

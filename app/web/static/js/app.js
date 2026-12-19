@@ -2835,7 +2835,10 @@ function settingsView() {
       installUpdate(v.sha, { rollback: true, label: v.short });
     },
     // ---- Settings → Backup (app/backup.py)
-    backupTokens: "false", backupActivity: "false", exporting: false, importing: false,
+    // backupPrivate: { plugin id: "true" | "false" }, a plugin's private tables in the file (Plugin API 74)
+    backupTokens: "false", backupPrivate: {}, exporting: false, importing: false,
+    // the plugins with private tables (the activity log...), each a row on the Backup page while it runs
+    privatePlugins() { return this.plugins.filter((p) => p.private && p.enabled); },
     uploaded: null,  // while an import's file goes up: 0-100; null once the server works on it
     // the server makes the file first (a spinner meanwhile: it can take a while), then the browser
     // downloads the ready file
@@ -2843,8 +2846,9 @@ function settingsView() {
       if (this.exporting || this.importing) return;
       this.exporting = true;
       try {
-        const r = await api(`/api/backup/export?tokens=${this.backupTokens}&activity_log=${this.backupActivity}`,
-                            { method: "POST" });
+        const private_ = this.privatePlugins().filter((p) => this.backupPrivate[p.id] === "true").map((p) => p.id);
+        const q = new URLSearchParams({ tokens: this.backupTokens, private: private_.join(",") });
+        const r = await api(`/api/backup/export?${q}`, { method: "POST" });
         const a = document.createElement("a");
         a.href = `/api/backup/download/${encodeURIComponent(r.id)}`;
         a.download = r.file;

@@ -11,12 +11,12 @@ The file is a .zip:
 The manga files are not in it, nor the caches (thumbnails, resized pages: made again) or the plugins
 installed into /data/plugins (their settings are in the database; install them again).
 
-The activity log (who did what, with addresses; the Activity log plugin's table) is left out unless asked
-for: the copy has the table, empty. Tokens (the GitHub token, plugin settings marked secret) are left out
-unless asked for; so are all the
-settings of a plugin that isn't loaded (which of them are secret isn't known). Password hashes
-(accounts, locked libraries) and the keys that sign logins always go along: without them nobody could log
-in after an import.
+The plugins' private tables (Plugin.private, Plugin API 74, #481: the activity log's, who did what with
+addresses) are left out unless the admin includes them: the copy has the tables, empty. That's also the
+tables of a plugin that's gone, as the app remembered them. Tokens (the GitHub token, plugin settings
+marked secret) are left out unless asked for; so are all the settings of a plugin that isn't loaded
+(which of them are secret isn't known). Password hashes (accounts, locked libraries) and the keys that
+sign logins always go along: without them nobody could log in after an import.
 
 Import replaces everything. The file's database is checked and brought up to date on a copy first
 (migrations), a file from a newer MangaVibe is refused; then the current database is copied to
@@ -33,7 +33,7 @@ import shutil
 import sqlite3
 import tempfile
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, UTC
 from pathlib import Path
@@ -53,8 +53,7 @@ DB_NAME = "mangavibe.db"
 COVERS = "covers/"
 CSS_NAME = "custom.css"
 KEEP_SAFETY_COPIES = 3
-# the Activity log plugin's table (app/plugins/builtin/activity_log/store.py): left out unless asked for
-ACTIVITY_TABLE = "activity"
+ACTIVITY_LOG = "activity-log"  # the plugin `include_activity` (the old activity_log=true) includes
 _SAFE_NAME = re.compile(r"^(?!\.\.?$)[\w.-]+$")  # a plain file name: not "." or ".."
 
 
@@ -172,18 +171,29 @@ def _counts(path: StrPath) -> dict:
         conn.close()
 
 
-def _strip_activity(path: StrPath) -> bool:
-    """Empty the activity log in an exported copy (the Activity log plugin's table, `activity`). True when
-    there was one to empty."""
+def _strip_private(path: StrPath, private: dict[str, list[str]], included: set[str]) -> bool:
+    """Empty the private tables ({plugin id: [tables]}, plugins.private_tables) of the plugins not in
+    `included` in an exported copy, except a table an included plugin declares too. True when there was one
+    to empty. The names were checked (private_name_ok: a plain name, none of the app's own), and are quoted
+    too. SQLite's table names are case-insensitive, and so is this."""
+    from app.plugins import private_name_ok
+
+    kept = {t.lower() for pid in included for t in private.get(pid, [])}
     conn = sqlite3.connect(path)
+    emptied = False
     try:
-        if not conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (ACTIVITY_TABLE,)
-        ).fetchone():
-            return False
-        conn.execute(f"DELETE FROM {ACTIVITY_TABLE}")
+        for pid, tables in private.items():
+            if pid in included:
+                continue
+            for table in tables:
+                if table.lower() in kept or not private_name_ok(table):
+                    continue
+                found = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? COLLATE NOCASE"
+                if conn.execute(found, (table,)).fetchone():
+                    conn.execute(f'DELETE FROM "{table}"')  # a checked plain name (private_tables_of)
+                    emptied = True
         conn.commit()
-        return True
+        return emptied
     finally:
         conn.close()
 
@@ -196,15 +206,23 @@ def _vacuum(path: StrPath) -> None:
         conn.close()
 
 
-def export_to(dest: Path, include_tokens: bool = False, include_activity: bool = False) -> dict:
-    """Write the export to `dest` (a .zip). Returns its manifest. The activity log (who did what, with
-    addresses) stays out unless `include_activity`."""
+def export_to(
+    dest: Path, include_tokens: bool = False, include_activity: bool = False, include_private: Iterable[str] = ()
+) -> dict:
+    """Write the export to `dest` (a .zip). Returns its manifest. The plugins' private tables (the activity
+    log: who did what, with addresses) stay out, empty, except those of the plugins in `include_private`
+    (`include_activity`: the Activity log's, as before Plugin API 74)."""
     from app import db as database
+    from app.plugins import manager as plugins
 
+    included = set(include_private) | ({ACTIVITY_LOG} if include_activity else set())
+    with database.SessionLocal() as session:
+        private = plugins.private_tables(session)
+    included &= set(private)
     with _work_dir() as work:
         copy = work / DB_NAME
         _copy_db(database.db_file(), copy)
-        emptied = not include_activity and _strip_activity(copy)
+        emptied = _strip_private(copy, private, included)
         if not include_tokens:
             _strip_tokens(copy)  # VACUUMs too
         elif emptied:
@@ -221,7 +239,8 @@ def export_to(dest: Path, include_tokens: bool = False, include_activity: bool =
             "version": _version(),
             "created": datetime.now(UTC).isoformat(timespec="seconds"),
             "tokens": bool(include_tokens),
-            "activity_log": bool(include_activity),
+            "activity_log": ACTIVITY_LOG in included,
+            "private": sorted(included),  # the plugins whose private tables went along (Plugin API 74)
             **_counts(copy),
         }
         with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:

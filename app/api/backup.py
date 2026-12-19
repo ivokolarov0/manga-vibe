@@ -41,22 +41,29 @@ def _file_name() -> str:
     return f"mangavibe-backup-{date.today().isoformat()}.zip"
 
 
-def _build(tokens: bool, activity_log: bool, prefix: str = "tmp") -> Path:
+def _build(tokens: bool, activity_log: bool, private: str, prefix: str = "tmp") -> Path:
+    """Make the export; `private`: the plugins whose private tables go along, comma-separated ids."""
     path = _temp_file(".zip", prefix)
     try:
-        backup.export_to(path, include_tokens=tokens, include_activity=activity_log)
+        manifest = backup.export_to(
+            path,
+            include_tokens=tokens,
+            include_activity=activity_log,
+            include_private=[p.strip() for p in private.split(",") if p.strip()],
+        )
     except Exception:
         path.unlink(missing_ok=True)
         raise
+    _exported(path, tokens, manifest)
     return path
 
 
 @router.get("/export")
-def export(tokens: bool = False, activity_log: bool = False) -> FileResponse:
+def export(tokens: bool = False, activity_log: bool = False, private: str = "") -> FileResponse:
     """The export as a download. `tokens`: the GitHub token and the plugins' secret settings go along;
-    `activity_log`: the activity log does (Settings → Activity, #283)."""
-    path = _build(tokens, activity_log)
-    _exported(path, tokens, activity_log)
+    `private`: the private tables (Plugin.private, Plugin API 74) of these plugins do, comma-separated ids
+    (`activity_log`: the Activity log's, as before; Settings → Activity, #283)."""
+    path = _build(tokens, activity_log, private)
     return FileResponse(
         path,
         media_type="application/zip",
@@ -66,7 +73,7 @@ def export(tokens: bool = False, activity_log: bool = False) -> FileResponse:
 
 
 @router.post("/export")
-def prepare_export(tokens: bool = False, activity_log: bool = False) -> dict:
+def prepare_export(tokens: bool = False, activity_log: bool = False, private: str = "") -> dict:
     """Make the export and say where to download it (GET /download/<id>). The page shows that it's
     working while this runs (it can take a while), then the browser downloads the ready file at once."""
     now = time.time()
@@ -76,19 +83,19 @@ def prepare_export(tokens: bool = False, activity_log: bool = False) -> dict:
                 old.unlink(missing_ok=True)
         except OSError:
             pass
-    path = _build(tokens, activity_log, READY_PREFIX)
-    _exported(path, tokens, activity_log)
+    path = _build(tokens, activity_log, private, READY_PREFIX)
     return {"id": path.name, "file": _file_name(), "size": path.stat().st_size}
 
 
-def _exported(path: Path, tokens: bool, activity_log: bool) -> None:
+def _exported(path: Path, tokens: bool, manifest: dict) -> None:
     # whether the tokens went along is worth knowing (named so the log's secret filter keeps it: it isn't one)
     activity.log(
         "backup.exported",
         _file_name(),
         details={
             "private_settings_included": bool(tokens),
-            "activity_log": bool(activity_log),
+            "activity_log": bool(manifest.get("activity_log")),
+            "private_tables_of": manifest.get("private", []),  # the plugins whose private tables went along
             "size": path.stat().st_size,
         },
     )
