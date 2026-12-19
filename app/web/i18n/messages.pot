@@ -5093,7 +5093,7 @@ msgstr ""
 msgid "Series I follow"
 msgstr ""
 
-#: app/api/common.py app/api/series.py app/plugins/builtin/anilist_recommendations/api.py
+#: app/api/common.py app/api/series.py
 msgid "Series not found"
 msgstr ""
 

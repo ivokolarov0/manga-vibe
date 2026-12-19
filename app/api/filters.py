@@ -11,8 +11,8 @@ from sqlalchemy import ColumnElement, Subquery, and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app import users
-from app.api.common import TITLE_FIELDS, collection_of, my_state, numberings
-from app.models import Series, SeriesRead, SeriesTotal
+from app.api.common import TITLE_FIELDS, collection_of, get_or_404, my_state, not_found, numberings
+from app.models import Book, Series, SeriesRead, SeriesTotal
 from app.plugins import manager as plugins
 
 
@@ -79,10 +79,25 @@ def visible_series_for(db: Session, user: users.User | int) -> list:
 
 
 def hidden_from(db: Session, request: Request, series_ids: Iterable[int | None]) -> bool:
-    """Whether any of these series is hidden from this request (e.g. in a locked library)."""
+    """Whether any of these series is hidden from this request (e.g. in a locked library). Ids of series that
+    aren't there count as not hidden."""
     conds = visible_series(db, request)
     ids = {i for i in series_ids if i is not None}
     if not conds or not ids:
         return False
     found = db.query(Series.id).filter(Series.id.in_(ids))
     return found.filter(*conds).count() < found.count()
+
+
+def get_visible_or_404[M: (Series, Book)](
+    db: Session, request: Request, model: type[M], id_: int, missing: bool = False
+) -> M:
+    """A series or book (by id) the person asking may see, or the same 404 as one that isn't there, so a
+    locked library's series aren't given away (Plugin API 80, #487). A series whose folder is gone, or a book
+    whose file is, counts as not there too, unless `missing`."""
+    row = get_or_404(db, model, id_)
+    gone = row.missing_since is not None and not missing
+    series_id = row.id if isinstance(row, Series) else row.series_id
+    if gone or hidden_from(db, request, [series_id]):
+        raise not_found(model)  # the 404 of a row that isn't there
+    return row
