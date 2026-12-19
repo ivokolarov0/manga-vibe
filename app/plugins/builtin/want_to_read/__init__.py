@@ -47,6 +47,7 @@ from app.plugins.sdk import (
     content_rating,
     creators,
     get_setting,
+    has_table,
     http,
     t,
     title_lang,
@@ -88,6 +89,12 @@ def _read(name: str) -> str:
 
 def ensure_table(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
+
+
+def forget_user(db: Session, user_id: int) -> None:
+    """A removed account's list goes (on_user_removed); nothing to do before the plugin first ran."""
+    if has_table(db, table.name):
+        db.execute(delete(table).where(table.c.user_id == user_id))
 
 
 def clean_ids(ids: dict | None) -> dict[str, str]:
@@ -434,3 +441,6 @@ class WantToRead(Plugin):
 
     def on_start(self, ctx: Context, /) -> None:
         ensure_table(ctx.db)
+
+    def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
+        forget_user(ctx.db, user_id)

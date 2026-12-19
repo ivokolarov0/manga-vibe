@@ -74,7 +74,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 70
+API_VERSION = 71
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -385,6 +385,12 @@ class Plugin:
         """The owner is deleting this series (its folder and everything about it). Called just
         before, so the series, its books and the plugin's own data for it can still be read.
         Plugin API 6."""
+
+    def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
+        """An account was removed: delete its rows in the plugin's own tables (a person's lists, stats,
+        sync state). Called in the same database session as the app's own clean-up, before the commit,
+        and for every loaded plugin, switched off too (it may still have their data). A table may not be
+        there yet (the plugin never ran): check with sdk.has_table(). Plugin API 71."""
 
     # --- reading events ---------------------------------------------------
     # Called in the background after the change is saved, one event at a time, so a slow
@@ -1349,9 +1355,10 @@ class PluginManager:
         for name, error in list(self.errors.items()):
             activity.log("plugin.failed", name, details={"file": name, "error": error[:500]})
 
-    def run_hook(self, db: Session, hook: str, *args: object) -> None:
-        """Call a hook on every enabled plugin; errors are logged, not raised."""
-        for p in self.enabled():
+    def run_hook(self, db: Session, hook: str, *args: object, loaded: bool = False) -> None:
+        """Call a hook on every enabled plugin (loaded=True: every loaded one, switched off or blocked
+        too); errors are logged, not raised."""
+        for p in list(self.plugins.values()) if loaded else self.enabled():
             if not implements(p, hook):
                 continue
             try:

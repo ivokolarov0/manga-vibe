@@ -399,6 +399,27 @@ class Notes(Plugin):
         ctx.clear_series_data(series)
 ```
 
+### When an account is removed
+
+`on_user_removed` (Plugin API 71) runs when an admin removes an account, in the same database session as
+the app's own clean-up and before the commit. Delete the person's rows in your own tables there. It runs
+for every loaded plugin, switched off too, so check that your table is there: a plugin that never ran
+hasn't made it yet.
+
+```python
+# A plugin with a table of its own, one row per person
+from sqlalchemy import delete
+from app.plugins import Plugin
+from app.plugins.sdk import has_table
+
+class Notes(Plugin):
+    id = "notes"
+
+    def on_user_removed(self, ctx, user_id):
+        if has_table(ctx.db, notes.name):
+            ctx.db.execute(delete(notes).where(notes.c.user_id == user_id))
+```
+
 ---
 
 ## The series page

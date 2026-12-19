@@ -40,6 +40,9 @@ from app.models import SeriesState
 # (ctx.settings is the plugin's own; these read and write any key, e.g. a job's data, jobs:<job>)
 from app.db import SessionLocal, get_db, get_setting, set_setting
 
+# whether a table is there yet, e.g. a plugin's own before it first ran (on_user_removed; Plugin API 71)
+from app.db import has_table
+
 # Password hashing (scrypt) and the throttle against guessing
 from app.passwords import MAX_TRIES, Throttle, TooManyTries, check_password, hash_password
 
@@ -150,6 +153,7 @@ __all__ = [
     "get_db",
     "get_setting",
     "set_setting",
+    "has_table",
     "MAX_TRIES",
     "Throttle",
     "TooManyTries",

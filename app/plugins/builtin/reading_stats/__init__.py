@@ -224,5 +224,8 @@ class ReadingStats(Plugin):
     def on_start(self, ctx: Context, /) -> None:
         store.ensure_table(ctx.db)
 
+    def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
+        store.forget_user(ctx.db, user_id)
+
     def on_page_read(self, ctx: Context, event: dict, /) -> None:
         store.record(ctx.db, event)

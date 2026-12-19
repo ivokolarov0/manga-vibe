@@ -350,6 +350,9 @@ class Collections(Plugin):
     def on_start(self, ctx: Context, /) -> None:
         store.ensure_tables(ctx.db)
 
+    def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
+        store.forget_user(ctx.db, user_id)
+
     def series_filter(self, ctx: Context, request: Request, /) -> list[ColumnElement[bool]]:
         """?collection=<id> on a list (the library): only that collection's series. A list the person may
         not see shows nothing."""
