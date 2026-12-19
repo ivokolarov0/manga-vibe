@@ -5061,7 +5061,7 @@ msgstr "なくなったシリーズ"
 msgid "Series I follow"
 msgstr "フォロー中のシリーズ"
 
-#: app/api/common.py app/api/series.py app/plugins/builtin/anilist_recommendations/api.py
+#: app/api/common.py app/api/series.py
 msgid "Series not found"
 msgstr "シリーズが見つかりません"
 

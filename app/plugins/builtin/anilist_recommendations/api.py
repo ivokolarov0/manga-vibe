@@ -6,7 +6,16 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import selectinload
 
 from app.plugins import Context
-from app.plugins.sdk import Route, Series, display_title, get_setting, poster_version, title_lang, visible_series
+from app.plugins.sdk import (
+    Route,
+    Series,
+    display_title,
+    get_setting,
+    get_visible_or_404,
+    poster_version,
+    title_lang,
+    visible_series,
+)
 from app.plugins.web import plugin_ctx
 
 from . import core
@@ -19,14 +28,7 @@ ID_FIELDS = {"anilist_id": "anilist", "mal_id": "mal", "mangaupdates_id": "manga
 
 def _series(ctx: Context, request: Request, series_id: int) -> Series:
     """The series, if the person asking may see it (e.g. not in a locked library)."""
-    s = (
-        ctx.db.query(Series)
-        .filter(Series.id == series_id, Series.missing_since.is_(None), *visible_series(ctx.db, request))
-        .one_or_none()
-    )
-    if s is None:
-        raise HTTPException(404, "Series not found")
-    return s
+    return get_visible_or_404(ctx.db, request, Series, series_id)
 
 
 def _number(ctx: Context, key: str, fallback: int) -> int:

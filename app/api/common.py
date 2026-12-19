@@ -369,15 +369,19 @@ def continue_targets(db: Session, series_ids: Iterable[int]) -> dict[int, tuple[
     return out
 
 
+def not_found(model: type) -> HTTPException:
+    """The 404 for a `model` row that isn't there, saying what wasn't found."""
+    # whole sentences for the usual ones (a translation can't decline an English class name)
+    known = {"Series": N_("Series not found"), "Book": N_("Book not found"), "Library": N_("Library not found")}
+    name = model.__name__
+    return HTTPException(404, t(known[name]) if name in known else t("{what} not found", what=name))
+
+
 def get_or_404[M](db: Session, model: type[M], id_: int) -> M:
     """The row of `model` with that id, or a 404 that says what wasn't found."""
     obj = db.get(model, id_)
     if obj is None:
-        # whole sentences for the usual ones (a translation can't decline an English class name)
-        known = {"Series": N_("Series not found"), "Book": N_("Book not found"), "Library": N_("Library not found")}
-        raise HTTPException(
-            404, t(known[model.__name__]) if model.__name__ in known else t("{what} not found", what=model.__name__)
-        )
+        raise not_found(model)
     return obj
 
 
