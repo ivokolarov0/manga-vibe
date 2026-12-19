@@ -99,6 +99,13 @@ from app.api.system import DEFAULT_SETTINGS, PERSONAL_SETTINGS
 from app.scanner.walker import Busy as ScanBusy, scan_folder
 from app.scanner.deleting import read_only_mount
 
+# read one series' files again, as its Rescan button does (Plugin API 79, #486): rescan_series(series_id) waits
+# for it (every file opened: seconds to minutes; from a thread of the plugin's own, never a hook) and gives
+# {removed, books, errors}; ScanBusy while another scan runs, KeyError for a series that isn't there,
+# FileNotFoundError while its library folder isn't there (not mounted). scan_library() (below) scans folders
+# in the background
+from app.scanner.walker import rescan_series
+
 # For metadata plugins: throttled HTTP with retries (also ctx.http), text clean-up, editions, the ids
 from app.metadata import editions, http
 from app.metadata.service import ID_FIELDS, ID_SITES  # ID_FIELDS: the old id columns (deprecated, API 42)
@@ -150,6 +157,22 @@ def all_users(db: "Session") -> "list[User]":
     from app.plugins import manager
 
     return manager.list_users(db)
+
+
+def scan_library(library_id: int | None = None) -> None:
+    """Scan every library folder (None) or one (a Library's id) in the background, like Settings → Scan (Plugin
+    API 79, #486): new and changed files are read, missing ones hidden. Raises ScanBusy while a scan runs, KeyError
+    for a Library that isn't there; on_scan_finished says when it's done."""
+    from app.db import SessionLocal
+    from app.models import Library
+    from app.scanner import walker
+
+    if library_id is not None:
+        with SessionLocal() as db:
+            if db.get(Library, library_id) is None:
+                raise KeyError(library_id)
+    if not walker.start_scan_in_background(library_id):
+        raise walker.Busy("A library scan is running")
 
 
 def asgi_app() -> "FastAPI":
@@ -225,6 +248,8 @@ __all__ = [
     "PERSONAL_SETTINGS",
     "ScanBusy",
     "scan_folder",
+    "scan_library",
+    "rescan_series",
     "read_only_mount",
     "clean_query",
     "AllProvidersDown",

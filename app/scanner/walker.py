@@ -82,6 +82,11 @@ def _tell_news() -> None:
         plugins.emit("on_books_added", {"at": now().isoformat(), "books": books})
 
 
+def _scan_finished(kind: str, library_id: int | None, **more: object) -> None:
+    """Tell plugins a scan ended (on_scan_finished, Plugin API 79, #486): a full one, one series' or one folder's."""
+    plugins.emit("on_scan_finished", {"at": now().isoformat(), "kind": kind, "library_id": library_id, **more})
+
+
 def now() -> datetime:
     return datetime.now(UTC)
 
@@ -117,8 +122,9 @@ def signature(path: Path, fmt: str) -> tuple[int, float]:
 
 
 def start_scan_in_background(lib_id: int | None = None) -> bool:
-    """Scan every library, or only one when lib_id is given. False if a scan is already running."""
-    if status["running"]:
+    """Scan every library, or only one when lib_id is given. False if a scan is already running (a full one, or
+    one series' or folder's: they hold the lock without `running`)."""
+    if status["running"] or _lock.locked():
         return False
     # someone pressed Scan (or added a folder): logged as theirs, and its end too. The app's own scans
     # (at start, every few hours) only log their end, when they changed something
@@ -147,6 +153,7 @@ def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
     if not _lock.acquire(blocking=False):
         return
     started = time.monotonic()
+    ok = False
     try:
         status.update(
             running=True,
@@ -170,19 +177,20 @@ def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
         finally:
             db.close()
         _tell_news()
+        ok = True
     except Exception:
         log.exception("Scan failed")
     finally:
         _added.clear()
+        # this scan's counts, before another scan can start and change them
+        summary = {**_counts(), "series": status["total"], "seconds": round(time.monotonic() - started)}
         status.update(running=False, current=None, finished_at=now().isoformat())
         _lock.release()
-    if by_person or any(status[k] for k in CHANGE_COUNTS):
+    if by_person or any(summary[k] for k in CHANGE_COUNTS):
         activity.log(
-            "scan.finished",
-            _library_name(lib_id),
-            target=("folder", lib_id) if lib_id else None,
-            details={**_counts(), "series": status["total"], "seconds": round(time.monotonic() - started)},
+            "scan.finished", _library_name(lib_id), target=("folder", lib_id) if lib_id else None, details=summary
         )
+    _scan_finished("full", lib_id, ok=ok, **summary)  # every scan, whether it changed something or not
     from app import db as database
 
     database.refresh_stats()  # the library may have grown a lot: the query planner's numbers again
@@ -486,41 +494,48 @@ def rescan_series(series_id: int) -> dict:
     if not _lock.acquire(timeout=2):
         raise Busy("A library scan is running. Try again when it has finished.")
     try:
-        db = SessionLocal()
-        try:
-            series = db.get(Series, series_id)
-            if series is None:
-                raise KeyError(series_id)
-            folder = Path(series.folder_path)
-            lib = db.get_one(Library, series.library_id)  # a library's series go with it
-            if not folder.is_dir():
-                if not Path(lib.root_path).is_dir():
-                    # the whole share is gone (e.g. not mounted): don't hide anything
-                    raise FileNotFoundError(f"Library folder not found: {lib.root_path}")
-                # the series folder was deleted: hide it now, like a full scan would
-                if series.missing_since is None:
-                    series.missing_since = now()
-                db.commit()
-                return {"removed": True, "books": 0, "errors": 0}
-            for b in series.books:
-                b.mtime = -1  # forces each file to be opened and parsed again
-            archives._pages_cached.cache_clear()
-            before = _counts()  # the last full scan's counts must not change
-            _start_news(db)  # files dropped in before Rescan are news too (#395)
-            try:
-                scan_series(db, lib, folder)
-            finally:
-                status.update(before)
-            apply_order(series)
-            db.commit()
-            _keep_news()
-            _tell_news()
-            books = active_books(series)
-            return {"removed": False, "books": len(books), "errors": sum(1 for b in books if b.error)}
-        finally:
-            db.close()
+        lib_id, result = _rescan(series_id)
     finally:
         _lock.release()
+    _scan_finished("series", lib_id, series_id=series_id, **result)  # once the scanner is free again
+    return result
+
+
+def _rescan(series_id: int) -> tuple[int, dict]:
+    """rescan_series' work, holding the scanner's lock: (the library's id, the result)."""
+    db = SessionLocal()
+    try:
+        series = db.get(Series, series_id)
+        if series is None:
+            raise KeyError(series_id)
+        folder = Path(series.folder_path)
+        lib = db.get_one(Library, series.library_id)  # a library's series go with it
+        if not folder.is_dir():
+            if not Path(lib.root_path).is_dir():
+                # the whole share is gone (e.g. not mounted): don't hide anything
+                raise FileNotFoundError(f"Library folder not found: {lib.root_path}")
+            # the series folder was deleted: hide it now, like a full scan would
+            if series.missing_since is None:
+                series.missing_since = now()
+            db.commit()
+            return lib.id, {"removed": True, "books": 0, "errors": 0}
+        for b in series.books:
+            b.mtime = -1  # forces each file to be opened and parsed again
+        archives._pages_cached.cache_clear()
+        before = _counts()  # the last full scan's counts must not change
+        _start_news(db)  # files dropped in before Rescan are news too (#395)
+        try:
+            scan_series(db, lib, folder)
+        finally:
+            status.update(before)
+        apply_order(series)
+        db.commit()
+        _keep_news()
+        _tell_news()
+        books = active_books(series)
+        return lib.id, {"removed": False, "books": len(books), "errors": sum(1 for b in books if b.error)}
+    finally:
+        db.close()
 
 
 def scan_folder(lib_id: int, folder: Path) -> bool:
@@ -555,6 +570,7 @@ def scan_folder(lib_id: int, folder: Path) -> bool:
     finally:
         _added.clear()
         _lock.release()
+    _scan_finished("folder", lib_id, folder=str(folder), new_series=new)
     if new:
         from app.metadata import worker
 

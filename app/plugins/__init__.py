@@ -75,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 78
+API_VERSION = 79
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -449,6 +449,15 @@ class Plugin:
         ("added", "changed" or "removed"). In the background, in the order they were saved. Not for bookmarks
         that go with their book or account, nor for a backup's import, which replaces them all (on_start runs
         again after it: read Bookmark then to start over)."""
+
+    def on_scan_finished(self, ctx: Context, summary: dict, /) -> None:
+        """A scan that ran ended (Plugin API 79, #486), whether it changed something or not, in the background
+        after it's saved; one that couldn't start (busy, the share not mounted) sends nothing. `summary` is a
+        dict: at (UTC, ISO), kind and library_id (the Library, a folder; None: every one), and by kind: "full"
+        (a scan of every folder or one: ok (False: it failed halfway, the counts are partial), new_series,
+        new_books, changed_books, missing_series, missing_books, errors, series, seconds), "series" (one
+        series read again, Rescan or sdk.rescan_series: series_id, removed, books, errors) or "folder" (one
+        series folder after its files changed, the folder watcher or sdk.scan_folder: folder, new_series)."""
 
     # --- new books (Plugin API 61, issue #395) ---------------------------------
     def on_books_added(self, ctx: Context, event: dict, /) -> None:
@@ -1596,7 +1605,7 @@ class PluginManager:
     # --- background worker for reading events and run_in_background() ------
     def emit(self, event: str, *args: object) -> None:
         """Queue an event: (book_id) for book events, (series_id, old, new) for status, and one dict for
-        on_activity, on_page_read, on_books_added and on_bookmark_changed (each plugin gets its own copy:
+        on_activity, on_page_read, on_books_added, on_bookmark_changed and on_scan_finished (each its own copy:
         a new dict event goes in _run_event's list too). The worker loads fresh rows. Costs nothing when no
         plugin listens."""
         if any(implements(p, event) for p in self.enabled()):
@@ -1641,7 +1650,13 @@ class PluginManager:
             if not implements(p, event):
                 continue
             with SessionLocal() as db:
-                if event in ("on_activity", "on_page_read", "on_books_added", "on_bookmark_changed"):
+                if event in (
+                    "on_activity",
+                    "on_page_read",
+                    "on_books_added",
+                    "on_bookmark_changed",
+                    "on_scan_finished",
+                ):
                     hook_args = (dict(args[0]),)  # a copy each: one plugin can't change another's
                 elif event == "on_series_status_changed":
                     series_id, old, new = args
