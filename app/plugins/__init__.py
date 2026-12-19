@@ -688,11 +688,11 @@ class Context:
         return edit_for_plugin(self.db, series, fields, self.plugin.id)
 
     def set_poster(self, series: Series, data: bytes) -> bool:
-        """Make an image the series' poster (Plugin API 76, #483), checked and re-encoded like an upload
-        (posters.save_poster_bytes: JPEG, PNG, WebP, GIF, AVIF or JPEG XL, up to 10 MB and 40 million
-        pixels; raises sdk.PosterError otherwise). Never over one the owner chose (an upload or a page:
-        the poster is locked): then False and nothing changes. A metadata refresh may put the provider's
-        cover back, as over any automatic poster. Not committed; metadata.changed is logged when it is."""
+        """Make an image the series' poster (Plugin API 76, #483), checked and re-encoded like an upload (the
+        formats an upload takes, up to 10 MB and 40 million pixels; raises sdk.PosterError at once otherwise).
+        Never over one the owner chose (an upload or a page): then False and nothing changes, as for the same
+        picture again. A metadata refresh may put the provider's cover back, as over any automatic poster.
+        Not committed: the files change, and metadata.changed is logged, when the session commits."""
         from app.api.edit import poster_for_plugin
 
         return poster_for_plugin(self.db, series, data, self.plugin.id)

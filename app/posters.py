@@ -47,31 +47,53 @@ def _decode(data: bytes) -> Image.Image:
     return im
 
 
-def save_poster_bytes(series: Series, data: bytes, source: str) -> None:
-    """Validate, re-encode and store `data` as the poster of `series`."""
+def encode_poster(data: bytes) -> tuple[bytes, bytes]:
+    """Validate and re-encode `data`: (the big JPEG, the small WebP). Raises PosterError."""
     im = _decode(data)
     try:
         im.seek(0)  # animated GIF/WebP: first frame
     except EOFError:
         pass
     im = ImageOps.exif_transpose(im).convert("RGB")
-    config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     big = im.copy()
     if big.width > BIG_WIDTH:
         big = big.resize((BIG_WIDTH, round(big.height * BIG_WIDTH / big.width)), Image.Resampling.LANCZOS)
-    path = config.COVERS_DIR / f"{int(series.id)}.jpg"
-    tmp = path.with_suffix(".tmp")
-    big.save(tmp, "JPEG", quality=88)  # write then rename: a failed save never leaves half a file
-    os.replace(tmp, path)
+    big_out, small_out = io.BytesIO(), io.BytesIO()
+    big.save(big_out, "JPEG", quality=88)
     small = im.copy()
     small.thumbnail(SMALL_BOX, Image.Resampling.LANCZOS)
-    small.save(config.COVERS_DIR / f"{int(series.id)}_sm.webp", "WEBP", quality=80)
-    series.poster_path = str(path)
+    small.save(small_out, "WEBP", quality=80)
+    return big_out.getvalue(), small_out.getvalue()
+
+
+def poster_files(series_id: int) -> tuple[Path, Path]:
+    """covers/<id>.jpg and covers/<id>_sm.webp."""
+    return config.COVERS_DIR / f"{int(series_id)}.jpg", config.COVERS_DIR / f"{int(series_id)}_sm.webp"
+
+
+def write_poster(series_id: int, big: bytes, small: bytes) -> None:
+    """Put encode_poster()'s files in place, each written then renamed: a failed save never leaves half a file."""
+    config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
+    for path, data in zip(poster_files(series_id), (big, small), strict=True):
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+
+
+def delete_poster_files(series_id: int) -> None:
+    for p in poster_files(series_id):
+        Path(p).unlink(missing_ok=True)
+
+
+def save_poster_bytes(series: Series, data: bytes, source: str) -> None:
+    """Validate, re-encode and store `data` as the poster of `series`."""
+    big, small = encode_poster(data)
+    write_poster(series.id, big, small)
+    series.poster_path = str(poster_files(series.id)[0])
     series.poster_source = source
 
 
 def remove_poster(series: Series) -> None:
-    for p in (config.COVERS_DIR / f"{int(series.id)}.jpg", config.COVERS_DIR / f"{int(series.id)}_sm.webp"):
-        Path(p).unlink(missing_ok=True)
+    delete_poster_files(series.id)
     series.poster_path = None
     series.poster_source = "first_page"

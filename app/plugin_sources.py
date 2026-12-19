@@ -527,6 +527,10 @@ def uninstall(db: Session, plugin_id: str) -> str:
         states = pu._states(db)
         if states.pop(plugin_id, None) is not None:
             pu._save(db, states)
+        # the posters it set go back to the automatic one: nothing else could ever take them away (Plugin API 76)
+        from app.api.edit import forget_plugin_posters
+
+        forget_plugin_posters(db, plugin_id)
         db.commit()
         manager.load()
         manager.load_switches(db)
