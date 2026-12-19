@@ -110,6 +110,7 @@ more.
 | **Fix ordering / parsing** | `on_book_scanned(ctx, book, parsed)`: change `parsed.volume`, `.chapter`, `.chapter_end`, `.extra`, `.extra_index`, `.version` |
 | **Do something after a series scan** | `on_series_scanned(ctx, series, books)` |
 | **Clean up when the owner deletes a series** | `on_series_deleted(ctx, series)`: called just before the series and its folder are deleted, so it and your data for it can still be read. Plugin API 6 |
+| **Clean up when an account is removed** | `on_user_removed(ctx, user_id)`: delete the person's rows in your own tables. Called in the same session as the app's own clean-up, before the commit (don't commit; each plugin's call is a savepoint, undone if it raises), for every loaded plugin (switched off too: it may still have their data). A table you make in `on_start` may not be there yet: `if has_table(ctx.db, "my_table")` (`app.plugins.sdk`). Plugin API 71 |
 | **Buttons on the series page** | `actions = [Action("key", "Label", confirm=None)]` and `run_action(ctx, key, series)` returning a message; with `confirm="Sure?"` the app asks first in its own dialog, the button's label as its title |
 | **Dropdowns on the series page** | `choices = [Choice("key", "Label", options=[("value", "Label"), ...])]`, `get_choice(ctx, key, series)` and `set_choice(ctx, key, series, value)` (see [Dropdowns](#dropdowns)) |
 | **Change how the app looks** | `css = """ :root { --accent: #ff6fa8; } """` (loaded after the built-in styles, so it wins) |
@@ -1575,7 +1576,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   |---|---|
   | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's) |
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
-  | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)` |
+  | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
   | the app (Plugin API 68) | `app_version()` (e.g. `"1.12.0"`, `"dev"` from a checkout), `asgi_app()` (the app itself, to send it a request of your own: the MCP server calls the app's API this way), `DEFAULT_SETTINGS` (every setting of Settings with its default), `PERSONAL_SETTINGS` (the ones each person has of their own), `READING_STATUSES` (the ones a person can pick) |
   | files in a library (Plugin API 68) | `scan_folder(library_id, folder)` shows files you added at once (raises `ScanBusy` while a full scan runs, which picks them up), `read_only_mount(folder)` (nothing can be written there) |
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
@@ -1606,7 +1607,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 70 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 71 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

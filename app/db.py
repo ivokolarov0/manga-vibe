@@ -514,6 +514,13 @@ def set_setting(db: Session, key: str, value: Any) -> None:
         row.value = value
 
 
+def has_table(db: Session, name: str) -> bool:
+    """Whether the database has this table yet (e.g. a plugin's own, made the first time it ran), asked on
+    the session's own connection so it sees what the session made and didn't commit yet."""
+    found = db.execute(text("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = :t"), {"t": name})
+    return found.first() is not None
+
+
 def get_db() -> Iterator[Session]:
     db = SessionLocal()
     try:

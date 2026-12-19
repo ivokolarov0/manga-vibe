@@ -148,6 +148,10 @@ class Libraries(Plugin):
             core.clear_from_env(ctx.db, config.CLEAR_LIBRARY_PASSWORD)
         core.ensure_folder_shelves(ctx.db)
 
+    def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
+        """A removed account's libraries rule goes (a new account with its id would get it)."""
+        core.set_access(ctx.db, user_id, None)
+
     def on_folders_changed(self, ctx: Context, /) -> None:
         core.ensure_folder_shelves(ctx.db)
 

@@ -41,6 +41,8 @@ from sqlalchemy import (
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app.plugins.sdk import has_table
+
 IDLE = 300  # seconds without a page before a session ends (and the gap isn't counted)
 JUMP_PACE = 1  # seconds per page at most a save counts as read (a slider jump isn't reading) ...
 TURN_SLACK = 2  # ... plus these (quick turns that came as one save)
@@ -73,6 +75,12 @@ REAL = or_(T.seconds > 0, T.pages > 0, T.chapters > 0, T.volumes > 0)
 
 def ensure_table(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
+
+
+def forget_user(db: Session, user_id: int) -> None:
+    """A removed account's sessions go (on_user_removed); nothing to do before the plugin first ran."""
+    if has_table(db, table.name):
+        db.execute(delete(table).where(table.c.user_id == user_id))
 
 
 def _utc(iso: str) -> datetime:

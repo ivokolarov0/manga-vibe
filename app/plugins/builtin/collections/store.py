@@ -33,6 +33,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
+from app.plugins.sdk import has_table
+
 KINDS = ("collection", "list")
 NAME_MAX = 80
 
@@ -72,6 +74,16 @@ def now() -> datetime:
 
 def ensure_tables(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
+
+
+def forget_user(db: Session, user_id: int) -> None:
+    """A removed account's lists go, with what's in them (on_user_removed): a shared one too, it was
+    theirs. Nothing to do before the plugin first ran."""
+    if not has_table(db, lists.name):
+        return
+    theirs = select(lists.c.id).where(lists.c.user_id == user_id)
+    db.execute(delete(items).where(items.c.collection_id.in_(theirs)))
+    db.execute(delete(lists).where(lists.c.user_id == user_id))
 
 
 def visible(user_id: int) -> ColumnElement[bool]:
