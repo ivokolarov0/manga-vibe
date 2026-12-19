@@ -1,5 +1,6 @@
 """Editing a series by hand: metadata fields (locked against refresh), poster, link icons."""
 
+import re
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
@@ -147,6 +148,84 @@ def edit_metadata(series_id: int, body: MetadataEdit, db: Session = Depends(get_
             details={"fields": fields, **({"unlocked": sorted(body.unlock)} if body.unlock else {})},
         )
     return {"ok": True, "locked_fields": s.locked_fields}
+
+
+# what a plugin may change with ctx.edit_metadata (Plugin API 75, #482): the Edit dialog's fields, and "extra"
+PLUGIN_FIELDS = (*SIMPLE, "authors", "genres", "tags", "links")
+_EXTRA_LOCK = re.compile(r"^extra:[^\s:][^:]{0,63}$")  # a key MetadataEdit.lock can name
+
+
+def edit_for_plugin(db: Session, s: Series, fields: dict, plugin_id: str, lock: bool = False) -> dict:
+    """A plugin changes a series' metadata (ctx.edit_metadata) by the Edit dialog's rules (MetadataEdit's checks,
+    the same clean-up), but never a field the owner locked: that one is left as it is and listed in "locked".
+    `extra` ({key: JSON value}) replaces what this plugin gave in the series' extra before (series_meta, source
+    = the plugin), except locked keys. With `lock`, what it changed is locked against refreshes, as the owner's
+    own edits are. Logs metadata.changed with the plugin. Not committed. A field it doesn't know, or a value
+    MetadataEdit refuses, raises ValueError (pydantic's ValidationError is one) before anything changes."""
+    fields = dict(fields)
+    extra = fields.pop("extra", None)
+    unknown = set(fields) - set(PLUGIN_FIELDS)
+    if unknown:
+        raise ValueError(f"Not a metadata field a plugin can change: {', '.join(sorted(unknown))}")
+    if extra is not None and not isinstance(extra, dict):
+        raise ValueError("extra must be a dict of {key: value}")
+    body = MetadataEdit.model_validate(fields)
+    sent = body.model_fields_set
+    locked = set(s.locked_fields or [])
+    changed: list[str] = []
+    skipped: list[str] = []
+
+    def free(field: str, lock_name: str | None = None) -> bool:
+        if (lock_name or field) in locked:
+            skipped.append(field)
+            return False
+        changed.append(field)
+        return True
+
+    for f in SIMPLE:
+        if f in sent and free(f):
+            v = _clean(getattr(body, f))
+            if f == "synonyms":
+                v = v or []
+            if f == "publication_status":
+                v = v or "UNKNOWN"
+            setattr(s, f, v)
+    if "authors" in sent and free("authors"):
+        s.authors = [{"name": a.name.strip(), "role": a.role.strip()} for a in body.authors or []]
+    tag_fields = [f for f in ("genres", "tags") if f in sent]
+    tags_free = [free(f, "tags") for f in tag_fields]  # each one listed, changed or locked
+    if tag_fields and all(tags_free):
+        now_tags = _tags(db, s)  # keep the half that wasn't sent
+        genres = _clean(body.genres) if "genres" in sent else [n for n, k in now_tags if k == "genre"]
+        tags = _clean(body.tags) if "tags" in sent else [n for n, k in now_tags if k != "genre"]
+        metadata.set_tags(db, s, genres or [], [{"name": t} for t in tags or []])
+    if "links" in sent and free("links"):
+        metadata.set_links(db, s, [{"site": link.site.strip(), "url": link.url} for link in body.links or []])
+    if extra is not None:
+        skipped += [f"extra:{k}" for k in extra if isinstance(k, str) and metadata.meta_locked(s, k)]
+        metadata.set_meta(s, plugin_id, extra)  # leaves the locked keys as they are
+        changed.append("extra")
+    if "title_romaji" in changed or "title_english" in changed:
+        s.sort_title = (s.title_romaji or s.title_english or s.folder_name).lower()
+    if lock:  # "genres" is locked as "tags", and extra key by key (not every source's extra)
+        new = {"tags" if f == "genres" else f for f in changed if f != "extra"}
+        if extra is not None:
+            new |= {
+                f"extra:{k}"
+                for k in extra
+                if isinstance(k, str) and _EXTRA_LOCK.match(f"extra:{k}") and f"extra:{k}" not in skipped
+            }
+        s.locked_fields = sorted(locked | new)
+    db.flush()
+    rating.refresh(db, s)  # e.g. a tag like Ecchi, or a content_rating in extra (#404)
+    if changed:
+        activity.log(
+            "metadata.changed",
+            s.folder_name,
+            target=("series", s.id),
+            details={"fields": changed, "plugin": plugin_id, **({"locked": skipped} if skipped else {})},
+        )
+    return {"changed": changed, "locked": skipped}
 
 
 def _poster_changed(s: Series, source: str) -> None:

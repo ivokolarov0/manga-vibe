@@ -75,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 74
+API_VERSION = 75
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -671,6 +671,20 @@ class Context:
             self.db.add(row)
         row.label = labels.get(key, key)
         row.value = value
+
+    def edit_metadata(self, series: Series, fields: dict[str, Any], lock: bool = False) -> dict[str, list[str]]:
+        """Change a series' metadata the way the Edit dialog does (Plugin API 75, #482), for a plugin that isn't
+        a metadata provider: title_english, title_romaji, title_native, synonyms, description,
+        publication_status, start_year, format, country_of_origin, volumes_total, chapters_total,
+        average_score, authors ([{"name", "role"}]), genres, tags (names), links ([{"site", "url"}]), and
+        extra ({key: JSON value}: replaces what this plugin gave before, shown on the series page). A field the
+        owner locked is never changed. With lock=True, what it changed is locked against refreshes, as the
+        owner's own edits are (otherwise the next metadata refresh may change it again). Logs metadata.changed
+        with the plugin. Not committed. Returns {"changed": [fields], "locked": [fields left alone]}; a field
+        it doesn't know or a value the Edit dialog wouldn't take raises ValueError, before anything changes."""
+        from app.api.edit import edit_for_plugin
+
+        return edit_for_plugin(self.db, series, fields, self.plugin.id, lock)
 
     def get_field(self, series: Series, key: str, default: Any = None) -> Any:
         from app.models import PluginField
