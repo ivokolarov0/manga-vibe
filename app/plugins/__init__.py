@@ -75,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 75
+API_VERSION = 76
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -686,6 +686,23 @@ class Context:
         from app.api.edit import edit_for_plugin
 
         return edit_for_plugin(self.db, series, fields, self.plugin.id)
+
+    def set_poster(self, series: Series, data: bytes) -> bool:
+        """Make an image the series' poster (Plugin API 76, #483), checked and re-encoded like an upload (the
+        formats an upload takes, up to 10 MB and 40 million pixels; raises sdk.PosterError at once otherwise).
+        Never over one the owner chose (an upload or a page): then False and nothing changes, as for the same
+        picture again. A metadata refresh may put the provider's cover back, as over any automatic poster.
+        Not committed: the files change, and metadata.changed is logged, when the session commits."""
+        from app.api.edit import poster_for_plugin
+
+        return poster_for_plugin(self.db, series, data, self.plugin.id)
+
+    def remove_poster(self, series: Series) -> bool:
+        """Take away the poster this plugin set, back to the automatic one (the first page). Only its own:
+        False, and nothing changes, for any other poster. Not committed. Plugin API 76."""
+        from app.api.edit import poster_for_plugin
+
+        return poster_for_plugin(self.db, series, None, self.plugin.id)
 
     def get_field(self, series: Series, key: str, default: Any = None) -> Any:
         from app.models import PluginField

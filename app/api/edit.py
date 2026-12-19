@@ -1,6 +1,8 @@
 """Editing a series by hand: metadata fields (locked against refresh), poster, link icons."""
 
 import json
+import logging
+from collections.abc import Callable
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
@@ -17,11 +19,21 @@ from app.i18n import t
 from app.metadata import favicon, http, rating, service as metadata
 from app.models import Book, Link, Series, SeriesTag, Tag
 from app.plugins import Context
-from app.posters import MAX_UPLOAD, PosterError, remove_poster, save_poster_bytes
+from app.posters import (
+    MAX_UPLOAD,
+    PosterError,
+    delete_poster_files,
+    encode_poster,
+    poster_files,
+    remove_poster,
+    save_poster_bytes,
+    write_poster,
+)
 from app.scanner import archives
 from app.users import manage
 
 router = APIRouter(prefix="/api", route_class=Route)
+log = logging.getLogger("mangavibe")
 
 Short = Field(default=None, max_length=300)
 
@@ -169,14 +181,34 @@ def _check_extra(extra: object) -> None:
             raise ValueError(f"extra {k!r} is not a JSON value: {e}") from e
 
 
+_PENDING = "mangavibe.on_commit"  # db.info: what runs at the session's next commit
+
+
+def _run_pending(db: Session) -> None:
+    for fn in db.info.pop(_PENDING, []):
+        try:
+            fn()
+        except Exception:
+            log.exception("After a commit")
+
+
+def _drop_pending(db: Session) -> None:
+    db.info.pop(_PENDING, None)
+
+
+def on_commit(db: Session, fn: Callable[[], object]) -> None:
+    """Run fn once the session's transaction commits; a rollback forgets it, so a later commit of other work
+    never runs it. One pair of listeners per session, that run or drop the list in db.info."""
+    if _PENDING not in db.info and not event.contains(db, "after_commit", _run_pending):
+        event.listen(db, "after_commit", _run_pending)
+        event.listen(db, "after_rollback", _drop_pending)
+    db.info.setdefault(_PENDING, []).append(fn)
+
+
 def _log_on_commit(db: Session, s: Series, details: dict) -> None:
     """metadata.changed once the session commits (never for a change rolled back)."""
     name, sid = s.folder_name, s.id
-
-    def logged(_: Session) -> None:
-        activity.log("metadata.changed", name, target=("series", sid), details=details)
-
-    event.listen(db, "after_commit", logged, once=True)
+    on_commit(db, lambda: activity.log("metadata.changed", name, target=("series", sid), details=details))
 
 
 def edit_for_plugin(db: Session, s: Series, fields: dict, plugin_id: str) -> dict:
@@ -239,6 +271,54 @@ def edit_for_plugin(db: Session, s: Series, fields: dict, plugin_id: str) -> dic
     if changed:
         _log_on_commit(db, s, {"fields": changed, "plugin": plugin_id, **({"locked": skipped} if skipped else {})})
     return {"changed": changed, "locked": skipped}
+
+
+def poster_source_of(plugin_id: str) -> str:
+    """Series.poster_source of a poster a plugin set (Plugin API 76)."""
+    return f"plugin:{plugin_id}"
+
+
+OWNERS_POSTERS = ("upload", "page")  # the posters the owner chose: a plugin never replaces one
+
+
+def poster_for_plugin(db: Session, s: Series, data: bytes | None, plugin_id: str) -> bool:
+    """ctx.set_poster (data) / ctx.remove_poster (None): never over the owner's own poster (an upload or a page,
+    locked or not), and a plugin removes only its own. The picture is checked and encoded now (PosterError);
+    the files change only once the session commits, so a rollback leaves the poster as it was. The same
+    picture again is no change. True when it changed; metadata.changed is logged with the commit."""
+    own = poster_source_of(plugin_id)
+    sid = s.id
+    if data is None:
+        if s.poster_source != own:
+            return False
+        s.poster_path, s.poster_source = None, "first_page"
+
+        def files() -> None:
+            delete_poster_files(sid)
+    else:
+        if "poster" in (s.locked_fields or []) or s.poster_source in OWNERS_POSTERS:
+            return False
+        big, small = encode_poster(data)
+        path = poster_files(sid)[0]
+        if s.poster_source == own and path.is_file() and path.read_bytes() == big:
+            return False
+        s.poster_path, s.poster_source = str(path), own
+
+        def files() -> None:
+            write_poster(sid, big, small)
+
+    on_commit(db, files)
+    _log_on_commit(db, s, {"fields": ["poster"], "poster": "plugin" if data else "first_page", "plugin": plugin_id})
+    return True
+
+
+def forget_plugin_posters(db: Session, plugin_id: str) -> int:
+    """A plugin was uninstalled: the posters it set go back to the automatic one (the first page). Not
+    committed; the files go now (the rows say first page either way). How many."""
+    rows = db.query(Series).filter(Series.poster_source == poster_source_of(plugin_id)).all()
+    for s in rows:
+        remove_poster(s)
+    return len(rows)
 
 
 def _poster_changed(s: Series, source: str) -> None:

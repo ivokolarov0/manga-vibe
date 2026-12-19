@@ -68,7 +68,7 @@
               <img :src="preview || s.poster_large" alt="">
               <small class="muted" x-text="preview ? t('Preview (not saved yet)') : ({ upload: t('Uploaded by you'), page: t('A page from a book'),
                 provider: t('Cover from {source}', { source: $store.app.providerName(s.metadata_source?.provider) }),
-                first_page: t('Automatic: first page') }[s.poster_source] || '')"></small>
+                first_page: t('Automatic: first page') }[s.poster_source] || (s.poster_source?.startsWith('plugin:') ? t('Set by a plugin') : ''))"></small>
             </div>
             <div class="poster-options">
               <section>

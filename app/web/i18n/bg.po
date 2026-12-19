@@ -5147,6 +5147,10 @@ msgstr "Сложи парола на библиотеката {name}"
 msgid "Set a password…"
 msgstr "Задай парола…"
 
+#: app/plugins/builtin/dialogs/templates/views/edit.html
+msgid "Set by a plugin"
+msgstr "Зададена от добавка"
+
 #: app/web/templates/settings/plugins.html
 msgid "Set by GITHUB_TOKEN. A token saved here is used instead."
 msgstr "Зададен чрез GITHUB_TOKEN. Запазен тук токен се ползва вместо него."

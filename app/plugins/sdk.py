@@ -110,6 +110,10 @@ from app.metadata.creators import creators
 # counts as SQL on Series, allowed(limit), strictest(...), refresh(db, series)
 from app.metadata import rating as content_rating
 
+# posters (Plugin API 76, #483): ctx.set_poster(series, data) raises PosterError for a picture it can't take
+# (MAX_UPLOAD bytes at most)
+from app.posters import MAX_UPLOAD as MAX_POSTER_BYTES, PosterError
+
 # the app in other languages (Plugin API 27, issue #263): N_() marks a text (e.g. a Settings page's label)
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
@@ -203,6 +207,8 @@ __all__ = [
     "ID_SITES",
     "clean_html",
     "has_script",
+    "PosterError",
+    "MAX_POSTER_BYTES",
     "N_",
     "t",
     "tn",
