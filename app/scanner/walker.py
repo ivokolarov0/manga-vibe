@@ -82,6 +82,11 @@ def _tell_news() -> None:
         plugins.emit("on_books_added", {"at": now().isoformat(), "books": books})
 
 
+def _scan_finished(kind: str, library_id: int | None, **more: object) -> None:
+    """Tell plugins a scan ended (on_scan_finished, Plugin API 79, #486): a full one, one series' or one folder's."""
+    plugins.emit("on_scan_finished", {"at": now().isoformat(), "kind": kind, "library_id": library_id, **more})
+
+
 def now() -> datetime:
     return datetime.now(UTC)
 
@@ -176,13 +181,12 @@ def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
         _added.clear()
         status.update(running=False, current=None, finished_at=now().isoformat())
         _lock.release()
+    summary = {**_counts(), "series": status["total"], "seconds": round(time.monotonic() - started)}
     if by_person or any(status[k] for k in CHANGE_COUNTS):
         activity.log(
-            "scan.finished",
-            _library_name(lib_id),
-            target=("folder", lib_id) if lib_id else None,
-            details={**_counts(), "series": status["total"], "seconds": round(time.monotonic() - started)},
+            "scan.finished", _library_name(lib_id), target=("folder", lib_id) if lib_id else None, details=summary
         )
+    _scan_finished("full", lib_id, **summary)  # every scan, whether it changed something or not
     from app import db as database
 
     database.refresh_stats()  # the library may have grown a lot: the query planner's numbers again
@@ -501,6 +505,7 @@ def rescan_series(series_id: int) -> dict:
                 if series.missing_since is None:
                     series.missing_since = now()
                 db.commit()
+                _scan_finished("series", lib.id, series_id=series_id, removed=True, books=0, errors=0)
                 return {"removed": True, "books": 0, "errors": 0}
             for b in series.books:
                 b.mtime = -1  # forces each file to be opened and parsed again
@@ -516,7 +521,9 @@ def rescan_series(series_id: int) -> dict:
             _keep_news()
             _tell_news()
             books = active_books(series)
-            return {"removed": False, "books": len(books), "errors": sum(1 for b in books if b.error)}
+            result = {"removed": False, "books": len(books), "errors": sum(1 for b in books if b.error)}
+            _scan_finished("series", lib.id, series_id=series_id, **result)
+            return result
         finally:
             db.close()
     finally:
@@ -555,6 +562,7 @@ def scan_folder(lib_id: int, folder: Path) -> bool:
     finally:
         _added.clear()
         _lock.release()
+    _scan_finished("folder", lib_id, folder=str(folder), new_series=new)
     if new:
         from app.metadata import worker
 
