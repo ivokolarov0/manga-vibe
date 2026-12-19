@@ -604,6 +604,8 @@ def test_a_plugin_matches_like_fix_match(client):
             assert s.match_status == "ignored" and logged == []  # logged with the commit
             db.commit()
             assert logged[-1] == ("metadata.unmatched", {"ignore": True, "plugin": "matcher-test"})
+            with pytest.raises(ValueError):
+                ctx.auto_match(s)  # the owner's Ignore stays
 
             ctx.match(s, url="https://anilist.co/manga/30002/Hana-to-Akuma")
             db.commit()
@@ -613,6 +615,19 @@ def test_a_plugin_matches_like_fix_match(client):
             ctx.refresh_metadata(s)
             db.commit()
             assert logged[-1] == ("metadata.refetched", {"provider": "anilist", "plugin": "matcher-test"})
+            with pytest.raises(ValueError):
+                ctx.auto_match(s)  # matched: unmatch it first
+
+            # a rolled-back unmatch puts the provider's poster files back
+            from app.posters import poster_files
+
+            assert s.poster_source == "provider"
+            cover = poster_files(sid)[0].read_bytes()
+            ctx.unmatch(s)
+            assert not poster_files(sid)[0].exists()
+            db.rollback()
+            assert poster_files(sid)[0].read_bytes() == cover
+            s = db.get_one(Series, sid)
 
             ctx.unmatch(s)
             assert ctx.auto_match(s) is True and s.match_status == "auto"
