@@ -118,6 +118,9 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    from sqlalchemy.orm import Session
+
+    from app.users import User
 
 
 # The app itself (Plugin API 68): asked when called, since the app loads the plugins while it starts
@@ -126,6 +129,15 @@ def app_version() -> str:
     from app import updater
 
     return updater.current().get("version") or "dev"
+
+
+def all_users(db: "Session") -> "list[User]":
+    """Every account as a users.User (id, name, can_manage): the accounts plugin's, [] before its first account
+    is made; only the owner without accounts (Plugin API 73, #480). For work done for each person, e.g. with
+    visible_series_for(db, user)."""
+    from app.plugins import manager
+
+    return manager.list_users(db)
 
 
 def asgi_app() -> "FastAPI":
@@ -201,5 +213,6 @@ __all__ = [
     "read_only_mount",
     "clean_query",
     "app_version",
+    "all_users",
     "asgi_app",
 ]

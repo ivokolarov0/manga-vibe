@@ -56,6 +56,7 @@ HOOK_PREFIXES = (
     "can_",
     "reading_",
     "find_",
+    "list_",
     "status",
 )
 
