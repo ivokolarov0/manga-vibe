@@ -3851,8 +3851,8 @@ msgid "On your list"
 msgstr "リストにあります"
 
 #: app/web/templates/settings/backup.html
-msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import."
-msgstr "ライブラリのメタデータと編集内容、全員の読書の進み具合、アカウント、表紙、すべての設定（プラグインのものも）をまとめた 1 つのファイルです。マンガのファイルは含まれません。自分で入れたプラグインも含まれず、設定のみ入るので、インポート後に再インストールしてください。"
+msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import. The files plugins saved (the plugin-data folder) aren't in it: copy that folder yourself if you need them."
+msgstr "ライブラリのメタデータと編集内容、全員の読書の進み具合、アカウント、表紙、すべての設定（プラグインのものも）をまとめた 1 つのファイルです。マンガのファイルは含まれません。自分で入れたプラグインも含まれず、設定のみ入るので、インポート後に再インストールしてください。プラグインが保存したファイル（plugin-data フォルダ）も含まれないので、必要なら自分でコピーしてください。"
 
 #: app/web/static/js/app.js
 msgid "One page at a time, the next one on the right"
@@ -7262,8 +7262,8 @@ msgid "{plugin} asks for these permissions:"
 msgstr "{plugin} は次の権限を求めています："
 
 #: app/web/static/js/app.js
-msgid "{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again."
-msgstr "{plugin} をオフにして、プラグインフォルダから削除します。設定は残るので、もう一度インストールすると元に戻ります。"
+msgid "{plugin} is switched off and deleted from the plugins folder. Its settings and the files it saved are kept, for when you install it again."
+msgstr "{plugin} をオフにして、プラグインフォルダから削除します。設定と保存したファイルは残るので、もう一度インストールすると元に戻ります。"
 
 #: app/web/static/js/app.js
 msgid "{plugin} is up to date"

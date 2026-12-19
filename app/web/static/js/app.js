@@ -3091,7 +3091,7 @@ function settingsView() {
     // delete a plugin the owner added; back to the list. What it added to the page goes with it
     async uninstallPlugin(p) {
       if (!await kit.confirm({ title: t("Uninstall {plugin}?", { plugin: p.name }), confirm: t("Uninstall"), danger: true,
-                               text: t("{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again.", { plugin: p.name }) })) return;
+                               text: t("{plugin} is switched off and deleted from the plugins folder. Its settings and the files it saved are kept, for when you install it again.", { plugin: p.name }) })) return;
       const hadUi = p.enabled && p.ui;
       this.busyAction = p.id + ":uninstall";
       try {

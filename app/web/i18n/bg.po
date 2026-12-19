@@ -3874,8 +3874,8 @@ msgid "On your list"
 msgstr "В списъка ви"
 
 #: app/web/templates/settings/backup.html
-msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import."
-msgstr "Един файл с метаданните и промените на библиотеката, напредъка на всички, акаунтите, кориците и всички настройки (и на добавките). Файловете с манга не са в него. Добавките, които сте инсталирали сами, също: настройките им са вътре, затова ги инсталирайте отново след импорт."
+msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import. The files plugins saved (the plugin-data folder) aren't in it: copy that folder yourself if you need them."
+msgstr "Един файл с метаданните и промените на библиотеката, напредъка на всички, акаунтите, кориците и всички настройки (и на добавките). Файловете с манга не са в него. Добавките, които сте инсталирали сами, също: настройките им са вътре, затова ги инсталирайте отново след импорт. Файловете, запазени от добавките (папката plugin-data), не са в него: копирайте тази папка сами, ако ви трябват."
 
 #: app/web/static/js/app.js
 msgid "One page at a time, the next one on the right"
@@ -7332,8 +7332,8 @@ msgid "{plugin} asks for these permissions:"
 msgstr "{plugin} иска тези разрешения:"
 
 #: app/web/static/js/app.js
-msgid "{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again."
-msgstr "{plugin} се изключва и изтрива от папката с добавки. Настройките ѝ се запазват за момента, в който я инсталирате отново."
+msgid "{plugin} is switched off and deleted from the plugins folder. Its settings and the files it saved are kept, for when you install it again."
+msgstr "{plugin} се изключва и изтрива от папката с добавки. Настройките ѝ и файловете, които е запазила, остават за момента, в който я инсталирате отново."
 
 #: app/web/static/js/app.js
 msgid "{plugin} is up to date"

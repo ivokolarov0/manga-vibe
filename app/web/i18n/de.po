@@ -3874,8 +3874,8 @@ msgid "On your list"
 msgstr "Auf Ihrer Liste"
 
 #: app/web/templates/settings/backup.html
-msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import."
-msgstr "Eine Datei mit den Metadaten und Änderungen deiner Bibliothek, dem Lesefortschritt aller, den Konten, den Covern und allen Einstellungen (auch denen der Plugins). Die Manga-Dateien sind nicht enthalten. Selbst installierte Plugins auch nicht: ihre Einstellungen schon, also installiere sie nach einem Import erneut."
+msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import. The files plugins saved (the plugin-data folder) aren't in it: copy that folder yourself if you need them."
+msgstr "Eine Datei mit den Metadaten und Änderungen deiner Bibliothek, dem Lesefortschritt aller, den Konten, den Covern und allen Einstellungen (auch denen der Plugins). Die Manga-Dateien sind nicht enthalten. Selbst installierte Plugins auch nicht: ihre Einstellungen schon, also installiere sie nach einem Import erneut. Die Dateien, die Plugins gespeichert haben (der Ordner plugin-data), sind nicht enthalten: Kopiere diesen Ordner selbst, wenn du sie brauchst."
 
 #: app/web/static/js/app.js
 msgid "One page at a time, the next one on the right"
@@ -7332,8 +7332,8 @@ msgid "{plugin} asks for these permissions:"
 msgstr "{plugin} fragt nach diesen Berechtigungen:"
 
 #: app/web/static/js/app.js
-msgid "{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again."
-msgstr "{plugin} wird ausgeschaltet und aus dem Plugin-Ordner gelöscht. Seine Einstellungen bleiben erhalten, falls du es wieder installierst."
+msgid "{plugin} is switched off and deleted from the plugins folder. Its settings and the files it saved are kept, for when you install it again."
+msgstr "{plugin} wird ausgeschaltet und aus dem Plugin-Ordner gelöscht. Seine Einstellungen und die Dateien, die es gespeichert hat, bleiben erhalten, falls du es wieder installierst."
 
 #: app/web/static/js/app.js
 msgid "{plugin} is up to date"

@@ -68,8 +68,8 @@ be switched off in Settings → Plugins, except the only one doing a required jo
 
 A plugin you added (its own file or folder in `plugins`) has an **Uninstall** button on its page. It
 switches the plugin off, deletes its file or folder and the copies updates kept in `plugins/.backup`,
-and reloads the plugins. Its settings stay in the database, so installing it again picks them up. The
-posters it set (`ctx.set_poster`) go back to the automatic one. Built-in plugins, links to a folder elsewhere and a file that holds several plugins can't be
+and reloads the plugins. Its settings stay in the database and its `ctx.data_dir` folder in
+`plugin-data/`, so installing it again picks them up. The posters it set (`ctx.set_poster`) go back to the automatic one. Built-in plugins, links to a folder elsewhere and a file that holds several plugins can't be
 uninstalled this way.
 
 A plugin that fails to load, or crashes in a hook, is logged and skipped. It never stops the app.
@@ -219,6 +219,7 @@ installed), plus `categories` at the top: every category key with its label, in 
 | `ctx.set_reading_status(series, status)` | set it by hand (`None` = work it out from progress again). Does **not** fire `on_series_status_changed`, so a sync can't loop |
 | `ctx.http` | the app's HTTP client: `ctx.http.request(method, url, headers=..., data=...)`, `get_json`, `post_json`. Throttled per site, retries, raises `ctx.http.ProviderError` (its `status` is the HTTP code, e.g. `404`, or `None` if the site couldn't be reached) |
 | `ctx.cache_dir` | a folder of the plugin's own for files it can get again, e.g. pictures it downloaded: `cache/plugins/<plugin id>` in the data folder, made on first use (a `Path`). Not for data that matters: the owner may empty the cache. The built-in AniList recommendations plugin keeps its covers there. Plugin API 26 |
+| `ctx.data_dir` | a folder of the plugin's own for files it **can't** get again: a model, an export to download later, a database file of its own. `plugin-data/<plugin id>` in the data folder, made on first use (a `Path`). Nothing ever clears it, and it's kept when the plugin is updated or uninstalled (like its settings), for when it's installed again. A backup leaves it out, since it could be big (Settings → Backup says so): keep what must be in one in the database. Plugin API 81 |
 | `ctx.web_url(path)` | full address of this plugin's `handle_web` page, as the browser reaches the app (e.g. `http://192.168.1.5:8080/api/plugins/mal/web/callback`) |
 | `ctx.run_in_background(fn, *args)` | run `fn(ctx, *args)` later with its own database session. Pass ids, not rows. Use it for long work started from a button |
 | `ctx.run_in_thread(fn, *args)` | run `fn(ctx, *args)` now, in a thread of the plugin's own (returns it). For a worker that runs for a long time; it must return once `ctx.should_stop()` is `True` |
@@ -1637,7 +1638,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 80 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 81 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 
