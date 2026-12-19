@@ -272,7 +272,8 @@ class Plugin:
     actions: list[Action] = []
     choices: list[Choice] = []  # dropdowns on the series page
     is_provider = False  # True for metadata providers
-    # a provider's "extra" keys the series page shows, with their label (the others are only kept). API 43
+    # a provider's "extra" keys the series page shows, with their label (the others are only kept). API 43;
+    # any plugin's since API 75, for what it wrote with ctx.edit_metadata(series, {"extra": ...})
     extra_fields: list[FieldDef] = []
     url = ""  # optional: the site a provider gets its data from (shown in Settings)
     css = ""  # extra CSS for the web app (loaded after the built-in styles, so it wins)
@@ -672,19 +673,19 @@ class Context:
         row.label = labels.get(key, key)
         row.value = value
 
-    def edit_metadata(self, series: Series, fields: dict[str, Any], lock: bool = False) -> dict[str, list[str]]:
+    def edit_metadata(self, series: Series, fields: dict[str, Any]) -> dict[str, list[str]]:
         """Change a series' metadata the way the Edit dialog does (Plugin API 75, #482), for a plugin that isn't
         a metadata provider: title_english, title_romaji, title_native, synonyms, description,
         publication_status, start_year, format, country_of_origin, volumes_total, chapters_total,
         average_score, authors ([{"name", "role"}]), genres, tags (names), links ([{"site", "url"}]), and
-        extra ({key: JSON value}: replaces what this plugin gave before, shown on the series page). A field the
-        owner locked is never changed. With lock=True, what it changed is locked against refreshes, as the
-        owner's own edits are (otherwise the next metadata refresh may change it again). Logs metadata.changed
-        with the plugin. Not committed. Returns {"changed": [fields], "locked": [fields left alone]}; a field
-        it doesn't know or a value the Edit dialog wouldn't take raises ValueError, before anything changes."""
+        extra ({key: JSON value}: replaces what this plugin gave before; the series page shows the keys its
+        extra_fields label). A field the owner locked is never changed, and it locks nothing itself: the next
+        metadata refresh may write over what it set. Not committed; metadata.changed is logged, with the
+        plugin, when it is. Returns {"changed": [fields], "locked": [fields left alone]}; a field it doesn't
+        know or a value the Edit dialog wouldn't take raises ValueError, before anything changes."""
         from app.api.edit import edit_for_plugin
 
-        return edit_for_plugin(self.db, series, fields, self.plugin.id, lock)
+        return edit_for_plugin(self.db, series, fields, self.plugin.id)
 
     def get_field(self, series: Series, key: str, default: Any = None) -> Any:
         from app.models import PluginField

@@ -1,18 +1,21 @@
 """ctx.edit_metadata (Plugin API 75, #482): a plugin edits by the Edit dialog's rules, never a locked field."""
 
+import math
+
 import pytest
 
 from app.api.edit import _tags
 from app.db import SessionLocal
-from app.metadata import service
+from app.metadata import rating, service
 from app.models import Link, Series
-from app.plugins import Context, Plugin, activity
+from app.plugins import Context, FieldDef, Plugin, activity, manager
 
-KEEP = ("title_english", "description", "average_score", "start_year", "locked_fields", "sort_title")
+KEEP = ("title_english", "description", "average_score", "start_year", "locked_fields", "sort_title", "content_rating")
 
 
 class Tidy(Plugin):
     id = "tidy-test"
+    extra_fields = [FieldDef("score_source", "Score from")]  # labelled: the series page shows it
 
 
 @pytest.fixture
@@ -28,24 +31,34 @@ def series(client):
     yield sid
     with SessionLocal() as db:
         s = db.get_one(Series, sid)
-        for k, v in old.items():
-            setattr(s, k, v)
         service.set_tags(db, s, [n for n, k in tags if k == "genre"], [{"name": n} for n, k in tags if k != "genre"])
         service.set_links(db, s, links)
         service.set_meta(s, Tidy.id, None)
+        db.flush()
+        rating.refresh(db, s)
+        for k, v in old.items():
+            setattr(s, k, v)
         db.commit()
 
 
-def test_a_plugin_edits_by_the_dialogs_rules(series):
-    logged = []
+@pytest.fixture
+def logged():
+    found = []
     real = activity.log
-    activity.log = lambda kind, summary="", target=None, details=None: logged.append((kind, details))
+    activity.log = lambda kind, summary="", target=None, details=None: found.append((kind, details))
+    yield found
+    activity.log = real
+
+
+def test_a_plugin_edits_by_the_dialogs_rules(client, series, logged):
+    tidy = Tidy()
+    manager.plugins[tidy.id] = tidy
+    manager._found = (None, {})
     try:
         with SessionLocal() as db:
             s = db.get_one(Series, series)
             s.locked_fields = ["description"]  # the owner's own edit
-            ctx = Context(Tidy(), db)
-            result = ctx.edit_metadata(
+            result = Context(tidy, db).edit_metadata(
                 s,
                 {
                     "title_english": "  Tidied  ",
@@ -53,43 +66,43 @@ def test_a_plugin_edits_by_the_dialogs_rules(series):
                     "average_score": 87,
                     "genres": ["Drama"],
                     "links": [{"site": "Official", "url": "https://example.com/x"}],
-                    "extra": {"score_source": "tidy", "content_rating": "safe"},
+                    "extra": {"score_source": "tidy", "other": 1},
                 },
             )
-            db.commit()
             assert result == {
                 "changed": ["title_english", "average_score", "genres", "links", "extra"],
                 "locked": ["description"],
             }
+            assert logged == []  # not before the commit
+            db.commit()
+        assert logged == [
+            ("metadata.changed", {"fields": result["changed"], "plugin": tidy.id, "locked": ["description"]})
+        ]
+        with SessionLocal() as db:
             s = db.get_one(Series, series)
-            assert s.title_english == "Tidied" and s.sort_title == (s.title_romaji or "tidied").lower()
-            assert s.description != "not mine to change" and s.average_score == 87
-            assert {r.key: r.value for r in s.meta_rows if r.source == Tidy.id} == {
-                "score_source": "tidy",
-                "content_rating": "safe",
-            }
+            assert s.title_english == "Tidied" and s.description != "not mine to change" and s.average_score == 87
+            assert s.locked_fields == ["description"]  # it locks nothing itself
+            assert {r.key: r.value for r in s.meta_rows if r.source == tidy.id} == {"score_source": "tidy", "other": 1}
             assert [(x.site, x.url) for x in db.query(Link).filter_by(series_id=series)] == [
                 ("Official", "https://example.com/x")
             ]
-            assert s.locked_fields == ["description"]  # without lock=True nothing new is locked
-        assert logged[-1] == (
-            "metadata.changed",
-            {"fields": result["changed"], "plugin": Tidy.id, "locked": ["description"]},
-        )
+        page = client.get(f"/api/series/{series}").json()
+        shown = [(e["source"], e["key"], e["label"], e["value"]) for e in page["extra"] if e["source"] == tidy.id]
+        assert shown == [(tidy.id, "score_source", "Score from", "tidy")]  # only the labelled key
 
-        # lock=True locks what it changed; a locked extra key stays as it is
+        # nothing new: "extra" isn't reported, and a rolled-back edit is never logged
+        logged.clear()
         with SessionLocal() as db:
             s = db.get_one(Series, series)
-            s.locked_fields = [*s.locked_fields, "extra:score_source"]
-            r = Context(Tidy(), db).edit_metadata(
-                s, {"tags": ["Butler"], "extra": {"score_source": "other", "new": 1}}, lock=True
-            )
-            assert r == {"changed": ["tags", "extra"], "locked": ["extra:score_source"]}
-            assert {"tags", "extra:new"} <= set(s.locked_fields) and "extra" not in s.locked_fields
-            assert {x.key: x.value for x in s.meta_rows if x.source == Tidy.id} == {"score_source": "tidy", "new": 1}
-            db.commit()
+            s.locked_fields = ["extra:other"]
+            r = Context(tidy, db).edit_metadata(s, {"extra": {"score_source": "tidy", "other": 2}})
+            assert r == {"changed": [], "locked": ["extra:other"]}
+            Context(tidy, db).edit_metadata(s, {"average_score": 12})
+            db.rollback()
+        assert logged == []
     finally:
-        activity.log = real
+        del manager.plugins[tidy.id]
+        manager._found = (None, {})
 
 
 @pytest.mark.parametrize(
@@ -99,6 +112,10 @@ def test_a_plugin_edits_by_the_dialogs_rules(series):
         {"average_score": 900},  # the Edit dialog's limits
         {"links": [{"site": "x", "url": "javascript:alert(1)"}]},
         {"extra": ["not", "a", "dict"]},
+        {"extra": {" spaced": 1}},
+        {"extra": {"x" * 65: 1}},
+        {"extra": {"when": math.nan}},
+        {"extra": {"set": {1, 2}}},
     ],
 )
 def test_a_bad_edit_changes_nothing(series, fields):
@@ -108,3 +125,4 @@ def test_a_bad_edit_changes_nothing(series, fields):
         with pytest.raises(ValueError):
             Context(Tidy(), db).edit_metadata(s, fields)
         assert {k: getattr(s, k) for k in KEEP} == before
+        assert not [r for r in s.meta_rows if r.source == Tidy.id]

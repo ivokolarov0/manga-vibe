@@ -1,13 +1,13 @@
 """Editing a series by hand: metadata fields (locked against refresh), poster, link icons."""
 
-import re
+import json
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import Row
+from sqlalchemy import Row, event
 from sqlalchemy.orm import Session
 
 from app import activity
@@ -152,23 +152,48 @@ def edit_metadata(series_id: int, body: MetadataEdit, db: Session = Depends(get_
 
 # what a plugin may change with ctx.edit_metadata (Plugin API 75, #482): the Edit dialog's fields, and "extra"
 PLUGIN_FIELDS = (*SIMPLE, "authors", "genres", "tags", "links")
-_EXTRA_LOCK = re.compile(r"^extra:[^\s:][^:]{0,63}$")  # a key MetadataEdit.lock can name
 
 
-def edit_for_plugin(db: Session, s: Series, fields: dict, plugin_id: str, lock: bool = False) -> dict:
+def _check_extra(extra: object) -> None:
+    """A plugin's extra by the rules set_meta keeps (metadata._clean_meta), as a ValueError instead of a
+    warning: {key: value}, a key text of 1 to 64 characters without spaces around it, a value anything JSON
+    can hold (None: the key goes)."""
+    if not isinstance(extra, dict):
+        raise ValueError("extra must be a dict of {key: value}")
+    for k, v in extra.items():
+        if not isinstance(k, str) or k != k.strip() or not 0 < len(k) <= metadata.MAX_META_KEY:
+            raise ValueError(f"extra key {k!r}: text of 1 to {metadata.MAX_META_KEY} characters, no spaces around it")
+        try:
+            json.dumps(v, allow_nan=False)
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"extra {k!r} is not a JSON value: {e}") from e
+
+
+def _log_on_commit(db: Session, s: Series, details: dict) -> None:
+    """metadata.changed once the session commits (never for a change rolled back)."""
+    name, sid = s.folder_name, s.id
+
+    def logged(_: Session) -> None:
+        activity.log("metadata.changed", name, target=("series", sid), details=details)
+
+    event.listen(db, "after_commit", logged, once=True)
+
+
+def edit_for_plugin(db: Session, s: Series, fields: dict, plugin_id: str) -> dict:
     """A plugin changes a series' metadata (ctx.edit_metadata) by the Edit dialog's rules (MetadataEdit's checks,
     the same clean-up), but never a field the owner locked: that one is left as it is and listed in "locked".
-    `extra` ({key: JSON value}) replaces what this plugin gave in the series' extra before (series_meta, source
-    = the plugin), except locked keys. With `lock`, what it changed is locked against refreshes, as the owner's
-    own edits are. Logs metadata.changed with the plugin. Not committed. A field it doesn't know, or a value
-    MetadataEdit refuses, raises ValueError (pydantic's ValidationError is one) before anything changes."""
+    It locks nothing itself (a lock is the owner's), so a refresh may write over what it set. `extra`
+    ({key: JSON value}) replaces what this plugin gave in the series' extra before (series_meta, source = the
+    plugin), except locked keys. Not committed; metadata.changed is logged, with the plugin, when it is. A
+    field it doesn't know, or a value MetadataEdit or the extra's rules refuse, raises ValueError (pydantic's
+    ValidationError is one) before anything changes."""
     fields = dict(fields)
     extra = fields.pop("extra", None)
     unknown = set(fields) - set(PLUGIN_FIELDS)
     if unknown:
         raise ValueError(f"Not a metadata field a plugin can change: {', '.join(sorted(unknown))}")
-    if extra is not None and not isinstance(extra, dict):
-        raise ValueError("extra must be a dict of {key: value}")
+    if extra is not None:
+        _check_extra(extra)
     body = MetadataEdit.model_validate(fields)
     sent = body.model_fields_set
     locked = set(s.locked_fields or [])
@@ -202,29 +227,17 @@ def edit_for_plugin(db: Session, s: Series, fields: dict, plugin_id: str, lock: 
     if "links" in sent and free("links"):
         metadata.set_links(db, s, [{"site": link.site.strip(), "url": link.url} for link in body.links or []])
     if extra is not None:
-        skipped += [f"extra:{k}" for k in extra if isinstance(k, str) and metadata.meta_locked(s, k)]
+        skipped += [f"extra:{k}" for k in extra if metadata.meta_locked(s, k)]
+        before = {r.key: r.value for r in s.meta_rows if r.source == plugin_id}
         metadata.set_meta(s, plugin_id, extra)  # leaves the locked keys as they are
-        changed.append("extra")
+        if {r.key: r.value for r in s.meta_rows if r.source == plugin_id} != before:
+            changed.append("extra")
     if "title_romaji" in changed or "title_english" in changed:
         s.sort_title = (s.title_romaji or s.title_english or s.folder_name).lower()
-    if lock:  # "genres" is locked as "tags", and extra key by key (not every source's extra)
-        new = {"tags" if f == "genres" else f for f in changed if f != "extra"}
-        if extra is not None:
-            new |= {
-                f"extra:{k}"
-                for k in extra
-                if isinstance(k, str) and _EXTRA_LOCK.match(f"extra:{k}") and f"extra:{k}" not in skipped
-            }
-        s.locked_fields = sorted(locked | new)
     db.flush()
-    rating.refresh(db, s)  # e.g. a tag like Ecchi, or a content_rating in extra (#404)
+    rating.refresh(db, s)  # e.g. a tag like Ecchi (#404)
     if changed:
-        activity.log(
-            "metadata.changed",
-            s.folder_name,
-            target=("series", s.id),
-            details={"fields": changed, "plugin": plugin_id, **({"locked": skipped} if skipped else {})},
-        )
+        _log_on_commit(db, s, {"fields": changed, "plugin": plugin_id, **({"locked": skipped} if skipped else {})})
     return {"changed": changed, "locked": skipped}
 
 
