@@ -1409,6 +1409,13 @@ class HideDrafts(Plugin):
         return [~Series.folder_name.startswith("_")]
 ```
 
+Since Plugin API 72 the same hook is also asked for someone **outside a request**, when a thread or a
+job calls `visible_series_for(db, user)`. Then `users.current()` is that person and `request` is a
+request of nothing: no cookies, headers or query parameters, `request.client` is `None`, and
+`request.scope.get(app.plugins.BACKGROUND)` is `True`. A missing cookie or parameter must never mean
+"show everything": hide whatever only a browser's request can unlock, as the Libraries plugin does with
+every library that has a password.
+
 ### A parameter for every list
 
 `MangaVibe.setListScope(pluginId, params)` adds query parameters to every list's request (the grid, tags,

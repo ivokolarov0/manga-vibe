@@ -1,5 +1,6 @@
 """visible_series_for (Plugin API 72, #479): what someone may see outside a request."""
 
+import pytest
 from sqlalchemy import select
 
 from app import users
@@ -22,16 +23,40 @@ class Asked(Plugin):
 
     id = "asked-filter-test"
     calls: list[tuple[int, object, int, int]] = []
+    scopes: list[tuple[bool, object]] = []
 
     def series_filter(self, ctx: Context, request, /) -> list:
         self.calls.append(
             (users.current_id(), request.scope.get(BACKGROUND), len(request.cookies), len(request.query_params))
         )
+        self.scopes.append((request.app is not None and request.client is None, request.scope.get(users.SCOPE_KEY)))
         return []
 
 
-def test_a_rating_limit_counts_outside_a_request(client):
-    kid = users.User(id=42, name="Kid", can_manage=False)
+KID = users.User(id=42, name="Kid", can_manage=False)
+BOSS = users.User(id=43, name="Boss", can_manage=True)
+
+
+class People(Plugin):
+    """Accounts, as the accounts plugin would answer find_user."""
+
+    id = "people-test"
+
+    def find_user(self, ctx: Context, user_id: int, /) -> users.User | None:
+        return {1: users.OWNER, KID.id: KID, BOSS.id: BOSS}.get(user_id)
+
+
+@pytest.fixture
+def people():
+    p = People()
+    manager.plugins[p.id] = p
+    manager._found = (None, {})  # the enabled list is worked out again
+    yield
+    del manager.plugins[p.id]
+    manager._found = (None, {})
+
+
+def test_a_rating_limit_counts_outside_a_request(client, people):
     with SessionLocal() as db:
         ids = [s.id for s in db.query(Series).order_by(Series.id).limit(2)]
         old = {s.id: (s.content_rating, s.content_rating_manual) for s in db.query(Series).filter(Series.id.in_(ids))}
@@ -42,10 +67,12 @@ def test_a_rating_limit_counts_outside_a_request(client):
     client.put(f"{LIMITS}/42", json={"max": "safe", "unrated": "hide"})
     try:
         with SessionLocal() as db:
-            assert seen(db, ids, kid) == {ids[0]}
-            assert seen(db, ids, users.User(id=42, name="Kid", can_manage=True)) == set(ids)  # an admin: no limit
-            assert seen(db, ids, users.OWNER.id) == set(ids)  # by id: the owner, without accounts
-            assert seen(db, ids, 99999) == set()  # an id nobody has sees nothing
+            assert seen(db, ids, KID) == {ids[0]} == seen(db, ids, KID.id)
+            # looked up again: a User made by hand (admin by default) still has the kid's rights
+            assert seen(db, ids, users.User(KID.id)) == {ids[0]}
+            assert seen(db, ids, BOSS.id) == set(ids)  # an admin: no limit
+            assert seen(db, ids, users.OWNER.id) == set(ids)
+            assert seen(db, ids, 99999) == set() == seen(db, ids, users.User(99999))  # nobody: nothing
         assert users.current_id() == users.OWNER.id  # asked as the kid only for the call
     finally:
         client.put(f"{LIMITS}/42", json={"max": None})
@@ -78,15 +105,16 @@ def test_a_library_with_a_password_is_locked_outside_a_request(client):
         client.delete(f"{SHELVES}/{shelf}")
 
 
-def test_a_plugins_own_filter_is_asked_as_the_person(client):
+def test_a_plugins_own_filter_is_asked_as_the_person(client, people):
     asked = Asked()
-    asked.calls = []
+    asked.calls, asked.scopes = [], []
     manager.plugins[asked.id] = asked
-    manager._found = (None, {})  # the enabled list is worked out again
+    manager._found = (None, {})
     try:
         with SessionLocal() as db:
-            visible_series_for(db, users.User(id=7, name="Seven", can_manage=False))
-        assert asked.calls == [(7, True, 0, 0)]
+            visible_series_for(db, KID.id)
+        assert asked.calls == [(KID.id, True, 0, 0)]
+        assert asked.scopes == [(True, KID)]  # request.app works, and the person is in the scope
     finally:
         del manager.plugins[asked.id]
         manager._found = (None, {})
