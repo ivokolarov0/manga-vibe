@@ -2459,7 +2459,7 @@ msgstr[1] ""
 msgid "Include adult titles"
 msgstr ""
 
-#: app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/__init__.py
 msgid "Include the activity log"
 msgstr ""
 
@@ -6777,7 +6777,7 @@ msgstr ""
 msgid "Who"
 msgstr ""
 
-#: app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/__init__.py
 msgid "Who did what, and when, with the addresses they came from. Off: the file has an empty log, and importing it empties this server's."
 msgstr ""
 

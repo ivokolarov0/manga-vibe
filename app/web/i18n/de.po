@@ -2461,7 +2461,7 @@ msgstr[1] "in {n} Tagen"
 msgid "Include adult titles"
 msgstr "Titel für Erwachsene einbeziehen"
 
-#: app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/__init__.py
 msgid "Include the activity log"
 msgstr "Aktivitätsprotokoll einschließen"
 
@@ -6779,7 +6779,7 @@ msgstr "Welche Version? Sende sie als version"
 msgid "Who"
 msgstr "Wer"
 
-#: app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/__init__.py
 msgid "Who did what, and when, with the addresses they came from. Off: the file has an empty log, and importing it empties this server's."
 msgstr "Wer hat was wann getan, mit den Adressen, von denen es kam. Aus: Die Datei hat ein leeres Protokoll, und ihr Import leert das dieses Servers."
 

@@ -30,8 +30,8 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.plugins import Context, Plugin, activity, manager
-from app.plugins.sdk import Library, Route, Series, Shelf
+from app.plugins import Context, Plugin, Private, activity, manager
+from app.plugins.sdk import N_, Library, Route, Series, Shelf
 from app.plugins.web import plugin_ctx
 from app.users import manage
 
@@ -211,6 +211,15 @@ class ActivityLog(Plugin):
     js = _read("activity_log.js")
     css = _read("activity_log.css")
     html = {"settings": _read("settings.html")}
+    # a backup leaves the log out unless the admin includes it (Plugin API 74, #481)
+    private = Private(
+        [store.table.name],
+        N_("Include the activity log"),
+        N_(
+            "Who did what, and when, with the addresses they came from. Off: the file has an empty log, "
+            "and importing it empties this server's."
+        ),
+    )
 
     def on_start(self, ctx: Context, /) -> None:
         store.ensure_table(ctx.db)

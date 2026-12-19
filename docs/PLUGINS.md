@@ -110,6 +110,7 @@ more.
 | **Fix ordering / parsing** | `on_book_scanned(ctx, book, parsed)`: change `parsed.volume`, `.chapter`, `.chapter_end`, `.extra`, `.extra_index`, `.version` |
 | **Do something after a series scan** | `on_series_scanned(ctx, series, books)` |
 | **Clean up when the owner deletes a series** | `on_series_deleted(ctx, series)`: called just before the series and its folder are deleted, so it and your data for it can still be read. Plugin API 6 |
+| **Keep a table out of backups** | `private = Private(["my_table"], N_("Include my plugin's data"), N_("What it is, and why it stays out"))` (from `app.plugins`): a backup copies those tables empty unless the admin turns on that row on Settings → Backup, while the plugin runs (`GET /api/backup/export?private=<plugin id>,...`; the manifest's `private` lists whose went along). The app remembers the tables, so they stay out after the plugin is gone too. Plain names of your own tables only: one of the app's (`series`, `progress`...) is left out with a warning. Plugin API 74 |
 | **Clean up when an account is removed** | `on_user_removed(ctx, user_id)`: delete the person's rows in your own tables. Called in the same session as the app's own clean-up, before the commit (don't commit; each plugin's call is a savepoint, undone if it raises), for every loaded plugin (switched off too: it may still have their data). A table you make in `on_start` may not be there yet: `if has_table(ctx.db, "my_table")` (`app.plugins.sdk`). Plugin API 71 |
 | **Buttons on the series page** | `actions = [Action("key", "Label", confirm=None)]` and `run_action(ctx, key, series)` returning a message; with `confirm="Sure?"` the app asks first in its own dialog, the button's label as its title |
 | **Dropdowns on the series page** | `choices = [Choice("key", "Label", options=[("value", "Label"), ...])]`, `get_choice(ctx, key, series)` and `set_choice(ctx, key, series, value)` (see [Dropdowns](#dropdowns)) |
@@ -356,8 +357,9 @@ count), so the log never empties without a trace. `GET .../api/export.csv` takes
 `tz` (an IANA zone) / `offset` (minutes east of UTC, when the server doesn't know the zone): a UTF-8 CSV,
 newest first, with the time in UTC and local, who, the address, the kind, the summary, the target and the
 details as JSON; a cell that a spreadsheet would run as a formula gets a `'` in front. A backup (Settings
-→ Backup) leaves the log out unless "Include the activity log" is on (`activity_log=true`): the file then
-has an empty `activity` table.
+→ Backup) leaves the log out unless "Include the activity log" is on (`private=activity-log`, or the older
+`activity_log=true`): the file then has an empty `activity` table. The plugin says so with
+`private = Private(["activity"], ...)`, like any plugin with private tables (Plugin API 74).
 
 What the app logs (issue #281), each with the person who did it:
 
@@ -1613,7 +1615,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 73 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 74 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

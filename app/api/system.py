@@ -28,12 +28,14 @@ from app.plugins import (
     Context,
     OpenUrl,
     Plugin,
+    Private,
     SwitchRefused,
     action_result,
     implements,
     job_problem,
     manager as plugins,
     plugin_jobs,
+    private_tables_of,
 )
 from app.plugins.web import PAGE_JOBS, contested_pages, ui_of, view_warnings, with_ui
 from app.scanner import walker
@@ -554,6 +556,12 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
         "required_for": plugins.required_by(p),
         # its views (Plugin API 17): a template that's missing or fails, or a slot it leaves out
         "warnings": view_warnings(p),
+        # tables a backup leaves out unless included (Plugin API 74): the Backup page's row for them
+        "private": (
+            {"label": t(p.private.label), "hint": t(p.private.hint) if p.private.hint else ""}
+            if isinstance(p.private, Private) and private_tables_of(p)
+            else None
+        ),
     }
 
 

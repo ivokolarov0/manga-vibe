@@ -2461,7 +2461,7 @@ msgstr[1] "след {n} дни"
 msgid "Include adult titles"
 msgstr "Включи заглавия за възрастни"
 
-#: app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/__init__.py
 msgid "Include the activity log"
 msgstr "С дневника на действията"
 
@@ -6779,7 +6779,7 @@ msgstr "Коя версия? Изпратете я като version"
 msgid "Who"
 msgstr "Кой"
 
-#: app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/__init__.py
 msgid "Who did what, and when, with the addresses they came from. Off: the file has an empty log, and importing it empties this server's."
 msgstr "Кой какво е направил и кога, с адресите, от които е дошъл. Изключено: файлът е с празен дневник, а внасянето му изпразва дневника на този сървър."
 

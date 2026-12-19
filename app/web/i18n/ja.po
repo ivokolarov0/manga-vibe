@@ -2448,7 +2448,7 @@ msgstr[0] "{n}日後"
 msgid "Include adult titles"
 msgstr "成人向け作品を含める"
 
-#: app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/__init__.py
 msgid "Include the activity log"
 msgstr "アクティビティログを含める"
 
@@ -6741,7 +6741,7 @@ msgstr "どのバージョンですか？version として送ってください"
 msgid "Who"
 msgstr "誰が"
 
-#: app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/__init__.py
 msgid "Who did what, and when, with the addresses they came from. Off: the file has an empty log, and importing it empties this server's."
 msgstr "誰がいつ何をしたか、接続元のアドレスとともに。オフ：ファイルのログは空になり、インポートするとこのサーバーのログも空になります。"
 
