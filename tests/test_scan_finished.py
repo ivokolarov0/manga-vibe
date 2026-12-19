@@ -1,5 +1,6 @@
 """on_scan_finished, scan_library and rescan_series (Plugin API 79, #486)."""
 
+import threading
 import time
 from pathlib import Path
 
@@ -44,7 +45,7 @@ def wait_for(listener, kind):
 def test_every_kind_of_scan_tells_the_plugins(listener):
     walker.scan_all()  # nothing changed: told all the same
     full = wait_for(listener, "full")
-    assert full["library_id"] is None and full["at"] and full["new_books"] == 0
+    assert full["library_id"] is None and full["at"] and full["new_books"] == 0 and full["ok"] is True
     assert {"new_series", "changed_books", "missing_series", "missing_books", "errors", "series", "seconds"} <= set(
         full
     )
@@ -64,15 +65,18 @@ def test_every_kind_of_scan_tells_the_plugins(listener):
     listener.heard.clear()
     scan_library(lib)  # in the background
     assert wait_for(listener, "full")["library_id"] == lib
-    for _ in range(200):  # its thread lets go of the scanner
-        if not walker.status["running"]:
-            break
-        time.sleep(0.05)
+    for t in [t for t in threading.enumerate() if t.name == "scanner"]:
+        t.join(timeout=30)  # its thread is done, metadata queued and all
+
+    with pytest.raises(KeyError):
+        scan_library(999999)
+    with pytest.raises(KeyError):
+        rescan_series(999999)
 
 
 def test_scanning_while_a_scan_runs_is_refused(client):
+    # a series' or folder's scan holds the lock without `running`: refused all the same, not started and lost
     assert walker._lock.acquire(timeout=10)
-    walker.status["running"] = True
     try:
         with pytest.raises(ScanBusy):
             scan_library()
@@ -82,5 +86,4 @@ def test_scanning_while_a_scan_runs_is_refused(client):
         with pytest.raises(ScanBusy):
             rescan_series(sid[0])
     finally:
-        walker.status["running"] = False
         walker._lock.release()

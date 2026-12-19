@@ -277,11 +277,13 @@ watcher saw) that added books, after they're saved: `event` is `{ "at": <UTC, IS
 series in libraries that had series before. A new library's first scan sends nothing. The built-in New
 books plugin keeps a feed from it and sends the notifications.
 
-**`on_scan_finished(ctx, summary)`** (Plugin API 79, issue #486) comes after every scan, whether it
-changed something or not, once it's saved. `summary` is a dict: `at` (UTC, ISO), `library_id` (the
-`Library`, a folder; `None`: every one) and `kind`. A `"full"` scan (Settings → Scan, the one every few
-hours, `scan_library()`) has `new_series`, `new_books`, `changed_books`, `missing_series`,
-`missing_books`, `errors`, `series` and `seconds`. `"series"` (a series' Rescan, `rescan_series()`) has
+**`on_scan_finished(ctx, summary)`** (Plugin API 79, issue #486) comes after every scan that ran,
+whether it changed something or not, once it's saved. A scan that couldn't start sends nothing: one
+refused as busy, a series whose library folder isn't mounted, a folder of a library that's gone.
+`summary` is a dict: `at` (UTC, ISO), `library_id` (the `Library`, a folder; `None`: every one) and
+`kind`. A `"full"` scan (Settings → Scan, the one every few hours, `scan_library()`) has `ok` (`false`:
+it failed halfway, so the counts are partial), `new_series`, `new_books`, `changed_books`,
+`missing_series`, `missing_books`, `errors`, `series` and `seconds`. `"series"` (a series' Rescan, `rescan_series()`) has
 `series_id`, `removed`, `books` and `errors`. `"folder"` (one series folder after its files changed: the
 folder watcher, `scan_folder()`) has `folder` and `new_series`.
 
@@ -1606,7 +1608,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
   | the app (Plugin API 68) | `app_version()` (e.g. `"1.12.0"`, `"dev"` from a checkout), `asgi_app()` (the app itself, to send it a request of your own: the MCP server calls the app's API this way), `DEFAULT_SETTINGS` (every setting of Settings with its default), `PERSONAL_SETTINGS` (the ones each person has of their own), `READING_STATUSES` (the ones a person can pick) |
   | people (Plugin API 73) | `all_users(db)`: every account as a `users.User` (`id`, `name`, `can_manage`), from the accounts plugin; only the owner without accounts, `[]` before the first account is made |
-  | files in a library (Plugin API 68) | `scan_folder(library_id, folder)` shows files you added at once (raises `ScanBusy` while a full scan runs, which picks them up), `read_only_mount(folder)` (nothing can be written there). Plugin API 79: `scan_library(library_id=None)` scans every folder (or one `Library`) in the background like Settings → Scan, and `rescan_series(series_id)` reads one series' files again like its Rescan button, waiting for it (seconds to minutes: from a thread) and giving `{removed, books, errors}`. Both raise `ScanBusy` while a scan runs; `on_scan_finished` says when one ended |
+  | files in a library (Plugin API 68) | `scan_folder(library_id, folder)` shows files you added at once (raises `ScanBusy` while a full scan runs, which picks them up), `read_only_mount(folder)` (nothing can be written there). Plugin API 79: `scan_library(library_id=None)` scans every folder (or one `Library`) in the background like Settings → Scan, and `rescan_series(series_id)` reads one series' files again like its Rescan button, waiting for it and giving `{removed, books, errors}`. That takes seconds to minutes: call it from `ctx.run_in_thread`, never a hook (they all wait on one worker). Both raise `ScanBusy` while a scan runs and `KeyError` for an id that isn't there; `rescan_series` raises `FileNotFoundError` while the series' library folder isn't mounted. `on_scan_finished` says when a scan ended |
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
   | reading | `READING_MODES` (`paged`, `vertical`), `natural_key` (the parser's sort: Vol 2 before Vol 10), `BOOK_FORMATS`, `TEXT_BOOK`, `TEXT_EPUB` |
   | titles and numbers | `display_title(series, lang)`, `title_lang(db)`, `book_label(book)`, `numberings(db, series)`, `chapter_gaps`, `poster_version(series)` |

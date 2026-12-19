@@ -451,12 +451,13 @@ class Plugin:
         again after it: read Bookmark then to start over)."""
 
     def on_scan_finished(self, ctx: Context, summary: dict, /) -> None:
-        """A scan ended (Plugin API 79, #486), whether it changed something or not, in the background after
-        it's saved. `summary` is a dict: at (UTC, ISO), kind and library_id (the Library, a folder; None: every
-        one), and by kind: "full" (a scan of every folder or one: new_series, new_books, changed_books,
-        missing_series, missing_books, errors, series, seconds), "series" (one series read again, Rescan or
-        sdk.rescan_series: series_id, removed, books, errors) or "folder" (one series folder after its files
-        changed, the folder watcher or sdk.scan_folder: folder, new_series)."""
+        """A scan that ran ended (Plugin API 79, #486), whether it changed something or not, in the background
+        after it's saved; one that couldn't start (busy, the share not mounted) sends nothing. `summary` is a
+        dict: at (UTC, ISO), kind and library_id (the Library, a folder; None: every one), and by kind: "full"
+        (a scan of every folder or one: ok (False: it failed halfway, the counts are partial), new_series,
+        new_books, changed_books, missing_series, missing_books, errors, series, seconds), "series" (one
+        series read again, Rescan or sdk.rescan_series: series_id, removed, books, errors) or "folder" (one
+        series folder after its files changed, the folder watcher or sdk.scan_folder: folder, new_series)."""
 
     # --- new books (Plugin API 61, issue #395) ---------------------------------
     def on_books_added(self, ctx: Context, event: dict, /) -> None:
