@@ -100,6 +100,9 @@ from app.metadata import editions, http
 from app.metadata.service import ID_FIELDS, ID_SITES  # ID_FIELDS: the old id columns (deprecated, API 42)
 from app.metadata.text import clean_html, has_script, normalize_title
 
+# what ctx.auto_match raises when no provider answered (Plugin API 77, #484)
+from app.metadata.service import AllProvidersDown
+
 # what a folder name is searched as: (query, year), the metadata:matcher job's answer (Plugin API 68)
 from app.metadata.matcher import clean_query
 
@@ -219,6 +222,7 @@ __all__ = [
     "scan_folder",
     "read_only_mount",
     "clean_query",
+    "AllProvidersDown",
     "app_version",
     "all_users",
     "asgi_app",

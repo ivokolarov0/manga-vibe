@@ -579,6 +579,62 @@ def test_search_unmatch_ignore(client):
     assert s["tags"] == []
 
 
+def test_a_plugin_matches_like_fix_match(client):
+    """ctx.search_metadata / match / auto_match / unmatch / refresh_metadata (Plugin API 77, #484)."""
+    from app import activity
+    from app.db import SessionLocal
+    from app.models import Series
+    from app.plugins import Context, Plugin
+    from app.plugins.sdk import AllProvidersDown
+
+    class Matcher(Plugin):
+        id = "matcher-test"
+
+    logged = []
+    real = activity.log
+    activity.log = lambda kind, summary="", target=None, details=None: logged.append((kind, details))
+    sid = hana(client)
+    try:
+        with SessionLocal() as db:
+            s = db.get_one(Series, sid)
+            ctx = Context(Matcher(), db)
+            found = ctx.search_metadata(s, "anilist")  # the folder name's search
+            assert found[0]["provider_id"] == "30002" and found[0]["score"] == 100
+            ctx.unmatch(s, ignore=True)
+            assert s.match_status == "ignored" and logged == []  # logged with the commit
+            db.commit()
+            assert logged[-1] == ("metadata.unmatched", {"ignore": True, "plugin": "matcher-test"})
+
+            ctx.match(s, url="https://anilist.co/manga/30002/Hana-to-Akuma")
+            db.commit()
+            assert s.match_status == "manual" and s.title_english == "The Flower and the Demon"
+            assert logged[-1][0] == "metadata.matched" and logged[-1][1]["provider"] == "anilist"
+
+            ctx.refresh_metadata(s)
+            db.commit()
+            assert logged[-1] == ("metadata.refetched", {"provider": "anilist", "plugin": "matcher-test"})
+
+            ctx.unmatch(s)
+            assert ctx.auto_match(s) is True and s.match_status == "auto"
+            db.commit()
+            assert logged[-1][1]["auto"] is True
+
+            with pytest.raises(ValueError):
+                ctx.match(s, "no-such-provider", "1")
+            state.update(anilist_up=False, mu_up=False)
+            with pytest.raises(http.ProviderError):
+                ctx.search_metadata(s, "anilist", "hana")
+            ctx.unmatch(s)
+            with pytest.raises(AllProvidersDown):
+                ctx.auto_match(s)
+            n = len(logged)
+            db.rollback()  # a rolled-back unmatch is never logged
+            db.commit()
+            assert len(logged) == n
+    finally:
+        activity.log = real
+
+
 # ---------------------------------------------------------------- filters
 
 

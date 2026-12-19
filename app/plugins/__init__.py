@@ -75,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 76
+API_VERSION = 77
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -686,6 +686,79 @@ class Context:
         from app.api.edit import edit_for_plugin
 
         return edit_for_plugin(self.db, series, fields, self.plugin.id)
+
+    # --- matching a series to a metadata provider (Plugin API 77, #484): what Fix match does -----------
+    # Each asks the provider over the network (seconds): call them from a thread or run_in_background, not
+    # a page's request. A provider that can't be reached raises sdk.http.ProviderError, a provider or id
+    # that doesn't exist ValueError. Not committed; the activity log says what happened, with the plugin,
+    # once the session commits.
+    def search_metadata(self, series: Series, provider: str, query: str | None = None) -> list[dict]:
+        """A provider's candidates for the series, best first, as Fix match lists them: {provider, provider_id,
+        title, other_titles, year, format, status, url, cover_url, score}. `query`: the folder name's search
+        (sdk.clean_query) when not given."""
+        from app.metadata import matcher, service
+
+        return service.search(
+            self.db, series, provider, (query or "").strip() or matcher.clean_query(series.folder_name)[0]
+        )
+
+    def match(
+        self, series: Series, provider: str | None = None, provider_id: str | None = None, url: str | None = None
+    ) -> None:
+        """Match the series to an entry: a provider and its id (a search's provider_id), or the entry's link
+        (an AniList, MangaUpdates or MangaBaka address). Its metadata replaces what it had, except the fields
+        the owner locked, as with Fix match."""
+        from app.metadata import service
+
+        service.manual_match(self.db, series, provider, provider_id, url)
+        src = series.metadata_source or {}
+        self._log_match(
+            "metadata.matched",
+            series,
+            {
+                "provider": src.get("provider"),
+                "id": src.get("id"),
+                "title": series.title_english or series.title_romaji,
+            },
+        )
+
+    def auto_match(self, series: Series) -> bool:
+        """Match it the way a new series is: the providers in order, a confident result taken. False when none
+        was confident (the series is then "failed", with candidates, for the owner to pick). Raises
+        sdk.AllProvidersDown when no provider answered."""
+        from app.metadata import service
+
+        ok = service.auto_match(self.db, series)
+        if ok:
+            src = series.metadata_source or {}
+            title = series.title_english or series.title_romaji
+            self._log_match(
+                "metadata.matched",
+                series,
+                {"provider": src.get("provider"), "id": src.get("id"), "title": title, "auto": True},
+            )
+        return ok
+
+    def unmatch(self, series: Series, ignore: bool = False) -> None:
+        """Take its metadata away (the fields the owner locked stay). ignore=True: and never match it again
+        by itself, as Ignore does."""
+        from app.metadata import service
+
+        service.unmatch(self.db, series, ignore=ignore)
+        self._log_match("metadata.unmatched", series, {"ignore": True} if ignore else {})
+
+    def refresh_metadata(self, series: Series) -> None:
+        """Fetch its metadata again from the provider it's matched with. ValueError when it isn't matched."""
+        from app.metadata import service
+
+        service.refresh(self.db, series)
+        self._log_match("metadata.refetched", series, {"provider": (series.metadata_source or {}).get("provider")})
+
+    def _log_match(self, kind: str, series: Series, details: dict) -> None:
+        from app.api.edit import on_commit
+
+        name, sid, done = series.folder_name, series.id, {**details, "plugin": self.plugin.id}
+        on_commit(self.db, lambda: activity.log(kind, name, target=("series", sid), details=done))
 
     def set_poster(self, series: Series, data: bytes) -> bool:
         """Make an image the series' poster (Plugin API 76, #483), checked and re-encoded like an upload (the
