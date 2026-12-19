@@ -277,6 +277,13 @@ watcher saw) that added books, after they're saved: `event` is `{ "at": <UTC, IS
 series in libraries that had series before. A new library's first scan sends nothing. The built-in New
 books plugin keeps a feed from it and sends the notifications.
 
+**`on_bookmark_changed(ctx, event)`** (Plugin API 78, issue #485) comes for **every account** when someone
+marks a page, changes a bookmark's note or takes a bookmark away, after it's saved: `event` is a dict,
+`at` (UTC, ISO), `user_id`, `book_id`, `series_id`, `page` (from 0), `note` (its text now, `""` once taken
+away) and `action` (`"added"`, `"changed"` or `"removed"`). Not for bookmarks that go with their book or
+account. Read them all with `Bookmark` from `app.plugins.sdk` (`user_id`, `book_id`, `page`, `note`,
+`page_count`: the book's pages when it was marked, `created_at`), e.g. for an export or a sync.
+
 A tracker sync looks like this:
 
 ```python
@@ -1584,7 +1591,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
 
   | | |
   |---|---|
-  | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's). Change a series' metadata with `ctx.edit_metadata()` (Plugin API 75) and its poster with `ctx.set_poster()` (76), not by writing these |
+  | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `Bookmark` (78: everyone's bookmarks and notes), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's). Change a series' metadata with `ctx.edit_metadata()` (Plugin API 75) and its poster with `ctx.set_poster()` (76), not by writing these |
   | posters (Plugin API 76) | `PosterError` (what `ctx.set_poster` raises for a picture it can't take), `MAX_POSTER_BYTES` (10 MB) |
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
@@ -1619,7 +1626,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 77 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 78 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

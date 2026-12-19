@@ -17,6 +17,7 @@ from app.api.common import Route, book_label, display_title, get_or_404, retry_o
 from app.api.filters import visible_series
 from app.db import get_db
 from app.models import Book, Bookmark, Series, now
+from app.plugins import manager as plugins
 
 router = APIRouter(route_class=Route)
 NOTE_MAX = 500
@@ -58,14 +59,18 @@ def put_bookmark(book_id: int, page: int, body: BookmarkBody | None = None, db: 
     m = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).one_or_none()
     if m is None and not 0 <= page < max(b.page_count, 1):
         raise HTTPException(400, "No such page")
+    action = "added" if m is None else None
     if m is None:
         m = Bookmark(
             user_id=users.current_id(), book_id=b.id, page=page, note="", page_count=b.page_count, created_at=now()
         )
         db.add(m)
-    if body is not None and body.note is not None:
+    if body is not None and body.note is not None and m.note != body.note.strip():
         m.note = body.note.strip()
+        action = action or "changed"
     db.commit()
+    if action:
+        _emit(b, page, m.note or "", action)
     return bookmark_dict(m, b)
 
 
@@ -74,7 +79,25 @@ def delete_bookmark(book_id: int, page: int, db: Session = Depends(get_db)) -> d
     b = get_or_404(db, Book, book_id)
     n = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).delete()
     db.commit()
+    if n:
+        _emit(b, page, "", "removed")
     return {"ok": True, "deleted": n}
+
+
+def _emit(b: Book, page: int, note: str, action: str) -> None:
+    """on_bookmark_changed for the plugins (Plugin API 78, #485), after the commit."""
+    plugins.emit(
+        "on_bookmark_changed",
+        {
+            "at": now().isoformat(),
+            "user_id": users.current_id(),
+            "book_id": b.id,
+            "series_id": b.series_id,
+            "page": page,
+            "note": note,
+            "action": action,
+        },
+    )
 
 
 @router.get("/api/series/{series_id}/bookmarks")

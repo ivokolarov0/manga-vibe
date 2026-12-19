@@ -33,6 +33,10 @@ from app.models import SeriesRead, SeriesTotal
 # reading lists)
 from app.models import Progress
 
+# Each person's bookmarks (user_id, book_id, page, note, page_count, created_at); read only (Plugin API 78, #485;
+# on_bookmark_changed tells when one changes)
+from app.models import Bookmark
+
 # Each person's own about a series (user_id, series_id, reading_status, favorite); read only (Plugin API 63,
 # the Release calendar: the series anyone follows). Series.favorite / reading_status are the current person's.
 from app.models import SeriesState
@@ -171,6 +175,7 @@ __all__ = [
     "SeriesTotal",
     "creators",
     "Progress",
+    "Bookmark",
     "SeriesState",
     "content_rating",
     "SessionLocal",

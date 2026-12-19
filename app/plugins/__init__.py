@@ -75,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 77
+API_VERSION = 78
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -441,6 +441,12 @@ class Plugin:
         pages (the book's), completed (true when this made the book read), kind ("volume" or "chapter":
         what the book is). Only the reader's saves, not the Read / Unread buttons. In the background, in
         order, like the reading events. For stats: the Reading stats plugin keeps sessions from these."""
+
+    def on_bookmark_changed(self, ctx: Context, event: dict, /) -> None:
+        """Someone marked a page, changed a bookmark's note or took a bookmark away (Plugin API 78, #485):
+        every account, like on_page_read. `event` is a dict: at (UTC, ISO), user_id, book_id, series_id, page
+        (from 0), note (its text now; "" when taken away), action ("added", "changed" or "removed"). In the
+        background, in order, after it's saved. Not for bookmarks that go with their book or account."""
 
     # --- new books (Plugin API 61, issue #395) ---------------------------------
     def on_books_added(self, ctx: Context, event: dict, /) -> None:
@@ -1631,7 +1637,7 @@ class PluginManager:
             if not implements(p, event):
                 continue
             with SessionLocal() as db:
-                if event in ("on_activity", "on_page_read", "on_books_added"):
+                if event in ("on_activity", "on_page_read", "on_books_added", "on_bookmark_changed"):
                     hook_args = (dict(args[0]),)  # a copy each: one plugin can't change another's
                 elif event == "on_series_status_changed":
                     series_id, old, new = args
