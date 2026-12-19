@@ -69,6 +69,13 @@ def visible_series(db: Session, request: Request) -> list:
     return plugins.series_conditions(db, request)
 
 
+def visible_series_for(db: Session, user: users.User | int) -> list:
+    """SQL conditions on Series for what this person (a users.User, or an account's id) may see outside a
+    request, e.g. in a thread or a job (Plugin API 72, #479): visible_series() as them, with no library
+    unlocked. An id nobody has sees nothing."""
+    return plugins.series_conditions_for(db, user)
+
+
 def hidden_from(db: Session, request: Request, series_ids: Iterable[int | None]) -> bool:
     """Whether any of these series is hidden from this request (e.g. in a locked library)."""
     conds = visible_series(db, request)

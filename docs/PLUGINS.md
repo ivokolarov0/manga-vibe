@@ -864,7 +864,7 @@ files of their own and read them in (the saved searches plugin does).
 
 | Hook | |
 |---|---|
-| `series_filter(ctx, request)` | SQL conditions on `models.Series` for what this request may see, in every list and count. Read your own query parameters (`request.query_params`). Raise `HTTPException` to refuse. Not caught: if it fails, the request fails, so nothing shows by mistake. Keep it fast |
+| `series_filter(ctx, request)` | SQL conditions on `models.Series` for what this request may see, in every list and count. Read your own query parameters (`request.query_params`). Raise `HTTPException` to refuse. Not caught: if it fails, the request fails, so nothing shows by mistake. Keep it fast. Plugin API 72: `visible_series_for(db, user)` asks it for someone outside a request too, with `users.current()` that person and a request of nothing (`app.plugins.background_request()`: no cookies, headers or query; `request.scope[app.plugins.BACKGROUND]` is `True`), so hide whatever only a browser's request can unlock (the Libraries plugin hides every library with a password) |
 | `middleware = SomeAsgiMiddleware` | put in front of every request while the plugin is on, e.g. to refuse a locked library's pages and images |
 | `reading_mode(ctx, series)` | a default reading mode for series without their own: `("vertical", "the mode of Webtoons")`, or `None` |
 | `book_neighbours(ctx, book, request)` | the books before and after `book` when the reader follows an order of yours (Plugin API 59): the reader opened with `#/read/<id>?list=5` asks with `request.query_params` holding `list=5`. Return `None` (the series' order) or `{ "prev": Book \| None, "next": Book \| None, "keep": "list=5", "label": "the reading list Monogatari" }`, only books this request may see (`visible_series(ctx.db, request)`): the reader's next and previous buttons and the end card go there, keep `keep` on those books' addresses, and the end card names `label`. `GET /api/books/<id>?<params>` gives them as `next`, `prev`, `keep` and `follows`. The built-in Collections plugin's reading lists use it |
@@ -1582,7 +1582,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
   | reading | `READING_MODES` (`paged`, `vertical`), `natural_key` (the parser's sort: Vol 2 before Vol 10), `BOOK_FORMATS`, `TEXT_BOOK`, `TEXT_EPUB` |
   | titles and numbers | `display_title(series, lang)`, `title_lang(db)`, `book_label(book)`, `numberings(db, series)`, `chapter_gaps`, `poster_version(series)` |
-  | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see), `Route` (Plugin API 69: `APIRouter(route_class=Route)`, so a route's return annotation, `-> dict`, is a type for the checker and not a response model FastAPI checks every answer against) |
+  | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see), `visible_series_for(db, user)` (Plugin API 72: the same for someone outside a request, a `users.User` or an account's id, e.g. in a thread or a job; no library counts as unlocked, and an id nobody has sees nothing), `Route` (Plugin API 69: `APIRouter(route_class=Route)`, so a route's return annotation, `-> dict`, is a type for the checker and not a response model FastAPI checks every answer against) |
   | changing reading (Plugin API 62) | `raise_progress(db, user_id, book, page, completed)` moves someone's progress forward only (never marks a read book unread or a page back; `"read"`, `"page"` or `None`), `safety_copy()` copies the database to `/data/backups/before-import-<date>.db` before a big change (the built-in Import reading plugin does both) |
   | metadata | `creators(authors)` (Plugin API 58: the writers and artists, each name once with its roles), `http` (also `ctx.http`; `http.ProviderError`), `clean_query(folder_name)` (what a folder name is searched as: `(query, year)`, Plugin API 68), `normalize_title`, `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
   | languages | `N_`, `t`, `tn` (see [Translations](#translations)) |
@@ -1607,7 +1607,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 71 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 72 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

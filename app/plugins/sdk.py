@@ -77,6 +77,10 @@ from app.api.common import emit_reading_events, status_of
 from app.backup import safety_copy
 from app.api.filters import visible_series
 
+# the same for someone outside a request (a thread, a job): visible_series_for(db, user or user id), with no
+# library unlocked (Plugin API 72, #479)
+from app.api.filters import visible_series_for
+
 # the reading statuses a person can pick for a series (besides "unread", worked out from progress)
 from app.api.common import READING_STATUSES
 
@@ -175,6 +179,7 @@ __all__ = [
     "get_or_404",
     "Route",
     "visible_series",
+    "visible_series_for",
     "raise_progress",
     "safety_copy",
     "emit_reading_events",
