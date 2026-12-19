@@ -206,6 +206,7 @@ installed), plus `categories` at the top: every category key with its label, in 
 | `ctx.settings` / `ctx.save_settings(dict)` | the plugin's own saved settings |
 | `ctx.setting(key)` | one setting: the saved value, or the `SettingDef`'s `default` while nothing is saved |
 | `ctx.set_field(series, key, value)` / `ctx.get_field(series, key)` | extra fields |
+| `ctx.edit_metadata(series, fields)` | change a series' metadata the way the Edit dialog does (Plugin API 75), for a plugin that isn't a metadata provider (a tag cleaner, a sync that brings a score). `fields`: any of `title_english`, `title_romaji`, `title_native`, `synonyms`, `description`, `publication_status`, `start_year`, `format`, `country_of_origin`, `volumes_total`, `chapters_total`, `average_score`, `authors` (`[{"name", "role"}]`), `genres`, `tags` (names; the owner's own tags stay), `links` (`[{"site", "url"}]`), and `extra` (`{key: value}`: keys of 1 to 64 characters, JSON values, replacing what your plugin gave before; the series page shows the keys your `extra_fields` label). A field the owner locked is never changed, and nothing is locked for you: locks are the owner's, so the next metadata refresh may write over what you set (set it again then). It isn't committed; `metadata.changed` is logged, with your plugin's id, once it is. It returns `{"changed": [...], "locked": [fields left alone]}`. An unknown field or a value the Edit dialog wouldn't take raises `ValueError` before anything changes. Change metadata only this way: writing `Series` columns yourself skips the owner's locks and the log |
 | `ctx.list_pages(book)` | page names inside a book |
 | `ctx.list_entries(book)` | all names inside a zip/cbz (not only images) |
 | `ctx.read_entry(book, name)` | bytes of one entry, e.g. `"ComicInfo.xml"` |
@@ -1581,7 +1582,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
 
   | | |
   |---|---|
-  | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's) |
+  | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's). Change a series' metadata with `ctx.edit_metadata()` (Plugin API 75), not by writing these |
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
   | the app (Plugin API 68) | `app_version()` (e.g. `"1.12.0"`, `"dev"` from a checkout), `asgi_app()` (the app itself, to send it a request of your own: the MCP server calls the app's API this way), `DEFAULT_SETTINGS` (every setting of Settings with its default), `PERSONAL_SETTINGS` (the ones each person has of their own), `READING_STATUSES` (the ones a person can pick) |
@@ -1615,7 +1616,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 74 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 75 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

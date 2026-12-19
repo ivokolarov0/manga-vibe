@@ -661,10 +661,13 @@ def continue_cards(db: Session, request: Request, limit: int) -> list[dict]:
 
 def _extra(series: Series) -> list[dict]:
     """[{source, key, label, value, text}] of the series' meta that its provider labels (extra_fields), in
-    the provider's order; text is the label of the value when the provider gives one, else None."""
+    the provider's order; text is the label of the value when the provider gives one, else None. After the
+    providers, the other plugins' that label what they wrote with ctx.edit_metadata (Plugin API 75)."""
     by_source = series.meta
     out: list[dict] = []
-    for p in plugins.providers():
+    providers = plugins.providers()
+    others = [p for p in plugins.enabled() if not p.is_provider and getattr(p, "extra_fields", None)]
+    for p in [*providers, *others]:
         values = by_source.get(p.id) or {}
         for f in getattr(p, "extra_fields", None) or []:
             if values.get(f.key) is None:

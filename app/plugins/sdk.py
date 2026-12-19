@@ -9,8 +9,9 @@ minor version of the Plugin API.
     from app.plugins.sdk import Series, Book, get_setting, display_title
 """
 
-# The database rows a plugin may read. Change library files only through the app (ctx, the scanner);
-# rows a plugin owns are its own (PluginSeriesData through ctx.set_series_data, settings).
+# The database rows a plugin may read. Change library files only through the app (ctx, the scanner), and a
+# series' metadata with ctx.edit_metadata (Plugin API 75: the owner's locks, the activity log); rows a plugin
+# owns are its own (PluginSeriesData through ctx.set_series_data, settings).
 from app.models import (
     Book,
     Library,

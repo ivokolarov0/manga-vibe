@@ -75,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 74
+API_VERSION = 75
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -272,7 +272,8 @@ class Plugin:
     actions: list[Action] = []
     choices: list[Choice] = []  # dropdowns on the series page
     is_provider = False  # True for metadata providers
-    # a provider's "extra" keys the series page shows, with their label (the others are only kept). API 43
+    # a provider's "extra" keys the series page shows, with their label (the others are only kept). API 43;
+    # any plugin's since API 75, for what it wrote with ctx.edit_metadata(series, {"extra": ...})
     extra_fields: list[FieldDef] = []
     url = ""  # optional: the site a provider gets its data from (shown in Settings)
     css = ""  # extra CSS for the web app (loaded after the built-in styles, so it wins)
@@ -671,6 +672,20 @@ class Context:
             self.db.add(row)
         row.label = labels.get(key, key)
         row.value = value
+
+    def edit_metadata(self, series: Series, fields: dict[str, Any]) -> dict[str, list[str]]:
+        """Change a series' metadata the way the Edit dialog does (Plugin API 75, #482), for a plugin that isn't
+        a metadata provider: title_english, title_romaji, title_native, synonyms, description,
+        publication_status, start_year, format, country_of_origin, volumes_total, chapters_total,
+        average_score, authors ([{"name", "role"}]), genres, tags (names), links ([{"site", "url"}]), and
+        extra ({key: JSON value}: replaces what this plugin gave before; the series page shows the keys its
+        extra_fields label). A field the owner locked is never changed, and it locks nothing itself: the next
+        metadata refresh may write over what it set. Not committed; metadata.changed is logged, with the
+        plugin, when it is. Returns {"changed": [fields], "locked": [fields left alone]}; a field it doesn't
+        know or a value the Edit dialog wouldn't take raises ValueError, before anything changes."""
+        from app.api.edit import edit_for_plugin
+
+        return edit_for_plugin(self.db, series, fields, self.plugin.id)
 
     def get_field(self, series: Series, key: str, default: Any = None) -> Any:
         from app.models import PluginField
