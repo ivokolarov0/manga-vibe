@@ -974,9 +974,10 @@ giving `false` while no book is open:
 **Who a user is** (`find_user(ctx, user_id)`): a request with a key instead of a login asks the plugins
 who that user is. The accounts plugin answers; a plugin of your own that keeps accounts should too
 (return a `users.User`, or `None` once the account is gone). It should answer **`list_users(ctx)`**
-too (Plugin API 73): every account as a `users.User`, what `all_users(db)` gives plugins. The first
-switched-on plugin that has it answers. Its errors aren't caught, so work for everyone never silently
-reaches nobody.
+too (Plugin API 73): every account as a `users.User`, what `all_users(db)` gives plugins, from the same plugin that `find_user`
+asks (the first switched-on one with either). Its errors aren't caught, and a plugin with `find_user`
+but no `list_users` makes `all_users()` raise `LookupError`, so work for everyone never quietly reaches
+only the owner.
 
 ## A reader of its own
 

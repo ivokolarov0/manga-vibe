@@ -70,6 +70,47 @@ def test_all_users_without_accounts_is_the_owner(client):
         assert all_users(db) == [users.OWNER]
 
 
+def test_all_users_asks_the_plugin_that_keeps_the_accounts(client):
+    """The plugin find_user() asks lists them too; one that can't (before API 73) is an error, not the owner."""
+    from app import users
+    from app.plugins import Context, Plugin
+    from app.plugins.sdk import all_users
+
+    people = [users.User(1, "One"), users.User(5, "Five", False)]
+
+    class Old(Plugin):
+        id = "old-accounts-test"
+
+        def find_user(self, ctx: Context, user_id: int, /) -> users.User | None:
+            return next((u for u in people if u.id == user_id), None)
+
+    class New(Old):
+        id = "new-accounts-test"
+
+        def list_users(self, ctx: Context, /) -> list[users.User]:
+            return people
+
+    class Broken(New):
+        id = "broken-accounts-test"
+
+        def list_users(self, ctx: Context, /) -> list[users.User]:
+            raise RuntimeError("no")
+
+    for plugin, expected in ((New(), people), (Old(), LookupError), (Broken(), RuntimeError)):
+        manager.plugins[plugin.id] = plugin
+        manager._found = (None, {})  # the enabled list is worked out again
+        try:
+            with SessionLocal() as db:
+                if isinstance(expected, list):
+                    assert all_users(db) == expected
+                else:
+                    with pytest.raises(expected):
+                        all_users(db)
+        finally:
+            del manager.plugins[plugin.id]
+            manager._found = (None, {})
+
+
 def test_all_users_lists_every_account(client, accounts_on):
     from app import users
     from app.plugins.sdk import all_users

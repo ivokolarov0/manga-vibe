@@ -1332,14 +1332,18 @@ class PluginManager:
         return users.OWNER if user_id == users.OWNER.id else None
 
     def list_users(self, db: Session) -> list[User]:
-        """Every account, from the first enabled plugin that knows (list_users()), else only the owner
-        (the app without accounts). Errors are not caught: work for "everyone" that silently got nobody
+        """Every account, from the plugin that keeps them: the first enabled one with find_user() or
+        list_users() (the one find_user() asks). Only the owner when no plugin keeps accounts. Errors are
+        not caught, and a plugin that answers find_user() but can't list its accounts (written before
+        Plugin API 73) raises LookupError: work for "everyone" that silently reached only the owner
         would be worse."""
         from app import users
 
         for p in self.enabled():
             if implements(p, "list_users"):
                 return list(p.list_users(Context(p, db)))
+            if implements(p, "find_user"):
+                raise LookupError(f"Plugin {p.id} keeps the accounts but can't list them (list_users)")
         return [users.OWNER]
 
     def book_neighbours(self, db: Session, book: Book, request: Request) -> dict | None:
