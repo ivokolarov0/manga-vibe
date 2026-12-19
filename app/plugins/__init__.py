@@ -74,7 +74,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 71
+API_VERSION = 72
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -331,7 +331,9 @@ class Plugin:
         grid, tags, Continue reading, Needs attention, folder counts, multi-select). Read your own query
         parameters from `request.query_params` (e.g. shelf=3). Raise HTTPException to refuse. Not called
         inside try/except: if it fails, the request fails, so nothing is shown by mistake. Fast: it runs
-        for every list."""
+        for every list. Also asked for someone outside a request (visible_series_for, Plugin API 72): then
+        users.current() is that person and `request` is background_request(), with no cookies or query
+        (request.scope.get(BACKGROUND) is True), so hide anything only a browser's request can unlock."""
         return []
 
     def series_info(self, ctx: Context, series: Series, /) -> dict | None:
@@ -1286,6 +1288,23 @@ class PluginManager:
             db.commit()
         self.moved = {pid: MOVED[pid] for pid in sorted(moved - back) if pid in MOVED}
 
+    def series_conditions_for(self, db: Session, user: User | int) -> list:
+        """What this person may see outside a request (a thread, a job, a digest; #479): every enabled
+        plugin's series_filter(), asked as them with a request of nothing (background_request()): no
+        cookies, no query, so a library unlocked only in a browser counts as locked. The person is always
+        looked up again by id (find_user), so a User made by hand or kept from before has the account's
+        rights of now; an id nobody has (any more) sees nothing. Errors are not caught, as in
+        series_conditions()."""
+        from sqlalchemy import false
+
+        from app import users
+
+        found = self.find_user(db, user.id if isinstance(user, users.User) else user)
+        if found is None:
+            return [false()]
+        with users.acting_as(found):
+            return self.series_conditions(db, background_request(found))
+
     def series_conditions(self, db: Session, request: Request) -> list:
         """Every enabled plugin's series_filter() for this request. Errors are not caught: a request
         whose filter fails fails too, instead of showing what a plugin hides."""
@@ -1509,6 +1528,37 @@ def action_result(result: ActionResult) -> dict[str, str]:
 
 
 _job_failed: set = set()  # (plugin id, hook) already logged, so a broken plugin doesn't fill the log
+
+# the ASGI scope key of background_request(): series_filter() is asked for someone outside a request
+BACKGROUND = "mangavibe.background"
+
+
+def background_request(user: User | None = None) -> Request:
+    """A request of nothing, for asking request-shaped hooks about someone outside a request (Plugin API
+    72): GET /, no cookies, headers or query, no client (request.client is None);
+    request.scope.get(BACKGROUND) is True. request.app is the app, and the scope carries the person under
+    users.SCOPE_KEY, as a request that came with a key does."""
+    from starlette.requests import Request
+
+    from app import users
+    from app.main import app
+
+    scope = {
+        "app": app,
+        users.SCOPE_KEY: user or users.current(),
+        "type": "http",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/",
+        "raw_path": b"/",
+        "root_path": "",
+        "query_string": b"",
+        "headers": [],
+        "client": None,
+        "server": None,
+        BACKGROUND: True,
+    }
+    return Request(scope)
 
 
 def ask_job[T](job: str, hook: str, *args: object, fallback: Callable[..., T]) -> T:
