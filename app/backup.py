@@ -173,8 +173,12 @@ def _counts(path: StrPath) -> dict:
 
 def _strip_private(path: StrPath, private: dict[str, list[str]], included: set[str]) -> bool:
     """Empty the private tables ({plugin id: [tables]}, plugins.private_tables) of the plugins not in
-    `included` in an exported copy. True when there was one to empty. The names were checked
-    (private_tables_of: a plain name, none of the app's own), and are quoted too."""
+    `included` in an exported copy, except a table an included plugin declares too. True when there was one
+    to empty. The names were checked (private_name_ok: a plain name, none of the app's own), and are quoted
+    too. SQLite's table names are case-insensitive, and so is this."""
+    from app.plugins import private_name_ok
+
+    kept = {t.lower() for pid in included for t in private.get(pid, [])}
     conn = sqlite3.connect(path)
     emptied = False
     try:
@@ -182,7 +186,10 @@ def _strip_private(path: StrPath, private: dict[str, list[str]], included: set[s
             if pid in included:
                 continue
             for table in tables:
-                if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone():
+                if table.lower() in kept or not private_name_ok(table):
+                    continue
+                found = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? COLLATE NOCASE"
+                if conn.execute(found, (table,)).fetchone():
                     conn.execute(f'DELETE FROM "{table}"')  # a checked plain name (private_tables_of)
                     emptied = True
         conn.commit()

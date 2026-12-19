@@ -1251,31 +1251,31 @@ class PluginManager:
             db.commit()
         self._remember_private(db)
 
-    def private_tables(self, db: Session) -> dict[str, list[str]]:
+    def private_tables(self, db: Session, warn: bool = False) -> dict[str, list[str]]:
         """{plugin id: [tables]} a backup empties unless included (Plugin API 74): the loaded plugins' `private`
-        now, and what plugins that are gone (removed, failed to load) said before."""
+        now, what plugins that are gone (removed, failed to load) said before, and the built-in ones'
+        (BUILTIN_PRIVATE) while they aren't loaded. Every name is checked again (private_name_ok): a saved one
+        could come from an imported backup."""
         from app.db import get_setting
 
         saved = get_setting(db, PRIVATE_KEY, {}) or {}
-        out = {
-            pid: [t for t in tables if isinstance(t, str) and _TABLE_NAME.match(t)]
-            for pid, tables in (saved.items() if isinstance(saved, dict) else [])
-            if isinstance(pid, str) and isinstance(tables, list) and pid not in self.plugins
-        }
+        out: dict[str, list[str]] = {pid: list(tables) for pid, tables in BUILTIN_PRIVATE.items()}
+        for pid, tables in saved.items() if isinstance(saved, dict) else []:
+            if isinstance(pid, str) and isinstance(tables, list):
+                out[pid] = list(dict.fromkeys(out.get(pid, []) + [t for t in tables if private_name_ok(t)]))
         for pid, p in self.plugins.items():
-            tables = private_tables_of(p)
-            if tables:
-                out[pid] = tables
+            out[pid] = private_tables_of(p, warn)  # a loaded plugin says it now (none: nothing private any more)
         return {pid: tables for pid, tables in out.items() if tables}
 
     def _remember_private(self, db: Session) -> None:
-        """Keep what private_tables() says, so a backup still empties a gone plugin's tables."""
+        """Keep what private_tables() says, so a backup still empties a gone plugin's tables. Not committed
+        here (the caller may hold work it hasn't finished): start(), which every caller of load_switches()
+        runs next, commits it."""
         from app.db import get_setting, set_setting
 
-        found = self.private_tables(db)
+        found = self.private_tables(db, warn=True)
         if found != (get_setting(db, PRIVATE_KEY, {}) or {}):
             set_setting(db, PRIVATE_KEY, found)
-            db.commit()
 
     def _new_defaults(self, db: Session, known: set[str]) -> bool:
         """A job whose built-in default changed (NEW_DEFAULTS): the new default takes it over, once
@@ -1552,21 +1552,32 @@ PRIVATE_KEY = "backup_private_tables"
 _TABLE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 
 
-def private_tables_of(plugin: Plugin) -> list[str]:
-    """The tables a plugin's `private` names that a backup may empty: a plain name, never one of the app's
-    own (series, progress...) or SQLite's. The others are left out with a warning."""
+# the built-in plugins' private tables, before a start remembered them (e.g. the first start after an
+# update, with the plugin failing to load): a backup leaves them out all the same
+BUILTIN_PRIVATE = {"activity-log": ["activity"]}
+
+
+def private_name_ok(name: object) -> bool:
+    """A table a backup may empty: a plain name, never one of the app's own (series, progress...) or SQLite's
+    (SQLite's names are case-insensitive, so neither is this)."""
     from app.models import Base
 
+    if not isinstance(name, str) or not _TABLE_NAME.match(name) or name.lower().startswith("sqlite_"):
+        return False
+    return name.lower() not in {t.lower() for t in (*Base.metadata.tables, "schema_version")}
+
+
+def private_tables_of(plugin: Plugin, warn: bool = False) -> list[str]:
+    """The tables a plugin's `private` names that a backup may empty (private_name_ok); the others are left
+    out, with a warning when `warn` (once, as the plugins load)."""
     spec = plugin.private
     if not isinstance(spec, Private):
         return []
-    app_tables = {*Base.metadata.tables, "schema_version"}
     out = []
     for name in spec.tables if isinstance(spec.tables, (list, tuple)) else []:
-        ok = isinstance(name, str) and _TABLE_NAME.match(name) and not name.lower().startswith("sqlite_")
-        if ok and name.lower() not in {t.lower() for t in app_tables}:
+        if private_name_ok(name):
             out.append(name)
-        else:
+        elif warn:
             log.warning("Plugin %s: private table %r left out (not a name of its own tables)", plugin.id, name)
     return out
 
