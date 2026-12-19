@@ -882,6 +882,7 @@ logged-in person; without it, as the owner (id 1), who may do everything.
 | `users.current()` | the user of this request: `.id`, `.name`, `.can_manage` (an admin) |
 | `dependencies=[users.manage]` | on a route of your own: admins only (403 for others) |
 | `users.personal_key("my_key")` | a settings key for the current user's own copy (the owner keeps `my_key`) |
+| `all_users(db)` (`app.plugins.sdk`) | every account as a `users.User`, for work done for each person (with `visible_series_for(db, user)`): the accounts plugin's (`[]` before its first account is made), only the owner without accounts. Plugin API 73 |
 | `scope[users.SCOPE_KEY] = user` | in a `middleware` with `middleware_order < 0` (before accounts, 0): this request runs as `user`, no login asked. Plugin API 13 |
 
 **`users.SCOPE_KEY` logs people in.** A request with a user in its scope skips the accounts login and
@@ -972,7 +973,10 @@ giving `false` while no book is open:
 
 **Who a user is** (`find_user(ctx, user_id)`): a request with a key instead of a login asks the plugins
 who that user is. The accounts plugin answers; a plugin of your own that keeps accounts should too
-(return a `users.User`, or `None` once the account is gone).
+(return a `users.User`, or `None` once the account is gone). It should answer **`list_users(ctx)`**
+too (Plugin API 73): every account as a `users.User`, what `all_users(db)` gives plugins. The first
+switched-on plugin that has it answers. Its errors aren't caught, so work for everyone never silently
+reaches nobody.
 
 ## A reader of its own
 
@@ -1578,6 +1582,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
   | the app (Plugin API 68) | `app_version()` (e.g. `"1.12.0"`, `"dev"` from a checkout), `asgi_app()` (the app itself, to send it a request of your own: the MCP server calls the app's API this way), `DEFAULT_SETTINGS` (every setting of Settings with its default), `PERSONAL_SETTINGS` (the ones each person has of their own), `READING_STATUSES` (the ones a person can pick) |
+  | people (Plugin API 73) | `all_users(db)`: every account as a `users.User` (`id`, `name`, `can_manage`), from the accounts plugin; only the owner without accounts, `[]` before the first account is made |
   | files in a library (Plugin API 68) | `scan_folder(library_id, folder)` shows files you added at once (raises `ScanBusy` while a full scan runs, which picks them up), `read_only_mount(folder)` (nothing can be written there) |
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
   | reading | `READING_MODES` (`paged`, `vertical`), `natural_key` (the parser's sort: Vol 2 before Vol 10), `BOOK_FORMATS`, `TEXT_BOOK`, `TEXT_EPUB` |
@@ -1607,7 +1612,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 72 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 73 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

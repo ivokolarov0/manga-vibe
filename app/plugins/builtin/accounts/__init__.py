@@ -56,3 +56,7 @@ class Accounts(Plugin):
         """The account with this id as a user (e.g. for an MCP key), or None once it was deleted."""
         account = core.find(core.load(ctx.db), user_id)
         return core.user_of(account) if account else None
+
+    def list_users(self, ctx: Context, /) -> list[User]:
+        """Every account (none before the first one is made)."""
+        return [core.user_of(a) for a in core.load(ctx.db)["list"]]

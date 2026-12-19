@@ -61,6 +61,30 @@ def test_off_by_default_then_setup(client, accounts_on):
     assert client.get("/api/series").status_code == 200
 
 
+def test_all_users_without_accounts_is_the_owner(client):
+    """all_users (Plugin API 73, #480)."""
+    from app import users
+    from app.plugins.sdk import all_users
+
+    with SessionLocal() as db:
+        assert all_users(db) == [users.OWNER]
+
+
+def test_all_users_lists_every_account(client, accounts_on):
+    from app import users
+    from app.plugins.sdk import all_users
+
+    with SessionLocal() as db:
+        assert all_users(db) == []  # before the first account: nobody yet
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    kid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1", "admin": False}).json()
+    with SessionLocal() as db:
+        assert all_users(db) == [users.User(1, "Ivo", True), users.User(kid["id"], "Kid", False)]
+    client.delete(f"{A}/accounts/{kid['id']}")
+    with SessionLocal() as db:
+        assert [u.id for u in all_users(db)] == [1]
+
+
 def test_each_account_reads_on_its_own(client, accounts_on):
     other = accounts_on
     # before accounts: the owner read a book and starred a series

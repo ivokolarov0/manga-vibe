@@ -74,7 +74,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 72
+API_VERSION = 73
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -324,6 +324,12 @@ class Plugin:
         request that comes with a key instead of a login (the MCP server): the accounts plugin answers.
         Without any plugin answering, only the owner (id 1) exists."""
         return None
+
+    def list_users(self, ctx: Context, /) -> list[User]:
+        """Every account there is, as users.User (id, name, can_manage), for work done for each person
+        (a digest, a sync for everyone). Answered by the accounts plugin, like find_user(); [] before its
+        first account is made. Without any plugin answering, only the owner. Plugin API 73."""
+        return []
 
     # --- shaping the app's lists and pages (Plugin API 8): how features like libraries plug in ---
     def series_filter(self, ctx: Context, request: Request, /) -> list:
@@ -1324,6 +1330,17 @@ class PluginManager:
             if implements(p, "find_user"):
                 return p.find_user(Context(p, db), user_id)
         return users.OWNER if user_id == users.OWNER.id else None
+
+    def list_users(self, db: Session) -> list[User]:
+        """Every account, from the first enabled plugin that knows (list_users()), else only the owner
+        (the app without accounts). Errors are not caught: work for "everyone" that silently got nobody
+        would be worse."""
+        from app import users
+
+        for p in self.enabled():
+            if implements(p, "list_users"):
+                return list(p.list_users(Context(p, db)))
+        return [users.OWNER]
 
     def book_neighbours(self, db: Session, book: Book, request: Request) -> dict | None:
         """The first enabled plugin's book_neighbours() answer for this book and request, else None."""
