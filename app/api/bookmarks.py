@@ -7,6 +7,9 @@ its file is missing). `moved`: the book has another number of pages than when th
 file was replaced), so the page may have moved.
 """
 
+import threading
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement
@@ -17,6 +20,7 @@ from app.api.common import Route, book_label, display_title, get_or_404, retry_o
 from app.api.filters import visible_series
 from app.db import get_db
 from app.models import Book, Bookmark, Series, now
+from app.plugins import manager as plugins
 
 router = APIRouter(route_class=Route)
 NOTE_MAX = 500
@@ -58,23 +62,58 @@ def put_bookmark(book_id: int, page: int, body: BookmarkBody | None = None, db: 
     m = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).one_or_none()
     if m is None and not 0 <= page < max(b.page_count, 1):
         raise HTTPException(400, "No such page")
+    at = now()
+    action = "added" if m is None else None
     if m is None:
         m = Bookmark(
-            user_id=users.current_id(), book_id=b.id, page=page, note="", page_count=b.page_count, created_at=now()
+            user_id=users.current_id(), book_id=b.id, page=page, note="", page_count=b.page_count, created_at=at
         )
         db.add(m)
-    if body is not None and body.note is not None:
+    if body is not None and body.note is not None and m.note != body.note.strip():
         m.note = body.note.strip()
-    db.commit()
+        action = action or "changed"
+    note = m.note or ""
+    with _in_order:
+        db.commit()
+        if action:
+            _emit(b, page, note, action, at)
     return bookmark_dict(m, b)
 
 
 @router.delete("/api/books/{book_id}/bookmarks/{page}")
 def delete_bookmark(book_id: int, page: int, db: Session = Depends(get_db)) -> dict:
     b = get_or_404(db, Book, book_id)
-    n = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).delete()
-    db.commit()
-    return {"ok": True, "deleted": n}
+    m = db.query(Bookmark).filter(_mine(), Bookmark.book_id == b.id, Bookmark.page == page).one_or_none()
+    note = (m.note or "") if m else ""
+    if m is not None:
+        db.delete(m)
+    with _in_order:
+        db.commit()
+        if m is not None:
+            _emit(b, page, note, "removed", now())
+    return {"ok": True, "deleted": int(m is not None)}
+
+
+# a bookmark's commit and its event in one go, so plugins hear about two changes in the order they were saved
+# (a note changed in one tab while another takes the bookmark away)
+_in_order = threading.Lock()
+
+
+def _emit(b: Book, page: int, note: str, action: str, at: datetime) -> None:
+    """on_bookmark_changed for the plugins (Plugin API 78, #485), right after the commit. `note`: its text now,
+    or the one taken away ("removed")."""
+    plugins.emit(
+        "on_bookmark_changed",
+        {
+            "at": at.isoformat(),
+            "user_id": users.current_id(),
+            "book_id": b.id,
+            "series_id": b.series_id,
+            "page": page,
+            "note": note,
+            "action": action,
+        },
+    )
 
 
 @router.get("/api/series/{series_id}/bookmarks")

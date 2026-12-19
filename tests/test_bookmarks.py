@@ -105,3 +105,46 @@ def test_goes_with_the_book_and_the_account(client):
             db.query(Book).filter_by(path="/nowhere/x.cbz").delete()
             db.query(Bookmark).delete()
             db.commit()
+
+
+def test_plugins_hear_about_bookmarks(client):
+    """on_bookmark_changed (Plugin API 78, #485), and Bookmark in the SDK."""
+    from app.plugins import Context, Plugin, manager
+    from app.plugins.sdk import Bookmark as SdkBookmark
+
+    heard: list[dict] = []
+
+    class Notes(Plugin):
+        id = "notes-test"
+
+        def on_bookmark_changed(self, ctx: Context, event: dict, /) -> None:
+            heard.append(event)
+
+    assert SdkBookmark is Bookmark
+    notes = Notes()
+    manager.plugins[notes.id] = notes
+    manager._found = (None, {})
+    sid, b = first_book(client)
+    url = f"/api/books/{b['id']}/bookmarks"
+    try:
+        client.put(f"{url}/1")
+        client.put(f"{url}/1", json={"note": " a note "})
+        client.put(f"{url}/1", json={"note": "a note"})  # the same note: nothing changed
+        client.put(f"{url}/1")  # marked again: nothing changed
+        client.delete(f"{url}/1")
+        client.delete(f"{url}/1")  # not there any more: nothing
+        manager.wait_idle()
+        said = [(e["action"], e["page"], e["note"], e["user_id"], e["book_id"], e["series_id"]) for e in heard]
+        assert said == [
+            ("added", 1, "", 1, b["id"], sid),
+            ("changed", 1, "a note", 1, b["id"], sid),
+            ("removed", 1, "a note", 1, b["id"], sid),  # the note it took away
+        ]
+        assert all(e["at"] for e in heard)
+        assert client.delete(f"{url}/1").json() == {"ok": True, "deleted": 0}
+    finally:
+        del manager.plugins[notes.id]
+        manager._found = (None, {})
+        with SessionLocal() as db:
+            db.query(Bookmark).filter(Bookmark.book_id == b["id"]).delete()
+            db.commit()
