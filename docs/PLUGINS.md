@@ -279,9 +279,10 @@ books plugin keeps a feed from it and sends the notifications.
 
 **`on_bookmark_changed(ctx, event)`** (Plugin API 78, issue #485) comes for **every account** when someone
 marks a page, changes a bookmark's note or takes a bookmark away, after it's saved: `event` is a dict,
-`at` (UTC, ISO), `user_id`, `book_id`, `series_id`, `page` (from 0), `note` (its text now, `""` once taken
-away) and `action` (`"added"`, `"changed"` or `"removed"`). Not for bookmarks that go with their book or
-account. Read them all with `Bookmark` from `app.plugins.sdk` (`user_id`, `book_id`, `page`, `note`,
+`at` (UTC, ISO; an added one's `created_at`), `user_id`, `book_id`, `series_id`, `page` (from 0), `note`
+(its text now; for `"removed"`, the one taken away) and `action` (`"added"`, `"changed"` or `"removed"`),
+in the order they were saved. Not for bookmarks that go with their book or account, nor for a backup's
+import, which replaces them all (`on_start` runs again after it: start over from `Bookmark` there). Read them all with `Bookmark` from `app.plugins.sdk` (`user_id`, `book_id`, `page`, `note`,
 `page_count`: the book's pages when it was marked, `created_at`), e.g. for an export or a sync.
 
 A tracker sync looks like this:

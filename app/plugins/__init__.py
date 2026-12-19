@@ -444,9 +444,11 @@ class Plugin:
 
     def on_bookmark_changed(self, ctx: Context, event: dict, /) -> None:
         """Someone marked a page, changed a bookmark's note or took a bookmark away (Plugin API 78, #485):
-        every account, like on_page_read. `event` is a dict: at (UTC, ISO), user_id, book_id, series_id, page
-        (from 0), note (its text now; "" when taken away), action ("added", "changed" or "removed"). In the
-        background, in order, after it's saved. Not for bookmarks that go with their book or account."""
+        every account, like on_page_read. `event` is a dict: at (UTC, ISO; an added one's created_at), user_id,
+        book_id, series_id, page (from 0), note (its text now; the one taken away for "removed"), action
+        ("added", "changed" or "removed"). In the background, in the order they were saved. Not for bookmarks
+        that go with their book or account, nor for a backup's import, which replaces them all (on_start runs
+        again after it: read Bookmark then to start over)."""
 
     # --- new books (Plugin API 61, issue #395) ---------------------------------
     def on_books_added(self, ctx: Context, event: dict, /) -> None:
@@ -1593,8 +1595,10 @@ class PluginManager:
 
     # --- background worker for reading events and run_in_background() ------
     def emit(self, event: str, *args: object) -> None:
-        """Queue a reading event: (book_id) for book events, (series_id, old, new) for status, (entry)
-        for on_activity. The worker loads fresh rows. Costs nothing when no plugin listens."""
+        """Queue an event: (book_id) for book events, (series_id, old, new) for status, and one dict for
+        on_activity, on_page_read, on_books_added and on_bookmark_changed (each plugin gets its own copy:
+        a new dict event goes in _run_event's list too). The worker loads fresh rows. Costs nothing when no
+        plugin listens."""
         if any(implements(p, event) for p in self.enabled()):
             self._put(("event", event, args))
 

@@ -138,9 +138,10 @@ def test_plugins_hear_about_bookmarks(client):
         assert said == [
             ("added", 1, "", 1, b["id"], sid),
             ("changed", 1, "a note", 1, b["id"], sid),
-            ("removed", 1, "", 1, b["id"], sid),
+            ("removed", 1, "a note", 1, b["id"], sid),  # the note it took away
         ]
         assert all(e["at"] for e in heard)
+        assert client.delete(f"{url}/1").json() == {"ok": True, "deleted": 0}
     finally:
         del manager.plugins[notes.id]
         manager._found = (None, {})
