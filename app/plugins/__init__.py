@@ -389,8 +389,9 @@ class Plugin:
     def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
         """An account was removed: delete its rows in the plugin's own tables (a person's lists, stats,
         sync state). Called in the same database session as the app's own clean-up, before the commit,
-        and for every loaded plugin, switched off too (it may still have their data). A table may not be
-        there yet (the plugin never ran): check with sdk.has_table(). Plugin API 71."""
+        and for every loaded plugin, switched off too (it may still have their data). Don't commit: it's
+        in a savepoint of its own, undone if the hook raises. A table may not be there yet (the plugin
+        never ran): check with sdk.has_table(). Plugin API 71."""
 
     # --- reading events ---------------------------------------------------
     # Called in the background after the change is saved, one event at a time, so a slow
@@ -1355,10 +1356,23 @@ class PluginManager:
         for name, error in list(self.errors.items()):
             activity.log("plugin.failed", name, details={"file": name, "error": error[:500]})
 
-    def run_hook(self, db: Session, hook: str, *args: object, loaded: bool = False) -> None:
-        """Call a hook on every enabled plugin (loaded=True: every loaded one, switched off or blocked
-        too); errors are logged, not raised."""
-        for p in list(self.plugins.values()) if loaded else self.enabled():
+    def forget_user(self, db: Session, user_id: int) -> None:
+        """on_user_removed on every loaded plugin, switched off or blocked too (users.forget, #478). Each in
+        a savepoint of its own: one that fails is logged and its half-done changes undone, and the account
+        is still removed. A reload waits, so no plugin is missed while the list is filled again."""
+        with self._load_lock:
+            for p in list(self.plugins.values()):
+                if not implements(p, "on_user_removed"):
+                    continue
+                try:
+                    with db.begin_nested():
+                        p.on_user_removed(Context(p, db), user_id)
+                except Exception:
+                    log.exception("Plugin %s failed in on_user_removed", p.id)
+
+    def run_hook(self, db: Session, hook: str, *args: object) -> None:
+        """Call a hook on every enabled plugin; errors are logged, not raised."""
+        for p in self.enabled():
             if not implements(p, hook):
                 continue
             try:

@@ -65,7 +65,7 @@ def forget(db: Session, user_id: int) -> None:
     from app.models import Bookmark, Progress, Setting, SeriesState
     from app.plugins import manager as plugins
 
-    plugins.run_hook(db, "on_user_removed", user_id, loaded=True)
+    plugins.forget_user(db, user_id)
     db.query(Progress).filter(Progress.user_id == user_id).delete()
     db.query(Bookmark).filter(Bookmark.user_id == user_id).delete()
     db.query(SeriesState).filter(SeriesState.user_id == user_id).delete()

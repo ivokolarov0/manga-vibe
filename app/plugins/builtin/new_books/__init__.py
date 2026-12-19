@@ -42,6 +42,7 @@ from app.plugins.sdk import (
     SeriesRead,
     book_label,
     display_title,
+    has_table,
     http,
     numberings,
     poster_version,
@@ -459,6 +460,11 @@ class NewBooks(Plugin):
 
     def on_start(self, ctx: Context, /) -> None:
         ensure_tables(ctx.db)
+
+    def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
+        """A removed account's "seen until" goes; nothing to do before the plugin first ran."""
+        if has_table(ctx.db, seen.name):
+            ctx.db.execute(delete(seen).where(seen.c.user_id == user_id))
 
     def on_books_added(self, ctx: Context, event: dict, /) -> None:
         rows = record(ctx.db, event)

@@ -248,6 +248,13 @@ class ContentLimits(Plugin):
         invalidate()
         rules(ctx.db)  # sets limits_hint: with no limits at all, the guard checks nothing
 
+    def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
+        """A removed account's limit goes (a new account with its id would get it)."""
+        found = dict(get_setting(ctx.db, KEY, {}) or {})
+        if found.pop(str(user_id), None) is not None:
+            set_setting(ctx.db, KEY, found)
+            invalidate()
+
     def series_filter(self, ctx: Context, request: Request, /) -> list:
         limit = limit_of(ctx.db)
         return [condition(limit)] if limit else []
