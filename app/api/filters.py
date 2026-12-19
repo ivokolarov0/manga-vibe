@@ -90,14 +90,23 @@ def hidden_from(db: Session, request: Request, series_ids: Iterable[int | None])
 
 
 def get_visible_or_404[M: (Series, Book)](
-    db: Session, request: Request, model: type[M], id_: int, missing: bool = False
+    db: Session, request: Request, model: type[M], id_: int, missing: bool = False, hidden: bool = False
 ) -> M:
     """A series or book (by id) the person asking may see, or the same 404 as one that isn't there, so a
     locked library's series aren't given away (Plugin API 80, #487). A series whose folder is gone, or a book
-    whose file is, counts as not there too, unless `missing`."""
+    whose file or series' folder is, counts as not there too, unless `missing`; a book the lists leave out
+    (Book.hidden: hidden by the owner, an older revision) unless `hidden`. Only who's asking counts, not the
+    list parameters of the request (?shelf=, ?collection=: a plugin's own query means its own things)."""
     row = get_or_404(db, model, id_)
-    gone = row.missing_since is not None and not missing
-    series_id = row.id if isinstance(row, Series) else row.series_id
-    if gone or hidden_from(db, request, [series_id]):
+    if isinstance(row, Series):
+        series_id, gone = row.id, row.missing_since is not None
+    else:
+        series = db.get(Series, row.series_id)
+        series_id = row.series_id
+        gone = row.missing_since is not None or series is None or series.missing_since is not None
+    plain = Request({**request.scope, "query_string": b""})  # the same person, cookies and all
+    if (gone and not missing) or (isinstance(row, Book) and row.hidden and not hidden):
         raise not_found(model)  # the 404 of a row that isn't there
+    if hidden_from(db, plain, [series_id]):
+        raise not_found(model)
     return row

@@ -3,7 +3,7 @@
 from datetime import datetime, UTC
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from sqlalchemy import select
 
 from app.db import SessionLocal
@@ -51,6 +51,14 @@ def test_a_hidden_row_is_a_404_like_one_that_isnt_there(locked):
         assert hidden_from(db, request, [shown, hidden]) is True
         assert hidden_from(db, request, [shown, None, 999999]) is False
 
+    # a plugin's own query isn't the lists': ?shelf= of the locked library is no 403, and the same 404
+    narrowed = Request({**request.scope, "query_string": b"shelf=1&collection=5"})
+    with SessionLocal() as db:
+        assert get_visible_or_404(db, narrowed, Series, shown).id == shown
+        with pytest.raises(HTTPException) as e:
+            get_visible_or_404(db, narrowed, Series, hidden)
+        assert e.value.status_code == 404
+
 
 def test_a_missing_one_only_when_asked(client):
     with SessionLocal() as db:
@@ -58,8 +66,26 @@ def test_a_missing_one_only_when_asked(client):
         assert s is not None
         s.missing_since = datetime.now(UTC)
         db.flush()
+        book = db.scalars(select(Book).where(Book.series_id == s.id)).first()
+        assert book is not None
         try:
             assert refused(db, Series, s.id) == (404, "Series not found")
             assert get_visible_or_404(db, background_request(), Series, s.id, missing=True) is s
+            # its books too: the scanner marks the series, not each book
+            assert book.missing_since is None and refused(db, Book, book.id) == (404, "Book not found")
+            assert get_visible_or_404(db, background_request(), Book, book.id, missing=True) is book
+        finally:
+            db.rollback()
+
+
+def test_a_hidden_book_only_when_asked(client):
+    with SessionLocal() as db:
+        book = db.scalars(select(Book).join(Series).where(Series.missing_since.is_(None))).first()
+        assert book is not None
+        book.hidden = True
+        db.flush()
+        try:
+            assert refused(db, Book, book.id) == (404, "Book not found")
+            assert get_visible_or_404(db, background_request(), Book, book.id, hidden=True) is book
         finally:
             db.rollback()

@@ -87,8 +87,9 @@ from app.api.filters import visible_series
 from app.api.filters import visible_series_for
 
 # one series or book by id for a plugin's own API (Plugin API 80, #487): get_visible_or_404(db, request, Series |
-# Book, id) gives it if the person asking may see it, else the 404 of one that isn't there (a locked library's
-# series aren't given away); hidden_from(db, request, [series ids]) says whether any of them is hidden
+# Book, id, missing=False, hidden=False) gives it if the person asking may see it, else the 404 of one that isn't
+# there (a locked library's series aren't given away; gone and hidden ones only when asked);
+# hidden_from(db, request, [series ids]) says whether any of them is hidden
 from app.api.filters import get_visible_or_404, hidden_from
 
 # the reading statuses a person can pick for a series (besides "unread", worked out from progress)
