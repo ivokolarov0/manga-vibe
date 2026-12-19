@@ -181,28 +181,60 @@ def _check_extra(extra: object) -> None:
             raise ValueError(f"extra {k!r} is not a JSON value: {e}") from e
 
 
-_PENDING = "mangavibe.on_commit"  # db.info: what runs at the session's next commit
+# db.info: what runs at the session's next commit, and what at its next rollback (each drops the other)
+_ON_COMMIT, _ON_ROLLBACK = "mangavibe.on_commit", "mangavibe.on_rollback"
 
 
-def _run_pending(db: Session) -> None:
-    for fn in db.info.pop(_PENDING, []):
+def _run(db: Session, run: str, drop: str) -> None:
+    db.info.pop(drop, None)
+    for fn in db.info.pop(run, []):
         try:
             fn()
         except Exception:
-            log.exception("After a commit")
+            log.exception("After a commit or rollback")
 
 
-def _drop_pending(db: Session) -> None:
-    db.info.pop(_PENDING, None)
+def _committed(db: Session) -> None:
+    _run(db, _ON_COMMIT, _ON_ROLLBACK)
+
+
+def _rolled_back(db: Session) -> None:
+    _run(db, _ON_ROLLBACK, _ON_COMMIT)
+
+
+def _later(db: Session, key: str, fn: Callable[[], object]) -> None:
+    if not event.contains(db, "after_commit", _committed):  # one pair of listeners per session
+        event.listen(db, "after_commit", _committed)
+        event.listen(db, "after_rollback", _rolled_back)
+    db.info.setdefault(key, []).append(fn)
 
 
 def on_commit(db: Session, fn: Callable[[], object]) -> None:
     """Run fn once the session's transaction commits; a rollback forgets it, so a later commit of other work
-    never runs it. One pair of listeners per session, that run or drop the list in db.info."""
-    if _PENDING not in db.info and not event.contains(db, "after_commit", _run_pending):
-        event.listen(db, "after_commit", _run_pending)
-        event.listen(db, "after_rollback", _drop_pending)
-    db.info.setdefault(_PENDING, []).append(fn)
+    never runs it."""
+    _later(db, _ON_COMMIT, fn)
+
+
+def on_rollback(db: Session, fn: Callable[[], object]) -> None:
+    """Run fn if the session's transaction is rolled back; a commit forgets it."""
+    _later(db, _ON_ROLLBACK, fn)
+
+
+def keep_poster_files(db: Session, s: Series) -> None:
+    """Before work that writes or deletes a series' poster files at once (service.apply, clear_metadata): put
+    them back as they are now if the session rolls back, so the rows (rolled back) and the files agree."""
+    sid = s.id  # not the row itself: it's expired once rolled back
+    kept = {p: p.read_bytes() for p in poster_files(sid) if p.is_file()}
+
+    def restore() -> None:
+        for p in poster_files(sid):
+            if p in kept:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(kept[p])
+            else:
+                p.unlink(missing_ok=True)
+
+    on_rollback(db, restore)
 
 
 def _log_on_commit(db: Session, s: Series, details: dict) -> None:
