@@ -5145,6 +5145,10 @@ msgstr ""
 msgid "Set a password…"
 msgstr ""
 
+#: app/plugins/builtin/dialogs/templates/views/edit.html
+msgid "Set by a plugin"
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "Set by GITHUB_TOKEN. A token saved here is used instead."
 msgstr ""

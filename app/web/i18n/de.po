@@ -5147,6 +5147,10 @@ msgstr "Hat ein Passwort für die Bibliothek {name} gesetzt"
 msgid "Set a password…"
 msgstr "Passwort festlegen…"
 
+#: app/plugins/builtin/dialogs/templates/views/edit.html
+msgid "Set by a plugin"
+msgstr "Von einem Plugin gesetzt"
+
 #: app/web/templates/settings/plugins.html
 msgid "Set by GITHUB_TOKEN. A token saved here is used instead."
 msgstr "Gesetzt durch GITHUB_TOKEN. Ein hier gespeicherter Token wird stattdessen benutzt."

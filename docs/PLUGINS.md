@@ -207,6 +207,7 @@ installed), plus `categories` at the top: every category key with its label, in 
 | `ctx.setting(key)` | one setting: the saved value, or the `SettingDef`'s `default` while nothing is saved |
 | `ctx.set_field(series, key, value)` / `ctx.get_field(series, key)` | extra fields |
 | `ctx.edit_metadata(series, fields)` | change a series' metadata the way the Edit dialog does (Plugin API 75), for a plugin that isn't a metadata provider (a tag cleaner, a sync that brings a score). `fields`: any of `title_english`, `title_romaji`, `title_native`, `synonyms`, `description`, `publication_status`, `start_year`, `format`, `country_of_origin`, `volumes_total`, `chapters_total`, `average_score`, `authors` (`[{"name", "role"}]`), `genres`, `tags` (names; the owner's own tags stay), `links` (`[{"site", "url"}]`), and `extra` (`{key: value}`: keys of 1 to 64 characters, JSON values, replacing what your plugin gave before; the series page shows the keys your `extra_fields` label). A field the owner locked is never changed, and nothing is locked for you: locks are the owner's, so the next metadata refresh may write over what you set (set it again then). It isn't committed; `metadata.changed` is logged, with your plugin's id, once it is. It returns `{"changed": [...], "locked": [fields left alone]}`. An unknown field or a value the Edit dialog wouldn't take raises `ValueError` before anything changes. Change metadata only this way: writing `Series` columns yourself skips the owner's locks and the log |
+| `ctx.set_poster(series, data)` / `ctx.remove_poster(series)` | a series' poster from your plugin (Plugin API 76), e.g. a better cover from another site. `data` is the image's bytes, checked and re-encoded like an upload (JPEG, PNG, WebP, GIF, AVIF or JPEG XL, up to `MAX_POSTER_BYTES`, 10 MB; `PosterError` from `app.plugins.sdk` otherwise). Never over a poster the owner chose (an upload or a book page): then it gives `False` and nothing changes. A metadata refresh may put the provider's cover back, as over any automatic poster. `remove_poster` takes away only the poster your plugin set, back to the first page. The Edit dialog says "Set by a plugin". Not committed; `metadata.changed` is logged once it is |
 | `ctx.list_pages(book)` | page names inside a book |
 | `ctx.list_entries(book)` | all names inside a zip/cbz (not only images) |
 | `ctx.read_entry(book, name)` | bytes of one entry, e.g. `"ComicInfo.xml"` |
@@ -1616,7 +1617,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 75 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 76 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

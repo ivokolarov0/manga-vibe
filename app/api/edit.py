@@ -241,6 +241,28 @@ def edit_for_plugin(db: Session, s: Series, fields: dict, plugin_id: str) -> dic
     return {"changed": changed, "locked": skipped}
 
 
+def poster_source_of(plugin_id: str) -> str:
+    """Series.poster_source of a poster a plugin set (Plugin API 76)."""
+    return f"plugin:{plugin_id}"
+
+
+def poster_for_plugin(db: Session, s: Series, data: bytes | None, plugin_id: str) -> bool:
+    """ctx.set_poster (data) / ctx.remove_poster (None): never over the owner's own poster (locked: an upload or
+    a page), and a plugin removes only its own. True when the poster changed; metadata.changed is logged once
+    the session commits. A picture that isn't one raises PosterError."""
+    own = poster_source_of(plugin_id)
+    if data is None:
+        if s.poster_source != own:
+            return False
+        remove_poster(s)
+    else:
+        if "poster" in (s.locked_fields or []):
+            return False
+        save_poster_bytes(s, data, own)
+    _log_on_commit(db, s, {"fields": ["poster"], "poster": "plugin" if data else "first_page", "plugin": plugin_id})
+    return True
+
+
 def _poster_changed(s: Series, source: str) -> None:
     activity.log(
         "metadata.changed", s.folder_name, target=("series", s.id), details={"fields": ["poster"], "poster": source}
