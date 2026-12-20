@@ -9,8 +9,10 @@
       <button type="button" :class="{ on: scope === 'all' }" @click="setScope('all')" x-text="t('All series')"></button>
     </div>
   </div>
+  <!-- the chosen scope's feed is on its way (the other scope's lists are hidden meanwhile) -->
+  <p class="muted loading-line" role="status" x-show="loading" x-text="t('Loading…')"></p>
   <!-- you're behind: the Official chapters plugin's counts against the last chapter here (#395) -->
-  <section class="nb-day nb-behind" x-show="behind.length">
+  <section class="nb-day nb-behind" x-show="!loading && behind.length">
     <h3 x-text="t('You\'re behind')"></h3>
     <ul class="nb-list">
       <template x-for="b in behind" :key="b.series">
@@ -28,11 +30,11 @@
       </template>
     </ul>
   </section>
-  <p class="muted" x-show="loaded && !days.length" x-text="scope === 'mine'
+  <p class="muted" x-show="shown && !loading && !days.length" x-text="shown === 'mine'
     ? t('Nothing new in the series you follow (reading, planned, on hold or favorites).')
     : t('Nothing new yet.')"></p>
   <template x-for="d in days" :key="d.date">
-    <section class="nb-day">
+    <section class="nb-day" x-show="!loading">
       <h3 x-text="dayName(d.date)"></h3>
       <ul class="nb-list">
         <template x-for="g in d.groups" :key="g.series">

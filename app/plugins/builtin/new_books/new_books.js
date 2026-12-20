@@ -29,23 +29,33 @@ MangaVibe.onStart(() => {
   document.addEventListener("visibilitychange", () => on && S().refresh());
 
   Alpine.data("newBooksPage", () => ({
-    days: [], loaded: false, scope: "mine", behind: [],
+    // shown: the scope whose feed is on screen (null before the first one came). Until the chosen scope's
+    // feed comes, the lists are hidden and "Loading…" shows; coming back to the page keeps them meanwhile
+    days: [], shown: null, scope: "mine", behind: [], asked: 0, failed: false,
+    get loading() { return this.shown !== this.scope && !this.failed; },
     init() {
       try { this.scope = localStorage.getItem("new-books-scope") === "all" ? "all" : "mine"; } catch {}
       this.$watch("page", (v) => { if (v === "new-books") this.load(); });
       if (this.page === "new-books") this.load();
     },
     async load() {
+      const n = ++this.asked, scope = this.scope;  // switched again meanwhile: the older answer is dropped
+      this.failed = false;
       try {
-        const [r, b] = await Promise.all([MV.api(`${API}/feed?scope=${this.scope}&tz=${encodeURIComponent(tz)}`),
-          MV.api(`${API}/behind?scope=${this.scope}`).catch(() => ({ series: [] }))]);
+        const [r, b] = await Promise.all([MV.api(`${API}/feed?scope=${scope}&tz=${encodeURIComponent(tz)}`),
+          MV.api(`${API}/behind?scope=${scope}`).catch(() => ({ series: [] }))]);
+        if (n !== this.asked) return;
         this.days = r.days;
         this.behind = b.series;
-        this.loaded = true;
+        this.shown = scope;
         // looked: seen up to the feed's time (what came in meanwhile still counts)
         await MV.api(`${API}/seen`, { method: "POST", body: { at: r.at } });
         if (S()) S().unseen = 0;
       } catch (e) {
+        if (n !== this.asked) return;
+        // back to the scope on screen; nothing there yet: no endless "Loading…" (the toast says why)
+        if (this.shown) this.scope = this.shown;
+        else this.failed = true;
         MV.toast(e.message, 5000, "error");
       }
     },
