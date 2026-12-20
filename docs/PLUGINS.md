@@ -831,9 +831,12 @@ in a `screenshots.json` next to your plugin:
 
 ```bash
 pip install playwright && python -m playwright install firefox   # once
-python ../manga-vibe/demo/plugin_shots.py . --index plugins.json   # from your plugin's repo
+# from your plugin's repo: name the plugin itself, its folder (the one with __init__.py) or its .py file
+python ../manga-vibe/demo/plugin_shots.py tracker --spec screenshots.json --index plugins.json
 ```
 
+The plugin is what gets installed, so give its folder, not the repo, unless its `__init__.py` is at the
+repo's top (then `.` does). The spec is `screenshots.json` next to the plugin unless `--spec` says where.
 It writes the pictures (paths from the spec's folder), prints the `screenshots` list, both as JSON and as
 the class's `Screenshot(...)` lines, and with `--index` puts the list in your entry of that `plugins.json`.
 `--headed` shows the browser while it works, and `--browser chromium` uses Chromium instead of Firefox. The

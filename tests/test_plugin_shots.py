@@ -28,12 +28,37 @@ def test_the_spec_is_checked(tmp_path):
         ({"plugin": "x", "shots": [{"image": "a.png"}]}, '"page"'),
         ({"plugin": "x", "shots": [{"image": "a.gif", "page": "#/"}]}, '"image"'),
         ({"plugin": "x", "shots": [{"image": "../a.png", "page": "#/"}]}, '"image"'),
+        ({"plugin": "x", "viewport": [1280], "shots": good["shots"]}, '"viewport"'),
+        ({"plugin": "x", "viewport": [1280, True], "shots": good["shots"]}, '"viewport"'),
+        ({"plugin": "x", "theme": "Dark", "shots": good["shots"]}, '"theme"'),
+        ({"plugin": "x", "settings": [1], "shots": good["shots"]}, '"settings"'),
+        ({"plugin": "x", "shots": [{**good["shots"][0], "highlight": ".x"}]}, '"highlight"'),
+        ({"plugin": "x", "shots": [{**good["shots"][0], "highlight": [""]}]}, '"highlight"'),
+        ({"plugin": "x", "shots": [{**good["shots"][0], "steps": [{"tap": ".x"}]}]}, '"steps"'),
+        ({"plugin": "x", "shots": [{**good["shots"][0], "steps": {"click": ".x"}}]}, '"steps"'),
+        ({"plugin": "x", "shots": [{**good["shots"][0], "pad": "6"}]}, '"pad"'),
+        ({"plugin": "x", "shots": [{**good["shots"][0], "settle": -1}]}, '"settle"'),
     ]:
         with pytest.raises(shots.ShotsError, match=says):
             shots.load_spec(write(tmp_path / "s.json", bad))
     (tmp_path / "broken.json").write_text("{", encoding="utf-8")
     with pytest.raises(shots.ShotsError, match="Can't read"):
         shots.load_spec(tmp_path / "broken.json")
+    fine = {**good, "viewport": [1024, 700], "theme": "light", "settings": {"user": "mina"}}
+    fine["shots"] = [{**good["shots"][0], "highlight": [".a"], "steps": [{"click": ".a", "force": True}], "pad": 2.5}]
+    assert shots.load_spec(write(tmp_path / "s.json", fine))["viewport"] == [1024, 700]
+
+
+@pytest.mark.parametrize(
+    "image",
+    ["shots/a.png", "a.WEBP", "x_1/b-2.c.png", "shots\\a.png", "/shots/a.png", ".x/a.png", "shots/my shot.png",
+     "shots/é.png", "../a.png", "shots//a.png", "a.gif", "s/" + "a" * 200 + ".png", ""],
+)  # fmt: skip
+def test_the_spec_takes_the_image_paths_the_app_takes(image):
+    """The script checks paths by the app's rule (app/plugin_screenshots.py): one the app would drop is refused."""
+    from app import plugin_screenshots
+
+    assert shots.image_path_ok(image) == plugin_screenshots.image_path_ok(image)
 
 
 def test_pages_name_the_demo_s_series_and_books():

@@ -56,29 +56,57 @@ MAX_IMAGE = 1_000_000  # app/plugin_screenshots.py MAX_IMAGE
 MAX_SHOTS = 6
 MAX_BOXES = 8
 DEMO_MODULE = "mangavibe_demo_build"
+MAX_PATH = 200  # app/plugin_screenshots.py's MAX_PATH and PART_RE: a path the app takes
+PART_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
+STEPS = {"click", "hover", "fill", "press", "wait", "wait_for"}
+START_WITHIN = 30  # seconds for the server to start
 PLACEHOLDER = re.compile(r"\{(series|book):([^}]+)\}")
 
-# the rectangles of what the selectors find, in CSS pixels of the window. An element with display: contents
-# (the boxes plugin markup goes in) has none of its own: its children's count. Hidden ones are left out.
-RECTS_JS = """(sels) => {
+# the rectangles of what the selectors find, in CSS pixels of the window: only what can be seen. An element
+# with display: contents (the boxes plugin markup goes in) has none of its own: its children's count. One that's
+# hidden, or inside something see-through, is left out; one inside a box that clips (overflow: hidden, a
+# scrolling row) is cut to that box, so a card scrolled out of a carousel isn't outlined over empty space.
+# Without `clip`, only whether it's there with a size, wherever it's scrolled to (what to wait for and scroll to).
+RECTS_JS = """([sels, clip]) => {
   const out = [];
+  const clips = new Set(["hidden", "clip", "auto", "scroll"]);
   const add = (el) => {
     const cs = getComputedStyle(el);
     if (cs.display === "contents") { [...el.children].forEach(add); return; }
-    if (cs.visibility === "hidden" || Number(cs.opacity) === 0) return;
+    if (cs.visibility === "hidden") return;
     const r = el.getBoundingClientRect();
-    if (r.width >= 1 && r.height >= 1) out.push([r.left, r.top, r.width, r.height]);
+    let [left, top, right, bottom] = [r.left, r.top, r.right, r.bottom];
+    for (let p = el; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+      const ps = getComputedStyle(p);
+      if (Number(ps.opacity) === 0) return;
+      if (clip && p !== el && (clips.has(ps.overflowX) || clips.has(ps.overflowY))) {
+        const pr = p.getBoundingClientRect();
+        left = Math.max(left, pr.left); top = Math.max(top, pr.top);
+        right = Math.min(right, pr.right); bottom = Math.min(bottom, pr.bottom);
+      }
+    }
+    if (right - left >= 1 && bottom - top >= 1) out.push([left, top, right - left, bottom - top]);
   };
   for (const s of sels) document.querySelectorAll(s).forEach(add);
   return out;
 }"""
 
-# the first thing found, brought into view when it's outside the window
+# the first thing found (inside a display: contents box: its first child with a size) brought into view: to the
+# window's middle when it's outside the window, else just into a panel that scrolls on its own (the reader's options)
 SCROLL_JS = """(sels) => {
-  for (const s of sels) for (const el of document.querySelectorAll(s)) {
+  const sized = (el) => {
+    if (getComputedStyle(el).display === "contents") {
+      for (const c of el.children) { const f = sized(c); if (f) return f; }
+      return null;
+    }
     const r = el.getBoundingClientRect();
-    if (!r.width && !r.height) continue;
-    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: "center" });
+    return r.width || r.height ? el : null;
+  };
+  for (const s of sels) for (const el of document.querySelectorAll(s)) {
+    const f = sized(el);
+    if (!f) continue;
+    const r = f.getBoundingClientRect();
+    f.scrollIntoView({ block: r.top < 0 || r.bottom > innerHeight ? "center" : "nearest" });
     return true;
   }
   return false;
@@ -103,13 +131,50 @@ def load_spec(path: Path) -> dict:
     shots = spec.get("shots")
     if not isinstance(shots, list) or not 1 <= len(shots) <= MAX_SHOTS:
         raise ShotsError(f'The spec needs "shots": 1 to {MAX_SHOTS} of them')
+    viewport = spec.get("viewport")
+    if viewport is not None and not (
+        isinstance(viewport, list) and len(viewport) == 2 and all(_whole(v, 200, 4000) for v in viewport)
+    ):
+        raise ShotsError('"viewport" is [width, height] in pixels, e.g. [1280, 800]')
+    if spec.get("theme") not in (None, "dark", "light"):
+        raise ShotsError('"theme" is "dark" or "light"')
+    if not isinstance(spec.get("settings", {}), dict):
+        raise ShotsError('"settings" is an object: the plugin\'s settings by key')
     for n, s in enumerate(shots, 1):
         if not isinstance(s, dict) or not isinstance(s.get("page"), str):
             raise ShotsError(f'Shot {n} needs "page": the app\'s address, e.g. "#/library"')
-        image = s.get("image")
-        if not isinstance(image, str) or not image.lower().endswith((".png", ".webp")) or ".." in image.split("/"):
-            raise ShotsError(f'Shot {n} needs "image": a .png or .webp path inside the spec\'s folder')
+        if not image_path_ok(s.get("image")):
+            raise ShotsError(
+                f'Shot {n} needs "image": a .png or .webp path in the spec\'s folder, e.g. "shots/page.png" '
+                "(letters, digits, _ . -; no part starting with a dot)"
+            )
+        highlight = s.get("highlight", [])
+        if not isinstance(highlight, list) or not all(isinstance(x, str) and x.strip() for x in highlight):
+            raise ShotsError(f'Shot {n}: "highlight" is a list of CSS selectors, e.g. [".my-button"]')
+        steps = s.get("steps", [])
+        if not isinstance(steps, list) or not all(isinstance(x, dict) and x.keys() & STEPS for x in steps):
+            raise ShotsError(
+                f'Shot {n}: "steps" is a list like [{{"click": ".x"}}], each one of {", ".join(sorted(STEPS))}'
+            )
+        for key, top in (("pad", 100), ("settle", 30000)):
+            if key in s and not _whole(s[key], 0, top, whole=False):
+                raise ShotsError(f'Shot {n}: "{key}" is a number from 0 to {top}')
     return spec
+
+
+def _whole(v: object, low: float, high: float, whole: bool = True) -> bool:
+    """A number from `low` to `high` (a whole one unless `whole` is False); never true or false."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or (whole and not isinstance(v, int)):
+        return False
+    return low <= v <= high
+
+
+def image_path_ok(path: object) -> bool:
+    """The app's rule (app/plugin_screenshots.py image_path_ok, which the app may not be imported for yet): a
+    relative path of a .png or .webp file, each part ASCII letters, digits, _ . - and not starting with a dot."""
+    if not isinstance(path, str) or not path or len(path) > MAX_PATH or not path.lower().endswith((".png", ".webp")):
+        return False
+    return all(PART_RE.match(part) for part in path.split("/"))
 
 
 def fill_page(page: str, series: dict[str, int], books: dict[str, list[int]]) -> str:
@@ -262,7 +327,9 @@ def _private(hide: Callable[[bytes], bytes]) -> Callable[[Any], None]:
         r = route.fetch()
         kind = r.headers.get("content-type", "")
         if any(k in kind for k in ("json", "html", "javascript", "text/")):
-            route.fulfill(response=r, body=hide(r.body()))
+            # body() is the decoded text and the new one is shorter: the gzip and length headers go
+            headers = {k: v for k, v in r.headers.items() if k.lower() not in ("content-length", "content-encoding")}
+            route.fulfill(status=r.status, headers=headers, body=hide(r.body()))
         else:
             route.fulfill(response=r)
 
@@ -288,12 +355,21 @@ def shoot(
     shots: list[dict] = []
     with sync_api.sync_playwright() as pw:
         b = getattr(pw, browser).launch(headless=not headed)
-        context = b.new_context(viewport={"width": width, "height": height}, device_scale_factor=1)
+        # no service workers: Offline reading's would answer the app's requests itself, past the route that hides
+        # the folders
+        context = b.new_context(
+            viewport={"width": width, "height": height}, device_scale_factor=1, service_workers="block"
+        )
         context.route("**/*", _private(hide))
         for n, s in enumerate(spec["shots"], 1):
             page = context.new_page()
-            page.goto(base + "/" + fill_page(s["page"], *ids).lstrip("/"))
-            page.wait_for_load_state("networkidle")
+            try:
+                page.goto(base + "/" + fill_page(s["page"], *ids).lstrip("/"))
+                page.wait_for_load_state("networkidle")
+            except ShotsError:
+                raise
+            except Exception as e:
+                raise ShotsError(f"Shot {n} ({s['page']}): the page didn't load: {str(e).splitlines()[0]}") from e
             for step in s.get("steps") or []:
                 try:
                     _step(page, step)
@@ -303,12 +379,16 @@ def shoot(
                     raise ShotsError(f"Shot {n} ({s['page']}): the step {step} failed: {str(e).splitlines()[0]}") from e
             sels = s.get("highlight") or [f'[data-plugin="{pid}"]']
             try:
-                page.wait_for_function(f"(sels) => ({RECTS_JS})(sels).length > 0", arg=sels, timeout=15000)
+                page.wait_for_function(f"(a) => ({RECTS_JS})(a).length > 0", arg=[sels, False], timeout=15000)
             except Exception as e:
                 raise ShotsError(f"Shot {n} ({s['page']}): nothing visible on the page matches {sels}") from e
             page.evaluate(SCROLL_JS, sels)
             page.wait_for_timeout(int(s.get("settle", 700)))  # animations, pictures, the scroll
-            rects = page.evaluate(RECTS_JS, sels)
+            rects = page.evaluate(RECTS_JS, [sels, True])
+            if not rects:
+                raise ShotsError(
+                    f"Shot {n} ({s['page']}): {sels} is on the page but can't be seen (covered or clipped)"
+                )
             highlight = to_highlight(rects, (width, height), float(s.get("pad", 6)))
             dest = out / s["image"]
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -346,7 +426,9 @@ def run(plugin: Path, spec_path: Path, index: Path | None, browser: str, headed:
             if r.status_code >= 400:
                 raise ShotsError(f"Its settings weren't taken: {r.text}")
         if spec.get("theme"):
-            c.put("/api/settings", json={"theme": spec["theme"]})
+            r = c.put("/api/settings", json={"theme": spec["theme"]})
+            if r.status_code >= 400 or r.json().get("theme") != spec["theme"]:
+                raise ShotsError(f"The theme {spec['theme']!r} wasn't taken: {r.text[:200]}")
         ids = _ids(c)
         # the same app, served for the browser while the test client keeps it started
         port = _free_port()
@@ -355,7 +437,11 @@ def run(plugin: Path, spec_path: Path, index: Path | None, browser: str, headed:
         )
         thread = threading.Thread(target=server.run, daemon=True)
         thread.start()
+        deadline = time.monotonic() + START_WITHIN
         while not server.started:
+            if not thread.is_alive() or time.monotonic() > deadline:
+                server.should_exit = True
+                raise ShotsError(f"The app didn't start on port {port}: try again (another program may have taken it)")
             time.sleep(0.05)
         try:
             shots = shoot(f"http://127.0.0.1:{port}", spec, spec_path.parent, ids, demo.hide_paths, browser, headed)
