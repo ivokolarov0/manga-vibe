@@ -21,7 +21,16 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app import activity, config, db as database, i18n, notifications as app_notifications, plugin_updates, updater
+from app import (
+    activity,
+    config,
+    db as database,
+    i18n,
+    notifications as app_notifications,
+    plugin_updates,
+    update_notices,
+    updater,
+)
 from app.api import attention, backup, bookmarks, books, edit, home, notifications, series, system, update
 from app.lanes import QuickLane
 from app.metadata import worker as metadata_worker
@@ -84,6 +93,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if config.AUTO_UPDATE and config.START_WORKERS:  # AUTO_UPDATE=0 turns off all update checks
         threading.Thread(target=plugin_updates.daily_loop, daemon=True, name="plugin-updates").start()
     updater.mark_started()
+    with database.SessionLocal() as s:  # a version installed since isn't news any more (nor a plugin's)
+        update_notices.sync_app(s)
+        update_notices.sync_plugins(s)
     if config.START_WORKERS:
         app_notifications.start()  # read ones go after 90 days
     if config.DESKTOP_INSTALL is not None:

@@ -216,6 +216,7 @@ def as_dict(n: Notification) -> dict:
         "body": body,
         "link": n.link or "",
         "plugin": n.plugin or "",
+        "key": n.key,  # with plugin "": the app's own, e.g. "app" (a new version: the panel's Update now)
         "created_at": _iso(n.created_at),
         "read": n.read_at is not None,
     }

@@ -264,6 +264,8 @@ own.set("menu", {
     if (!options.popover) {
       pop.setAttribute("role", "menu");
       if (!pop.hasAttribute("aria-label")) pop.setAttribute("aria-labelledby", button.id);
+    } else {
+      pop.dataset.kitPopover = "";  // css/kit/menu.css: its buttons keep their own look, not a menu item's
     }
 
     let mine = false;  // open or closed, without x-menu="…"

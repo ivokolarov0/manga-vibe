@@ -735,7 +735,7 @@ def run_daily(db: Session) -> None:
 
 def daily_loop() -> None:
     """Background thread. Follows Settings -> Updates "Check for updates every day"."""
-    from app import db as database
+    from app import db as database, update_notices
 
     time.sleep(90)  # after the app's own update check
     while True:
@@ -743,6 +743,7 @@ def daily_loop() -> None:
             with database.SessionLocal() as s:
                 if database.get_setting(s, "auto_update", True):
                     run_daily(s)
+                    update_notices.sync_plugins(s)  # the admins' "N plugin updates" notification
         except Exception:
             log.exception("Plugin update check failed")
         time.sleep(3600)

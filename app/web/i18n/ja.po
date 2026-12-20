@@ -103,25 +103,9 @@ msgstr "1 か月"
 msgid "A name, a series, an address…"
 msgstr "名前、シリーズ、アドレス…"
 
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new Docker image"
-msgstr "新しいバージョンの MangaVibe には新しい Docker イメージが必要です"
-
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new download of the app"
-msgstr "新しい MangaVibe のバージョンにはアプリの再ダウンロードが必要です"
-
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new installer"
-msgstr "MangaVibe の新しいバージョンには新しいインストーラーが必要です"
-
 #: app/web/static/js/app.js
 msgid "A new version is available"
 msgstr "新しいバージョンがあります"
-
-#: app/web/templates/shell/toasts.html
-msgid "A new version of MangaVibe is available"
-msgstr "MangaVibe の新しいバージョンがあります"
 
 #: app/api/update.py
 msgid "A newer version came out meanwhile. Reload the page."
@@ -385,7 +369,7 @@ msgstr "変更後"
 msgid "All"
 msgstr "すべて"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "All changes on GitHub"
 msgstr "GitHub ですべての変更を見る"
 
@@ -461,7 +445,7 @@ msgstr "アップデートに失敗しました"
 msgid "An update is running. Change the channel when it's done."
 msgstr "更新中です。終わってからチャンネルを変更してください。"
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/library_page/templates/views/library.html
 msgid "and {n} more"
 msgid_plural "and {n} more"
 msgstr[0] "ほか {n} 件"
@@ -1438,7 +1422,7 @@ msgstr "詳細"
 msgid "Development"
 msgstr "開発版"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Development versions have no installer. It comes with the next release or pre-release."
 msgstr "開発版にはインストーラーがありません。次のリリースまたはプレリリースで提供されます。"
 
@@ -2075,7 +2059,7 @@ msgstr "1 巻あたりのページ数から判断"
 msgid "From what MangaBaka readers of this series also have in their libraries."
 msgstr "このシリーズを読む MangaBaka の読者がライブラリに入れている他の作品から。"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Full release notes"
 msgstr "リリースノートを見る"
 
@@ -2537,6 +2521,18 @@ msgstr "反転は白いページを黒地に白い線にします。暖色はブ
 msgid "Inverted, warm"
 msgstr "反転・暖色"
 
+#: app/update_notices.py
+msgid "It needs a new Docker image: see Settings → Updates."
+msgstr "新しい Docker イメージが必要です。設定 → アップデートをご覧ください。"
+
+#: app/update_notices.py
+msgid "It needs a new download of the app: see Settings → Updates."
+msgstr "アプリを新たにダウンロードする必要があります。設定 → アップデートをご覧ください。"
+
+#: app/update_notices.py
+msgid "It needs a new installer: see Settings → Updates."
+msgstr "新しいインストーラーが必要です。設定 → アップデートをご覧ください。"
+
 #: app/plugins/builtin/want_to_read/__init__.py
 msgid "It's in your library already"
 msgstr "すでにライブラリにあります"
@@ -2709,7 +2705,7 @@ msgstr "最終確認：{when}"
 msgid "Last scan finished {when}"
 msgstr "前回のスキャン完了：{when}"
 
-#: app/web/templates/shell/toasts.html
+#: app/web/templates/ui/macros.html
 msgid "Later"
 msgstr "あとで"
 
@@ -3013,6 +3009,10 @@ msgstr "MangaVibe はどのブラウザでも 3 種類すべてを表示でき�
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "MangaVibe was updated from {from} to {to}"
 msgstr "MangaVibe が {from} から {to} にアップデートされました"
+
+#: app/update_notices.py
+msgid "MangaVibe {version} is out"
+msgstr "MangaVibe {version} が公開されました"
 
 #: app/web/templates/settings/plugins.html
 msgid "MangaVibe's own plugins"
@@ -3433,6 +3433,10 @@ msgstr "新しいシリーズ：{title}"
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "New version: {version}"
 msgstr "新しいバージョン：{version}"
+
+#: app/update_notices.py
+msgid "New versions: {names}"
+msgstr "新しいバージョン：{names}"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Newest first"
@@ -5065,10 +5069,6 @@ msgstr "すべて表示"
 msgid "See all: {row}"
 msgstr "すべて表示：{row}"
 
-#: app/web/templates/shell/toasts.html
-msgid "See {url}"
-msgstr "{url} を参照"
-
 #: app/web/static/js/app.js app/web/static/js/reader.js
 msgid "See-through"
 msgstr "透明"
@@ -5392,7 +5392,7 @@ msgstr "サイドバー"
 msgid "Size"
 msgstr "サイズ"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/ui/macros.html
 msgid "Skip this version"
 msgstr "このバージョンをスキップ"
 
@@ -6521,9 +6521,13 @@ msgstr "更新の確認に失敗"
 msgid "Update failed"
 msgstr "更新に失敗しました"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/ui/macros.html
 msgid "Update now"
 msgstr "今すぐ更新"
+
+#: app/update_notices.py
+msgid "Update now, skip this version, or update later from Settings → Updates."
+msgstr "今すぐ更新するか、このバージョンをスキップするか、あとで設定 → アップデートから更新できます。"
 
 #: app/web/templates/settings/plugin.html
 msgid "Update to {version}"
@@ -7271,6 +7275,11 @@ msgstr[0] "{n} 個のプラグイン"
 msgid "{n} plugin failed to load"
 msgid_plural "{n} plugins failed to load"
 msgstr[0] "{n} 個のプラグインを読み込めませんでした"
+
+#: app/update_notices.py
+msgid "{n} plugin update"
+msgid_plural "{n} plugin updates"
+msgstr[0] "プラグインの更新 {n} 件"
 
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "{n} px"
