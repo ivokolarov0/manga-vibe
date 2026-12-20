@@ -645,6 +645,10 @@ msgstr ""
 msgid "Birch"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Blank template"
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Book height"
 msgstr ""
@@ -4385,6 +4389,10 @@ msgstr ""
 msgid "Published releases only."
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Put a .po file named after its language (fr.po, de.po) in the translations folder of MangaVibe's data folder. A new language shows up under Language; one MangaVibe has takes your words over its own, and texts you leave empty keep MangaVibe's. Edit it with Poedit or any text editor, and keep the words in curly brackets as they are."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Put back the copy"
 msgstr ""
@@ -5645,6 +5653,10 @@ msgstr ""
 msgid "That is MangaVibe's own data folder, not a manga folder"
 msgstr ""
 
+#: app/api/system.py
+msgid "That isn't a language code (e.g. fr or pt-BR)"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The app"
 msgstr ""
@@ -6247,6 +6259,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Translations"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
@@ -6951,6 +6967,10 @@ msgstr ""
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Your own translation"
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "Your plugins"
 msgstr ""
@@ -7029,6 +7049,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "{label}: {from} – {to}"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "{language} to edit"
 msgstr ""
 
 #: app/web/static/js/app.js

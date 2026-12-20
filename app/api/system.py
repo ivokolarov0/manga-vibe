@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app import activity, config, plugin_sources, plugin_updates, users
+from app import activity, config, i18n, plugin_sources, plugin_updates, users
 from app.i18n import t
 from app.api.common import Route, get_or_404
 from app.users import manage
@@ -437,6 +437,23 @@ def personal_setting(db: Session, key: str) -> Any:
     if key == "shelf_height":
         return _shelf_height(db)
     return _page_size(v) if key == "library_page_size" else v
+
+
+@router.get("/translations/template", dependencies=[manage])
+def translation_template(lang: str | None = None) -> Response:
+    """A file to start a translation of your own from (Settings → Display, #508): no lang, the blank template
+    (messages.pot); a language, its .po with every text the app has, the app's translations and the owner's
+    own filled in. It goes in the data folder's translations/ (app/i18n.py)."""
+    try:
+        text = i18n.template(lang)
+    except ValueError:
+        raise HTTPException(400, "That isn't a language code (e.g. fr or pt-BR)") from None
+    name = f"{lang}.po" if lang else "messages.pot"
+    return Response(
+        text.encode("utf-8"),
+        media_type="text/x-gettext-translation; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"},
+    )
 
 
 @router.get("/settings")
