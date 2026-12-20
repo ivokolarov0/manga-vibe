@@ -1059,6 +1059,11 @@
       width: min(260px, 50vw);
     }
 
+    & .shots {
+      max-width: 560px;
+      margin: 10px 0 6px;
+    }
+
     & .plugin-actions {
       margin: 8px 0 6px;
     }
@@ -1193,6 +1198,128 @@
 
       &:hover {
         background: var(--surface2);
+      }
+    }
+  }
+
+  /* a plugin's screenshots (#510), on its page and in Get more's dialog: the picture with the part the
+     plugin adds outlined. The outline is drawn over it (shotOverlay in app.js), not part of the picture,
+     so it stays sharp and takes the theme's colour; the rest is dimmed a little. */
+  .shots {
+    display: grid;
+    gap: 8px;
+
+    /* the frame (it scrolls when zoomed) > the picture and its outlines, exactly as big as the picture */
+    & .shot-frame {
+      position: relative;
+      justify-self: center;
+      max-width: 100%;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface2);
+
+      & .shot-pic {
+        position: relative;
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+      }
+
+      & img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+      }
+
+      & svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+
+      & .dim {
+        fill: rgb(0 0 0 / 0.38);
+        fill-rule: evenodd;
+      }
+
+      & .ring {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2.5px;
+      }
+
+      & .shot-error {
+        display: none;
+      }
+
+      &.broken {
+        min-height: 120px;
+        min-width: min(320px, 100%);
+
+        & img, & svg {
+          display: none;
+        }
+
+        & .shot-error {
+          position: absolute;
+          inset: 0;
+          display: grid;
+          place-items: center;
+          padding: 12px;
+          color: var(--muted);
+          font-size: 13px;
+          text-align: center;
+        }
+      }
+    }
+
+    & .shot-caption {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 30px;
+      font-size: 13px;
+
+      & .text {
+        flex: 1;
+      }
+
+      & .n {
+        color: var(--faint);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+
+  /* on a plugin's page a click shows the picture bigger */
+  .plugin-page .shot-frame {
+    cursor: zoom-in;
+  }
+
+  /* Get more's dialog: the pictures as big as the window allows; a click shows one at its own size */
+  .modal.shots-dialog > div {
+    --dialog-width: min(1100px, 96vw);
+
+    & .shot-frame img {
+      max-height: 70vh;
+      cursor: zoom-in;
+    }
+
+    & .zoom .shot-frame {
+      overflow: auto;
+      max-height: 76vh;
+
+      & .shot-pic {
+        max-width: none;
+      }
+
+      & img {
+        max-width: none;
+        max-height: none;
+        cursor: zoom-out;
       }
     }
   }

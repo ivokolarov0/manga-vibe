@@ -118,6 +118,27 @@ plugins/
     └── templates/views/ # only for plugins that draw a view
 ```
 
+### Screenshots
+
+Show what the plugin adds: a picture of the app with that part outlined, on the plugin's page in
+Settings. The rectangles are in percent of the picture and the app draws them over it. The pictures
+(PNG or WebP, under 1 MB, at most 6) go in the plugin's folder. To show them on **Get more** before
+anyone installs the plugin, list them in its source entry too
+([PLUGINS.md](PLUGINS.md#screenshots)). Plugin API 84.
+
+```python
+# Its page shows the series page with the new button outlined
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_
+
+class Tracker(Plugin):
+    id = "tracker"
+    screenshots = [
+        Screenshot("shots/series-page.png", N_("Adds a Sync button to the series page"),
+                   [{"x": 62, "y": 18, "w": 20, "h": 6}]),
+    ]
+```
+
 ### Logging
 
 `ctx.log` writes to the container log, under the plugin's name. Most hooks get `ctx` as their first

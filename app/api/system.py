@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app import activity, config, plugin_sources, plugin_updates, users
+from app import activity, config, plugin_screenshots, plugin_sources, plugin_updates, users
 from app.i18n import t
 from app.api.common import Route, get_or_404
 from app.users import manage
@@ -515,6 +515,17 @@ def _plugin_status(p: Plugin, db: Session) -> str:
         return f"Error: {type(e).__name__}: {e}"
 
 
+def _plugin_folder(p: Plugin) -> Path | None:
+    """A folder plugin's folder (where its screenshots are); None for a single-file plugin."""
+    path = plugins.paths.get(p.id)
+    return path.parent if path is not None and path.name == "__init__.py" else None
+
+
+def _own_screenshots(p: Plugin) -> list[dict]:
+    """The screenshots a folder plugin gives in its class (a single-file one's are in its plugins.json entry)."""
+    return plugin_screenshots.clean(p.screenshots) if _plugin_folder(p) is not None else []
+
+
 def _plugin_dict(p: Plugin, db: Session) -> dict:
     ctx = Context(p, db)
     saved = ctx.settings
@@ -526,6 +537,11 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
         "name": t(p.name),
         "version": p.version,
         "description": t(p.description),
+        # pictures of what it adds, in its folder (#510); GET /api/plugins/<id>/screenshots/<n> serves them
+        "screenshots": [
+            {"caption": t(s["caption"]) if s["caption"] else "", "highlight": s["highlight"]}
+            for s in _own_screenshots(p)
+        ],
         "enabled": p.id not in plugins.disabled,
         # where Settings -> Plugins lists it: the main category first, the others are tags
         "category": categories[0],
@@ -686,6 +702,26 @@ def plugin_web(plugin_id: str, path: str, request: Request, db: Session = Depend
     if result is None:
         raise HTTPException(404, "Not found")
     return HTMLResponse(_message_page(p.name, str(result)))
+
+
+def _picture(data: bytes, media: str) -> Response:
+    # kept a while by the browser: Get more's pictures are asked from GitHub, an installed plugin's change
+    # only when it's updated
+    return Response(data, media_type=media, headers={"Cache-Control": "private, max-age=600"})
+
+
+@router.get("/plugins/{plugin_id}/screenshots/{n}", dependencies=[manage])
+def plugin_screenshot(plugin_id: str, n: int) -> Response:
+    """Screenshot `n` (from 0) of an installed folder plugin, from its folder (#510)."""
+    p = plugins.plugins.get(plugin_id)
+    folder = _plugin_folder(p) if p is not None else None
+    shots = _own_screenshots(p) if p is not None else []
+    if folder is None or not 0 <= n < len(shots):
+        raise HTTPException(404, "No such screenshot")
+    try:
+        return _picture(*plugin_screenshots.read_file(folder, shots[n]["image"]))
+    except plugin_screenshots.ShotError as e:
+        raise HTTPException(404, str(e)) from None
 
 
 def _message_page(title: str, message: str) -> str:
@@ -855,7 +891,24 @@ def plugin_releases(plugin_id: str, db: Session = Depends(get_db)) -> dict:
 @router.get("/plugins/available", dependencies=[manage])
 def available_plugins(refresh: bool = False, db: Session = Depends(get_db)) -> dict:
     """The plugin sources and the plugins they list (Settings → Plugins → Get plugins)."""
+    if refresh:
+        plugin_screenshots.forget()  # the newest releases' tags and their pictures, asked again too
     return plugin_sources.available(db, refresh)
+
+
+@router.get("/plugins/available/screenshot", dependencies=[manage])
+def available_screenshot(source: str, plugin: str, n: int, db: Session = Depends(get_db)) -> Response:
+    """Screenshot `n` (from 0) of a plugin a source lists: from its repo at the newest release's tag (#510)."""
+    try:
+        e = plugin_sources.find(db, source, plugin)
+    except plugin_updates.UpdateError as ex:
+        raise HTTPException(404, str(ex)) from None
+    if not 0 <= n < len(e["screenshots"]):
+        raise HTTPException(404, "No such screenshot")
+    try:
+        return _picture(*plugin_screenshots.fetch(db, e["repo"], e["screenshots"][n]["image"]))
+    except plugin_screenshots.ShotError as ex:
+        raise HTTPException(404, str(ex)) from None
 
 
 class PluginSource(BaseModel):

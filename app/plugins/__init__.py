@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 83
+API_VERSION = 84
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -246,6 +246,19 @@ class Private:
 
 
 @dataclass
+class Screenshot:
+    """A picture of what the plugin adds, on its page in Settings (Plugin API 84, issue #510). `image`: a
+    PNG or WebP (under 1 MB) in the plugin's folder, e.g. "shots/series-page.png" (a single-file plugin has no
+    folder: give its screenshots in its plugins.json entry instead). `caption` is marked N_() and shown in
+    the person's language. `highlight`: the rectangles outlined over it, each {"x", "y", "w", "h"} in percent
+    of the picture, e.g. [{"x": 62, "y": 18, "w": 20, "h": 6}]. At most 6 screenshots are shown."""
+
+    image: str
+    caption: str = ""
+    highlight: list[dict] = field(default_factory=list)
+
+
+@dataclass
 class Candidate:
     """A search result from a metadata provider."""
 
@@ -330,6 +343,9 @@ class Plugin:
     # tables of its own a backup copies empty unless the admin includes them (Plugin API 74): Private(tables,
     # label, hint), e.g. the activity log's
     private: Private | None = None
+    # pictures of what it adds, with that part outlined, on its page in Settings (Plugin API 84):
+    # Screenshot(image, caption, highlight), the images in the plugin's folder
+    screenshots: list[Screenshot] = []
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
     def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> Any:

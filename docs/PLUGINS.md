@@ -139,6 +139,7 @@ more.
 | **Decide what the lists show** (e.g. libraries, accounts) | `series_filter(ctx, request)`, `middleware`, `reading_mode()`, `series_info()`, `on_start()`, `can_switch_off()` (see [Your own API and UI](#your-own-api-and-ui)). Plugin API 8 |
 | **Know who is asking** (accounts) | `users.current()`, `users.manage`, `users.personal_key()`, `enabled_by_default` (see [Your own API and UI](#your-own-api-and-ui)). Plugin API 9 |
 | **Be listed under the right category** in Settings → Plugins | `category = "reader"`, or several: `category = ["reader", "library"]` (see [Categories](#categories)). Plugin API 10 |
+| **Show what it adds** before and after it's installed | `screenshots = [Screenshot("shots/page.png", N_("Adds a button"), [{"x": 62, "y": 18, "w": 20, "h": 6}])]` (from `app.plugins`), and `"screenshots"` in its source entry: pictures with that part outlined (see [Screenshots](#screenshots)). Plugin API 84 |
 | **Tools for assistants and voice control** (MCP) | `mcp_tools = [McpTool(...)]` and `run_mcp_tool(ctx, name, args)` on the server, `MangaVibe.screenCommand()` in the page (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | **A reader of its own** for books the page reader can't show (light novels) | `reads = ["epub-text"]`, `ctx.text_sections(book)` on the server, `MangaVibe.registerReader()` in the page (see [A reader of its own](#a-reader-of-its-own)). Plugin API 14 |
 | **Do a part of the app, replacing the built-in one** (e.g. the filters, a page) | `provides = {"<job>": 1}`, and `requires` for what it needs another plugin to do (see [Jobs](#jobs-replacing-a-part-of-the-app)). Plugin API 15 |
@@ -745,12 +746,56 @@ it as `owner/name`. MangaVibe's own is [plugins.json](../plugins.json) in this r
   It's also the name it gets in `plugins/`.
 - `name`, `description`, `category` (one of [the categories](#categories)) and `homepage` (the repo's
   page if left out) are what **Get more** shows.
+- `screenshots` (optional): pictures of what the plugin adds, shown with a **Screenshots** button before
+  anyone installs it. See [Screenshots](#screenshots) below.
 
 An entry missing `id`, `repo` or one of `file` / `folder` is left out. Install asks for every
 permission the plugin lists, and never replaces a file or folder that's already in `plugins/`.
 Write `id` and `permissions` as plain values in the class (`permissions = ["…", "…"]`): Install
 reads them from the file before running any of it. When they're worked out by code, the owner is
 first asked whether the plugin may run just to say what it uses.
+
+### Screenshots
+
+A name and a line of description rarely show what a plugin changes. Screenshots do: each one is a
+picture of the app with the part the plugin adds outlined, and a caption. Give several, in order, for
+something that takes a few steps ("Click Sync", "This opens").
+
+```json
+"screenshots": [
+  {"image": "shots/series-page.png",
+   "caption": "Adds a Sync button to the series page",
+   "highlight": [{"x": 62, "y": 18, "w": 20, "h": 6}]},
+  {"image": "shots/sync-dialog.png",
+   "caption": "Clicking it opens this",
+   "highlight": [{"x": 30, "y": 25, "w": 40, "h": 50}]}
+]
+```
+
+- `image`: a PNG or WebP under 1 MB. In a source's entry it's a path in the plugin's `repo`, read at its
+  newest published release's tag (where Install gets the plugin from). MangaVibe fetches it, so pictures
+  in a private repo work with the GitHub token too.
+- `highlight`: the rectangles to outline, in **percent** of the picture (`x`, `y` the top left corner, `w`,
+  `h` its size). Don't draw the outline into the picture: the app draws it over it, sharp at any size
+  and in the theme's colour, and dims the rest a little. A screenshot can have several, or none.
+- `caption`: a short sentence. A plugin's own captions (below) are translated like its other texts.
+- At most 6 screenshots; one whose `image` isn't a relative path to a `.png` or `.webp` file is left out.
+
+A **folder plugin** can give them in its class too, with the pictures in its folder. They're shown on its
+page in Settings once it's installed (Plugin API 84). A single-file plugin has no folder, so its page shows
+its source entry's instead.
+
+```python
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_
+
+class Tracker(Plugin):
+    id = "tracker"
+    screenshots = [
+        Screenshot("shots/series-page.png", N_("Adds a Sync button to the series page"),
+                   [{"x": 62, "y": 18, "w": 20, "h": 6}]),
+    ]
+```
 
 ## Your own API and UI
 
@@ -1643,7 +1688,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 83 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 84 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

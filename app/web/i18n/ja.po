@@ -595,7 +595,7 @@ msgstr "自動：最初のページ"
 msgid "Automatic: {mode}"
 msgstr "自動：{mode}"
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/shots.html
 msgid "Back"
 msgstr "戻る"
 
@@ -1050,7 +1050,7 @@ msgstr "クリアしました。シリーズのページには Docker 内のパ�
 msgid "Clear…"
 msgstr "消去…"
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html app/web/templates/shell/toasts.html
 msgid "Close"
 msgstr "閉じる"
 
@@ -3418,7 +3418,7 @@ msgstr "新しいバージョン：{version}"
 msgid "Newest first"
 msgstr "新しい順"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/settings/shots.html
 msgid "Next"
 msgstr "次へ"
 
@@ -3577,6 +3577,10 @@ msgstr "そのプラグインのスクリプトはありません"
 #: app/main.py
 msgid "No such plugin style"
 msgstr "そのプラグインのスタイルはありません"
+
+#: app/api/system.py
+msgid "No such screenshot"
+msgstr "そのスクリーンショットはありません"
 
 #: app/api/books.py
 msgid "No thumbnail"
@@ -4969,6 +4973,10 @@ msgstr "スキャン中…"
 msgid "Score"
 msgstr "評価"
 
+#: app/web/templates/settings/shots.html
+msgid "Screenshot"
+msgstr "スクリーンショット"
+
 #: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/page.html
 msgid "Search"
 msgstr "検索"
@@ -5824,6 +5832,10 @@ msgstr "実行中のバージョン"
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "The screen is upright or narrow now, so one page shows at a time."
 msgstr "いまは画面が縦向きか狭いため、1 ページずつ表示します。"
+
+#: app/web/templates/settings/shots.html
+msgid "The screenshot can't be shown right now."
+msgstr "今はスクリーンショットを表示できません。"
 
 #: app/web/static/js/app.js
 msgid "The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"
@@ -7196,6 +7208,11 @@ msgstr "{n} px"
 msgid "{n} read"
 msgid_plural "{n} read"
 msgstr[0] "既読 {n}"
+
+#: app/web/templates/settings/plugins.html
+msgid "{n} screenshot"
+msgid_plural "{n} screenshots"
+msgstr[0] "スクリーンショット {n} 枚"
 
 #: app/web/static/js/common.js
 msgid "{n} second"
