@@ -290,7 +290,7 @@
     }
 
     /* Settings → Display → Navigation bar: Top. Tabs under the top bar that stick with it:
-       icon and label side by side, an accent underline on the current one. Halves on phones,
+       icon and label side by side, an accent underline on the current one. Equal shares on phones,
        left-aligned with the content on wider screens. */
     [data-nav="top"] & {
       position: sticky;
@@ -336,6 +336,35 @@
       & .nav-ic {
         width: 30px;
         background: none !important;
+      }
+
+      /* a phone: the entries share the bar equally, but never squeeze their labels; when they don't fit
+         (a small phone, plugins' entries, a longer language), the bar scrolls sideways on its own, not the
+         page, and the current one is scrolled into view (navTabInView in app.js). The bar clips what's
+         outside it, so the keyboard's focus ring goes inside the entry */
+      @media (width < 700px) {
+        overflow: auto hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+
+        & :is(a, button.nav-entry) {
+          flex: 1 0 0;
+          min-width: max-content;
+          padding: 0 10px 0 2px;
+          white-space: nowrap;
+
+          &:focus-visible {
+            outline-offset: -2px;
+          }
+        }
+
+        & .nav-ic {
+          width: 24px;
+        }
       }
 
       @media (min-width: 700px) {
