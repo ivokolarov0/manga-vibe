@@ -34,9 +34,11 @@
                 <span class="label"><span>{{ t("On") }}</span>
                   <!-- the only plugin doing a job the app needs: it stays on until another one does it -->
                   <small x-show="requiredText(plugin)" x-text="requiredText(plugin)"></small></span>
-                <span class="chip required" x-show="requiredText(plugin)">{{ t("Required") }}</span>
-                <input type="checkbox" x-model="plugin.enabled" @change="togglePlugin(plugin)"
-                       :disabled="!!requiredText(plugin)">
+                <span class="row-buttons">
+                  <span class="chip required" x-show="requiredText(plugin)">{{ t("Required") }}</span>
+                  <input type="checkbox" x-model="plugin.enabled" @change="togglePlugin(plugin)"
+                         :disabled="!!requiredText(plugin)">
+                </span>
               </label>
               <p class="muted" x-show="!plugin.enabled && (plugin.settings.length || plugin.global_actions.length)">
                 {{ t("Switch the plugin on to change its settings.") }}</p>
