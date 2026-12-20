@@ -1,27 +1,45 @@
-{#- A plugin's screenshots (#510), one at a time: the picture with what the plugin adds outlined over it
-    (shotOverlay in app.js), its caption, Back / Next and which one it is. `list` and `index` are Alpine
-    expressions: the screenshots ({src, caption, highlight}) and the one shown; `click`: what a click on
-    the picture does; `zoom`: when the picture is shown at its own size. -#}
+{#- A plugin's screenshots (#510) as a slider: one picture at a time, centred, with what the plugin adds
+    outlined over it (shotOverlay in app.js); round Back / Next buttons on either side (they go round from the
+    last to the first); a dot for each picture under it; the caption over the picture's bottom edge, shown on
+    hover or focus (always on touch screens, which can't hover). `list` and `index` are Alpine expressions:
+    the screenshots ({src, caption, highlight}) and the one shown; `click`: what a click on the picture does;
+    `zoom`: when the picture is shown at its own size. -#}
 {% macro gallery(list, index, click, zoom="") -%}
-            <div class="shots" x-show="{{ list }}.length"{% if zoom %} :class="{ zoom: {{ zoom }} }"{% endif %}>
-              <template x-if="{{ list }}[{{ index }}]">
-                <div class="shot-frame" @click="{{ click }}">
-                  <span class="shot-pic">
-                    <img :src="{{ list }}[{{ index }}].src" :alt="{{ list }}[{{ index }}].caption || t('Screenshot')"
-                         @load="$el.closest('.shot-frame').classList.remove('broken')"
-                         @error="$el.closest('.shot-frame').classList.add('broken')">
-                    <span x-html="shotOverlay({{ list }}[{{ index }}])"></span>
-                  </span>
-                  <span class="shot-error">{{ t("The screenshot can't be shown right now.") }}</span>
-                </div>
-              </template>
-              <div class="shot-caption">
-                <button class="btn small" x-show="{{ list }}.length > 1" :disabled="{{ index }} === 0"
-                        @click="{{ index }} = Math.max(0, {{ index }} - 1)" aria-label="{{ t('Back') }}">‹</button>
-                <span class="text" x-text="{{ list }}[{{ index }}]?.caption || ''"></span>
-                <span class="n" x-show="{{ list }}.length > 1" x-text="`${ {{ index }} + 1} / ${ {{ list }}.length}`"></span>
-                <button class="btn small" x-show="{{ list }}.length > 1" :disabled="{{ index }} >= {{ list }}.length - 1"
-                        @click="{{ index }} = Math.min({{ list }}.length - 1, {{ index }} + 1)" aria-label="{{ t('Next') }}">›</button>
+            <section class="shots" x-show="{{ list }}.length" aria-roledescription="carousel"
+                     aria-label="{{ t('Screenshots') }}"{% if zoom %} :class="{ zoom: {{ zoom }} }"{% endif %}>
+              <div class="shot-stage">
+                <button type="button" class="icon-btn shot-nav" x-show="{{ list }}.length > 1"
+                        @click="{{ index }} = ({{ index }} + {{ list }}.length - 1) % {{ list }}.length"
+                        aria-label="{{ t('Previous screenshot') }}" title="{{ t('Previous screenshot') }}">
+                  <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
+                <template x-if="{{ list }}[{{ index }}]">
+                  <div class="shot-frame" role="group" aria-roledescription="slide" @click="{{ click }}"
+                       :aria-label="t('{n} of {count}', { n: {{ index }} + 1, count: {{ list }}.length })">
+                    <span class="shot-pic">
+                      <img :src="{{ list }}[{{ index }}].src" :alt="{{ list }}[{{ index }}].caption || t('Screenshot')"
+                           @load="$el.closest('.shot-frame').classList.remove('broken')"
+                           @error="$el.closest('.shot-frame').classList.add('broken')">
+                      <span x-html="shotOverlay({{ list }}[{{ index }}])"></span>
+                      <span class="shot-caption" aria-hidden="true" x-show="{{ list }}[{{ index }}].caption"
+                            x-text="{{ list }}[{{ index }}].caption"></span>
+                    </span>
+                    <span class="shot-error">{{ t("The screenshot can't be shown right now.") }}</span>
+                  </div>
+                </template>
+                <button type="button" class="icon-btn shot-nav" x-show="{{ list }}.length > 1"
+                        @click="{{ index }} = ({{ index }} + 1) % {{ list }}.length"
+                        aria-label="{{ t('Next screenshot') }}" title="{{ t('Next screenshot') }}">
+                  <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
               </div>
-            </div>
+              <div class="shot-dots" role="group" aria-label="{{ t('Choose a screenshot') }}" x-show="{{ list }}.length > 1">
+                <template x-for="(s, n) in {{ list }}" :key="n">
+                  <button type="button" @click="{{ index }} = n" :aria-current="n === {{ index }} ? 'true' : null"
+                          :aria-label="t('Screenshot {n}', { n: n + 1 })" :title="s.caption || ''"></button>
+                </template>
+              </div>
+              <p class="sr-only" role="status" aria-live="polite"
+                 x-text="{{ list }}.length > 1 && {{ list }}[{{ index }}]
+                   ? t('{n} of {count}', { n: {{ index }} + 1, count: {{ list }}.length }) + ': ' + ({{ list }}[{{ index }}].caption || '')
+                   : ''"></p>
+            </section>
 {%- endmacro %}

@@ -581,7 +581,7 @@ msgstr ""
 msgid "Automatic: {mode}"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/shots.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Back"
 msgstr ""
 
@@ -959,6 +959,10 @@ msgstr ""
 
 #: app/web/static/js/kit.js
 msgid "Choose a date"
+msgstr ""
+
+#: app/web/templates/settings/shots.html
+msgid "Choose a screenshot"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -3463,7 +3467,7 @@ msgstr ""
 msgid "Newest first"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/settings/shots.html
+#: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Next"
 msgstr ""
 
@@ -3477,6 +3481,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
 msgid "Next page"
+msgstr ""
+
+#: app/web/templates/settings/shots.html
+msgid "Next screenshot"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4413,6 +4421,10 @@ msgstr ""
 msgid "Previous page"
 msgstr ""
 
+#: app/web/templates/settings/shots.html
+msgid "Previous screenshot"
+msgstr ""
+
 #: app/notifications.py
 msgid "Problems"
 msgstr ""
@@ -5059,6 +5071,14 @@ msgstr ""
 
 #: app/web/templates/settings/shots.html
 msgid "Screenshot"
+msgstr ""
+
+#: app/web/templates/settings/shots.html
+msgid "Screenshot {n}"
+msgstr ""
+
+#: app/web/templates/settings/shots.html
+msgid "Screenshots"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/page.html
@@ -7311,6 +7331,10 @@ msgstr[1] ""
 
 #: app/web/templates/settings/plugins.html
 msgid "{n} not installed yet"
+msgstr ""
+
+#: app/web/templates/settings/shots.html
+msgid "{n} of {count}"
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/reading_stats/stats.js app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js

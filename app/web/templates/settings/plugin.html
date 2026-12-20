@@ -127,8 +127,8 @@
         <!-- a plugin's screenshots as big as the window allows (Get more's Screenshots button, a click on the
              plugin page's); outside the sections, so both can open it. Left / Right go through them -->
         <div class="modal shots-dialog" x-show="shots.open" x-cloak x-dialog="shots.open = false"
-             @keydown.left="shots.i = Math.max(0, shots.i - 1)"
-             @keydown.right="shots.i = Math.min(shots.list.length - 1, shots.i + 1)">
+             @keydown.left="shots.list.length && (shots.i = (shots.i + shots.list.length - 1) % shots.list.length)"
+             @keydown.right="shots.list.length && (shots.i = (shots.i + 1) % shots.list.length)">
           <div>
             <div class="sheet-head"><b x-text="shots.title"></b>
               <span class="btn-row">
