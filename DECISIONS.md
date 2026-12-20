@@ -2341,3 +2341,26 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Stayed in Settings:** Downloads (offline reading) and Import reading: they're closer to settings.
 - Two plugins with the same page key: the first loaded keeps it. A plugin can't put markup straight into
   the `pages` slot: the core wraps each page, so `page` and its visibility are always the same.
+
+## Notifications: an inbox the app and plugins send to (issue #513)
+
+- **Per person** (owner's choice): a notification for everyone or the admins is a row for each account, so each
+  reads and deletes their own. Sending to "all" or "admins" asks the plugin that keeps the accounts; without
+  accounts, the owner.
+- **In the core, not a plugin:** the app's own senders (updates, scans, problems) need it whatever plugins are
+  on, and the bell must always have something to poll. Table `notification`, `app/notifications.py`,
+  `/api/notifications`.
+- **Texts in the reader's language:** stored as the English msgid plus values, translated when listed (like the
+  activity log's kinds). Plural titles need a plural .po entry, so there is `Nn_(singular, plural)`, which the
+  extractor reads as one.
+- **Replace by key**, per sender and person: "1.9 is out" replaces "1.8 is out" instead of piling up, and comes
+  back unread at the top. A person who deleted it gets a new one.
+- **Categories:** the app's four (updates, plugins, library, problems) plus the plugins' own,
+  `notification_categories`, named `<plugin id>.<key>` so they can't clash. A gone plugin's notifications stay,
+  listed under that name.
+- **Links:** only an address in the app or an http(s) page; never `javascript:` or `//host`, since a plugin's
+  link is opened by a click.
+- **Upkeep:** read ones older than 90 days go once a day; unread ones stay until they're read or deleted. An
+  account's go with it (`users.forget`).
+- **Step 1 of 5** (Plugin API 85): the core and API. The bell and panel, updates instead of the big box, the
+  library and problem senders, and muting with MCP tools follow, one PR each.

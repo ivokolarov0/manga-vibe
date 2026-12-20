@@ -460,6 +460,33 @@ class Bookmark(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
+class Notification(Base):
+    """One notification in one person's inbox (#513; app/notifications.py sends them). Sent to everyone or the
+    admins, it's one row per account, so each reads and deletes their own. `title` and `body` are English
+    texts with {name} placeholders, `values` what goes in them: shown in the reader's language. `plural`: the
+    title's plural form, picked by values["n"]. `plugin`: who sent it ("" for the app); `key`: sending again
+    with the same plugin and key replaces it (unread again) instead of adding another."""
+
+    __tablename__ = "notification"
+    __table_args__ = (
+        Index("ix_notification_user_read", "user_id", "read_at"),
+        # one per person, sender and key (send() upserts on it); rows without a key never clash (NULLs differ)
+        Index("ux_notification_user_key", "user_id", "plugin", "key", unique=True),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer)
+    category: Mapped[str] = mapped_column(String)
+    title: Mapped[str] = mapped_column(String)
+    plural: Mapped[str | None] = mapped_column(String, nullable=True)
+    body: Mapped[str] = mapped_column(String, default="")
+    values: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    link: Mapped[str] = mapped_column(String, default="")
+    plugin: Mapped[str] = mapped_column(String, default="")
+    key: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class SeriesTotal(Base):
     """How many visible books a series has (total) and how many of them aren't extras (main). Kept by
     SQLite triggers on book (app/db.py READING_COUNT_TRIGGERS), never written by the app: lists read

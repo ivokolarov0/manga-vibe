@@ -667,6 +667,27 @@ class LoginWatch(Plugin):
             ctx.log.warning("Failed login as %s from %s", entry["summary"], entry["ip"])
 ```
 
+## Notifications
+
+Plugin API 85. `ctx.notify(category, title, ...)` puts a notification in people's inboxes: the admins' (when
+`to` isn't given), everyone's (`to="all"`) or one person's (a user id). Texts are marked `N_()` (or `Nn_()` with a
+plural form) and filled in from `values`, so each person reads them in their language. The same `key` replaces
+the earlier one instead of adding another ([PLUGINS.md](PLUGINS.md#notifications)).
+
+```python
+# Tell the admins how many books a scan added, in a category of its own
+from app.plugins import Plugin
+from app.plugins.sdk import N_, Nn_
+
+class Arrivals(Plugin):
+    id = "arrivals"
+    notification_categories = [{"key": "books", "label": N_("New books"), "icon": "books"}]
+
+    def on_books_added(self, ctx, event):
+        ctx.notify("books", Nn_("{n} new book", "{n} new books"), values={"n": len(event["books"])},
+                   link="#/library?sort=added", key="latest")  # one notification, replaced each time
+```
+
 ---
 
 ## The reader
@@ -1874,3 +1895,4 @@ the SDK and fails if there is one.
 | `ctx.web_url(path)` | the address of the plugin's `handle_web` |
 | `ctx.run_in_background()`, `ctx.run_in_thread()`, `ctx.should_stop()` | long work |
 | `ctx.every(seconds, fn, *args, first=0)` | a job again and again until the plugin stops, a session per run (Plugin API 82) |
+| `ctx.notify(category, title, body, link, to, key, values)` | a notification in people's inboxes (Plugin API 85) |

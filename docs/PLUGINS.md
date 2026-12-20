@@ -28,7 +28,7 @@
 | [Updates](#updates) | [Styling](#styling-plugins-and-your-own-customcss) | [Parser, matcher, labels](#server-jobs-the-parser-the-matcher-and-book-labels) |
 | [Publish in a source](#publish-your-plugins-in-a-source) | [Example](#example) | [Image reader](#the-readerimages-job) |
 | [The SDK](#the-sdk) | [The activity log](#the-activity-log) | [Home page](#the-viewhome-job) |
-| | [Rows on Home](#rows-on-the-home-page) | |
+| [Notifications](#notifications) | [Rows on Home](#rows-on-the-home-page) | |
 
 </details>
 
@@ -118,6 +118,7 @@ more.
 | **Metadata provider** | `is_provider = True`, implement `search(ctx, query, year)` → `list[Candidate]` and `fetch(ctx, provider_id)` → dict of series fields, with `"ids": {"<site>": "<id>"}` for its ids on other sites (any site, e.g. `"anilist"`, `"mal"`, `"kitsu"`; kept in `series.ids`, the source's own id too), and `"extra": {"<key>": <any JSON value>}` for what only this site has (`series.meta`; a refresh replaces the provider's, unmatching removes them). `extra_fields = [FieldDef("content_rating", "Content rating", options=[("safe", "Safe")])]` shows those keys on the series page, with a label for each value given in `options` (Plugin API 43). Optional `url = "https://..."` links the site on the Metadata settings page |
 | **React to reading** | `on_book_started(ctx, book, series)`, `on_book_completed(ctx, book, series)`, `on_series_status_changed(ctx, series, old, new)` (see [Reading events](#reading-events)) |
 | **Tell the admin what happened** (the activity log) | `activity.log("myplugin.did", "what", target=("series", id), details={...})`; `on_activity(ctx, entry)` hears every entry (see [The activity log](#the-activity-log)). Plugin API 29 |
+| **Tell people something** (an inbox each, with a bell) | `ctx.notify("library", N_("New chapters"), link="#/series/3", to="all", key="chapters:3")`, and `notification_categories = [{"key": "releases", "label": N_("Releases"), "icon": "calendar"}]` for categories of its own (see [Notifications](#notifications)). Plugin API 85 |
 | **Settings boxes** on the plugin's page (Settings → Plugins → the plugin) | `settings_fields = [SettingDef("client_id", "Client ID", help="...", secret=False)]`; the value is in `ctx.settings["client_id"]`. `secret=True` values are never sent back to the browser. With `options=[("auto", "Automatic"), ("manual", "Manual")]` and `default="auto"` it's a dropdown instead; `ctx.setting("key")` gives the saved value or the default |
 | **Buttons on the plugin's page** (Settings → Plugins → the plugin) | `global_actions = [Action("sync", "Sync all")]` and `run_global_action(ctx, key)` returning a message |
 | **Status line** under the plugin in Settings | `status(ctx)` returning a short text, e.g. `"Connected as Ivo"` |
@@ -227,6 +228,7 @@ installed), plus `categories` at the top: every category key with its label, in 
 | `ctx.run_in_thread(fn, *args)` | run `fn(ctx, *args)` now, in a thread of the plugin's own (returns it). For a worker that runs for a long time; it must return once `ctx.should_stop()` is `True` |
 | `ctx.every(seconds, fn, *args, first=0)` | run `fn(ctx, *args)` again and again (Plugin API 82): `first` seconds from now, then `seconds` after each run ended, until the plugin is reloaded, updated or switched off. In a thread of its own (it never holds up other plugins' events), each run with a database session of its own, committed after it; a run that raises is rolled back and logged, and the next one still comes. Pass ids, not rows; call it from `on_start` (it runs again after a reload). The built-in Activity log cleans up once a day with it. Instead of a `while not ctx.should_stop(): ... sleep` loop of your own |
 | `ctx.should_stop()` | `True` once the plugin was reloaded, updated or switched off |
+| `ctx.notify(category, title, body="", link="", to="admins", key=None, values=None)` | put a notification in people's inboxes (Plugin API 85): `to` is `"admins"`, `"all"` or a user id; the same `key` replaces the earlier one. Not committed. See [Notifications](#notifications) |
 | `ctx.read_page(book, n, max_width=None)` | page `n` (0-based) as image bytes, for every format (PDF and EPUB pages come rendered). `max_width` shrinks larger pages to WebP |
 | `ctx.set_page_data(book, n, value)` / `ctx.get_page_data(book, n)` | the plugin's own value for one page (any JSON value; `None` removes it). Removed with the book, and when its file changes |
 | `ctx.page_data(book)` / `ctx.page_data_counts(books)` / `ctx.clear_page_data(book=None)` | all saved pages of a book `{page: value}`; how many pages have a value per book `{book_id: n}`; forget one book or all |
@@ -397,6 +399,49 @@ What the app logs (issue #281), each with the person who did it:
 | app | `backup.exported`, `backup.imported`, `update.started`, `update.finished` (seen at the next start), `update.failed`, `activity.cleared` |
 
 Reading is never logged (opening a book, turning pages, progress, favorites): it's each person's own.
+
+## Notifications
+
+Plugin API 85 (issue #513). Each person has an inbox of notifications the app and plugins send them; one stays
+until they read or delete it. Unlike the activity log (an admins' record of who did what), a notification is
+*for* someone: a new version, new books after a scan, a problem to look at.
+
+```python
+from app.plugins.sdk import N_, Nn_
+
+ctx.notify("library", Nn_("{n} new chapter of {title}", "{n} new chapters of {title}"),
+           values={"n": 3, "title": series.title}, link=f"#/series/{series.id}", to="all",
+           key=f"chapters:{series.id}")
+```
+
+| Argument | |
+|---|---|
+| `category` | one of the app's: `updates`, `plugins`, `library`, `problems`; or a key of the plugin's own `notification_categories` (below). Any other is a `ValueError` |
+| `title` | English text marked `N_()`, with `{name}` placeholders; or `Nn_(singular, plural)`, whose form `values["n"]` picks. Shown in each person's language: the app's texts from its .po files, a plugin's from its own `i18n/<lang>.po`, else English. Up to 200 characters: a longer one is a `ValueError` (cut short, its translation wouldn't be found) |
+| `body` | a line or two more, the same way (up to 2000 characters); `""` for none |
+| `link` | where clicking it goes: an address in the app (`#/series/3`) or a web page (`https://…`); `""` for none |
+| `to` | `"admins"` (when not given), `"all"`, or one user id (an id no account has is a `ValueError`). Everyone and the admins come from the plugin that keeps the accounts (its `list_users`, Plugin API 73; one that can't list them is a `ValueError` too); without accounts it's the owner |
+| `key` | sending again with the same key replaces that person's earlier one (unread again, at the top) instead of adding another: "MangaVibe 1.9 is out" replaces "1.8", "3 new series" becomes "5 new series". The key is the plugin's own: another plugin's can't clash with it. Up to 200 characters (a longer one is a `ValueError`, never cut, so two keys can't become one) |
+| `values` | what goes into the placeholders: text and numbers |
+
+It returns how many people it reached. It writes in `ctx.db` and doesn't commit: a hook's session is committed
+afterwards; from a thread of the plugin's own, commit it. For several people it's a row each, so each person reads
+and deletes their own.
+
+**Categories of its own**: `notification_categories = [{"key": "releases", "label": N_("Releases"), "icon":
+"calendar"}]` (a key of a-z, 0-9, `-` and `_`; an icon's name from the app's set or any character). The inbox
+calls it `<plugin id>.releases` and shows it as a tab while the plugin is switched on; the ones it sent stay (under
+that name) when it's off or gone. `ctx.notify("releases", ...)` sends in it.
+
+**The API** (each person only ever sees and changes their own): `GET /api/notifications` (`category`, `limit` up
+to 500, 100 when not given; `limit=0` gives only the counts) answers `{items, categories, unread, unread_total}`:
+the items newest first, each `{id, category, title, body, link, plugin, created_at, read}` in the person's language;
+the categories `[{key, label, icon}]`; `unread` the count per category. `POST /api/notifications/{id}/read` and
+`POST /api/notifications/read` (all, or `?category=`) mark read; `DELETE /api/notifications/{id}` and `DELETE
+/api/notifications` (all, or `?category=`) delete. Read ones older than 90 days are removed (once a day), and an
+account's go with it.
+
+The app sends with `app.notifications.send(db, category, title, ...)`, the same arguments.
 
 ## Rows on the Home page
 
@@ -1666,7 +1711,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see), `visible_series_for(db, user)` (Plugin API 72: the same for someone outside a request, a `users.User` or an account's id, e.g. in a thread or a job; no library counts as unlocked, the person is looked up again by id and an id nobody has sees nothing. It's only what they may see: run the rest of the query in `users.acting_as(...)` for their own reading), `get_visible_or_404(db, request, Series or Book, id)` (Plugin API 80: one row by id if the person asking may see it, else the same 404 as one that isn't there, so a locked library's series isn't given away. Only who's asking counts, not the request's list parameters like `?shelf=`. A series whose folder is gone, or a book whose file or series' folder is, counts as not there unless `missing=True`; a book the lists leave out (`Book.hidden`) unless `hidden=True`), `hidden_from(db, request, series_ids)` (80: whether any of these series is hidden from this request), `Route` (Plugin API 69: `APIRouter(route_class=Route)`, so a route's return annotation, `-> dict`, is a type for the checker and not a response model FastAPI checks every answer against) |
   | changing reading (Plugin API 62) | `raise_progress(db, user_id, book, page, completed)` moves someone's progress forward only (never marks a read book unread or a page back; `"read"`, `"page"` or `None`), `safety_copy()` copies the database to `/data/backups/before-import-<date>.db` before a big change (the built-in Import reading plugin does both) |
   | metadata | `creators(authors)` (Plugin API 58: the writers and artists, each name once with its roles), `http` (also `ctx.http`; `http.ProviderError`), `AllProvidersDown` (Plugin API 77: what `ctx.auto_match` raises when no provider answered), `clean_query(folder_name)` (what a folder name is searched as: `(query, year)`, Plugin API 68), `normalize_title`, `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
-  | languages | `N_`, `t`, `tn` (see [Translations](#translations)) |
+  | languages | `N_`, `t`, `tn` (see [Translations](#translations)), `Nn_(singular, plural)` (Plugin API 85: `N_` for a text with a plural form, e.g. a notification's title) |
 
   Anything else in `app` is the app's inside and may change in any version. Check a plugin of yours with
   this MangaVibe checked out (Plugin API 68); it lists every import from outside the SDK and fails if there is one
@@ -1688,7 +1733,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 84 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 85 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 
