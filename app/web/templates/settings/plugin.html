@@ -135,6 +135,6 @@
                 <button class="btn small primary" x-show="shots.avail && !shots.avail.installed"
                         @click="shots.open = false; installAvailable(shots.avail)" :disabled="!!availInstalling">{{ t("Install") }}</button>
                 <button class="btn small" @click="shots.open = false">{{ t("Close") }}</button></span></div>
-            {{ gallery("shots.list", "shots.i", "shots.zoom = !shots.zoom", "shots.zoom") }}
+            {{ gallery("shots.list", "shots.i", "zoomShot($event)", "shots.zoom") }}
           </div>
         </div>
