@@ -223,6 +223,7 @@ installed), plus `categories` at the top: every category key with its label, in 
 | `ctx.web_url(path)` | full address of this plugin's `handle_web` page, as the browser reaches the app (e.g. `http://192.168.1.5:8080/api/plugins/mal/web/callback`) |
 | `ctx.run_in_background(fn, *args)` | run `fn(ctx, *args)` later with its own database session. Pass ids, not rows. Use it for long work started from a button |
 | `ctx.run_in_thread(fn, *args)` | run `fn(ctx, *args)` now, in a thread of the plugin's own (returns it). For a worker that runs for a long time; it must return once `ctx.should_stop()` is `True` |
+| `ctx.every(seconds, fn, *args, first=0)` | run `fn(ctx, *args)` again and again (Plugin API 82): `first` seconds from now, then `seconds` after each run ended, until the plugin is reloaded, updated or switched off. In a thread of its own (it never holds up other plugins' events), each run with a database session of its own, committed after it; a run that raises is rolled back and logged, and the next one still comes. Pass ids, not rows; call it from `on_start` (it runs again after a reload). The built-in Activity log cleans up once a day with it. Instead of a `while not ctx.should_stop(): ... sleep` loop of your own |
 | `ctx.should_stop()` | `True` once the plugin was reloaded, updated or switched off |
 | `ctx.read_page(book, n, max_width=None)` | page `n` (0-based) as image bytes, for every format (PDF and EPUB pages come rendered). `max_width` shrinks larger pages to WebP |
 | `ctx.set_page_data(book, n, value)` / `ctx.get_page_data(book, n)` | the plugin's own value for one page (any JSON value; `None` removes it). Removed with the book, and when its file changes |
@@ -1638,7 +1639,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 81 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 82 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

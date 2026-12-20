@@ -21,7 +21,6 @@ Old entries are removed by a thread of the plugin's own: at start, then once a d
 time is made shorter.
 """
 
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -63,20 +62,12 @@ def clean_up(ctx: Context) -> int:
     return store.remove_older_than(ctx.db, days) if days else 0
 
 
-def _cleaner(ctx: Context) -> None:
-    """The plugin's thread: clean up now, then once a day, until the plugin stops (reloaded, switched off)."""
-    while not ctx.should_stop():
-        try:
-            gone = clean_up(ctx)
-            ctx.db.commit()
-            if gone:
-                ctx.log.info("Removed %d activity entries older than %d days", gone, keep_days(ctx))
-        except Exception:  # e.g. the database is busy: next time
-            ctx.db.rollback()
-            ctx.log.exception("Could not remove old activity entries")
-        until = time.monotonic() + CLEAN_EVERY
-        while time.monotonic() < until and not ctx.should_stop():
-            time.sleep(1)  # short: stopping (a backup import waits for it) mustn't wait long
+def _clean(ctx: Context) -> None:
+    """ctx.every()'s job: now, then once a day, until the plugin stops (a failure, e.g. the database busy, is
+    logged and tried again next time)."""
+    gone = clean_up(ctx)
+    if gone:
+        ctx.log.info("Removed %d activity entries older than %d days", gone, keep_days(ctx))
 
 
 def _ids(entries: list[dict], kind: str) -> set[int]:
@@ -223,7 +214,7 @@ class ActivityLog(Plugin):
 
     def on_start(self, ctx: Context, /) -> None:
         store.ensure_table(ctx.db)
-        ctx.run_in_thread(_cleaner)
+        ctx.every(CLEAN_EVERY, _clean)
 
     def on_activity(self, ctx: Context, entry: dict, /) -> None:
         store.add(ctx.db, entry)

@@ -75,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 81
+API_VERSION = 82
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -1000,6 +1000,39 @@ class Context:
         manager._threads.add(t)
         t.start()
         return t
+
+    def every(self, seconds: float, fn: Callable[..., object], *args: object, first: float = 0.0) -> threading.Thread:
+        """Run fn(ctx, *args) again and again (Plugin API 82, #489): `first` seconds from now, then `seconds`
+        after each run ended, until the plugin is switched off, updated or reloaded. In a thread of its own
+        (run_in_thread: it never holds up other plugins' events), each run with a database session of its own,
+        committed after it. A run that raises is rolled back and logged, and the next one still comes. Pass
+        ids, not database rows. Call it from on_start, which runs again after a reload."""
+        if seconds <= 0:
+            raise ValueError("every() needs a time of more than 0 seconds")
+        plugin = self.plugin
+
+        def wait(ctx: Context, for_seconds: float) -> None:
+            until = time.monotonic() + for_seconds
+            while not ctx.should_stop() and (left := until - time.monotonic()) > 0:
+                time.sleep(min(left, 1.0))  # short: stopping (a backup import waits for it) mustn't wait long
+
+        def loop(ctx: Context) -> None:
+            from app.db import SessionLocal
+
+            wait(ctx, first)
+            while not ctx.should_stop():
+                with SessionLocal() as db:
+                    run = Context(plugin, db)
+                    run._stop = ctx._stop
+                    try:
+                        fn(run, *args)
+                        db.commit()
+                    except Exception:
+                        db.rollback()
+                        log.exception("Plugin %s failed in its every() job %s", plugin.id, getattr(fn, "__name__", fn))
+                wait(ctx, seconds)
+
+        return self.run_in_thread(loop)
 
     def should_stop(self) -> bool:
         """True once the plugin was reloaded, updated or switched off: a thread should return."""
