@@ -80,6 +80,17 @@
     }
   }
 
+  /* under it: which categories the person gets (a switch each; the kit's setting rows, dividers between them) */
+  .notif-page .notif-mute {
+    max-width: 760px;
+    margin: 16px auto 0;
+
+    & h2 {
+      margin: 10px 0 6px;
+      font-size: 16px;
+    }
+  }
+
   /* what both show (ui/macros.html notif_inbox) */
   :is(.notif-pop, .notif-inbox) {
     & .notif-head {

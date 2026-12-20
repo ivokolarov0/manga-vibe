@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 88
+API_VERSION = 89
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -672,7 +672,8 @@ class Context:
         key: str | None = None,
         values: dict | None = None,
     ) -> int:
-        """Put a notification in people's inboxes (Plugin API 85, #513); how many it reached. `category`: one of
+        """Put a notification in people's inboxes (Plugin API 85, #513); how many it reached (since Plugin API 89 not
+        who muted the category: it may be 0). `category`: one of
         the app's (updates, plugins, library, problems) or a key of the plugin's notification_categories. `title`
         and `body`: English texts marked N_() with {name} placeholders that `values` fills in, shown in each
         person's language; a title Nn_(singular, plural) takes its form from values["n"]. `link`: where clicking

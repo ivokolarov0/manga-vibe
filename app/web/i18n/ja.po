@@ -6821,6 +6821,10 @@ msgstr "ライブラリの新着：フォロー中のシリーズを日ごとに
 msgid "What would change"
 msgstr "変わる内容"
 
+#: app/web/templates/views/notifications.html
+msgid "What you're told about"
+msgstr "受け取る通知"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr "NAS やパソコン上での {path} のパス。例：{example1}、{example2}。シリーズのページで表示・コピーできます。"
@@ -6990,8 +6994,16 @@ msgid "You skipped version {version}. A newer one will show here"
 msgstr "バージョン {version} をスキップしました。新しいバージョンはここに表示されます"
 
 #: app/web/static/js/app.js
+msgid "You won't get these any more"
+msgstr "今後これらは届きません"
+
+#: app/web/static/js/app.js
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr "リリース前の main の最新コードが提案されます。動かないことがあり、データベースへの変更は残ります（後のリリースがそれを受け入れる必要があります）。問題が起きたら以前のバージョンに戻してください。"
+
+#: app/web/static/js/app.js
+msgid "You'll get these again"
+msgstr "これらがまた届くようになります"
 
 #: app/plugins/builtin/new_books/page.html
 msgid "You're behind"

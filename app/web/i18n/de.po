@@ -6859,6 +6859,10 @@ msgstr "Was in Ihrer Bibliothek dazugekommen ist: eine Liste nach Tagen für die
 msgid "What would change"
 msgstr "Was sich ändern würde"
 
+#: app/web/templates/views/notifications.html
+msgid "What you're told about"
+msgstr "Worüber du benachrichtigt wirst"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr "Was {path} auf deinem NAS oder Computer ist, z. B. {example1} oder {example2}. Die Serienseite zeigt und kopiert ihn."
@@ -7028,8 +7032,16 @@ msgid "You skipped version {version}. A newer one will show here"
 msgstr "Du hast Version {version} übersprungen. Eine neuere wird hier angezeigt"
 
 #: app/web/static/js/app.js
+msgid "You won't get these any more"
+msgstr "Diese bekommst du nicht mehr"
+
+#: app/web/static/js/app.js
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr "Dir wird der neueste Code auf main angeboten, noch vor dem Release. Er kann fehlerhaft sein, und seine Änderungen an der Datenbank bleiben: Ein späteres Release muss sie übernehmen. Wenn etwas kaputtgeht, geh zu einer früheren Version zurück."
+
+#: app/web/static/js/app.js
+msgid "You'll get these again"
+msgstr "Diese bekommst du wieder"
 
 #: app/plugins/builtin/new_books/page.html
 msgid "You're behind"

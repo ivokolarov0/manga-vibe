@@ -1,8 +1,19 @@
 {#- The Notifications page (#/notifications, #513): all of the person's notifications, with the same tabs and buttons
-    as the bell's panel (ui/macros.html notif_inbox) and more room. Its component is notifPage() in app.js. -#}
+    as the bell's panel (ui/macros.html notif_inbox) and more room; under them, which categories they get (step 5:
+    a switch each, off mutes it). Its component is notifPage() in app.js. -#}
 {% from "ui/macros.html" import notif_inbox with context %}
     <section class="view notif-page" x-data="notifPage()" x-show="$store.app.view === 'notifications'" x-cloak>
       <div class="notif-inbox">
         {{ notif_inbox(page=True) }}
       </div>
+      <!-- each person's own: what's sent in a category that's off doesn't reach them (what they have stays) -->
+      <section class="settings-card notif-mute" x-show="loaded && categories.length">
+        <h2>{{ t("What you're told about") }}</h2>
+        <template x-for="c in categories" :key="c.key">
+          <label x-field class="setting-row">
+            <span class="label"><span x-text="c.label"></span></span>
+            <input type="checkbox" :checked="!muted.includes(c.key)" @change="setMuted(c.key, !$event.target.checked)">
+          </label>
+        </template>
+      </section>
     </section>

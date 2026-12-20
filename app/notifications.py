@@ -24,6 +24,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
+from sqlalchemy import update
 from sqlalchemy.dialects.sqlite import insert
 
 from app.i18n import N_, catalog, current as current_language, fill
@@ -116,6 +117,49 @@ def recipients(db: "Session", to: Recipients) -> list[int]:
     return [u.id for u in people if to == "all" or u.can_manage]
 
 
+MUTED = "notifications_muted"  # each person's own setting (users.personal_key_for): the categories they don't get
+MAX_MUTED = 200
+CATEGORY_NAME = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,119}$")
+
+
+def _names(found: object) -> set[str]:
+    return {c for c in found if isinstance(c, str)} if isinstance(found, list) else set()
+
+
+def muted(db: "Session", user_id: int) -> set[str]:
+    """The categories this person muted (step 5 of #513): nothing new in them reaches them. Their own only: unlike
+    the app's personal settings, the owner's choice is nobody else's default."""
+    return muted_of(db, [user_id]).get(user_id, set())
+
+
+def muted_of(db: "Session", user_ids: Iterable[int]) -> dict[int, set[str]]:
+    """{user id: muted categories} for several people, in one query (send() asks for everyone it sends to)."""
+    from app import users
+    from app.models import Setting
+
+    keys = {users.personal_key_for(uid, MUTED): uid for uid in user_ids}
+    if not keys:
+        return {}
+    rows = db.query(Setting.key, Setting.value).filter(Setting.key.in_(list(keys))).all()
+    return {keys[k]: _names(v) for k, v in rows}
+
+
+def set_muted(db: "Session", user_id: int, names: Iterable[str]) -> list[str]:
+    """Save the categories this person mutes, at most MAX_MUTED. Only categories there are: the app's, the running
+    plugins', the ones their notifications have, and ones they muted before (a plugin that's off keeps its mute);
+    other names are left out. Not committed."""
+    from app import users
+    from app.db import set_setting
+
+    known = set(categories()) | muted(db, user_id)
+    known |= {c for (c,) in db.query(Notification.category).filter(Notification.user_id == user_id).distinct()}
+    found = sorted({c for c in names if isinstance(c, str) and CATEGORY_NAME.match(c) and c in known})
+    if len(found) > MAX_MUTED:
+        raise ValueError(f"At most {MAX_MUTED} muted categories")
+    set_setting(db, users.personal_key_for(user_id, MUTED), found)
+    return found
+
+
 def _text(value: object, most: int, what: str) -> str:
     """The text as given (a title or body is a msgid: cut or changed, its translation wouldn't be found)."""
     if not isinstance(value, str):
@@ -137,7 +181,11 @@ def send(
     plugin: "Plugin | None" = None,
 ) -> int:
     """Put a notification in the inbox of everyone `to` means; how many it reached. Not committed. `plugin`: the
-    sender (ctx.notify gives it), else the app. ValueError for a category, link or recipients it doesn't know."""
+    sender (ctx.notify gives it), else the app. ValueError for a category, link or recipients it doesn't know.
+
+    Someone who muted the category isn't reached (not counted): nothing new is added for them. A notification with
+    this `key` they have already is still brought up to date ("1.8 is out" becoming "1.9 is out"), as read or unread
+    as it was, so it never stays behind; muting doesn't delete what they have."""
     category = category_of(category, plugin)
     if isinstance(title, str):
         singular, plural = _text(title, MAX_TITLE, "title"), None
@@ -157,7 +205,10 @@ def send(
         raise ValueError(f"A notification's values are a dict, not {values!r}")
     clean = {str(k): v if isinstance(v, (int, float, str)) else str(v) for k, v in (values or {}).items()}
     sender = plugin.id if plugin is not None else ""
-    people = recipients(db, to)
+    everyone = recipients(db, to)
+    mutes = muted_of(db, everyone)
+    people = [uid for uid in everyone if category not in mutes.get(uid, ())]
+    quiet = [uid for uid in everyone if category in mutes.get(uid, ())]
     fields = {
         "category": category,
         "title": singular,
@@ -178,9 +229,17 @@ def send(
                 .values(**row)
                 .on_conflict_do_update(index_elements=["user_id", "plugin", "key"], set_=fields)
             )
+    if key is not None and quiet:  # muted: only what they have is brought up to date, its read state kept
+        same = {k: v for k, v in fields.items() if k not in ("created_at", "read_at")}
+        db.execute(
+            update(Notification)
+            .where(Notification.user_id.in_(quiet), Notification.plugin == sender, Notification.key == key)
+            .values(**same)
+        )
     if key is not None:  # a replaced row this session already holds is read again (sessions don't expire on commit)
+        touched = set(everyone)
         for obj in list(db.identity_map.values()):
-            if isinstance(obj, Notification) and obj.plugin == sender and obj.key == key and obj.user_id in people:
+            if isinstance(obj, Notification) and obj.plugin == sender and obj.key == key and obj.user_id in touched:
                 db.expire(obj)
     db.flush()
     return len(people)

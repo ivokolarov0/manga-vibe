@@ -245,6 +245,62 @@ def test_the_api_is_each_persons_own(client, accounts):
         assert [n.title for n in _rows(db)] == ["Theirs"]
 
 
+def test_muted_categories_dont_reach_that_person(client, accounts):
+    """Step 5: each person mutes categories of their own; what's sent in them doesn't reach them, what they have
+    stays."""
+    try:
+        with SessionLocal() as db:
+            notifications.send(db, "library", "Before", to="all")
+            db.commit()
+        version = client.get("/api/notifications", params={"limit": 0}).json()["version"]
+        r = client.put("/api/notifications/muted", json={"categories": ["library", "Not A Name!", "typo", "library"]})
+        assert r.json() == {"categories": ["library"]}  # only categories there are, each once
+        assert client.get("/api/notifications/muted").json() == {"categories": ["library"]}
+        assert client.get("/api/notifications").json()["muted"] == ["library"]
+        # another device's open page sees it: the version the bell polls changes with the mutes
+        assert client.get("/api/notifications", params={"limit": 0}).json()["version"] != version
+        with SessionLocal() as db:
+            assert notifications.send(db, "library", "After", to="all") == 2  # Mia and Kid, not the owner
+            assert notifications.send(db, "updates", "Other category", to=1) == 1
+            db.commit()
+            mine = [n.title for n in _rows(db, 1)]
+            assert mine == ["Before", "Other category"]  # what they had stays
+            assert [n.title for n in _rows(db, 7)] == ["Before", "After"]  # muting is each person's own
+        assert client.put("/api/notifications/muted", json={"categories": ["x"] * 201}).status_code == 422
+    finally:
+        client.put("/api/notifications/muted", json={"categories": []})
+    with SessionLocal() as db:
+        assert notifications.muted(db, 1) == set()
+
+
+def test_a_muted_persons_keyed_one_is_still_brought_up_to_date(client):
+    """Muted: nothing new, but "1.8 is out" they have becomes "1.9 is out", as read or unread as it was."""
+    try:
+        with SessionLocal() as db:
+            notifications.send(db, "updates", "Out: {v}", values={"v": "1.8"}, key="app", to=1)
+            db.commit()
+        client.put("/api/notifications/muted", json={"categories": ["updates"]})
+        with SessionLocal() as db:
+            assert notifications.send(db, "updates", "Out: {v}", values={"v": "1.9"}, key="app", to=1) == 0
+            assert notifications.send(db, "updates", "Something new", to=1) == 0
+            db.commit()
+            [n] = _rows(db, 1)
+            assert n.values == {"v": "1.9"} and n.read_at is None
+            n.read_at = now()
+            db.commit()
+            notifications.send(db, "updates", "Out: {v}", values={"v": "2.0"}, key="app", to=1)
+            db.commit()
+            [n] = _rows(db, 1)
+            assert n.values == {"v": "2.0"} and n.read_at is not None  # read stays read
+    finally:
+        client.put("/api/notifications/muted", json={"categories": []})
+
+
+def test_the_page_has_the_mute_switches(client):
+    page = client.get("/").text
+    assert 'class="settings-card notif-mute"' in page and "setMuted(c.key" in page
+
+
 def test_a_gone_plugins_category_is_still_listed(client):
     with SessionLocal() as db:
         db.add(Notification(user_id=1, category="gone-plugin.news", title="Old", plugin="gone-plugin"))

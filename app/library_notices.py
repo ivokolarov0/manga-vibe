@@ -217,7 +217,7 @@ def folders_checked(db: "Session", checked: dict[int, str], missing: set[int], e
         for lib_id, name in checked.items():
             key = f"folder-missing:{lib_id}"
             if lib_id in missing and lib_id not in sent:
-                notifications.send(
+                reached = notifications.send(
                     db,
                     "problems",
                     N_("The folder of {library} isn't there"),
@@ -227,7 +227,8 @@ def folders_checked(db: "Session", checked: dict[int, str], missing: set[int], e
                     key=key,
                     values={"library": name},
                 )
-                sent.add(lib_id)
+                if reached:  # every admin muted Problems: told at a scan after one turns them on again
+                    sent.add(lib_id)
             elif lib_id not in missing and lib_id in sent:
                 _withdraw(db, key)
                 sent.discard(lib_id)
@@ -251,7 +252,7 @@ def plugin_failed(db: "Session", name: str, label: str, error: str) -> None:
         first = (error or "").strip().splitlines()[0][:300] if (error or "").strip() else ""
         if sent.get(name) == first:
             return
-        notifications.send(
+        reached = notifications.send(
             db,
             "plugins",
             N_("{plugin} didn't start"),
@@ -261,8 +262,9 @@ def plugin_failed(db: "Session", name: str, label: str, error: str) -> None:
             key=f"plugin-failed:{name}",
             values={"plugin": label, "error": first},
         )
-        sent[name] = first
-        set_setting(db, PLUGINS_SENT, sent)
+        if reached:  # every admin muted Plugins: told at a start after one turns them on again
+            sent[name] = first
+            set_setting(db, PLUGINS_SENT, sent)
         db.commit()
     except Exception:
         log.exception("Could not tell that plugin %s failed", name)
