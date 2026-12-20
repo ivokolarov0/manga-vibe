@@ -164,6 +164,11 @@ uses (its permissions) and asks you before any of it runs, checks that it loads,
 have yet come first; the ones you have are listed under *Installed*. Search it by name, description
 or category. The tab shows how many plugins you don't have yet.
 
+A plugin with screenshots has a **Screenshots** button. Each one shows part of the app with the bit
+the plugin adds outlined, and a caption. **‹** and **›** (or the arrow keys) go through them, and a
+click on a picture shows it at its full size. They're on the plugin's own page too once you've
+installed it.
+
 ### Plugin sources
 
 A source is a list of plugins someone publishes (a `plugins.json` file, see

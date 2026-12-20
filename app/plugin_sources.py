@@ -37,7 +37,7 @@ from urllib.parse import quote, urlparse
 import httpx
 from sqlalchemy.orm import Session
 
-from app import config, plugin_updates as pu
+from app import config, plugin_screenshots, plugin_updates as pu
 from app.plugins import CATEGORIES, Plugin, manager
 
 OFFICIAL = "ivokolarov0/manga-vibe"
@@ -219,6 +219,8 @@ def _entry(raw: object) -> dict | None:
         "file": file or None,
         "folder": folder or None,
         "homepage": homepage,
+        # pictures of what it adds (#510): paths in its repo, read at the newest release's tag
+        "screenshots": plugin_screenshots.clean(raw.get("screenshots")),
     }
 
 
@@ -339,10 +341,13 @@ def declared_permissions(path: Path, plugin_id: str) -> list[str] | None:
     return None
 
 
-def _find(db: Session, url: str, plugin_id: str) -> dict:
-    if url not in urls(db):
+def find(db: Session, url: str, plugin_id: str) -> dict:
+    """The entry of `plugin_id` in the listed source `url`. Only a listed source's own address is read,
+    never the one asked with (it comes from a request)."""
+    listed = next((u for u in urls(db) if u == url), None)
+    if listed is None:
         raise pu.UpdateError("That source isn't listed")
-    e = next((x for x in _read(db, url)["plugins"] if x["id"] == plugin_id), None)
+    e = next((x for x in _read(db, listed)["plugins"] if x["id"] == plugin_id), None)
     if e is None:
         raise pu.UpdateError("That source doesn't list this plugin (any more). Press Refresh.")
     return e
@@ -352,7 +357,7 @@ def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = 
     """Install a source's plugin at its repo's newest release into plugins/, reload and start it.
     Raises UpdateError (NeedsApproval for permissions the owner hasn't approved yet)."""
     with pu._lock:
-        e = _find(db, url, plugin_id)
+        e = find(db, url, plugin_id)
         if plugin_id in manager.plugins:
             raise pu.UpdateError(f"{e['name']} is installed already")
         name = e["file"] or e["folder"]

@@ -208,6 +208,9 @@
                           <small x-text="`github.com/${a.repo}`"></small>
                         </span>
                         <span class="row-buttons">
+                          <!-- what it adds, outlined (#510), before it's installed -->
+                          <button class="btn small" x-show="a.screenshots?.length" @click.stop="openShots(a.name, availShots(a), 0, a)"
+                                  x-text="tn('{n} screenshot', '{n} screenshots', a.screenshots?.length || 0)"></button>
                           <span class="chip" x-show="a.installed"
                                 x-text="a.builtin ? t('Built in') : t('Installed v{version}', { version: a.installed_version })"></span>
                           <button class="btn small primary" x-show="!a.installed" @click.stop="installAvailable(a)"

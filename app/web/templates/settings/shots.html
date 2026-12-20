@@ -1,0 +1,27 @@
+{#- A plugin's screenshots (#510), one at a time: the picture with what the plugin adds outlined over it
+    (shotOverlay in app.js), its caption, Back / Next and which one it is. `list` and `index` are Alpine
+    expressions: the screenshots ({src, caption, highlight}) and the one shown; `click`: what a click on
+    the picture does; `zoom`: when the picture is shown at its own size. -#}
+{% macro gallery(list, index, click, zoom="") -%}
+            <div class="shots" x-show="{{ list }}.length"{% if zoom %} :class="{ zoom: {{ zoom }} }"{% endif %}>
+              <template x-if="{{ list }}[{{ index }}]">
+                <div class="shot-frame" @click="{{ click }}">
+                  <span class="shot-pic">
+                    <img :src="{{ list }}[{{ index }}].src" :alt="{{ list }}[{{ index }}].caption || t('Screenshot')"
+                         @load="$el.closest('.shot-frame').classList.remove('broken')"
+                         @error="$el.closest('.shot-frame').classList.add('broken')">
+                    <span x-html="shotOverlay({{ list }}[{{ index }}])"></span>
+                  </span>
+                  <span class="shot-error">{{ t("The screenshot can't be shown right now.") }}</span>
+                </div>
+              </template>
+              <div class="shot-caption">
+                <button class="btn small" x-show="{{ list }}.length > 1" :disabled="{{ index }} === 0"
+                        @click="{{ index }} = Math.max(0, {{ index }} - 1)" aria-label="{{ t('Back') }}">‹</button>
+                <span class="text" x-text="{{ list }}[{{ index }}]?.caption || ''"></span>
+                <span class="n" x-show="{{ list }}.length > 1" x-text="`${ {{ index }} + 1} / ${ {{ list }}.length}`"></span>
+                <button class="btn small" x-show="{{ list }}.length > 1" :disabled="{{ index }} >= {{ list }}.length - 1"
+                        @click="{{ index }} = Math.min({{ list }}.length - 1, {{ index }} + 1)" aria-label="{{ t('Next') }}">›</button>
+              </div>
+            </div>
+{%- endmacro %}

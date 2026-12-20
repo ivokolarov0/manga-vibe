@@ -3152,6 +3152,41 @@ function settingsView() {
         .map((a) => ({ ...a, official: !!names[a.source]?.official, sourceName: names[a.source]?.name || "" }))
         .sort((a, b) => (a.installed - b.installed) || a.name.localeCompare(b.name));
     },
+    // ---- a plugin's screenshots (#510): what it adds, outlined over the picture ----
+    // the big view (settings/plugin.html): its title, the screenshots, the one shown, whether it's at its own
+    // size, and the source's plugin when it's opened from Get more (its Install button)
+    shots: { open: false, title: "", list: [], i: 0, zoom: false, avail: null },
+    openShots(title, list, i = 0, avail = null) {
+      this.shots = { open: true, title, list, i, zoom: false, avail };
+    },
+    // a source's plugin: the pictures come from its repo at the newest release, through the server
+    availShots(a) {
+      return (a.screenshots || []).map((s, n) => ({
+        ...s, src: `/api/plugins/available/screenshot?${new URLSearchParams({ source: a.source, plugin: a.id, n })}` }));
+    },
+    // the open plugin page's: its own (a folder plugin's), else the ones its source lists
+    get pluginShots() {
+      const p = this.plugin;
+      if (!p) return [];
+      if (p.screenshots?.length) {
+        return p.screenshots.map((s, n) => ({
+          ...s, src: `/api/plugins/${encodeURIComponent(p.id)}/screenshots/${n}?v=${encodeURIComponent(p.version)}` }));
+      }
+      const a = this.avail.plugins.find((x) => x.id === p.id && x.screenshots?.length);
+      return a ? this.availShots(a) : [];
+    },
+    // the outlines over a screenshot: an SVG as big as the picture (0–100 both ways, like the rectangles'
+    // percent), the rest dimmed by a path with a hole per rectangle
+    shotOverlay(s) {
+      const boxes = (s?.highlight || []).map((b) => [b.x, b.y, b.w, b.h].map(Number))
+        .filter((b) => b.every(Number.isFinite));
+      if (!boxes.length) return "";
+      const holes = boxes.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join("");
+      const rings = boxes.map(([x, y, w, h]) =>
+        `<rect class="ring" x="${x}" y="${y}" width="${w}" height="${h}" vector-effect="non-scaling-stroke"/>`).join("");
+      return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`
+        + `<path class="dim" d="M0 0H100V100H0z${holes}"/>${rings}</svg>`;
+    },
     async loadAvailable(refresh = false) {
       this.availBusy = true;
       try {

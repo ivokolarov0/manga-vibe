@@ -1,3 +1,4 @@
+{% from "settings/shots.html" import gallery with context %}
         <!-- one plugin's page (#/settings/plugin-<id>); back to Plugins: the breadcrumbs above it -->
         <section class="plugin-page" x-show="section === 'plugin'">
           <template x-if="!plugin">
@@ -25,6 +26,10 @@
                 <div class="plugin-uses"><small>{{ t("Uses:") }}</small>
                   <ul><template x-for="x in plugin.permissions"><li x-text="x"></li></template></ul></div>
               </template>
+              <!-- what it adds, outlined (#510): its own screenshots, else its source entry's. A click shows it bigger -->
+              <div x-data="{ i: 0 }" x-effect="plugin.id; i = 0">
+                {{ gallery("pluginShots", "i", "openShots(plugin.name, pluginShots, i)") }}
+              </div>
               <label x-field class="setting-row">
                 <span class="label"><span>{{ t("On") }}</span>
                   <!-- the only plugin doing a job the app needs: it stays on until another one does it -->
@@ -118,3 +123,18 @@
             </div>
           </template>
         </section>
+
+        <!-- a plugin's screenshots as big as the window allows (Get more's Screenshots button, a click on the
+             plugin page's); outside the sections, so both can open it. Left / Right go through them -->
+        <div class="modal shots-dialog" x-show="shots.open" x-cloak x-dialog="shots.open = false"
+             @keydown.left="shots.i = Math.max(0, shots.i - 1)"
+             @keydown.right="shots.i = Math.min(shots.list.length - 1, shots.i + 1)">
+          <div>
+            <div class="sheet-head"><b x-text="shots.title"></b>
+              <span class="btn-row">
+                <button class="btn small primary" x-show="shots.avail && !shots.avail.installed"
+                        @click="shots.open = false; installAvailable(shots.avail)" :disabled="!!availInstalling">{{ t("Install") }}</button>
+                <button class="btn small" @click="shots.open = false">{{ t("Close") }}</button></span></div>
+            {{ gallery("shots.list", "shots.i", "shots.zoom = !shots.zoom", "shots.zoom") }}
+          </div>
+        </div>

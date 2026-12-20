@@ -597,7 +597,7 @@ msgstr ""
 msgid "Automatic: {mode}"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/shots.html
 msgid "Back"
 msgstr ""
 
@@ -1059,7 +1059,7 @@ msgstr ""
 msgid "Clear…"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html app/web/templates/shell/toasts.html
 msgid "Close"
 msgstr ""
 
@@ -3443,7 +3443,7 @@ msgstr ""
 msgid "Newest first"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/settings/shots.html
 msgid "Next"
 msgstr ""
 
@@ -3601,6 +3601,10 @@ msgstr ""
 
 #: app/main.py
 msgid "No such plugin style"
+msgstr ""
+
+#: app/api/system.py
+msgid "No such screenshot"
 msgstr ""
 
 #: app/api/books.py
@@ -5009,6 +5013,10 @@ msgstr ""
 msgid "Score"
 msgstr ""
 
+#: app/web/templates/settings/shots.html
+msgid "Screenshot"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/want_to_read/page.html
 msgid "Search"
 msgstr ""
@@ -5871,6 +5879,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "The screen is upright or narrow now, so one page shows at a time."
+msgstr ""
+
+#: app/web/templates/settings/shots.html
+msgid "The screenshot can't be shown right now."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -7274,6 +7286,12 @@ msgstr ""
 #: app/plugins/builtin/import_progress/settings.html
 msgid "{n} read"
 msgid_plural "{n} read"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/templates/settings/plugins.html
+msgid "{n} screenshot"
+msgid_plural "{n} screenshots"
 msgstr[0] ""
 msgstr[1] ""
 
