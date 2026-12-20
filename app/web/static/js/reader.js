@@ -525,13 +525,13 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
       <a class="d-opt" id="r-settings" href="#/settings/reader">${ICONS.settings}<span>${esc(t("Reader settings"))}</span></a>
       <!-- last, after a line: everything a plugin adds, one row per plugin -->
       ${plugins.length ? `<div class="d-head d-plugins">${esc(t("Plugins"))}</div>` : ""}
-      ${plugins.map((p) => `<button class="d-opt d-toggle d-more" data-panel="plugin:${esc(p.id)}">${ICONS.plugin}
+      ${plugins.map((p) => `<button class="d-opt d-toggle d-more" data-panel="plugin:${esc(p.id)}" data-plugin="${esc(p.id)}">${ICONS.plugin}
         <span>${esc(p.name)}</span><b data-ov-state="${p.overlay ? esc(p.id) : ""}"></b></button>`).join("")}
     </aside>
     ${drawerPanel("bookmarks", t("Bookmarks"), `<div class="bm-list" id="r-bm-list"></div>`)}
     ${plugins.map((p) => drawerPanel(`plugin:${p.id}`, p.name, `
-      ${p.overlay ? `<button class="d-opt d-toggle" data-ov="${esc(p.id)}">${ICONS.overlay}<span>${esc(p.overlay.label)}</span><b></b></button>` : ""}
-      ${p.actions.map((i) => `<button class="d-opt" data-act="${i}">${ICONS.plugin}<span>${esc(book.actions[i].label)}</span></button>`).join("")}
+      ${p.overlay ? `<button class="d-opt d-toggle" data-ov="${esc(p.id)}" data-plugin="${esc(p.id)}">${ICONS.overlay}<span>${esc(p.overlay.label)}</span><b></b></button>` : ""}
+      ${p.actions.map((i) => `<button class="d-opt" data-act="${i}" data-plugin="${esc(p.id)}">${ICONS.plugin}<span>${esc(book.actions[i].label)}</span></button>`).join("")}
       ${p.overlay && canSay ? `<div class="d-head">${esc(t("Read aloud"))}</div>
         <button class="d-opt d-toggle" data-say="on">${ICONS.speak}<span>${esc(t("Read aloud"))}</span><b></b></button>
         <p class="d-hint" data-say="hint" hidden>${esc(t("Switch {overlay} on above to hear its text.", { overlay: p.overlay.label }))}</p>
@@ -1261,7 +1261,7 @@ function ovDraw(i) {
   // only plain class names from plugins: letters, digits, - and _
   const cls = (s) => s.split(/\s+/).filter((c) => /^[\w-]+$/.test(c)).join(" ");
   layer.innerHTML = layers.flatMap((l) => l.boxes.filter((b) => !b.hidden).map((b) =>
-    `<div class="ov-box ov-${esc(l.plugin)} ${cls(b.cls)}" style="left:${pct(b.x)};top:${pct(b.y)};`
+    `<div class="ov-box ov-${esc(l.plugin)} ${cls(b.cls)}" data-plugin="${esc(l.plugin)}" style="left:${pct(b.x)};top:${pct(b.y)};`
     + `width:${pct(b.w)};height:${pct(b.h)}"${b.title ? ` title="${esc(b.title)}"` : ""}>`
     + `<span>${esc(b.text)}</span>`
     // the × goes to the corner away from the nearer screen edge: the title bar is at the top, the

@@ -21,9 +21,9 @@
             <!-- its pages, one under the other in a panel, a line between them. Needs attention (in Library)
                  has the count of all its lists, dimmed at 0, red when a list that's a problem has rows -->
             <ul class="settings-list" x-show="c.pages.length">
-              <template x-for="[k, label, icon] in c.pages" :key="k">
+              <template x-for="[k, label, icon, pid] in c.pages" :key="k">
                 <li>
-                  <a :href="pageHref(k)">
+                  <a :href="pageHref(k)" :data-plugin="pid || null">
                     <span class="ico" aria-hidden="true" x-html="navIcon(icon)"></span><span class="label" x-text="label"></span>
                     <span class="count alert" x-show="k !== 'attention' && pageAlerts(k)" x-text="pageAlerts(k)"></span>
                     <template x-if="k === 'attention'">
