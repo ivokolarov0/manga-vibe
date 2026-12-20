@@ -345,8 +345,19 @@ document.addEventListener("alpine:init", () => {
       const y = scrollTarget;
       queueMicrotask(() => { scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); });
     }
+    requestAnimationFrame(navTabInView);
   }
   window.addEventListener("hashchange", route);
+
+  /* the bar under the top bar on a phone scrolls sideways when its entries don't fit (layout.css): the
+     current one is brought into view, only sideways (scrollIntoView could move the page too) */
+  function navTabInView() {
+    const nav = document.getElementById("bottomnav"), a = nav?.querySelector(":scope > .active, :scope > * > .active");
+    if (!a || nav.scrollWidth <= nav.clientWidth) return;
+    const n = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+    if (r.left < n.left) nav.scrollLeft -= n.left - r.left + 16;
+    else if (r.right > n.right) nav.scrollLeft += r.right - n.right + 16;
+  }
 
   /* the badge polls a cheap count; the full lists (all books, for gaps) only load inside Settings */
   async function refreshAttentionCount() {

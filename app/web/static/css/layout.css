@@ -338,6 +338,29 @@
         background: none !important;
       }
 
+      /* a phone: the entries fill the bar, but never squeeze their labels; when they don't fit (a small
+         phone, plugins' entries, a longer language), the bar scrolls sideways on its own, not the page,
+         and the current one is scrolled into view (navTabInView in app.js) */
+      @media (max-width: 699px) {
+        overflow: auto hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+          display: none;
+        }
+
+        & :is(a, button.nav-entry) {
+          flex: 1 0 auto;
+          padding: 0 10px 0 2px;
+          white-space: nowrap;
+        }
+
+        & .nav-ic {
+          width: 24px;
+        }
+      }
+
       @media (min-width: 700px) {
         padding: 0 max(8px, (100% - var(--page-max)) / 2 + 8px);
 
