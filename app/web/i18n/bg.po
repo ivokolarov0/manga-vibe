@@ -827,6 +827,10 @@ msgstr "Размер на картите"
 msgid "Card width"
 msgstr "Ширина на картите"
 
+#: app/web/templates/ui/macros.html
+msgid "Categories"
+msgstr "Категории"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Ch {first}–{last}"
 msgstr "Гл. {first}–{last}"
@@ -979,13 +983,17 @@ msgstr "Изберете дата"
 msgid "Choose another"
 msgstr "Избери друга"
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr "Изчисти"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/ui/macros.html
 msgid "Clear all"
 msgstr "Изчисти всички"
+
+#: app/web/static/js/app.js
+msgid "Clear all notifications?"
+msgstr "Да се изтрият ли всички известия?"
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Clear filters"
@@ -1030,6 +1038,10 @@ msgstr "Да се изчисти ли напредъкът?"
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
 msgstr "Изчисти търсенето"
+
+#: app/web/static/js/app.js
+msgid "Clear the {name} notifications?"
+msgstr "Да се изтрият ли известията в {name}?"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Clear volume (use the file names')"
@@ -1315,7 +1327,7 @@ msgstr "Режим на четене по подразбиране"
 msgid "Defaults"
 msgstr "По подразбиране"
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js app/web/templates/ui/macros.html
 msgid "Delete"
 msgstr "Изтрий"
 
@@ -2863,7 +2875,7 @@ msgstr "Зареждани от сайтовете"
 msgid "Loading the plugin sources…"
 msgstr "Зареждане на източниците на добавки…"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr "Зареждане…"
 
@@ -3048,6 +3060,10 @@ msgstr "Манхва"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "manual"
 msgstr "ръчно"
+
+#: app/web/templates/ui/macros.html
+msgid "Mark all as read"
+msgstr "Всички като прочетени"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Mark all read"
@@ -3777,6 +3793,10 @@ msgstr "Нищо ново в поредиците, които следите (ч
 msgid "Nothing new yet."
 msgstr "Още нищо ново."
 
+#: app/web/templates/ui/macros.html
+msgid "Nothing new. What the app and your plugins tell you shows up here."
+msgstr "Няма нищо ново. Тук се появява това, което приложението и приставките ти съобщават."
+
 #: app/plugins/builtin/want_to_read/page.html
 msgid "Nothing on it yet."
 msgstr "Още няма нищо в него."
@@ -3828,6 +3848,18 @@ msgstr "Още нищо."
 #: app/api/notifications.py
 msgid "Notification not found"
 msgstr "Известието не е намерено"
+
+#: app/web/static/js/app.js app/web/templates/ui/macros.html
+msgid "Notifications"
+msgstr "Известия"
+
+#: app/web/templates/ui/macros.html
+msgid "Notifications ({n} unread)"
+msgstr "Известия ({n} непрочетени)"
+
+#: app/web/templates/ui/macros.html
+msgid "Notifications, {n} unread"
+msgstr "Известия, {n} непрочетени"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Novel"
@@ -6039,6 +6071,10 @@ msgstr "Тези поредици са свързани с един и същ з
 msgid "They stay on the server; only this device's copies go."
 msgstr "Те остават на сървъра; изтриват се само копията на това устройство."
 
+#: app/web/static/js/app.js
+msgid "They're deleted for you only. This can't be undone."
+msgstr "Изтриват се само за теб. Това не може да се отмени."
+
 #: app/plugins/builtin/accounts/accounts.js
 msgid "They're logged out everywhere and log in with the new one."
 msgstr "Акаунтът излиза навсякъде и влиза с новата парола."
@@ -6451,7 +6487,7 @@ msgstr "Без оценка"
 msgid "Unrated series: hide or show"
 msgstr "Поредици без оценка: hide или show"
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/templates/ui/macros.html
 msgid "Unread"
 msgstr "Непрочетена"
 
@@ -6658,6 +6694,10 @@ msgstr "Вертикален режим: бутонът за пускане до
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
 msgstr "Изглед"
+
+#: app/web/templates/ui/macros.html
+msgid "View all"
+msgstr "Виж всички"
 
 #: app/web/templates/settings/bookshelf.html
 msgid "View from above"

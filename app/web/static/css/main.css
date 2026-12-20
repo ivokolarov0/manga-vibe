@@ -38,6 +38,7 @@
 /* shared components */
 @import url("match.css");
 @import url("edit.css");
+@import url("notifications.css");
 
 /* pages */
 @import url("library.css");

@@ -166,6 +166,8 @@ VIEWS = {
         "template": "views/nav.html",
         "slots": {"topbar": "buttons in the top bar (e.g. the account menu)"},
         "parts": {"settings_link": "the Settings button"},
+        # given too, but leaving it out is only a warning: the notifications bell and its panel (Plugin API 86)
+        "optional_parts": {"notifications_bell": "the notifications bell"},
     },
     # optional: nothing is drawn while no plugin does the job (the section and its menu entry are gone)
     "settings-library": {
@@ -548,7 +550,7 @@ def part_functions(spec: dict, used: set[str]) -> dict[str, Callable[..., Any]]:
 
         return draw
 
-    return {name: part(name) for name in spec.get("parts", {})}
+    return {name: part(name) for name in [*spec.get("parts", {}), *spec.get("optional_parts", {})]}
 
 
 def draw_view(plugin: Plugin, spec: dict, context: dict) -> tuple[Markup, set[str], set[str]]:
@@ -619,6 +621,11 @@ def view_warnings(plugin: Plugin) -> list[str]:
             if part not in parts:
                 out.append(
                     f"Its {name} view leaves out {part}() ({what}), which it must keep: the built-in one is used"
+                )
+        for part, what in spec.get("optional_parts", {}).items():
+            if part not in parts:
+                out.append(
+                    f"Its {name} view leaves out {part}() ({what}), so nobody can see or read their notifications"
                 )
         for slot, what in spec["slots"].items():
             if slot not in used:

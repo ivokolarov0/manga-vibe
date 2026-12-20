@@ -2364,3 +2364,23 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   account's go with it (`users.forget`).
 - **Step 1 of 5** (Plugin API 85): the core and API. The bell and panel, updates instead of the big box, the
   library and problem senders, and muting with MCP tools follow, one PR each.
+
+### The bell and panel (step 2, Plugin API 86)
+
+- **In the top bar, next to Settings**, in both built-in navs (the sidebar's top bar too): a bell is where people
+  look for it, and the sidebar's column is for places, not things that pop up.
+- **A new nav part, `notifications_bell()`, that's optional:** a nav plugin written before it still draws (only a
+  warning in Settings → Plugins). Making it required like `settings_link()` would have swapped every third-party nav
+  for the built-in one on the update.
+- **The panel is the kit's menu as a popover** (`x-menu` with `popover`), not a page: it opens over what you're
+  reading and Escape, a click outside or Tab out closes it. On phones it spans the top bar's width. No CSS anchor
+  positioning: Firefox doesn't have it, and the kit's menu already keeps the pop-up on the screen.
+- **Tabs only for the categories that have notifications**, with All first, so a fresh install shows no row of
+  empty tabs. Mark all as read and Clear all act on the open tab; Clear asks first.
+- **The count polls every minute** (`?limit=0`, counts only), like the Needs attention count; a tab in the
+  background asks nothing. The full list is loaded only when the panel opens.
+- **Links:** an address in the app opens in place (the panel closes), a web page in a new tab (`noopener`).
+- **A page as well** (owner's request): `#/notifications`, reached by the panel's **View all**. The panel keeps the
+  newest 30 so it opens fast; the page loads up to 500. A core page (not a plugin's `#/p/…`), since the bell is the
+  core's. Both draw one markup (`notif_inbox` in ui/macros.html) and one component (`notifList` in app.js), so they
+  can't drift apart; `$store.app.notifDirty` keeps them in step. The bell is highlighted while the page is open.

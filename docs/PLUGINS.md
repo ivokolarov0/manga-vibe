@@ -434,12 +434,23 @@ calls it `<plugin id>.releases` and shows it as a tab while the plugin is switch
 that name) when it's off or gone. `ctx.notify("releases", ...)` sends in it.
 
 **The API** (each person only ever sees and changes their own): `GET /api/notifications` (`category`, `limit` up
-to 500, 100 when not given; `limit=0` gives only the counts) answers `{items, categories, unread, unread_total}`:
+to 500, 100 when not given; `limit=0` gives only the counts) answers `{items, categories, unread, unread_total, version}` (`version`: changes whenever the inbox does):
 the items newest first, each `{id, category, title, body, link, plugin, created_at, read}` in the person's language;
 the categories `[{key, label, icon}]`; `unread` the count per category. `POST /api/notifications/{id}/read` and
 `POST /api/notifications/read` (all, or `?category=`) mark read; `DELETE /api/notifications/{id}` and `DELETE
 /api/notifications` (all, or `?category=`) delete. Read ones older than 90 days are removed (once a day), and an
 account's go with it.
+
+**The bell** (Plugin API 86): the top bar has a bell with the unread count, polled every minute while the tab is in
+view (`?limit=0`, like the Needs attention count). It opens a panel: the newest first, a tab per category that has
+any (All first), Mark all as read and Clear all (for the open tab: all, or that category's; Clear asks first), and a
+delete button on each row. Clicking one marks it read and follows its link: an address in the app opens there, a web
+page in a new tab. A nav of your own draws it with `{{ notifications_bell() }}` (see
+[The view:nav job](#the-viewnav-job)). The panel shows the newest 30; its **View all** opens the **Notifications
+page**, `#/notifications` (up to 500, the same tabs and buttons in a card, and each row says its category). The two
+stay in step: a change in one loads the other again while it's on the screen, and so does any change the poll sees
+(its answer's `version` changes whenever the inbox does: one added, replaced, read or deleted, on any device). Tabs
+and Mark all as read go by the server's unread counts, so an unread one older than what's loaded still has its tab.
 
 The app sends with `app.notifications.send(db, category, title, ...)`, the same arguments.
 
@@ -1534,6 +1545,10 @@ tabs above the grid are hidden while the column shows them). A nav of your own m
 Plugin API 25: `{{ settings_link(nav=True) }}` draws the Settings button as an entry of that bar (icon in a
 `.nav-ic`, then "Settings"), not as an icon button. The sidebar is the fallback (`builtin_for` prefers
 the built-in plugin that's `enabled_by_default`).
+Plugin API 86 (#513): **keep `{{ notifications_bell() }}`** too, the bell with the person's unread count
+(`$store.app.unread`) and the panel of their notifications ([Notifications](#notifications)); both built-in
+navs have it in the top bar. Leaving it out isn't an error (the view is still drawn, and Settings → Plugins
+warns), but nobody can read their notifications then.
 
 Settings → Plugins shows the plugins that do one exclusive job as one row, named after the job, once there
 are two or more of them: closed, it says which one is in use and how many there are; opened, each has a
@@ -1778,7 +1793,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 85 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 86 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

@@ -823,6 +823,10 @@ msgstr "カードの大きさ"
 msgid "Card width"
 msgstr "カードの幅"
 
+#: app/web/templates/ui/macros.html
+msgid "Categories"
+msgstr "カテゴリ"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Ch {first}–{last}"
 msgstr "第{first}–{last}話"
@@ -973,13 +977,17 @@ msgstr "日付を選択"
 msgid "Choose another"
 msgstr "別の画像を選ぶ"
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr "クリア"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/ui/macros.html
 msgid "Clear all"
 msgstr "すべてクリア"
+
+#: app/web/static/js/app.js
+msgid "Clear all notifications?"
+msgstr "すべての通知を削除しますか？"
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Clear filters"
@@ -1024,6 +1032,10 @@ msgstr "進捗を消去しますか？"
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
 msgstr "検索をクリア"
+
+#: app/web/static/js/app.js
+msgid "Clear the {name} notifications?"
+msgstr "「{name}」の通知を削除しますか？"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Clear volume (use the file names')"
@@ -1307,7 +1319,7 @@ msgstr "標準の読み方"
 msgid "Defaults"
 msgstr "初期設定"
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js app/web/templates/ui/macros.html
 msgid "Delete"
 msgstr "削除"
 
@@ -2849,7 +2861,7 @@ msgstr "各サイトから読み込む"
 msgid "Loading the plugin sources…"
 msgstr "プラグインのソースを読み込み中…"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr "読み込み中…"
 
@@ -3033,6 +3045,10 @@ msgstr "マンファ（韓国）"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "manual"
 msgstr "手動"
+
+#: app/web/templates/ui/macros.html
+msgid "Mark all as read"
+msgstr "すべて既読にする"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Mark all read"
@@ -3754,6 +3770,10 @@ msgstr "フォロー中のシリーズ（読書中・読む予定・中断中・
 msgid "Nothing new yet."
 msgstr "まだ新着はありません。"
 
+#: app/web/templates/ui/macros.html
+msgid "Nothing new. What the app and your plugins tell you shows up here."
+msgstr "新しいお知らせはありません。アプリとプラグインからのお知らせがここに表示されます。"
+
 #: app/plugins/builtin/want_to_read/page.html
 msgid "Nothing on it yet."
 msgstr "まだ何もありません。"
@@ -3805,6 +3825,18 @@ msgstr "まだありません。"
 #: app/api/notifications.py
 msgid "Notification not found"
 msgstr "通知が見つかりません"
+
+#: app/web/static/js/app.js app/web/templates/ui/macros.html
+msgid "Notifications"
+msgstr "通知"
+
+#: app/web/templates/ui/macros.html
+msgid "Notifications ({n} unread)"
+msgstr "通知（未読 {n} 件）"
+
+#: app/web/templates/ui/macros.html
+msgid "Notifications, {n} unread"
+msgstr "通知、未読 {n} 件"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Novel"
@@ -6001,6 +6033,10 @@ msgstr "これらのシリーズはオンラインの同じ作品に照合され
 msgid "They stay on the server; only this device's copies go."
 msgstr "サーバー上には残ります。削除されるのはこの端末のコピーだけです。"
 
+#: app/web/static/js/app.js
+msgid "They're deleted for you only. This can't be undone."
+msgstr "削除されるのはあなたの分だけです。元に戻せません。"
+
 #: app/plugins/builtin/accounts/accounts.js
 msgid "They're logged out everywhere and log in with the new one."
 msgstr "すべての端末でログアウトされ、新しいパスワードでログインすることになります。"
@@ -6413,7 +6449,7 @@ msgstr "区分なし"
 msgid "Unrated series: hide or show"
 msgstr "区分のないシリーズ：hide か show"
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/templates/ui/macros.html
 msgid "Unread"
 msgstr "未読"
 
@@ -6620,6 +6656,10 @@ msgstr "縦スクロールモード：操作ボタンの再生ボタン（また
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
 msgstr "表示"
+
+#: app/web/templates/ui/macros.html
+msgid "View all"
+msgstr "すべて表示"
 
 #: app/web/templates/settings/bookshelf.html
 msgid "View from above"

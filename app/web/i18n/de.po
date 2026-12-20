@@ -827,6 +827,10 @@ msgstr "Kartengröße"
 msgid "Card width"
 msgstr "Kartenbreite"
 
+#: app/web/templates/ui/macros.html
+msgid "Categories"
+msgstr "Kategorien"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Ch {first}–{last}"
 msgstr "Kap. {first}–{last}"
@@ -979,13 +983,17 @@ msgstr "Datum wählen"
 msgid "Choose another"
 msgstr "Anderes wählen"
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr "Leeren"
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/ui/macros.html
 msgid "Clear all"
 msgstr "Alle entfernen"
+
+#: app/web/static/js/app.js
+msgid "Clear all notifications?"
+msgstr "Alle Benachrichtigungen löschen?"
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Clear filters"
@@ -1030,6 +1038,10 @@ msgstr "Den Fortschritt löschen?"
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
 msgstr "Suche leeren"
+
+#: app/web/static/js/app.js
+msgid "Clear the {name} notifications?"
+msgstr "Die Benachrichtigungen unter {name} löschen?"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Clear volume (use the file names')"
@@ -1315,7 +1327,7 @@ msgstr "Standard-Lesemodus"
 msgid "Defaults"
 msgstr "Standard"
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js app/web/templates/ui/macros.html
 msgid "Delete"
 msgstr "Löschen"
 
@@ -2863,7 +2875,7 @@ msgstr "Von den Websites geladen"
 msgid "Loading the plugin sources…"
 msgstr "Plugin-Quellen werden geladen…"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr "Wird geladen…"
 
@@ -3048,6 +3060,10 @@ msgstr "Manhwa"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "manual"
 msgstr "manuell"
+
+#: app/web/templates/ui/macros.html
+msgid "Mark all as read"
+msgstr "Alle als gelesen markieren"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Mark all read"
@@ -3777,6 +3793,10 @@ msgstr "Nichts Neues in den Serien, denen Sie folgen (lesend, geplant, pausiert 
 msgid "Nothing new yet."
 msgstr "Noch nichts Neues."
 
+#: app/web/templates/ui/macros.html
+msgid "Nothing new. What the app and your plugins tell you shows up here."
+msgstr "Nichts Neues. Was dir die App und deine Plugins mitteilen, erscheint hier."
+
 #: app/plugins/builtin/want_to_read/page.html
 msgid "Nothing on it yet."
 msgstr "Noch nichts darauf."
@@ -3828,6 +3848,18 @@ msgstr "Noch nichts."
 #: app/api/notifications.py
 msgid "Notification not found"
 msgstr "Benachrichtigung nicht gefunden"
+
+#: app/web/static/js/app.js app/web/templates/ui/macros.html
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: app/web/templates/ui/macros.html
+msgid "Notifications ({n} unread)"
+msgstr "Benachrichtigungen ({n} ungelesen)"
+
+#: app/web/templates/ui/macros.html
+msgid "Notifications, {n} unread"
+msgstr "Benachrichtigungen, {n} ungelesen"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Novel"
@@ -6039,6 +6071,10 @@ msgstr "Diese Serien sind demselben Online-Eintrag zugeordnet. Oft ist ein Ordne
 msgid "They stay on the server; only this device's copies go."
 msgstr "Sie bleiben auf dem Server; nur die Kopien auf diesem Gerät werden entfernt."
 
+#: app/web/static/js/app.js
+msgid "They're deleted for you only. This can't be undone."
+msgstr "Sie werden nur für dich gelöscht. Das lässt sich nicht rückgängig machen."
+
 #: app/plugins/builtin/accounts/accounts.js
 msgid "They're logged out everywhere and log in with the new one."
 msgstr "Die Person wird überall abgemeldet und meldet sich mit dem neuen an."
@@ -6451,7 +6487,7 @@ msgstr "Nicht eingestuft"
 msgid "Unrated series: hide or show"
 msgstr "Nicht eingestufte Serien: hide oder show"
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/templates/ui/macros.html
 msgid "Unread"
 msgstr "Ungelesen"
 
@@ -6658,6 +6694,10 @@ msgstr "Vertikaler Modus: Der Abspielknopf bei den Bedienelementen (oder S auf d
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
 msgstr "Ansicht"
+
+#: app/web/templates/ui/macros.html
+msgid "View all"
+msgstr "Alle ansehen"
 
 #: app/web/templates/settings/bookshelf.html
 msgid "View from above"

@@ -1,0 +1,8 @@
+{#- The Notifications page (#/notifications, #513): all of the person's notifications, with the same tabs and buttons
+    as the bell's panel (ui/macros.html notif_inbox) and more room. Its component is notifPage() in app.js. -#}
+{% from "ui/macros.html" import notif_inbox with context %}
+    <section class="view notif-page" x-data="notifPage()" x-show="$store.app.view === 'notifications'" x-cloak>
+      <div class="notif-inbox">
+        {{ notif_inbox(page=True) }}
+      </div>
+    </section>
