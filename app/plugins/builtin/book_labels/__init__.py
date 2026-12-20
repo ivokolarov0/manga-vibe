@@ -8,8 +8,8 @@ Replace it with a plugin of your own that provides {"book:label": 1} and has boo
 
 from pathlib import Path
 
-from app.plugins import Plugin
-from app.plugins.sdk import Book, t
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_, Book, t
 
 
 def _fmt(n: float) -> str:
@@ -41,6 +41,19 @@ class BookLabels(Plugin):
     category = "library"
     version = "1.0"
     description = "Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. Built in."
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/labels.webp",
+            N_("Books are called by their numbers (Vol 3, Ch 12-14) instead of their file names"),
+            [
+                {"x": 21.95, "y": 48.03, "w": 12.16, "h": 4.03},
+                {"x": 34.43, "y": 48.03, "w": 12.16, "h": 4.03},
+                {"x": 46.9, "y": 48.03, "w": 12.16, "h": 4.03},
+                {"x": 59.38, "y": 48.03, "w": 12.16, "h": 4.03},
+                {"x": 71.85, "y": 48.03, "w": 12.16, "h": 4.03},
+            ],
+        ),
+    ]
     permissions = ["Reads book numbers; connects to nothing"]
     provides = {"book:label": 1}
 

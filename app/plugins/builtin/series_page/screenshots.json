@@ -1,0 +1,10 @@
+{
+  "plugin": "series-page",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/series.webp",
+     "caption": "A series' page: poster, details, tags, books and files, with its buttons",
+     "page": "#/series/{series:Starlight Courier}",
+     "highlight": [".series-view"]}
+  ]
+}

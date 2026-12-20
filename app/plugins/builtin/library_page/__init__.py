@@ -10,7 +10,8 @@ libraryPage() (library_page.js) gives their names to the markup. A plugin that r
 
 from pathlib import Path
 
-from app.plugins import Plugin
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_
 
 HERE = Path(__file__).parent
 
@@ -24,6 +25,13 @@ class LibraryPage(Plugin):
         "The library: its buttons and filters, the cards, pages and multi-select. Built in; "
         "replace it with a plugin that draws the library its own way."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/library.webp",
+            N_("The library: its buttons and filters, the cards and pages"),
+            [{"x": 20.47, "y": 8.62, "w": 77.5, "h": 91.38}],
+        ),
+    ]
     permissions = ["Draws the library page; connects to nothing"]
     provides = {"view:library": 1}
     js = (HERE / "library_page.js").read_text(encoding="utf-8")

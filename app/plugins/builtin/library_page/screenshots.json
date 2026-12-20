@@ -1,0 +1,10 @@
+{
+  "plugin": "library-page",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/library.webp",
+     "caption": "The library: its buttons and filters, the cards and pages",
+     "page": "#/library",
+     "highlight": ["#library-view"]}
+  ]
+}

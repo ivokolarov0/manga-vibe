@@ -67,6 +67,10 @@ msgstr "30 Tage"
 msgid "90 days"
 msgstr "90 Tage"
 
+#: app/plugins/builtin/random_manga/__init__.py
+msgid "A button that opens a series picked at random"
+msgstr "Ein Knopf, der eine zufällig gewählte Serie öffnet"
+
 #: app/plugins/builtin/collections/collections.js
 msgid "A collection you can't see"
 msgstr "Eine Sammlung, die Sie nicht sehen können"
@@ -150,6 +154,14 @@ msgstr "Die Serie braucht einen Titel"
 #: app/plugins/builtin/want_to_read/__init__.py
 msgid "A series to want needs its AniList or MangaBaka id"
 msgstr "Die Serie braucht ihre AniList- oder MangaBaka-ID"
+
+#: app/plugins/builtin/dialogs/__init__.py
+msgid "A series' Edit dialog: titles, description, numbers, tags, links and the poster"
+msgstr "Der Bearbeiten-Dialog einer Serie: Titel, Beschreibung, Nummern, Tags, Links und das Poster"
+
+#: app/plugins/builtin/series_page/__init__.py
+msgid "A series' page: poster, details, tags, books and files, with its buttons"
+msgstr "Die Seite einer Serie: Poster, Details, Tags, Bücher und Dateien, mit ihren Knöpfen"
 
 #: app/web/templates/settings/plugins.html
 msgid "A source is a list of plugins (a plugins.json file). Add one by its GitHub repo (owner/name) or the file's address."
@@ -463,6 +475,10 @@ msgstr "Ein Update ist fehlgeschlagen"
 msgid "An update is running. Change the channel when it's done."
 msgstr "Ein Update läuft. Ändere den Kanal, wenn es fertig ist."
 
+#: app/plugins/builtin/library_query/__init__.py
+msgid "And what it can be sorted by"
+msgstr "Und wonach sie sortiert werden kann"
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/shell/toasts.html
 msgid "and {n} more"
 msgid_plural "and {n} more"
@@ -690,6 +706,10 @@ msgstr "Bücher"
 #: app/plugins/builtin/import_progress/settings.html
 msgid "Books already read here stay read; a page further on than this stays too."
 msgstr "Hier schon gelesene Bücher bleiben gelesen; eine weiter fortgeschrittene Seite bleibt auch."
+
+#: app/plugins/builtin/book_labels/__init__.py
+msgid "Books are called by their numbers (Vol 3, Ch 12-14) instead of their file names"
+msgstr "Bücher heißen nach ihren Nummern (Bd. 3, Kap. 12-14) statt nach ihren Dateinamen"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Books gone"
@@ -1105,6 +1125,10 @@ msgstr "Sammlungen und Leselisten"
 msgid "Collections group series by hand; open one to see it like the library. Reading lists keep books from any series in the order to read them, and the reader goes on to the next book in the list. Shared ones everyone can see, but only you can change."
 msgstr "Sammlungen fassen Serien von Hand zusammen; öffnen Sie eine, um sie wie die Bibliothek zu sehen. Leselisten halten Bücher aus beliebigen Serien in der Reihenfolge, in der sie gelesen werden, und der Reader macht mit dem nächsten Buch der Liste weiter. Geteilte sehen alle, ändern können sie nur Sie."
 
+#: app/plugins/builtin/collections/__init__.py
+msgid "Collections: series grouped by hand, and reading lists of books in the order to read them"
+msgstr "Sammlungen: von Hand gruppierte Serien und Leselisten mit Büchern in der Reihenfolge, in der man sie liest"
+
 #: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/page.html
 msgid "Coming up"
 msgstr "Demnächst"
@@ -1200,6 +1224,10 @@ msgstr "Weiterlesen"
 #: app/contracts/__init__.py app/plugins/builtin/continue_page/__init__.py
 msgid "Continue reading page"
 msgstr "Seite Weiterlesen"
+
+#: app/plugins/builtin/continue_page/__init__.py
+msgid "Continue reading: the series in progress, the last read first"
+msgstr "Weiterlesen: die angefangenen Serien, die zuletzt gelesene zuerst"
 
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Contrast"
@@ -1625,6 +1653,10 @@ msgstr "z. B. https://ntfy.sh/my-manga (Ihr Server und Thema). Leer: keine ntfy-
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr "Jede Bibliothek zeigt ihre eigenen Serien, ausgewählt über die Tabs auf dem Startbildschirm. Die Serien eines Ordners erscheinen in seiner Bibliothek (Einstellungen → Bibliotheksordner); eine Serie lässt sich mit Bearbeiten verschieben, mehrere auf einmal durch Halten einer Karte. Dateien werden nie verschoben."
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Each series has a content rating; an account with a lower limit doesn't see it"
+msgstr "Jede Serie hat eine Inhaltseinstufung; ein Konto mit niedrigerer Grenze sieht sie nicht"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Each volume’s cover"
 msgstr "Das Cover jedes Bandes"
@@ -1974,6 +2006,10 @@ msgstr "Zuordnung-korrigieren-Dialog"
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Fix match · {folder}"
 msgstr "Zuordnung korrigieren · {folder}"
+
+#: app/plugins/builtin/dialogs/__init__.py
+msgid "Fix match: search the metadata sources for the right entry, or paste a link"
+msgstr "Zuordnung korrigieren: die Metadatenquellen nach dem richtigen Eintrag durchsuchen oder einen Link einfügen"
 
 #: app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Fix match…"
@@ -2351,6 +2387,18 @@ msgstr "Start"
 msgid "Home page"
 msgstr "Startseite"
 
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Home: Coming up"
+msgstr "Start: Demnächst"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Home: New for you, the books that turned up for the series you follow"
+msgstr "Start: Neu für Sie, die Bücher, die für die Serien dazukamen, denen Sie folgen"
+
+#: app/plugins/builtin/home_page/__init__.py
+msgid "Home: rows of what's new, each a carousel of series"
+msgstr "Start: Reihen mit Neuem, jede ein Karussell von Serien"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "How"
 msgstr "Wie"
@@ -2454,6 +2502,14 @@ msgstr "In der Bibliothek"
 #: app/plugins/builtin/import_progress/settings.html
 msgid "In Mihon: More → Backup and restore → Create backup. Its series point to websites, so they are matched by their AniList, MyAnimeList or MangaUpdates link and by title, and its read chapters by number."
 msgstr "In Mihon: Mehr → Sichern und wiederherstellen → Sicherung erstellen. Ihre Serien verweisen auf Websites, daher werden sie über ihre AniList-, MyAnimeList- oder MangaUpdates-Verknüpfung und den Titel zugeordnet, die gelesenen Kapitel über die Nummer."
+
+#: app/plugins/builtin/saved_searches/__init__.py
+msgid "In the library: keep the filters and sort under a name, and pick them again from Saved"
+msgstr "In der Bibliothek: Filter und Sortierung unter einem Namen behalten und unter „Gespeichert“ wieder wählen"
+
+#: app/plugins/builtin/collections/__init__.py
+msgid "In the library: pick a collection to see only its series"
+msgstr "In der Bibliothek: eine Sammlung wählen, um nur ihre Serien zu sehen"
 
 #: app/web/static/js/app.js
 msgid "In the reader: volume down goes to the next page, volume up goes back"
@@ -2566,6 +2622,10 @@ msgstr "Es wird von {source} angeboten, nicht von MangaVibe."
 #: app/web/static/js/app.js
 msgid "Its default (e.g. its library's), else Settings → Reader"
 msgstr "Ihr Standard (z. B. der ihrer Bibliothek), sonst Einstellungen → Reader"
+
+#: app/plugins/builtin/image_reader/__init__.py
+msgid "Its options: the fit, the page's look, two pages, wide pages and more"
+msgstr "Seine Optionen: die Anpassung, das Aussehen der Seite, zwei Seiten, breite Seiten und mehr"
 
 #: app/plugins/builtin/accounts/accounts.js
 msgid "Its reading progress, favorites and saved searches are deleted too. The series and files stay."
@@ -3409,6 +3469,10 @@ msgstr "Neue Bücher"
 msgid "New books will be told here."
 msgstr "Neue Bücher werden hier gemeldet."
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New books: a feed by day, and messages to ntfy, Discord or Apprise if you like"
+msgstr "Neue Bücher: ein Feed nach Tagen und, wenn Sie möchten, Nachrichten an ntfy, Discord oder Apprise"
+
 #: app/plugins/builtin/new_books/nav.html
 msgid "New books: {n} you haven't seen"
 msgstr "Neue Bücher: {n}, die Sie noch nicht gesehen haben"
@@ -3920,6 +3984,18 @@ msgstr "Älteste zuerst"
 #: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html
 msgid "On"
 msgstr "An"
+
+#: app/plugins/builtin/collections/__init__.py
+msgid "On a series' page: add it to a collection"
+msgstr "Auf der Seite einer Serie: sie zu einer Sammlung hinzufügen"
+
+#: app/plugins/builtin/optimize/__init__.py
+msgid "On a series' page: make its books smaller (JPEG XL, AVIF or WebP pages)"
+msgstr "Auf der Seite einer Serie: ihre Bücher verkleinern (Seiten als JPEG XL, AVIF oder WebP)"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "On a series' page: save books to this device, to read with no connection"
+msgstr "Auf der Seite einer Serie: Bücher auf diesem Gerät speichern, um sie ohne Verbindung zu lesen"
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "On hold"
@@ -4583,6 +4659,10 @@ msgstr "Lesegeschwindigkeit"
 msgid "Reading stats"
 msgstr "Lesestatistik"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Reading stats: time, pages and chapters by day, week, month and year, streaks and your most read"
+msgstr "Lesestatistik: Zeit, Seiten und Kapitel nach Tag, Woche, Monat und Jahr, Lesesträhnen und Ihr Meistgelesenes"
+
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
 msgid "Reading status"
 msgstr "Lesestatus"
@@ -4678,6 +4758,10 @@ msgstr "Erscheinungen"
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Releases and pre-releases, whichever is newer. Pre-releases are tested less."
 msgstr "Releases und Vorabversionen, je nachdem, was neuer ist. Vorabversionen sind weniger getestet."
+
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Releases: the chapters coming up for the series you read, and the ones out lately"
+msgstr "Erscheinungen: die kommenden Kapitel der Serien, die Sie lesen, und die kürzlich erschienenen"
 
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Releasing"
@@ -5164,6 +5248,10 @@ msgid "Sent"
 msgstr "Gesendet"
 
 #: app/plugins/builtin/libraries/__init__.py
+msgid "Separate libraries (Manga, Comics...) on Home and in the sidebar"
+msgstr "Getrennte Bibliotheken (Manga, Comics...) auf der Startseite und in der Seitenleiste"
+
+#: app/plugins/builtin/libraries/__init__.py
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
 msgstr "Getrennte Bibliotheken (Manga, Comics...) mit Tabs auf dem Startbildschirm, je mit Lesemodus und optionalem Passwort. Eingebaut."
 
@@ -5279,17 +5367,53 @@ msgstr "Einstellungen"
 msgid "Settings ({n} need attention)"
 msgstr "Einstellungen ({n} brauchen Aufmerksamkeit)"
 
+#: app/plugins/builtin/accounts/__init__.py
+msgid "Settings → Accounts: add accounts, and pick the libraries each one sees"
+msgstr "Einstellungen → Konten: Konten hinzufügen und die Bibliotheken wählen, die jedes sieht"
+
+#: app/plugins/builtin/activity_log/__init__.py
+msgid "Settings → Activity: who did what, and when, with filters"
+msgstr "Einstellungen → Aktivität: wer was wann getan hat, mit Filtern"
+
+#: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Display: the language, theme, cards, page width and the library's listing"
+msgstr "Einstellungen → Anzeige: Sprache, Design, Karten, Seitenbreite und die Auflistung der Bibliothek"
+
 #: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Display: theme, cards, page width, the library's listing and titles. Built in."
 msgstr "Einstellungen → Anzeige: Design, Karten, Seitenbreite, Bibliotheksliste und Titel. Eingebaut."
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Settings → Downloads: what's saved on this device, and the room it takes"
+msgstr "Einstellungen → Downloads: was auf diesem Gerät gespeichert ist und wie viel Platz es braucht"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Settings → Import reading: from Komga, Kavita or a Mihon / Tachiyomi backup, with a preview first"
+msgstr "Einstellungen → Lesen übernehmen: aus Komga, Kavita oder einer Mihon-/Tachiyomi-Sicherung, mit Vorschau vorab"
+
+#: app/plugins/builtin/libraries/__init__.py
+msgid "Settings → Libraries: each one's folders, reading mode and an optional password"
+msgstr "Einstellungen → Bibliotheken: die Ordner, der Lesemodus und ein optionales Passwort für jede"
+
+#: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Library folders: add and remove folders, and scan them"
+msgstr "Einstellungen → Bibliotheksordner: Ordner hinzufügen und entfernen und sie scannen"
 
 #: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Library folders: add and remove folders, scan, the path outside Docker. Built in."
 msgstr "Einstellungen → Bibliotheksordner: Ordner hinzufügen und entfernen, scannen, der Pfad außerhalb von Docker. Eingebaut."
 
 #: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Metadata: the sources and their order, and automatic matching"
+msgstr "Einstellungen → Metadaten: die Quellen und ihre Reihenfolge und die automatische Zuordnung"
+
+#: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Metadata: the sources, automatic matching and its threshold. Built in."
 msgstr "Einstellungen → Metadaten: die Quellen, die automatische Zuordnung und ihre Schwelle. Eingebaut."
+
+#: app/plugins/builtin/attention_lists/__init__.py
+msgid "Settings → Needs attention: files that can't be opened, missing metadata, duplicates and more, in tabs"
+msgstr "Einstellungen → Braucht Aufmerksamkeit: Dateien, die sich nicht öffnen lassen, fehlende Metadaten, Duplikate und mehr, in Tabs"
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "Settings → Needs attention: files that can't be opened, missing metadata, series matched to the same entry, duplicates, missing chapters, books no reader shows. Built in."
@@ -5300,8 +5424,16 @@ msgid "Settings → Reader"
 msgstr "Einstellungen → Reader"
 
 #: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Reader: the reading mode, fit, taps, overlays and the page's look"
+msgstr "Einstellungen → Reader: Lesemodus, Anpassung, Tippen, Einblendungen und das Aussehen der Seite"
+
+#: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Reader: the reading mode, fit, taps, overlays, the page's look; and the Android app. Built in."
 msgstr "Einstellungen → Reader: Lesemodus, Einpassen, Tippen, Overlays, das Seitenbild; und die Android-App. Eingebaut."
+
+#: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Updates: the running version, checking, installing and going back"
+msgstr "Einstellungen → Updates: die laufende Version, Prüfen, Installieren und Zurückgehen"
 
 #: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Updates: the running version, checking, installing and going back. Built in."
@@ -5655,6 +5787,10 @@ msgstr "Schalte oben {overlay} ein, um den Text zu hören."
 msgid "Switch {plugin} on?"
 msgstr "{plugin} einschalten?"
 
+#: app/plugins/builtin/accounts/__init__.py
+msgid "Switched on, everyone logs in; the first account made is an admin and keeps the reading so far"
+msgstr "Eingeschaltet meldet sich jeder an; das erste angelegte Konto ist ein Admin und behält das bisher Gelesene"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Switched {name} off"
 msgstr "Hat {name} ausgeschaltet"
@@ -5828,6 +5964,10 @@ msgid "The Library folders page of Settings"
 msgstr "Die Seite Bibliotheksordner in den Einstellungen"
 
 #: app/plugins/builtin/library_page/__init__.py
+msgid "The library: its buttons and filters, the cards and pages"
+msgstr "Die Bibliothek: ihre Knöpfe und Filter, die Karten und Seiten"
+
+#: app/plugins/builtin/library_page/__init__.py
 msgid "The library: its buttons and filters, the cards, pages and multi-select. Built in; replace it with a plugin that draws the library its own way."
 msgstr "Die Bibliothek: ihre Buttons und Filter, die Karten, Seiten und Mehrfachauswahl. Eingebaut; ersetze es durch ein Plugin, das die Bibliothek auf seine Art zeichnet."
 
@@ -5927,6 +6067,10 @@ msgstr "Der Reader für dieses Buch ist fehlgeschlagen: {error}"
 msgid "The Reader page of Settings"
 msgstr "Die Seite Reader in den Einstellungen"
 
+#: app/plugins/builtin/image_reader/__init__.py
+msgid "The reader: page by page or one long strip, with zoom, swipes and tap zones"
+msgstr "Der Reader: Seite für Seite oder ein langer Streifen, mit Zoom, Wischen und Tippzonen"
+
 #: app/plugins/builtin/collections/collections.js
 msgid "The reading list goes; the books stay in your library."
 msgstr "Die Leseliste wird gelöscht; die Bücher bleiben in Ihrer Bibliothek."
@@ -5950,6 +6094,10 @@ msgstr "Der Screenshot kann gerade nicht angezeigt werden."
 #: app/web/static/js/app.js
 msgid "The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"
 msgstr "Serie und Kapitel oben. Wenn Platz ist: sie bleibt, solange die Seite oben Platz lässt, und verdeckt so nichts vom Bild"
+
+#: app/plugins/builtin/cards/__init__.py
+msgid "The series cards of the library and Continue reading: poster, badges, title and progress"
+msgstr "Die Serienkarten der Bibliothek und von Weiterlesen: Poster, Abzeichen, Titel und Fortschritt"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The series cover"
@@ -6011,6 +6159,10 @@ msgstr "Das Regal nutzt die Bandliste von MangaDex."
 msgid "The shelf uses your own split."
 msgstr "Das Regal nutzt deine eigene Aufteilung."
 
+#: app/plugins/builtin/nav_sidebar/__init__.py
+msgid "The sidebar: Home, Library, Continue, the libraries and Settings, with the search box at the top"
+msgstr "Die Seitenleiste: Start, Bibliothek, Weiterlesen, die Bibliotheken und Einstellungen, mit dem Suchfeld oben"
+
 #: app/web/templates/settings/plugins.html
 msgid "The sources list no plugins yet."
 msgstr "Die Quellen bieten noch keine Plugins an."
@@ -6026,6 +6178,10 @@ msgstr "Die obere Leiste und Bibliothek / Weiterlesen (eine Leiste oder Seitenle
 #: app/plugins/builtin/nav/__init__.py
 msgid "The top bar with the search box and Settings, and the Library / Continue bar. Built in."
 msgstr "Die obere Leiste mit Suche und Einstellungen und die Leiste Bibliothek / Weiterlesen. Eingebaut."
+
+#: app/plugins/builtin/nav/__init__.py
+msgid "The top bar: search and Settings, and the Library / Continue bar"
+msgstr "Die obere Leiste: Suche und Einstellungen, und die Leiste Bibliothek / Weiterlesen"
 
 #: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/libraries/libraries.js
 msgid "The two new passwords are different"
@@ -6795,6 +6951,10 @@ msgstr "Möchte ich lesen"
 msgid "want to read"
 msgstr "möchte ich lesen"
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Want to read: series you don't have yet, from recommendations or found on AniList and MangaBaka"
+msgstr "Möchte ich lesen: Serien, die Sie noch nicht haben, aus Empfehlungen oder auf AniList und MangaBaka gefunden"
+
 #: app/plugins/builtin/anilist_recommendations/panel.html
 msgid "Wanted"
 msgstr "Auf der Liste"
@@ -6826,6 +6986,10 @@ msgstr "Wonach und wie die Bibliothek gefiltert und sortiert werden kann"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "What the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job."
 msgstr "Wonach die Bibliothek gefiltert und sortiert werden kann: Lesestatus, Erscheinen, Genres und Tags, Autor, Länge, Favoriten, Anfangsbuchstabe und die Sortierungen. Eingebaut; ersetze es durch ein Plugin, das dieselbe Aufgabe erledigt."
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "What the library can be filtered by: reading status, publication, genres and tags, author and more"
+msgstr "Wonach die Bibliothek gefiltert werden kann: Lesestatus, Erscheinen, Genres und Tags, Autor und mehr"
 
 #: app/plugins/builtin/new_books/page.html
 msgid "What turned up in the library over the last 90 days, newest first. Not the books a new library brought when it was added."

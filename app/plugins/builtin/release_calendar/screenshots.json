@@ -1,0 +1,13 @@
+{
+  "plugin": "release-calendar",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/releases.webp",
+     "caption": "Releases: the chapters coming up for the series you read, and the ones out lately",
+     "page": "#/p/releases",
+     "highlight": [".plugin-pages"]},
+    {"image": "shots/home.webp",
+     "caption": "Home: Coming up",
+     "page": "#/"}
+  ]
+}

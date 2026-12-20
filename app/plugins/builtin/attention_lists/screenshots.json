@@ -1,0 +1,10 @@
+{
+  "plugin": "attention-lists",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/attention.webp",
+     "caption": "Settings → Needs attention: files that can't be opened, missing metadata, duplicates and more, in tabs",
+     "page": "#/settings/attention",
+     "highlight": ["main .att-list"]}
+  ]
+}

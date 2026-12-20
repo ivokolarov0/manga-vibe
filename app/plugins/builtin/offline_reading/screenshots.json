@@ -1,0 +1,13 @@
+{
+  "plugin": "offline-reading",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/series-page.webp",
+     "caption": "On a series' page: save books to this device, to read with no connection",
+     "page": "#/series/{series:Starlight Courier}"},
+    {"image": "shots/downloads.webp",
+     "caption": "Settings → Downloads: what's saved on this device, and the room it takes",
+     "page": "#/settings/downloads",
+     "highlight": [".downloads-page"]}
+  ]
+}

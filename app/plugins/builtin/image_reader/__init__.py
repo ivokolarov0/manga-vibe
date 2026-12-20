@@ -14,7 +14,8 @@ fallback when the one doing the job fails.
 
 from pathlib import Path
 
-from app.plugins import Plugin
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_
 
 HERE = Path(__file__).parent
 
@@ -28,6 +29,18 @@ class ImageReader(Plugin):
         "Shows the pages of a book: page by page or one long strip (webtoons), with zoom, "
         "swipes, tap zones, the fit and the page look. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/reader.webp",
+            N_("The reader: page by page or one long strip, with zoom, swipes and tap zones"),
+            [{"x": 0.0, "y": 0.0, "w": 100.0, "h": 100.0}],
+        ),
+        Screenshot(
+            "shots/options.webp",
+            N_("Its options: the fit, the page's look, two pages, wide pages and more"),
+            [{"x": 76.09, "y": 0.0, "w": 23.91, "h": 100.0}],
+        ),
+    ]
     permissions = ["Shows the pages of the book being read; connects to nothing"]
     provides = {"reader:images": 1}
     js = (HERE / "image_reader.js").read_text(encoding="utf-8")

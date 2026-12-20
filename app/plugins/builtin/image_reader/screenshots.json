@@ -1,0 +1,15 @@
+{
+  "plugin": "image-reader",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/reader.webp",
+     "caption": "The reader: page by page or one long strip, with zoom, swipes and tap zones",
+     "page": "#/read/{book:Starlight Courier:1}",
+     "highlight": ["#reader"]},
+    {"image": "shots/options.webp",
+     "caption": "Its options: the fit, the page's look, two pages, wide pages and more",
+     "page": "#/read/{book:Starlight Courier:1}",
+     "steps": [{"wait_for": "#r-menu"}, {"click": "#r-menu", "force": true}, {"wait": 500}],
+     "highlight": ["#r-drawer"]}
+  ]
+}

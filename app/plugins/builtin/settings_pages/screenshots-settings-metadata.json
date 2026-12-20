@@ -1,0 +1,10 @@
+{
+  "plugin": "settings-metadata",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/metadata.webp",
+     "caption": "Settings → Metadata: the sources and their order, and automatic matching",
+     "page": "#/settings/metadata",
+     "highlight": ["[x-show=\"section === 'metadata'\"]"]}
+  ]
+}

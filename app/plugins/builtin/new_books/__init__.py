@@ -32,7 +32,7 @@ from sqlalchemy import Boolean, Column, DateTime, Index, Integer, MetaData, Row,
 from sqlalchemy.orm import Session
 
 from app import users
-from app.plugins import Action, ActionResult, Context, HomeSection, Page, Plugin, SettingDef
+from app.plugins import Action, ActionResult, Context, HomeSection, Page, Plugin, Screenshot, SettingDef
 from app.plugins.sdk import (
     N_,
     Book,
@@ -417,6 +417,18 @@ class NewBooks(Plugin):
         "What turned up in your library: a feed by day for the series you follow (with a Home row), "
         "and a message per scan to ntfy, Discord or Apprise if you like. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/home.webp",
+            N_("Home: New for you, the books that turned up for the series you follow"),
+            [{"x": 20.47, "y": 52.34, "w": 77.5, "h": 43.86}],
+        ),
+        Screenshot(
+            "shots/feed.webp",
+            N_("New books: a feed by day, and messages to ntfy, Discord or Apprise if you like"),
+            [{"x": 20.47, "y": 8.12, "w": 77.5, "h": 61.44}],
+        ),
+    ]
     permissions = [
         "Keeps the last 90 days of new books in MangaVibe's database",
         "Sends a message to the ntfy, Discord or Apprise addresses you give, and nowhere else",

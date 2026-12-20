@@ -29,7 +29,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.plugins import Context, Plugin, Private, activity, manager
+from app.plugins import Context, Plugin, Private, Screenshot, activity, manager
 from app.plugins.sdk import N_, Library, Route, Series, Shelf
 from app.plugins.web import plugin_ctx
 from app.users import manage
@@ -194,6 +194,13 @@ class ActivityLog(Plugin):
         "Keeps a log of who did what, and when: logins, accounts, folders and scans, deleted series, "
         "plugins and settings. Only admins can see it. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/activity.webp",
+            N_("Settings → Activity: who did what, and when, with filters"),
+            [{"x": 20.47, "y": 0.0, "w": 77.5, "h": 100.0}],
+        ),
+    ]
     permissions = [
         "Adds Settings → Activity, for admins only",
         "Keeps the log in MangaVibe's database; connects to nothing",

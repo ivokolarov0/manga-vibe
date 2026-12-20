@@ -18,9 +18,9 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func
 from sqlalchemy.orm import Query, Session
 
-from app.plugins import Context, McpTool, Plugin, SettingDef
+from app.plugins import Context, McpTool, Plugin, Screenshot, SettingDef
 from app.plugins.query import ListQuery, values
-from app.plugins.sdk import Route, Series, display_title, t, title_lang, visible_series
+from app.plugins.sdk import N_, Route, Series, display_title, t, title_lang, visible_series
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent
@@ -91,6 +91,13 @@ class RandomManga(Plugin):
         "Can't decide what to read next? A button on the library page opens a series picked at "
         "random, and Pick another picks again. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/library.webp",
+            N_("A button that opens a series picked at random"),
+            [{"x": 53.19, "y": 16.49, "w": 9.2, "h": 6.0}, {"x": 0.62, "y": 23.75, "w": 17.11, "h": 6.5}],
+        ),
+    ]
     permissions = [
         "Adds a Random series button to the library page, the Sidebar and the picked series' page",
         "Reads the library and your reading status; keeps nothing and connects to nothing",
