@@ -168,7 +168,8 @@ def all_users(db: "Session") -> "list[User]":
 def personal_setting(db: "Session", user_id: int, key: str, default: object = None) -> object:
     """Someone's own copy of a setting, outside a request too, e.g. a digest in their language (Plugin API 83,
     #490). One of the app's own (PERSONAL_SETTINGS: theme, reader...) by the app's rules: theirs, else the
-    shared one, else its default. Any other key: theirs (users.personal_key_for), else `default`."""
+    shared one, else its default. One of the app's that isn't personal (DEFAULT_SETTINGS): the shared one,
+    everyone's. Any other key: theirs (users.personal_key_for), else `default`."""
     from app import users
     from app.api.system import personal_setting as app_personal
     from app.db import get_setting
@@ -176,19 +177,26 @@ def personal_setting(db: "Session", user_id: int, key: str, default: object = No
     if key in PERSONAL_SETTINGS:
         with users.acting_as(users.User(int(user_id))):
             return app_personal(db, key)
+    if key in DEFAULT_SETTINGS:
+        return get_setting(db, key, DEFAULT_SETTINGS[key])
     return get_setting(db, users.personal_key_for(user_id, key), default)
 
 
+# the first part of a settings key that's the app's own, never a plugin id's
+_RESERVED = ("plugin", "plugin-personal", "user", "jobs")
+
+
 def set_personal_setting(db: "Session", user_id: int, key: str, value: object) -> None:
-    """Save someone's own copy of a setting of the plugin's (None removes it). Not one of the app's settings
-    (DEFAULT_SETTINGS: those go through Settings, which checks them): ValueError. Name it after the plugin,
-    "<plugin id>:<what>". Not committed. Plugin API 83."""
+    """Save someone's own copy of a setting of the plugin's (None removes it). Only a key "<plugin id>:<what>"
+    (never one of the app's: those go through Settings, which checks them), else ValueError. For a secret
+    (a token), ctx.user_settings: a backup leaves those out. Not committed. Plugin API 83."""
     from app import users
     from app.db import set_setting
     from app.models import Setting
 
-    if key in DEFAULT_SETTINGS:
-        raise ValueError(f"{key} is one of the app's settings: change it in Settings")
+    head, sep, rest = key.partition(":")
+    if not sep or not head or not rest or head in _RESERVED or key in DEFAULT_SETTINGS:
+        raise ValueError(f"{key!r}: a plugin's own key is \"<plugin id>:<what>\" (the app's go through Settings)")
     full = users.personal_key_for(user_id, key)
     if value is None:
         row = db.get(Setting, full)

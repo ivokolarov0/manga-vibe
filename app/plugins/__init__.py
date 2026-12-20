@@ -696,10 +696,12 @@ class Context:
         from app.db import get_setting
 
         uid = users.current_id() if user_id is None else user_id
-        return dict(get_setting(self.db, users.personal_key_for(uid, f"plugin-personal:{self.plugin.id}"), {}) or {})
+        found = get_setting(self.db, users.personal_key_for(uid, f"plugin-personal:{self.plugin.id}"), {})
+        return dict(found) if isinstance(found, dict) else {}
 
     def save_user_settings(self, values: dict[str, Any], user_id: int | None = None) -> None:
-        """Replace this person's own values of the plugin (the current user's when not given). Not committed."""
+        """Replace this person's own values of the plugin with `values`, all of them, as save_settings does
+        (the current user's when not given). Not committed."""
         from app import users
         from app.db import set_setting
 

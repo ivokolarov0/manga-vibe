@@ -1827,7 +1827,7 @@ from app.plugins.sdk import Book, Series, SessionLocal, display_title, get_setti
 | `app.plugins.sdk` | rows (`Series`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`), the database (`SessionLocal`, `get_db`, `get_setting`, `set_setting`), `Parsed`, `natural_key`, `display_title`, `book_label`, `get_or_404`, `visible_series`, `http`, `clean_html` and more |
 | `app.plugins.web` | `plugin_ctx` (a route's `ctx`) |
 | `app.plugins.query` | `values`, `number`, `flag` (reading query parameters) |
-| `app.users` | `current()`, `manage`, `personal_key()` |
+| `app.users` | `current()`, `manage`, `personal_key()`, `personal_key_for(user_id, key)` (Plugin API 83) |
 | `window.MangaVibe` | everything in the page: `api`, `toast`, `on`, `onStart`, `reader`, `ui`, `series`, `library`… |
 
 Check that a plugin imports nothing else (Plugin API 68): with this MangaVibe checked out,
@@ -1841,6 +1841,7 @@ the SDK and fails if there is one.
 | `ctx.log` | the plugin's logger |
 | `ctx.db` | the database session |
 | `ctx.settings`, `ctx.setting(key)`, `ctx.save_settings(dict)` | the plugin's settings |
+| `ctx.user_settings(user_id=None)`, `ctx.save_user_settings(dict, user_id=None)` | each person's own values of the plugin, e.g. their token (Plugin API 83); `personal_setting` / `set_personal_setting` in `app.plugins.sdk` for one key of someone's |
 | `ctx.set_field()`, `ctx.get_field()` | extra fields on the series page |
 | `ctx.set_series_data()`, `ctx.get_series_data()`, `ctx.series_data()`, `ctx.clear_series_data()` | the plugin's own data per series |
 | `ctx.set_page_data()`, `ctx.get_page_data()`, `ctx.page_data()`, `ctx.page_data_counts()`, `ctx.clear_page_data()` | the plugin's own data per page |

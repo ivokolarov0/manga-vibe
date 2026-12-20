@@ -42,8 +42,14 @@ def test_someone_elses_setting_outside_a_request(clean):
         assert personal_setting(db, users.OWNER.id, "sync-test:lang") is None
         set_personal_setting(db, KID, "sync-test:lang", None)
         assert personal_setting(db, KID, "sync-test:lang", "en") == "en"
-        with pytest.raises(ValueError):
-            set_personal_setting(db, KID, "theme", "dark")  # the app's: through Settings
+        for bad in ("theme", "plugin:accounts", "plugin-personal:sync-test", "plugin_github_token", "user:1:x", "x"):
+            with pytest.raises(ValueError):
+                set_personal_setting(db, users.OWNER.id, bad, "x")  # the app's: never through here
+        # one of the app's that isn't personal: everyone's, for anyone asked
+        assert personal_setting(db, KID, "title_language") == personal_setting(db, users.OWNER.id, "title_language")
+        assert personal_setting(db, KID, "title_language") is not None
+        # an id from a path is the same person
+        assert users.personal_key_for("1", "theme") == "theme"
         db.commit()
 
 
@@ -59,3 +65,5 @@ def test_each_persons_own_plugin_values(clean):
         db.commit()
         assert ctx.user_settings(KID) == {}
         assert get_setting(db, "plugin-personal:sync-test") == {"token": "owner-token"}
+        set_setting(db, f"user:{KID}:plugin-personal:sync-test", "not a dict")
+        assert ctx.user_settings(KID) == {}
