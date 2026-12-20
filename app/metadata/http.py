@@ -98,7 +98,8 @@ def request(method: str, url: str, retries: int = 4, **kw: Any) -> httpx.Respons
                 r = c.request(method, url, **kw)
         except httpx.HTTPError as e:
             if attempt == retries:
-                raise ProviderError(f"{host} unreachable: {e}") from e
+                log.warning("%s unreachable: %s", host, e)
+                raise ProviderError(f"{host} unreachable ({type(e).__name__})") from e  # shown to people
             log.warning("%s: %s, retrying in %ss", host, e, delay)
         else:
             if r.status_code == 429 or r.status_code >= 500:

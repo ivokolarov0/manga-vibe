@@ -270,20 +270,29 @@ def job_label(key: str) -> str:
     return job.label if job else key
 
 
-def jobs_of(value: object) -> dict[str, int]:
-    """A plugin's `provides` or `requires` as {job: version}. A list of keys means version 1 of each.
-    Raises ValueError for anything else, so a plugin with a typo there doesn't run half set up."""
+def read_jobs(value: object) -> tuple[dict[str, int], str]:
+    """A plugin's `provides` or `requires` as ({job: version}, what's wrong with it or ""). A list of
+    keys means version 1 of each."""
     if not value:
-        return {}
+        return {}, ""
     if isinstance(value, (list, tuple, set)):
         value = dict.fromkeys(value, 1)
     if not isinstance(value, dict):
-        raise ValueError('must be a dict of job -> contract version, e.g. {"library-query": 1}')
+        return {}, 'must be a dict of job -> contract version, e.g. {"library-query": 1}'
     out = {}
     for k, v in value.items():
         if not isinstance(k, str) or not k.strip():
-            raise ValueError(f"{k!r} isn't a job name")
+            return {}, f"{k!r} isn't a job name"
         if isinstance(v, bool) or not isinstance(v, int) or v < 1:
-            raise ValueError(f"the version of {k!r} must be a whole number from 1, not {v!r}")
+            return {}, f"the version of {k!r} must be a whole number from 1, not {v!r}"
         out[k.strip()] = v
-    return out
+    return out, ""
+
+
+def jobs_of(value: object) -> dict[str, int]:
+    """read_jobs, raising ValueError when the value is set up wrong, so a plugin with a typo there
+    doesn't run half set up."""
+    jobs, wrong = read_jobs(value)
+    if wrong:
+        raise ValueError(wrong)
+    return jobs

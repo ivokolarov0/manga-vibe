@@ -7711,6 +7711,10 @@ msgstr ""
 msgid "{row} shows on Home"
 msgstr ""
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "{site}: an answer of an unexpected shape"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "{source} is the main source now"
 msgstr ""

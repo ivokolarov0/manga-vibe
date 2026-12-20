@@ -592,6 +592,18 @@ def view(ctx: TemplateContext, name: str, **values: object) -> Markup:
     raise RuntimeError(f"No plugin could draw the {name} view (tried {', '.join(tried)})")
 
 
+_logged: dict[tuple[str, str], str] = {}  # (plugin id, what failed) -> the error last logged for it
+
+
+def log_failure_once(plugin: Plugin, what: str, e: Exception) -> None:
+    """Log a plugin's failure with its traceback, unless it's the same one as last time: for what the
+    Plugins page asks again every few seconds. The page only gets the error's kind."""
+    error = f"{type(e).__name__}: {e}"
+    if _logged.get((plugin.id, what)) != error:
+        _logged[plugin.id, what] = error
+        log.error("Plugin %s: %s failed", plugin.id, what, exc_info=e)
+
+
 def view_warnings(plugin: Plugin) -> list[str]:
     """What's wrong with the views this plugin draws, for Settings -> Plugins: a template that's
     missing or doesn't render, or a slot it leaves out (other plugins' markup there won't show)."""
@@ -615,7 +627,8 @@ def view_warnings(plugin: Plugin) -> list[str]:
             out.append(f"Its {name} view has no templates/{spec['template']}: the built-in one is used")
             continue
         except Exception as e:  # noqa: BLE001 - a plugin's template: whatever it does wrong is its warning
-            out.append(f"Its {name} view fails ({type(e).__name__}: {e}): the built-in one is used")
+            log_failure_once(plugin, f"its {name} view", e)
+            out.append(f"Its {name} view fails ({type(e).__name__}, see the server's log): the built-in one is used")
             continue
         for part, what in spec.get("parts", {}).items():
             if part not in parts:

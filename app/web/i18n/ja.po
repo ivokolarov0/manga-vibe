@@ -7638,6 +7638,10 @@ msgstr "{row}はホームで非表示です"
 msgid "{row} shows on Home"
 msgstr "{row}をホームに表示します"
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "{site}: an answer of an unexpected shape"
+msgstr "{site}：予期しない形式の応答です"
+
 #: app/web/static/js/app.js
 msgid "{source} is the main source now"
 msgstr "{source}がメインのソースになりました"

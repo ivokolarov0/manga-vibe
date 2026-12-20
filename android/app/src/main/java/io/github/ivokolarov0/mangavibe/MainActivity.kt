@@ -88,7 +88,8 @@ class MainActivity : Activity() {
 
         padForSystemBars()
 
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+        val isDebugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (isDebugBuild) {
             WebView.setWebContentsDebuggingEnabled(true)  // chrome://inspect
         }
         web.setBackgroundColor(getColor(R.color.bg))

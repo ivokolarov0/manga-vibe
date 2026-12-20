@@ -1876,12 +1876,12 @@ def exclusive_jobs(plugin: Plugin) -> list[str]:
 def job_problem(plugin: Plugin) -> str:
     """Why this plugin can't run in this MangaVibe, whatever else is on: a job or contract version it
     doesn't have. "" when there's none."""
-    from app.contracts import JOBS, job_label, jobs_of
+    from app.contracts import JOBS, job_label, read_jobs
 
-    try:
-        provides, requires = jobs_of(plugin.provides), jobs_of(plugin.requires)
-    except ValueError as e:
-        return f"Its jobs are set up wrong: {e}"
+    provides, wrong_provides = read_jobs(plugin.provides)
+    requires, wrong_requires = read_jobs(plugin.requires)
+    if wrong := wrong_provides or wrong_requires:
+        return f"Its jobs are set up wrong: {wrong}"
     for what, jobs in (("does", provides), ("needs", requires)):
         for key, v in jobs.items():
             job = JOBS.get(key)

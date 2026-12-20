@@ -47,7 +47,7 @@ from app.plugins import (
     plugin_jobs,
     private_tables_of,
 )
-from app.plugins.web import PAGE_JOBS, contested_pages, ui_of, view_warnings, with_ui
+from app.plugins.web import PAGE_JOBS, contested_pages, log_failure_once, ui_of, view_warnings, with_ui
 from app.scanner import walker
 from app.scanner.deleting import remove_cached_files
 from app.scanner.parser import natural_key
@@ -542,7 +542,8 @@ def _plugin_status(p: Plugin, db: Session) -> str:
     try:
         return str(p.status(Context(p, db)) or "")
     except Exception as e:  # noqa: BLE001 - a broken status line must not break the Settings page
-        return f"Error: {type(e).__name__}: {e}"
+        log_failure_once(p, "status()", e)
+        return f"Error: {type(e).__name__}. The server's log has the details."
 
 
 def _plugin_folder(p: Plugin) -> Path | None:
@@ -726,7 +727,7 @@ def plugin_web(plugin_id: str, path: str, request: Request, db: Session = Depend
     except Exception as e:
         db.rollback()
         log.exception("Plugin %s failed in handle_web(%r)", p.id, path)
-        result = f"{p.name} failed: {type(e).__name__}: {e}"
+        result = f"{p.name} failed: {type(e).__name__}. The server's log has the details."
     if isinstance(result, OpenUrl):
         return RedirectResponse(result.url, status_code=303)
     if result is None:

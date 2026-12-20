@@ -1,7 +1,6 @@
 """Settings → Backup: export everything into one file, import it again (app/backup.py, issue #262)."""
 
 import os
-import re
 import tempfile
 import time
 from datetime import date
@@ -20,7 +19,6 @@ from app.users import manage
 router = APIRouter(prefix="/api/backup", dependencies=[manage], route_class=Route)  # admins only
 
 READY_PREFIX = "export-"
-READY_NAME = re.compile(r"^export-[\w-]+\.zip$")
 READY_KEEP_SECONDS = 3600  # a prepared export nobody downloaded is removed after an hour
 
 
@@ -104,8 +102,9 @@ def _exported(path: Path, tokens: bool, manifest: dict) -> None:
 @router.get("/download/{export_id}")
 def download(export_id: str) -> FileResponse:
     """A prepared export (POST /export), once: it's removed after it was sent."""
-    path = _work() / export_id
-    if not READY_NAME.match(export_id) or not path.is_file():
+    # looked up among the prepared exports, so the name asked for is never made into a path
+    path = next((p for p in _work().glob(READY_PREFIX + "*.zip") if p.name == export_id), None)
+    if path is None:
         raise HTTPException(404, "This export isn't there anymore: export again.")
     return FileResponse(
         path,

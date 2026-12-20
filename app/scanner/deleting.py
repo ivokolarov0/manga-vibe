@@ -161,7 +161,8 @@ def _collect(errors: list[str], func: Callable[[str], object], path: str, exc: B
             return
         except OSError as e:
             exc = e
-    errors.append(f"{Path(path).name}: {getattr(exc, 'strerror', None) or exc}")
+    # the system's reason ("Permission denied"); the exception's own text has the full path in it
+    errors.append(f"{Path(path).name}: {getattr(exc, 'strerror', None) or type(exc).__name__}")
 
 
 def forget(db: Session, series_id: int, book_ids: Iterable[int]) -> None:

@@ -107,21 +107,35 @@ def _tokens(cookie: str | None) -> list[str]:
     return [t for t in (cookie or "").split("-") if t]
 
 
-def _token_shelf(token: str) -> int | None:
-    try:
-        return int(token.split(".", maxsplit=1)[0])
-    except ValueError:
-        return None
+def _valid_tokens(db: Session, cookie: str | None) -> dict[int, str]:
+    """{shelf id: token} of the cookie's tokens that unlock a shelf now. Each is written again from its
+    checked numbers and our own signature, so nothing a browser made up goes back into a cookie."""
+    key, now = _secret(db), time.time()
+    if key is None:
+        return {}
+    versions = _protected(db)
+    out: dict[int, str] = {}
+    for token in _tokens(cookie):
+        try:
+            sid_text, ver_text, exp_text, sig = token.split(".")
+            sid, ver, exp = int(sid_text), int(ver_text), int(exp_text)
+        except ValueError:
+            continue
+        body = f"{sid}.{ver}.{exp}"
+        ours = _sign(key, body)
+        if exp > now and versions.get(sid) == ver and hmac.compare_digest(sig.encode(), ours.encode()):
+            out[sid] = f"{body}.{ours}"
+    return out
 
 
-def cookie_with(cookie: str | None, token: str) -> str:
-    """The cookie with this token added (and any older one for the same shelf dropped)."""
-    sid = _token_shelf(token)
-    return "-".join([t for t in _tokens(cookie) if _token_shelf(t) != sid] + [token])
+def cookie_with(db: Session, cookie: str | None, shelf: Shelf) -> str:
+    """The cookie with a new token for this shelf (the caller commits, see make_token)."""
+    token = make_token(db, shelf)  # first: it makes the key when there's none
+    return "-".join([t for sid, t in _valid_tokens(db, cookie).items() if sid != shelf.id] + [token])
 
 
-def cookie_without(cookie: str | None, shelf_id: int) -> str:
-    return "-".join(t for t in _tokens(cookie) if _token_shelf(t) != shelf_id)
+def cookie_without(db: Session, cookie: str | None, shelf_id: int) -> str:
+    return "-".join(t for sid, t in _valid_tokens(db, cookie).items() if sid != shelf_id)
 
 
 # None: not known yet; False: no shelf has a password, so LockGuard has nothing to check
@@ -219,22 +233,7 @@ def locked_ids(db: Session, cookie: str | None) -> set[int]:
     protected_hint = bool(versions)
     if not versions:
         return set()
-    key, now = _secret(db), time.time()
-    unlocked: set[int] = set()
-    for token in _tokens(cookie) if key else []:
-        try:
-            sid_text, ver_text, exp_text, sig = token.split(".")
-            sid, ver, exp = int(sid_text), int(ver_text), int(exp_text)
-        except ValueError:
-            continue
-        if (
-            key
-            and exp > now
-            and versions.get(sid) == ver
-            and hmac.compare_digest(sig, _sign(key, f"{sid}.{ver}.{exp}"))
-        ):
-            unlocked.add(sid)
-    return set(versions) - unlocked
+    return set(versions) - set(_valid_tokens(db, cookie))
 
 
 def locked_for(db: Session, request: Request) -> set[int]:
@@ -404,7 +403,8 @@ def clear_from_env(db: Session, which: str | None) -> None:
     if names:
         log.warning("CLEAR_LIBRARY_PASSWORD: removed the password of %s. Remove the variable again.", ", ".join(names))
     else:
-        log.warning("CLEAR_LIBRARY_PASSWORD=%s: no library with that name has a password", which)
+        # not the value: someone may have put the password itself there
+        log.warning("CLEAR_LIBRARY_PASSWORD: no library with the name it gives has a password")
 
 
 def main(argv: list[str]) -> int:

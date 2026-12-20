@@ -280,3 +280,19 @@ def test_broken_event_hook_is_contained(client):
         manager.wait_idle()
     finally:
         del manager.plugins["broken-events"]
+
+
+def test_a_failing_status_is_logged_once_and_only_its_kind_is_shown(client, monkeypatch, caplog):
+    from app.plugins import manager
+
+    def broken(ctx):
+        raise RuntimeError("internal detail")
+
+    monkeypatch.setattr(manager.plugins["anilist"], "status", broken)
+    for _ in range(2):
+        r = client.get("/api/plugins")
+        assert "internal detail" not in r.text
+        status = next(p["status"] for p in r.json()["plugins"] if p["id"] == "anilist")
+        assert status.startswith("Error: RuntimeError.")
+    assert len([x for x in caplog.records if "status() failed" in x.getMessage()]) == 1
+    assert "internal detail" in caplog.text
