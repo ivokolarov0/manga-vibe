@@ -7,7 +7,33 @@
       "description": "Sends Reading / Completed to your MyAnimeList list as you read, and pulls them back with Sync all.",
       "category": "library",
       "repo": "ivokolarov0/manga-vibe-ext-mal-profile-sync",
-      "file": "mal_profile_sync.py"
+      "file": "mal_profile_sync.py",
+      "screenshots": [
+        {
+          "image": "shots/series-page.png",
+          "caption": "On a series' page: a button that syncs it with your MyAnimeList list",
+          "highlight": [
+            {
+              "x": 60.94,
+              "y": 46.81,
+              "w": 15.68,
+              "h": 6.5
+            }
+          ]
+        },
+        {
+          "image": "shots/settings.png",
+          "caption": "Settings: connect your MyAnimeList, choose when to sync, and Sync all",
+          "highlight": [
+            {
+              "x": 21.8,
+              "y": 56.69,
+              "w": 74.84,
+              "h": 32.94
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "manga-translate",
@@ -15,7 +41,51 @@
       "description": "Shows English over the speech bubbles of Japanese manga while you read. Small AI models on your own computer find, read and translate the text. Needs a computer with a graphics card on your network.",
       "category": "reader",
       "repo": "ivokolarov0/manga-vibe-ext-translate",
-      "file": "manga_translate.py"
+      "file": "manga_translate.py",
+      "screenshots": [
+        {
+          "image": "shots/reader-menu.png",
+          "caption": "In the reader: Manga Translate in the reading options",
+          "highlight": [
+            {
+              "x": 77.19,
+              "y": 92.19,
+              "w": 22.19,
+              "h": 6.5
+            }
+          ]
+        },
+        {
+          "image": "shots/reader-panel.png",
+          "caption": "Switch the translation on, translate the chapter, or fix it by hand in the editor",
+          "highlight": [
+            {
+              "x": 76.09,
+              "y": 0.0,
+              "w": 23.91,
+              "h": 44.0
+            }
+          ]
+        },
+        {
+          "image": "shots/series-page.png",
+          "caption": "On a series' page: translate the whole series, or forget its translations",
+          "highlight": [
+            {
+              "x": 60.94,
+              "y": 46.81,
+              "w": 17.01,
+              "h": 6.5
+            },
+            {
+              "x": 60.94,
+              "y": 52.81,
+              "w": 19.27,
+              "h": 6.5
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "manga-accessibility",
@@ -23,7 +93,33 @@
       "description": "For readers who are blind or have low vision: describes every panel, who says what and the sound effects, and reads it aloud. Needs Ollama with a model that can see pictures.",
       "category": "reader",
       "repo": "ivokolarov0/manga-vibe-ext-accessibility",
-      "file": "manga_accessibility.py"
+      "file": "manga_accessibility.py",
+      "screenshots": [
+        {
+          "image": "shots/reader-menu.png",
+          "caption": "In the reader: Manga Accessibility in the reading options",
+          "highlight": [
+            {
+              "x": 77.19,
+              "y": 92.19,
+              "w": 22.19,
+              "h": 6.5
+            }
+          ]
+        },
+        {
+          "image": "shots/reader-panel.png",
+          "caption": "Describe pages shows what each panel holds and who says what, and Read aloud speaks it",
+          "highlight": [
+            {
+              "x": 76.09,
+              "y": 0.0,
+              "w": 23.91,
+              "h": 37.75
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "official-chapters",
@@ -31,7 +127,33 @@
       "description": "Finds how many chapters a series really has, from its official Japanese sites, MangaUpdates and a web search, since AniList's count is often wrong or behind.",
       "category": "library",
       "repo": "ivokolarov0/manga-vibe-ext-official-chapters",
-      "file": "official_chapters.py"
+      "file": "official_chapters.py",
+      "screenshots": [
+        {
+          "image": "shots/series-page.png",
+          "caption": "On a series' page: check how many chapters it really has, from its official sites",
+          "highlight": [
+            {
+              "x": 60.94,
+              "y": 46.81,
+              "w": 15.76,
+              "h": 6.5
+            }
+          ]
+        },
+        {
+          "image": "shots/settings.png",
+          "caption": "Settings: where to look, and Check all series",
+          "highlight": [
+            {
+              "x": 21.8,
+              "y": 54.06,
+              "w": 74.84,
+              "h": 35.28
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mcp",
@@ -39,7 +161,57 @@
       "description": "Lets an assistant (Claude, or any app that speaks MCP) use MangaVibe for you: search, read, turn pages, change settings. The base for voice control.",
       "category": "system",
       "repo": "ivokolarov0/manga-vibe-mcp",
-      "folder": "mcp"
+      "folder": "mcp",
+      "screenshots": [
+        {
+          "image": "mcp/shots/settings.png",
+          "caption": "Adds Remote control to Settings, for each account",
+          "highlight": [
+            {
+              "x": 21.88,
+              "y": 88.53,
+              "w": 74.69,
+              "h": 6.97
+            }
+          ]
+        },
+        {
+          "image": "mcp/shots/remote-control.png",
+          "caption": "The address to give an assistant, and a key for each assistant you use",
+          "highlight": [
+            {
+              "x": 21.8,
+              "y": 30.19,
+              "w": 74.84,
+              "h": 24.56
+            },
+            {
+              "x": 21.8,
+              "y": 54.75,
+              "w": 74.84,
+              "h": 27.88
+            },
+            {
+              "x": 21.8,
+              "y": 82.62,
+              "w": 74.84,
+              "h": 17.38
+            }
+          ]
+        },
+        {
+          "image": "mcp/shots/new-key.png",
+          "caption": "Make a key: it comes with the setup to paste into the assistant",
+          "highlight": [
+            {
+              "x": 21.88,
+              "y": 25.0,
+              "w": 74.69,
+              "h": 49.9
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "light-novel",
@@ -47,7 +219,45 @@
       "description": "Reads light novels (text EPUBs) as text: contents, font, size, spacing, colours, and pages or scrolling. Picks up where you left off, inside the chapter too.",
       "category": "reader",
       "repo": "ivokolarov0/manga-vibe-light-novel",
-      "folder": "light_novel"
+      "folder": "light_novel",
+      "screenshots": [
+        {
+          "image": "light_novel/shots/reading.png",
+          "caption": "Text EPUBs open in a reader of their own, as text",
+          "highlight": [
+            {
+              "x": 0.0,
+              "y": 0.0,
+              "w": 100.0,
+              "h": 100.0
+            }
+          ]
+        },
+        {
+          "image": "light_novel/shots/text-and-layout.png",
+          "caption": "Text and layout: font, size, spacing, colours, pages or scrolling",
+          "highlight": [
+            {
+              "x": 70.47,
+              "y": 6.75,
+              "w": 29.06,
+              "h": 77.55
+            }
+          ]
+        },
+        {
+          "image": "light_novel/shots/contents.png",
+          "caption": "Contents: jump to any chapter",
+          "highlight": [
+            {
+              "x": 70.47,
+              "y": 6.75,
+              "w": 29.06,
+              "h": 25.75
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "anilist-sync",
@@ -55,7 +265,33 @@
       "description": "Sends your reading status and chapter progress to your AniList list, and pulls them back with Sync all. Each account connects its own AniList.",
       "category": "library",
       "repo": "ivokolarov0/manga-vibe-ext-anilist-sync",
-      "folder": "anilist_sync"
+      "folder": "anilist_sync",
+      "screenshots": [
+        {
+          "image": "anilist_sync/shots/settings.png",
+          "caption": "Adds AniList to Settings → My reading, for each account",
+          "highlight": [
+            {
+              "x": 21.88,
+              "y": 86.3,
+              "w": 74.69,
+              "h": 6.97
+            }
+          ]
+        },
+        {
+          "image": "anilist_sync/shots/connect.png",
+          "caption": "Connect your AniList: your reading status and chapters go there every few minutes",
+          "highlight": [
+            {
+              "x": 21.8,
+              "y": 27.75,
+              "w": 74.84,
+              "h": 9.25
+            }
+          ]
+        }
+      ]
     }
   ]
 }
