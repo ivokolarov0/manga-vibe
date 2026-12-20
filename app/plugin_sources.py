@@ -342,9 +342,12 @@ def declared_permissions(path: Path, plugin_id: str) -> list[str] | None:
 
 
 def find(db: Session, url: str, plugin_id: str) -> dict:
-    if url not in urls(db):
+    """The entry of `plugin_id` in the listed source `url`. Only a listed source's own address is read,
+    never the one asked with (it comes from a request)."""
+    listed = next((u for u in urls(db) if u == url), None)
+    if listed is None:
         raise pu.UpdateError("That source isn't listed")
-    e = next((x for x in _read(db, url)["plugins"] if x["id"] == plugin_id), None)
+    e = next((x for x in _read(db, listed)["plugins"] if x["id"] == plugin_id), None)
     if e is None:
         raise pu.UpdateError("That source doesn't list this plugin (any more). Press Refresh.")
     return e
