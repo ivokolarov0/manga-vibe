@@ -1851,3 +1851,4 @@ the SDK and fails if there is one.
 | `ctx.data_dir` | a folder for files the plugin can't get again: never cleared, kept on uninstall, not in a backup (Plugin API 81) |
 | `ctx.web_url(path)` | the address of the plugin's `handle_web` |
 | `ctx.run_in_background()`, `ctx.run_in_thread()`, `ctx.should_stop()` | long work |
+| `ctx.every(seconds, fn, *args, first=0)` | a job again and again until the plugin stops, a session per run (Plugin API 82) |

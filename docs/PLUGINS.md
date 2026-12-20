@@ -133,6 +133,7 @@ more.
 | **Buttons for the open book** (in the plugin's panel in the reader's options) | `book_actions = [Action("all", "Translate this chapter")]` and `run_book_action(ctx, key, book)` |
 | **A tool of its own on the page being read** (e.g. an editor for its boxes) | a `book_actions` button that the plugin's `js` handles: `MangaVibe.on(id, "book-action", fn)`, `MangaVibe.reader.where()` and `.redraw()` (see [Drawing on pages](#drawing-on-pages)). Plugin API 12 |
 | **Work for hours** without holding up other plugins | `ctx.run_in_thread(fn)`; the loop returns when `ctx.should_stop()` |
+| **Do something every so often** (a sync, a clean-up) | `ctx.every(seconds, fn)` from `on_start`: a run now (or `first` seconds from now), then one `seconds` after each, until the plugin stops. Plugin API 82 |
 | **An API of its own** | `router = APIRouter()` (FastAPI), served at `/api/plugins/<id>/api/...` (see [Your own API and UI](#your-own-api-and-ui)). Plugin API 7 |
 | **Its own buttons, sheets and scripts in the app** | `html = {"library-tools": "<button>…</button>"}` and `js = "…"` (see [Your own API and UI](#your-own-api-and-ui)). Plugin API 7 |
 | **Decide what the lists show** (e.g. libraries, accounts) | `series_filter(ctx, request)`, `middleware`, `reading_mode()`, `series_info()`, `on_start()`, `can_switch_off()` (see [Your own API and UI](#your-own-api-and-ui)). Plugin API 8 |

@@ -1461,7 +1461,7 @@ Plugin API version, and the app works after every one.
 - **Keep entries for 30 days, 90 (default), a year or forever**: the plugin's own setting (`keep_days`),
   set on the Activity page, not on the plugin's page in Settings → Plugins: it's where the admin looks
   at the log. Changing it is logged like any plugin setting.
-- **The clean-up is the plugin's thread** (`ctx.run_in_thread`): at start, then every 24 hours, checking
+- **The clean-up is the plugin's thread** (`ctx.every`, Plugin API 82; `ctx.run_in_thread` before): at start, then every 24 hours, checking
   `should_stop()` every second, so a reload, switching off or a backup import (which waits for plugin
   threads) never waits long. A shorter time removes at once, in the request. Removing old entries isn't
   logged: it would be an entry a day about nothing.

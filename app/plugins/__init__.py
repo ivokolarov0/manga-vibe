@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import importlib.util
 import logging
+import math
 import queue
 import re
 import sys
@@ -1007,8 +1008,8 @@ class Context:
         (run_in_thread: it never holds up other plugins' events), each run with a database session of its own,
         committed after it. A run that raises is rolled back and logged, and the next one still comes. Pass
         ids, not database rows. Call it from on_start, which runs again after a reload."""
-        if seconds <= 0:
-            raise ValueError("every() needs a time of more than 0 seconds")
+        if not (math.isfinite(seconds) and seconds > 0) or not (math.isfinite(first) and first >= 0):
+            raise ValueError("every() needs a time of more than 0 seconds (and first: 0 or more)")
         plugin = self.plugin
 
         def wait(ctx: Context, for_seconds: float) -> None:
@@ -1021,15 +1022,18 @@ class Context:
 
             wait(ctx, first)
             while not ctx.should_stop():
-                with SessionLocal() as db:
-                    run = Context(plugin, db)
-                    run._stop = ctx._stop
-                    try:
-                        fn(run, *args)
-                        db.commit()
-                    except Exception:
-                        db.rollback()
-                        log.exception("Plugin %s failed in its every() job %s", plugin.id, getattr(fn, "__name__", fn))
+                try:  # the whole run: a session that won't open, roll back or close mustn't end the job
+                    with SessionLocal() as db:
+                        run = Context(plugin, db)
+                        run._stop = ctx._stop
+                        try:
+                            fn(run, *args)
+                            db.commit()
+                        except Exception:
+                            db.rollback()
+                            raise
+                except Exception:
+                    ctx.log.exception("Failed in its every() job %s; it runs again", getattr(fn, "__name__", fn))
                 wait(ctx, seconds)
 
         return self.run_in_thread(loop)

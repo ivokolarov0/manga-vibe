@@ -54,6 +54,7 @@ def test_a_job_runs_again_until_the_plugin_stops(client):
             db.commit()
 
 
-def test_no_time_is_refused(client):
+@pytest.mark.parametrize("seconds,first", [(0, 0), (-1, 0), (float("nan"), 0), (float("inf"), 0), (1, float("nan"))])
+def test_no_time_is_refused(client, seconds, first):
     with SessionLocal() as db, pytest.raises(ValueError):
-        Context(Ticker(), db).every(0, tick, "x")
+        Context(Ticker(), db).every(seconds, tick, "x", first=first)
