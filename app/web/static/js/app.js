@@ -350,14 +350,20 @@ document.addEventListener("alpine:init", () => {
   window.addEventListener("hashchange", route);
 
   /* the bar under the top bar on a phone scrolls sideways when its entries don't fit (layout.css): the
-     current one is brought into view, only sideways (scrollIntoView could move the page too) */
+     current one is brought into view, only sideways (scrollIntoView could move the page too). On a page
+     change, and when the bar changes size: Navigation bar set to Top, the phone turned, the window resized.
+     The current entry may sit deep in a plugin's slot; one in a group the bar hides (the Sidebar's
+     .nav-section) has no width and is skipped */
   function navTabInView() {
-    const nav = document.getElementById("bottomnav"), a = nav?.querySelector(":scope > .active, :scope > * > .active");
-    if (!a || nav.scrollWidth <= nav.clientWidth) return;
+    const nav = document.getElementById("bottomnav");
+    const a = [...(nav?.querySelectorAll(":is(a, button.nav-entry).active") || [])].find((e) => e.offsetWidth);
+    if (!nav || !a || nav.scrollWidth <= nav.clientWidth) return;
     const n = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
     if (r.left < n.left) nav.scrollLeft -= n.left - r.left + 16;
     else if (r.right > n.right) nav.scrollLeft += r.right - n.right + 16;
   }
+  const bottomNav = document.getElementById("bottomnav");
+  if (bottomNav) new ResizeObserver(() => requestAnimationFrame(navTabInView)).observe(bottomNav);
 
   /* the badge polls a cheap count; the full lists (all books, for gaps) only load inside Settings */
   async function refreshAttentionCount() {
