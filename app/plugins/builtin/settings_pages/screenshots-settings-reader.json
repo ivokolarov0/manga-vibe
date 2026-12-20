@@ -1,0 +1,10 @@
+{
+  "plugin": "settings-reader",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/reader.webp",
+     "caption": "Settings → Reader: the reading mode, fit, taps, overlays and the page's look",
+     "page": "#/settings/reader",
+     "highlight": ["[x-show=\"section === 'reader'\"]"]}
+  ]
+}

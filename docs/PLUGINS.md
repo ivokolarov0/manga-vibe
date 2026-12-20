@@ -916,6 +916,11 @@ printed class lines then start at `shots/`.
 `--headed` shows the browser while it works, and `--browser chromium` uses Chromium instead of Firefox. The
 pages show the demo's folders as `/manga/...`, never where you ran it.
 
+MangaVibe's built-in plugins have their screenshots too, taken the same way: each one's spec is next to it
+(`app/plugins/builtin/<name>/screenshots.json`, or `screenshots-<id>.json` where a folder holds several
+plugins), and the script uses a built-in plugin where it is instead of installing a copy. A shot of a plugin
+that asks for a login (Accounts) can log in with its `steps`.
+
 ## Your own API and UI
 
 Plugin API 7 (API and markup) and 8 (the hooks below). Some of the app's own features are plugins built

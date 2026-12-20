@@ -1,0 +1,10 @@
+{
+  "plugin": "nav-sidebar",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/sidebar.webp",
+     "caption": "The sidebar: Home, Library, Continue, the libraries and Settings, with the search box at the top",
+     "page": "#/",
+     "highlight": ["#bottomnav", "#topbar"]}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "plugin": "libraries",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/home.webp",
+     "caption": "Separate libraries (Manga, Comics...) on Home and in the sidebar",
+     "page": "#/"},
+    {"image": "shots/settings.webp",
+     "caption": "Settings → Libraries: each one's folders, reading mode and an optional password",
+     "page": "#/settings/shelves",
+     "highlight": ["[x-show=\"section === 'shelves'\"]"]}
+  ]
+}

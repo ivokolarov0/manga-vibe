@@ -8,7 +8,8 @@ change a block (poster, badges, text, details). See docs/PLUGINS.md, "Replacing 
 examples/plugins/compact_cards/.
 """
 
-from app.plugins import Plugin
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_
 
 
 class Cards(Plugin):
@@ -20,5 +21,12 @@ class Cards(Plugin):
         "How a series looks in the library and Continue reading: poster, badges, title and "
         "progress. Built in; replace it with a plugin that draws the cards its own way."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/cards.webp",
+            N_("The series cards of the library and Continue reading: poster, badges, title and progress"),
+            [{"x": 20.47, "y": 29.3, "w": 77.5, "h": 70.7}],
+        ),
+    ]
     permissions = ["Draws the series cards in the library and Continue reading; connects to nothing"]
     provides = {"view:card": 1}

@@ -67,6 +67,10 @@ msgstr "30日"
 msgid "90 days"
 msgstr "90日"
 
+#: app/plugins/builtin/random_manga/__init__.py
+msgid "A button that opens a series picked at random"
+msgstr "ランダムに選んだシリーズを開くボタン"
+
 #: app/plugins/builtin/collections/collections.js
 msgid "A collection you can't see"
 msgstr "見ることのできないコレクション"
@@ -138,6 +142,14 @@ msgstr "シリーズにはタイトルが必要です"
 #: app/plugins/builtin/want_to_read/__init__.py
 msgid "A series to want needs its AniList or MangaBaka id"
 msgstr "シリーズには AniList か MangaBaka の ID が必要です"
+
+#: app/plugins/builtin/dialogs/__init__.py
+msgid "A series' Edit dialog: titles, description, numbers, tags, links and the poster"
+msgstr "シリーズの編集ダイアログ：タイトル、説明、番号、タグ、リンク、ポスター"
+
+#: app/plugins/builtin/series_page/__init__.py
+msgid "A series' page: poster, details, tags, books and files, with its buttons"
+msgstr "シリーズのページ：ポスター、詳細、タグ、本とファイル、各種ボタン"
 
 #: app/web/templates/settings/plugins.html
 msgid "A source is a list of plugins (a plugins.json file). Add one by its GitHub repo (owner/name) or the file's address."
@@ -449,6 +461,10 @@ msgstr "アップデートに失敗しました"
 msgid "An update is running. Change the channel when it's done."
 msgstr "更新中です。終わってからチャンネルを変更してください。"
 
+#: app/plugins/builtin/library_query/__init__.py
+msgid "And what it can be sorted by"
+msgstr "並べ替えられる項目"
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "and {n} more"
 msgid_plural "and {n} more"
@@ -674,6 +690,10 @@ msgstr "本"
 #: app/plugins/builtin/import_progress/settings.html
 msgid "Books already read here stay read; a page further on than this stays too."
 msgstr "ここで既読の本は既読のままです。これより先のページもそのままです。"
+
+#: app/plugins/builtin/book_labels/__init__.py
+msgid "Books are called by their numbers (Vol 3, Ch 12-14) instead of their file names"
+msgstr "本をファイル名ではなく番号（3 巻、12-14 話）で呼びます"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Books gone"
@@ -1086,6 +1106,10 @@ msgstr "コレクションとリーディングリスト"
 msgid "Collections group series by hand; open one to see it like the library. Reading lists keep books from any series in the order to read them, and the reader goes on to the next book in the list. Shared ones everyone can see, but only you can change."
 msgstr "コレクションはシリーズを手動でまとめたものです。開くとライブラリのように表示されます。リーディングリストはどのシリーズの本でも読む順に並べ、リーダーはリストの次の本へ進みます。共有したものは全員が見られますが、変更できるのはあなただけです。"
 
+#: app/plugins/builtin/collections/__init__.py
+msgid "Collections: series grouped by hand, and reading lists of books in the order to read them"
+msgstr "コレクション：手でまとめたシリーズと、読む順に本を並べた読書リスト"
+
 #: app/plugins/builtin/release_calendar/__init__.py app/plugins/builtin/release_calendar/page.html
 msgid "Coming up"
 msgstr "近日発売"
@@ -1181,6 +1205,10 @@ msgstr "続きを読む"
 #: app/contracts/__init__.py app/plugins/builtin/continue_page/__init__.py
 msgid "Continue reading page"
 msgstr "続きを読むページ"
+
+#: app/plugins/builtin/continue_page/__init__.py
+msgid "Continue reading: the series in progress, the last read first"
+msgstr "続きを読む：読書中のシリーズを、最後に読んだものから"
 
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Contrast"
@@ -1602,6 +1630,10 @@ msgstr "例：https://ntfy.sh/my-manga（サーバーとトピック）。空欄
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr "ライブラリごとに自分のシリーズを表示し、ホーム画面のタブで切り替えます。フォルダのシリーズはそのライブラリに表示されます（設定 → ライブラリのフォルダ）。シリーズは編集で別のライブラリへ移せ、カードを長押しすれば複数まとめて移せます。ファイルは移動しません。"
 
+#: app/plugins/builtin/content_limits/__init__.py
+msgid "Each series has a content rating; an account with a lower limit doesn't see it"
+msgstr "シリーズごとに年齢区分があり、上限の低いアカウントには表示されません"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Each volume’s cover"
 msgstr "各巻の表紙"
@@ -1950,6 +1982,10 @@ msgstr "照合の修正ダイアログ"
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Fix match · {folder}"
 msgstr "照合を修正 · {folder}"
+
+#: app/plugins/builtin/dialogs/__init__.py
+msgid "Fix match: search the metadata sources for the right entry, or paste a link"
+msgstr "照合を修正：メタデータのソースで正しい作品を探すか、リンクを貼り付けます"
 
 #: app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Fix match…"
@@ -2327,6 +2363,18 @@ msgstr "ホーム"
 msgid "Home page"
 msgstr "ホームページ"
 
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Home: Coming up"
+msgstr "ホーム：近日発売"
+
+#: app/plugins/builtin/new_books/__init__.py
+msgid "Home: New for you, the books that turned up for the series you follow"
+msgstr "ホーム：あなたへの新着、フォロー中のシリーズに加わった本"
+
+#: app/plugins/builtin/home_page/__init__.py
+msgid "Home: rows of what's new, each a carousel of series"
+msgstr "ホーム：新着の行。それぞれがシリーズのカルーセル"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "How"
 msgstr "方法"
@@ -2430,6 +2478,14 @@ msgstr "ライブラリ内"
 #: app/plugins/builtin/import_progress/settings.html
 msgid "In Mihon: More → Backup and restore → Create backup. Its series point to websites, so they are matched by their AniList, MyAnimeList or MangaUpdates link and by title, and its read chapters by number."
 msgstr "Mihon で：もっと見る → バックアップと復元 → バックアップを作成。シリーズはウェブサイトを指しているため、AniList・MyAnimeList・MangaUpdates のリンクとタイトルで照合し、既読の話は番号で照合します。"
+
+#: app/plugins/builtin/saved_searches/__init__.py
+msgid "In the library: keep the filters and sort under a name, and pick them again from Saved"
+msgstr "ライブラリで：絞り込みと並べ替えに名前を付けて保存し、「保存済み」からまた選べます"
+
+#: app/plugins/builtin/collections/__init__.py
+msgid "In the library: pick a collection to see only its series"
+msgstr "ライブラリで：コレクションを選んでそのシリーズだけを表示"
 
 #: app/web/static/js/app.js
 msgid "In the reader: volume down goes to the next page, volume up goes back"
@@ -2556,6 +2612,10 @@ msgstr "MangaVibe ではなく {source} が提供しています。"
 #: app/web/static/js/app.js
 msgid "Its default (e.g. its library's), else Settings → Reader"
 msgstr "既定（ライブラリの設定など）、なければ 設定 → リーダー"
+
+#: app/plugins/builtin/image_reader/__init__.py
+msgid "Its options: the fit, the page's look, two pages, wide pages and more"
+msgstr "オプション：フィット、ページの見た目、見開き、横長ページなど"
 
 #: app/plugins/builtin/accounts/accounts.js
 msgid "Its reading progress, favorites and saved searches are deleted too. The series and files stay."
@@ -3394,6 +3454,10 @@ msgstr "新しい本"
 msgid "New books will be told here."
 msgstr "新しい本はここでお知らせします。"
 
+#: app/plugins/builtin/new_books/__init__.py
+msgid "New books: a feed by day, and messages to ntfy, Discord or Apprise if you like"
+msgstr "新しい本：日ごとのフィードと、必要なら ntfy・Discord・Apprise への通知"
+
 #: app/plugins/builtin/new_books/nav.html
 msgid "New books: {n} you haven't seen"
 msgstr "新しい本：未確認 {n} 冊"
@@ -3909,6 +3973,18 @@ msgstr "古い順"
 #: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html
 msgid "On"
 msgstr "オン"
+
+#: app/plugins/builtin/collections/__init__.py
+msgid "On a series' page: add it to a collection"
+msgstr "シリーズのページで：コレクションに追加"
+
+#: app/plugins/builtin/optimize/__init__.py
+msgid "On a series' page: make its books smaller (JPEG XL, AVIF or WebP pages)"
+msgstr "シリーズのページで：本を小さく（ページを JPEG XL・AVIF・WebP に）"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "On a series' page: save books to this device, to read with no connection"
+msgstr "シリーズのページで：本をこの端末に保存して、接続なしで読む"
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "On hold"
@@ -4569,6 +4645,10 @@ msgstr "読み上げの速さ"
 msgid "Reading stats"
 msgstr "読書の統計"
 
+#: app/plugins/builtin/reading_stats/__init__.py
+msgid "Reading stats: time, pages and chapters by day, week, month and year, streaks and your most read"
+msgstr "読書の統計：日・週・月・年ごとの時間、ページ数、話数、連続記録、よく読んだもの"
+
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
 msgid "Reading status"
 msgstr "読書状況"
@@ -4662,6 +4742,10 @@ msgstr "発売情報"
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Releases and pre-releases, whichever is newer. Pre-releases are tested less."
 msgstr "リリースとプレリリースのうち新しいほう。プレリリースはテストが少なめです。"
+
+#: app/plugins/builtin/release_calendar/__init__.py
+msgid "Releases: the chapters coming up for the series you read, and the ones out lately"
+msgstr "発売情報：読んでいるシリーズの次の話と、最近出たもの"
 
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/want_to_read/want.js app/web/static/js/app.js
 msgid "Releasing"
@@ -5138,6 +5222,10 @@ msgid "Sent"
 msgstr "送信しました"
 
 #: app/plugins/builtin/libraries/__init__.py
+msgid "Separate libraries (Manga, Comics...) on Home and in the sidebar"
+msgstr "ホームとサイドバーで分かれたライブラリ（マンガ、コミック…）"
+
+#: app/plugins/builtin/libraries/__init__.py
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
 msgstr "ホーム画面のタブで切り替える個別のライブラリ（マンガ、コミックなど）。それぞれに読み方と任意のパスワードを設定できます。組み込み。"
 
@@ -5253,17 +5341,53 @@ msgstr "設定"
 msgid "Settings ({n} need attention)"
 msgstr "設定（要確認 {n} 件）"
 
+#: app/plugins/builtin/accounts/__init__.py
+msgid "Settings → Accounts: add accounts, and pick the libraries each one sees"
+msgstr "設定 → アカウント：アカウントを追加し、それぞれに見せるライブラリを選びます"
+
+#: app/plugins/builtin/activity_log/__init__.py
+msgid "Settings → Activity: who did what, and when, with filters"
+msgstr "設定 → アクティビティ：誰がいつ何をしたか、絞り込み付き"
+
+#: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Display: the language, theme, cards, page width and the library's listing"
+msgstr "設定 → 表示：言語、テーマ、カード、ページ幅、ライブラリの一覧"
+
 #: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Display: theme, cards, page width, the library's listing and titles. Built in."
 msgstr "設定 → 表示：テーマ、カード、ページの幅、ライブラリの一覧とタイトル。組み込み。"
+
+#: app/plugins/builtin/offline_reading/__init__.py
+msgid "Settings → Downloads: what's saved on this device, and the room it takes"
+msgstr "設定 → ダウンロード：この端末に保存したものと、その容量"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Settings → Import reading: from Komga, Kavita or a Mihon / Tachiyomi backup, with a preview first"
+msgstr "設定 → 読書の取り込み：Komga、Kavita、Mihon / Tachiyomi のバックアップから。先にプレビューできます"
+
+#: app/plugins/builtin/libraries/__init__.py
+msgid "Settings → Libraries: each one's folders, reading mode and an optional password"
+msgstr "設定 → ライブラリ：それぞれのフォルダ、読み方、任意のパスワード"
+
+#: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Library folders: add and remove folders, and scan them"
+msgstr "設定 → ライブラリのフォルダ：フォルダの追加と削除、スキャン"
 
 #: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Library folders: add and remove folders, scan, the path outside Docker. Built in."
 msgstr "設定 → ライブラリのフォルダ：フォルダの追加と削除、スキャン、Docker 外のパス。組み込み。"
 
 #: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Metadata: the sources and their order, and automatic matching"
+msgstr "設定 → メタデータ：ソースとその順番、自動照合"
+
+#: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Metadata: the sources, automatic matching and its threshold. Built in."
 msgstr "設定 → メタデータ：ソース、自動照合とそのしきい値。組み込み。"
+
+#: app/plugins/builtin/attention_lists/__init__.py
+msgid "Settings → Needs attention: files that can't be opened, missing metadata, duplicates and more, in tabs"
+msgstr "設定 → 要確認：開けないファイル、メタデータなし、重複などをタブで"
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "Settings → Needs attention: files that can't be opened, missing metadata, series matched to the same entry, duplicates, missing chapters, books no reader shows. Built in."
@@ -5274,8 +5398,16 @@ msgid "Settings → Reader"
 msgstr "設定 → リーダー"
 
 #: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Reader: the reading mode, fit, taps, overlays and the page's look"
+msgstr "設定 → リーダー：読み方、フィット、タップ、オーバーレイ、ページの見た目"
+
+#: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Reader: the reading mode, fit, taps, overlays, the page's look; and the Android app. Built in."
 msgstr "設定 → リーダー：読み方、サイズ合わせ、タップ、オーバーレイ、ページの見た目、Android アプリ。組み込み。"
+
+#: app/plugins/builtin/settings_pages/__init__.py
+msgid "Settings → Updates: the running version, checking, installing and going back"
+msgstr "設定 → 更新：実行中のバージョン、確認、インストール、元に戻す"
 
 #: app/plugins/builtin/settings_pages/__init__.py
 msgid "Settings → Updates: the running version, checking, installing and going back. Built in."
@@ -5629,6 +5761,10 @@ msgstr "テキストを聞くには、上の {overlay} をオンにしてくだ�
 msgid "Switch {plugin} on?"
 msgstr "{plugin} をオンにしますか？"
 
+#: app/plugins/builtin/accounts/__init__.py
+msgid "Switched on, everyone logs in; the first account made is an admin and keeps the reading so far"
+msgstr "オンにすると全員がログインします。最初に作ったアカウントが管理者になり、これまでの読書を引き継ぎます"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Switched {name} off"
 msgstr "{name} をオフにしました"
@@ -5806,6 +5942,10 @@ msgid "The Library folders page of Settings"
 msgstr "設定のライブラリのフォルダページ"
 
 #: app/plugins/builtin/library_page/__init__.py
+msgid "The library: its buttons and filters, the cards and pages"
+msgstr "ライブラリ：ボタンと絞り込み、カード、ページ"
+
+#: app/plugins/builtin/library_page/__init__.py
 msgid "The library: its buttons and filters, the cards, pages and multi-select. Built in; replace it with a plugin that draws the library its own way."
 msgstr "ライブラリ：ボタンと絞り込み、カード、ページ送り、複数選択。組み込み。独自のライブラリを描くプラグインで置き換えられます。"
 
@@ -5905,6 +6045,10 @@ msgstr "この本のリーダーでエラーが起きました：{error}"
 msgid "The Reader page of Settings"
 msgstr "設定のリーダーページ"
 
+#: app/plugins/builtin/image_reader/__init__.py
+msgid "The reader: page by page or one long strip, with zoom, swipes and tap zones"
+msgstr "リーダー：1 ページずつ、または縦に長い 1 本で。ズーム、スワイプ、タップ領域付き"
+
 #: app/plugins/builtin/collections/collections.js
 msgid "The reading list goes; the books stay in your library."
 msgstr "リーディングリストは削除されますが、本はライブラリに残ります。"
@@ -5928,6 +6072,10 @@ msgstr "今はスクリーンショットを表示できません。"
 #: app/web/static/js/app.js
 msgid "The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"
 msgstr "上部のシリーズ名と章。「余白があるとき」は、ページの上に余白がある間だけ表示し、絵を隠しません"
+
+#: app/plugins/builtin/cards/__init__.py
+msgid "The series cards of the library and Continue reading: poster, badges, title and progress"
+msgstr "ライブラリと「続きを読む」のシリーズカード：ポスター、バッジ、タイトル、進み具合"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The series cover"
@@ -5989,6 +6137,10 @@ msgstr "本棚は MangaDex の巻リストを使っています。"
 msgid "The shelf uses your own split."
 msgstr "本棚は自分で決めた区切りを使っています。"
 
+#: app/plugins/builtin/nav_sidebar/__init__.py
+msgid "The sidebar: Home, Library, Continue, the libraries and Settings, with the search box at the top"
+msgstr "サイドバー：ホーム、ライブラリ、続きを読む、各ライブラリ、設定。上に検索ボックス"
+
 #: app/web/templates/settings/plugins.html
 msgid "The sources list no plugins yet."
 msgstr "ソースにはまだプラグインがありません。"
@@ -6004,6 +6156,10 @@ msgstr "上部バーとライブラリ／続きを読む（バーまたはサイ
 #: app/plugins/builtin/nav/__init__.py
 msgid "The top bar with the search box and Settings, and the Library / Continue bar. Built in."
 msgstr "検索と設定のある上部バーと、ライブラリ／続きを読むのバー。組み込み。"
+
+#: app/plugins/builtin/nav/__init__.py
+msgid "The top bar: search and Settings, and the Library / Continue bar"
+msgstr "上部バー：検索と設定、ライブラリ／続きを読むのバー"
 
 #: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/libraries/libraries.js
 msgid "The two new passwords are different"
@@ -6777,6 +6933,10 @@ msgstr "読みたい"
 msgid "want to read"
 msgstr "読みたい"
 
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "Want to read: series you don't have yet, from recommendations or found on AniList and MangaBaka"
+msgstr "読みたい：まだ持っていないシリーズ。おすすめから、または AniList や MangaBaka で見つけたもの"
+
 #: app/plugins/builtin/anilist_recommendations/panel.html
 msgid "Wanted"
 msgstr "リスト済み"
@@ -6808,6 +6968,10 @@ msgstr "ライブラリを何でどう絞り込み・並べ替えるか"
 #: app/plugins/builtin/library_query/__init__.py
 msgid "What the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job."
 msgstr "ライブラリの絞り込みと並べ替えの基準：読書状況、刊行状況、ジャンルとタグ、作者、長さ、お気に入り、頭文字、並べ替え。組み込み。同じ役割のプラグインで置き換えられます。"
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "What the library can be filtered by: reading status, publication, genres and tags, author and more"
+msgstr "ライブラリの絞り込み項目：読書状況、出版、ジャンルとタグ、作者など"
 
 #: app/plugins/builtin/new_books/page.html
 msgid "What turned up in the library over the last 90 days, newest first. Not the books a new library brought when it was added."

@@ -15,7 +15,8 @@ the first admin's reading.
 
 from pathlib import Path
 
-from app.plugins import Context, Plugin
+from app.plugins import Context, Plugin, Screenshot
+from app.plugins.sdk import N_
 from app.users import User
 
 from . import api, core
@@ -36,6 +37,18 @@ class Accounts(Plugin):
         "Everyone logs in; each account has its own progress, favorites, saved searches and "
         "reader settings. Admins manage the app and pick the libraries each account sees. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/login.webp",
+            N_("Switched on, everyone logs in; the first account made is an admin and keeps the reading so far"),
+            [{"x": 34.69, "y": 16.62, "w": 30.62, "h": 66.75}],
+        ),
+        Screenshot(
+            "shots/accounts.webp",
+            N_("Settings → Accounts: add accounts, and pick the libraries each one sees"),
+            [{"x": 20.47, "y": 14.5, "w": 77.5, "h": 49.19}],
+        ),
+    ]
     permissions = [
         "Asks everyone to log in; adds Settings → Accounts and an account menu",
         "Keeps the accounts (password hashes) in MangaVibe's database; connects to nothing",

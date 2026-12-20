@@ -1,0 +1,10 @@
+{
+  "plugin": "activity-log",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/activity.webp",
+     "caption": "Settings → Activity: who did what, and when, with filters",
+     "page": "#/settings/activity",
+     "highlight": [".activity-page"]}
+  ]
+}

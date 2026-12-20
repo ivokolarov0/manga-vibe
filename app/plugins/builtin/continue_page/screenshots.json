@@ -1,0 +1,10 @@
+{
+  "plugin": "continue-page",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/continue.webp",
+     "caption": "Continue reading: the series in progress, the last read first",
+     "page": "#/continue",
+     "highlight": ["[x-show=\"$store.app.view === 'continue'\"]"]}
+  ]
+}

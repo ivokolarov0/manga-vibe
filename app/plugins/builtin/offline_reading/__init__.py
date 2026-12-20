@@ -22,8 +22,8 @@ from pathlib import Path
 from fastapi import APIRouter
 from fastapi.responses import Response
 
-from app.plugins import Plugin
-from app.plugins.sdk import Route
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_, Route
 
 HERE = Path(__file__).parent
 ID = "offline-reading"
@@ -53,6 +53,18 @@ class OfflineReading(Plugin):
         "Save books to this device and read them with no connection, e.g. on a flight; the reading "
         "done offline is sent when you're back. Needs the app over HTTPS. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/series-page.webp",
+            N_("On a series' page: save books to this device, to read with no connection"),
+            [{"x": 82.29, "y": 49.0, "w": 13.43, "h": 6.5}],
+        ),
+        Screenshot(
+            "shots/downloads.webp",
+            N_("Settings → Downloads: what's saved on this device, and the room it takes"),
+            [{"x": 20.47, "y": 14.5, "w": 77.5, "h": 34.16}],
+        ),
+    ]
     permissions = [
         "Keeps saved books in this browser's storage, for the account that saved them",
         "Adds a service worker so the app opens without a connection",

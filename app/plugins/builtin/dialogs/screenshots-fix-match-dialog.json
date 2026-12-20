@@ -1,0 +1,11 @@
+{
+  "plugin": "fix-match-dialog",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/fix-match.webp",
+     "caption": "Fix match: search the metadata sources for the right entry, or paste a link",
+     "page": "#/series/{series:Starlight Courier}",
+     "steps": [{"click": ".series-view button.btn:text-is('Fix match') >> visible=true"}, {"wait": 800}],
+     "highlight": ["[x-data=\"fixMatch()\"] > div"]}
+  ]
+}

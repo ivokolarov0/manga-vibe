@@ -1,0 +1,10 @@
+{
+  "plugin": "import-progress",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/import.webp",
+     "caption": "Settings → Import reading: from Komga, Kavita or a Mihon / Tachiyomi backup, with a preview first",
+     "page": "#/settings/import",
+     "highlight": [".import-page"]}
+  ]
+}

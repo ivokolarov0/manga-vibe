@@ -1,0 +1,10 @@
+{
+  "plugin": "content-limits",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/series-page.webp",
+     "caption": "Each series has a content rating; an account with a lower limit doesn't see it",
+     "page": "#/series/{series:Starlight Courier}",
+     "highlight": [".content-rating-panel"]}
+  ]
+}

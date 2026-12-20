@@ -28,8 +28,9 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from app import users
-from app.plugins import Context, Plugin, activity
+from app.plugins import Context, Plugin, Screenshot, activity
 from app.plugins.sdk import (
+    N_,
     Book,
     Progress,
     Route,
@@ -228,6 +229,13 @@ class ImportProgress(Plugin):
         "Bring your reading over from Komga, Kavita or a Mihon / Tachiyomi backup: books read, pages and "
         "want-to-read, matched to your library, with a preview first. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/import.webp",
+            N_("Settings → Import reading: from Komga, Kavita or a Mihon / Tachiyomi backup, with a preview first"),
+            [{"x": 20.47, "y": 14.5, "w": 77.5, "h": 63.88}],
+        ),
+    ]
     permissions = [
         "Connects to the Komga or Kavita server you give, only when you ask",
         "Marks books read in your account (never unread); copies the database first",

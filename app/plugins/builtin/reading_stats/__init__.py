@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import users
-from app.plugins import Context, Page, Plugin, manager
+from app.plugins import Context, Page, Plugin, Screenshot, manager
 from app.plugins.sdk import (
     N_,
     Route,
@@ -211,6 +211,13 @@ class ReadingStats(Plugin):
         "calendar, streaks, your most read series, genres and authors, and a year in review. "
         "Counts from when it's switched on. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/stats.webp",
+            N_("Reading stats: time, pages and chapters by day, week, month and year, streaks and your most read"),
+            [{"x": 20.47, "y": 0.0, "w": 77.5, "h": 100.0}],
+        ),
+    ]
     permissions = [
         "Keeps when and how much each person reads in MangaVibe's database; connects to nothing",
         "Adds a Reading stats page (admins also see everyone's)",

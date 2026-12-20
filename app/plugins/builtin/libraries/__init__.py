@@ -19,7 +19,7 @@ from fastapi import HTTPException, Request
 from sqlalchemy import ColumnElement, func
 
 from app import config
-from app.plugins import Context, HomeSection, Plugin
+from app.plugins import Context, HomeSection, Plugin, Screenshot
 from app.plugins.sdk import N_, Library, Series, Shelf, poster_version, t, tn
 
 from . import api, core
@@ -46,6 +46,18 @@ class Libraries(Plugin):
         "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode "
         "and an optional password each. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/home.webp",
+            N_("Separate libraries (Manga, Comics...) on Home and in the sidebar"),
+            [{"x": 0.62, "y": 30.62, "w": 17.11, "h": 21.38}, {"x": 20.47, "y": 57.16, "w": 77.5, "h": 35.59}],
+        ),
+        Screenshot(
+            "shots/settings.webp",
+            N_("Settings → Libraries: each one's folders, reading mode and an optional password"),
+            [{"x": 20.47, "y": 14.5, "w": 77.5, "h": 85.12}],
+        ),
+    ]
     permissions = [
         "Adds the library tabs, Settings → Libraries and the library pickers",
         "Can hide a library's series behind a password; connects to nothing",

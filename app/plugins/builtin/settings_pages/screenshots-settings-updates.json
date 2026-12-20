@@ -1,0 +1,10 @@
+{
+  "plugin": "settings-updates",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/updates.webp",
+     "caption": "Settings → Updates: the running version, checking, installing and going back",
+     "page": "#/settings/updates",
+     "highlight": ["[x-show=\"section === 'updates'\"]"]}
+  ]
+}

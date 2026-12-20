@@ -8,8 +8,8 @@ How it converts and swaps files safely is in core.py. MangaVibe shows every form
 
 from pathlib import Path
 
-from app.plugins import Action, ActionResult, Context, Plugin, SettingDef
-from app.plugins.sdk import Book, Series, t, tn
+from app.plugins import Action, ActionResult, Context, Plugin, Screenshot, SettingDef
+from app.plugins.sdk import N_, Book, Series, t, tn
 from app.plugins.builtin.optimize import core
 
 FORMAT_OPTIONS = [("jxl", "JPEG XL (smallest)"), ("avif", "AVIF"), ("webp", "WebP (opens in the most apps)")]
@@ -40,6 +40,13 @@ class Optimize(Plugin):
         "Makes books smaller: converts PNG and JPEG pages to JPEG XL (or AVIF, WebP), lossy. "
         "For one series from its page, or for all of them here. It replaces your files. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/series-page.webp",
+            N_("On a series' page: make its books smaller (JPEG XL, AVIF or WebP pages)"),
+            [{"x": 60.94, "y": 46.81, "w": 13.87, "h": 6.5}],
+        ),
+    ]
     permissions = [
         "Replaces book files in your manga folder when you ask it to (never on its own)",
         "Connects to nothing",

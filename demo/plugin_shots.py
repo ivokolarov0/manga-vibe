@@ -57,6 +57,7 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+BUILTIN = ROOT / "app" / "plugins" / "builtin"  # MangaVibe's own plugins: their screenshots are taken in place
 MAX_IMAGE = 1_000_000  # app/plugin_screenshots.py MAX_IMAGE
 MAX_SHOTS = 6
 MAX_BOXES = 8
@@ -112,7 +113,10 @@ SCROLL_JS = """(sels) => {
     const f = sized(el);
     if (!f) continue;
     const r = f.getBoundingClientRect();
-    f.scrollIntoView({ block: r.top < 0 || r.bottom > innerHeight ? "center" : "nearest" });
+    // one taller than the window shows from its top (its middle would cut off its title), and only when its
+    // top isn't in sight already: a whole page that starts under the top bar stays as it is
+    if (r.height > innerHeight) { if (r.top < 0 || r.top > innerHeight / 2) f.scrollIntoView({ block: "start" }); }
+    else f.scrollIntoView({ block: r.top < 0 || r.bottom > innerHeight ? "center" : "nearest" });
     return true;
   }
   return false;
@@ -461,7 +465,8 @@ def run(plugin: Path, spec_path: Path, index: Path | None, browser: str, headed:
             shutil.copyfile(spec_path.parent / source, dest)
         except OSError as e:
             raise ShotsError(f'"books": {where} can\'t be put in the library: {e}') from e
-    _install(plugin, config.PLUGINS_DIR)
+    if not plugin.is_relative_to(BUILTIN):  # a built-in one is loaded already, from where it is
+        _install(plugin, config.PLUGINS_DIR)
     with demo.TestClient(demo.app) as c:
         while demo.walker.status["running"]:
             time.sleep(0.05)
@@ -471,17 +476,18 @@ def run(plugin: Path, spec_path: Path, index: Path | None, browser: str, headed:
         listed = c.get("/api/plugins").json()
         if not any(p["id"] == pid for p in listed["plugins"]):
             raise ShotsError(f"The plugin {pid!r} didn't load: {listed['errors'] or 'no plugin with that id'}")
+        # the theme first: a plugin switched on may close the API to this client (Accounts asks for a login)
+        if spec.get("theme"):
+            r = c.put("/api/settings", json={"theme": spec["theme"]})
+            if r.status_code >= 400 or r.json().get("theme") != spec["theme"]:
+                raise ShotsError(f"The theme {spec['theme']!r} wasn't taken: {r.text[:200]}")
+        ids = _ids(c)
         if c.put(f"/api/plugins/{pid}", json={"enabled": True}).status_code >= 400:
             raise ShotsError(f"The plugin {pid!r} can't be switched on")
         if spec.get("settings"):
             r = c.put(f"/api/plugins/{pid}/settings", json=spec["settings"])
             if r.status_code >= 400:
                 raise ShotsError(f"Its settings weren't taken: {r.text}")
-        if spec.get("theme"):
-            r = c.put("/api/settings", json={"theme": spec["theme"]})
-            if r.status_code >= 400 or r.json().get("theme") != spec["theme"]:
-                raise ShotsError(f"The theme {spec['theme']!r} wasn't taken: {r.text[:200]}")
-        ids = _ids(c)
         # the same app, served for the browser while the test client keeps it started
         port = _free_port()
         server = uvicorn.Server(

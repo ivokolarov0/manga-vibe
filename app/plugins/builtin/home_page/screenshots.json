@@ -1,0 +1,10 @@
+{
+  "plugin": "home-page",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/home.webp",
+     "caption": "Home: rows of what's new, each a carousel of series",
+     "page": "#/",
+     "highlight": [".home-view"]}
+  ]
+}

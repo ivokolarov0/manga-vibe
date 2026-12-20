@@ -35,7 +35,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, Row, false
 
 from app import users
-from app.plugins import Context, Page, Plugin
+from app.plugins import Context, Page, Plugin, Screenshot
 from app.plugins.sdk import (
     N_,
     Book,
@@ -327,6 +327,23 @@ class Collections(Plugin):
         "the order to read them; the reader goes on to the list's next book. Yours, or shared with "
         "everyone. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/page.webp",
+            N_("Collections: series grouped by hand, and reading lists of books in the order to read them"),
+            [{"x": 20.47, "y": 8.12, "w": 77.5, "h": 87.53}],
+        ),
+        Screenshot(
+            "shots/series-page.webp",
+            N_("On a series' page: add it to a collection"),
+            [{"x": 70.86, "y": 49.0, "w": 11.58, "h": 6.5}, {"x": 0.62, "y": 56.25, "w": 17.11, "h": 6.5}],
+        ),
+        Screenshot(
+            "shots/library.webp",
+            N_("In the library: pick a collection to see only its series"),
+            [{"x": 42.75, "y": 16.49, "w": 10.75, "h": 6.0}, {"x": 0.62, "y": 56.25, "w": 17.11, "h": 6.5}],
+        ),
+    ]
     permissions = [
         "Keeps your collections and reading lists in MangaVibe's database; connects to nothing",
         "Adds a Collections page, a Collections button to the library and the series page, and "
