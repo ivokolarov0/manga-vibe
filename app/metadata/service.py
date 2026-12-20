@@ -88,9 +88,27 @@ def provider(pid: str | None) -> Plugin | None:
     return next((p for p in plugins.providers() if p.id == pid), None)
 
 
-def ordered_providers() -> list[Plugin]:
-    ps = plugins.providers()
-    return sorted(ps, key=lambda p: PRIMARY_ORDER.index(p.id) if p.id in PRIMARY_ORDER else 99)
+def in_order(db: Session, ps: Iterable[Plugin]) -> list[Plugin]:
+    """Provider plugins in the owner's order (the metadata_order setting, Settings → Metadata, #502); a
+    provider not in it (e.g. installed since) goes after those, AniList and MangaUpdates first, as before."""
+    saved = get_setting(db, "metadata_order", []) or []
+    mine = [pid for pid in saved if isinstance(pid, str)]
+
+    def default(pid: str) -> int:
+        return PRIMARY_ORDER.index(pid) if pid in PRIMARY_ORDER else len(PRIMARY_ORDER)
+
+    return sorted(ps, key=lambda p: (mine.index(p.id), 0) if p.id in mine else (len(mine), default(p.id)))
+
+
+def ordered_providers(db: Session) -> list[Plugin]:
+    """The enabled provider plugins in the order they are tried: the first is the main source, the rest
+    fallbacks (see in_order)."""
+    return in_order(db, plugins.providers())
+
+
+def main_provider(db: Session) -> Plugin | None:
+    """The source tried first (see ordered_providers)."""
+    return next(iter(ordered_providers(db)), None)
 
 
 # ---------------------------------------------------------------- applying
@@ -359,7 +377,8 @@ def auto_match(db: Session, series: Series) -> bool:
     saved: list[dict] = []
     reached = False
     down: list[str] = []
-    for p in ordered_providers():
+    order = ordered_providers(db)
+    for p in order:
         if _is_down(p.id):
             down.append(p.id)
             continue
@@ -376,8 +395,8 @@ def auto_match(db: Session, series: Series) -> bool:
             data = best.data or p.fetch(Context(p, db), best.provider_id)
             extras = prepare(db, series, data, p.id)
             apply(db, series, data, p.id, best.provider_id, "auto", scored[0][0], extras)
-            if PRIMARY_ORDER[0] in down:
-                # matched with a fallback only because AniList was down: try AniList again later
+            if order[0].id in down:
+                # matched with a fallback only because the main source was down: try that again later
                 series.metadata_source = {**(series.metadata_source or {}), "retry_primary": True}
             log.info("Matched %s -> %s (%s, %d%%)", series.folder_name, best.title, p.name, scored[0][0])
             return True
@@ -474,10 +493,14 @@ def fill_editions(db: Session, series: Series) -> None:
 
 
 def upgrade_to_primary(db: Session, series: Series) -> bool:
-    """Series matched via a fallback while AniList was down: switch to AniList if it now matches."""
-    p = provider(PRIMARY_ORDER[0])
+    """Series matched via a fallback while the main source was down: switch to the main source (the one
+    first now) if it now matches."""
+    p = main_provider(db)
     src = series.metadata_source or {}
     if p is None or not src.get("retry_primary") or series.match_status != "auto":
+        return False
+    if src.get("provider") == p.id:  # the owner made its fallback the main source meanwhile
+        series.metadata_source = {k: v for k, v in src.items() if k != "retry_primary"}
         return False
     query, year = matcher.clean_query(series.folder_name)
     scored = _scored(p.search(Context(p, db), query, year), query, year)  # raises ProviderError if still down

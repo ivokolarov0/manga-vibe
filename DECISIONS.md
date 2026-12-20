@@ -48,6 +48,11 @@ Choices made where the spec was open. Newest at the bottom.
   A provider that fails is skipped for 15 minutes (one log line, not one per series).
 - **Fallback matches get upgraded.** A series matched via MangaUpdates only because AniList was down is
   flagged (`metadata_source.retry_primary`); every 6 hours the worker tries AniList again for those.
+- **The owner picks the main source (#502).** Settings → Metadata → Sources has arrows; the order is the
+  `metadata_order` setting (plugin ids), and AniList, MangaUpdates, then the rest only when it's empty.
+  "Main" above means the first in that order: `retry_primary` is set when *it* was down, and
+  `upgrade_to_primary` switches to whichever source is first now (or just drops the flag when that's
+  already the series' source). A disabled source keeps its place in the order when others are moved.
 - **All providers down ≠ failed.** The series stay "unmatched" and the whole queue is retried after
   30 minutes, instead of flooding Needs Attention.
 - **MangaDex not added yet**: its API also returned 503 on the same day; it stays a phase 5 item.

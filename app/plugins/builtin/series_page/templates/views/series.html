@@ -185,7 +185,9 @@
                   <div class="chips"><span class="chip" :class="'match-' + s.match_status" x-text="matchLabel"></span></div>
                   <p class="muted" x-show="s.metadata_source">
                     <span x-text="t('Source: {name}', { name: $store.app.providerName(s.metadata_source?.provider) })"></span>
-                    <span x-show="s.metadata_source?.retry_primary"> {{ t("(AniList will be tried again when it's back online)") }}</span>
+                    <!-- the main source (the first of the owner's order, #502) is the one tried again -->
+                    <span x-show="s.metadata_source?.retry_primary && $store.app.providers[0]"
+                          x-text="' ' + t('({name} will be tried again when it’s back online)', { name: $store.app.providers[0]?.name })"></span>
                   </p>
                   <div class="btn-row" x-show="$store.app.admin">
                     <button class="btn" @click="fixMatch()">{{ t("Fix match") }}</button>

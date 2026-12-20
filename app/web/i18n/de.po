@@ -15,10 +15,6 @@ msgstr "# steht für Titel, die mit einer Zahl, einem Symbol oder einer nicht-la
 msgid "(already a library)"
 msgstr "(schon eine Bibliothek)"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
-msgid "(AniList will be tried again when it's back online)"
-msgstr "(AniList wird erneut versucht, sobald es wieder erreichbar ist)"
-
 #: app/web/static/js/app.js
 msgid "(built into the image)"
 msgstr "(im Image enthalten)"
@@ -42,6 +38,10 @@ msgstr "(regulär: {n})"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "(single)"
 msgstr "(einzeln)"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "({name} will be tried again when it’s back online)"
+msgstr "({name} wird erneut versucht, sobald es wieder erreichbar ist)"
 
 #: app/web/static/js/app.js
 msgid "({n} without metadata skipped)"
@@ -1485,7 +1485,7 @@ msgstr "Nicht überspringen"
 msgid "Done"
 msgstr "Fertig"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Down"
 msgstr "Nach unten"
 
@@ -3159,6 +3159,10 @@ msgstr "Metadaten entfernt"
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr "Metadatenquellen nicht erreichbar; neuer Versuch um {time}"
 
+#: app/api/system.py
+msgid "Metadata sources' order: a list of plugin ids"
+msgstr "Reihenfolge der Metadatenquellen: eine Liste von Plugin-IDs"
+
 #: app/web/templates/sheets/library.html
 msgid "Min"
 msgstr "Min."
@@ -3249,6 +3253,14 @@ msgstr "{row} nach unten schieben"
 msgid "Move {row} up"
 msgstr "{row} nach oben schieben"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Move {source} down"
+msgstr "{source} nach unten schieben"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Move {source} up"
+msgstr "{source} nach oben schieben"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved to"
 msgstr "Verschoben nach"
@@ -3296,6 +3308,10 @@ msgstr[1] "Hat {n} Serien nach {to} verschoben"
 #: app/web/static/js/app.js
 msgid "Moved: {row} is number {n} now"
 msgstr "Verschoben: {row} ist jetzt an Stelle {n}"
+
+#: app/web/static/js/app.js
+msgid "Moved: {source} is number {n} now"
+msgstr "Verschoben: {source} ist jetzt an Stelle {n}"
 
 #: app/plugins/web.py
 msgid "My reading"
@@ -6232,8 +6248,8 @@ msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stay
 msgstr "Berühren oder Scrollen von Hand hält es an. Danach geht es weiter oder bleibt pausiert, bis Sie auf Abspielen tippen"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
-msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
-msgstr "In dieser Reihenfolge versucht. Ersatzquellen werden benutzt, wenn die Hauptquelle keinen Treffer hat oder nicht erreichbar ist."
+msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
+msgstr "In dieser Reihenfolge versucht. Ersatzquellen werden benutzt, wenn die Hauptquelle keinen Treffer hat oder nicht erreichbar ist. Mit den Pfeilen änderst du die Reihenfolge."
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
 msgid "Try again"
@@ -6411,7 +6427,7 @@ msgstr "Ungespeicherte Änderungen"
 msgid "Until then a series shows the recommendations it got last time."
 msgstr "Bis dahin zeigt eine Serie die Empfehlungen vom letzten Mal."
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html
 msgid "Up"
 msgstr "Nach oben"
 
@@ -7354,6 +7370,10 @@ msgstr "{row} ist auf der Startseite ausgeblendet"
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
 msgstr "{row} wird auf der Startseite gezeigt"
+
+#: app/web/static/js/app.js
+msgid "{source} is the main source now"
+msgstr "{source} ist jetzt die Hauptquelle"
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{started}. Left out: {blocked}"

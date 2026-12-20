@@ -760,16 +760,21 @@ def run_action(series_id: int, plugin_id: str, action_key: str, db: Session = De
 
 
 @router.get("/providers")
-def providers() -> list[dict]:
+def providers(db: Session = Depends(get_db)) -> list[dict]:
     return [
-        {"id": p.id, "name": p.name, "available": not metadata._is_down(p.id)} for p in metadata.ordered_providers()
+        {"id": p.id, "name": p.name, "available": not metadata._is_down(p.id)} for p in metadata.ordered_providers(db)
     ]
 
 
 @router.get("/metadata/providers")
-def metadata_providers() -> list[dict]:
+def metadata_providers(db: Session = Depends(get_db)) -> list[dict]:
     """All provider plugins for the Settings page: enabled ones in the order they are tried
-    (the first is the main source, the rest are fallbacks), then disabled ones."""
+    (the first is the main source, the rest are fallbacks; the owner can change it, the metadata_order
+    setting), then disabled ones. "order": each one's place among them all, disabled ones too, so moving
+    a source keeps a disabled one's place for when it's switched on again."""
+    disabled = [p for p in plugins.plugins.values() if p.is_provider and p.id in plugins.disabled]
+    enabled = metadata.ordered_providers(db)
+    place = {p.id: i for i, p in enumerate(metadata.in_order(db, [*enabled, *disabled]))}
     out = [
         {
             "id": p.id,
@@ -779,8 +784,9 @@ def metadata_providers() -> list[dict]:
             "enabled": True,
             "role": "main" if i == 0 else "fallback",
             "available": not metadata._is_down(p.id),
+            "order": place[p.id],
         }
-        for i, p in enumerate(metadata.ordered_providers())
+        for i, p in enumerate(enabled)
     ]
     out += [
         {
@@ -791,9 +797,9 @@ def metadata_providers() -> list[dict]:
             "enabled": False,
             "role": None,
             "available": False,
+            "order": place[p.id],
         }
-        for p in plugins.plugins.values()
-        if p.is_provider and p.id in plugins.disabled
+        for p in metadata.in_order(db, disabled)
     ]
     return out
 

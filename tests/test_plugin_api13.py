@@ -191,6 +191,7 @@ MCP_SETTINGS = [
     "reader_scroll_touch",
     "auto_match",
     "match_threshold",
+    "metadata_order",
     "include_adult",
     "auto_update",
 ]
