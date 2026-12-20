@@ -1,0 +1,16 @@
+{
+  "plugin": "collections",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/page.webp",
+     "caption": "Collections: series grouped by hand, and reading lists of books in the order to read them",
+     "page": "#/p/collections",
+     "highlight": [".plugin-pages"]},
+    {"image": "shots/series-page.webp",
+     "caption": "On a series' page: add it to a collection",
+     "page": "#/series/{series:Starlight Courier}"},
+    {"image": "shots/library.webp",
+     "caption": "In the library: pick a collection to see only its series",
+     "page": "#/library"}
+  ]
+}

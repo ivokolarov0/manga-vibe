@@ -1,0 +1,10 @@
+{
+  "plugin": "book-labels",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/labels.webp",
+     "caption": "Books are called by their numbers (Vol 3, Ch 12-14) instead of their file names",
+     "page": "#/series/{series:Starlight Courier}",
+     "highlight": [".book-name"]}
+  ]
+}

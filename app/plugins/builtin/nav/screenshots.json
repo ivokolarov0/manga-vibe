@@ -1,0 +1,10 @@
+{
+  "plugin": "nav",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/top-bar.webp",
+     "caption": "The top bar: search and Settings, and the Library / Continue bar",
+     "page": "#/library",
+     "highlight": ["#topbar", "#bottomnav"]}
+  ]
+}

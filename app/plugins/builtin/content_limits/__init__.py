@@ -32,8 +32,9 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import users
-from app.plugins import Context, Plugin, activity, manager
+from app.plugins import Context, Plugin, Screenshot, activity, manager
 from app.plugins.sdk import (
+    N_,
     Book,
     Link,
     Route,
@@ -230,6 +231,13 @@ class ContentLimits(Plugin):
         "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), "
         "e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/series-page.webp",
+            N_("Each series has a content rating; an account with a lower limit doesn't see it"),
+            [{"x": 59.45, "y": 40.41, "w": 38.52, "h": 19.28}],
+        ),
+    ]
     permissions = [
         "Hides series above an account's limit everywhere, their books and pages too",
         "Adds the limit to Settings → Accounts and the rating to a series' Edit",

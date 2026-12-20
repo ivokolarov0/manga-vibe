@@ -16,7 +16,7 @@ from sqlalchemy import ColumnElement, String, and_, cast, exists, func, or_
 from starlette.datastructures import QueryParams
 
 from app.plugins.sdk import N_, Series, SeriesTag, Tag, content_rating
-from app.plugins import Context, Plugin
+from app.plugins import Context, Plugin, Screenshot
 from app.plugins.query import ListQuery, day_range, flag, number, values
 
 # The labels stay English in the schema (assistants read it too); N_() marks them, and the page shows them
@@ -168,6 +168,18 @@ class LibraryQuery(Plugin):
         "and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a "
         "plugin that does the same job."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/filters.webp",
+            N_("What the library can be filtered by: reading status, publication, genres and tags, author and more"),
+            [{"x": 21.41, "y": 5.25, "w": 57.19, "h": 89.5}],
+        ),
+        Screenshot(
+            "shots/sort.webp",
+            N_("And what it can be sorted by"),
+            [{"x": 21.41, "y": 13.59, "w": 57.19, "h": 72.81}],
+        ),
+    ]
     permissions = ["Decides which series the library lists and in what order; connects to nothing"]
     provides = {"library-query": 1}
 

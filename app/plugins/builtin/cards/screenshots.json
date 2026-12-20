@@ -1,0 +1,10 @@
+{
+  "plugin": "cards",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/cards.webp",
+     "caption": "The series cards of the library and Continue reading: poster, badges, title and progress",
+     "page": "#/library",
+     "highlight": ["#library-view .grid"]}
+  ]
+}

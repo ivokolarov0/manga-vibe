@@ -1,0 +1,9 @@
+{
+  "plugin": "optimize",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/series-page.webp",
+     "caption": "On a series' page: make its books smaller (JPEG XL, AVIF or WebP pages)",
+     "page": "#/series/{series:Starlight Courier}"}
+  ]
+}

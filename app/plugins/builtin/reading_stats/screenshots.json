@@ -1,0 +1,10 @@
+{
+  "plugin": "reading-stats",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/stats.webp",
+     "caption": "Reading stats: time, pages and chapters by day, week, month and year, streaks and your most read",
+     "page": "#/p/stats",
+     "highlight": [".plugin-pages"]}
+  ]
+}

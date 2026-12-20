@@ -9,7 +9,8 @@ Starts switched off since the redesign (issue #303): the sidebar (nav-sidebar) i
 pick this one in Settings → Plugins (Navigation: pick one).
 """
 
-from app.plugins import Plugin
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_
 
 
 class Nav(Plugin):
@@ -18,6 +19,13 @@ class Nav(Plugin):
     category = "appearance"
     version = "1.0"
     description = "The top bar with the search box and Settings, and the Library / Continue bar. Built in."
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/top-bar.webp",
+            N_("The top bar: search and Settings, and the Library / Continue bar"),
+            [{"x": 0.0, "y": 0.0, "w": 100.0, "h": 7.88}, {"x": 27.66, "y": 89.66, "w": 44.69, "h": 9.84}],
+        ),
+    ]
     permissions = ["Draws the top bar; connects to nothing"]
     provides = {"view:nav": 1}
     enabled_by_default = False  # the sidebar (nav-sidebar) is the default; this one is picked

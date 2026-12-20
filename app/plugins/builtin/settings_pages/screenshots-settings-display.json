@@ -1,0 +1,10 @@
+{
+  "plugin": "settings-display",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/display.webp",
+     "caption": "Settings → Display: the language, theme, cards, page width and the library's listing",
+     "page": "#/settings/display",
+     "highlight": ["[x-show=\"section === 'display'\"]"]}
+  ]
+}

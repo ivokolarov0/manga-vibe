@@ -9,7 +9,7 @@ its menu entry are gone; the keys keep their values. Settings -> Plugins is the 
 replaced. See docs/PLUGINS.md, "Settings' sections".
 """
 
-from app.plugins import Plugin
+from app.plugins import Plugin, Screenshot
 from app.plugins.sdk import N_
 
 KEEP = "Draws a Settings page; connects to nothing"
@@ -21,6 +21,13 @@ class FoldersPage(Plugin):
     category = ["appearance", "system"]
     version = "1.0"
     description = "Settings → Library folders: add and remove folders, scan, the path outside Docker. Built in."
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots-settings-folders.json
+        Screenshot(
+            "shots/folders.webp",
+            N_("Settings → Library folders: add and remove folders, and scan them"),
+            [{"x": 20.47, "y": 8.0, "w": 77.5, "h": 89.75}],
+        ),
+    ]
     permissions = [KEEP]
     provides = {"settings:library": 1}
     settings_pages = [
@@ -34,6 +41,13 @@ class DisplayPage(Plugin):
     category = ["appearance", "system"]
     version = "1.0"
     description = "Settings → Display: theme, cards, page width, the library's listing and titles. Built in."
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots-settings-display.json
+        Screenshot(
+            "shots/display.webp",
+            N_("Settings → Display: the language, theme, cards, page width and the library's listing"),
+            [{"x": 20.47, "y": 14.5, "w": 77.5, "h": 85.5}],
+        ),
+    ]
     permissions = [KEEP]
     provides = {"settings:display": 1}
     settings_pages = [
@@ -56,6 +70,13 @@ class ReaderPage(Plugin):
     description = (
         "Settings → Reader: the reading mode, fit, taps, overlays, the page's look; and the Android app. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots-settings-reader.json
+        Screenshot(
+            "shots/reader.webp",
+            N_("Settings → Reader: the reading mode, fit, taps, overlays and the page's look"),
+            [{"x": 20.47, "y": 14.5, "w": 77.5, "h": 85.5}],
+        ),
+    ]
     permissions = [KEEP]
     provides = {"settings:reader": 1}
     settings_pages = [
@@ -85,6 +106,13 @@ class MetadataPage(Plugin):
     category = ["appearance", "metadata"]
     version = "1.0"
     description = "Settings → Metadata: the sources, automatic matching and its threshold. Built in."
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots-settings-metadata.json
+        Screenshot(
+            "shots/metadata.webp",
+            N_("Settings → Metadata: the sources and their order, and automatic matching"),
+            [{"x": 20.47, "y": 14.5, "w": 77.5, "h": 81.84}],
+        ),
+    ]
     permissions = [KEEP]
     provides = {"settings:metadata": 1}
     settings_pages = [{"key": "metadata", "label": N_("Metadata"), "icon": "tag", "order": 40, "category": "library"}]
@@ -96,6 +124,13 @@ class UpdatesPage(Plugin):
     category = ["appearance", "system"]
     version = "1.0"
     description = "Settings → Updates: the running version, checking, installing and going back. Built in."
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots-settings-updates.json
+        Screenshot(
+            "shots/updates.webp",
+            N_("Settings → Updates: the running version, checking, installing and going back"),
+            [{"x": 20.47, "y": 14.5, "w": 77.5, "h": 45.69}],
+        ),
+    ]
     permissions = [KEEP]
     provides = {"settings:updates": 1}
     settings_pages = [{"key": "updates", "label": N_("Updates"), "icon": "download", "order": 60, "category": "server"}]

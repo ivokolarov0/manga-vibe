@@ -13,7 +13,8 @@ view:nav job".
 
 from pathlib import Path
 
-from app.plugins import Plugin
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_
 
 HERE = Path(__file__).parent
 
@@ -27,6 +28,13 @@ class NavSidebar(Plugin):
         "Library, Continue and Settings in a sidebar on the left, the search box at the top. "
         "On phones, the usual bar. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/sidebar.webp",
+            N_("The sidebar: Home, Library, Continue, the libraries and Settings, with the search box at the top"),
+            [{"x": 0.0, "y": 0.0, "w": 100.0, "h": 7.88}, {"x": 0.0, "y": 6.38, "w": 18.91, "h": 93.62}],
+        ),
+    ]
     permissions = ["Draws the sidebar and the top bar; connects to nothing"]
     provides = {"view:nav": 1}
     css = (HERE / "sidebar.css").read_text(encoding="utf-8")

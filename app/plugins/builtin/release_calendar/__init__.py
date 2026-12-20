@@ -31,7 +31,7 @@ from sqlalchemy import Column, Date, DateTime, Float, Index, Integer, MetaData, 
 from sqlalchemy.orm import Session
 
 from app import users
-from app.plugins import Action, ActionResult, Context, HomeSection, Page, Plugin
+from app.plugins import Action, ActionResult, Context, HomeSection, Page, Plugin, Screenshot
 from app.plugins.sdk import (
     N_,
     Route,
@@ -416,6 +416,18 @@ class ReleaseCalendar(Plugin):
         "Upcoming chapters of the series you read, estimated from MangaUpdates' recent releases, "
         "and the ones out lately that your library doesn't have yet. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/releases.webp",
+            N_("Releases: the chapters coming up for the series you read, and the ones out lately"),
+            [{"x": 20.47, "y": 0.0, "w": 77.5, "h": 100.0}],
+        ),
+        Screenshot(
+            "shots/home.webp",
+            N_("Home: Coming up"),
+            [{"x": 20.47, "y": 28.1, "w": 77.5, "h": 43.86}],
+        ),
+    ]
     permissions = [
         "Connects to api.mangaupdates.com for the series matched there (about once a day each)",
         "Keeps each series' latest releases in MangaVibe's database",

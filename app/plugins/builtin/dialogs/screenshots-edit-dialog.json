@@ -1,0 +1,11 @@
+{
+  "plugin": "edit-dialog",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/edit.webp",
+     "caption": "A series' Edit dialog: titles, description, numbers, tags, links and the poster",
+     "page": "#/series/{series:Starlight Courier}",
+     "steps": [{"click": "#edit-series"}, {"wait": 600}],
+     "highlight": ["[x-data=\"editSeries()\"] > div"]}
+  ]
+}

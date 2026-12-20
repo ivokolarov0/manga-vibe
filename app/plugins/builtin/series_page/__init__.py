@@ -10,7 +10,8 @@ docs/PLUGINS.md, "The view:series job".
 
 from pathlib import Path
 
-from app.plugins import Plugin
+from app.plugins import Plugin, Screenshot
+from app.plugins.sdk import N_
 
 HERE = Path(__file__).parent
 
@@ -24,6 +25,13 @@ class SeriesPage(Plugin):
         "The page a series opens on: poster, details, tags, books and files, with its buttons. "
         "Built in; replace it with a plugin that draws the page its own way."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/series.webp",
+            N_("A series' page: poster, details, tags, books and files, with its buttons"),
+            [{"x": 20.47, "y": 8.12, "w": 77.5, "h": 91.88}],
+        ),
+    ]
     permissions = ["Draws the series page; connects to nothing"]
     provides = {"view:series": 1}
     js = (HERE / "series_page.js").read_text(encoding="utf-8")

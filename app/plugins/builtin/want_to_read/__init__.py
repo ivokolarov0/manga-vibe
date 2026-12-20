@@ -37,7 +37,7 @@ from sqlalchemy import JSON, Column, DateTime, Index, Integer, MetaData, Row, St
 from sqlalchemy.orm import Session
 
 from app import users
-from app.plugins import Context, Page, Plugin, manager
+from app.plugins import Context, Page, Plugin, Screenshot, manager
 from app.plugins.sdk import (
     N_,
     Route,
@@ -429,6 +429,13 @@ class WantToRead(Plugin):
         "A list of series you don't have yet: from recommendations, or found on AniList and MangaBaka. "
         "One that turns up in your library leaves the list and becomes Plan to read. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/list.webp",
+            N_("Want to read: series you don't have yet, from recommendations or found on AniList and MangaBaka"),
+            [{"x": 20.47, "y": 8.12, "w": 77.5, "h": 61.75}],
+        ),
+    ]
     permissions = [
         "Keeps your list in MangaVibe's database",
         "Searches AniList and MangaBaka when you look for a series to add",

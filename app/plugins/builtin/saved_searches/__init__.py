@@ -18,9 +18,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app import users
-from app.plugins import Context, McpTool, Plugin
+from app.plugins import Context, McpTool, Plugin, Screenshot
 from app.plugins.query import search_params
-from app.plugins.sdk import Route, get_setting, set_setting, t
+from app.plugins.sdk import N_, Route, get_setting, set_setting, t
 from app.plugins.web import plugin_ctx
 
 HERE = Path(__file__).parent
@@ -109,6 +109,13 @@ class SavedSearches(Plugin):
         "Keep the library page's filters and sort under a name (e.g. Isekai) and pick them "
         "again from the Saved button. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/library.webp",
+            N_("In the library: keep the filters and sort under a name, and pick them again from Saved"),
+            [{"x": 62.08, "y": 16.49, "w": 8.12, "h": 6.0}],
+        ),
+    ]
     permissions = [
         "Adds the Saved and Save search buttons to the library page",
         "Keeps its searches in MangaVibe's database; connects to nothing",

@@ -18,7 +18,7 @@ from fastapi import Request
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.plugins import Context, Plugin
+from app.plugins import Context, Plugin, Screenshot
 from app.plugins.sdk import (
     BOOK_FORMATS as SUPPORTED,
     ID_SITES,
@@ -317,6 +317,15 @@ class AttentionLists(Plugin):
         "Settings → Needs attention: files that can't be opened, missing metadata, series matched "
         "to the same entry, duplicates, missing chapters, books no reader shows. Built in."
     )
+    screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
+        Screenshot(
+            "shots/attention.webp",
+            N_(
+                "Settings → Needs attention: files that can't be opened, missing metadata, duplicates and more, in tabs"
+            ),
+            [{"x": 21.8, "y": 36.14, "w": 74.84, "h": 23.38}],
+        ),
+    ]
     permissions = ["Lists problems in your library in Settings; connects to nothing"]
     provides = {"attention:list": 1}
     # alert: counts towards the badge on Settings (missing chapters and unsupported books don't)

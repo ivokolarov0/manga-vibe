@@ -1,0 +1,10 @@
+{
+  "plugin": "settings-folders",
+  "theme": "dark",
+  "shots": [
+    {"image": "shots/folders.webp",
+     "caption": "Settings → Library folders: add and remove folders, and scan them",
+     "page": "#/settings/library",
+     "highlight": ["[x-show=\"section === 'library'\"]"]}
+  ]
+}
