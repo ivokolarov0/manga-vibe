@@ -630,8 +630,9 @@ def template(lang: str | None = None) -> str:
     done: dict[str, dict[int, str]] = {}
     app_rule = None
     nplurals = None  # the rule's number of forms: the app's when it has the language, else the owner's
-    app_file = I18N_DIR / f"{lang}.po"
-    for path in ([app_file] if lang != SOURCE and app_file.is_file() else []) + [own_po(lang)]:
+    # the files there are, looked up by code: no path is made of what the request asked for
+    app_file = _po_files(I18N_DIR).get(lang.lower()) if lang != SOURCE else None
+    for path in [app_file, own_po(lang)]:
         if path is None:
             continue
         try:
