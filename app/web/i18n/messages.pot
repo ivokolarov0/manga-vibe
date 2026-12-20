@@ -81,6 +81,10 @@ msgstr ""
 msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"
 msgstr ""
 
+#: app/library_notices.py
+msgid "A library scan failed"
+msgstr ""
+
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
 msgstr ""
@@ -2535,6 +2539,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Inverted, warm"
+msgstr ""
+
+#: app/library_notices.py
+msgid "Is it mounted? Its series are kept until it's back."
 msgstr ""
 
 #: app/update_notices.py
@@ -5471,6 +5479,10 @@ msgstr ""
 msgid "Some of these files aren't in this series"
 msgstr ""
 
+#: app/library_notices.py
+msgid "Some series may be missing or out of date. The log says why; scanning again may help."
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Someone not logged in"
 msgstr ""
@@ -5799,6 +5811,10 @@ msgstr ""
 
 #: app/plugins/builtin/home_page/__init__.py
 msgid "The first page: rows of what's new, each a carousel of series. Built in; replace it with a plugin that draws Home its own way."
+msgstr ""
+
+#: app/library_notices.py
+msgid "The folder of {library} isn't there"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -7091,6 +7107,10 @@ msgstr ""
 msgid "{c} chapters, {v} volumes"
 msgstr ""
 
+#: app/library_notices.py
+msgid "{error}"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr ""
@@ -7161,6 +7181,14 @@ msgstr ""
 
 #: app/plugins/builtin/reading_stats/stats.js
 msgid "{m} min"
+msgstr ""
+
+#: app/library_notices.py
+msgid "{names}"
+msgstr ""
+
+#: app/library_notices.py
+msgid "{names} and more"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
@@ -7323,9 +7351,27 @@ msgstr ""
 msgid "{n} new"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/library_notices.py app/web/static/js/app.js
 msgid "{n} new book"
 msgid_plural "{n} new books"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/attention_lists/__init__.py
+msgid "{n} new duplicate"
+msgid_plural "{n} new duplicates"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/attention_lists/__init__.py
+msgid "{n} new file can't be read"
+msgid_plural "{n} new files can't be read"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/library_notices.py
+msgid "{n} new series"
+msgid_plural "{n} new series"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -7471,6 +7517,10 @@ msgstr[1] ""
 
 #: app/web/static/js/app.js
 msgid "{plugin} asks for these permissions:"
+msgstr ""
+
+#: app/library_notices.py
+msgid "{plugin} didn't start"
 msgstr ""
 
 #: app/web/static/js/app.js

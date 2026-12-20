@@ -16,7 +16,17 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app import activity, config, i18n, plugin_screenshots, plugin_sources, plugin_updates, update_notices, users
+from app import (
+    activity,
+    config,
+    i18n,
+    library_notices,
+    plugin_screenshots,
+    plugin_sources,
+    plugin_updates,
+    update_notices,
+    users,
+)
 from app.i18n import t
 from app.api.common import Route, get_or_404
 from app.users import manage
@@ -1003,6 +1013,7 @@ def uninstall_plugin(plugin_id: str, db: Session = Depends(get_db)) -> dict:
         raise HTTPException(400, str(e)) from None
     activity.log("plugin.uninstalled", name, target=("plugin", plugin_id), details={"version": version})
     update_notices.sync_plugins(db)  # an update of a plugin that's gone isn't offered any more
+    library_notices.plugins_running(db, {p.id for p in plugins.enabled()})  # nor is its failure news (#513)
     return {"message": message, "reload": reload, **list_plugins(db)}
 
 

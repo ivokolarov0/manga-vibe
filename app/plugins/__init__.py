@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 87
+API_VERSION = 88
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -1440,6 +1440,9 @@ class PluginManager:
         started = [q for q in self.enabled() if q.id in after - before]
         for q in started:
             self.start(db, q)
+        from app import library_notices
+
+        library_notices.plugins_running(db, after)  # one that failed and is off now: its notification goes (#513)
         return {"started": [q.id for q in started], "stopped": sorted(before - after)}
 
     def _check_can_switch_off(self, db: Session, p: Plugin, prefix: str | None) -> None:
@@ -1670,6 +1673,8 @@ class PluginManager:
 
     def start(self, db: Session, plugin: Plugin | None = None) -> None:
         """Run on_start for one plugin, or every enabled one, and commit what they did."""
+        from app import library_notices
+
         for p in [plugin] if plugin else self.enabled():
             if implements(p, "on_start"):
                 try:
@@ -1678,17 +1683,28 @@ class PluginManager:
                 except Exception as e:
                     db.rollback()
                     log.exception("Plugin %s failed in on_start", p.id)
+                    error = f"{type(e).__name__}: {e}"
                     activity.log(
                         "plugin.failed",
                         p.name or p.id,
                         target=("plugin", p.id),
-                        details={"version": p.version, "error": f"{type(e).__name__}: {e}"[:500]},
+                        details={"version": p.version, "error": error[:500]},
                     )
+                    library_notices.plugin_failed(db, p.id, p.name or p.id, error)  # the admins (#513)
+                    continue
+            library_notices.plugin_started(db, p.id)  # one that failed before: its notification goes
+        if plugin is None:  # all of them: one that failed and is off or gone now isn't news any more
+            library_notices.plugins_running(db, {p.id for p in self.enabled()})
 
     def log_load_errors(self) -> None:
-        """The plugin files that didn't load, in the activity log (at start, after Reload plugins)."""
+        """The plugin files that didn't load, in the activity log and the admins' notifications (at start, after
+        Reload plugins; one that loads now has its notification taken back)."""
+        from app import db as database, library_notices
+
         for name, error in list(self.errors.items()):
             activity.log("plugin.failed", name, details={"file": name, "error": error[:500]})
+        with database.SessionLocal() as s:
+            library_notices.plugin_load_errors(s, dict(self.errors))
 
     def forget_user(self, db: Session, user_id: int) -> None:
         """on_user_removed on every loaded plugin, switched off or blocked too (users.forget, #478). Each in

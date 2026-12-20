@@ -36,6 +36,7 @@ from app.plugins.sdk import (
     title_lang,
     visible_series,
     N_,
+    Nn_,
 )
 
 type SameGroup = tuple[str, list[int], list[tuple[str, str]]]  # (key, series ids, the (site, id)s they share)
@@ -327,6 +328,8 @@ class AttentionLists(Plugin):
             "help": N_("These files could not be opened. The message says why."),
             "alert": True,
             "view": "files",
+            # new rows after a scan: a notification to the admins (#513, app/library_notices.py)
+            "notify": Nn_("{n} new file can't be read", "{n} new files can't be read"),
         },
         {
             "key": "matches",
@@ -351,6 +354,7 @@ class AttentionLists(Plugin):
             "help": N_("Two or more files with the same chapter number. Both are kept."),
             "alert": True,
             "view": "duplicates",
+            "notify": Nn_("{n} new duplicate", "{n} new duplicates"),
         },
         {
             "key": "gaps",
