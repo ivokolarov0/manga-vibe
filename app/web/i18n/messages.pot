@@ -1396,7 +1396,7 @@ msgid "Deleted: {title}"
 msgstr ""
 
 #: app/web/templates/settings/plugin.html
-msgid "Deletes the plugin from the plugins folder. Its settings are kept, for when you install it again."
+msgid "Deletes the plugin from the plugins folder. Its settings and the files it saved are kept, for when you install it again."
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html

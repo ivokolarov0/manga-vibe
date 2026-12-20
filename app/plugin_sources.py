@@ -473,7 +473,8 @@ def removable_path(p: Plugin) -> Path | None:
 
 def uninstall(db: Session, plugin_id: str) -> str:
     """Switch the plugin off, delete its file or folder (and the copies updates kept in plugins/.backup),
-    forget it was seen, and reload the plugins. Its settings stay, for when it's installed again.
+    forget it was seen, and reload the plugins. Its settings and its ctx.data_dir folder (plugin-data/<id>)
+    stay, for when it's installed again; the posters it set go back to the automatic one.
     Raises UpdateError, or SwitchRefused when it can't be switched off."""
     from app.db import get_setting, set_setting
 

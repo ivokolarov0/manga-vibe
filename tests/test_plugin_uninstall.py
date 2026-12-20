@@ -32,7 +32,8 @@ def test_uninstall_a_file_plugin(client, gh):
 
     with SessionLocal() as db:
         saved = Context(manager.plugins["hello"], db).data_dir / "model.bin"
-    assert saved.parent == config.PLUGIN_DATA_DIR / "hello" and config.PLUGIN_DATA_DIR.parent == config.DATA_DIR
+    assert saved.parent == config.PLUGIN_DATA_DIR / "hello"
+    assert config.CACHE_DIR not in saved.parents  # emptying the cache never takes it
     saved.write_bytes(b"weights")
 
     r = client.post("/api/plugins/hello/uninstall")
@@ -48,7 +49,9 @@ def test_uninstall_a_file_plugin(client, gh):
     assert "hello" not in _setting("plugins_known", []) and "hello" not in _setting("plugins_disabled", [])
     assert "hello" not in _setting("plugin_updates", {})
     assert saved.read_bytes() == b"weights"  # its own files stay, like its settings
-    saved.unlink()
+    import shutil
+
+    shutil.rmtree(saved.parent)
     manager.wait_idle()
     logged = client.get("/api/plugins/activity-log/api/entries").json()["entries"]
     assert any(

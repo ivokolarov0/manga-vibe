@@ -1387,8 +1387,8 @@ msgid "Deleted: {title}"
 msgstr "削除しました：{title}"
 
 #: app/web/templates/settings/plugin.html
-msgid "Deletes the plugin from the plugins folder. Its settings are kept, for when you install it again."
-msgstr "プラグインフォルダからプラグインを削除します。設定は残るので、もう一度インストールすると元に戻ります。"
+msgid "Deletes the plugin from the plugins folder. Its settings and the files it saved are kept, for when you install it again."
+msgstr "プラグインフォルダからプラグインを削除します。設定と保存したファイルは残るので、もう一度インストールすると元に戻ります。"
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Deletes their folders from the drive, and the series from MangaVibe with their reading progress, metadata and posters:"

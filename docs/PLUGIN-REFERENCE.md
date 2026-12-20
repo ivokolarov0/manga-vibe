@@ -1848,5 +1848,6 @@ the SDK and fails if there is one.
 | `ctx.reading_status()`, `ctx.set_reading_status()`, `ctx.reading_direction()` | reading status and mode |
 | `ctx.http` | the HTTP client |
 | `ctx.cache_dir` | a folder for files the plugin can get again |
+| `ctx.data_dir` | a folder for files the plugin can't get again: never cleared, kept on uninstall, not in a backup (Plugin API 81) |
 | `ctx.web_url(path)` | the address of the plugin's `handle_web` |
 | `ctx.run_in_background()`, `ctx.run_in_thread()`, `ctx.should_stop()` | long work |

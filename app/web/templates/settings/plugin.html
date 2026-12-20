@@ -107,7 +107,7 @@
               <template x-if="plugin.removable">
                 <div>
                   <h3>{{ t("Uninstall") }}</h3>
-                  <p class="muted">{{ t("Deletes the plugin from the plugins folder. Its settings are kept, for when you install it again.") }}</p>
+                  <p class="muted">{{ t("Deletes the plugin from the plugins folder. Its settings and the files it saved are kept, for when you install it again.") }}</p>
                   <div class="btn-row plugin-actions">
                     <button class="btn small danger" :class="{ busy: busyAction === plugin.id + ':uninstall' }"
                             :disabled="!!busyAction || !!requiredText(plugin)" :title="requiredText(plugin) || null"

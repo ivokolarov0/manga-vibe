@@ -634,7 +634,9 @@ class Context:
         """A folder of the plugin's own for files it can't get again (a model, an export to download later, a
         database file of its own): <data folder>/plugin-data/<plugin id>, made on first use. Unlike cache_dir,
         nothing ever clears it, and it's kept when the plugin is updated or uninstalled (like its settings), for
-        when it's installed again. Not in a backup (it could be big): Settings → Backup says so. Plugin API 81."""
+        when it's installed again. Not in a backup (it could be big): Settings → Backup says so. A backup's
+        import keeps it while the database becomes the file's, so ids kept here may mean other series then:
+        on_start runs again after an import, check there. Plugin API 81."""
         path = config.PLUGIN_DATA_DIR / self.plugin.id
         path.mkdir(parents=True, exist_ok=True)
         return path
