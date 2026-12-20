@@ -7301,6 +7301,10 @@ msgstr "{key} трябва да е ден, например 2026-11-27"
 msgid "{key} must be a whole number"
 msgstr "{key} трябва да е цяло число"
 
+#: app/api/common.py
+msgid "{kind}. The server's log has the details."
+msgstr "{kind}. Подробностите са в дневника на сървъра."
+
 #: app/api/system.py
 msgid "{label}: not one of the options"
 msgstr "{label}: не е от възможностите"

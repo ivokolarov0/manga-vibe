@@ -7299,6 +7299,10 @@ msgstr ""
 msgid "{key} must be a whole number"
 msgstr ""
 
+#: app/api/common.py
+msgid "{kind}. The server's log has the details."
+msgstr ""
+
 #: app/api/system.py
 msgid "{label}: not one of the options"
 msgstr ""

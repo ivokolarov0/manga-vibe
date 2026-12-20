@@ -283,16 +283,48 @@ def test_broken_event_hook_is_contained(client):
 
 
 def test_a_failing_status_is_logged_once_and_only_its_kind_is_shown(client, monkeypatch, caplog):
-    from app.plugins import manager
+    from app.metadata.http import ProviderError
+    from app.plugins import manager, web
+
+    errors = []
 
     def broken(ctx):
-        raise RuntimeError("internal detail")
+        errors.append(1)
+        raise RuntimeError(f"internal detail {len(errors)}")  # another text each time
 
-    monkeypatch.setattr(manager.plugins["anilist"], "status", broken)
-    for _ in range(2):
+    def status():
         r = client.get("/api/plugins")
         assert "internal detail" not in r.text
-        status = next(p["status"] for p in r.json()["plugins"] if p["id"] == "anilist")
-        assert status.startswith("Error: RuntimeError.")
-    assert len([x for x in caplog.records if "status() failed" in x.getMessage()]) == 1
-    assert "internal detail" in caplog.text
+        return next(p["status"] for p in r.json()["plugins"] if p["id"] == "anilist")
+
+    def logged():
+        return len([x for x in caplog.records if "status() failed" in x.getMessage()])
+
+    monkeypatch.setattr(web, "_logged", {})
+    monkeypatch.setattr(manager.plugins["anilist"], "status", broken)
+    for _ in range(2):
+        assert status().startswith("Error: RuntimeError.")
+    assert logged() == 1 and "internal detail" in caplog.text
+    monkeypatch.setattr(web, "LOG_AGAIN", 0)  # an hour later
+    status()
+    assert logged() == 2
+
+    def refused(ctx):
+        raise ProviderError("anilist.co answered 400: invalid client", 400)
+
+    monkeypatch.setattr(manager.plugins["anilist"], "status", refused)
+    assert status() == "Error: anilist.co answered 400: invalid client"  # written for people: shown
+
+
+def test_a_failing_actions_text_stays_in_the_log(client, monkeypatch, caplog):
+    from app.plugins import Action, manager
+
+    def broken(ctx, key):
+        raise OSError("/secret/path")
+
+    p = manager.plugins["anilist"]
+    monkeypatch.setattr(p, "global_actions", [Action("go", "Go")])
+    monkeypatch.setattr(p, "run_global_action", broken)
+    r = client.post("/api/plugins/anilist/actions/go")
+    assert r.status_code == 500 and "OSError" in r.text and "/secret/path" not in r.text
+    assert "/secret/path" in caplog.text

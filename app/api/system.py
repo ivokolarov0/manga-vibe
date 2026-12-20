@@ -28,7 +28,7 @@ from app import (
     users,
 )
 from app.i18n import t
-from app.api.common import Route, get_or_404
+from app.api.common import Route, error_text, get_or_404
 from app.users import manage
 from app.api.filters import visible_series
 from app.db import get_db, get_setting, set_setting
@@ -47,7 +47,7 @@ from app.plugins import (
     plugin_jobs,
     private_tables_of,
 )
-from app.plugins.web import PAGE_JOBS, contested_pages, log_failure_once, ui_of, view_warnings, with_ui
+from app.plugins.web import PAGE_JOBS, contested_pages, log_failure, ui_of, view_warnings, with_ui
 from app.scanner import walker
 from app.scanner.deleting import remove_cached_files
 from app.scanner.parser import natural_key
@@ -542,8 +542,8 @@ def _plugin_status(p: Plugin, db: Session) -> str:
     try:
         return str(p.status(Context(p, db)) or "")
     except Exception as e:  # noqa: BLE001 - a broken status line must not break the Settings page
-        log_failure_once(p, "status()", e)
-        return f"Error: {type(e).__name__}. The server's log has the details."
+        log_failure(p, "status()", e)
+        return f"Error: {error_text(e)}"
 
 
 def _plugin_folder(p: Plugin) -> Path | None:
@@ -704,7 +704,7 @@ def run_global_action(plugin_id: str, action_key: str, db: Session = Depends(get
     except Exception as e:
         db.rollback()
         log.exception("Plugin %s failed in run_global_action(%r)", p.id, action_key)
-        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
+        raise HTTPException(500, t("Plugin error: {error}", error=error_text(e))) from None
     return action_result(result)
 
 
@@ -727,7 +727,7 @@ def plugin_web(plugin_id: str, path: str, request: Request, db: Session = Depend
     except Exception as e:
         db.rollback()
         log.exception("Plugin %s failed in handle_web(%r)", p.id, path)
-        result = f"{p.name} failed: {type(e).__name__}. The server's log has the details."
+        result = f"{p.name} failed: {error_text(e)}"
     if isinstance(result, OpenUrl):
         return RedirectResponse(result.url, status_code=303)
     if result is None:

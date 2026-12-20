@@ -319,7 +319,7 @@ def search(
                 continue
             found += [_from_data(c.data, pid, site, c.provider_id, c.url, c.cover_url) for c in p.search(pctx, q)[:10]]
         except http.ProviderError as e:
-            errors.append(str(e))
+            errors.append(e.message)
         except (KeyError, TypeError, ValueError, AttributeError):
             log.exception("Searching %s failed", site)
             errors.append(t("{site}: an answer of an unexpected shape", site=site))

@@ -423,6 +423,25 @@ def test_a_cookie_only_gets_our_own_tokens_back(client, comics):
         client.cookies.clear()
 
 
+def test_a_password_removal_that_isnt_saved_unlocks_nothing(client, comics, monkeypatch):
+    from sqlalchemy.orm import Session
+
+    cid = shelf_named(client, "comics")["id"]
+    client.put(f"{L}/shelves/{cid}/password", json={"password": "secret"})
+    client.post(f"{L}/shelves/lock")
+    one = {"current": "secret", "password": ""}
+
+    def full(self):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr(Session, "commit", full)
+        with pytest.raises(OSError, match="disk full"):
+            client.put(f"{L}/shelves/{cid}/password", json=one)
+    assert shelves.protected_hint is not False
+    assert shelf_named(client, "comics")["locked"] and "Comic One" not in names(client)
+
+
 def test_a_wrong_clear_library_password_isnt_logged(client, caplog):
     with SessionLocal() as db:
         shelves.clear_from_env(db, "my-real-password")

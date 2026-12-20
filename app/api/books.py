@@ -22,6 +22,7 @@ from app.api.common import (
     display_title,
     emit_reading_events,
     ensure_inside_library,
+    error_text,
     get_or_404,
     my_progress,
     now,
@@ -213,7 +214,7 @@ def run_book_action(book_id: int, plugin_id: str, action_key: str, db: Session =
     except Exception as e:
         db.rollback()
         log.exception("Plugin %s failed in run_book_action(%r)", p.id, action_key)
-        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
+        raise HTTPException(500, t("Plugin error: {error}", error=error_text(e))) from None
     return action_result(result)
 
 

@@ -123,7 +123,8 @@ def ask_anilist(ctx: Context, anilist_id: int) -> list[dict]:
     try:
         return _anilist_items(ctx, r)
     except UNEXPECTED as e:
-        raise ctx.http.ProviderError(f"AniList: an answer of an unexpected shape ({e!r})") from e
+        ctx.log.warning("AniList: an answer of an unexpected shape: %r", e)
+        raise ctx.http.ProviderError("AniList: an answer of an unexpected shape") from e
 
 
 def _anilist_items(ctx: Context, r: dict) -> list[dict]:
@@ -247,7 +248,8 @@ def ask_mangabaka(ctx: Context, ref: tuple[str, int]) -> dict:
     try:
         return _mb_rails(ctx, ref)
     except UNEXPECTED as e:
-        raise ctx.http.ProviderError(f"MangaBaka: an answer of an unexpected shape ({e!r})") from e
+        ctx.log.warning("MangaBaka: an answer of an unexpected shape: %r", e)
+        raise ctx.http.ProviderError("MangaBaka: an answer of an unexpected shape") from e
 
 
 def _mb_rails(ctx: Context, ref: tuple[str, int]) -> dict:

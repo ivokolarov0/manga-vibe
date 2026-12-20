@@ -37,6 +37,7 @@ transport = None  # tests put an httpx.MockTransport here
 class ProviderError(Exception):
     def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
+        self.message = message  # written for people: the page may show it (never another exception's text)
         self.status = status  # the HTTP status code, or None when the site couldn't be reached
 
 

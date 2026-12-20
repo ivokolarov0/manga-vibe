@@ -171,14 +171,17 @@ def set_password(
     shelf.password_hash = shelves.hash_password(body.password) if body.password else None
     shelf.lock_version = (shelf.lock_version or 0) + 1
     shelf.made_for_folder = None  # set up by the owner: kept when its folder goes
+    if shelf.password_hash:
+        shelves.protected_hint = True
+    db.commit()
+    shelves.invalidate()
+    # only once it's saved: checking the cookie caches which libraries have a password, for every browser
     old = request.cookies.get(shelves.COOKIE)
     if shelf.password_hash:
         cookie = shelves.cookie_with(db, old, shelf)
-        shelves.protected_hint = True
+        db.commit()  # the signing key, the first time
     else:
         cookie = shelves.cookie_without(db, old, shelf.id)
-    db.commit()
-    shelves.invalidate()
     _set_cookie(response, cookie)
     activity.log(
         "library.password_set" if shelf.password_hash else "library.password_removed",

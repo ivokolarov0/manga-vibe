@@ -7301,6 +7301,10 @@ msgstr "{key} muss ein Tag wie 2026-11-27 sein"
 msgid "{key} must be a whole number"
 msgstr "{key} muss eine ganze Zahl sein"
 
+#: app/api/common.py
+msgid "{kind}. The server's log has the details."
+msgstr "{kind}. Einzelheiten stehen im Server-Log."
+
 #: app/api/system.py
 msgid "{label}: not one of the options"
 msgstr "{label}: keine der Möglichkeiten"
