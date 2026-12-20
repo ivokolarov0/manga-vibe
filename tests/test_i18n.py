@@ -213,6 +213,176 @@ def test_a_plugins_broken_file_is_logged_once_and_the_others_still_count(tmp_pat
     assert len([r for r in caplog.records if "could not be read" in r.getMessage()]) == 1
 
 
+# --- the owner's own translations (#508): translations/<lang>.po in the data folder -------------
+
+
+@pytest.fixture
+def own(tmp_path, monkeypatch):
+    """An empty translations folder of the owner's, looked at again on every call."""
+    folder = tmp_path / "translations"
+    folder.mkdir()
+    monkeypatch.setattr(i18n.config, "TRANSLATIONS_DIR", folder)
+    monkeypatch.setattr(i18n, "RECHECK_SECONDS", 0)
+    i18n.forget()
+    return folder
+
+
+FR = """msgid ""
+msgstr ""
+"Language: fr\\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\\n"
+
+msgid "Saved"
+msgstr "Enregistré"
+
+msgid "{n} series"
+msgid_plural "{n} series"
+msgstr[0] "{n} série"
+msgstr[1] "{n} séries"
+"""
+
+
+def test_an_owners_file_adds_a_language(own):
+    assert "fr" not in i18n.languages()
+    (own / "fr.po").write_text(FR, encoding="utf-8")
+    assert i18n.languages() == ["en", "bg", "de", "fr", "ja"]
+    assert i18n.match_language("fr-FR,fr;q=0.9") == "fr"
+    assert i18n.pick_language("fr", None) == "fr"
+    cat = i18n.catalog("fr")
+    assert cat.gettext("Saved") == "Enregistré"
+    assert cat.gettext("Settings") == "Settings"  # not translated: English
+    assert cat.ngettext("{n} series", "{n} series", 0) == "{n} série"  # its own plural rule: 0 is singular
+    # names that aren't languages (the page's <html lang> and the browser's Intl would refuse them)
+    for name in ("notes", "de-x", "fr_"):
+        (own / f"{name}.po").write_text(FR, encoding="utf-8")
+    assert i18n.languages() == ["en", "bg", "de", "fr", "ja"]
+
+
+def test_an_owners_file_name_is_written_as_a_language_code(own):
+    """pt_BR.po is the language pt-BR (the browser's way, and a code Intl takes); DE.po is the app's de, once."""
+    (own / "pt_BR.po").write_text('msgid "Saved"\nmsgstr "Salvo"\n', encoding="utf-8")
+    (own / "pt-BR.po").write_text('msgid "Saved"\nmsgstr "Other"\n', encoding="utf-8")
+    (own / "DE.po").write_text('msgid "Saved"\nmsgstr "Meins"\n', encoding="utf-8")
+    assert i18n.languages() == ["en", "bg", "de", "ja", "pt-BR"]
+    assert i18n.match_language("pt-BR,pt;q=0.9") == "pt-BR"
+    assert i18n.catalog("pt-BR").gettext("Saved") == "Other"  # pt-BR.po sorts before pt_BR.po
+    assert i18n.catalog("de").gettext("Saved") == "Meins"
+    assert i18n.header_fields(i18n.parse_po(i18n.template("pt_BR")))["Language"] == "pt-BR"
+
+
+def test_an_owners_words_win_over_the_apps_and_empty_ones_keep_the_apps(own):
+    (own / "de.po").write_text(
+        'msgid "Saved"\nmsgstr "Abgespeichert"\n\nmsgid "Settings"\nmsgstr ""\n\n'
+        'msgid "{n} series"\nmsgid_plural "{n} series"\nmsgstr[0] "{n} Reihe"\nmsgstr[1] "{n} Reihen"\n',
+        encoding="utf-8",
+    )
+    assert i18n.languages().count("de") == 1
+    cat = i18n.catalog("de")
+    assert cat.gettext("Saved") == "Abgespeichert"
+    assert cat.gettext("Settings") == "Einstellungen"  # left empty: the app's
+    assert cat.ngettext("{n} series", "{n} series", 3) == "{n} Reihen"
+
+
+def test_the_apps_plural_rule_wins_and_plurals_that_dont_fit_it_are_left_out(own):
+    """bg has two forms; an owner's bg.po with three would give the wrong one, so its plurals are left out."""
+    (own / "bg.po").write_text(
+        'msgid ""\nmsgstr ""\n"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n<5 ? 1 : 2);\\n"\n\n'
+        'msgid "{n} series"\nmsgid_plural "{n} series"\nmsgstr[0] "a"\nmsgstr[1] "b"\nmsgstr[2] "c"\n\n'
+        'msgid "Saved"\nmsgstr "Готово"\n',
+        encoding="utf-8",
+    )
+    app = i18n.Catalog.from_po("bg", (i18n.I18N_DIR / "bg.po").read_text(encoding="utf-8"))
+    cat = i18n.catalog("bg")
+    assert (cat.nplurals, cat.plural_expr) == (app.nplurals, app.plural_expr)
+    assert cat.ngettext("{n} series", "{n} series", 3) == app.ngettext("{n} series", "{n} series", 3)
+    assert cat.gettext("Saved") == "Готово"
+    # the template fills in what the app uses: the app's plural, not the owner's cut down to two forms
+    tpl = i18n.Catalog.from_po("bg", i18n.template("bg"))
+    assert tpl.messages["{n} series"] == app.messages["{n} series"]
+    assert tpl.gettext("Saved") == "Готово"
+
+
+def test_an_owners_file_saved_again_and_again_keeps_one_copy(own):
+    po = own / "de.po"
+    for i in range(5):
+        po.write_text(f'msgid "Saved"\nmsgstr "V{i}"\n', encoding="utf-8")
+        os.utime(po, ns=(po.stat().st_atime_ns, 10**18 + i * 10**9))
+        assert i18n.catalog("de").gettext("Saved") == f"V{i}"
+    assert len([k for k in i18n._cache if k[0] == str(po)]) == 1
+
+
+def test_an_owners_file_wins_over_a_plugins_and_plugins_still_only_fill_gaps(own, tmp_path, monkeypatch):
+    plugin = tmp_path / "plugin-de.po"
+    plugin.write_text(
+        'msgid "Saved"\nmsgstr "Plugin"\n\nmsgid "Settings"\nmsgstr "Plugin"\n\n'
+        'msgid "Hello from a plugin"\nmsgstr "Hallo"\n',
+        encoding="utf-8",
+    )
+    (own / "de.po").write_text('msgid "Saved"\nmsgstr "Meins"\n', encoding="utf-8")
+    monkeypatch.setattr(i18n, "plugin_po_files", lambda lang: [plugin] if lang in ("de", "fr") else [])
+    cat = i18n.catalog("de")
+    assert (cat.gettext("Saved"), cat.gettext("Settings"), cat.gettext("Hello from a plugin")) == (
+        "Meins",
+        "Einstellungen",
+        "Hallo",
+    )
+    # a plugin's file adds no language
+    assert "fr" not in i18n.languages()
+
+
+def test_an_owners_broken_file_is_logged_once_and_left_out(own, caplog):
+    (own / "de.po").write_text('msgid "broken\n', encoding="utf-8")
+    (own / "fr.po").write_text('msgid "broken\n', encoding="utf-8")
+    with caplog.at_level("ERROR", logger="mangavibe.i18n"):
+        for _ in range(3):
+            i18n.forget()
+            assert "fr" not in i18n.languages() and "de" in i18n.languages()
+            assert i18n.catalog("de").gettext("Settings") == "Einstellungen"
+    logged = [r for r in caplog.records if "could not be read" in r.getMessage()]
+    assert len(logged) == 2  # once each
+
+
+def test_an_owners_file_is_picked_up_and_changes_without_a_restart(own):
+    assert i18n.catalog("de").gettext("Saved") == "Gespeichert"
+    po = own / "de.po"
+    po.write_text('msgid "Saved"\nmsgstr "Eins"\n', encoding="utf-8")
+    assert i18n.catalog("de").gettext("Saved") == "Eins"
+    po.write_text('msgid "Saved"\nmsgstr "Zwei"\n', encoding="utf-8")
+    os.utime(po, ns=(po.stat().st_atime_ns, po.stat().st_mtime_ns + 10**9))
+    assert i18n.catalog("de").gettext("Saved") == "Zwei"
+    po.unlink()
+    assert i18n.catalog("de").gettext("Saved") == "Gespeichert"
+
+
+def test_template_has_every_text_with_the_translations_filled_in(own):
+    pot = i18n.parse_po(i18n.POT.read_text(encoding="utf-8"))
+    ids = {e["id"] for e in pot if e["id"]}
+    assert i18n.template() == i18n.POT.read_text(encoding="utf-8")
+    # a new language: every text, none translated
+    fr = i18n.parse_po(i18n.template("fr"))
+    assert {e["id"] for e in fr if e["id"]} == ids
+    assert i18n.header_fields(fr)["Language"] == "fr"
+    assert not i18n.Catalog.from_po("fr", i18n.template("fr")).messages
+    # one the app has, with the owner's words over the app's
+    (own / "de.po").write_text('msgid "Saved"\nmsgstr "Meins"\n', encoding="utf-8")
+    de = i18n.Catalog.from_po("de", i18n.template("de"))
+    assert de.gettext("Saved") == "Meins" and de.gettext("Settings") == "Einstellungen"
+    app = i18n.Catalog.from_po("de", (i18n.I18N_DIR / "de.po").read_text(encoding="utf-8"))
+    assert de.plural_expr == app.plural_expr
+    with pytest.raises(ValueError):
+        i18n.template("../secret")
+
+
+def test_template_download(client):
+    r = client.get("/api/translations/template?lang=de")
+    assert r.status_code == 200
+    assert r.headers["content-disposition"] == 'attachment; filename="de.po"'
+    assert 'msgid "Saved"\nmsgstr "Gespeichert"' in r.text
+    r = client.get("/api/translations/template")
+    assert 'filename="messages.pot"' in r.headers["content-disposition"]
+    assert client.get("/api/translations/template?lang=x/y").status_code == 400
+
+
 def test_a_request_that_translates_nothing_doesnt_look_up_the_language(client, monkeypatch):
     from app import main
 

@@ -643,6 +643,10 @@ msgstr "大きい本は読みやすく、小さい本は一段に多く並びま
 msgid "Birch"
 msgstr "バーチ"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Blank template"
+msgstr "空のテンプレート"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Book height"
 msgstr "本の高さ"
@@ -4367,6 +4371,10 @@ msgstr "刊行状況"
 msgid "Published releases only."
 msgstr "公開されたリリースのみ。"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Put a .po file named after its language (fr.po, de.po) in the translations folder of MangaVibe's data folder. A new language shows up under Language; one MangaVibe has takes your words over its own, and texts you leave empty keep MangaVibe's. Edit it with Poedit or any text editor, and keep the words in curly brackets as they are."
+msgstr "言語名を付けた .po ファイル（fr.po、de.po）を MangaVibe のデータフォルダ内の translations フォルダに置きます。新しい言語は「言語」に表示され、MangaVibe にある言語ではあなたの言葉が優先されます。空欄のままのテキストは MangaVibe のものが使われます。Poedit やテキストエディタで編集し、波かっこ内の語はそのままにしてください。"
+
 #: app/web/static/js/app.js
 msgid "Put back the copy"
 msgstr "コピーを戻す"
@@ -5617,6 +5625,10 @@ msgstr "背表紙には見えません。本の背の縦長の画像を使って
 msgid "That is MangaVibe's own data folder, not a manga folder"
 msgstr "それは MangaVibe 自身のデータフォルダで、マンガのフォルダではありません"
 
+#: app/api/system.py
+msgid "That isn't a language code (e.g. fr or pt-BR)"
+msgstr "言語コードではありません（例: fr、pt-BR）"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The app"
 msgstr "アプリ"
@@ -6224,6 +6236,10 @@ msgstr "よく読むジャンル"
 #: app/web/static/js/app.js
 msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
 msgstr "ページに触れたり手でスクロールしたりすると止まります。その後、再開するか、再生を押すまで一時停止のままにします"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Translations"
+msgstr "翻訳"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
@@ -6926,6 +6942,10 @@ msgstr "自分の画像はそのまま本棚に表示されます。本の背表
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
 msgstr "自分で入れたプラグインは読み込まれておらず、組み込みのものだけです。問題のあるプラグインをオフにしてください。"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Your own translation"
+msgstr "独自の翻訳"
+
 #: app/web/templates/settings/plugins.html
 msgid "Your plugins"
 msgstr "あなたのプラグイン"
@@ -7005,6 +7025,10 @@ msgstr "{label}：{to} まで"
 #: app/web/static/js/app.js
 msgid "{label}: {from} – {to}"
 msgstr "{label}：{from} – {to}"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "{language} to edit"
+msgstr "{language} を編集用に"
 
 #: app/web/static/js/app.js
 msgid "{length} or unknown"

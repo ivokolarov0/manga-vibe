@@ -647,6 +647,10 @@ msgstr "Größere Bücher sind leichter zu lesen, in eine Reihe passen mehr klei
 msgid "Birch"
 msgstr "Birke"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Blank template"
+msgstr "Leere Vorlage"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Book height"
 msgstr "Buchhöhe"
@@ -4391,6 +4395,10 @@ msgstr "Erscheinen"
 msgid "Published releases only."
 msgstr "Nur veröffentlichte Releases."
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Put a .po file named after its language (fr.po, de.po) in the translations folder of MangaVibe's data folder. A new language shows up under Language; one MangaVibe has takes your words over its own, and texts you leave empty keep MangaVibe's. Edit it with Poedit or any text editor, and keep the words in curly brackets as they are."
+msgstr "Lege eine .po-Datei, benannt nach ihrer Sprache (fr.po, de.po), in den Ordner translations im Datenordner von MangaVibe. Eine neue Sprache erscheint unter „Sprache“; bei einer, die MangaVibe hat, gelten deine Wörter statt seiner, und leer gelassene Texte behalten die von MangaVibe. Bearbeite sie mit Poedit oder einem Texteditor und lass die Wörter in geschweiften Klammern, wie sie sind."
+
 #: app/web/static/js/app.js
 msgid "Put back the copy"
 msgstr "Kopie zurückspielen"
@@ -5655,6 +5663,10 @@ msgstr "Das sieht nicht nach einem Buchrücken aus: Nimm ein hohes, schmales Bil
 msgid "That is MangaVibe's own data folder, not a manga folder"
 msgstr "Das ist der Datenordner von MangaVibe selbst, kein Manga-Ordner"
 
+#: app/api/system.py
+msgid "That isn't a language code (e.g. fr or pt-BR)"
+msgstr "Das ist kein Sprachcode (z. B. fr oder pt-BR)"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The app"
 msgstr "Die App"
@@ -6262,6 +6274,10 @@ msgstr "Top-Genres"
 #: app/web/static/js/app.js
 msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
 msgstr "Berühren oder Scrollen von Hand hält es an. Danach geht es weiter oder bleibt pausiert, bis Sie auf Abspielen tippen"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Translations"
+msgstr "Übersetzungen"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
@@ -6965,6 +6981,10 @@ msgstr "Dein eigenes Bild erscheint im Regal so, wie es ist: ein hohes, schmales
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
 msgstr "Deine eigenen Plugins sind nicht geladen, nur die eingebauten. Schalte das aus, das Probleme macht."
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Your own translation"
+msgstr "Eigene Übersetzung"
+
 #: app/web/templates/settings/plugins.html
 msgid "Your plugins"
 msgstr "Deine Plugins"
@@ -7044,6 +7064,10 @@ msgstr "{label}: bis {to}"
 #: app/web/static/js/app.js
 msgid "{label}: {from} – {to}"
 msgstr "{label}: {from} – {to}"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "{language} to edit"
+msgstr "{language} zum Bearbeiten"
 
 #: app/web/static/js/app.js
 msgid "{length} or unknown"

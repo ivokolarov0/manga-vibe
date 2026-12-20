@@ -234,6 +234,8 @@ Tap a section for the details.
   settings and press any button for you, and say what is on the screen. The base for voice control.
   See [manga-vibe-mcp](https://github.com/ivokolarov0/manga-vibe-mcp).
 - **Your own styles** in `custom.css` in the data folder (created on first start, with examples).
+- **In your language**: English, Bulgarian, German or Japanese, or a translation of your own in the data
+  folder (a new language, or your own words for one it has). See [Translating MangaVibe](docs/translating.md).
 - **Updates itself** (see [Updating](#-updating)).
 
 </details>

@@ -296,6 +296,34 @@ def test_import_removes_a_custom_css_the_file_doesnt_have(client, tmp_path):
         config.CUSTOM_CSS.write_bytes(css)
 
 
+def test_the_owners_translations_go_along_and_come_back(client):
+    """translations/*.po (#508) are in the export, and an import puts the file's in place of this server's."""
+    from app import config
+
+    config.TRANSLATIONS_DIR.mkdir(parents=True, exist_ok=True)
+    fr, notes = config.TRANSLATIONS_DIR / "fr.po", config.TRANSLATIONS_DIR / "notes.txt"
+    fr.write_text('msgid "Saved"\nmsgstr "Enregistré"\n', encoding="utf-8")
+    notes.write_text("mine", encoding="utf-8")
+    (config.TRANSLATIONS_DIR / "es.PO").write_text('msgid "Saved"\nmsgstr "Guardado"\n', encoding="utf-8")
+    try:
+        data = export(client)
+        names = zipfile.ZipFile(io.BytesIO(data)).namelist()
+        assert "translations/fr.po" in names and "translations/notes.txt" not in names
+        assert "translations/es.PO" in names  # the app reads it too (on Windows and macOS anyway)
+        fr.unlink()
+        (config.TRANSLATIONS_DIR / "es.PO").unlink()
+        (config.TRANSLATIONS_DIR / "it.po").write_text('msgid "Saved"\nmsgstr "Salvato"\n', encoding="utf-8")
+        assert import_(client, data).status_code == 200
+        _wait_for_scan()
+        assert fr.read_text(encoding="utf-8").endswith('"Enregistré"\n')
+        assert (config.TRANSLATIONS_DIR / "es.PO").is_file()
+        assert not (config.TRANSLATIONS_DIR / "it.po").exists()  # not in the file: gone, like custom.css
+        assert notes.read_text(encoding="utf-8") == "mine"  # not a translation: left alone
+    finally:
+        for f in config.TRANSLATIONS_DIR.iterdir():
+            f.unlink()
+
+
 def test_bad_poster_names_in_the_file_are_skipped(client, tmp_path):
     src = zipfile.ZipFile(io.BytesIO(export(client)))
     out = io.BytesIO()

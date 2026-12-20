@@ -647,6 +647,10 @@ msgstr "По-големите книги се четат по-лесно, по-�
 msgid "Birch"
 msgstr "Бреза"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Blank template"
+msgstr "Празен шаблон"
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Book height"
 msgstr "Височина на книгите"
@@ -4391,6 +4395,10 @@ msgstr "Издаване"
 msgid "Published releases only."
 msgstr "Само публикувани издания."
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Put a .po file named after its language (fr.po, de.po) in the translations folder of MangaVibe's data folder. A new language shows up under Language; one MangaVibe has takes your words over its own, and texts you leave empty keep MangaVibe's. Edit it with Poedit or any text editor, and keep the words in curly brackets as they are."
+msgstr "Сложете .po файл, кръстен на езика си (fr.po, de.po), в папката translations в папката с данни на MangaVibe. Нов език се появява под „Език“; в език, който MangaVibe има, вашите думи заменят неговите, а текстовете, които оставите празни, остават на MangaVibe. Редактирайте го с Poedit или текстов редактор и оставете думите във фигурни скоби както са."
+
 #: app/web/static/js/app.js
 msgid "Put back the copy"
 msgstr "Върни копието"
@@ -5655,6 +5663,10 @@ msgstr "Това не прилича на гръбче: използвайте �
 msgid "That is MangaVibe's own data folder, not a manga folder"
 msgstr "Това е собствената папка с данни на MangaVibe, а не папка с манга"
 
+#: app/api/system.py
+msgid "That isn't a language code (e.g. fr or pt-BR)"
+msgstr "Това не е код на език (например fr или pt-BR)"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The app"
 msgstr "Приложението"
@@ -6262,6 +6274,10 @@ msgstr "Най-четени жанрове"
 #: app/web/static/js/app.js
 msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
 msgstr "Докосване или ръчно превъртане на страницата го задържа. После продължава или остава на пауза, докато не натиснете „Пусни“"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Translations"
+msgstr "Преводи"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
@@ -6965,6 +6981,10 @@ msgstr "Вашата снимка се показва на рафта такав
 msgid "Your own plugins aren't in this page, only the built-in ones. Switch off the one that causes trouble."
 msgstr "Вашите добавки не са заредени, само вградените. Изключете тази, която създава проблеми."
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Your own translation"
+msgstr "Ваш собствен превод"
+
 #: app/web/templates/settings/plugins.html
 msgid "Your plugins"
 msgstr "Вашите добавки"
@@ -7044,6 +7064,10 @@ msgstr "{label}: до {to}"
 #: app/web/static/js/app.js
 msgid "{label}: {from} – {to}"
 msgstr "{label}: {from} – {to}"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "{language} to edit"
+msgstr "{language} за редактиране"
 
 #: app/web/static/js/app.js
 msgid "{length} or unknown"
