@@ -11,7 +11,11 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
    in the code by `python -m app.i18n`, so give t() and tn() the English text as a plain string ("…" or
    '…', not a variable or a `template`). See app/i18n.py. */
 const I18N = window.MV_I18N || { lang: "en", nplurals: 2, plural: "n != 1", messages: {}, languages: ["en"] };
-const LANG = I18N.lang || "en";
+// a code the browser's Intl refuses (an owner's oddly named .po, #508) would stop every date and number:
+// those are then shown in English, while the texts stay translated
+const LANG = (() => {
+  try { return Intl.getCanonicalLocales(I18N.lang || "en")[0]; } catch { return "en"; }
+})();
 const pluralIndex = (() => {
   // the .po file's Plural-Forms (checked on the server: only n, numbers and operators)
   try {

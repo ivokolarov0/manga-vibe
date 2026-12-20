@@ -24,7 +24,8 @@ half-done file already works.
   must keep `{done}` and `{total}`. They are filled in with numbers and names. You can move them around.
 - **A new language** needs its plural rule, the `Plural-Forms` line at the top. Poedit sets it when you pick
   the language (Catalog → Properties); the gettext manual lists them all. For a language MangaVibe has, its
-  own rule is used, whatever your file says.
+  own rule is used, so plurals with a different number of forms than MangaVibe's are left out. The line
+  must still be a valid rule (or leave it out): a file whose rule can't be read is left out entirely.
 
 ## 3. Put it in the data folder
 

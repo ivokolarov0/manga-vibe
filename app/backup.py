@@ -266,7 +266,7 @@ def _translation_files(folder: Path) -> list[Path]:
     """The owner's .po files in a translations folder (plain names only)."""
     if not folder.is_dir():
         return []
-    return sorted(f for f in folder.iterdir() if f.is_file() and f.suffix == ".po" and _SAFE_NAME.match(f.name))
+    return sorted(f for f in folder.iterdir() if f.is_file() and f.suffix.lower() == ".po" and _SAFE_NAME.match(f.name))
 
 
 # ---------------------------------------------------------------- import
@@ -356,7 +356,7 @@ def _unpack_files(z: zipfile.ZipFile, work: Path) -> Path:
     for n in z.namelist():
         for prefix, folder in ((COVERS, "covers"), (TRANSLATIONS, "translations")):
             name = n[len(prefix) :]
-            if n.startswith(prefix) and _SAFE_NAME.match(name) and (folder == "covers" or name.endswith(".po")):
+            if n.startswith(prefix) and _SAFE_NAME.match(name) and (folder == "covers" or name.lower().endswith(".po")):
                 with z.open(n) as src, open(new / folder / name, "wb") as dst:
                     shutil.copyfileobj(src, dst)
     if CSS_NAME in z.namelist():

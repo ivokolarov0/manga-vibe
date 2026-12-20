@@ -252,11 +252,22 @@ def test_an_owners_file_adds_a_language(own):
     assert cat.gettext("Saved") == "Enregistré"
     assert cat.gettext("Settings") == "Settings"  # not translated: English
     assert cat.ngettext("{n} series", "{n} series", 0) == "{n} série"  # its own plural rule: 0 is singular
-    # a name that isn't a language, and an underscore one the browser asks for with a dash
-    (own / "notes.po").write_text(FR, encoding="utf-8")
+    # names that aren't languages (the page's <html lang> and the browser's Intl would refuse them)
+    for name in ("notes", "de-x", "fr_"):
+        (own / f"{name}.po").write_text(FR, encoding="utf-8")
+    assert i18n.languages() == ["en", "bg", "de", "fr", "ja"]
+
+
+def test_an_owners_file_name_is_written_as_a_language_code(own):
+    """pt_BR.po is the language pt-BR (the browser's way, and a code Intl takes); DE.po is the app's de, once."""
     (own / "pt_BR.po").write_text('msgid "Saved"\nmsgstr "Salvo"\n', encoding="utf-8")
-    assert "notes" not in i18n.languages()
-    assert i18n.match_language("pt-BR") == "pt_BR"
+    (own / "pt-BR.po").write_text('msgid "Saved"\nmsgstr "Other"\n', encoding="utf-8")
+    (own / "DE.po").write_text('msgid "Saved"\nmsgstr "Meins"\n', encoding="utf-8")
+    assert i18n.languages() == ["en", "bg", "de", "ja", "pt-BR"]
+    assert i18n.match_language("pt-BR,pt;q=0.9") == "pt-BR"
+    assert i18n.catalog("pt-BR").gettext("Saved") == "Other"  # pt-BR.po sorts before pt_BR.po
+    assert i18n.catalog("de").gettext("Saved") == "Meins"
+    assert i18n.header_fields(i18n.parse_po(i18n.template("pt_BR")))["Language"] == "pt-BR"
 
 
 def test_an_owners_words_win_over_the_apps_and_empty_ones_keep_the_apps(own):
@@ -285,6 +296,19 @@ def test_the_apps_plural_rule_wins_and_plurals_that_dont_fit_it_are_left_out(own
     assert (cat.nplurals, cat.plural_expr) == (app.nplurals, app.plural_expr)
     assert cat.ngettext("{n} series", "{n} series", 3) == app.ngettext("{n} series", "{n} series", 3)
     assert cat.gettext("Saved") == "Готово"
+    # the template fills in what the app uses: the app's plural, not the owner's cut down to two forms
+    tpl = i18n.Catalog.from_po("bg", i18n.template("bg"))
+    assert tpl.messages["{n} series"] == app.messages["{n} series"]
+    assert tpl.gettext("Saved") == "Готово"
+
+
+def test_an_owners_file_saved_again_and_again_keeps_one_copy(own):
+    po = own / "de.po"
+    for i in range(5):
+        po.write_text(f'msgid "Saved"\nmsgstr "V{i}"\n', encoding="utf-8")
+        os.utime(po, ns=(po.stat().st_atime_ns, 10**18 + i * 10**9))
+        assert i18n.catalog("de").gettext("Saved") == f"V{i}"
+    assert len([k for k in i18n._cache if k[0] == str(po)]) == 1
 
 
 def test_an_owners_file_wins_over_a_plugins_and_plugins_still_only_fill_gaps(own, tmp_path, monkeypatch):
