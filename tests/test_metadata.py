@@ -792,7 +792,18 @@ def test_metadata_sources_can_be_reordered(client):
         assert [p["id"] for p in client.get("/api/providers").json()] == ["mangabaka", "anilist", "mangaupdates"]
         for bad in ("anilist", [1], [""], ["x" * 65]):
             assert client.put("/api/settings", json={"metadata_order": bad}).status_code == 400
+
+        # a disabled source is listed last, but "order" gives its place among them all, so the page can
+        # keep it there when the others are moved
+        client.put("/api/plugins/mangabaka", json={"enabled": False})
+        ps = client.get("/api/metadata/providers").json()
+        assert [(p["id"], p["role"], p["order"]) for p in ps] == [
+            ("anilist", "main", 1),
+            ("mangaupdates", "fallback", 2),
+            ("mangabaka", None, 0),
+        ]
     finally:
+        client.put("/api/plugins/mangabaka", json={"enabled": True})
         client.put("/api/settings", json={"metadata_order": []})
     assert client.get("/api/metadata/providers").json()[0]["id"] == "anilist"
 

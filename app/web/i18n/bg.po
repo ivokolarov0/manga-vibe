@@ -15,10 +15,6 @@ msgstr "# е за заглавия, които започват с цифра, �
 msgid "(already a library)"
 msgstr "(вече е библиотека)"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
-msgid "(AniList will be tried again when it's back online)"
-msgstr "(AniList ще се опита отново, когато е достъпен)"
-
 #: app/web/static/js/app.js
 msgid "(built into the image)"
 msgstr "(вградена в образа)"
@@ -42,6 +38,10 @@ msgstr "(стандартно: {n})"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "(single)"
 msgstr "(единична)"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "({name} will be tried again when it’s back online)"
+msgstr "({name} ще се опита отново, когато е достъпен)"
 
 #: app/web/static/js/app.js
 msgid "({n} without metadata skipped)"

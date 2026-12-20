@@ -15,10 +15,6 @@ msgstr "# steht für Titel, die mit einer Zahl, einem Symbol oder einer nicht-la
 msgid "(already a library)"
 msgstr "(schon eine Bibliothek)"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
-msgid "(AniList will be tried again when it's back online)"
-msgstr "(AniList wird erneut versucht, sobald es wieder erreichbar ist)"
-
 #: app/web/static/js/app.js
 msgid "(built into the image)"
 msgstr "(im Image enthalten)"
@@ -42,6 +38,10 @@ msgstr "(regulär: {n})"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "(single)"
 msgstr "(einzeln)"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "({name} will be tried again when it’s back online)"
+msgstr "({name} wird erneut versucht, sobald es wieder erreichbar ist)"
 
 #: app/web/static/js/app.js
 msgid "({n} without metadata skipped)"

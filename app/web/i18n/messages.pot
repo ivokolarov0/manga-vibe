@@ -13,10 +13,6 @@ msgstr ""
 msgid "(already a library)"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
-msgid "(AniList will be tried again when it's back online)"
-msgstr ""
-
 #: app/web/static/js/app.js
 msgid "(built into the image)"
 msgstr ""
@@ -39,6 +35,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "(single)"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "({name} will be tried again when it’s back online)"
 msgstr ""
 
 #: app/web/static/js/app.js

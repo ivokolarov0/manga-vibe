@@ -15,10 +15,6 @@ msgstr "# は数字・記号・ラテン文字以外で始まるタイトルで�
 msgid "(already a library)"
 msgstr "（ライブラリ登録済み）"
 
-#: app/plugins/builtin/series_page/templates/views/series.html
-msgid "(AniList will be tried again when it's back online)"
-msgstr "（AniList が復旧したら再試行します）"
-
 #: app/web/static/js/app.js
 msgid "(built into the image)"
 msgstr "（イメージに内蔵）"
@@ -42,6 +38,10 @@ msgstr "（通常版：{n}）"
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "(single)"
 msgstr "（単独）"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "({name} will be tried again when it’s back online)"
+msgstr "（{name} が復旧したら再試行します）"
 
 #: app/web/static/js/app.js
 msgid "({n} without metadata skipped)"

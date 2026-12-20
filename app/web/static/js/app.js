@@ -2482,6 +2482,7 @@ function bookshelfSetting() {
 
 function settingsView() {
   let providerSaving = Promise.resolve();  // the sources' order saves, one after the other (moveProvider)
+  let providerPending = 0;  // how many of them haven't answered yet
   return {
     // everything for an admin; for others (accounts) only their own pages (Reader...), not the app's
     get nav() {
@@ -2911,21 +2912,33 @@ function settingsView() {
     },
     async loadProviders() { this.providers = await api("/api/metadata/providers").catch(() => this.providers); },
     // Settings → Metadata → Sources (#502): move an enabled source up or down; the first is the main one.
-    // The whole list is saved (disabled ones too, so they keep their place when switched on again), one
-    // save after the other so quick clicks can't have an older order answer last
+    // The whole order is saved: the enabled ones take the places enabled ones had in it ("order", from
+    // the server), so a disabled one keeps its place for when it's switched on again. The saves go one
+    // after the other, each sending the list as it is when its turn comes (with every move made so
+    // far), and the list is fetched again only after the last one: quick clicks don't undo each other
     moveProvider(i, by) {
       const j = i + by, ps = this.providers;
       if (j < 0 || !ps[j]?.enabled || !ps[i]?.enabled) return;
       const [p] = ps.splice(i, 1);
       ps.splice(j, 0, p);
-      const metadata_order = ps.map((x) => x.id);
+      ps.filter((x) => x.enabled).forEach((x, k) => (x.role = k === 0 ? "main" : "fallback"));
+      providerPending++;
       providerSaving = providerSaving.then(async () => {
+        const enabled = this.providers.filter((x) => x.enabled).map((x) => x.id);
+        const metadata_order = [...this.providers].sort((a, b) => a.order - b.order)
+          .map((x) => (x.enabled ? enabled.shift() : x.id));
+        let ok = true;
         try {
           await api("/api/settings", { method: "PUT", body: { metadata_order } });
-          await this.loadProviders();
+        } catch (e) { ok = false; toast(e.message, 6000, "error"); }
+        if (--providerPending > 0 && ok) return;
+        await this.loadProviders();
+        // the Fix match dialog's sources and the series page's "tried again" note follow the order
+        Alpine.store("app").providers = await api("/api/providers").catch(() => Alpine.store("app").providers);
+        if (ok) {
           toast(j === 0 ? t("{source} is the main source now", { source: p.name })
             : t("Moved: {source} is number {n} now", { source: p.name, n: fmtNum(j + 1) }));
-        } catch (e) { toast(e.message, 6000, "error"); await this.loadProviders(); }
+        }
       });
     },
     // the plugins doing one of p's exclusive jobs now, which switching p on replaces (Plugin API 15)

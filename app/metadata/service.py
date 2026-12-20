@@ -88,9 +88,8 @@ def provider(pid: str | None) -> Plugin | None:
     return next((p for p in plugins.providers() if p.id == pid), None)
 
 
-def ordered_providers(db: Session) -> list[Plugin]:
-    """The enabled provider plugins in the order they are tried: the first is the main source, the rest
-    fallbacks. The owner's order (the metadata_order setting, Settings → Metadata, #502) comes first; a
+def in_order(db: Session, ps: Iterable[Plugin]) -> list[Plugin]:
+    """Provider plugins in the owner's order (the metadata_order setting, Settings → Metadata, #502); a
     provider not in it (e.g. installed since) goes after those, AniList and MangaUpdates first, as before."""
     saved = get_setting(db, "metadata_order", []) or []
     mine = [pid for pid in saved if isinstance(pid, str)]
@@ -98,9 +97,13 @@ def ordered_providers(db: Session) -> list[Plugin]:
     def default(pid: str) -> int:
         return PRIMARY_ORDER.index(pid) if pid in PRIMARY_ORDER else len(PRIMARY_ORDER)
 
-    return sorted(
-        plugins.providers(), key=lambda p: (mine.index(p.id), 0) if p.id in mine else (len(mine), default(p.id))
-    )
+    return sorted(ps, key=lambda p: (mine.index(p.id), 0) if p.id in mine else (len(mine), default(p.id)))
+
+
+def ordered_providers(db: Session) -> list[Plugin]:
+    """The enabled provider plugins in the order they are tried: the first is the main source, the rest
+    fallbacks (see in_order)."""
+    return in_order(db, plugins.providers())
 
 
 def main_provider(db: Session) -> Plugin | None:
