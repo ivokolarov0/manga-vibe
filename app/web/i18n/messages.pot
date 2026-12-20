@@ -7021,6 +7021,10 @@ msgstr ""
 msgid "What would change"
 msgstr ""
 
+#: app/web/templates/views/notifications.html
+msgid "What you're told about"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr ""
@@ -7190,7 +7194,15 @@ msgid "You skipped version {version}. A newer one will show here"
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "You won't get these any more"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "You'll get these again"
 msgstr ""
 
 #: app/plugins/builtin/new_books/page.html

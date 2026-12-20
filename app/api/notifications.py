@@ -5,9 +5,12 @@
   `version`, which changes whenever the inbox does (added, replaced, read, deleted).
 - POST /api/notifications/{id}/read, POST /api/notifications/read (?category=: only that one's): mark read.
 - DELETE /api/notifications/{id}, DELETE /api/notifications (?category=: only that one's): delete.
+- GET / PUT /api/notifications/muted {"categories": [...]}: the categories the person doesn't get (step 5);
+  GET /api/notifications has them too (`muted`).
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Query as Rows, Session
 
@@ -60,13 +63,35 @@ def list_notifications(
     )
     unread_total = sum(counts.values())
     when = latest.isoformat() if latest else ""
+    muted = sorted(notifications.muted(db, users.current_id()))
     return {
         "items": [notifications.as_dict(n) for n in rows],
         "categories": notifications.category_list(names),
         "unread": counts,
         "unread_total": unread_total,
-        "version": f"{total}.{newest or 0}.{when}.{unread_total}.{int(sizes or 0)}",
+        # the mutes too: switched on another device, an open page's switches follow
+        "version": f"{total}.{newest or 0}.{when}.{unread_total}.{int(sizes or 0)}.{','.join(muted)}",
+        "muted": muted,
     }
+
+
+class MutedBody(BaseModel):
+    categories: list[str] = Field(max_length=notifications.MAX_MUTED)
+
+
+@router.get("/api/notifications/muted")
+def get_muted(db: Session = Depends(get_db)) -> dict:
+    return {"categories": sorted(notifications.muted(db, users.current_id()))}
+
+
+@router.put("/api/notifications/muted")
+def put_muted(body: MutedBody, db: Session = Depends(get_db)) -> dict:
+    """The categories the person doesn't want: nothing new in them reaches them (what they have stays, kept up to
+    date). Names that aren't a category there is (the app's, a running plugin's, one of their notifications', one
+    they muted before) are left out."""
+    found = notifications.set_muted(db, users.current_id(), body.categories)
+    db.commit()
+    return {"categories": found}
 
 
 @router.post("/api/notifications/{notification_id}/read")

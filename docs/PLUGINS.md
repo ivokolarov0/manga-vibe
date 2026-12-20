@@ -439,7 +439,11 @@ the items newest first, each `{id, category, title, body, link, plugin, created_
 the categories `[{key, label, icon}]`; `unread` the count per category. `POST /api/notifications/{id}/read` and
 `POST /api/notifications/read` (all, or `?category=`) mark read; `DELETE /api/notifications/{id}` and `DELETE
 /api/notifications` (all, or `?category=`) delete. Read ones older than 90 days are removed (once a day), and an
-account's go with it.
+account's go with it. **Muting** (Plugin API 89; each person's own, on the Notifications page: a switch per
+category): `GET` / `PUT /api/notifications/muted` `{"categories": [...]}` (only categories there are; others are left
+out), also in `GET /api/notifications`'s `muted`. Nothing new in a muted category reaches that person, so
+`ctx.notify` counts only who it reached and may return 0 even to admins; a notification with the same `key` they
+have already is still brought up to date, as read as it was. What they have stays.
 
 **The bell** (Plugin API 86): the top bar has a bell with the unread count, polled every minute while the tab is in
 view (`?limit=0`, like the Needs attention count). It opens a panel: the newest first, a tab per category that has
@@ -1815,7 +1819,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 88 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 89 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

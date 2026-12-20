@@ -7023,6 +7023,10 @@ msgstr "Какво се появи в библиотеката ви: списъ�
 msgid "What would change"
 msgstr "Какво ще се промени"
 
+#: app/web/templates/views/notifications.html
+msgid "What you're told about"
+msgstr "За какво получаваш известия"
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it."
 msgstr "Какво е {path} на вашия NAS или компютър, напр. {example1} или {example2}. Страницата на поредицата го показва и копира."
@@ -7192,8 +7196,16 @@ msgid "You skipped version {version}. A newer one will show here"
 msgstr "Пропуснахте версия {version}. По-новата ще се появи тук"
 
 #: app/web/static/js/app.js
+msgid "You won't get these any more"
+msgstr "Няма да получаваш повече тези"
+
+#: app/web/static/js/app.js
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr "Ще ви се предлага най-новият код в main, преди да бъде издаден. Може да не работи, а промените, които прави в базата данни, остават: по-късно издание трябва да ги приеме. Ако нещо се счупи, върнете се към по-стара версия."
+
+#: app/web/static/js/app.js
+msgid "You'll get these again"
+msgstr "Отново ще получаваш тези"
 
 #: app/plugins/builtin/new_books/page.html
 msgid "You're behind"

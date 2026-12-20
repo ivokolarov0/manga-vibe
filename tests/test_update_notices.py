@@ -138,6 +138,20 @@ def test_an_admin_made_later_gets_it_and_a_deleted_one_stays_gone(updates, clien
         manager._found = (None, {})
 
 
+def test_an_admin_who_unmutes_updates_is_told_then(updates, client):
+    """Muted, the admin wasn't reached, so isn't remembered as told: unmuted, the next sync tells them."""
+    try:
+        client.put("/api/notifications/muted", json={"categories": ["updates"]})
+        client.post("/api/update/check")
+        assert app_notices() == []
+        client.put("/api/notifications/muted", json={"categories": []})
+        with SessionLocal() as db:
+            update_notices.sync_app(db)
+        assert len(app_notices()) == 1
+    finally:
+        client.put("/api/notifications/muted", json={"categories": []})
+
+
 def test_without_self_update_nothing_is_sent(client):
     """Tests run outside the Docker image: no updates, so no notification, whatever was found before."""
     with SessionLocal() as db:

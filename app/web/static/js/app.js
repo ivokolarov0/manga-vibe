@@ -607,6 +607,7 @@ function notifList(limit, onScreen) {
     loaded: false,
     items: [],
     categories: [],  // every category, [{ key, label, icon }], in the person's language
+    muted: [],       // the categories this person doesn't get (the page's switches)
     unread: {},      // category -> unread count
     tab: "all",
     // a tab per category that has notifications: loaded ones, or unread ones older than the `limit` loaded (the
@@ -633,6 +634,7 @@ function notifList(limit, onScreen) {
         const r = await api(`/api/notifications?limit=${limit}`);
         this.items = r.items;
         this.categories = r.categories;
+        this.muted = r.muted || [];
         this.unread = r.unread;
         this.$store.app.unread = r.unread_total;
         this.$store.app.notifVersion = r.version;  // the poll compares with what's shown
@@ -771,6 +773,21 @@ function notifPage() {
     async load() {
       if (here()) document.title = t("Notifications");
       await listLoad.call(this);
+    },
+    // a category's switch: off mutes it (nothing new in it reaches this person). The list changes at once, so a
+    // second switch flipped before the first is saved builds on it; the saves go one after another, in order
+    saving: Promise.resolve(),
+    setMuted(key, off) {
+      this.muted = off ? [...new Set([...this.muted, key])] : this.muted.filter((k) => k !== key);
+      const want = [...this.muted];
+      this.saving = this.saving.then(async () => {
+        try {
+          await api("/api/notifications/muted", { method: "PUT", body: { categories: want } });
+          toast(off ? t("You won't get these any more") : t("You'll get these again"));
+        } catch {
+          await this.load();  // not saved: the switches show what is
+        }
+      });
     },
   });
 }

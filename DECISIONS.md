@@ -2435,3 +2435,20 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   A failed scan doesn't update it (it read part of the library), and only a scan of every library clears "a scan
   failed" or a removed library's missing-folder notice.
 
+### Muting and the MCP tools (step 5, Plugin API 89)
+
+- **Muted means not sent:** a person's muted categories are skipped when sending, so nothing piles up unseen and
+  the bell can't count it; what they had before stays. Turning a category on again brings new ones, not old ones.
+  But a notification with a `key` they have already is kept up to date (its read state kept), so "1.8 is out"
+  can't stay unread forever after 1.9. `ctx.notify` counts only who it reached: 0 when every admin muted it, so
+  Plugin API 89.
+- **What's "already told" is only who was reached:** the update, missing-folder and plugin-failure notices record
+  the people they reached, so an admin who unmutes is told at the next sync about what's still going on.
+- **Each person's own, really:** kept under their personal key (`notifications_muted`) through its own API
+  (`/api/notifications/muted`), not as one of Settings' personal settings, which fall back to the owner's value:
+  the owner muting Library mustn't mute it for everyone who never chose.
+- **On the Notifications page**, under the list: "What you're told about", a switch per category (the kit's setting
+  rows), plugins' categories too. Not in Settings: it's about the inbox, and the page is one click from the bell.
+- **The MCP server** (manga-vibe-mcp) gets tools to list notifications and to mark read, delete and mute them,
+  through this API as the person asking.
+

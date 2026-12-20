@@ -72,10 +72,10 @@ def _announce(
     sent = _sent(db, setting)
     admins = notifications.recipients(db, "admins")
     had = set(sent["to"]) if sent["what"] == what else set()
-    for uid in admins:
-        if uid not in had:
-            notifications.send(db, "updates", title, body, link, to=uid, key=key, values=values)
-    set_setting(db, setting, {"what": what, "to": sorted(had | set(admins))})
+    for uid in admins:  # one who muted Updates isn't reached, so not kept: unmuted, the next sync tells them
+        if uid not in had and notifications.send(db, "updates", title, body, link, to=uid, key=key, values=values):
+            had.add(uid)
+    set_setting(db, setting, {"what": what, "to": sorted(had)})
 
 
 def app_offer(db: "Session") -> dict | None:
