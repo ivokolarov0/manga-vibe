@@ -1423,5 +1423,33 @@
         cursor: zoom-out;
       }
     }
+
+    /* a phone: the picture's own size is several screens wide, so zoomed fills the whole screen instead,
+       the picture as tall as the room under the title (less the dots), and the frame scrolls sideways;
+       Back and Next make way for it (the dots still go through them) */
+    @media (max-width: 699px) {
+      &:has(.shots.zoom) {
+        width: 100%;
+        min-width: 0;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+      }
+
+      & .zoom {
+        & .shot-nav {
+          display: none;
+        }
+
+        & .shot-frame {
+          max-height: none;
+
+          & img {
+            width: auto;
+            height: calc(100dvh - 124px - var(--safe-bottom));
+          }
+        }
+      }
+    }
   }
 }

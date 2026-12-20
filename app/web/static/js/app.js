@@ -3366,6 +3366,19 @@ function settingsView() {
     openShots(title, list, i = 0, avail = null) {
       this.shots = { open: true, title, list, i, zoom: false, avail };
     },
+    // a click on the big view's picture: zoom in or out, the spot clicked staying under the pointer (on a
+    // phone the zoomed picture is several screens wide, and its left edge is often only a margin)
+    zoomShot(e) {
+      const frame = e.currentTarget, img = frame.querySelector("img");
+      if (!img) return;
+      const r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+      this.shots.zoom = !this.shots.zoom;
+      this.$nextTick(() => {
+        const f = frame.getBoundingClientRect();
+        frame.scrollLeft = fx * img.offsetWidth - (e.clientX - f.left);
+        frame.scrollTop = fy * img.offsetHeight - (e.clientY - f.top);
+      });
+    },
     // a source's plugin: the pictures come from its repo at the newest release, through the server
     availShots(a) {
       return (a.screenshots || []).map((s, n) => ({
