@@ -71,6 +71,11 @@
 
 {% block settings %}{% include "views/settings.html" %}{% endblock %}
 
+{% block notifications %}
+    <!-- ============ the person's notifications: #/notifications (#513; the bell's panel shows the newest) ============ -->
+{% include "views/notifications.html" %}
+{% endblock %}
+
 {% block pages %}
     <!-- ============ plugins' own pages: #/p/<key> (Plugin.pages, Plugin API 66), from pluginPages() ============ -->
     <section class="view plugin-pages" x-data="pluginPages()" x-effect="title()" x-show="$store.app.view === 'p'" x-cloak>

@@ -825,6 +825,10 @@ msgstr ""
 msgid "Card width"
 msgstr ""
 
+#: app/web/templates/ui/macros.html
+msgid "Categories"
+msgstr ""
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "Ch {first}–{last}"
 msgstr ""
@@ -977,12 +981,16 @@ msgstr ""
 msgid "Choose another"
 msgstr ""
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/ui/macros.html
 msgid "Clear all"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Clear all notifications?"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
@@ -1027,6 +1035,10 @@ msgstr ""
 
 #: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Clear the {name} notifications?"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -1313,7 +1325,7 @@ msgstr ""
 msgid "Defaults"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/collections.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/saved_searches/saved_searches.js app/plugins/builtin/saved_searches/sheet.html app/web/static/js/kit.js app/web/templates/ui/macros.html
 msgid "Delete"
 msgstr ""
 
@@ -2861,7 +2873,7 @@ msgstr ""
 msgid "Loading the plugin sources…"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr ""
 
@@ -3045,6 +3057,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "manual"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Mark all as read"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -3775,6 +3791,10 @@ msgstr ""
 msgid "Nothing new yet."
 msgstr ""
 
+#: app/web/templates/ui/macros.html
+msgid "Nothing new. What the app and your plugins tell you shows up here."
+msgstr ""
+
 #: app/plugins/builtin/want_to_read/page.html
 msgid "Nothing on it yet."
 msgstr ""
@@ -3825,6 +3845,18 @@ msgstr ""
 
 #: app/api/notifications.py
 msgid "Notification not found"
+msgstr ""
+
+#: app/web/static/js/app.js app/web/templates/ui/macros.html
+msgid "Notifications"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Notifications ({n} unread)"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Notifications, {n} unread"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -6037,6 +6069,10 @@ msgstr ""
 msgid "They stay on the server; only this device's copies go."
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "They're deleted for you only. This can't be undone."
+msgstr ""
+
 #: app/plugins/builtin/accounts/accounts.js
 msgid "They're logged out everywhere and log in with the new one."
 msgstr ""
@@ -6449,7 +6485,7 @@ msgstr ""
 msgid "Unrated series: hide or show"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/templates/ui/macros.html
 msgid "Unread"
 msgstr ""
 
@@ -6655,6 +6691,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "View"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "View all"
 msgstr ""
 
 #: app/web/templates/settings/bookshelf.html

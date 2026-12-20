@@ -1,7 +1,8 @@
 """The person's own notifications (#513; app/notifications.py sends them). Everyone sees and changes only theirs.
 
 - GET /api/notifications?category=&limit=: the newest first, the categories (in the person's language), and how
-  many are unread in each (`unread`, `unread_total`); limit=0 gives only the counts (the bell polls that).
+  many are unread in each (`unread`, `unread_total`); limit=0 gives only the counts (the bell polls that), and
+  `version`, which changes whenever the inbox does (added, replaced, read, deleted).
 - POST /api/notifications/{id}/read, POST /api/notifications/read (?category=: only that one's): mark read.
 - DELETE /api/notifications/{id}, DELETE /api/notifications (?category=: only that one's): delete.
 """
@@ -44,11 +45,18 @@ def list_notifications(
     )
     rows = _mine(db, category).order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit).all()
     names = [c for (c,) in _mine(db).with_entities(Notification.category).distinct()]
+    # changes whenever the inbox does: one added (the newest id), replaced by key (its time), deleted (how many),
+    # read (the unread count). The bell's poll compares it, so an open panel or page knows to load again
+    total, newest, latest = (
+        _mine(db).with_entities(func.count(), func.max(Notification.id), func.max(Notification.created_at)).one()
+    )
+    unread_total = sum(counts.values())
     return {
         "items": [notifications.as_dict(n) for n in rows],
         "categories": notifications.category_list(names),
         "unread": counts,
-        "unread_total": sum(counts.values()),
+        "unread_total": unread_total,
+        "version": f"{total}.{newest or 0}.{latest.isoformat() if latest else ''}.{unread_total}",
     }
 
 

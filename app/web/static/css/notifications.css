@@ -1,0 +1,275 @@
+/* The notifications bell in the top bar and its panel (#513; ui/macros.html notifications_bell_markup, notifBell()
+   in app.js). The panel is the kit's menu pop-up as a popover; its buttons aren't menu items, so the menu's item
+   look is undone here. */
+@layer components {
+  .notif-menu {
+    & .notif-btn {
+      padding: 0;
+
+      &.active {
+        color: var(--accent);
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+    }
+
+    /* the unread count on the bell, like the Needs attention count on Settings */
+    & .notif-count {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 18px;
+      padding: 0 5px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 10px;
+      font-style: normal;
+      font-weight: 700;
+      line-height: 16px;
+      text-align: center;
+      box-shadow: 0 0 0 2px var(--bg);
+    }
+  }
+
+  /* the panel: the newest, then "View all" */
+  .notif-pop {
+    display: flex;
+    flex-direction: column;
+    width: min(400px, calc(100vw - 16px));
+    max-height: min(70vh, 600px);
+    padding: 0;
+    overflow: hidden;
+
+    & .notif-all {
+      display: block;
+      flex: none;
+      padding: 11px;
+      border-top: 1px solid var(--border);
+      border-radius: 0;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+  }
+
+  /* the page, #/notifications: the same in a card, with room to read */
+  .notif-page .notif-inbox {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius, var(--radius-panel));
+    overflow: hidden;
+
+    & .notif-head {
+      padding: 18px 20px 6px;
+    }
+
+    & .tabs {
+      padding: 0 12px;
+    }
+
+    & .notif-list {
+      padding: 6px 10px 10px;
+    }
+
+    & .notif-text {
+      font-size: 15px;
+    }
+  }
+
+  /* what both show (ui/macros.html notif_inbox). In the panel the menu's item look (kit/menu.css, .menu-pop
+     buttons) is for lists of actions: each kind of button here says its own */
+  :is(.notif-pop, .notif-inbox) {
+    & .notif-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px 4px;
+
+      & :is(h1, h2) {
+        flex: 1;
+        margin: 0;
+        font-size: 16px;
+      }
+
+      & h1 {
+        font-size: 22px;
+      }
+
+      & .link-btn {
+        display: inline;
+        padding: 4px 0;
+        color: var(--accent);
+        font-size: 13px;
+        font-weight: 600;
+
+        &:hover {
+          background: none;
+          text-decoration: underline;
+        }
+
+        &.danger {
+          color: var(--danger);
+        }
+      }
+    }
+
+    & .tabs {
+      flex: none;
+      margin: 0;
+      padding: 0 8px;
+
+      & button {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        padding: 8px 10px 10px;
+        border-radius: 10px 10px 0 0;
+        font-size: 13px;
+        font-weight: 650;
+      }
+    }
+
+    & .notif-list {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 4px 6px 6px;
+    }
+
+    & .empty {
+      padding: 28px 16px;
+    }
+  }
+
+  .notif-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    border-radius: 12px;
+
+    /* a line between rows, never under the last one (#245) */
+    & ~ .notif-row {
+      border-top: 1px solid var(--border);
+    }
+
+    & .notif-open {
+      display: flex;
+      flex: 1;
+      flex-wrap: nowrap;  /* the menu's items wrap: the icon would sit over the text */
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+      padding: 10px 8px;
+      color: inherit;
+      font-size: 14px;
+      font-weight: 400;
+      text-align: start;
+      background: none;
+      border: 0;
+      border-radius: 10px;
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--surface2);
+        }
+      }
+    }
+
+    & .notif-ic {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--surface2);
+      color: var(--muted);
+
+      & .ic {
+        width: 17px;
+        height: 17px;
+      }
+    }
+
+    & .notif-text {
+      display: grid;
+      gap: 2px;
+      min-width: 0;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+
+      & b {
+        font-weight: 600;
+      }
+
+      & > span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      & small {
+        display: flex;
+        flex-basis: auto;
+        align-items: center;
+        gap: 6px;
+        padding: 0;  /* the menu indents an item's second line under its icon */
+        color: var(--faint);
+        font-size: 12px;
+      }
+    }
+
+    & .notif-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* read ones step back */
+    &:not(.unread) .notif-text b {
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    &.unread .notif-ic {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    & .notif-del {
+      display: inline-grid;
+      flex: none;
+      place-items: center;
+      margin-top: 10px;
+      padding: 0;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      color: var(--faint);
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--text);
+          background: var(--surface2);
+        }
+      }
+    }
+  }
+
+  /* phones: the panel spans the top bar (its containing block once the menu isn't), not the bell's corner */
+  @media (max-width: 519px) {
+    .notif-menu {
+      position: static;
+    }
+
+    .notif-pop,
+    .notif-pop[data-kit-align="start"] {
+      right: 8px;
+      left: 8px;
+      width: auto;
+    }
+  }
+}

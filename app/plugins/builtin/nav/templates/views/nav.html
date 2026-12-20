@@ -1,6 +1,7 @@
 {#- The top bar and the Library / Continue bar (view:nav). Contract (docs/PLUGINS.md, "The view:nav job"):
     keep {{ settings_link() }}, the Settings button with the Needs attention count, which the page gives:
-    without it the built-in bar is drawn instead, so Settings → Plugins is always one tap away. Keep the
+    without it the built-in bar is drawn instead, so Settings → Plugins is always one tap away. Keep
+    {{ notifications_bell() }} too, the notifications bell with its panel (without it nobody can read them). Keep the
     topbar slot (e.g. the account menu). topbar() is the search box's component. Hide it while reading
     ($store.app.view === 'read'). -#}
   <!-- ============ top bar ============ -->
@@ -16,6 +17,7 @@
               @click="q = ''; search(); $refs.search.focus()"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </label>
     {{ slot("topbar") }}
+    {{ notifications_bell() }}
     {{ settings_link() }}
   </header>
 

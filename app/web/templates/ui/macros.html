@@ -46,6 +46,68 @@
 </a>
 {%- endmacro %}
 
+{#- The notifications bell with the unread count, and its panel (#513): what a top bar (view:nav) should have, as
+    notifications_bell() (the page gives it to the nav view; leaving it out isn't an error, but nobody can read
+    their notifications then). Its component is notifBell() in app.js; the count is $store.app.unread. -#}
+{% macro notifications_bell_markup() -%}
+<div class="menu notif-menu" x-data="notifBell()" x-menu="open" data-kit-options="{ popover: true }"
+     @kit-open="asking || load()">
+  <button type="button" class="iconbtn notif-btn" :class="{ active: open || $store.app.view === 'notifications' }"
+          :aria-label="$store.app.unread ? t('Notifications, {n} unread', { n: $store.app.unread }) : t('Notifications')"
+          x-tooltip="$store.app.unread ? t('Notifications ({n} unread)', { n: $store.app.unread }) : t('Notifications')">
+    <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
+    <i class="notif-count" x-show="$store.app.unread" aria-hidden="true" x-cloak
+       x-text="$store.app.unread > 99 ? '99+' : $store.app.unread"></i>
+  </button>
+  <div class="menu-pop notif-pop" x-show="open" x-transition.opacity x-cloak role="dialog" :aria-label="t('Notifications')">
+    {{ notif_inbox() }}
+    <!-- the panel shows the newest; the page (#/notifications) has them all -->
+    <a class="notif-all" href="#/notifications" @click="open = false" x-text="t('View all')"></a>
+  </div>
+</div>
+{%- endmacro %}
+
+{#- What the bell's panel and the Notifications page (#/notifications, views/notifications.html) both show, inside
+    a notifList() component (app.js): the actions, a tab per category, the rows. `page`: the page's big title. -#}
+{% macro notif_inbox(page=False) -%}
+<div class="notif-head">
+  {% if page %}<h1>{{ t("Notifications") }}</h1>{% else %}<h2 x-text="t('Notifications')"></h2>{% endif %}
+  <button type="button" class="link-btn" x-show="unreadHere" @click="readAll()" x-text="t('Mark all as read')"></button>
+  <button type="button" class="link-btn danger" x-show="shown.length" @click="clearAll()" x-text="t('Clear all')"></button>
+</div>
+<div class="tabs small scroll" x-tabs :aria-label="t('Categories')" x-show="tabs.length > 1">
+  <template x-for="c in tabs" :key="c.key">
+    <button type="button" :data-tab="c.key" :class="{ active: tab === c.key }" @click="pick(c.key)">
+      <span x-text="c.label"></span><span class="count" x-show="c.unread" x-text="c.unread"></span></button>
+  </template>
+</div>
+<div class="notif-list">
+  <template x-for="n in shown" :key="n.id">
+    <div class="notif-row" :class="{ unread: !n.read }">
+      <button type="button" class="notif-open" @click="openOne(n)">
+        <span class="notif-ic" aria-hidden="true" x-html="iconOf(n.category)"></span>
+        <span class="notif-text">
+          <b x-text="n.title"></b>
+          <span x-show="n.body" x-text="n.body"></span>
+          <small>
+            <span x-text="when(n.created_at)" :title="fullDate(n.created_at)"></span>
+            <span x-show="tab === 'all'" x-text="'· ' + labelOf(n.category)"></span>
+            <span class="notif-dot" x-show="!n.read" role="img" :aria-label="t('Unread')"></span>
+          </small>
+        </span>
+      </button>
+      <button type="button" class="icon-btn notif-del" :aria-label="t('Delete')" x-tooltip="t('Delete')" @click="remove(n)">
+        <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    </div>
+  </template>
+  <p class="sr-only" role="status" x-show="!loaded" x-text="t('Loading…')"></p>
+  <div class="empty" x-show="loaded && !shown.length">
+    <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
+    <span x-text="t('Nothing new. What the app and your plugins tell you shows up here.')"></span>
+  </div>
+</div>
+{%- endmacro %}
+
 {#- A series card in the library, inside an x-for over the series (`s`): the page's link, which opens the
     series and does multi-select (MangaVibe.library), with the card view (view:card) in it. Import it
     `with context` (it draws a view). -#}

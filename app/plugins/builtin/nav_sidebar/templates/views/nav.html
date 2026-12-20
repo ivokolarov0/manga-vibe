@@ -1,5 +1,6 @@
 {#- The sidebar (view:nav). The same contract as the top bar's (docs/PLUGINS.md, "The view:nav job"): keep
-    {{ settings_link() }}, here as a nav entry (nav=True), and the topbar slot; hide while reading.
+    {{ settings_link() }}, here as a nav entry (nav=True), {{ notifications_bell() }} (in the top bar) and the
+    topbar slot; hide while reading.
 
     The top bar is the built-in one's (#topbar, so its styles and the sticky offsets under it still apply),
     without Settings. The column is #bottomnav with .sidebar: the usual Library / Continue bar on phones
@@ -18,6 +19,7 @@
               @click="q = ''; search(); $refs.search.focus()"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
     </label>
     {{ slot("topbar") }}
+    {{ notifications_bell() }}
   </header>
 
   <!-- ============ the sidebar: Library, Continue, what plugins add and, at the end, Settings ============ -->

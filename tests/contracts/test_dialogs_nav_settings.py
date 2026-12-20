@@ -96,11 +96,46 @@ def test_a_top_bar_of_its_own(client, mine):
         "my-nav",
         {"view:nav": 1},
         "nav.html",
+        '<header class="my-nav" x-data>{{ slot("topbar") }}{{ notifications_bell() }}{{ settings_link() }}</header>',
+    )
+    page = client.get("/").text
+    assert 'class="my-nav"' in page and 'id="settings-link"' in page and 'x-data="notifBell()"' in page
+    assert info(client, "my-nav")["warnings"] == []
+
+
+def test_a_top_bar_without_the_bell_is_still_drawn(client, mine):
+    """notifications_bell() (Plugin API 86) is optional: a nav from before it still draws, with a warning."""
+    mine(
+        "my-nav",
+        {"view:nav": 1},
+        "nav.html",
         '<header class="my-nav" x-data>{{ slot("topbar") }}{{ settings_link() }}</header>',
     )
     page = client.get("/").text
-    assert 'class="my-nav"' in page and 'id="settings-link"' in page
-    assert info(client, "my-nav")["warnings"] == []
+    assert 'class="my-nav"' in page and "notifBell()" not in page
+    warnings = info(client, "my-nav")["warnings"]
+    assert len(warnings) == 1 and "notifications_bell()" in warnings[0]
+
+
+def test_both_built_in_navs_have_the_bell(client):
+    page = client.get("/").text  # the sidebar
+    assert page.count('x-data="notifBell()"') == 1 and 'href="#i-bell"' in page
+    r = client.put("/api/plugins/nav", json={"enabled": True})
+    assert r.status_code == 200, r.text
+    try:
+        page = client.get("/").text
+        assert 'class="sidebar"' not in page and page.count('x-data="notifBell()"') == 1
+        assert info(client, "nav")["warnings"] == []
+    finally:
+        client.put("/api/plugins/nav-sidebar", json={"enabled": True})
+
+
+def test_the_notifications_page(client):
+    """#/notifications has them all, with the panel's tabs and buttons; the panel's "View all" goes there."""
+    page = client.get("/").text
+    assert page.count('x-data="notifPage()"') == 1 and "$store.app.view === 'notifications'" in page
+    assert 'class="notif-all" href="#/notifications"' in page
+    assert page.count('class="notif-head"') == 2  # one inbox markup for both (ui/macros.html notif_inbox)
 
 
 def test_the_sidebar(client):

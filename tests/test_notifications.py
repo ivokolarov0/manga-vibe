@@ -262,6 +262,33 @@ def test_prune_keeps_unread_and_recent(client):
         assert [n.title for n in _rows(db)] == ["unread long ago", "read now"]
 
 
+def test_the_version_changes_with_any_change(client):
+    """The bell's poll compares `version`: it must change when one is added, replaced, read or deleted, even when the
+    unread count ends up the same (one read here while another came), and stay the same otherwise."""
+
+    def version():
+        return client.get("/api/notifications", params={"limit": 0}).json()["version"]
+
+    def send(title, key=None):
+        with SessionLocal() as db:
+            notifications.send(db, "library", title, key=key)
+            db.commit()
+
+    seen = [version()]
+    send("One", key="k")
+    seen.append(version())
+    assert version() == seen[-1]  # nothing changed
+    send("One again", key="k")  # replaced: same id and count
+    seen.append(version())
+    first = client.get("/api/notifications").json()["items"][0]["id"]
+    client.post(f"/api/notifications/{first}/read")
+    send("Two")  # read one, another came: the unread count is 1 again
+    seen.append(version())
+    client.delete(f"/api/notifications/{first}")  # a read one deleted: the unread count stays
+    seen.append(version())
+    assert len(set(seen)) == len(seen), seen
+
+
 def test_a_removed_account_takes_its_notifications(accounts):
     with SessionLocal() as db:
         notifications.send(db, "library", "Gone", to=8)
