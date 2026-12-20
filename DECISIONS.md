@@ -2410,3 +2410,28 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   (`data-kit-popover`): the panel's Update now had become a plain line of text. No other popover had buttons, in the
   app or the official plugins; still a visible change to a kit piece plugins use, so Plugin API 87 and a note in
   UI-KIT.md.
+
+### The library and problems (step 4, Plugin API 88)
+
+- **New series and books go to everyone, counted per person** (`app/library_notices.py`): each account's "3 new
+  series" and "12 new books" count only the series they may see (`visible_series_for`: libraries, content limits),
+  so the inbox never tells someone about a library they can't open. Two notifications, not one sentence, so each
+  has a proper plural. While unread, the next scan's add to them; once read, a new count starts. They link to the
+  New books page when that plugin is on, else the library sorted by date added.
+- **Problems come from Needs attention, not the scanner's error count:** a full scan recounts every broken file each
+  time, so "errors: 3" would be told again and again. Instead the rows of the lists that ask for it (`notify` in an
+  attention list's spec, a plural title; Plugin API 88) are compared with what each admin was last told. Built in:
+  Errors and Duplicates (not Missing metadata: every new series would be news). Ignored rows don't count. The first
+  look only remembers what's there, so an upgrade doesn't announce every old problem. Only after full scans; a
+  Rescan is done by someone already looking.
+- **A failed scan and a library folder that isn't there:** told once (a NAS that's unmounted at night isn't news
+  every rescan) and taken back when the next scan works or the folder is there.
+- **A plugin that didn't load or start:** told once per error, with the error's first line; taken back when it
+  starts or loads. A file that didn't load is kept apart from a plugin that failed in on_start (`file:<name>`).
+  Switched off or uninstalled, its failure goes too (`plugins_running`).
+- **What's remembered stays small and right:** per admin of now (one made admin again starts with a silent first
+  look), at most 5000 keys per list (the sorted first ones; rows past that are never told, rather than "new" after
+  every scan), ignored rows included (un-ignoring one isn't news). Two scans ending together take turns (a lock).
+  A failed scan doesn't update it (it read part of the library), and only a scan of every library clears "a scan
+  failed" or a removed library's missing-folder notice.
+

@@ -83,6 +83,10 @@ msgstr "Einem Tag"
 msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"
 msgstr "Eine Doppelseite, als ein Bild gescannt, im Modus „Seiten“ mit einer Seite auf einmal. Teilen: ihre zwei Hälften als zwei Seiten. Drehen: um eine Vierteldrehung gedreht, damit sie einen hochkant gehaltenen Bildschirm füllt"
 
+#: app/library_notices.py
+msgid "A library scan failed"
+msgstr "Ein Bibliotheks-Scan ist fehlgeschlagen"
+
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
 msgstr "Die Bibliothek wird gerade durchsucht. Versuche es noch einmal, wenn das fertig ist."
@@ -2538,6 +2542,10 @@ msgstr "Invertiert macht weiße Seiten schwarz mit weißen Linien. Warm nimmt da
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Inverted, warm"
 msgstr "Invertiert, warm"
+
+#: app/library_notices.py
+msgid "Is it mounted? Its series are kept until it's back."
+msgstr "Ist er eingebunden? Seine Serien bleiben erhalten, bis er wieder da ist."
 
 #: app/update_notices.py
 msgid "It needs a new Docker image: see Settings → Updates."
@@ -5473,6 +5481,10 @@ msgstr "einige fehlen"
 msgid "Some of these files aren't in this series"
 msgstr "Einige dieser Dateien gehören nicht zu dieser Serie"
 
+#: app/library_notices.py
+msgid "Some series may be missing or out of date. The log says why; scanning again may help."
+msgstr "Manche Serien fehlen vielleicht oder sind nicht aktuell. Das Log sagt warum; ein neuer Scan kann helfen."
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Someone not logged in"
 msgstr "Jemand, der nicht angemeldet ist"
@@ -5802,6 +5814,10 @@ msgstr "Die Reihen mit Neuem auf der ersten Seite, aus MangaVibe.home"
 #: app/plugins/builtin/home_page/__init__.py
 msgid "The first page: rows of what's new, each a carousel of series. Built in; replace it with a plugin that draws Home its own way."
 msgstr "Die erste Seite: Reihen mit Neuem, jede ein Karussell von Serien. Eingebaut; ersetze sie durch ein Plugin, das die Startseite auf seine Weise zeichnet."
+
+#: app/library_notices.py
+msgid "The folder of {library} isn't there"
+msgstr "Der Ordner von {library} ist nicht da"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "the folder {folder}"
@@ -7093,6 +7109,10 @@ msgstr "{book}, {pct} % gelesen"
 msgid "{c} chapters, {v} volumes"
 msgstr "{c} Kapitel, {v} Bände"
 
+#: app/library_notices.py
+msgid "{error}"
+msgstr "{error}"
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr "{from}–{to} Kapitel"
@@ -7164,6 +7184,14 @@ msgstr "{matched} zugeordnet, {failed} brauchen Aufmerksamkeit"
 #: app/plugins/builtin/reading_stats/stats.js
 msgid "{m} min"
 msgstr "{m} Min."
+
+#: app/library_notices.py
+msgid "{names}"
+msgstr "{names}"
+
+#: app/library_notices.py
+msgid "{names} and more"
+msgstr "{names} und weitere"
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "{name} (offline)"
@@ -7325,11 +7353,29 @@ msgstr "{n} MB"
 msgid "{n} new"
 msgstr "{n} neu"
 
-#: app/web/static/js/app.js
+#: app/library_notices.py app/web/static/js/app.js
 msgid "{n} new book"
 msgid_plural "{n} new books"
 msgstr[0] "{n} neues Buch"
 msgstr[1] "{n} neue Bücher"
+
+#: app/plugins/builtin/attention_lists/__init__.py
+msgid "{n} new duplicate"
+msgid_plural "{n} new duplicates"
+msgstr[0] "{n} neues Duplikat"
+msgstr[1] "{n} neue Duplikate"
+
+#: app/plugins/builtin/attention_lists/__init__.py
+msgid "{n} new file can't be read"
+msgid_plural "{n} new files can't be read"
+msgstr[0] "{n} neue Datei lässt sich nicht lesen"
+msgstr[1] "{n} neue Dateien lassen sich nicht lesen"
+
+#: app/library_notices.py
+msgid "{n} new series"
+msgid_plural "{n} new series"
+msgstr[0] "{n} neue Serie"
+msgstr[1] "{n} neue Serien"
 
 #: app/web/templates/settings/plugins.html
 msgid "{n} not installed yet"
@@ -7474,6 +7520,10 @@ msgstr[1] "{owned} / {n} Bänden"
 #: app/web/static/js/app.js
 msgid "{plugin} asks for these permissions:"
 msgstr "{plugin} fragt nach diesen Berechtigungen:"
+
+#: app/library_notices.py
+msgid "{plugin} didn't start"
+msgstr "{plugin} ist nicht gestartet"
 
 #: app/web/static/js/app.js
 msgid "{plugin} is switched off and deleted from the plugins folder. Its settings and the files it saved are kept, for when you install it again."

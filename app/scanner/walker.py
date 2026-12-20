@@ -79,7 +79,11 @@ def _tell_news() -> None:
     _added.clear()
     _pending.clear()
     if books:
-        plugins.emit("on_books_added", {"at": now().isoformat(), "books": books})
+        event = {"at": now().isoformat(), "books": books}
+        plugins.emit("on_books_added", event)
+        from app import library_notices
+
+        library_notices.books_added(event)  # each person's "3 new series", "12 new books" (#513)
 
 
 def _scan_finished(kind: str, library_id: int | None, **more: object) -> None:
@@ -172,8 +176,17 @@ def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
             libs = db.query(Library)
             if lib_id is not None:
                 libs = libs.filter(Library.id == lib_id)
+            checked: dict[int, str] = {}
+            missing: set[int] = set()
             for lib in libs.all():
+                checked[lib.id] = lib.name
+                if not Path(lib.root_path).is_dir():
+                    missing.add(lib.id)
                 scan_library(db, lib)
+            from app import library_notices
+
+            # a folder that isn't there: the admins (#513); all libraries scanned: a removed one's is taken back
+            library_notices.folders_checked(db, checked, missing, everything=lib_id is None)
         finally:
             db.close()
         _tell_news()
@@ -191,7 +204,14 @@ def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
             "scan.finished", _library_name(lib_id), target=("folder", lib_id) if lib_id else None, details=summary
         )
     _scan_finished("full", lib_id, ok=ok, **summary)  # every scan, whether it changed something or not
-    from app import db as database
+    from app import db as database, library_notices
+
+    # a failed scan: the admins; a good one of every library takes that back (one library's doesn't redo it) (#513)
+    if not ok or lib_id is None:
+        library_notices.scan_ended(ok)
+    if ok:  # a failed scan read part of the library: its rows aren't what's there
+        with database.SessionLocal() as s:
+            library_notices.attention_news(s)  # new unreadable files, duplicates...: the admins (#513)
 
     database.refresh_stats()  # the library may have grown a lot: the query planner's numbers again
     try:

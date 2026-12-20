@@ -83,6 +83,10 @@ msgstr "1 日"
 msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"
 msgstr "1枚の画像としてスキャンされた見開きページ（「ページ」モードで1ページずつ表示するとき）。分割：左右の半分を2ページとして表示。回転：90度回して縦向きの画面いっぱいに表示"
 
+#: app/library_notices.py
+msgid "A library scan failed"
+msgstr "ライブラリのスキャンに失敗しました"
+
 #: app/backup.py
 msgid "A library scan is running. Try again when it has finished."
 msgstr "ライブラリをスキャン中です。終わってからもう一度お試しください。"
@@ -2524,6 +2528,10 @@ msgstr "反転は白いページを黒地に白い線にします。暖色はブ
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Inverted, warm"
 msgstr "反転・暖色"
+
+#: app/library_notices.py
+msgid "Is it mounted? Its series are kept until it's back."
+msgstr "マウントされていますか？戻るまでシリーズは保持されます。"
 
 #: app/update_notices.py
 msgid "It needs a new Docker image: see Settings → Updates."
@@ -5436,6 +5444,10 @@ msgstr "一部欠けあり"
 msgid "Some of these files aren't in this series"
 msgstr "このシリーズにないファイルが含まれています"
 
+#: app/library_notices.py
+msgid "Some series may be missing or out of date. The log says why; scanning again may help."
+msgstr "一部のシリーズが欠けているか古い可能性があります。理由はログにあります。再スキャンで直ることがあります。"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Someone not logged in"
 msgstr "ログインしていない誰か"
@@ -5764,6 +5776,10 @@ msgstr "最初のページの新着の行（MangaVibe.home から）"
 #: app/plugins/builtin/home_page/__init__.py
 msgid "The first page: rows of what's new, each a carousel of series. Built in; replace it with a plugin that draws Home its own way."
 msgstr "最初のページ：新着の行が並び、それぞれがシリーズのカルーセルです。組み込み。ホームを独自に描画するプラグインに置き換えられます。"
+
+#: app/library_notices.py
+msgid "The folder of {library} isn't there"
+msgstr "{library} のフォルダが見つかりません"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "the folder {folder}"
@@ -7054,6 +7070,10 @@ msgstr "{book}、{pct}% 読了"
 msgid "{c} chapters, {v} volumes"
 msgstr "{c} 話、{v} 巻"
 
+#: app/library_notices.py
+msgid "{error}"
+msgstr "{error}"
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr "{from}〜{to} 話"
@@ -7125,6 +7145,14 @@ msgstr "照合済み {matched} 件、要確認 {failed} 件"
 #: app/plugins/builtin/reading_stats/stats.js
 msgid "{m} min"
 msgstr "{m} 分"
+
+#: app/library_notices.py
+msgid "{names}"
+msgstr "{names}"
+
+#: app/library_notices.py
+msgid "{names} and more"
+msgstr "{names} ほか"
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "{name} (offline)"
@@ -7272,10 +7300,25 @@ msgstr "{n} MB"
 msgid "{n} new"
 msgstr "新着 {n}"
 
-#: app/web/static/js/app.js
+#: app/library_notices.py app/web/static/js/app.js
 msgid "{n} new book"
 msgid_plural "{n} new books"
 msgstr[0] "新しい本 {n} 冊"
+
+#: app/plugins/builtin/attention_lists/__init__.py
+msgid "{n} new duplicate"
+msgid_plural "{n} new duplicates"
+msgstr[0] "新しい重複 {n} 件"
+
+#: app/plugins/builtin/attention_lists/__init__.py
+msgid "{n} new file can't be read"
+msgid_plural "{n} new files can't be read"
+msgstr[0] "読み込めない新しいファイル {n} 件"
+
+#: app/library_notices.py
+msgid "{n} new series"
+msgid_plural "{n} new series"
+msgstr[0] "新しいシリーズ {n} 件"
 
 #: app/web/templates/settings/plugins.html
 msgid "{n} not installed yet"
@@ -7402,6 +7445,10 @@ msgstr[0] "{owned} / {n} 巻"
 #: app/web/static/js/app.js
 msgid "{plugin} asks for these permissions:"
 msgstr "{plugin} は次の権限を求めています："
+
+#: app/library_notices.py
+msgid "{plugin} didn't start"
+msgstr "{plugin} を起動できませんでした"
 
 #: app/web/static/js/app.js
 msgid "{plugin} is switched off and deleted from the plugins folder. Its settings and the files it saved are kept, for when you install it again."

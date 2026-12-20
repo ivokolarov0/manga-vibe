@@ -456,6 +456,11 @@ The app sends with `app.notifications.send(db, category, title, ...)`, the same 
 admins in *Updates* (`app/update_notices.py`): "MangaVibe X is out" (key `app`; the panel shows Update now, Skip this
 version and Later under it, in place of the box a new version used to show) and "N plugin updates" (key `plugins`).
 Each is one notification, kept in step with what Settings offers, and taken back once nothing is.
+`app/library_notices.py` sends the rest: after a scan, "3 new series" and "12 new books" (*Library*, to everyone,
+each counting only the series they may see; they add up while unread); new rows of the Needs attention lists that
+have a `notify` title (*Problems*, admins; the first look only remembers what's there); a failed scan and a library
+folder that isn't there (*Problems*, admins, once, taken back when fixed); a plugin that didn't load or start
+(*Plugins*, admins, once per error, taken back when it starts).
 
 ## Rows on the Home page
 
@@ -1629,6 +1634,9 @@ class NoCover(Plugin):
 
 - **`attention_lists`**: `key` (a plain name; one another plugin has already is left out), `label`, `help`
   (under the title), `alert` (its rows count towards the red numbers and the badge on Settings), `view`.
+  Plugin API 88: `notify`, a title marked `Nn_("{n} new …", "{n} new …")`, asks for a notification to the admins
+  when a full scan leaves rows that weren't there before ([Notifications](#notifications)); the built-in Errors and
+  Duplicates lists have one. Rows are told by their `key` and named by their `series`.
 - **`attention_rows(ctx, key, request)`** gives one list's rows, of the series the request may see (use
   `visible_series(ctx.db, request)` from `app.plugins.sdk`, as the built-in lists do). A row is a dict;
   **`key`** (`<something>:<id>`, e.g. `nocover:12`) lets the owner ignore it, and keep it the same for the
@@ -1802,7 +1810,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 87 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 88 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 
