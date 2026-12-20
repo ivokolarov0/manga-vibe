@@ -908,6 +908,9 @@ logged-in person; without it, as the owner (id 1), who may do everything.
 | `users.current()` | the user of this request: `.id`, `.name`, `.can_manage` (an admin) |
 | `dependencies=[users.manage]` | on a route of your own: admins only (403 for others) |
 | `users.personal_key("my_key")` | a settings key for the current user's own copy (the owner keeps `my_key`) |
+| `users.personal_key_for(user_id, "my_key")` | the same for any person, e.g. in a thread working for them (Plugin API 83) |
+| `personal_setting(db, user_id, key, default=None)` / `set_personal_setting(db, user_id, key, value)` (`app.plugins.sdk`) | someone's own copy of a setting outside a request too, e.g. a digest in their language (Plugin API 83). One of the app's (`PERSONAL_SETTINGS`: theme, reader...) by the app's rules (theirs, else the shared one, else its default); any other key theirs, else `default`. `set_personal_setting` is for your plugin's own keys (name them `"<plugin id>:<what>"`; one of the app's settings raises `ValueError`), `None` removes it, not committed |
+| `ctx.user_settings(user_id=None)` / `ctx.save_user_settings(values, user_id=None)` | each person's own values of your plugin as one dict (the current user's without `user_id`), e.g. their token for a sync, apart from `ctx.settings` (the plugin's for everyone). Gone with the account; a backup leaves them out unless "Include tokens" is on. Not committed. Plugin API 83 |
 | `all_users(db)` (`app.plugins.sdk`) | every account as a `users.User`, for work done for each person (with `visible_series_for(db, user)`): the accounts plugin's (`[]` before its first account is made), only the owner without accounts. Plugin API 73 |
 | `scope[users.SCOPE_KEY] = user` | in a `middleware` with `middleware_order < 0` (before accounts, 0): this request runs as `user`, no login asked. Plugin API 13 |
 
@@ -1640,7 +1643,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 82 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 83 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

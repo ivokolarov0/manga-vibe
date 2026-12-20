@@ -129,8 +129,32 @@ def test_tokens_stay_out_unless_asked_for(client, tmp_path):
         assert token(export(client), "without.db") is None
         assert token(export(client, tokens=True), "with.db") == ('"ghp_secret"',)
         assert json.loads(zipfile.ZipFile(io.BytesIO(export(client, tokens=True))).read("manifest.json"))["tokens"]
+
+        # each person's own plugin values (ctx.user_settings, Plugin API 83) are their tokens, often
+        from app.db import SessionLocal, set_setting
+
+        with SessionLocal() as db:
+            set_setting(db, "plugin-personal:x", {"token": "owner"})
+            set_setting(db, "user:7:plugin-personal:x", {"token": "kid"})
+            db.commit()
+
+        def personal(data, name):
+            conn = sqlite3.connect(_db_of(data, tmp_path, name))
+            try:
+                return conn.execute("SELECT COUNT(*) FROM setting WHERE key LIKE '%plugin-personal:x'").fetchone()[0]
+            finally:
+                conn.close()
+
+        assert personal(export(client), "without2.db") == 0
+        assert personal(export(client, tokens=True), "with2.db") == 2
     finally:
         client.put("/api/plugins/github-token", json={"token": ""})
+        from app.db import SessionLocal
+        from app.models import Setting
+
+        with SessionLocal() as db:
+            db.query(Setting).filter(Setting.key.like("%plugin-personal:x")).delete(synchronize_session=False)
+            db.commit()
 
 
 def test_a_file_from_a_newer_version_is_refused(client, tmp_path):

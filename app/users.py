@@ -74,5 +74,10 @@ def forget(db: Session, user_id: int) -> None:
 
 def personal_key(key: str) -> str:
     """The settings key for the current user's own copy of a setting (the owner uses the shared one)."""
-    uid = current_id()
-    return key if uid == OWNER.id else f"user:{uid}:{key}"
+    return personal_key_for(current_id(), key)
+
+
+def personal_key_for(user_id: int, key: str) -> str:
+    """The settings key for this user's own copy of a setting, e.g. in a thread working for them (the owner
+    uses the shared one; Plugin API 83, #490)."""
+    return key if user_id == OWNER.id else f"user:{int(user_id)}:{key}"
