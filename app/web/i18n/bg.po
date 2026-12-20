@@ -1485,7 +1485,7 @@ msgstr "Не пропускай"
 msgid "Done"
 msgstr "Готово"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Down"
 msgstr "Надолу"
 
@@ -3159,6 +3159,10 @@ msgstr "Метаданните са премахнати"
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr "Източниците на метаданни не отговарят; нов опит в {time}"
 
+#: app/api/system.py
+msgid "Metadata sources' order: a list of plugin ids"
+msgstr "Редът на източниците на метаданни: списък с идентификатори на добавки"
+
 #: app/web/templates/sheets/library.html
 msgid "Min"
 msgstr "Мин."
@@ -3249,6 +3253,14 @@ msgstr "Премести {row} надолу"
 msgid "Move {row} up"
 msgstr "Премести {row} нагоре"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Move {source} down"
+msgstr "Премести {source} надолу"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Move {source} up"
+msgstr "Премести {source} нагоре"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved to"
 msgstr "Преместено в"
@@ -3296,6 +3308,10 @@ msgstr[1] "Премести {n} поредици в {to}"
 #: app/web/static/js/app.js
 msgid "Moved: {row} is number {n} now"
 msgstr "Преместено: {row} вече е номер {n}"
+
+#: app/web/static/js/app.js
+msgid "Moved: {source} is number {n} now"
+msgstr "Преместено: {source} вече е номер {n}"
 
 #: app/plugins/web.py
 msgid "My reading"
@@ -6232,8 +6248,8 @@ msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stay
 msgstr "Докосване или ръчно превъртане на страницата го задържа. После продължава или остава на пауза, докато не натиснете „Пусни“"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
-msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
-msgstr "Пробват се в този ред. Резервните се ползват, когато основният няма съвпадение или е недостъпен."
+msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
+msgstr "Пробват се в този ред. Резервните се ползват, когато основният източник няма съвпадение или не е достъпен. Със стрелките може да промените реда."
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
 msgid "Try again"
@@ -6411,7 +6427,7 @@ msgstr "Незапазени промени"
 msgid "Until then a series shows the recommendations it got last time."
 msgstr "Дотогава поредицата показва препоръките, получени последния път."
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html
 msgid "Up"
 msgstr "Нагоре"
 
@@ -7354,6 +7370,10 @@ msgstr "{row} е скрит на началната страница"
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
 msgstr "{row} се показва на началната страница"
+
+#: app/web/static/js/app.js
+msgid "{source} is the main source now"
+msgstr "{source} вече е основният източник"
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{started}. Left out: {blocked}"

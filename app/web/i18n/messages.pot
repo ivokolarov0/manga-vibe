@@ -1483,7 +1483,7 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Down"
 msgstr ""
 
@@ -3157,6 +3157,10 @@ msgstr ""
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr ""
 
+#: app/api/system.py
+msgid "Metadata sources' order: a list of plugin ids"
+msgstr ""
+
 #: app/web/templates/sheets/library.html
 msgid "Min"
 msgstr ""
@@ -3247,6 +3251,14 @@ msgstr ""
 msgid "Move {row} up"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Move {source} down"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Move {source} up"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved to"
 msgstr ""
@@ -3293,6 +3305,10 @@ msgstr[1] ""
 
 #: app/web/static/js/app.js
 msgid "Moved: {row} is number {n} now"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Moved: {source} is number {n} now"
 msgstr ""
 
 #: app/plugins/web.py
@@ -6230,7 +6246,7 @@ msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stay
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
-msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
+msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
 msgstr ""
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
@@ -6409,7 +6425,7 @@ msgstr ""
 msgid "Until then a series shows the recommendations it got last time."
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html
 msgid "Up"
 msgstr ""
 
@@ -7351,6 +7367,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{source} is the main source now"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py

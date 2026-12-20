@@ -1119,6 +1119,36 @@
       background: var(--warn);
       color: #000;
     }
+
+    /* the chip, then the up/down arrows that change the sources' order (#502), as Home's rows have them */
+    & .meta-source-tools,
+    & .meta-source-arrows {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    & .meta-source-tools {
+      margin-left: auto;
+      gap: 12px;
+
+      & .iconbtn {
+        height: 34px;
+        min-width: 34px;
+        padding: 0;
+
+        & .ic {
+          width: 18px;
+          height: 18px;
+        }
+
+        &[aria-disabled="true"] {
+          opacity: 0.35;
+          cursor: default;
+        }
+      }
+    }
   }
 
   .meta-sources-manage {

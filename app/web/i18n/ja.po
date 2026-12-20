@@ -1474,7 +1474,7 @@ msgstr "スキップしない"
 msgid "Done"
 msgstr "完了"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Down"
 msgstr "下へ"
 
@@ -3141,6 +3141,10 @@ msgstr "メタデータを削除しました"
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr "メタデータの提供元に接続できません。{time} に再試行します"
 
+#: app/api/system.py
+msgid "Metadata sources' order: a list of plugin ids"
+msgstr "メタデータソースの順番：プラグイン ID のリスト"
+
 #: app/web/templates/sheets/library.html
 msgid "Min"
 msgstr "最小"
@@ -3230,6 +3234,14 @@ msgstr "{row}を下へ移動"
 msgid "Move {row} up"
 msgstr "{row}を上へ移動"
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Move {source} down"
+msgstr "{source}を下へ移動"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Move {source} up"
+msgstr "{source}を上へ移動"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved to"
 msgstr "移動先"
@@ -3273,6 +3285,10 @@ msgstr[0] "{n} シリーズを {to} に移動しました"
 #: app/web/static/js/app.js
 msgid "Moved: {row} is number {n} now"
 msgstr "移動しました：{row}は{n}番目になりました"
+
+#: app/web/static/js/app.js
+msgid "Moved: {source} is number {n} now"
+msgstr "移動しました：{source}は{n}番目になりました"
 
 #: app/plugins/web.py
 msgid "My reading"
@@ -6194,8 +6210,8 @@ msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stay
 msgstr "ページに触れたり手でスクロールしたりすると止まります。その後、再開するか、再生を押すまで一時停止のままにします"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
-msgid "Tried in this order. Fallbacks are used when the main source has no match or is down."
-msgstr "この順に試します。メインのソースで見つからないか停止中のときは予備を使います。"
+msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
+msgstr "この順番で試します。メインのソースに一致がないか接続できないときは予備を使います。矢印で順番を変えられます。"
 
 #: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
 msgid "Try again"
@@ -6373,7 +6389,7 @@ msgstr "未保存の変更"
 msgid "Until then a series shows the recommendations it got last time."
 msgstr "それまでは前回取得したおすすめを表示します。"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html
 msgid "Up"
 msgstr "上へ"
 
@@ -7284,6 +7300,10 @@ msgstr "{row}はホームで非表示です"
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
 msgstr "{row}をホームに表示します"
+
+#: app/web/static/js/app.js
+msgid "{source} is the main source now"
+msgstr "{source}がメインのソースになりました"
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{started}. Left out: {blocked}"

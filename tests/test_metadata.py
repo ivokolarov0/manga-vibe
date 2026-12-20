@@ -778,6 +778,59 @@ def test_metadata_providers_order_and_toggle(client):
         client.put("/api/plugins/mangabaka", json={"enabled": True})
 
 
+def test_metadata_sources_can_be_reordered(client):
+    """#502: the owner's order (metadata_order) decides the main source; one not in it goes last."""
+    try:
+        r = client.put("/api/settings", json={"metadata_order": ["mangabaka", "anilist", "mangabaka", "gone"]})
+        assert r.status_code == 200 and r.json()["metadata_order"] == ["mangabaka", "anilist", "gone"]
+        ps = client.get("/api/metadata/providers").json()
+        assert [(p["id"], p["role"]) for p in ps] == [
+            ("mangabaka", "main"),
+            ("anilist", "fallback"),
+            ("mangaupdates", "fallback"),
+        ]
+        assert [p["id"] for p in client.get("/api/providers").json()] == ["mangabaka", "anilist", "mangaupdates"]
+        for bad in ("anilist", [1], [""], ["x" * 65]):
+            assert client.put("/api/settings", json={"metadata_order": bad}).status_code == 400
+    finally:
+        client.put("/api/settings", json={"metadata_order": []})
+    assert client.get("/api/metadata/providers").json()[0]["id"] == "anilist"
+
+
+def test_auto_match_uses_the_owners_main_source(client):
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series
+
+    sid = hana(client)
+    try:
+        client.put("/api/settings", json={"metadata_order": ["mangaupdates", "anilist", "mangabaka"]})
+        client.post(f"/api/series/{sid}/unmatch")
+        assert run_auto_match(sid) is True
+        src = client.get(f"/api/series/{sid}").json()["metadata_source"]
+        assert src["provider"] == "mangaupdates" and not src.get("retry_primary")
+
+        # the main source (MangaUpdates now) down: AniList stands in and MangaUpdates is tried again later
+        client.post(f"/api/series/{sid}/unmatch")
+        state["mu_up"] = False
+        assert run_auto_match(sid) is True
+        src = client.get(f"/api/series/{sid}").json()["metadata_source"]
+        assert src["provider"] == "anilist" and src["retry_primary"]
+
+        # the owner makes AniList the main source meanwhile: nothing to upgrade, the flag goes
+        client.put("/api/settings", json={"metadata_order": ["anilist", "mangaupdates", "mangabaka"]})
+        state["mu_up"] = True
+        service._down_until.clear()
+        with SessionLocal() as db:
+            assert service.upgrade_to_primary(db, db.get_one(Series, sid)) is False
+            db.commit()
+        assert client.get(f"/api/series/{sid}").json()["metadata_source"] == {"provider": "anilist", "id": "30002"}
+    finally:
+        state["mu_up"] = True
+        service._down_until.clear()
+        client.put("/api/settings", json={"metadata_order": []})
+
+
 def test_status_counts_the_current_run(monkeypatch):
     """The progress bar's numbers: a new run starts counting when the queue was idle."""
     import queue

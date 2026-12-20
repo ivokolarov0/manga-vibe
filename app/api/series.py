@@ -760,16 +760,17 @@ def run_action(series_id: int, plugin_id: str, action_key: str, db: Session = De
 
 
 @router.get("/providers")
-def providers() -> list[dict]:
+def providers(db: Session = Depends(get_db)) -> list[dict]:
     return [
-        {"id": p.id, "name": p.name, "available": not metadata._is_down(p.id)} for p in metadata.ordered_providers()
+        {"id": p.id, "name": p.name, "available": not metadata._is_down(p.id)} for p in metadata.ordered_providers(db)
     ]
 
 
 @router.get("/metadata/providers")
-def metadata_providers() -> list[dict]:
+def metadata_providers(db: Session = Depends(get_db)) -> list[dict]:
     """All provider plugins for the Settings page: enabled ones in the order they are tried
-    (the first is the main source, the rest are fallbacks), then disabled ones."""
+    (the first is the main source, the rest are fallbacks; the owner can change it, the metadata_order
+    setting), then disabled ones."""
     out = [
         {
             "id": p.id,
@@ -780,7 +781,7 @@ def metadata_providers() -> list[dict]:
             "role": "main" if i == 0 else "fallback",
             "available": not metadata._is_down(p.id),
         }
-        for i, p in enumerate(metadata.ordered_providers())
+        for i, p in enumerate(metadata.ordered_providers(db))
     ]
     out += [
         {

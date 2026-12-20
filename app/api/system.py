@@ -92,6 +92,9 @@ DEFAULT_SETTINGS = {
     "reader_scroll_touch": "resume",  # resume | pause: auto-scroll after a touch or a scroll by hand
     "auto_match": True,  # match new series automatically
     "match_threshold": 90,  # auto-accept score (0-100)
+    # the metadata sources' order (plugin ids, Settings → Metadata, #502): the first is the main source;
+    # empty = AniList, MangaUpdates, then the others (app/metadata/service.py's ordered_providers)
+    "metadata_order": [],
     "include_adult": False,  # include adult results from AniList
     "auto_update": True,  # check GitHub for a new version once a day
 }
@@ -483,6 +486,11 @@ def put_settings(body: dict, db: Session = Depends(get_db)) -> dict:
         from app.api.home import clean_layout
 
         known["home_layout"] = clean_layout(known["home_layout"])
+    if "metadata_order" in known:
+        v = known["metadata_order"]
+        if not isinstance(v, list) or len(v) > 100 or any(not isinstance(x, str) or not 0 < len(x) <= 64 for x in v):
+            raise HTTPException(400, "Metadata sources' order: a list of plugin ids")
+        known["metadata_order"] = list(dict.fromkeys(v))  # each once
     # the app's settings in the activity log, with the old and new value; each person's own (the theme,
     # the reader) are theirs, not the admin's business
     changed = {
