@@ -46,17 +46,26 @@ def list_notifications(
     rows = _mine(db, category).order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit).all()
     names = [c for (c,) in _mine(db).with_entities(Notification.category).distinct()]
     # changes whenever the inbox does: one added (the newest id), replaced by key (its time), deleted (how many),
-    # read (the unread count). The bell's poll compares it, so an open panel or page knows to load again
-    total, newest, latest = (
-        _mine(db).with_entities(func.count(), func.max(Notification.id), func.max(Notification.created_at)).one()
+    # read (the unread count), its values changed in place ("2 plugin updates" becoming 1: their length). The bell's
+    # poll compares it, so an open panel or page knows to load again
+    total, newest, latest, sizes = (
+        _mine(db)
+        .with_entities(
+            func.count(),
+            func.max(Notification.id),
+            func.max(Notification.created_at),
+            func.total(func.length(Notification.values)),
+        )
+        .one()
     )
     unread_total = sum(counts.values())
+    when = latest.isoformat() if latest else ""
     return {
         "items": [notifications.as_dict(n) for n in rows],
         "categories": notifications.category_list(names),
         "unread": counts,
         "unread_total": unread_total,
-        "version": f"{total}.{newest or 0}.{latest.isoformat() if latest else ''}.{unread_total}",
+        "version": f"{total}.{newest or 0}.{when}.{unread_total}.{int(sizes or 0)}",
     }
 
 

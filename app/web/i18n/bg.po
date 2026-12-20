@@ -103,25 +103,9 @@ msgstr "Месец"
 msgid "A name, a series, an address…"
 msgstr "Име, поредица, адрес…"
 
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new Docker image"
-msgstr "Новата версия на MangaVibe изисква нов Docker образ"
-
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new download of the app"
-msgstr "Нова версия на MangaVibe изисква ново изтегляне на приложението"
-
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new installer"
-msgstr "Новата версия на MangaVibe изисква нов инсталатор"
-
 #: app/web/static/js/app.js
 msgid "A new version is available"
 msgstr "Има нова версия"
-
-#: app/web/templates/shell/toasts.html
-msgid "A new version of MangaVibe is available"
-msgstr "Има нова версия на MangaVibe"
 
 #: app/api/update.py
 msgid "A newer version came out meanwhile. Reload the page."
@@ -387,7 +371,7 @@ msgstr "След"
 msgid "All"
 msgstr "Всички"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "All changes on GitHub"
 msgstr "Всички промени в GitHub"
 
@@ -463,7 +447,7 @@ msgstr "Обновяване не успя"
 msgid "An update is running. Change the channel when it's done."
 msgstr "Тече обновление. Сменете канала, когато приключи."
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/library_page/templates/views/library.html
 msgid "and {n} more"
 msgid_plural "and {n} more"
 msgstr[0] "и още {n}"
@@ -1453,7 +1437,7 @@ msgstr "Подробности"
 msgid "Development"
 msgstr "Разработка"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Development versions have no installer. It comes with the next release or pre-release."
 msgstr "Версиите в разработка нямат инсталатор. Той идва със следващото издание или предварително издание."
 
@@ -2091,7 +2075,7 @@ msgstr "по страниците на том"
 msgid "From what MangaBaka readers of this series also have in their libraries."
 msgstr "От това, което читателите на тази поредица в MangaBaka имат още в библиотеките си."
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Full release notes"
 msgstr "Всички промени"
 
@@ -2555,6 +2539,18 @@ msgstr "Обърнати прави белите страници черни с 
 msgid "Inverted, warm"
 msgstr "Обърнати, топли"
 
+#: app/update_notices.py
+msgid "It needs a new Docker image: see Settings → Updates."
+msgstr "Нужен е нов Docker образ: виж Настройки → Обновления."
+
+#: app/update_notices.py
+msgid "It needs a new download of the app: see Settings → Updates."
+msgstr "Приложението трябва да се изтегли наново: виж Настройки → Обновления."
+
+#: app/update_notices.py
+msgid "It needs a new installer: see Settings → Updates."
+msgstr "Нужен е нов инсталатор: виж Настройки → Обновления."
+
 #: app/plugins/builtin/want_to_read/__init__.py
 msgid "It's in your library already"
 msgstr "Вече е в библиотеката ви"
@@ -2727,7 +2723,7 @@ msgstr "последна проверка: {when}"
 msgid "Last scan finished {when}"
 msgstr "Последното сканиране приключи {when}"
 
-#: app/web/templates/shell/toasts.html
+#: app/web/templates/ui/macros.html
 msgid "Later"
 msgstr "По-късно"
 
@@ -3032,6 +3028,10 @@ msgstr "MangaVibe показва и трите във всеки браузър.
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "MangaVibe was updated from {from} to {to}"
 msgstr "MangaVibe беше обновен от {from} на {to}"
+
+#: app/update_notices.py
+msgid "MangaVibe {version} is out"
+msgstr "Излезе MangaVibe {version}"
 
 #: app/web/templates/settings/plugins.html
 msgid "MangaVibe's own plugins"
@@ -3460,6 +3460,10 @@ msgstr "Нова поредица: {title}"
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "New version: {version}"
 msgstr "Нова версия: {version}"
+
+#: app/update_notices.py
+msgid "New versions: {names}"
+msgstr "Нови версии: {names}"
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Newest first"
@@ -5119,10 +5123,6 @@ msgstr "Виж всички"
 msgid "See all: {row}"
 msgstr "Виж всички: {row}"
 
-#: app/web/templates/shell/toasts.html
-msgid "See {url}"
-msgstr "Вижте {url}"
-
 #: app/web/static/js/app.js app/web/static/js/reader.js
 msgid "See-through"
 msgstr "Прозрачен"
@@ -5449,7 +5449,7 @@ msgstr "Странична лента"
 msgid "Size"
 msgstr "Размер"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/ui/macros.html
 msgid "Skip this version"
 msgstr "Пропусни тази версия"
 
@@ -6579,9 +6579,13 @@ msgstr "Проверката не успя"
 msgid "Update failed"
 msgstr "Обновяването не успя"
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/ui/macros.html
 msgid "Update now"
 msgstr "Обнови сега"
+
+#: app/update_notices.py
+msgid "Update now, skip this version, or update later from Settings → Updates."
+msgstr "Обнови сега, пропусни тази версия или обнови по-късно от Настройки → Обновления."
 
 #: app/web/templates/settings/plugin.html
 msgid "Update to {version}"
@@ -7352,6 +7356,12 @@ msgid "{n} plugin failed to load"
 msgid_plural "{n} plugins failed to load"
 msgstr[0] "{n} добавка не се зареди"
 msgstr[1] "{n} добавки не се заредиха"
+
+#: app/update_notices.py
+msgid "{n} plugin update"
+msgid_plural "{n} plugin updates"
+msgstr[0] "{n} обновление на приставка"
+msgstr[1] "{n} обновления на приставки"
 
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "{n} px"

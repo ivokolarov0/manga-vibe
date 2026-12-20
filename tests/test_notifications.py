@@ -64,10 +64,16 @@ def sender(client):
 
 @pytest.fixture(autouse=True)
 def empty_inbox():
+    """Before (other tests' app may have sent some, e.g. the update checks' Updates notifications) and after."""
+
+    def empty():
+        with SessionLocal() as db:
+            db.query(Notification).delete()
+            db.commit()
+
+    empty()
     yield
-    with SessionLocal() as db:
-        db.query(Notification).delete()
-        db.commit()
+    empty()
 
 
 def _rows(db, user_id=None):

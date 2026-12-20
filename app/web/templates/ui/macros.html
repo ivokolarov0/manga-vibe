@@ -98,6 +98,14 @@
       </button>
       <button type="button" class="icon-btn notif-del" :aria-label="t('Delete')" x-tooltip="t('Delete')" @click="remove(n)">
         <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <!-- a new MangaVibe version (step 3): what the big box used to ask, under its text -->
+      <template x-if="offerOf(n)">
+        <div class="notif-actions btn-row">
+          <button type="button" class="btn small primary" x-show="offerOf(n) && !offerOf(n).needs_image" @click="updateNow(n)">{{ t("Update now") }}</button>
+          <button type="button" class="btn small" @click="skipVersion(n)">{{ t("Skip this version") }}</button>
+          <button type="button" class="btn small" x-show="!n.read" @click="later(n)">{{ t("Later") }}</button>
+        </div>
+      </template>
     </div>
   </template>
   <p class="sr-only" role="status" x-show="!loaded" x-text="t('Loading…')"></p>

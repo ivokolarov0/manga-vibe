@@ -450,7 +450,8 @@ def _check(force: bool) -> dict | None:
 
 
 def load_cached() -> None:
-    """The last check result survives restarts, so the toast shows without asking GitHub again."""
+    """The last check result survives restarts, so Settings and the update notification have it without asking
+    GitHub again."""
     global latest
     from app import db as database
 
@@ -473,8 +474,8 @@ def _short(v: dict) -> str:
 
 
 def info(skipped: str | None = None, chan: str = "stable") -> dict:
-    """What Settings -> Updates and the toast show. `available` is None when the newest version on
-    the channel is the running one or older than it."""
+    """What Settings -> Updates and the update notification (update_notices.py) show. `available` is None when the
+    newest version on the channel is the running one or older than it."""
     cur = current()
     avail = None
     if latest and latest["sha"] != cur["sha"] and not latest.get("behind"):
@@ -496,8 +497,9 @@ def info(skipped: str | None = None, chan: str = "stable") -> dict:
 
 
 def daily_loop() -> None:
-    """Background thread: check once a day while automatic checks are on."""
-    from app import db as database
+    """Background thread: check once a day while automatic checks are on, and tell the admins about a new version
+    (update_notices: a notification in place of the old box)."""
+    from app import db as database, update_notices
 
     time.sleep(60)  # let the first scan start first
     while True:
@@ -506,6 +508,8 @@ def daily_loop() -> None:
                 on = database.get_setting(s, "auto_update", True)
             if on:
                 check()
+                with database.SessionLocal() as s:
+                    update_notices.sync_app(s)
         except Exception:
             log.exception("Update check failed")
         time.sleep(3600)
