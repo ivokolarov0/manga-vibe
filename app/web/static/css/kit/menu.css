@@ -22,8 +22,9 @@
     transform-origin: top right;
     animation: menu-in 0.16s var(--ease);
 
-    /* an icon, the label, and maybe a second line under the label; a link looks the same */
-    & :is(button, a[href]) {
+    /* an icon, the label, and maybe a second line under the label; a link looks the same. Not in a popover
+       (data-kit-popover, js/kit.js): that's any content, whose buttons keep their own look */
+    &:not([data-kit-popover]) :is(button, a[href]) {
       display: flex;
       color: inherit;
       text-decoration: none;

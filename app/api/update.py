@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app import activity, updater
+from app import activity, update_notices, updater
 from app.api.common import Route
 from app.db import get_db, get_setting, set_setting
 from app.users import manage
@@ -14,7 +14,11 @@ from app.users import manage
 router = APIRouter(prefix="/api/update", dependencies=[manage], route_class=Route)  # admins only
 
 
-def _info(db: Session) -> dict:
+def _info(db: Session, changed: bool = False) -> dict:
+    """What GET /api/update answers. `changed`: the offer may have changed (a check, the channel, Skip), so the
+    admins' "MangaVibe X is out" notification is brought in step first (update_notices)."""
+    if changed:
+        update_notices.sync_app(db)
     chan = get_setting(db, "update_channel", "stable")
     return updater.info(skipped=get_setting(db, "update_skipped"), chan=chan if chan in updater.CHANNELS else "stable")
 
@@ -46,6 +50,7 @@ def set_channel(body: ChannelBody, db: Session = Depends(get_db)) -> dict:
         if updater.supported():
             updater.check(force=True)
         db.expire_all()
+        return _info(db, changed=True)
     return _info(db)
 
 
@@ -55,7 +60,7 @@ def check_now(db: Session = Depends(get_db)) -> dict:
         raise HTTPException(400, "Updates only work in the MangaVibe Docker image")
     updater.check(force=True)
     db.expire_all()
-    return _info(db)
+    return _info(db, changed=True)
 
 
 class ShaBody(BaseModel):
@@ -135,11 +140,11 @@ def skip(body: ShaBody, db: Session = Depends(get_db)) -> dict:
     """Don't offer this version again (a newer one is offered as usual)."""
     set_setting(db, "update_skipped", body.sha)
     db.commit()
-    return _info(db)
+    return _info(db, changed=True)  # its notification goes
 
 
 @router.delete("/skip")
 def unskip(db: Session = Depends(get_db)) -> dict:
     set_setting(db, "update_skipped", None)
     db.commit()
-    return _info(db)
+    return _info(db, changed=True)  # offered again: told again

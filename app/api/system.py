@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app import activity, config, i18n, plugin_screenshots, plugin_sources, plugin_updates, users
+from app import activity, config, i18n, plugin_screenshots, plugin_sources, plugin_updates, update_notices, users
 from app.i18n import t
 from app.api.common import Route, get_or_404
 from app.users import manage
@@ -520,6 +520,9 @@ def put_settings(body: dict, db: Session = Depends(get_db)) -> dict:
     db.commit()
     for k, (old, new) in changed.items():
         activity.log("setting.changed", k, details={"setting": k, "old": old, "new": new})
+    if "auto_update" in changed:  # update checks off: their notifications go; on: what's offered is told again
+        update_notices.sync_app(db)
+        update_notices.sync_plugins(db)
     return get_settings(db)
 
 
@@ -811,6 +814,7 @@ def _installed_plugin(plugin_id: str) -> Plugin:
 def skip_plugin_update(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     p = _installed_plugin(plugin_id)
     plugin_updates.skip(db, p.id)
+    update_notices.sync_plugins(db)  # the admins' "N plugin updates" notification
     return _plugin_dict(p, db)
 
 
@@ -818,6 +822,7 @@ def skip_plugin_update(plugin_id: str, db: Session = Depends(get_db)) -> dict:
 def unskip_plugin_update(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     p = _installed_plugin(plugin_id)
     plugin_updates.unskip(db, p.id)
+    update_notices.sync_plugins(db)
     return _plugin_dict(p, db)
 
 
@@ -825,6 +830,7 @@ def unskip_plugin_update(plugin_id: str, db: Session = Depends(get_db)) -> dict:
 def check_plugin_update(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     p = _installed_plugin(plugin_id)
     plugin_updates.check(db, p)
+    update_notices.sync_plugins(db)
     return _plugin_dict(p, db)
 
 
@@ -855,6 +861,7 @@ def _put_in_version(
         raise HTTPException(409, {"message": str(e), "permissions": e.permissions}) from None
     except plugin_updates.UpdateError as e:
         raise HTTPException(400, str(e)) from None
+    update_notices.sync_plugins(db)  # the update that went in isn't news any more
     if kind:
         p = plugins.plugins.get(plugin_id)
         activity.log(
@@ -995,6 +1002,7 @@ def uninstall_plugin(plugin_id: str, db: Session = Depends(get_db)) -> dict:
     except plugin_updates.UpdateError as e:
         raise HTTPException(400, str(e)) from None
     activity.log("plugin.uninstalled", name, target=("plugin", plugin_id), details={"version": version})
+    update_notices.sync_plugins(db)  # an update of a plugin that's gone isn't offered any more
     return {"message": message, "reload": reload, **list_plugins(db)}
 
 

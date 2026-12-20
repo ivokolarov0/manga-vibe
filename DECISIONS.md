@@ -2384,3 +2384,29 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   newest 30 so it opens fast; the page loads up to 500. A core page (not a plugin's `#/p/…`), since the bell is the
   core's. Both draw one markup (`notif_inbox` in ui/macros.html) and one component (`notifList` in app.js), so they
   can't drift apart; `$store.app.notifDirty` keeps them in step. The bell is highlighted while the page is open.
+
+### Updates instead of the big box (step 3, Plugin API 87)
+
+- **The box is gone** (owner's decision): a new MangaVibe version is an Updates notification to the admins, "MangaVibe
+  X is out", with **Update now**, **Skip this version** and **Later** under it in the panel and on the page. Settings
+  → Updates keeps its own buttons. Only the box's progress part stays, while an update or going back runs (it ends
+  with the page reloading, which no notification could show).
+- **Later = read.** The old box hid for a day per browser; a notification read stays in the list, and the bell stops
+  counting it. A new version makes it unread again.
+- **One per version, kept in step** (`app/update_notices.py`): sent the first time a version is offered, not again
+  when the daily check finds the same one (`update_notified` remembers it), replaced by a newer one, taken back when
+  nothing is offered (skipped, installed: seen at the next start, another channel, a failed install). Called after
+  every check, the channel, Skip and Unskip, the daily-check setting, and at the start.
+- **Only while update checks are on**, as the box was: with "Check for updates every day" off, or AUTO_UPDATE=0,
+  nothing is announced and what was is taken back.
+- **Per admin, not just per version:** what was sent is remembered with whom it reached, so an account made admin
+  later gets it at the next sync, and one who deleted it doesn't get it back.
+- **Plugin updates** are one notification too, "N plugin updates" with their names, linking to Settings → Plugins.
+  A new update (another plugin, or a newer version) makes it unread again; one fewer (updated, skipped, uninstalled)
+  only changes its text, so updating plugins one by one doesn't keep bringing it back.
+- **The buttons go by GET /api/update's answer**, not by the notification: a stale notification can't install
+  something no longer offered, and while an update runs or after a failed one they're hidden.
+- **The kit's popover menus** (`x-menu` with `popover`) no longer give their buttons the menu items' look
+  (`data-kit-popover`): the panel's Update now had become a plain line of text. No other popover had buttons, in the
+  app or the official plugins; still a visible change to a kit piece plugins use, so Plugin API 87 and a note in
+  UI-KIT.md.

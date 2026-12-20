@@ -1,6 +1,6 @@
-/* The notifications bell in the top bar and its panel (#513; ui/macros.html notifications_bell_markup, notifBell()
-   in app.js). The panel is the kit's menu pop-up as a popover; its buttons aren't menu items, so the menu's item
-   look is undone here. */
+/* The notifications bell in the top bar, its panel and the Notifications page (#513; ui/macros.html
+   notifications_bell_markup and notif_inbox, notifBell() and notifPage() in app.js). The panel is the kit's menu
+   pop-up as a popover, which leaves its buttons their own look (data-kit-popover). */
 @layer components {
   .notif-menu {
     & .notif-btn {
@@ -80,8 +80,7 @@
     }
   }
 
-  /* what both show (ui/macros.html notif_inbox). In the panel the menu's item look (kit/menu.css, .menu-pop
-     buttons) is for lists of actions: each kind of button here says its own */
+  /* what both show (ui/macros.html notif_inbox) */
   :is(.notif-pop, .notif-inbox) {
     & .notif-head {
       display: flex;
@@ -146,6 +145,7 @@
 
   .notif-row {
     display: flex;
+    flex-wrap: wrap;  /* .notif-actions go on a line of their own */
     align-items: flex-start;
     gap: 4px;
     border-radius: 12px;
@@ -155,10 +155,16 @@
       border-top: 1px solid var(--border);
     }
 
+    /* a new version's Update now, Skip this version, Later: under the text (8px padding + 32px icon + 12px gap) */
+    & .notif-actions {
+      flex-basis: 100%;
+      margin: -4px 0 0;
+      padding: 0 8px 12px 52px;
+    }
+
     & .notif-open {
       display: flex;
       flex: 1;
-      flex-wrap: nowrap;  /* the menu's items wrap: the icon would sit over the text */
       align-items: flex-start;
       gap: 12px;
       min-width: 0;
@@ -212,10 +218,8 @@
 
       & small {
         display: flex;
-        flex-basis: auto;
         align-items: center;
         gap: 6px;
-        padding: 0;  /* the menu indents an item's second line under its icon */
         color: var(--faint);
         font-size: 12px;
       }

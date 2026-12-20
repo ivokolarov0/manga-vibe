@@ -517,8 +517,6 @@ async function installUpdate(sha, how = {}) {
   refreshUpdate();
 }
 
-const DISMISS_KEY = "update_dismissed";  // "sha|time": "Later" hides the toast for a day
-
 // GET /api/update's "install": "docker", or the desktop app's platform ("windows", "mac", "linux").
 // A version that needs more than files needs a new image, or the app's new download from its release.
 const isDesktop = (kind) => !!kind && kind !== "docker";
@@ -526,33 +524,11 @@ function downloadFor(kind) {
   return kind === "mac" ? t("Download for Mac") : kind === "linux" ? t("Download for Linux") : t("Download for Windows");
 }
 
-function updateToast() {
+/* The box while an update (or going back) runs: its progress, then the page reloads; or why it failed. A new
+   version itself is a notification now (#513: update_notices.py, the bell's Update now, Skip, Later). */
+function updateProgress() {
   return {
-    dismissed: (() => { try { return localStorage.getItem(DISMISS_KEY) || ""; } catch { return ""; } })(),
-    get a() { return this.$store.app.update?.available; },
-    get kind() { return this.$store.app.update?.install; },
-    get desktop() { return isDesktop(this.kind); },  // a desktop app: a new installer, not an image
-    get downloadText() { return downloadFor(this.kind); },
     get busy() { return this.$store.app.updating; },
-    get show() {
-      if (this.busy) return true;
-      const u = this.$store.app.update, a = this.a;
-      if (!u?.supported || !a || a.skipped || a.failed || settings.auto_update === false) return false;
-      const app = this.$store.app;
-      if (app.view === "read" || (app.view === "settings" && app.sub === "updates")) return false;  // same buttons there
-      const [sha, at] = this.dismissed.split("|");
-      return !(sha === a.sha && Date.now() - +at < 86400000);
-    },
-    get when() { return this.a?.date ? fmtDate(this.a.date) : ""; },
-    later() {
-      this.dismissed = `${this.a.sha}|${Date.now()}`;
-      try { localStorage.setItem(DISMISS_KEY, this.dismissed); } catch {}
-    },
-    async skip() {
-      this.$store.app.update = await api("/api/update/skip", { method: "POST", body: { sha: this.a.sha } });
-      toast(t("This version is skipped. You'll be told about the next one."), 5000);
-    },
-    install() { installUpdate(this.a.sha); },
     close() { this.$store.app.updating = null; },
   };
 }
@@ -611,6 +587,9 @@ async function refreshUnread() {
   } catch {}
 }
 
+// the app's update notification (id.created_at) GET /api/update was last asked for: the panel and the page share it
+let notifOfferSeen = null;
+
 /* "5 minutes ago", "2 hours ago", then ago()'s days and weeks, for an ISO time */
 function agoTime(iso) {
   const ms = Date.parse(iso), s = (Date.now() - ms) / 1000;
@@ -658,6 +637,14 @@ function notifList(limit, onScreen) {
         this.$store.app.unread = r.unread_total;
         this.$store.app.notifVersion = r.version;  // the poll compares with what's shown
         if (!this.tabs.some((c) => c.key === this.tab)) this.tab = "all";
+        // a new version is offered: its buttons need GET /api/update's answer as it is now (checked hourly). Only
+        // an admin may ask (one who no longer is keeps the row, without buttons), and only when it's new or changed
+        const app = this.items.find((n) => !n.plugin && n.key === "app");
+        const seen = app ? `${app.id}.${app.created_at}` : null;
+        if (seen && seen !== notifOfferSeen && this.$store.app.admin) {
+          notifOfferSeen = seen;
+          refreshUpdate();
+        }
       } catch {}
       this.loaded = true;
     },
@@ -691,6 +678,34 @@ function notifList(limit, onScreen) {
       else location.href = n.link;
     },
     leave() {},  // following a link: the panel closes
+    // ---- the app's "MangaVibe X is out" (update_notices.py, key "app"): Update now, Skip this version, Later.
+    // The version is GET /api/update's offer (admins only, who are the ones it's sent to); none while an update
+    // runs or after a failed one (Settings → Updates says why)
+    offerOf(n) {
+      if (n.plugin || n.key !== "app") return null;
+      const app = this.$store.app, a = app.update?.available;
+      return a && !a.skipped && !a.failed && !app.updating ? a : null;
+    },
+    updateNow(n) {
+      const a = this.offerOf(n);
+      if (!a) return;
+      this.leave();
+      installUpdate(a.sha);  // its progress shows in the update box, which reloads the page when it's done
+    },
+    async skipVersion(n) {
+      const a = this.offerOf(n);
+      if (!a) return;
+      try {
+        this.$store.app.update = await api("/api/update/skip", { method: "POST", body: { sha: a.sha } });
+      } catch { return; }
+      toast(t("This version is skipped. You'll be told about the next one."), 5000);
+      this.changed();  // its notification is gone on the server
+      await this.load();
+    },
+    later(n) {  // read: it stays in the list, the bell stops counting it
+      this.markedRead(n);
+      api(`/api/notifications/${n.id}/read`, { method: "POST" }).then(() => this.changed(), () => this.load());
+    },
     async remove(n) {
       try {
         await api(`/api/notifications/${n.id}`, { method: "DELETE" });

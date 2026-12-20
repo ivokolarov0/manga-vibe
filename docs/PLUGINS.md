@@ -452,7 +452,10 @@ stay in step: a change in one loads the other again while it's on the screen, an
 (its answer's `version` changes whenever the inbox does: one added, replaced, read or deleted, on any device). Tabs
 and Mark all as read go by the server's unread counts, so an unread one older than what's loaded still has its tab.
 
-The app sends with `app.notifications.send(db, category, title, ...)`, the same arguments.
+The app sends with `app.notifications.send(db, category, title, ...)`, the same arguments. Its own so far, all to the
+admins in *Updates* (`app/update_notices.py`): "MangaVibe X is out" (key `app`; the panel shows Update now, Skip this
+version and Later under it, in place of the box a new version used to show) and "N plugin updates" (key `plugins`).
+Each is one notification, kept in step with what Settings offers, and taken back once nothing is.
 
 ## Rows on the Home page
 
@@ -1804,7 +1807,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 86 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 87 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

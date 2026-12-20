@@ -105,24 +105,8 @@ msgstr ""
 msgid "A name, a series, an address…"
 msgstr ""
 
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new Docker image"
-msgstr ""
-
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new download of the app"
-msgstr ""
-
-#: app/web/templates/shell/toasts.html
-msgid "A new MangaVibe version needs a new installer"
-msgstr ""
-
 #: app/web/static/js/app.js
 msgid "A new version is available"
-msgstr ""
-
-#: app/web/templates/shell/toasts.html
-msgid "A new version of MangaVibe is available"
 msgstr ""
 
 #: app/api/update.py
@@ -397,7 +381,7 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "All changes on GitHub"
 msgstr ""
 
@@ -477,7 +461,7 @@ msgstr ""
 msgid "And what it can be sorted by"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/library_page/templates/views/library.html
 msgid "and {n} more"
 msgid_plural "and {n} more"
 msgstr[0] ""
@@ -1479,7 +1463,7 @@ msgstr ""
 msgid "Development"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Development versions have no installer. It comes with the next release or pre-release."
 msgstr ""
 
@@ -2125,7 +2109,7 @@ msgstr ""
 msgid "From what MangaBaka readers of this series also have in their libraries."
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Full release notes"
 msgstr ""
 
@@ -2609,6 +2593,18 @@ msgstr ""
 msgid "Inverted, warm"
 msgstr ""
 
+#: app/update_notices.py
+msgid "It needs a new Docker image: see Settings → Updates."
+msgstr ""
+
+#: app/update_notices.py
+msgid "It needs a new download of the app: see Settings → Updates."
+msgstr ""
+
+#: app/update_notices.py
+msgid "It needs a new installer: see Settings → Updates."
+msgstr ""
+
 #: app/plugins/builtin/want_to_read/__init__.py
 msgid "It's in your library already"
 msgstr ""
@@ -2785,7 +2781,7 @@ msgstr ""
 msgid "Last scan finished {when}"
 msgstr ""
 
-#: app/web/templates/shell/toasts.html
+#: app/web/templates/ui/macros.html
 msgid "Later"
 msgstr ""
 
@@ -3089,6 +3085,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "MangaVibe was updated from {from} to {to}"
+msgstr ""
+
+#: app/update_notices.py
+msgid "MangaVibe {version} is out"
 msgstr ""
 
 #: app/web/templates/settings/plugins.html
@@ -3521,6 +3521,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "New version: {version}"
+msgstr ""
+
+#: app/update_notices.py
+msgid "New versions: {names}"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py
@@ -5201,10 +5205,6 @@ msgstr ""
 msgid "See all: {row}"
 msgstr ""
 
-#: app/web/templates/shell/toasts.html
-msgid "See {url}"
-msgstr ""
-
 #: app/web/static/js/app.js app/web/static/js/reader.js
 msgid "See-through"
 msgstr ""
@@ -5579,7 +5579,7 @@ msgstr ""
 msgid "Size"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/ui/macros.html
 msgid "Skip this version"
 msgstr ""
 
@@ -6733,8 +6733,12 @@ msgstr ""
 msgid "Update failed"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/ui/macros.html
 msgid "Update now"
+msgstr ""
+
+#: app/update_notices.py
+msgid "Update now, skip this version, or update later from Settings → Updates."
 msgstr ""
 
 #: app/web/templates/settings/plugin.html
@@ -7512,6 +7516,12 @@ msgstr[1] ""
 #: app/web/templates/settings/plugins.html
 msgid "{n} plugin failed to load"
 msgid_plural "{n} plugins failed to load"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/update_notices.py
+msgid "{n} plugin update"
+msgid_plural "{n} plugin updates"
 msgstr[0] ""
 msgstr[1] ""
 

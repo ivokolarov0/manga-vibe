@@ -354,7 +354,10 @@ stops what the piece was about to do (a dialog stays open).
   left side, above the button when there's no room below.
 - Options: `keepOpen` (a click on an item leaves it open, e.g. for switches), `popover` (not a list of
   actions but anything, e.g. a small form: no menu roles or arrow keys, Tab moves through it, and leaving
-  it closes it; `aria-haspopup="dialog"`).
+  it closes it; `aria-haspopup="dialog"`). Since Plugin API 87 its pop-up gets `data-kit-popover`, so its buttons
+  and links keep their own look, not a menu item's (e.g. the notifications panel's `.btn`s); before, they looked
+  like menu items. A popover of yours with plain `<button>`s: give them a class of the kit's (`.btn`, `.link-btn`)
+  or style them yourself.
 - Events: `kit-open`; `kit-select` with `detail.item` before a picked item closes it (`preventDefault()`
   keeps it open); `kit-closed`.
 - A plugin can change one part only: the methods are `button(el)`, `pop(el)`, `items(pop)` and
