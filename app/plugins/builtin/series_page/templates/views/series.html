@@ -77,7 +77,7 @@
               </select>
               <!-- plugin dropdowns, e.g. the status on MyAnimeList -->
               <template x-for="c in $store.app.admin ? s.choices : []" :key="c.plugin + '/' + c.key">
-                <select class="ctl" :aria-label="c.label" :disabled="choiceBusy" @change="setChoice(c, $event.target.value)">
+                <select class="ctl" :aria-label="c.label" :data-plugin="c.plugin" :disabled="choiceBusy" @change="setChoice(c, $event.target.value)">
                   <option value="" disabled hidden :selected="c.value === null" x-text="t('{label}: unknown', { label: c.label })"></option>
                   <template x-for="[v, label] in c.options" :key="v">
                     <option :value="'=' + v" :selected="c.value === v"
@@ -219,7 +219,7 @@
                 <section class="panel" x-show="s.actions.length && $store.app.admin">
                   <h2>{{ t("Plugin tools") }}</h2>
                   <div class="btn-row">
-                    <template x-for="a in s.actions"><button class="btn" :class="{ busy: actionBusy === a.plugin + a.key }"
+                    <template x-for="a in s.actions"><button class="btn" :data-plugin="a.plugin" :class="{ busy: actionBusy === a.plugin + a.key }"
                       :disabled="actionBusy === a.plugin + a.key" @click="runAction(a)" x-text="a.label"></button></template>
                   </div>
                 </section>
@@ -340,7 +340,7 @@
                         <a class="info" :href="'#/read/' + b.id">
                           <div class="label"><span x-text="b.label"></span>
                             <span class="manual-mark" x-show="b.manual" title="{{ t('Numbers set by you') }}"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></span>
-                            <template x-for="g in b.badges || []"><span class="book-badge" :title="g.name" x-text="g.text"></span></template></div>
+                            <template x-for="g in b.badges || []"><span class="book-badge" :data-plugin="g.plugin" :title="g.name" x-text="g.text"></span></template></div>
                           <div class="err" x-show="b.error" x-text="t(b.error)"></div>
                           <div class="meta" x-show="!b.error" x-text="bookState(b)"></div>
                           <div class="book-progress" x-show="!b.completed && b.page > 0"><i :style="`width:${progressPct(b)}%`"></i></div>
