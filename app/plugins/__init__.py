@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 84
+API_VERSION = 85
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -346,6 +346,10 @@ class Plugin:
     # pictures of what it adds, with that part outlined, on its page in Settings (Plugin API 84):
     # Screenshot(image, caption, highlight), the images in the plugin's folder
     screenshots: list[Screenshot] = []
+    # categories of its own for ctx.notify (Plugin API 85, #513), each a dict: key (a-z, 0-9, - and _), label
+    # (marked N_()), icon (a built-in icon's name or any character); the inbox calls them "<plugin id>.<key>".
+    # The app's own (updates, plugins, library, problems) are there for every plugin
+    notification_categories: list[dict] = []
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
     def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> Any:
@@ -657,6 +661,29 @@ class Context:
         path = config.PLUGIN_DATA_DIR / self.plugin.id
         path.mkdir(parents=True, exist_ok=True)
         return path
+
+    def notify(
+        self,
+        category: str,
+        title: str | tuple[str, str],
+        body: str = "",
+        link: str = "",
+        to: str | int = "admins",
+        key: str | None = None,
+        values: dict | None = None,
+    ) -> int:
+        """Put a notification in people's inboxes (Plugin API 85, #513); how many it reached. `category`: one of
+        the app's (updates, plugins, library, problems) or a key of the plugin's notification_categories. `title`
+        and `body`: English texts marked N_() with {name} placeholders that `values` fills in, shown in each
+        person's language; a title Nn_(singular, plural) takes its form from values["n"]. `link`: where clicking
+        it goes, "#/series/3" or a web page. `to`: "admins", "all" or a user id. `key`: sending again with the
+        same key replaces that person's earlier one (unread again) instead of adding another. Not committed
+        (a hook's session is; from a thread of the plugin's own, commit ctx.db). ValueError for a category, link
+        or recipient it doesn't know (an id no account has, accounts it can't list), and for a title (200), body
+        (2000) or key (200) that's too long."""
+        from app import notifications
+
+        return notifications.send(self.db, category, title, body, link, to, key, values, plugin=self.plugin)
 
     def run_in_background(self, fn: Callable[..., object], *args: object) -> None:
         """Run fn(ctx, *args) later on the plugin worker, with its own database session that

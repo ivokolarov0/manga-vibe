@@ -62,10 +62,12 @@ manage = Depends(_require_manage)  # dependencies=[manage] on a route: admins on
 def forget(db: Session, user_id: int) -> None:
     """Delete a user's own data (an account was removed). Not committed. The plugins delete theirs in
     on_user_removed (Plugin API 71, #478), in this same session: every loaded plugin, switched off too."""
+    from app import notifications
     from app.models import Bookmark, Progress, Setting, SeriesState
     from app.plugins import manager as plugins
 
     plugins.forget_user(db, user_id)
+    notifications.forget(db, user_id)
     db.query(Progress).filter(Progress.user_id == user_id).delete()
     db.query(Bookmark).filter(Bookmark.user_id == user_id).delete()
     db.query(SeriesState).filter(SeriesState.user_id == user_id).delete()

@@ -138,6 +138,10 @@ from app.posters import MAX_UPLOAD as MAX_POSTER_BYTES, PosterError
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
 
+# N_() for a text with a plural form: Nn_("{n} new series", "{n} new series") is the pair, e.g. a notification's
+# title for ctx.notify, whose values["n"] picks the form (Plugin API 85, #513)
+from app.i18n import Nn_
+
 # types only, after the SDK's names (they're its documentation)
 from typing import TYPE_CHECKING
 
@@ -293,6 +297,7 @@ __all__ = [
     "N_",
     "t",
     "tn",
+    "Nn_",
     "READING_STATUSES",
     "DEFAULT_SETTINGS",
     "PERSONAL_SETTINGS",

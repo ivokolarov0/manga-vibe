@@ -21,8 +21,8 @@ from sqlalchemy.orm import Session
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app import activity, config, db as database, i18n, plugin_updates, updater
-from app.api import attention, backup, bookmarks, books, edit, home, series, system, update
+from app import activity, config, db as database, i18n, notifications as app_notifications, plugin_updates, updater
+from app.api import attention, backup, bookmarks, books, edit, home, notifications, series, system, update
 from app.lanes import QuickLane
 from app.metadata import worker as metadata_worker
 from app.plugins import manager as plugins, web as plugin_web
@@ -84,6 +84,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     if config.AUTO_UPDATE and config.START_WORKERS:  # AUTO_UPDATE=0 turns off all update checks
         threading.Thread(target=plugin_updates.daily_loop, daemon=True, name="plugin-updates").start()
     updater.mark_started()
+    if config.START_WORKERS:
+        app_notifications.start()  # read ones go after 90 days
     if config.DESKTOP_INSTALL is not None:
         threading.Thread(target=_stop_when_asked, daemon=True, name="stop-listener").start()
     yield
@@ -303,6 +305,7 @@ app.include_router(update.router)
 app.include_router(backup.router)
 app.include_router(home.router)
 app.include_router(bookmarks.router)
+app.include_router(notifications.router)
 # a plugin's own API (Plugin.router), e.g. the built-in saved searches
 app.mount("/api/plugins/{plugin_id}/api", plugin_web.PluginApi())
 

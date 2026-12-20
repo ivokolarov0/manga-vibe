@@ -83,6 +83,12 @@ def N_(text: str) -> str:
     return text
 
 
+def Nn_(singular: str, plural: str) -> tuple[str, str]:
+    """N_() for a text with a plural form, e.g. a notification's title (Nn_("{n} new series", "{n} new series")):
+    the pair, translated where it's shown (with tn(), or values["n"] for a notification)."""
+    return singular, plural
+
+
 # --- reading .po files ---------------------------------------------------------------------------
 
 
@@ -517,7 +523,7 @@ def python_texts(text: str) -> list[tuple[str | None, str | None]]:
             fn, args = name_of(node.func), node.args
             if fn in ("t", "N_") and args and const(args[0]):
                 out.append((const(args[0]), None))
-            elif fn == "tn" and len(args) >= 2 and const(args[0]) and const(args[1]):
+            elif fn in ("tn", "Nn_") and len(args) >= 2 and const(args[0]) and const(args[1]):
                 out.append((const(args[0]), const(args[1])))
             elif fn == "HTTPException":
                 detail = args[1] if len(args) > 1 else next((k.value for k in node.keywords if k.arg == "detail"), None)

@@ -2773,7 +2773,7 @@ msgstr ""
 msgid "Libraries"
 msgstr ""
 
-#: app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
+#: app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
 msgid "Library"
 msgstr ""
 
@@ -3823,6 +3823,10 @@ msgstr ""
 msgid "Nothing yet."
 msgstr ""
 
+#: app/api/notifications.py
+msgid "Notification not found"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Novel"
 msgstr ""
@@ -4309,7 +4313,7 @@ msgstr ""
 msgid "Plugin tools"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
+#: app/notifications.py app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
 msgid "Plugins"
 msgstr ""
 
@@ -4371,6 +4375,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
 msgid "Previous page"
+msgstr ""
+
+#: app/notifications.py
+msgid "Problems"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -6529,7 +6537,7 @@ msgstr ""
 msgid "Updated {when}"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
+#: app/notifications.py app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
 msgid "Updates"
 msgstr ""
 

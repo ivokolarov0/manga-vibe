@@ -2775,7 +2775,7 @@ msgstr "Buchstabe"
 msgid "Libraries"
 msgstr "Bibliotheken"
 
-#: app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
+#: app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
 msgid "Library"
 msgstr "Bibliothek"
 
@@ -3825,6 +3825,10 @@ msgstr "Nichts wurde installiert"
 msgid "Nothing yet."
 msgstr "Noch nichts."
 
+#: app/api/notifications.py
+msgid "Notification not found"
+msgstr "Benachrichtigung nicht gefunden"
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Novel"
 msgstr "Roman"
@@ -4311,7 +4315,7 @@ msgstr "Plugin-Quellen aktualisiert"
 msgid "Plugin tools"
 msgstr "Plugin-Werkzeuge"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
+#: app/notifications.py app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
 msgid "Plugins"
 msgstr "Plugins"
 
@@ -4374,6 +4378,10 @@ msgstr "Voriger Monat"
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
 msgid "Previous page"
 msgstr "Vorherige Seite"
+
+#: app/notifications.py
+msgid "Problems"
+msgstr "Probleme"
 
 #: app/web/static/js/app.js
 msgid "Progress line"
@@ -6531,7 +6539,7 @@ msgstr "Hat {name} von {from} auf {to} aktualisiert"
 msgid "Updated {when}"
 msgstr "Aktualisiert {when}"
 
-#: app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
+#: app/notifications.py app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
 msgid "Updates"
 msgstr "Updates"
 
