@@ -1210,6 +1210,8 @@
      so it stays sharp and takes the theme's colour; the rest is dimmed a little. */
   .shots {
     display: grid;
+    /* never wider than its box, however wide the picture: a zoomed one scrolls in its frame */
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
 
     /* a slider: the picture centred, Back and Next on either side of it */
@@ -1397,9 +1399,19 @@
       cursor: zoom-in;
     }
 
+    /* zoomed: the dialog grows with the picture, up to the window; past that the frame scrolls */
+    &:has(.shots.zoom) {
+      --dialog-width: 100%;
+
+      width: fit-content;
+      min-width: min(1100px, 100%);
+      max-height: calc(100dvh - 40px);
+    }
+
+    /* the window less the dialog's margins, padding, title and dots */
     & .zoom .shot-frame {
       overflow: auto;
-      max-height: 76vh;
+      max-height: calc(100dvh - 190px);
 
       & .shot-pic {
         max-width: none;
