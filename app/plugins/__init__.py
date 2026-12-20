@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 82
+API_VERSION = 83
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -687,6 +687,26 @@ class Context:
         from app.db import set_setting
 
         set_setting(self.db, f"plugin:{self.plugin.id}", values)
+
+    # each person's own values of the plugin, e.g. their token for a sync (Plugin API 83, #490): one dict per
+    # person, under a key of its own (not ctx.settings, the plugin's settings for everyone); gone with the account
+    def user_settings(self, user_id: int | None = None) -> dict[str, Any]:
+        """This person's own values of the plugin (the current user's when not given), {} when none."""
+        from app import users
+        from app.db import get_setting
+
+        uid = users.current_id() if user_id is None else user_id
+        found = get_setting(self.db, users.personal_key_for(uid, f"plugin-personal:{self.plugin.id}"), {})
+        return dict(found) if isinstance(found, dict) else {}
+
+    def save_user_settings(self, values: dict[str, Any], user_id: int | None = None) -> None:
+        """Replace this person's own values of the plugin with `values`, all of them, as save_settings does
+        (the current user's when not given). Not committed."""
+        from app import users
+        from app.db import set_setting
+
+        uid = users.current_id() if user_id is None else user_id
+        set_setting(self.db, users.personal_key_for(uid, f"plugin-personal:{self.plugin.id}"), dict(values))
 
     def set_field(self, series: Series, key: str, value: Any) -> None:
         from app.models import PluginField

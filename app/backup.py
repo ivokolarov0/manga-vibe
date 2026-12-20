@@ -142,6 +142,8 @@ def _strip_tokens(path: StrPath) -> None:
     conn = sqlite3.connect(path)
     try:
         conn.execute("DELETE FROM setting WHERE key = ?", (TOKEN_KEY,))
+        # each person's own values of a plugin (ctx.user_settings, Plugin API 83): their tokens, often
+        conn.execute("DELETE FROM setting WHERE key LIKE 'plugin-personal:%' OR key LIKE 'user:%:plugin-personal:%'")
         for (key,) in conn.execute("SELECT key FROM setting WHERE key LIKE 'plugin:%'").fetchall():
             if key not in loaded:
                 conn.execute("DELETE FROM setting WHERE key = ?", (key,))
