@@ -21,6 +21,7 @@ def write(path: Path, doc: object) -> Path:
 def test_the_spec_is_checked(tmp_path):
     good = {"plugin": "tracker", "shots": [{"image": "shots/a.png", "page": "#/library"}]}
     assert shots.load_spec(write(tmp_path / "s.json", good))["plugin"] == "tracker"
+    (tmp_path.parent / "outside.epub").write_bytes(b"x")  # there, but not in the spec's folder
     for bad, says in [
         ({"shots": good["shots"]}, '"plugin"'),
         ({"plugin": "x", "shots": []}, "1 to 6"),
@@ -43,6 +44,8 @@ def test_the_spec_is_checked(tmp_path):
         ({"plugin": "x", "books": {"Manga/../x/a.epub": "s.json"}, "shots": good["shots"]}, '"books"'),
         ({"plugin": "x", "books": {"C:/x/a.epub": "s.json"}, "shots": good["shots"]}, '"books"'),
         ({"plugin": "x", "books": {"Manga/A/a.epub": "missing.epub"}, "shots": good["shots"]}, '"books"'),
+        ({"plugin": "x", "books": {"Manga/What?/a.epub": "s.json"}, "shots": good["shots"]}, '"books"'),
+        ({"plugin": "x", "books": {"Manga/A/a.epub": "../outside.epub"}, "shots": good["shots"]}, '"books"'),
     ]:
         with pytest.raises(shots.ShotsError, match=says):
             shots.load_spec(write(tmp_path / "s.json", bad))

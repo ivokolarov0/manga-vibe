@@ -148,7 +148,7 @@ def load_spec(path: Path) -> dict:
         raise ShotsError('"settings" is an object: the plugin\'s settings by key')
     books = spec.get("books", {})
     if not isinstance(books, dict) or not all(
-        _library_path(k) and isinstance(v, str) and (path.parent / v).is_file() for k, v in books.items()
+        _library_path(k) and isinstance(v, str) and _own_file(path.parent, v) for k, v in books.items()
     ):
         raise ShotsError(
             '"books" is {"<library>/<series folder>/<file>": "<a file from the spec\'s folder>"}, '
@@ -177,9 +177,16 @@ def load_spec(path: Path) -> dict:
 
 
 def _library_path(path: str) -> bool:
-    """<library>/<series folder>/<file>: relative, with no empty, . or .. part and no \\ or :."""
+    """<library>/<series folder>/<file>: relative, with no empty, . or .. part and none of \\ : * ? " < > |
+    (which Windows can't have in a name)."""
     parts = path.split("/")
-    return len(parts) >= 3 and "\\" not in path and ":" not in path and all(p.strip(" .") for p in parts)
+    return len(parts) >= 3 and not set(path) & set('\\:*?"<>|') and all(p.strip(" .") for p in parts)
+
+
+def _own_file(folder: Path, name: str) -> bool:
+    """A file inside `folder` (the spec's), so no file from elsewhere on the computer gets in a picture."""
+    file = (folder / name).resolve()
+    return file.is_relative_to(folder.resolve()) and file.is_file()
 
 
 def _whole(v: object, low: float, high: float, whole: bool = True) -> bool:
@@ -348,15 +355,21 @@ def _private(hide: Callable[[bytes], bytes], closed: type[Exception]) -> Callabl
     def handle(route: Any) -> None:
         try:
             r = route.fetch()
-        except closed:  # the page closed while a request that stays open (a plugin listening) was waiting
-            return
-        kind = r.headers.get("content-type", "")
-        if any(k in kind for k in ("json", "html", "javascript", "text/")):
-            # body() is the decoded text and the new one is shorter: the gzip and length headers go
-            headers = {k: v for k, v in r.headers.items() if k.lower() not in ("content-length", "content-encoding")}
-            route.fulfill(status=r.status, headers=headers, body=hide(r.body()))
-        else:
-            route.fulfill(response=r)
+            kind = r.headers.get("content-type", "")
+            if any(k in kind for k in ("json", "html", "javascript", "text/")):
+                # body() is the decoded text and the new one is shorter: the gzip and length headers go
+                drop = ("content-length", "content-encoding")
+                headers = {k: v for k, v in r.headers.items() if k.lower() not in drop}
+                route.fulfill(status=r.status, headers=headers, body=hide(r.body()))
+            else:
+                route.fulfill(response=r)
+        except closed:
+            # the page closed while a request that stays open (a plugin listening) waited, or the request failed:
+            # it fails in the page too (never left waiting), unless the page is gone already
+            try:
+                route.abort()
+            except closed:
+                pass
 
     return handle
 
@@ -398,6 +411,8 @@ def shoot(
                 page.wait_for_load_state("networkidle", timeout=IDLE_WITHIN)
             except sync_api.TimeoutError:  # a request that stays open (a plugin listening for commands): loaded enough
                 pass
+            except Exception as e:  # the page crashed or closed
+                raise ShotsError(f"Shot {n} ({s['page']}): the page didn't load: {str(e).splitlines()[0]}") from e
             for step in s.get("steps") or []:
                 try:
                     _step(page, step)
@@ -441,8 +456,11 @@ def run(plugin: Path, spec_path: Path, index: Path | None, browser: str, headed:
         if where.split("/")[0] not in libraries:
             raise ShotsError(f'"books": {where} is in no library of the demo\'s ({", ".join(libraries)})')
         dest = demo.TMP / "library" / where
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(spec_path.parent / source, dest)
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(spec_path.parent / source, dest)
+        except OSError as e:
+            raise ShotsError(f'"books": {where} can\'t be put in the library: {e}') from e
     _install(plugin, config.PLUGINS_DIR)
     with demo.TestClient(demo.app) as c:
         while demo.walker.status["running"]:
@@ -513,6 +531,10 @@ def main() -> None:
     top = spec.resolve().parent
     if plugin.is_dir() and plugin != top and plugin.is_relative_to(top):
         folder = plugin.relative_to(top).as_posix() + "/"
+        for s in shots:
+            if not s["image"].startswith(folder):
+                print(f"plugin_shots: {s['image']} isn't in the plugin's folder ({folder}): the class can't show it",
+                      file=sys.stderr)  # fmt: skip
     print("\n# or, in a folder plugin's class:\n" + as_python(shots, folder))
 
 
