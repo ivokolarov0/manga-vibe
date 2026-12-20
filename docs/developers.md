@@ -315,6 +315,10 @@ the code) and one `<lang>.po` per language (`bg`, `de`, `ja` so far). English is
   Poedit. An empty one is shown in English. **A new language**: `python -m app.i18n new fr`, then set its
   `Plural-Forms` header (Poedit and the gettext manual list them) and translate; it shows up in Settings →
   Display → Language by itself.
+- **On your own server**, without a checkout: `translations/<lang>.po` in the data folder adds a language or
+  lays your words over the app's (#508; `config.TRANSLATIONS_DIR`, `own_po()` and `template()` in
+  `app/i18n.py`). The order is the owner's file, the app's, then plugins' (which only fill gaps and add no
+  language). See [Translating MangaVibe](translating.md).
 
 ## New features and remote control
 

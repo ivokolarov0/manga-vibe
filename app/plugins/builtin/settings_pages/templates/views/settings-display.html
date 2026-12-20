@@ -31,4 +31,20 @@
               </div>
             </div>
           </div>
+          <!-- translations of your own (#508): .po files in the data folder's translations/ (app/i18n.py); the
+               templates come from /api/translations/template. The data folder is the admin's -->
+          <div class="settings-group" x-show="$store.app.admin">
+            <h3>{{ t("Translations") }}</h3>
+            <div class="settings-card">
+              <div x-field class="setting-row">
+                <span class="label"><span>{{ t("Your own translation") }}</span>
+                  <small>{{ t("Put a .po file named after its language (fr.po, de.po) in the translations folder of MangaVibe's data folder. A new language shows up under Language; one MangaVibe has takes your words over its own, and texts you leave empty keep MangaVibe's. Edit it with Poedit or any text editor, and keep the words in curly brackets as they are.") }}</small></span>
+                <span class="btn-row">
+                  <a class="btn small" href="/api/translations/template" download="messages.pot">{{ t("Blank template") }}</a>
+                  <a class="btn small" x-show="I18N.lang !== 'en'" :href="'/api/translations/template?lang=' + encodeURIComponent(I18N.lang)"
+                     :download="I18N.lang + '.po'" x-text="t('{language} to edit', { language: languageName(I18N.lang) })"></a>
+                </span>
+              </div>
+            </div>
+          </div>
         </section>

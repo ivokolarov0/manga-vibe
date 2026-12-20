@@ -30,6 +30,7 @@ PAGES_DIR = CACHE_DIR / "pages"
 PLUGINS_DIR = DATA_DIR / "plugins"
 PLUGIN_DATA_DIR = DATA_DIR / "plugin-data"  # ctx.data_dir: each plugin's files it can't get again (Plugin API 81)
 CUSTOM_CSS = DATA_DIR / "custom.css"
+TRANSLATIONS_DIR = DATA_DIR / "translations"  # the owner's own <lang>.po files (app/i18n.py, #508)
 
 WEB_DIR = Path(__file__).parent / "web"
 STATIC_DIR = WEB_DIR / "static"  # css/, js/, icons/, manifest.json

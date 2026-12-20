@@ -7,6 +7,12 @@
   in. A text without a translation is shown in English, so a half-done language still works.
 - A folder plugin can ship its own: i18n/<lang>.po next to its __init__.py (Plugin API 27). Its texts
   are added to the app's, for the texts the app's own files don't translate.
+- The owner's own, in the data folder: translations/<lang>.po (config.TRANSLATIONS_DIR, #508), kept across
+  updates and in backups. A language the app doesn't have (fr.po) is added to the ones there are; one it has
+  (de.po) is laid over the app's: its translations win, a text it leaves empty keeps the app's. So the order
+  is the owner's file, the app's, then the plugins'. The plural rule is the app's file's when there is one
+  (another rule would break the app's plural forms), else the owner's. Settings → Display has a template to
+  start from (template()).
 
 Texts are marked in the code with
 - t("Saved") and tn("{n} series", "{n} series", n): in Jinja templates (the page is drawn in the
@@ -39,6 +45,13 @@ DEFAULT_PLURAL = "nplurals=2; plural=(n != 1);"
 
 _lang: ContextVar["str | Lazy"] = ContextVar("mangavibe_lang", default=SOURCE)
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
+# a .po file's name that is a language code: fr, pt-BR, pt_BR, zh-Hant (anything else in the folders is left out)
+LANG_CODE = re.compile(r"[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*")
+
+
+def own_po(lang: str) -> Path:
+    """The owner's own file for a language, in the data folder (it may not be there)."""
+    return config.TRANSLATIONS_DIR / f"{lang}.po"
 
 
 def N_(text: str) -> str:
@@ -202,7 +215,9 @@ _ENGLISH = Catalog(SOURCE)  # no texts: every msgid is shown as it is
 RECHECK_SECONDS = 1.0  # how often catalog() looks at the files again (a plugin switched on, a .po changed)
 # lang -> (when the files were last looked at, what they were: paths and mtimes, the catalog made of them)
 _catalogs: dict[str, tuple[float, tuple, Catalog]] = {}
-_languages: tuple = (None, [])  # (I18N_DIR's mtime, languages()) - the folder changes when a .po is added
+# (when the folders were last looked at, what they were: the app's folder's mtime and the owner's files with
+# theirs, languages()); the app's folder changes when a .po is added, the owner's file may be edited in place
+_languages: tuple[float, tuple, list[str]] = (0.0, (), [])
 
 
 def _stamp(path: Path) -> int | None:
@@ -230,13 +245,30 @@ def _load(lang: str, path: Path) -> Catalog | None:
     return _cache[key]
 
 
+def _po_files(folder: Path) -> list[Path]:
+    try:
+        return sorted(p for p in folder.glob("*.po") if LANG_CODE.fullmatch(p.stem) and p.is_file())
+    except OSError:
+        return []
+
+
 def languages() -> list[str]:
-    """The languages the app has: English, then one per .po file in app/web/i18n, by code."""
+    """The languages there are: English, then one per .po file in app/web/i18n and in the owner's
+    translations folder, by code. An owner's file that can't be read adds no language (it's logged once).
+    The folders are looked at again at most once a second."""
     global _languages
-    stamp = _stamp(I18N_DIR)
-    if stamp is None or _languages[0] != stamp:
-        _languages = (stamp, [SOURCE] + sorted(p.stem for p in I18N_DIR.glob("*.po") if p.stem != SOURCE))
-    return list(_languages[1])
+    now = time.monotonic()
+    if _languages[2] and now - _languages[0] < RECHECK_SECONDS:
+        return list(_languages[2])
+    own = _po_files(config.TRANSLATIONS_DIR)
+    stamp = (str(I18N_DIR), _stamp(I18N_DIR), tuple((str(p), _stamp(p)) for p in own))
+    if _languages[1] != stamp or not _languages[2]:
+        codes = {p.stem for p in _po_files(I18N_DIR)}
+        codes |= {p.stem for p in own if p.stem in codes or _load(p.stem, p) is not None}
+        _languages = (now, stamp, [SOURCE] + sorted(codes - {SOURCE}))
+    else:
+        _languages = (now, stamp, _languages[2])
+    return list(_languages[2])
 
 
 def plugin_po_files(lang: str) -> list[Path]:
@@ -255,8 +287,9 @@ def plugin_po_files(lang: str) -> list[Path]:
 
 
 def catalog(lang: str) -> Catalog:
-    """A language's texts: the app's, then the plugins' for texts the app doesn't translate. A language
-    the app doesn't have is English (no texts: every msgid is shown as it is).
+    """A language's texts: the owner's own (translations/<lang>.po), then the app's, then the plugins' for
+    texts neither translates. A language there's no file for is English (no texts: every msgid is shown as
+    it is).
 
     t() calls this for every text, so the result is kept: the files are looked at again at most once a
     second, and the catalog is only made again when one of them changed (or a plugin was switched on
@@ -269,7 +302,8 @@ def catalog(lang: str) -> Catalog:
         plugin_files = plugin_po_files(lang)
     except Exception:  # noqa: BLE001 - e.g. while the plugins load: the app's own texts
         plugin_files = []
-    files = ([] if lang == SOURCE else [I18N_DIR / f"{lang}.po"]) + plugin_files
+    own = [own_po(lang)] if LANG_CODE.fullmatch(lang) else []
+    files = own + ([] if lang == SOURCE else [I18N_DIR / f"{lang}.po"]) + plugin_files
     stamps = tuple((str(p), _stamp(p)) for p in files)
     if kept is not None and kept[1] == stamps:
         _catalogs[lang] = (now, stamps, kept[2])
@@ -280,22 +314,31 @@ def catalog(lang: str) -> Catalog:
 
 
 def forget() -> None:
-    """Make the catalogs again at the next t() (plugins were loaded, or switched on or off)."""
+    """Make the catalogs again at the next t() (plugins were loaded, or switched on or off), and look at
+    the languages' folders again."""
+    global _languages
     _catalogs.clear()
+    _languages = (0.0, (), [])
 
 
 def _make_catalog(lang: str, plugin_files: Iterable[Path]) -> Catalog:
-    base = _load(lang, I18N_DIR / f"{lang}.po") if lang != SOURCE else None
-    if base is None:
-        base = _ENGLISH if lang == SOURCE else Catalog(lang)
-    # a plugin's broken file is left out (and logged once by _load): the others still count
+    app = _load(lang, I18N_DIR / f"{lang}.po") if lang != SOURCE else None
+    # a broken file (the owner's or a plugin's) is left out, and logged once by _load: the others still count
+    own = _load(lang, own_po(lang)) if LANG_CODE.fullmatch(lang) else None
     extra = [c for c in (_load(lang, p) for p in plugin_files) if c is not None]
-    if not extra:
-        return base
-    merged = Catalog(base.lang, {}, f"nplurals={base.nplurals}; plural={base.plural_expr};")
+    if own is None and not extra:
+        return app or (_ENGLISH if lang == SOURCE else Catalog(lang))
+    rule = app or own  # the app's plural rule when it has the language: its plural forms are made for it
+    plural = f"nplurals={rule.nplurals}; plural={rule.plural_expr};" if rule else DEFAULT_PLURAL
+    merged = Catalog(lang, {}, plural)
     for c in extra:
         merged.messages.update(c.messages)
-    merged.messages.update(base.messages)  # the app's own words win
+    if app is not None:
+        merged.messages.update(app.messages)  # the app's words win over the plugins'
+    if own is not None:  # and the owner's over both (a plural with another number of forms can't be used)
+        merged.messages.update(
+            {k: v for k, v in own.messages.items() if isinstance(v, str) or len(v) == merged.nplurals}
+        )
     return merged
 
 
@@ -315,7 +358,7 @@ def match_language(accept: str | None, available: list[str] | None = None) -> st
                 q = 0
         if code and q > 0:
             wanted.append((-q, i, code.strip().lower()))
-    lower = {a.lower(): a for a in available}
+    lower = {a.lower().replace("_", "-"): a for a in available}  # an owner's pt_BR.po is the browser's pt-BR
     for _, _, code in sorted(wanted):
         if code in lower:
             return lower[code]
@@ -532,6 +575,11 @@ def update_po(po_text: str, found: Found) -> str:
     old = parse_po(po_text)
     header = header_fields(old)
     done = {e["id"]: e["strs"] for e in old if e["id"] and "ctx" not in e}
+    return _render_translated(header or {**POT_HEADER, "Plural-Forms": DEFAULT_PLURAL}, done, found)
+
+
+def _render_translated(header: dict, done: dict[str, dict[int, str]], found: Found) -> str:
+    """A .po file of the texts in `found`, with the translations in `done` (msgid -> strs)."""
     nplurals, _ = plural_parts(header.get("Plural-Forms", DEFAULT_PLURAL))
     entries = []
     for (mid, pl), refs in sorted(found.items(), key=lambda kv: kv[0][0].lower()):
@@ -539,7 +587,40 @@ def update_po(po_text: str, found: Found) -> str:
         if pl is not None:
             strs = {i: strs.get(i, "") for i in range(nplurals)}
         entries.append((mid, pl, refs, strs))
-    return render_po(header or {**POT_HEADER, "Plural-Forms": DEFAULT_PLURAL}, entries)
+    return render_po(header, entries)
+
+
+def template(lang: str | None = None) -> str:
+    """A file to start or bring up to date a translation of your own (Settings → Display, #508): every text
+    the app has now (messages.pot's), with the language's translations filled in, the app's and the owner's
+    own over them, so a word can be changed where it is. No language: the blank template, messages.pot.
+    An owner's file that can't be read is left out (catalog() logs it)."""
+    pot = POT.read_text(encoding="utf-8")
+    if lang is None:
+        return pot
+    if not LANG_CODE.fullmatch(lang):
+        raise ValueError(f"not a language code: {lang}")
+    found: Found = {(e["id"], e.get("plural")): e["refs"] for e in parse_po(pot) if e["id"] and "ctx" not in e}
+    header = {**POT_HEADER, "Language": lang, "Plural-Forms": DEFAULT_PLURAL}
+    done: dict[str, dict[int, str]] = {}
+    app_rule = None
+    for path in ([] if lang == SOURCE else [I18N_DIR / f"{lang}.po"]) + [own_po(lang)]:
+        try:
+            entries = parse_po(path.read_text(encoding="utf-8"))
+            fields = header_fields(entries)
+            plural_parts(fields.get("Plural-Forms", DEFAULT_PLURAL))  # a rule that isn't one: the file's left out
+        except (OSError, ValueError):
+            continue
+        header.update(fields)
+        if path.parent == I18N_DIR:
+            app_rule = fields.get("Plural-Forms")
+        for e in entries:
+            if e["id"] and "ctx" not in e and any(e["strs"].values()):
+                done[e["id"]] = e["strs"]
+    header["Language"] = lang
+    if app_rule:  # the app's rule, as catalog() uses it
+        header["Plural-Forms"] = app_rule
+    return _render_translated(header, done, found)
 
 
 def placeholders(text: str) -> set[str]:

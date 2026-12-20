@@ -8,6 +8,7 @@ The file is a .zip:
   libraries, and the app's and the plugins' settings.
 - covers/: the posters (downloaded, uploaded or picked from a page). An uploaded one exists nowhere else.
 - custom.css: the owner's own styles.
+- translations/: the owner's own translations, <lang>.po (app/i18n.py, #508).
 The manga files are not in it, nor the caches (thumbnails, resized pages: made again) or the plugins
 installed into /data/plugins (their settings are in the database; install them again).
 
@@ -52,6 +53,7 @@ MANIFEST = "manifest.json"
 DB_NAME = "mangavibe.db"
 COVERS = "covers/"
 CSS_NAME = "custom.css"
+TRANSLATIONS = "translations/"
 KEEP_SAFETY_COPIES = 3
 ACTIVITY_LOG = "activity-log"  # the plugin `include_activity` (the old activity_log=true) includes
 _SAFE_NAME = re.compile(r"^(?!\.\.?$)[\w.-]+$")  # a plain file name: not "." or ".."
@@ -255,7 +257,16 @@ def export_to(
                         z.write(f, COVERS + f.name, compress_type=zipfile.ZIP_STORED)
             if config.CUSTOM_CSS.is_file():
                 z.write(config.CUSTOM_CSS, CSS_NAME)
+            for f in _translation_files(config.TRANSLATIONS_DIR):
+                z.write(f, TRANSLATIONS + f.name)
     return manifest
+
+
+def _translation_files(folder: Path) -> list[Path]:
+    """The owner's .po files in a translations folder (plain names only)."""
+    if not folder.is_dir():
+        return []
+    return sorted(f for f in folder.iterdir() if f.is_file() and f.suffix == ".po" and _SAFE_NAME.match(f.name))
 
 
 # ---------------------------------------------------------------- import
@@ -337,38 +348,53 @@ def safety_copy(prefix: str = "before-import") -> Path:
 
 
 def _unpack_files(z: zipfile.ZipFile, work: Path) -> Path:
-    """The file's posters and custom.css, unpacked into work/new before anything on the server
+    """The file's posters, custom.css and translations, unpacked into work/new before anything on the server
     changes (a bad entry or a full disk stops the import here, with nothing replaced)."""
     new = work / "new"
     (new / "covers").mkdir(parents=True)
+    (new / "translations").mkdir()
     for n in z.namelist():
-        name = n[len(COVERS) :]
-        if n.startswith(COVERS) and _SAFE_NAME.match(name):
-            with z.open(n) as src, open(new / "covers" / name, "wb") as dst:
-                shutil.copyfileobj(src, dst)
+        for prefix, folder in ((COVERS, "covers"), (TRANSLATIONS, "translations")):
+            name = n[len(prefix) :]
+            if n.startswith(prefix) and _SAFE_NAME.match(name) and (folder == "covers" or name.endswith(".po")):
+                with z.open(n) as src, open(new / folder / name, "wb") as dst:
+                    shutil.copyfileobj(src, dst)
     if CSS_NAME in z.namelist():
         (new / CSS_NAME).write_bytes(z.read(CSS_NAME))
     return new
 
 
 def _swap_files(new: Path, old: Path) -> None:
-    """Put the posters and custom.css from `new` in place; this server's go to `old`, for _put_back().
-    The old posters go: series ids now mean the file's series. No custom.css in the file: none after."""
+    """Put the posters, custom.css and translations from `new` in place; this server's go to `old`, for
+    _put_back(). The old posters go: series ids now mean the file's series. No custom.css (or translations)
+    in the file: none after. Other files in the translations folder (not .po) stay."""
     (old / "covers").mkdir(parents=True)
+    (old / "translations").mkdir()
     config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     for f in list(config.COVERS_DIR.iterdir()):
         if f.is_file():
             shutil.move(f, old / "covers" / f.name)
     if config.CUSTOM_CSS.is_file():
         shutil.move(config.CUSTOM_CSS, old / CSS_NAME)
+    for f in _translation_files(config.TRANSLATIONS_DIR):
+        shutil.move(f, old / "translations" / f.name)
     for f in (new / "covers").iterdir():
         shutil.move(f, config.COVERS_DIR / f.name)
     if (new / CSS_NAME).is_file():
         shutil.move(new / CSS_NAME, config.CUSTOM_CSS)
+    _move_translations(new / "translations")
+
+
+def _move_translations(src: Path) -> None:
+    files = _translation_files(src)
+    if files:
+        config.TRANSLATIONS_DIR.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        shutil.move(f, config.TRANSLATIONS_DIR / f.name)
 
 
 def _put_back(old: Path) -> None:
-    """Undo _swap_files() (as far as it got): this server's posters and custom.css again."""
+    """Undo _swap_files() (as far as it got): this server's posters, custom.css and translations again."""
     if not (old / "covers").is_dir():
         return
     for f in list(config.COVERS_DIR.iterdir()):
@@ -379,6 +405,10 @@ def _put_back(old: Path) -> None:
     config.CUSTOM_CSS.unlink(missing_ok=True)
     if (old / CSS_NAME).is_file():
         shutil.move(old / CSS_NAME, config.CUSTOM_CSS)
+    if (old / "translations").is_dir():
+        for f in _translation_files(config.TRANSLATIONS_DIR):
+            f.unlink(missing_ok=True)
+        _move_translations(old / "translations")
 
 
 def _clear_caches() -> None:
@@ -389,7 +419,7 @@ def _clear_caches() -> None:
 
 
 def import_from(src: Path) -> dict:
-    """Replace the database, posters and custom.css with the export in `src`. Raises ImportRefused
+    """Replace the database, posters, custom.css and translations with the export in `src`. Raises ImportRefused
     (a file that can't be imported: nothing changed) or Busy (a scan is running)."""
     from app import db as database
     from app.metadata import worker
