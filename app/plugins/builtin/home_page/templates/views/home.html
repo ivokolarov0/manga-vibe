@@ -48,7 +48,7 @@
       {% endblock %}
       {% block rows %}
       <template x-for="sec in ($store.home.sections || []).filter((s) => s !== hero)" :key="sec.id">
-        <section class="home-row" x-data="homeRow()" :aria-labelledby="'home-row-' + sec.id">
+        <section class="home-row" x-data="homeRow()" :data-plugin="sec.plugin || null" :aria-labelledby="'home-row-' + sec.id">
           <div class="home-row-head">
             <h2 :id="'home-row-' + sec.id" x-text="sec.title"></h2>
             <a class="home-see-all" x-show="sec.see_all" :href="sec.see_all"

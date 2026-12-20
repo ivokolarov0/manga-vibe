@@ -842,6 +842,51 @@ class Tracker(Plugin):
     ]
 ```
 
+**Taking them.** Don't measure rectangles by hand: `demo/plugin_shots.py` takes the pictures and works the
+rectangles out. It runs MangaVibe on the online demo's made-up library with your plugin installed and
+switched on, opens each page in a browser, and outlines what your plugin added. The app marks everything a
+plugin adds with `data-plugin="<id>"`: your markup in the page's slots, your series-page dropdowns, buttons
+and book labels, your Home rows, your Settings pages, and your reader buttons and boxes. Describe the shots
+in a `screenshots.json` next to your plugin:
+
+```json
+{
+  "plugin": "tracker",
+  "viewport": [1280, 800],
+  "shots": [
+    {"image": "shots/series-page.png", "caption": "Adds a Sync button to the series page",
+     "page": "#/series/{series:Starlight Courier}"},
+    {"image": "shots/sync-dialog.png", "caption": "Clicking it opens this",
+     "page": "#/series/{series:Starlight Courier}",
+     "steps": [{"click": "[data-plugin=tracker] button"}, {"wait": 500}],
+     "highlight": [".tracker-dialog"]}
+  ]
+}
+```
+
+- `page`: the app's address. `{series:<folder>}` and `{book:<folder>:<n>}` become the demo's ids (its
+  series are listed in `demo/library.py`, e.g. *Starlight Courier*).
+- `steps` (optional) run first: `click` (add `"force": true` for something under another element, like the
+  reader's buttons), `hover`, `fill` (`[selector, text]`), `press` (a key), `wait` (milliseconds) and
+  `wait_for` (a selector).
+- `highlight` (optional): CSS selectors of what to outline, `[data-plugin="<id>"]` when left out. Each
+  element found is its own rectangle; one inside another is left out.
+- Also optional: `theme` (`"dark"` or `"light"`), `settings` (your plugin's settings, as its page saves
+  them) and, per shot, `pad` (room around each rectangle, 6 CSS pixels by default).
+
+```bash
+pip install playwright && python -m playwright install firefox   # once
+# from your plugin's repo: name the plugin itself, its folder (the one with __init__.py) or its .py file
+python ../manga-vibe/demo/plugin_shots.py tracker --spec screenshots.json --index plugins.json
+```
+
+The plugin is what gets installed, so give its folder, not the repo, unless its `__init__.py` is at the
+repo's top (then `.` does). The spec is `screenshots.json` next to the plugin unless `--spec` says where.
+It writes the pictures (paths from the spec's folder), prints the `screenshots` list, both as JSON and as
+the class's `Screenshot(...)` lines, and with `--index` puts the list in your entry of that `plugins.json`.
+`--headed` shows the browser while it works, and `--browser chromium` uses Chromium instead of Firefox. The
+pages show the demo's folders as `/manga/...`, never where you ran it.
+
 ## Your own API and UI
 
 Plugin API 7 (API and markup) and 8 (the hooks below). Some of the app's own features are plugins built
