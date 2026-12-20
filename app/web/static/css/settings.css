@@ -1060,8 +1060,11 @@
     }
 
     & .shots {
-      max-width: 560px;
-      margin: 10px 0 6px;
+      margin: 12px 0 6px;
+
+      & .shot-frame {
+        max-width: min(560px, 100%);
+      }
     }
 
     & .plugin-actions {
@@ -1207,12 +1210,25 @@
      so it stays sharp and takes the theme's colour; the rest is dimmed a little. */
   .shots {
     display: grid;
-    gap: 8px;
+    gap: 10px;
+
+    /* a slider: the picture centred, Back and Next on either side of it */
+    & .shot-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    & .shot-nav {
+      flex: none;
+      touch-action: manipulation;
+    }
 
     /* the frame (it scrolls when zoomed) > the picture and its outlines, exactly as big as the picture */
     & .shot-frame {
       position: relative;
-      justify-self: center;
+      min-width: 0;
       max-width: 100%;
       overflow: hidden;
       border: 1px solid var(--border);
@@ -1276,20 +1292,93 @@
       }
     }
 
+    /* the caption over the picture's bottom edge, on a dark fade so it reads over any picture; shown while
+       the pointer is on the picture or something in the slider has the keyboard's focus, and always on a
+       touch screen (no hover there) */
     & .shot-caption {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-height: 30px;
+      position: absolute;
+      inset: auto 0 0;
+      padding: 28px 14px 10px;
+      background: linear-gradient(to top, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.55) 60%, transparent);
+      color: #fff;
       font-size: 13px;
+      line-height: 1.4;
+      text-wrap: pretty;
+      opacity: 0;
+      pointer-events: none;
+    }
 
-      & .text {
-        flex: 1;
+    & .shot-frame:hover .shot-caption,
+    &:has(:focus-visible) .shot-caption {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      & .shot-caption {
+        opacity: 1;
       }
+    }
 
-      & .n {
-        color: var(--faint);
-        font-variant-numeric: tabular-nums;
+    @media (prefers-reduced-motion: no-preference) {
+      & .shot-caption {
+        transition: opacity var(--fast);
+      }
+    }
+
+    &.zoom .shot-caption {
+      display: none;
+    }
+
+    /* a dot for each picture: a 24px target around an 8px dot; the one shown is a wider pill, not only
+       another colour */
+    & .shot-dots {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+
+      & button {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        background: none;
+        border: 0;
+        border-radius: 12px;
+        cursor: pointer;
+        touch-action: manipulation;
+
+        &::before {
+          content: "";
+          width: 8px;
+          height: 8px;
+          border-radius: 4px;
+          background: var(--faint);
+        }
+
+        &:hover::before {
+          background: var(--muted);
+        }
+
+        &[aria-current="true"] {
+          width: 34px;
+
+          &::before {
+            width: 22px;
+            background: var(--accent);
+          }
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--accent);
+          outline-offset: -2px;
+        }
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      & .shot-dots button::before {
+        transition: width var(--fast), background-color var(--fast);
       }
     }
   }
