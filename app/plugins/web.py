@@ -19,6 +19,8 @@ markup in place (app.js, from GET /api/plugins/<id>/ui); no reload.
 import html as html_lib
 import logging
 import re
+import time
+import traceback
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
@@ -592,6 +594,24 @@ def view(ctx: TemplateContext, name: str, **values: object) -> Markup:
     raise RuntimeError(f"No plugin could draw the {name} view (tried {', '.join(tried)})")
 
 
+LOG_AGAIN = 3600  # seconds before the same failure is logged again
+# (plugin id, what failed, the error's kind, the file and line that raised it) -> time.monotonic() when logged
+_logged: dict[tuple[str, str, str, str, int], float] = {}
+
+
+def log_failure(plugin: Plugin, what: str, e: Exception) -> None:
+    """Log a plugin's failure with its traceback, the same one at most once in LOG_AGAIN seconds: for what
+    the Plugins page asks again every few seconds. The same one is the same kind from the same line; its
+    text may differ each time ("retry in 41s")."""
+    file, line = "", 0
+    if frames := traceback.extract_tb(e.__traceback__):
+        file, line = frames[-1].filename, frames[-1].lineno or 0
+    key, now = (plugin.id, what, type(e).__name__, file, line), time.monotonic()
+    if key not in _logged or now - _logged[key] >= LOG_AGAIN:
+        _logged[key] = now
+        log.error("Plugin %s: %s failed", plugin.id, what, exc_info=e)
+
+
 def view_warnings(plugin: Plugin) -> list[str]:
     """What's wrong with the views this plugin draws, for Settings -> Plugins: a template that's
     missing or doesn't render, or a slot it leaves out (other plugins' markup there won't show)."""
@@ -615,7 +635,8 @@ def view_warnings(plugin: Plugin) -> list[str]:
             out.append(f"Its {name} view has no templates/{spec['template']}: the built-in one is used")
             continue
         except Exception as e:  # noqa: BLE001 - a plugin's template: whatever it does wrong is its warning
-            out.append(f"Its {name} view fails ({type(e).__name__}: {e}): the built-in one is used")
+            log_failure(plugin, f"its {name} view", e)
+            out.append(f"Its {name} view fails ({type(e).__name__}, see the server's log): the built-in one is used")
             continue
         for part, what in spec.get("parts", {}).items():
             if part not in parts:

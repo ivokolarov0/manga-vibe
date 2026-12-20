@@ -19,6 +19,7 @@ from app import users
 from app.db import get_setting
 from app.i18n import N_, t
 from app.metadata import editions
+from app.metadata.http import ProviderError
 from app.models import Book, Library, Progress, Series, SeriesRead, SeriesState, SeriesTotal
 
 
@@ -33,6 +34,14 @@ class Route(APIRoute):
         if isinstance(response_model, DefaultPlaceholder):
             response_model = None
         super().__init__(path, endpoint, response_model=response_model, **kwargs)
+
+
+def error_text(e: Exception) -> str:
+    """What the page says about a plugin's failure. A ProviderError's message is written for people; another
+    exception's text can have paths or SQL in it, so only its kind is told (the caller logs the rest)."""
+    if isinstance(e, ProviderError):
+        return e.message
+    return t("{kind}. The server's log has the details.", kind=type(e).__name__)
 
 
 # ---- the current user's own (app/users.py) in SQL

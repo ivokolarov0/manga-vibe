@@ -204,7 +204,12 @@ def mark_started() -> None:
 
 
 def _why(e: BaseException) -> str:
-    """A short, readable reason for a failed GitHub request."""
+    """A short, readable reason for a failed check or update."""
+    return _why_github(e) or str(e)
+
+
+def _why_github(e: BaseException) -> str:
+    """Why a request to GitHub failed, or "" when `e` is something else."""
     if isinstance(e, httpx.HTTPStatusError):
         code = e.response.status_code
         if code == 404:
@@ -214,7 +219,7 @@ def _why(e: BaseException) -> str:
         return f"GitHub answered {code}"
     if isinstance(e, httpx.RequestError):
         return "GitHub is not reachable. Is the NAS online?"
-    return str(e)
+    return ""
 
 
 def failed_sha() -> str | None:
@@ -873,7 +878,8 @@ def versions() -> dict:
             found[v["sha"]] = {**v, "on_disk": False, "builtin": False}
     except Exception as e:  # noqa: BLE001 - as above: the versions on disk are still listed
         log.warning("Could not list the releases: %s", e)
-        error = f"Could not list the earlier versions on GitHub. {_why(e)}"
+        why = _why_github(e) or "The server's log has the details."
+        error = f"Could not list the earlier versions on GitHub. {why}"
     for sha, meta in _on_disk().items():
         found[sha] = {**meta, **found.get(sha, {}), "on_disk": True, "builtin": False}
     img = image_sha()
@@ -918,8 +924,9 @@ def _target(sha: str) -> tuple[str | None, Path | None]:
         raise RuntimeError("That version isn't in the list. Open the list of versions again.")
     if v["builtin"]:
         return None, config.BUILTIN_DIR
-    d = code_dir() / sha
-    return sha, d if v["on_disk"] and (d / "app" / "main.py").is_file() else None
+    found = v["sha"]  # the list's own, not the text asked for: it becomes a folder's name
+    d = code_dir() / found
+    return found, d if v["on_disk"] and (d / "app" / "main.py").is_file() else None
 
 
 def check_rollback(sha: str, db_choice: str | None = None) -> None:
@@ -934,7 +941,8 @@ def rollback(sha: str, db_choice: str | None = None, downloader: Downloader | No
     left = current()["sha"]
     target, folder = _target(sha)
     if folder is None:
-        folder = _prepare(sha, downloader or _download, meta=offered[sha])
+        meta = offered[sha]
+        folder = _prepare(meta["sha"], downloader or _download, meta=meta)
     _go(target, _migrations_of(folder), db_choice)
     log.info("Went back from version %s to %s", (left or "?")[:7], sha[:7])
     return left

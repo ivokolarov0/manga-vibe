@@ -24,6 +24,7 @@ Its API, at /api/plugins/want-to-read/api/:
 import csv
 import hashlib
 import io
+import logging
 import re
 from collections.abc import Iterable
 from datetime import datetime, UTC
@@ -54,6 +55,8 @@ from app.plugins.sdk import (
     visible_series,
 )
 from app.plugins.web import plugin_ctx
+
+log = logging.getLogger("mangavibe.plugins")
 
 HERE = Path(__file__).parent
 ID = "want-to-read"
@@ -316,9 +319,10 @@ def search(
                 continue
             found += [_from_data(c.data, pid, site, c.provider_id, c.url, c.cover_url) for c in p.search(pctx, q)[:10]]
         except http.ProviderError as e:
-            errors.append(str(e))
-        except (KeyError, TypeError, ValueError, AttributeError) as e:  # an answer of a shape not expected
-            errors.append(f"{site}: {e!r}")
+            errors.append(e.message)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            log.exception("Searching %s failed", site)
+            errors.append(t("{site}: an answer of an unexpected shape", site=site))
     # the same series from both sites: once, with the ids both know (so it's found in the library by either)
     merged: list[dict] = []
     for f in found:

@@ -288,7 +288,7 @@ def test_daily_check_only_looks(client, gh):
     with SessionLocal() as db:
         plugin_updates.run_daily(db)
     assert info(client)["version"] == "1.0.0" and info(client)["update"]["available"]
-    assert not [u for u in gh.requests if "raw.githubusercontent.com" in u]  # nothing downloaded
+    assert not [u for u in gh.requests if httpx.URL(u).host == "raw.githubusercontent.com"]  # nothing downloaded
     with SessionLocal() as db:  # checked less than a day ago: GitHub isn't asked again
         before = len(gh.requests)
         plugin_updates.run_daily(db)

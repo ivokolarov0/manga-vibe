@@ -401,3 +401,48 @@ def test_password_hash():
     assert shelves.check_password("pässword", h)
     assert not shelves.check_password("password", h)
     assert not shelves.check_password("x", None) and not shelves.check_password("x", "garbage")
+
+
+def test_a_cookie_only_gets_our_own_tokens_back(client, comics):
+    """What a browser makes up in the unlock cookie isn't sent back; a real unlock of another library stays."""
+    cid, manga = shelf_named(client, "comics")["id"], shelf_named(client, "manga")["id"]
+    client.put(f"{L}/shelves/{cid}/password", json={"password": "secret"})
+    real = client.cookies.get(shelves.COOKIE)
+    try:
+        sid, ver, exp, sig = real.split(".")
+        forged = f"{sid}.{ver}.{int(exp) + 9999}.{sig}"
+        client.cookies.clear()
+        client.cookies.set(shelves.COOKIE, f"junk-99.1.2.x-{forged}")
+        assert shelf_named(client, "comics")["locked"]
+        r = client.post(f"{L}/shelves/{manga}/lock")
+        assert "junk" not in r.headers["set-cookie"] and sig not in r.headers["set-cookie"]
+        with SessionLocal() as db:
+            assert shelves.cookie_without(db, f"junk-{real}", manga) == real
+            assert shelves.cookie_without(db, f"junk-{real}", cid) == ""
+    finally:
+        client.cookies.clear()
+
+
+def test_a_password_removal_that_isnt_saved_unlocks_nothing(client, comics, monkeypatch):
+    from sqlalchemy.orm import Session
+
+    cid = shelf_named(client, "comics")["id"]
+    client.put(f"{L}/shelves/{cid}/password", json={"password": "secret"})
+    client.post(f"{L}/shelves/lock")
+    one = {"current": "secret", "password": ""}
+
+    def full(self):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr(Session, "commit", full)
+        with pytest.raises(OSError, match="disk full"):
+            client.put(f"{L}/shelves/{cid}/password", json=one)
+    assert shelves.protected_hint is not False
+    assert shelf_named(client, "comics")["locked"] and "Comic One" not in names(client)
+
+
+def test_a_wrong_clear_library_password_isnt_logged(client, caplog):
+    with SessionLocal() as db:
+        shelves.clear_from_env(db, "my-real-password")
+    assert "no library" in caplog.text and "my-real-password" not in caplog.text

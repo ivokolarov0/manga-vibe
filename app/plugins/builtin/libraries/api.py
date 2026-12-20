@@ -171,12 +171,17 @@ def set_password(
     shelf.password_hash = shelves.hash_password(body.password) if body.password else None
     shelf.lock_version = (shelf.lock_version or 0) + 1
     shelf.made_for_folder = None  # set up by the owner: kept when its folder goes
-    cookie = shelves.cookie_without(request.cookies.get(shelves.COOKIE), shelf.id)
     if shelf.password_hash:
-        cookie = shelves.cookie_with(cookie, shelves.make_token(db, shelf))
         shelves.protected_hint = True
     db.commit()
     shelves.invalidate()
+    # only once it's saved: checking the cookie caches which libraries have a password, for every browser
+    old = request.cookies.get(shelves.COOKIE)
+    if shelf.password_hash:
+        cookie = shelves.cookie_with(db, old, shelf)
+        db.commit()  # the signing key, the first time
+    else:
+        cookie = shelves.cookie_without(db, old, shelf.id)
     _set_cookie(response, cookie)
     activity.log(
         "library.password_set" if shelf.password_hash else "library.password_removed",
@@ -198,16 +203,16 @@ def unlock(
     if not shelf.password_hash:
         return {"ok": True}
     _verify_or_403(shelf, body.password)
-    token = shelves.make_token(db, shelf)
+    cookie = shelves.cookie_with(db, request.cookies.get(shelves.COOKIE), shelf)
     db.commit()  # the signing key, the first time
-    _set_cookie(response, shelves.cookie_with(request.cookies.get(shelves.COOKIE), token))
+    _set_cookie(response, cookie)
     return {"ok": True, "hours": shelves.UNLOCK_HOURS}
 
 
 @router.post("/{shelf_id}/lock")
-def lock(shelf_id: int, request: Request, response: Response) -> dict:
+def lock(shelf_id: int, request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
     """Lock now: this browser needs the password again."""
-    _set_cookie(response, shelves.cookie_without(request.cookies.get(shelves.COOKIE), shelf_id))
+    _set_cookie(response, shelves.cookie_without(db, request.cookies.get(shelves.COOKIE), shelf_id))
     return {"ok": True}
 
 

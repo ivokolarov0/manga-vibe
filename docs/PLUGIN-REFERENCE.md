@@ -298,7 +298,8 @@ class Tracker(Plugin):
 ### A status line
 
 `status()` is the short line under the plugin in Settings. Keep it quick: it's asked again every few
-seconds while the page is open.
+seconds while the page is open. If it raises, the line only names the kind of error and the traceback is in
+the server's log; a `ctx.http.ProviderError`'s message is shown as it is. Actions and `handle_web()` do the same.
 
 ```python
 # "Connected" or "Not connected" under the plugin's name

@@ -132,6 +132,8 @@
     mermaidLoaded ||= new Promise((done, fail) => {
       const script = document.createElement("script");
       script.src = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js";
+      script.integrity = "sha512-6a80OTZVmEJhqYJUmYd5z8yHUCDlYnj6q9XwB/gKOEyNQV/Q8u+XeSG59a2ZKFEHGTYzgfOQKYEBtrZV7vBr+Q==";
+      script.crossOrigin = "anonymous";
       script.onload = done;
       script.onerror = fail;
       document.head.append(script);

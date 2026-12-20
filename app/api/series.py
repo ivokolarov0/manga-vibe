@@ -24,6 +24,7 @@ from app.api.common import (
     continue_target,
     continue_targets,
     emit_reading_events,
+    error_text,
     get_or_404,
     now,
     poster_version,
@@ -736,7 +737,7 @@ def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody, db: S
     except Exception as e:
         db.rollback()
         log.exception("Plugin %s failed in set_choice(%r)", p.id, key)
-        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
+        raise HTTPException(500, t("Plugin error: {error}", error=error_text(e))) from None
     return action_result(result)
 
 
@@ -752,7 +753,7 @@ def run_action(series_id: int, plugin_id: str, action_key: str, db: Session = De
     except Exception as e:
         db.rollback()
         log.exception("Plugin %s failed in run_action(%r)", p.id, action_key)
-        raise HTTPException(500, t("Plugin error: {error}", error=f"{type(e).__name__}: {e}")) from None
+        raise HTTPException(500, t("Plugin error: {error}", error=error_text(e))) from None
     return action_result(result)
 
 

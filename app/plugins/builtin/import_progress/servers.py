@@ -15,6 +15,7 @@ want-to-read list (POST /api/want-to-read/v2).
 """
 
 import base64
+import logging
 import re
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any, Protocol
@@ -22,6 +23,8 @@ from typing import Any, Protocol
 import httpx
 
 from app.plugins.sdk import N_  # the messages: the app's error handler shows them in the person's language
+
+log = logging.getLogger("mangavibe.plugins")
 
 PAGE = 500
 MAX_PAGES = 200  # 100,000 books at most
@@ -45,7 +48,8 @@ class Direct:
             with httpx.Client(timeout=30, follow_redirects=True) as c:
                 r = c.request(method, url, **kw)
         except httpx.HTTPError as e:
-            raise self.ProviderError(f"{_server(url)} unreachable: {e}") from None
+            log.warning("%s unreachable: %s", _server(url), e)
+            raise self.ProviderError(f"{_server(url)} unreachable ({type(e).__name__})") from None
         if r.status_code >= 400:
             raise self.ProviderError(f"{_server(url)} answered {r.status_code}", r.status_code)
         return r
@@ -88,8 +92,9 @@ def _call(http: Http, method: str, url: str, **kw: Any) -> Any:
         if getattr(e, "status", None) in (401, 403):
             raise ServerError(N_("The server refused the login: check the key (or name and password)")) from None
         raise ServerError(str(e)) from None
-    except Exception as e:  # noqa: BLE001 - e.g. a malformed address: what went wrong, not a trace
-        raise ServerError(f"{_server(url)}: {e}") from None
+    except Exception as e:  # e.g. a malformed address
+        log.exception("Asking %s failed", _server(url))
+        raise ServerError(f"{_server(url)}: {type(e).__name__}") from None
     try:
         return r.json()
     except ValueError:

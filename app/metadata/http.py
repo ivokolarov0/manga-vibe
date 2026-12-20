@@ -37,6 +37,7 @@ transport = None  # tests put an httpx.MockTransport here
 class ProviderError(Exception):
     def __init__(self, message: str, status: int | None = None) -> None:
         super().__init__(message)
+        self.message = message  # written for people: the page may show it (never another exception's text)
         self.status = status  # the HTTP status code, or None when the site couldn't be reached
 
 
@@ -98,7 +99,8 @@ def request(method: str, url: str, retries: int = 4, **kw: Any) -> httpx.Respons
                 r = c.request(method, url, **kw)
         except httpx.HTTPError as e:
             if attempt == retries:
-                raise ProviderError(f"{host} unreachable: {e}") from e
+                log.warning("%s unreachable: %s", host, e)
+                raise ProviderError(f"{host} unreachable ({type(e).__name__})") from e  # shown to people
             log.warning("%s: %s, retrying in %ss", host, e, delay)
         else:
             if r.status_code == 429 or r.status_code >= 500:

@@ -152,3 +152,15 @@ def test_search_by_link(client, monkeypatch):
     assert [x["shown"] for x in r["results"]] == ["Linked"]
     assert r["results"][0]["ids"] == {"anilist": "990003"} and r["results"][0]["authors"] == "A"
     assert r["results"][0]["have"] is None and r["results"][0]["wanted"] is False
+
+
+def test_search_doesnt_show_an_exceptions_text(client, monkeypatch):
+    from app.plugins import manager
+
+    def broken(ctx, q, year=None):
+        raise KeyError("internal detail")
+
+    for pid in w.PROVIDERS:
+        monkeypatch.setattr(manager.plugins[pid], "search", broken)
+    r = client.get(f"{API}/search", params={"q": "x"})
+    assert len(r.json()["errors"]) == 2 and "unexpected shape" in r.text and "internal detail" not in r.text

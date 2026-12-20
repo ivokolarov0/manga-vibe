@@ -7313,6 +7313,10 @@ msgstr "{key} трябва да е ден, например 2026-11-27"
 msgid "{key} must be a whole number"
 msgstr "{key} трябва да е цяло число"
 
+#: app/api/common.py
+msgid "{kind}. The server's log has the details."
+msgstr "{kind}. Подробностите са в дневника на сървъра."
+
 #: app/api/system.py
 msgid "{label}: not one of the options"
 msgstr "{label}: не е от възможностите"
@@ -7724,6 +7728,10 @@ msgstr "{row} е скрит на началната страница"
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
 msgstr "{row} се показва на началната страница"
+
+#: app/plugins/builtin/want_to_read/__init__.py
+msgid "{site}: an answer of an unexpected shape"
+msgstr "{site}: отговор в неочакван вид"
 
 #: app/web/static/js/app.js
 msgid "{source} is the main source now"
