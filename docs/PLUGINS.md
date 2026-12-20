@@ -884,6 +884,9 @@ in a `screenshots.json` next to your plugin:
   element found is its own rectangle; one inside another is left out.
 - Also optional: `theme` (`"dark"` or `"light"`), `settings` (your plugin's settings, as its page saves
   them) and, per shot, `pad` (room around each rectangle, 6 CSS pixels by default).
+- `books` (optional): files of your own put in the demo's library first, for a plugin that reads something
+  the demo has none of, e.g. `{"Manga/Moon Letters/Moon Letters v01.epub": "shots/sample.epub"}` (where in
+  the library: a path from the spec's folder). Then `{book:Moon Letters:1}` opens it.
 
 ```bash
 pip install playwright && python -m playwright install firefox   # once
@@ -895,6 +898,9 @@ The plugin is what gets installed, so give its folder, not the repo, unless its 
 repo's top (then `.` does). The spec is `screenshots.json` next to the plugin unless `--spec` says where.
 It writes the pictures (paths from the spec's folder), prints the `screenshots` list, both as JSON and as
 the class's `Screenshot(...)` lines, and with `--index` puts the list in your entry of that `plugins.json`.
+A folder plugin needs both, with different paths: the entry's start at the repo's top, the class's in the
+plugin's folder. So keep the spec at the repo's top with paths like `tracker/shots/series-page.png`: the
+printed class lines then start at `shots/`.
 `--headed` shows the browser while it works, and `--browser chromium` uses Chromium instead of Firefox. The
 pages show the demo's folders as `/manga/...`, never where you ran it.
 

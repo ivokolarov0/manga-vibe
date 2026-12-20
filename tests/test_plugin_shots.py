@@ -21,6 +21,7 @@ def write(path: Path, doc: object) -> Path:
 def test_the_spec_is_checked(tmp_path):
     good = {"plugin": "tracker", "shots": [{"image": "shots/a.png", "page": "#/library"}]}
     assert shots.load_spec(write(tmp_path / "s.json", good))["plugin"] == "tracker"
+    (tmp_path.parent / "outside.epub").write_bytes(b"x")  # there, but not in the spec's folder
     for bad, says in [
         ({"shots": good["shots"]}, '"plugin"'),
         ({"plugin": "x", "shots": []}, "1 to 6"),
@@ -38,6 +39,13 @@ def test_the_spec_is_checked(tmp_path):
         ({"plugin": "x", "shots": [{**good["shots"][0], "steps": {"click": ".x"}}]}, '"steps"'),
         ({"plugin": "x", "shots": [{**good["shots"][0], "pad": "6"}]}, '"pad"'),
         ({"plugin": "x", "shots": [{**good["shots"][0], "settle": -1}]}, '"settle"'),
+        ({"plugin": "x", "books": ["a.epub"], "shots": good["shots"]}, '"books"'),
+        ({"plugin": "x", "books": {"Manga/a.epub": "s.json"}, "shots": good["shots"]}, '"books"'),
+        ({"plugin": "x", "books": {"Manga/../x/a.epub": "s.json"}, "shots": good["shots"]}, '"books"'),
+        ({"plugin": "x", "books": {"C:/x/a.epub": "s.json"}, "shots": good["shots"]}, '"books"'),
+        ({"plugin": "x", "books": {"Manga/A/a.epub": "missing.epub"}, "shots": good["shots"]}, '"books"'),
+        ({"plugin": "x", "books": {"Manga/What?/a.epub": "s.json"}, "shots": good["shots"]}, '"books"'),
+        ({"plugin": "x", "books": {"Manga/A/a.epub": "../outside.epub"}, "shots": good["shots"]}, '"books"'),
     ]:
         with pytest.raises(shots.ShotsError, match=says):
             shots.load_spec(write(tmp_path / "s.json", bad))
@@ -45,6 +53,7 @@ def test_the_spec_is_checked(tmp_path):
     with pytest.raises(shots.ShotsError, match="Can't read"):
         shots.load_spec(tmp_path / "broken.json")
     fine = {**good, "viewport": [1024, 700], "theme": "light", "settings": {"user": "mina"}}
+    fine["books"] = {"Manga/Moon Letters/Moon Letters v01.epub": "s.json"}
     fine["shots"] = [{**good["shots"][0], "highlight": [".a"], "steps": [{"click": ".a", "force": True}], "pad": 2.5}]
     assert shots.load_spec(write(tmp_path / "s.json", fine))["viewport"] == [1024, 700]
 
@@ -108,6 +117,9 @@ def test_the_plugins_json_entry_gets_the_screenshots(tmp_path):
     with pytest.raises(shots.ShotsError, match="no plugin"):
         shots.update_index(index, "nobody", found)
     assert "Screenshot('shots/a.png', N_('Hi'), [{'x': 1" in shots.as_python(found)
+    # with the spec at the repo's top, a folder plugin's class gets paths from its own folder
+    moved = [{**s, "image": "my_plugin/" + s["image"]} for s in found]
+    assert "Screenshot('shots/a.png'" in shots.as_python(moved, "my_plugin/")
 
 
 def test_the_screenshots_list_is_one_the_app_takes():

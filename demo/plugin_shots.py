@@ -14,6 +14,9 @@ The spec, a JSON file (screenshots.json next to the plugin unless --spec says ot
      "viewport": [1280, 800],                optional, the browser's size
      "theme": "dark",                        optional: "dark" or "light"
      "settings": {"user": "mina"},           optional: the plugin's settings, as its page would save them
+     "books": {"Manga/Moon Letters/Moon Letters v01.epub": "shots/sample.epub"},   optional: files of
+                                             your own (from the spec's folder) put in the demo's library
+                                             first, for a plugin that reads what the demo has none of
      "shots": [
        {"image": "shots/series-page.png",    where the picture goes, from the spec's folder (.png or .webp)
         "caption": "Adds a Sync button to the series page",
@@ -28,7 +31,9 @@ The spec, a JSON file (screenshots.json next to the plugin unless --spec says ot
 Out come the pictures and the `screenshots` list: printed, and written into the plugin's entry of a
 plugins.json with --index (the file is written again with two-space indents). The image paths are the spec's,
 so keep the spec where the paths should start: the repo's top for a source entry, the plugin's folder
-for the class's `screenshots`. Pictures over 1 MB are refused as PNG: name them .webp instead.
+for the class's `screenshots`. With the spec at the repo's top and a folder plugin under it, the printed
+class list starts its paths in the plugin's folder. Pictures over 1 MB are refused as PNG: name them .webp
+instead.
 
 Needs Playwright and a browser: `pip install playwright` and `python -m playwright install firefox`.
 """
@@ -44,7 +49,7 @@ import socket
 import sys
 import threading
 import time
-from io import BytesIO
+from io import BytesIO, TextIOWrapper
 from pathlib import Path
 from types import ModuleType
 from collections.abc import Callable
@@ -60,6 +65,7 @@ MAX_PATH = 200  # app/plugin_screenshots.py's MAX_PATH and PART_RE: a path the a
 PART_RE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.-]*$")
 STEPS = {"click", "hover", "fill", "press", "wait", "wait_for"}
 START_WITHIN = 30  # seconds for the server to start
+IDLE_WITHIN = 10000  # ms to wait for the page's requests to end; one may never (a plugin listening for commands)
 PLACEHOLDER = re.compile(r"\{(series|book):([^}]+)\}")
 
 # the rectangles of what the selectors find, in CSS pixels of the window: only what can be seen. An element
@@ -140,6 +146,14 @@ def load_spec(path: Path) -> dict:
         raise ShotsError('"theme" is "dark" or "light"')
     if not isinstance(spec.get("settings", {}), dict):
         raise ShotsError('"settings" is an object: the plugin\'s settings by key')
+    books = spec.get("books", {})
+    if not isinstance(books, dict) or not all(
+        _library_path(k) and isinstance(v, str) and _own_file(path.parent, v) for k, v in books.items()
+    ):
+        raise ShotsError(
+            '"books" is {"<library>/<series folder>/<file>": "<a file from the spec\'s folder>"}, '
+            'e.g. {"Manga/Moon Letters/Moon Letters v01.epub": "shots/sample.epub"}'
+        )
     for n, s in enumerate(shots, 1):
         if not isinstance(s, dict) or not isinstance(s.get("page"), str):
             raise ShotsError(f'Shot {n} needs "page": the app\'s address, e.g. "#/library"')
@@ -160,6 +174,19 @@ def load_spec(path: Path) -> dict:
             if key in s and not _whole(s[key], 0, top, whole=False):
                 raise ShotsError(f'Shot {n}: "{key}" is a number from 0 to {top}')
     return spec
+
+
+def _library_path(path: str) -> bool:
+    """<library>/<series folder>/<file>: relative, with no empty, . or .. part and none of \\ : * ? " < > |
+    (which Windows can't have in a name)."""
+    parts = path.split("/")
+    return len(parts) >= 3 and not set(path) & set('\\:*?"<>|') and all(p.strip(" .") for p in parts)
+
+
+def _own_file(folder: Path, name: str) -> bool:
+    """A file inside `folder` (the spec's), so no file from elsewhere on the computer gets in a picture."""
+    file = (folder / name).resolve()
+    return file.is_relative_to(folder.resolve()) and file.is_file()
 
 
 def _whole(v: object, low: float, high: float, whole: bool = True) -> bool:
@@ -248,11 +275,13 @@ def update_index(path: Path, plugin_id: str, shots: list[dict]) -> None:
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def as_python(shots: list[dict]) -> str:
-    """The list as the Plugin class's `screenshots`, to paste."""
+def as_python(shots: list[dict], folder: str = "") -> str:
+    """The list as the Plugin class's `screenshots`, to paste. The class's paths start in the plugin's folder:
+    with the spec at the repo's top, `folder` (e.g. "anilist_sync/") is cut from the front of them."""
     lines = ["screenshots = ["]
     for s in shots:
-        lines.append(f"    Screenshot({s['image']!r}, N_({s['caption']!r}), {s['highlight']!r}),")
+        image = s["image"].removeprefix(folder) if folder else s["image"]
+        lines.append(f"    Screenshot({image!r}, N_({s['caption']!r}), {s['highlight']!r}),")
     return "\n".join([*lines, "]"])
 
 
@@ -319,19 +348,28 @@ def _step(page: Any, step: dict) -> None:
         raise ShotsError(f"Unknown step {step!r}: click, hover, fill, press, wait or wait_for")
 
 
-def _private(hide: Callable[[bytes], bytes]) -> Callable[[Any], None]:
+def _private(hide: Callable[[bytes], bytes], closed: type[Exception]) -> Callable[[Any], None]:
     """A Playwright route handler: the app's text answers with the temporary folders shown as /manga, /data...
     (demo/build.py hide_paths), so no picture shows where, or by whom, it was taken."""
 
     def handle(route: Any) -> None:
-        r = route.fetch()
-        kind = r.headers.get("content-type", "")
-        if any(k in kind for k in ("json", "html", "javascript", "text/")):
-            # body() is the decoded text and the new one is shorter: the gzip and length headers go
-            headers = {k: v for k, v in r.headers.items() if k.lower() not in ("content-length", "content-encoding")}
-            route.fulfill(status=r.status, headers=headers, body=hide(r.body()))
-        else:
-            route.fulfill(response=r)
+        try:
+            r = route.fetch()
+            kind = r.headers.get("content-type", "")
+            if any(k in kind for k in ("json", "html", "javascript", "text/")):
+                # body() is the decoded text and the new one is shorter: the gzip and length headers go
+                drop = ("content-length", "content-encoding")
+                headers = {k: v for k, v in r.headers.items() if k.lower() not in drop}
+                route.fulfill(status=r.status, headers=headers, body=hide(r.body()))
+            else:
+                route.fulfill(response=r)
+        except closed:
+            # the page closed while a request that stays open (a plugin listening) waited, or the request failed:
+            # it fails in the page too (never left waiting), unless the page is gone already
+            try:
+                route.abort()
+            except closed:
+                pass
 
     return handle
 
@@ -360,15 +398,20 @@ def shoot(
         context = b.new_context(
             viewport={"width": width, "height": height}, device_scale_factor=1, service_workers="block"
         )
-        context.route("**/*", _private(hide))
+        context.route("**/*", _private(hide, sync_api.Error))
         for n, s in enumerate(spec["shots"], 1):
             page = context.new_page()
             try:
                 page.goto(base + "/" + fill_page(s["page"], *ids).lstrip("/"))
-                page.wait_for_load_state("networkidle")
             except ShotsError:
                 raise
             except Exception as e:
+                raise ShotsError(f"Shot {n} ({s['page']}): the page didn't load: {str(e).splitlines()[0]}") from e
+            try:
+                page.wait_for_load_state("networkidle", timeout=IDLE_WITHIN)
+            except sync_api.TimeoutError:  # a request that stays open (a plugin listening for commands): loaded enough
+                pass
+            except Exception as e:  # the page crashed or closed
                 raise ShotsError(f"Shot {n} ({s['page']}): the page didn't load: {str(e).splitlines()[0]}") from e
             for step in s.get("steps") or []:
                 try:
@@ -408,7 +451,16 @@ def run(plugin: Path, spec_path: Path, index: Path | None, browser: str, headed:
 
     from app import config
 
-    demo.make_library(demo.TMP / "library")
+    libraries = demo.make_library(demo.TMP / "library")
+    for where, source in (spec.get("books") or {}).items():
+        if where.split("/")[0] not in libraries:
+            raise ShotsError(f'"books": {where} is in no library of the demo\'s ({", ".join(libraries)})')
+        dest = demo.TMP / "library" / where
+        try:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(spec_path.parent / source, dest)
+        except OSError as e:
+            raise ShotsError(f'"books": {where} can\'t be put in the library: {e}') from e
     _install(plugin, config.PLUGINS_DIR)
     with demo.TestClient(demo.app) as c:
         while demo.walker.status["running"]:
@@ -472,8 +524,18 @@ def main() -> None:
     finally:
         if DEMO_MODULE in sys.modules:
             shutil.rmtree(sys.modules[DEMO_MODULE].TMP, ignore_errors=True)
+    if isinstance(sys.stdout, TextIOWrapper):  # captions with → or é, on a Windows console too
+        sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps({"screenshots": shots}, indent=2, ensure_ascii=False))
-    print("\n# or, in a folder plugin's class:\n" + as_python(shots))
+    folder = ""  # a folder plugin inside the spec's folder (the repo's top): its class's paths start inside it
+    top = spec.resolve().parent
+    if plugin.is_dir() and plugin != top and plugin.is_relative_to(top):
+        folder = plugin.relative_to(top).as_posix() + "/"
+        for s in shots:
+            if not s["image"].startswith(folder):
+                print(f"plugin_shots: {s['image']} isn't in the plugin's folder ({folder}): the class can't show it",
+                      file=sys.stderr)  # fmt: skip
+    print("\n# or, in a folder plugin's class:\n" + as_python(shots, folder))
 
 
 if __name__ == "__main__":
