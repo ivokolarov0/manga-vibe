@@ -14,8 +14,9 @@
                   <small x-text="p.description"></small>
                 </span>
                 <span class="meta-source-tools">
+                  <!-- "Main source", not "Main": that text is the nav's label, translated "Main navigation" -->
                   <span class="chip" :class="{ main: p.role === 'main', warn: p.enabled && !p.available }"
-                    x-text="!p.enabled ? t('Disabled') : [p.role === 'main' ? t('Main') : t('Fallback'), p.available ? '' : t('down')].filter(Boolean).join(' · ')"></span>
+                    x-text="!p.enabled ? t('Disabled') : [p.role === 'main' ? t('Main source') : t('Fallback'), p.available ? '' : t('down')].filter(Boolean).join(' · ')"></span>
                   <!-- a disabled source's place is kept (hidden), so the chips stay lined up -->
                   <template x-if="$store.app.admin">
                     <span class="meta-source-arrows" :style="p.enabled ? '' : 'visibility: hidden'">

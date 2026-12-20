@@ -2949,9 +2949,13 @@ msgstr "Създадено: {name}"
 msgid "Made {name} an admin"
 msgstr "Направи {name} администратор"
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Main"
 msgstr "Основна навигация"
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Main source"
+msgstr "Основен"
 
 #: app/plugins/builtin/collections/collections.js app/plugins/builtin/collections/picker.html
 msgid "Make it"
