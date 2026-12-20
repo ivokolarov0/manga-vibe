@@ -902,7 +902,7 @@ def install_available_plugin(body: dict | None = None, db: Session = Depends(get
 
 @router.post("/plugins/{plugin_id}/uninstall", dependencies=[manage])
 def uninstall_plugin(plugin_id: str, db: Session = Depends(get_db)) -> dict:
-    """Delete a plugin the owner added (its file or folder in plugins/). Its settings stay."""
+    """Delete a plugin the owner added (its file or folder in plugins/). Its settings and saved files stay."""
     p = plugins.plugins.get(plugin_id)
     if p is None:
         raise HTTPException(404, "Plugin not found")

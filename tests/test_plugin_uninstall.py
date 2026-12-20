@@ -25,6 +25,16 @@ def test_uninstall_a_file_plugin(client, gh):
     (PLUGINS / ".backup" / "hello-world-2.0.py").write_text(plugin_file("2.0", plugin_id="world"))  # not its own
     assert info(client)["removable"] and info(client)["enabled"]
     assert "hello" in _setting("plugins_known", [])
+    # a file it can't get again (ctx.data_dir, Plugin API 81): kept for when it's installed again
+    from app import config
+    from app.db import SessionLocal
+    from app.plugins import Context
+
+    with SessionLocal() as db:
+        saved = Context(manager.plugins["hello"], db).data_dir / "model.bin"
+    assert saved.parent == config.PLUGIN_DATA_DIR / "hello"
+    assert config.CACHE_DIR not in saved.parents  # emptying the cache never takes it
+    saved.write_bytes(b"weights")
 
     r = client.post("/api/plugins/hello/uninstall")
     assert r.status_code == 200, r.text
@@ -38,6 +48,10 @@ def test_uninstall_a_file_plugin(client, gh):
     # forgotten: installed again, it starts like a new plugin
     assert "hello" not in _setting("plugins_known", []) and "hello" not in _setting("plugins_disabled", [])
     assert "hello" not in _setting("plugin_updates", {})
+    assert saved.read_bytes() == b"weights"  # its own files stay, like its settings
+    import shutil
+
+    shutil.rmtree(saved.parent)
     manager.wait_idle()
     logged = client.get("/api/plugins/activity-log/api/entries").json()["entries"]
     assert any(

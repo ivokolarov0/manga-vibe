@@ -75,7 +75,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 80
+API_VERSION = 81
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -626,6 +626,18 @@ class Context:
         """A folder of the plugin's own for files it can get again (e.g. pictures it downloaded):
         <data folder>/cache/plugins/<plugin id>, made on first use. Plugin API 26."""
         path = config.CACHE_DIR / "plugins" / self.plugin.id
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    @property
+    def data_dir(self) -> Path:
+        """A folder of the plugin's own for files it can't get again (a model, an export to download later, a
+        database file of its own): <data folder>/plugin-data/<plugin id>, made on first use. Unlike cache_dir,
+        nothing ever clears it, and it's kept when the plugin is updated or uninstalled (like its settings), for
+        when it's installed again. Not in a backup (it could be big): Settings → Backup says so. A backup's
+        import keeps it while the database becomes the file's, so ids kept here may mean other series then:
+        on_start runs again after an import, check there. Plugin API 81."""
+        path = config.PLUGIN_DATA_DIR / self.plugin.id
         path.mkdir(parents=True, exist_ok=True)
         return path
 

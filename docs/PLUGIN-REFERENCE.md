@@ -917,7 +917,9 @@ class Weather(Plugin):
 ### Files it can get again
 
 `ctx.cache_dir` is a folder of the plugin's own (`cache/plugins/<id>` in the data folder) for files it can
-download again, e.g. pictures. Data that matters goes in settings or `set_series_data` instead.
+download again, e.g. pictures. Data that matters goes in settings or `set_series_data` instead, or for
+files, in `ctx.data_dir` (Plugin API 81: `plugin-data/<id>`, never cleared, kept when the plugin is
+uninstalled, not in a backup).
 
 ```python
 # Download a picture once, then use the saved copy
@@ -1846,5 +1848,6 @@ the SDK and fails if there is one.
 | `ctx.reading_status()`, `ctx.set_reading_status()`, `ctx.reading_direction()` | reading status and mode |
 | `ctx.http` | the HTTP client |
 | `ctx.cache_dir` | a folder for files the plugin can get again |
+| `ctx.data_dir` | a folder for files the plugin can't get again: never cleared, kept on uninstall, not in a backup (Plugin API 81) |
 | `ctx.web_url(path)` | the address of the plugin's `handle_web` |
 | `ctx.run_in_background()`, `ctx.run_in_thread()`, `ctx.should_stop()` | long work |

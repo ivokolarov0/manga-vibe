@@ -1396,7 +1396,7 @@ msgid "Deleted: {title}"
 msgstr ""
 
 #: app/web/templates/settings/plugin.html
-msgid "Deletes the plugin from the plugins folder. Its settings are kept, for when you install it again."
+msgid "Deletes the plugin from the plugins folder. Its settings and the files it saved are kept, for when you install it again."
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
@@ -3872,7 +3872,7 @@ msgid "On your list"
 msgstr ""
 
 #: app/web/templates/settings/backup.html
-msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import."
+msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import. The files plugins saved (the plugin-data folder) aren't in it: copy that folder yourself if you need them."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -7330,7 +7330,7 @@ msgid "{plugin} asks for these permissions:"
 msgstr ""
 
 #: app/web/static/js/app.js
-msgid "{plugin} is switched off and deleted from the plugins folder. Its settings are kept, for when you install it again."
+msgid "{plugin} is switched off and deleted from the plugins folder. Its settings and the files it saved are kept, for when you install it again."
 msgstr ""
 
 #: app/web/static/js/app.js

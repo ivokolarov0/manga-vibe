@@ -28,6 +28,7 @@ CACHE_DIR = DATA_DIR / "cache"
 THUMBS_DIR = CACHE_DIR / "thumbs"
 PAGES_DIR = CACHE_DIR / "pages"
 PLUGINS_DIR = DATA_DIR / "plugins"
+PLUGIN_DATA_DIR = DATA_DIR / "plugin-data"  # ctx.data_dir: each plugin's files it can't get again (Plugin API 81)
 CUSTOM_CSS = DATA_DIR / "custom.css"
 
 WEB_DIR = Path(__file__).parent / "web"
