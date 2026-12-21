@@ -6,6 +6,8 @@
   space it takes and what's free, with Remove.
 - With no connection the app opens anyway, on Downloads, and the reader reads the saved books. Progress made
   offline is kept and sent when the connection is back, only forward (only_forward), so nothing goes back.
+  "No connection" is the server out of reach, also with the device online: away from home, the server down, or
+  a reverse proxy's 502-504 in its place (#536).
 
 How: a service worker (sw.js, served here with Service-Worker-Allowed: / so it covers the whole app) keeps a
 copy of the page and its scripts, and answers from the saved books' copies (the "mv-offline" cache: each page

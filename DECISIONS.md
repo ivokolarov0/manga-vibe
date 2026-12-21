@@ -2363,6 +2363,26 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - Two plugins with the same page key: the first loaded keeps it. A plugin can't put markup straight into
   the `pages` slot: the core wraps each page, so `page` and its visibility are always the same.
 
+## Offline reading when only the server is out of reach (issue #536)
+
+- **Offline means the server doesn't answer**, not `navigator.onLine`: that's true away from home and while the
+  server is down, and can be false on the computer MangaVibe itself runs on. The app asks `/api/health`: at the
+  start, when the service worker couldn't reach the server, and then every 20 seconds until it's back. Then the
+  reading done offline is sent, with no reload.
+- **A proxy's 502, 503 and 504 count as no answer.** Its 404 (Traefik's for a stopped container) is shown as it
+  is, but removes nothing: saved books and reading waiting to be sent only go on a 403 or 404 while `/api/health`
+  answers as MangaVibe.
+- **Only `/api/health` decides that the server is down.** A request that fails, or has no answer after 3 seconds
+  (a home address asked from elsewhere can take minutes to fail), makes the service worker ask it. When it answers,
+  only that request is affected: a NAS waking its disks mustn't cut off the whole app. When it doesn't, for 30
+  seconds or until it does, copies are used at once and the API's other requests fail at once, so the app starts.
+- **Changes are never given a time limit.** While the server is down they ask `/api/health` first, then take as
+  long as they take: one that's cut off is still carried out, and would be done twice.
+- **Mark unread fails when the server is away**, rather than being kept for later: what's kept is only sent forward.
+- **Android: a Read offline button**, not straight to the saved books: "can't reach" also offers the other
+  servers, and the app can't tell whether anything is saved. It opens `/?offline`, which uses the copy without
+  trying the server again. Hidden for a plain http address, where nothing can be saved.
+
 ## Notifications: an inbox the app and plugins send to (issue #513)
 
 - **Per person** (owner's choice): a notification for everyone or the admins is a row for each account, so each
