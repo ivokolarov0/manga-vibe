@@ -63,6 +63,7 @@ def forget(db: Session, user_id: int) -> None:
     """Delete a user's own data (an account was removed). Not committed. The plugins delete theirs in
     on_user_removed (Plugin API 71, #478), in this same session: every loaded plugin, switched off too."""
     from app import notifications
+    from app.db import forget_prefetched_settings
     from app.models import Bookmark, Progress, Setting, SeriesState
     from app.plugins import manager as plugins
 
@@ -72,6 +73,7 @@ def forget(db: Session, user_id: int) -> None:
     db.query(Bookmark).filter(Bookmark.user_id == user_id).delete()
     db.query(SeriesState).filter(SeriesState.user_id == user_id).delete()
     db.query(Setting).filter(Setting.key.like(f"user:{user_id}:%")).delete(synchronize_session=False)
+    forget_prefetched_settings(db)  # a setting read before (prefetch_settings) isn't there any more
 
 
 def personal_key(key: str) -> str:

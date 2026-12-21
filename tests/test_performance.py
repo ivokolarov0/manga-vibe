@@ -1,10 +1,12 @@
-"""Performance (#533): settings looked up once per session, the Plugins page's status poll, the database's
+"""Performance (#533): many settings read in one query, the Plugins page's status poll, the database's
 connections (warm first, shared memory map) and the index behind Home's Recently updated row."""
+
+from pathlib import Path
 
 from sqlalchemy import event, text
 
 from app import db as database
-from app.db import MMAP_SIZE, SessionLocal, get_setting, set_setting
+from app.db import MMAP_SIZE, SessionLocal, get_setting, make_engine, prefetch_settings, set_setting
 
 
 class Queries:
@@ -22,32 +24,60 @@ class Queries:
         self.n += 1
 
 
-def test_a_missing_setting_is_asked_for_once_per_session(client):
+def _drop(key: str) -> None:
+    with SessionLocal() as db:
+        db.execute(text("DELETE FROM setting WHERE key = :k"), {"k": key})
+        db.commit()
+
+
+def test_prefetched_settings_are_read_in_one_query(client):
+    with SessionLocal() as db:
+        set_setting(db, "perf-test:saved", 1)
+        db.commit()
     with SessionLocal() as db, Queries() as q:
-        for _ in range(5):
+        prefetch_settings(db, ["perf-test:saved", "perf-test:missing"])
+        for _ in range(3):
+            assert get_setting(db, "perf-test:saved") == 1
             assert get_setting(db, "perf-test:missing", "default") == "default"
         assert q.n == 1
+    _drop("perf-test:saved")
 
 
-def test_a_setting_saved_after_it_was_missing_is_found(client):
-    with SessionLocal() as db:
-        assert get_setting(db, "perf-test:later") is None
-        set_setting(db, "perf-test:later", 7)
-        assert get_setting(db, "perf-test:later") == 7
-        db.rollback()
-
-
-def test_what_another_session_saves_is_seen_after_commit_or_rollback(client):
+def test_a_plain_get_setting_sees_what_another_session_saves(client):
+    # a long-running session (a plugin's thread) that never commits still sees a setting saved meanwhile
     with SessionLocal() as reader:
-        assert get_setting(reader, "perf-test:other") is None  # remembered as missing
+        assert get_setting(reader, "perf-test:other") is None
         with SessionLocal() as writer:
             set_setting(writer, "perf-test:other", "yes")
             writer.commit()
-        reader.rollback()  # the transaction ends: what it remembered as missing is forgotten
         assert get_setting(reader, "perf-test:other") == "yes"
-        with SessionLocal() as db:
-            db.execute(text("DELETE FROM setting WHERE key = 'perf-test:other'"))
-            db.commit()
+    _drop("perf-test:other")
+
+
+def test_prefetched_missing_ones_are_forgotten_when_the_transaction_ends(client):
+    for end in ("commit", "rollback", "close"):
+        reader = SessionLocal()
+        prefetch_settings(reader, ["perf-test:later"])
+        assert get_setting(reader, "perf-test:later") is None
+        with SessionLocal() as writer:
+            set_setting(writer, "perf-test:later", end)
+            writer.commit()
+        getattr(reader, end)()
+        assert get_setting(reader, "perf-test:later") == end, end
+        reader.close()
+        _drop("perf-test:later")
+
+
+def test_a_setting_saved_in_the_session_is_found(client):
+    with SessionLocal() as db:
+        prefetch_settings(db, ["perf-test:mine"])
+        set_setting(db, "perf-test:mine", 7)  # after the prefetch
+        assert get_setting(db, "perf-test:mine") == 7
+        with db.no_autoflush:  # added, not written yet, before a prefetch: not taken as missing
+            set_setting(db, "perf-test:pending", 8)
+            prefetch_settings(db, ["perf-test:pending"])
+        assert get_setting(db, "perf-test:pending") == 8  # written now (autoflush), and found
+        db.rollback()
 
 
 def test_settings_answer_without_a_query_per_key(client):
@@ -77,19 +107,37 @@ def test_plugins_status_has_only_the_status_lines(client):
     assert all(status[pid] == full[pid] for pid in status)
 
 
-def test_connections_share_a_memory_map_and_the_warm_one_is_used_first(client):
-    eng = database.get_engine()
-    # three handed back one after the other: the next one asked for is the last one back (still warm)
-    held = [eng.raw_connection() for _ in range(3)]
-    ids = [id(c.dbapi_connection) for c in held]
-    for c in held:
-        c.close()
-    again = eng.raw_connection()
-    assert id(again.dbapi_connection) == ids[-1]
-    again.close()
-    with eng.connect() as conn:
-        assert conn.exec_driver_sql("PRAGMA mmap_size").scalar() == MMAP_SIZE
-        assert conn.exec_driver_sql("PRAGMA cache_size").scalar() == -16000
+def test_connections_share_a_memory_map_and_the_warm_one_is_used_first(tmp_path: Path):
+    # an engine of its own (as the app makes them): the app's background threads take turns on the app's
+    eng = make_engine(f"sqlite:///{tmp_path / 'pool.db'}")
+    try:
+        # three handed back one after the other: the next one asked for is the last one back (still warm)
+        held = [eng.raw_connection() for _ in range(3)]
+        ids = [id(c.dbapi_connection) for c in held]
+        for c in held:
+            c.close()
+        again = eng.raw_connection()
+        assert id(again.dbapi_connection) == ids[-1]
+        again.close()
+        with eng.connect() as conn:
+            assert conn.exec_driver_sql("PRAGMA mmap_size").scalar() == MMAP_SIZE
+            assert conn.exec_driver_sql("PRAGMA journal_mode").scalar() == "wal"
+    finally:
+        eng.dispose()
+
+
+def test_removing_an_account_drops_its_prefetched_settings(client):
+    from app import users
+
+    with SessionLocal() as db:
+        set_setting(db, "user:9999:reader_mode", "rtl")
+        db.commit()
+        prefetch_settings(db, ["user:9999:reader_mode"])
+        users.forget(db, 9999)
+        db.expunge_all()  # the bulk delete doesn't touch loaded rows: what the session reads next
+        assert get_setting(db, "user:9999:reader_mode") is None
+        db.rollback()
+    _drop("user:9999:reader_mode")
 
 
 def test_recently_updated_reads_its_index(client):
