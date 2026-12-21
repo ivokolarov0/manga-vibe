@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 89
+API_VERSION = 90
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}

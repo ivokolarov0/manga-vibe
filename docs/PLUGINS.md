@@ -1473,6 +1473,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `setTab(t)` | `""` or `"files"` |
 | `numbersForm(book)`, `saveNumbers(book, form)`, `resetNumbers(book)` | a file's own volume and chapter numbers (Files tab): the form's values, save them (`true` when saved), back to the file name's |
 | `saveMany(ids, change)` | the same change to several files at once (Files tab, Plugin API 47, issue #340): `change` is `{ volume }` (a number, or `null`: the file names' again), `{ extra }` (`true`, `false`, or `null`: the file names'), `{ hidden }` or `{ reset: true }`; one toast, then the series reloads. `true` when saved. `PATCH /api/series/<id>/books` with `{ ids, ... }` (admins), one activity entry `books.changed` |
+| `canMove(book)`, `moveBook(book, to, wait)`, `resetPlace(book)`, `resetOrder()` | the order by hand (Files tab, admins; Plugin API 90, issue #530): whether a file can be moved (older revisions can't), move it to place `to` (0 is the first; shown at once, saved at once or after `wait` ms without another move), put one back in its own place, or all of them (asks first). A book placed by hand has `placed: true`; one a newer revision replaces has `older_revision: true` (in `?all=true`, the Files tab's list). API: `POST /api/series/<id>/reorder` with `{ ids, moved }` (every file but older revisions in the new order, and the ones moved), `DELETE /api/series/<id>/reorder` with or without `?book_id=`; activity entry `books.reordered` |
 | `path`, `copyPath()` | the folder (on the NAS when known), copied to the clipboard (`true` when copied) |
 | `rescan()`, `rescanning` | read the folder again |
 | `deleteInfo()`, `delete()` | what deleting would remove (`{ folder, files, size, can_delete, reason }`), then delete the series and its folder: show the first and ask before the second |
@@ -1819,7 +1820,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 89 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 90 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

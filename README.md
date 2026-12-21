@@ -218,7 +218,8 @@ Tap a section for the details.
   matched to the same entry, files that can't be read (with what's inside them), duplicates side
   by side, and missing chapters.
 - **Fix a book's place by hand** (Files tab): its volume, chapter, a chapter range, or mark it as an
-  extra or hidden. Only MangaVibe's database changes, never the file.
+  extra or hidden. Or drag the files into the order you want, and put one or all of them back later.
+  Only MangaVibe's database changes, never the file.
 
 </details>
 

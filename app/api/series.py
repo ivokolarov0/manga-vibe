@@ -48,7 +48,7 @@ from app.metadata.http import ProviderError
 from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Tag
 from app.plugins import Context, action_result, implements, manager as plugins
 from app.plugins.query import ListQuery, schema_params
-from app.scanner.walker import apply_order
+from app.scanner.walker import OrderChanged, apply_order, older_revisions, place_books, unplace_books
 
 router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
@@ -358,7 +358,12 @@ def series_books(series_id: int, all: bool = False, db: Session = Depends(get_db
     books = q.order_by(Book.sort_index).all()
     prog = {p.book_id: p for p in db.query(Progress).filter(Progress.book_id.in_([b.id for b in books]), my_progress())}
     badges = _book_badges(db, books)
-    return [{**book_dict(b, prog.get(b.id)), "badges": badges.get(b.id, [])} for b in books]
+    out = [{**book_dict(b, prog.get(b.id)), "badges": badges.get(b.id, [])} for b in books]
+    if all:  # the Files tab: which ones a newer revision replaces (they can be hidden by the owner too)
+        older = older_revisions(books)
+        for d in out:
+            d["older_revision"] = d["id"] in older
+    return out
 
 
 class BooksPatch(BaseModel):
@@ -411,6 +416,46 @@ def patch_series_books(series_id: int, body: BooksPatch, db: Session = Depends(g
     )
     activity.log("books.changed", s.folder_name, target=("series", s.id), details={"count": len(books), **change})
     return {"done": len(books)}
+
+
+class Reorder(BaseModel):
+    """The series' books in their new order (every file but older revisions, which have no place), and the
+    ones that were moved. Without `moved` it's worked out: the fewest that explain the new order."""
+
+    ids: list[int]
+    moved: list[int] = []
+
+
+@router.post("/series/{series_id}/reorder", dependencies=[manage])
+def reorder_books(series_id: int, body: Reorder, db: Session = Depends(get_db)) -> dict:
+    """Put the books in an order of the owner's own (#530), which wins over the file names' and the numbers
+    set by hand. Only the moved books are kept as placed by hand; the others follow the parsed order."""
+    s = get_or_404(db, Series, series_id)
+    try:
+        count = place_books(s, body.ids, body.moved)
+    except OrderChanged:
+        raise HTTPException(409, "The files of this series have changed. Reload the page and try again.") from None
+    db.commit()
+    if count:
+        activity.log("books.reordered", s.folder_name, target=("series", s.id), details={"count": count})
+    return {"moved": count}
+
+
+@router.delete("/series/{series_id}/reorder", dependencies=[manage])
+def reset_order(series_id: int, book_id: int | None = None, db: Session = Depends(get_db)) -> dict:
+    """Books placed by hand go back to their parsed place: one (`book_id`) or all of the series."""
+    s = get_or_404(db, Series, series_id)
+    book = None
+    if book_id is not None:
+        book = get_or_404(db, Book, book_id)
+        if book.series_id != s.id:
+            raise HTTPException(404, "Book not in this series")
+    count = unplace_books(s, book)
+    db.commit()
+    if count:
+        details = {"count": count, "reset": True}
+        activity.log("books.reordered", s.folder_name, target=("series", s.id), details=details)
+    return {"reset": count}
 
 
 @router.get("/series/{series_id}/bookcase")

@@ -208,6 +208,8 @@ def test_only_admins_manage(client, accounts_on):
         ("patch", f"/api/series/{sid}", {"reader_mode": "vertical"}),
         ("post", f"/api/series/{sid}/refresh", None),
         ("patch", f"/api/books/{book}", {"volume": 2}),
+        ("post", f"/api/series/{sid}/reorder", {"ids": [book]}),
+        ("delete", f"/api/series/{sid}/reorder", None),
         ("put", "/api/plugins/accounts", {"enabled": False}),
         ("get", "/api/update", None),
         ("post", f"{A}/accounts", {"name": "Hack", "password": "hack"}),

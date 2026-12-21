@@ -1558,6 +1558,10 @@ msgstr "AniList と MangaBaka の画像サーバー（s4.anilist.co、cdn.mangab
 msgid "Downloads {file}"
 msgstr "{file} をダウンロードします"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Drag a file by its handle to move it, or press the arrow keys on the handle. Your order wins over the numbers."
+msgstr "ハンドルをドラッグするか、ハンドルを選んで矢印キーを押すと、ファイルを移動できます。手動の並び順は番号より優先されます。"
+
 #: app/plugins/builtin/continue_page/__init__.py
 msgid "Draws the Continue reading page; connects to nothing"
 msgstr "続きを読むページを表示します。外部には接続しません"
@@ -3317,6 +3321,10 @@ msgstr "{book} を下へ"
 msgid "Move {book} up"
 msgstr "{book} を上へ"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Move {name}: drag it, or press the up and down arrow keys"
+msgstr "{name} を移動：ドラッグするか、上下の矢印キーを押します"
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Move {n} series to"
 msgid_plural "Move {n} series to"
@@ -3357,6 +3365,11 @@ msgstr "{name} をフォルダーのライブラリに戻しました"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {name} to {to}"
 msgstr "{name} を {to} に移動しました"
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Moved {n} file of {name} to another place"
+msgid_plural "Moved {n} files of {name} to other places"
+msgstr[0] "{name} の {n} ファイルを別の位置に移動しました"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {n} series back to their folders' libraries"
@@ -4379,6 +4392,10 @@ msgstr "シリーズの正しいメタデータを選ぶ画面（fixMatch() で�
 msgid "Picking the right metadata for a series: search the sources, or paste a link. Built in."
 msgstr "シリーズの正しいメタデータを選びます。ソースを検索するか、リンクを貼り付けます。組み込み。"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Placed by hand"
+msgstr "手動で配置"
+
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Plan to read"
 msgstr "読む予定"
@@ -4522,6 +4539,11 @@ msgstr "コピーを戻す"
 #: app/web/static/js/app.js
 msgid "Put back the copy of the database made on {when}? Reading progress, settings and other changes made since then are lost."
 msgstr "{when} に作成したデータベースのコピーに戻しますか？それ以降の読書の進み具合、設定などの変更は失われます。"
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Put {n} file of {name} back in its own place"
+msgid_plural "Put {n} files of {name} back in their own places"
+msgstr[0] "{name} の {n} ファイルを元の位置に戻しました"
 
 #: app/plugins/builtin/cards/templates/views/card.html app/plugins/builtin/home_page/templates/views/home.html
 msgid "p{page}/{pages}"
@@ -4908,6 +4930,22 @@ msgstr "再スキャン中…"
 #: app/api/series.py
 msgid "Reset can't be combined with other changes"
 msgstr "リセットはほかの変更と同時にはできません"
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+msgid "Reset manual order"
+msgstr "手動の並び順をリセット"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Reset position"
+msgstr "位置をリセット"
+
+#: app/web/static/js/app.js
+msgid "Reset the manual order?"
+msgstr "手動の並び順をリセットしますか？"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Reset the position of {name}"
+msgstr "{name} の位置をリセット"
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/attention_lists/templates/attention/gaps.html app/plugins/builtin/attention_lists/templates/attention/same.html app/web/templates/settings/attention-plain.html
 msgid "Restore"
@@ -5888,6 +5926,14 @@ msgstr "設定の表示ページ"
 #: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
 msgid "The file changed since: the page may have moved"
 msgstr "その後ファイルが変わりました：ページがずれている可能性があります"
+
+#: app/web/static/js/app.js
+msgid "The files are back in their own order"
+msgstr "ファイルを元の並び順に戻しました"
+
+#: app/api/series.py
+msgid "The files of this series have changed. Reload the page and try again."
+msgstr "このシリーズのファイルが変更されています。ページを再読み込みして、もう一度お試しください。"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The first account"
@@ -7234,6 +7280,10 @@ msgstr "{account} は {library} を見られなくなりました"
 msgid "{account} sees {library} now"
 msgstr "{account} は {library} を見られるようになりました"
 
+#: app/web/static/js/app.js
+msgid "{book} is back in its own place"
+msgstr "{book}を元の位置に戻しました"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "{book}, read"
 msgstr "{book}、読了"
@@ -7458,6 +7508,11 @@ msgstr[0] "{n} ファイル"
 msgid "{n} file hidden from this list"
 msgid_plural "{n} files hidden from this list"
 msgstr[0] "{n} 個のファイルをこの一覧から隠しました"
+
+#: app/web/static/js/app.js
+msgid "{n} file you placed by hand goes back to where its numbers put it."
+msgid_plural "{n} files you placed by hand go back to where their numbers put them."
+msgstr[0] "手動で配置した {n} ファイルが、番号どおりの位置に戻ります。"
 
 #: app/api/series.py
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."

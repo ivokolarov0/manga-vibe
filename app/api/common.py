@@ -314,6 +314,7 @@ def book_dict(b: Book, progress: Progress | None = None) -> dict:
         "sort_index": b.sort_index,
         "hidden_by_owner": b.hidden_by_owner,
         "manual": b.has_override,
+        "placed": b.sort_override is not None,  # put in its place by hand (#530)
         "override": {
             "volume": b.override_volume,
             "chapter": b.override_chapter,
