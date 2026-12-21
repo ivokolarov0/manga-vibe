@@ -2955,19 +2955,19 @@ function settingsView() {
     },
     stop() { this.timers.forEach(clearTimeout); this.timers = []; clearTimeout(this.statusTimer); },
     // the plugins' status lines (e.g. "Queue: 12 pages") stay live while a plugins page is open: asked
-    // every 3 s, every 15 s after a minute without a change. Only the status changes, so a setting
-    // being typed isn't touched.
+    // every 3 s, every 15 s after a minute without a change. Only the status lines (GET /api/plugins/status,
+    // not the whole list: #533), so a setting being typed isn't touched.
     statusTimer: null, statusSame: 0,
     async pollPluginStatus() {
       const app = this.$store.app;
       if (app.view !== "settings") return;
       if (!document.hidden && (this.section === "plugins" || this.section === "plugin")) {
-        const r = await api("/api/plugins").catch(() => null);
+        const r = await api("/api/plugins/status").catch(() => null);
         if (app.view !== "settings") return;
         let changed = false;
-        for (const fresh of r?.plugins || []) {
-          const p = this.plugins.find((x) => x.id === fresh.id);
-          if (p && p.status !== fresh.status) { p.status = fresh.status; changed = true; }
+        for (const [id, status] of Object.entries(r?.status || {})) {
+          const p = this.plugins.find((x) => x.id === id);
+          if (p && p.status !== status) { p.status = status; changed = true; }
         }
         this.statusSame = changed ? 0 : this.statusSame + 1;
       }
