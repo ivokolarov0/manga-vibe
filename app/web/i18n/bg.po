@@ -5056,8 +5056,8 @@ msgid "Save"
 msgstr "Запази"
 
 #: app/plugins/builtin/offline_reading/__init__.py
-msgid "Save books to this device and read them with no connection, e.g. on a flight; the reading done offline is sent when you're back. Needs the app over HTTPS. Built in."
-msgstr "Запазвайте книги на това устройство и ги четете без връзка, напр. в самолет; прочетеното офлайн се изпраща, когато се върнете онлайн. Изисква приложението през HTTPS. Вграден."
+msgid "Save books to this device and read them with no connection, e.g. on a flight; the reading done offline is sent when you're back. Needs the Android app, or MangaVibe opened over HTTPS. Built in."
+msgstr "Запазвайте книги на това устройство и ги четете без връзка, напр. в самолет; прочетеното офлайн се изпраща, когато се върнете онлайн. Изисква приложението за Android или MangaVibe, отворен през HTTPS. Вграден."
 
 #: app/plugins/builtin/offline_reading/series_action.html
 msgid "Save books to this device, to read with no connection"
@@ -6332,8 +6332,8 @@ msgid "This book doesn’t follow the series’ choice."
 msgstr "Тази книга не следва избора на поредицата."
 
 #: app/plugins/builtin/offline_reading/settings.html
-msgid "This browser can't save books here: offline reading needs MangaVibe opened over HTTPS (or on this computer as localhost)."
-msgstr "Този браузър не може да запазва книги тук: четенето офлайн изисква MangaVibe да е отворен през HTTPS (или на този компютър като localhost)."
+msgid "This browser can't save books here: offline reading needs the newest MangaVibe Android app, or MangaVibe opened over HTTPS (or on this computer as localhost)."
+msgstr "Този браузър не може да запазва книги тук: четенето офлайн изисква най-новото приложение MangaVibe за Android или MangaVibe да е отворен през HTTPS (или на този компютър като localhost)."
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "This can't be undone."

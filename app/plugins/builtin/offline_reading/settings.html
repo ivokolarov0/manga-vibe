@@ -3,7 +3,7 @@
   <h2 id="downloads-title" x-text="t('Downloads')"></h2>
   <p class="muted" x-show="$store.offline.supported" x-text="t('Books saved on this device, to read with no connection (e.g. on a flight). What you read offline is saved when you are back online. Save books from a series page.')"></p>
   <p class="dl-warn" x-show="!$store.offline.supported"
-     x-text="t('This browser can\'t save books here: offline reading needs MangaVibe opened over HTTPS (or on this computer as localhost).')"></p>
+     x-text="t('This browser can\'t save books here: offline reading needs the newest MangaVibe Android app, or MangaVibe opened over HTTPS (or on this computer as localhost).')"></p>
 
   <template x-if="$store.offline.supported">
     <div>

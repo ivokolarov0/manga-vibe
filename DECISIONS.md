@@ -2381,7 +2381,24 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Mark unread fails when the server is away**, rather than being kept for later: what's kept is only sent forward.
 - **Android: a Read offline button**, not straight to the saved books: "can't reach" also offers the other
   servers, and the app can't tell whether anything is saved. It opens `/?offline`, which uses the copy without
-  trying the server again. Hidden for a plain http address, where nothing can be saved.
+  trying the server again. Hidden where nothing can be saved: a plain http address opened without the relay (below).
+
+## Android: offline reading without HTTPS (issue #538)
+
+- **A relay inside the app** (`Relay.kt`). A WebView keeps nothing for a page over plain HTTP, but trusts one
+  from the phone itself. So for an `http://` server it opens an address on the phone, and the app passes the
+  requests on. Not `shouldInterceptRequest`, which doesn't give the body of a POST. HTTPS servers are opened directly.
+- **Each server has its own address**, `127.x.y.z:28090` made from a hash of the server's: what a page keeps
+  belongs to its address, and cookies ignore the port, so two servers on 127.0.0.1 would share logins. It must
+  never change, or everyone's saved books are gone (`RelayTest` has a fixed example).
+- **Only the app's WebView is answered:** it gets a random cookie, new each time the app starts. Other apps on
+  the phone can reach the address, but get a 403. The Host is checked too, against a website whose name points there.
+- **When the address is taken** by another app, the server is opened directly, as before, without offline reading:
+  whoever has the address would get the login otherwise.
+- **The server sees its own address** (Host, Origin, Referer), so its cross-site check and the links it makes stay right.
+- **A server that's off is a 502**, which the web app already takes for "out of reach" (#536).
+- **Nothing is carried over** from before: people on plain HTTP log in once more, and what was kept only on the
+  phone (per-series reading options) starts fresh.
 
 ## Notifications: an inbox the app and plugins send to (issue #513)
 
