@@ -128,6 +128,7 @@ MangaVibe.onStart(() => {
   Alpine.data("collectionsPage", () => ({
     collections: [], lists: [], open: null, books: [], loading: false, drag: null,
     loaded: false,   // the lists came once (until then "Loading…"; later loads keep them on screen)
+    failed: "",      // why the first load failed
     opening: null,   // the reading list whose books are on their way: a spinner under it
     init() {
       this.$watch("page", (v) => { if (v === "collections") this.load(); });
@@ -142,12 +143,15 @@ MangaVibe.onStart(() => {
         this.lists = all.filter((l) => l.kind === "list");
         // the open list: the same one, as loaded now (so its count follows), or none if it's gone
         this.open = this.open ? this.lists.find((l) => l.id === this.open.id) || null : null;
+        this.loaded = true;
+        this.failed = "";
         if (this.open) await this.openList(this.open, true);
       } catch (e) {
-        MV.toast(e.message, 5000, "error");
+        // the first time, the page says why (with Try again) instead of "None yet"; later, a toast
+        if (this.loaded) MV.toast(e.message, 5000, "error");
+        else this.failed = e.message || String(e);
       } finally {
         this.loading = false;
-        this.loaded = true;
       }
     },
     async create(kind) {

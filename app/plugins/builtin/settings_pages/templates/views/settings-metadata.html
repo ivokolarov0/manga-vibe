@@ -1,4 +1,4 @@
-{% from "ui/macros.html" import meta_progress %}
+{% from "ui/macros.html" import meta_progress, loading_line %}
         <!-- metadata -->
         <section x-show="section === 'metadata'">
           <h2>{{ t("Metadata") }}</h2>
@@ -7,7 +7,7 @@
           <div class="meta-sources">
             <h3>{{ t("Sources") }}</h3>
             <p class="muted">{{ t("Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order.") }}</p>
-            <p class="muted loading-line" role="status" x-show="!adminLoaded">{{ t("Loading…") }}</p>
+            {{ loading_line("!adminLoaded", "adminError", "load()") }}
             <template x-for="(p, i) in providers" :key="p.id">
               <div x-field class="setting-row" :class="{ off: !p.enabled }">
                 <span class="label">

@@ -36,7 +36,10 @@
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span x-text="t('Export as CSV')"></span></a>
     </div>
   </div>
-  <p class="muted loading-line" role="status" x-show="!loaded" x-text="t('Loading…')"></p>
+  <p class="muted loading-line" role="status" x-show="!loaded && !failed" x-text="t('Loading…')"></p>
+  <p class="load-failed" role="alert" x-show="!loaded && failed" x-cloak>
+    <span x-text="failed"></span>
+    <button type="button" class="btn small" @click="retry()" x-text="t('Try again')"></button></p>
   <p class="muted" x-show="loaded && !items.length" x-text="t('Nothing on it yet.')"></p>
   <ul class="want-list">
     <template x-for="x in items" :key="x.id">

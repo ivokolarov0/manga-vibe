@@ -8,9 +8,15 @@ MangaVibe.onStart(() => {
   Alpine.store("savedSearches", {
     items: [],
     loaded: false,  // the list came once (until then the sheet says "Loading…", not "No saved searches yet")
+    failed: "",     // why the first load failed (the sheet says so, with Try again)
     async load() {
-      this.items = await MV.api(API).catch(() => this.items);
-      this.loaded = true;
+      try {
+        this.items = await MV.api(API);
+        this.loaded = true;
+        this.failed = "";
+      } catch (e) {
+        if (!this.loaded) this.failed = e.message || String(e);  // later: the list on screen stays
+      }
     },
     // filters on: they can be saved
     get canSave() { return !!MV.filterQuery(MV.libraryFilters()); },

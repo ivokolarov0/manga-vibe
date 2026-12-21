@@ -11,6 +11,7 @@ MangaVibe.onStart(() => {
 
   const store = {
     items: [], loaded: false, sort: "added", loading: null,
+    failed: "",  // why the list couldn't be loaded (the page says so until it is)
     // the list in this order; a load already on its way for the same order is shared (one request)
     load(sort = this.sort) {
       if (this.loading && this.loadingSort === sort) return this.loading;
@@ -20,14 +21,16 @@ MangaVibe.onStart(() => {
           const r = await MV.api(`${API}/items?sort=${sort}`);
           this.items = r.items;
           this.loaded = true;
+          this.failed = "";
           for (const a of r.arrived) {
             MV.toast(MV.t("{title} is in your library now: on Plan to read", { title: a.title }), 6000, null,
               { label: MV.t("Open"), run: () => (location.hash = `#/series/${a.series}`) });
           }
-        } catch {}  // the recommendations work without the button's state
-        finally {
+        } catch (e) {
+          // the recommendations work without the button's state; the page says why, with Try again
+          this.failed = e.message || String(e);
+        } finally {
           this.loading = null;
-          this.loaded = true;  // also after a failure: the page doesn't say "Loading…" for ever
         }
       })();
       return this.loading;
@@ -76,6 +79,8 @@ MangaVibe.onStart(() => {
     },
     get items() { return S()?.items || []; },
     get loaded() { return !!S()?.loaded; },
+    get failed() { return S()?.failed || ""; },
+    retry() { S()?.load(this.sort); },
     async search() {
       const q = this.q.trim();
       if (!q) return;

@@ -15,6 +15,7 @@ MangaVibe.onStart(() => {
     data: null, scope: "mine", view: "list", month: null,
     loading: false, asked: 0,  // a feed on its way; only the newest ask's answer counts (quick scope switches)
     dataScope: null,           // the scope `data` is for: another one picked hides it until its own comes
+    failed: "",                // why the first load failed (the page says so, with Try again)
     // "Loading…" instead of the list: the first load, or another scope's list is on screen (coming back to
     // the page keeps the list while it refreshes)
     get waiting() { return this.loading && (!this.data || this.dataScope !== this.scope); },
@@ -27,6 +28,7 @@ MangaVibe.onStart(() => {
     async load() {
       const mine = ++this.asked;
       this.loading = true;
+      this.failed = "";
       try {
         const data = await MV.api(`${API}/releases?scope=${this.scope}&days=${AHEAD}&back=${BACK}`);
         if (mine !== this.asked) return;
@@ -38,6 +40,7 @@ MangaVibe.onStart(() => {
         }
       } catch (e) {
         if (mine !== this.asked) return;
+        if (!this.data) { this.failed = e.message || String(e); return; }  // nothing on screen: said there
         MV.toast(e.message, 5000, "error");
         // the list on screen is for another scope: its button goes back on, so they match
         if (this.dataScope && this.dataScope !== this.scope) {

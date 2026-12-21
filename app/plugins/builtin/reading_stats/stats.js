@@ -47,9 +47,9 @@ MangaVibe.onStart(() => {
         this.y = null;
         if (this.year) await this.loadYear();
       } catch (e) {
-        this.error = e.message;
+        if (token === this.loads) this.error = e.message;
       } finally {
-        this.loading = false;
+        if (token === this.loads) this.loading = false;  // an older pick's answer doesn't end the newer one's wait
       }
     },
 

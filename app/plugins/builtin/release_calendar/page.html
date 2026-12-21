@@ -21,6 +21,9 @@
   </div>
 
   <p class="muted loading-line" role="status" x-show="waiting" x-text="t('Loading…')"></p>
+  <p class="load-failed" role="alert" x-show="!data && !loading && failed" x-cloak>
+    <span x-text="failed"></span>
+    <button type="button" class="btn small" @click="load()" x-text="t('Try again')"></button></p>
   <template x-if="data">
     <div x-show="!waiting">
       <p class="muted rc-note" x-show="!data.checked && data.waiting"

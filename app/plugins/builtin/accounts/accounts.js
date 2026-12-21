@@ -10,6 +10,7 @@ MangaVibe.onStart(() => {
     gate: false,       // the login covers the page
     list: [],          // Settings → Accounts (admins)
     listLoaded: false, // the list came once (until then the page says "Loading…")
+    listFailed: "",    // why the first load failed (the page says so, with Try again)
     menuOpen: false,
     pwOpen: false,     // the change-my-password dialog
     async loadMe() {
@@ -18,8 +19,13 @@ MangaVibe.onStart(() => {
     },
     async load() {
       if (!this.me?.admin) return;
-      this.list = await MV.api(`${API}/accounts`).catch(() => this.list);
-      this.listLoaded = true;
+      try {
+        this.list = await MV.api(`${API}/accounts`);
+        this.listLoaded = true;
+        this.listFailed = "";
+      } catch (e) {
+        if (!this.listLoaded) this.listFailed = e.message || String(e);  // later: the list on screen stays
+      }
     },
     async logout() {
       await MV.api(`${API}/logout`, { method: "POST" }).catch(() => {});

@@ -1,9 +1,12 @@
 {% from "settings/shots.html" import gallery with context %}
+{% from "ui/macros.html" import loading_line %}
         <!-- one plugin's page (#/settings/plugin-<id>); back to Plugins: the breadcrumbs above it -->
         <section class="plugin-page" x-show="section === 'plugin'">
           <template x-if="!plugin">
-            <p class="muted" :class="{ 'loading-line': !adminLoaded }" :role="adminLoaded ? null : 'status'"
-               x-text="adminLoaded ? t('This plugin is not installed.') : t('Loading…')"></p>
+            <div>
+              {{ loading_line("!adminLoaded", "adminError", "load()") }}
+              <p class="muted" x-show="adminLoaded">{{ t("This plugin is not installed.") }}</p>
+            </div>
           </template>
           <template x-if="plugin">
             <div>

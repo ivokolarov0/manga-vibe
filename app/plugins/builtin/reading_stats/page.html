@@ -3,7 +3,9 @@
 <section x-data="readingStats" class="stats-page" aria-labelledby="stats-title">
   <h2 id="stats-title" x-text="t('Reading stats')"></h2>
   <p class="muted" x-text="sinceText"></p>
-  <p class="muted" x-show="error" x-text="error"></p>
+  <p class="load-failed" role="alert" x-show="error && !loading" x-cloak>
+    <span x-text="error"></span>
+    <button type="button" class="btn small" @click="load()" x-text="t('Try again')"></button></p>
 
   <!-- admins: whose stats -->
   <label x-field class="setting-row" x-show="$store.app.admin && otherPeople.length">

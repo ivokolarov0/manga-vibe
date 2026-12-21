@@ -1,3 +1,4 @@
+{% from "ui/macros.html" import loading_line %}
         {#- One installed plugin's row: name, one line of description and what needs a look; what it does (its
             jobs) and its settings are on its own page, which the row opens. `v` is the Alpine name of the
             plugin; caller() is what's on the right (its switch, or a "pick one" row's Use button). -#}
@@ -168,7 +169,7 @@
               </div>
             </template>
 
-            <p class="muted loading-line" role="status" x-show="!adminLoaded">{{ t("Loading…") }}</p>
+            {{ loading_line("!adminLoaded", "adminError", "load()") }}
             <p class="muted plugin-empty" x-show="adminLoaded && !plugins.length && !pluginErrorCount">
               {{ t("No plugins installed.") }} <a href="#" @click.prevent="setPluginFilter('tab', 'get')">{{ t("Get plugins") }}</a></p>
             <p class="muted plugin-empty" x-show="plugins.length && !pview.groups.length">
