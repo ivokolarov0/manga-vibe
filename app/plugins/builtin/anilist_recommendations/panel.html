@@ -1,5 +1,10 @@
 <!-- Recommendations (series-end slot): two rows of covers, each shown only when it has some -->
 <div class="recs-wrap" x-data="anilistRecs()">
+  <!-- asking the sites: the first row's place, with a spinner, so the rows don't pop in from nothing -->
+  <section class="panel wide recs-panel" x-show="loading" aria-labelledby="recs-head-loading">
+    <h2 id="recs-head-loading" x-text="t('If you liked this')"></h2>
+    <p class="muted loading-line" role="status" x-text="t('Loading…')"></p>
+  </section>
   <template x-for="rail in rails()" :key="rail.key">
     <section class="panel wide recs-panel" x-show="rail.items.length" :aria-labelledby="'recs-head-' + rail.key">
       <h2 :id="'recs-head-' + rail.key" x-text="rail.head"></h2>

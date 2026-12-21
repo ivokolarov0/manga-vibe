@@ -1,3 +1,4 @@
+{% from "ui/macros.html" import loading_line %}
         {#- One installed plugin's row: name, one line of description and what needs a look; what it does (its
             jobs) and its settings are on its own page, which the row opens. `v` is the Alpine name of the
             plugin; caller() is what's on the right (its switch, or a "pick one" row's Use button). -#}
@@ -168,7 +169,8 @@
               </div>
             </template>
 
-            <p class="muted plugin-empty" x-show="!plugins.length && !pluginErrorCount">
+            {{ loading_line("!adminLoaded", "adminError", "load()") }}
+            <p class="muted plugin-empty" x-show="adminLoaded && !plugins.length && !pluginErrorCount">
               {{ t("No plugins installed.") }} <a href="#" @click.prevent="setPluginFilter('tab', 'get')">{{ t("Get plugins") }}</a></p>
             <p class="muted plugin-empty" x-show="plugins.length && !pview.groups.length">
               <span x-show="pf.q.trim()">{{ t("No plugins match.") }} <a href="#" @click.prevent="pf.qGet = pf.q; setPluginFilter('tab', 'get')">{{ t("Look in Get more") }}</a></span>
@@ -185,7 +187,7 @@
               <button class="btn small" @click="loadAvailable(true)" :disabled="availBusy"
                       :class="{ busy: availBusy }">{{ t("Refresh") }}</button>
             </div>
-            <p class="muted plugin-empty" x-show="!avail.loaded">{{ t("Loading the plugin sources…") }}</p>
+            <p class="muted plugin-empty loading-line" role="status" x-show="!avail.loaded">{{ t("Loading the plugin sources…") }}</p>
             <p class="muted plugin-empty" x-show="avail.loaded && !availList.length"
                x-text="avail.plugins.length ? t('No plugin from the sources matches.') : t('The sources list no plugins yet.')"></p>
             <template x-for="[group, label] in [['new', t('Not installed')], ['installed', t('Installed')]]" :key="group">

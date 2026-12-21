@@ -127,6 +127,9 @@ MangaVibe.onStart(() => {
   // its page, #/p/collections: your collections and reading lists, a reading list's books in order
   Alpine.data("collectionsPage", () => ({
     collections: [], lists: [], open: null, books: [], loading: false, drag: null,
+    loaded: false,   // the lists came once (until then "Loading…"; later loads keep them on screen)
+    failed: "",      // why the first load failed
+    opening: null,   // the reading list whose books are on their way: a spinner under it
     init() {
       this.$watch("page", (v) => { if (v === "collections") this.load(); });
       this.$watch("$store.collections.version", () => { if (this.page === "collections") this.load(); });
@@ -140,9 +143,13 @@ MangaVibe.onStart(() => {
         this.lists = all.filter((l) => l.kind === "list");
         // the open list: the same one, as loaded now (so its count follows), or none if it's gone
         this.open = this.open ? this.lists.find((l) => l.id === this.open.id) || null : null;
+        this.loaded = true;
+        this.failed = "";
         if (this.open) await this.openList(this.open, true);
       } catch (e) {
-        MV.toast(e.message, 5000, "error");
+        // the first time, the page says why (with Try again) instead of "None yet"; later, a toast
+        if (this.loaded) MV.toast(e.message, 5000, "error");
+        else this.failed = e.message || String(e);
       } finally {
         this.loading = false;
       }
@@ -192,12 +199,16 @@ MangaVibe.onStart(() => {
     // a reading list's books
     async openList(l, again = false) {
       if (this.open?.id === l.id && !again) { this.open = null; return; }
+      if (!again) this.opening = l.id;
       try {
         const full = await MV.api(`${API}/lists/${l.id}`);
+        if (!again && this.opening !== l.id) return;  // another list was opened meanwhile
         this.open = l;
         this.books = full.books;
       } catch (e) {
         MV.toast(e.message, 5000, "error");
+      } finally {
+        if (this.opening === l.id) this.opening = null;
       }
     },
     readUrl(b) { return `#/read/${b.id}?list=${this.open.id}`; },

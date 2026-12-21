@@ -530,7 +530,14 @@ MangaVibe.toast(t("Marked 3 series as read"), 3000, "", { label: t("Undo"), run:
 <p class="sr-only" role="status" x-show="items === null">Loading…</p>
 ```
 
-- `.loading-line`: “Loading…” with a spinner before it (more cards at the end of a list).
+- `.loading-line`: “Loading…” with a spinner before it (more cards at the end of a list), with `role="status"`.
+  Every list, page or dialog that waits for the server shows one (or skeletons) until its first answer
+  comes, never a blank space or an empty-state text that isn't true yet (#531). Data already on screen
+  stays while it loads again. `.loading-line.small`: inline, in a settings row or a dialog's line.
+- `.load-failed`: in the loading line's place when the first load failed: the error and a **Try again**
+  button (`<p class="load-failed" role="alert"><span x-text="failed"></span> <button class="btn small">…`).
+  Never a spinner that never ends, nor the empty state ("Nothing here yet") after an error.
+- A button whose action runs (a request the person waits for): `.busy` and `disabled` (see Buttons).
 - `.skeleton-card`: a grey card (a poster and two lines) where cards are on their way, in the grid they'll
   fill; `.skeleton` for any other shape. The library, Continue reading and Home show them on their first
   load. They're `aria-hidden`: say “Loading…” in a `.sr-only` `role="status"` instead.

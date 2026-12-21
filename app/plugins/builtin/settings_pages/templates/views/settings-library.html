@@ -1,6 +1,8 @@
+{% from "ui/macros.html" import loading_line %}
         <!-- library folders -->
         <section x-show="section === 'library'">
           <h2>{{ t("Library folders") }}</h2>
+          {{ loading_line("!adminLoaded", "adminError", "load()") }}
           <template x-for="l in libs" :key="l.id">
             <div class="lib-card" :class="{ missing: !l.available }">
               <div class="libcard-head">

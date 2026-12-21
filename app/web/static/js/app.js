@@ -221,6 +221,7 @@ document.addEventListener("alpine:init", () => {
     notifDirty: 0,       // bumped when the notifications changed: an open panel or page loads them again
     notifVersion: null,  // GET /api/notifications' version as last seen (refreshUnread compares it)
     att: null,           // the Needs attention lists (loaded by refreshAttentionCount)
+    attError: "",        // why they couldn't be loaded (Needs attention says so while `att` is null)
     showIgnored: false,
     sub: null,           // second part of the route, e.g. "display" in #/settings/display
     sub2: null,          // and the third, e.g. "gaps" in #/settings/attention/gaps
@@ -244,6 +245,7 @@ document.addEventListener("alpine:init", () => {
     libraryDirty: 0,     // bump to make the library reload (e.g. after a match)
     progressDirty: 0,    // bumped after the reader closes and its last progress save is done
     update: null,        // GET /api/update: running version, newest version on GitHub
+    updateError: "",     // why GET /api/update failed while `update` is still null (Settings → Updates says so)
     updating: null,      // an install in progress: { state, message, error }
     updatingBack: false, // ...that goes back to an earlier version
     theme: document.documentElement.dataset.theme,  // "dark" | "light", as shown now (applyTheme)
@@ -333,7 +335,7 @@ document.addEventListener("alpine:init", () => {
     app.sub2 = parts[2] || null;
     // Settings loads the full lists; outside it they're dropped, so coming back never works from old ones
     // (Needs attention would pick its tab from counts that are no longer true)
-    if (view !== "settings") app.att = null;
+    if (view !== "settings") Object.assign(app, { att: null, attError: "" });
     else if (lastView !== "settings") refreshAttentionCount();  // sidebar counts
     app.params = Object.fromEntries(params);
     app.query = view === "library" ? params.toString() : app.query;
@@ -375,11 +377,15 @@ document.addEventListener("alpine:init", () => {
       if (app.view === "settings") {
         const att = await api(`/api/attention?${scopeParam()}${app.showIgnored ? "ignored=true" : ""}`);
         if (app.view === "settings") app.att = att;  // not if Settings was left while it loaded
+        app.attError = "";
         app.attentionCount = att.count;
       } else {
         app.attentionCount = (await api(`/api/attention/count?${scopeParam()}`)).count;
       }
-    } catch {}
+    } catch (e) {
+      // Needs attention is waiting for its lists: it says why, with Try again (not "Loading…" for a minute)
+      if (app.view === "settings") app.attError = e.message || String(e);
+    }
   }
   queueMicrotask(async () => {
     await loadSettings().then((s) => s.me && (Alpine.store("app").me = s.me)).catch(() => {});
@@ -468,7 +474,11 @@ document.addEventListener("visibilitychange", () => {
 /* ---------------- updates (toast + Settings → Updates) ---------------- */
 
 async function refreshUpdate() {
-  try { Alpine.store("app").update = await api("/api/update"); } catch {}
+  const app = Alpine.store("app");
+  try {
+    app.update = await api("/api/update");
+    app.updateError = "";
+  } catch (e) { app.updateError = e.message || String(e); }
 }
 
 /* The version is older than the database (updater.NeedsDbChoice): put back the copy made before
@@ -621,7 +631,8 @@ function agoTime(iso) {
    marks it read and follows its link. */
 function notifList(limit, onScreen) {
   return {
-    loaded: false,
+    loaded: false,   // came once: until then "Loading…" (or why it failed)
+    failed: "",
     items: [],
     categories: [],  // every category, [{ key, label, icon }], in the person's language
     muted: [],       // the categories this person doesn't get (the page's switches)
@@ -664,8 +675,9 @@ function notifList(limit, onScreen) {
           notifOfferSeen = seen;
           refreshUpdate();
         }
-      } catch {}
-      this.loaded = true;
+        this.loaded = true;
+        this.failed = "";
+      } catch (e) { this.failed = e.message || String(e); }  // the first time: said, with Try again
     },
     // tell the other one (panel or page). The version this one saw is old now: the poll's next answer is taken
     // as it is, not as a change
@@ -1211,17 +1223,20 @@ function filterSheet() {
         for (const [k] of this.lib.names) if (this.selected(k)) this.open[k] = true;
         this.loadNames();
         this.tags = await api(`/api/tags?${scopeParam()}`).catch(() => this.tags);
+        this.tagsLoaded = true;
         for (const k of ["genres", "tags"]) if (this.selected(k)) this.open[k] = true;
       });
     },
-    // the names filters' groups (Author): the names their source lists, the chosen ones first
+    tagsLoaded: false,  // the genres came once: until then "Loading…", not "Genres appear once…"
+    // the names filters' groups (Author): the names their source lists, the chosen ones first. Not there yet
+    // (undefined): "Loading…"
     nameLists: {}, nameQuery: {},
-    async loadNames() {
-      for (const [k, , source] of this.lib.names) {
-        if (!source) continue;
+    loadNames() {
+      return Promise.all(this.lib.names.map(async ([k, , source]) => {
+        if (!source) { this.nameLists[k] ??= []; return; }  // nothing to ask: only the names chosen
         const sep = source.includes("?") ? "&" : "?";
         this.nameLists[k] = await api(`${source}${sep}${scopeParam()}`).catch(() => this.nameLists[k] || []);
-      }
+      }));
     },
     shownNames(k) {
       const q = (this.nameQuery[k] || "").toLowerCase(), on = getList(this.p, k);
@@ -2195,7 +2210,17 @@ function fixMatch() {
     },
     async start() {
       Object.assign(this, { s: null, results: null, error: "", url: "" });
-      const [s, providers] = await Promise.all([api(`/api/series/${this.$store.app.fix.seriesId}`), api("/api/providers")]);
+      const id = this.$store.app.fix.seriesId, still = () => this.$store.app.fix.open && this.$store.app.fix.seriesId === id;
+      let s, providers;
+      try {
+        [s, providers] = await Promise.all([api(`/api/series/${id}`), api("/api/providers")]);
+      } catch (e) {
+        if (!still()) return;
+        toast(e.message, 6000, "error");
+        this.close();  // not "Loading…" for ever
+        return;
+      }
+      if (!still()) return;  // closed, or opened for another series meanwhile
       this.$store.app.providers = providers;
       this.s = s;
       this.q = s.folder_name;
@@ -2887,6 +2912,8 @@ function settingsView() {
     changeServer() { androidApp?.changeServer(); },
     attCount,
     st: {}, libs: [], plugins: [], providers: [], pluginErrors: {}, pluginsMoved: [], pluginJobs: [], pageJobs: [],
+    adminLoaded: false,  // the folders, plugins and sources came once (until then their pages say "Loading…")
+    adminError: "",      // why they couldn't be loaded the last time (their pages say so, with Try again)
     get safe() { return Alpine.store("app").safe; },
     scan: {}, scanText: "", metaText: "", timers: [],
     init() {
@@ -2908,14 +2935,17 @@ function settingsView() {
       }
       this.st = strings();
       let libs, plug, providers;
+      this.adminError = "";
       try {
         [libs, plug, providers] = await Promise.all([api("/api/libraries"), api("/api/plugins"),
           api("/api/metadata/providers"), emitPlugins("settings-open")]);
       } catch (e) {
-        if (navigator.onLine === false) return;  // no connection (offline reading): the personal pages still work
-        throw e;
+        // e.g. no connection (offline reading: the personal pages still work): the admin pages say why, with
+        // Try again, instead of "Loading…" for ever (what's on screen from before stays)
+        this.adminError = e.message || String(e);
+        return;
       }
-      Object.assign(this, { libs, providers });
+      Object.assign(this, { libs, providers, adminLoaded: true });
       this.setPlugins(plug);
       if (!this.avail.loaded) this.loadAvailable();  // asks the sources: not waited for
       this.stop();
@@ -3002,6 +3032,7 @@ function settingsView() {
       const at = this.upd?.status?.checked_at;
       return at ? t("Last checked {when}", { when: fmtDateTime(at * 1000) }) : t("Not checked yet");
     },
+    refreshUpdate,  // Try again when GET /api/update failed (Settings → Updates)
     async checkUpdate() {
       this.checking = true;
       try {
@@ -3308,14 +3339,16 @@ function settingsView() {
     },
     pluginReleases: {},  // plugin id -> its releases on GitHub, once "Other versions" was pressed
     pluginPick: {},      // plugin id -> the release picked in that list
+    releasesBusy: "",    // the plugin whose releases are being asked for: a spinner on its "Other versions…"
     async loadPluginReleases(p) {
       this.busyAction = p.id + ":update";
+      this.releasesBusy = p.id;
       try {
         const r = await api(`/api/plugins/${p.id}/updates/releases`);
         this.pluginReleases[p.id] = r.releases.filter((x) => x.version.replace(/^v/, "") !== p.version.replace(/^v/, ""));
         this.pluginPick[p.id] = this.pluginReleases[p.id][0]?.version || "";
         if (!this.pluginReleases[p.id].length) toast(t("No other release found"));
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busyAction = ""; }
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busyAction = ""; this.releasesBusy = ""; }
     },
     async installPluginRelease(p) {
       const version = this.pluginPick[p.id];
@@ -3534,14 +3567,19 @@ function settingsView() {
 function folderPicker() {
   return {
     path: "", parent: null, dirs: [], error: "", busy: false,
+    loading: false, asked: 0,  // a folder's list is on its way; the newest ask wins (quick clicks)
     init() {
       this.$watch("$store.app.folderPicker", (open) => open && this.open(""));
     },
     async open(path) {
+      const mine = ++this.asked;
       this.error = "";
+      this.loading = true;
       try {
-        Object.assign(this, await api(`/api/folders?path=${encodeURIComponent(path)}`));
-      } catch (e) { this.error = e.message; }
+        const r = await api(`/api/folders?path=${encodeURIComponent(path)}`);
+        if (mine === this.asked) Object.assign(this, r);
+      } catch (e) { if (mine === this.asked) this.error = e.message; }
+      finally { if (mine === this.asked) this.loading = false; }
     },
     get crumbs() {  // "/manga/Shoujo" -> ["/", "/manga", "/manga/Shoujo"]
       if (!this.path) return [];
@@ -3588,7 +3626,19 @@ function editSeries() {
     },
     async start() {
       const id = this.$store.app.edit.seriesId;
-      const [s, books] = await Promise.all([api(`/api/series/${id}`), api(`/api/series/${id}/books`)]);
+      if (this.s?.id !== id) this.s = null;  // another series: "Loading…", not the last one's fields, until it's here
+      let s, books;
+      try {
+        [s, books] = await Promise.all([api(`/api/series/${id}`), api(`/api/series/${id}/books`)]);
+      } catch (e) {
+        // closed, or opened for another series meanwhile: that one's own load says what it needs to
+        if (!this.$store.app.edit.open || this.$store.app.edit.seriesId !== id) return;
+        toast(e.message, 6000, "error");
+        this.close();  // not "Loading…" for ever
+        return;
+      }
+      // an earlier opening's answer that came after a later one's: the later one counts
+      if (!this.$store.app.edit.open || this.$store.app.edit.seriesId !== id) return;
       this.s = s;
       this.books = books.filter((b) => !b.error);
       this.pageBook = this.books[0]?.id ?? null;

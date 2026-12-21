@@ -2411,7 +2411,7 @@ msgstr "待機中。新しいシリーズはスキャンのたびに自動で照
 msgid "If a new version has a problem. The version you leave isn't offered again until a newer one is out."
 msgstr "新しいバージョンに問題がある場合に。離れたバージョンは、さらに新しいものが出るまで再び提示されません。"
 
-#: app/plugins/builtin/anilist_recommendations/recs.js
+#: app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/anilist_recommendations/recs.js
 msgid "If you liked this"
 msgstr "これが好きなら"
 
@@ -2929,7 +2929,7 @@ msgstr "各サイトから読み込む"
 msgid "Loading the plugin sources…"
 msgstr "プラグインのソースを読み込み中…"
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/new_books/page.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/anilist_recommendations/panel.html app/plugins/builtin/collections/page.html app/plugins/builtin/collections/picker.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/new_books/page.html app/plugins/builtin/reading_stats/page.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/saved_searches/sheet.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/plugins/builtin/want_to_read/page.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/sheets/library.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr "読み込み中…"
 
@@ -6481,7 +6481,7 @@ msgstr "翻訳"
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
 msgstr "この順番で試します。メインのソースに一致がないか接続できないときは予備を使います。矢印で順番を変えられます。"
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/collections/page.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/reading_stats/page.html app/plugins/builtin/release_calendar/page.html app/plugins/builtin/saved_searches/sheet.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/plugins/builtin/want_to_read/page.html app/web/static/js/reader.js app/web/templates/ui/macros.html
 msgid "Try again"
 msgstr "再試行"
 

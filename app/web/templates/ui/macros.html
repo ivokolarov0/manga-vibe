@@ -1,6 +1,16 @@
 {#- Pieces of markup used in more than one place. Import the ones a template uses:
     {% from "ui/macros.html" import setting_rows, meta_progress %} -#}
 
+{#- What shows while something waits for its first answer (#531): `waiting`, an Alpine expression that's true
+    until it's here; `failed`, one with why the last try failed ("" while there's no error); `retry`, what Try
+    again runs. "Loading…" with the kit's spinner, or the error and Try again: never a spinner for ever. -#}
+{% macro loading_line(waiting, failed, retry) -%}
+<p class="muted loading-line" role="status" x-show="({{ waiting }}) && !({{ failed }})">{{ t("Loading…") }}</p>
+<p class="load-failed" role="alert" x-show="({{ waiting }}) && ({{ failed }})" x-cloak>
+  <span x-text="{{ failed }}"></span>
+  <button type="button" class="btn small" @click="{{ retry }}">{{ t("Try again") }}</button></p>
+{%- endmacro %}
+
 {#- Plain settings, one row each: a dropdown, a switch for an on/off one (r.check), or the choices side by
     side in the row (r.inline: a .segmented, for two or three short ones). `rows` is the Alpine expression
     of the list, e.g. "rows.reader": its entries come from SETTING_ROWS (app.js). The row is a <div>, not a
@@ -108,7 +118,7 @@
       </template>
     </div>
   </template>
-  <p class="sr-only" role="status" x-show="!loaded" x-text="t('Loading…')"></p>
+  <div class="notif-loading">{{ loading_line("!loaded", "failed", "load()") }}</div>
   <div class="empty" x-show="loaded && !shown.length">
     <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
     <span x-text="t('Nothing new. What the app and your plugins tell you shows up here.')"></span>

@@ -2,6 +2,10 @@
 <section x-show="section === 'accounts'" x-data="accountsSettings">
   <h2 x-text="t('Accounts')"></h2>
   <p class="muted" x-text="t('Everyone logs in. Each account has its own reading progress, favorites, Continue reading, saved searches and Settings → Reader. Admins also manage the app: settings, folders, metadata, plugins, deleting, and these accounts.')"></p>
+  <p class="muted loading-line" role="status" x-show="!store.listLoaded && !store.listFailed" x-text="t('Loading…')"></p>
+  <p class="load-failed" role="alert" x-show="!store.listLoaded && store.listFailed" x-cloak>
+    <span x-text="store.listFailed"></span>
+    <button type="button" class="btn small" @click="store.load()" x-text="t('Try again')"></button></p>
   <template x-for="a in store.list" :key="a.id">
     <div class="lib-card account-card">
       <div class="libcard-head">

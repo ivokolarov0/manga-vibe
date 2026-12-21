@@ -9,7 +9,7 @@
       <div class="btn-row"><button class="btn small" @click="$store.collections.picker.open = false" x-text="t('Done')"></button></div>
     </div>
     <p class="muted" x-show="$store.collections.picker.title" x-text="$store.collections.picker.title"></p>
-    <p class="muted" x-show="$store.collections.picker.loading" x-text="t('Loading…')"></p>
+    <p class="muted loading-line" role="status" x-show="$store.collections.picker.loading" x-text="t('Loading…')"></p>
 
     <!-- the library's filter: a collection to show, or all series -->
     <template x-if="$store.collections.picker.mode === 'filter'">

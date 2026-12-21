@@ -499,11 +499,13 @@
 
   <section data-piece="loading">
     <h2>Loading</h2>
-    <p class="muted"><code>.loading-line</code>: “Loading…” with a spinner. <code>.skeleton-card</code> (and
+    <p class="muted"><code>.loading-line</code>: “Loading…” with a spinner, where a list or a page waits for its first
+      answer (<code>.loading-line.small</code>: inline, in a row or a dialog). <code>.skeleton-card</code> (and
       <code>.skeleton</code> for any shape): grey cards where cards are on their way, with “Loading…” for screen
       readers in a <code>.sr-only</code> status.</p>
     <div class="kit-demo column">
       <div class="loading-line">Loading…</div>
+      <div><span class="loading-line small">Checking the folder…</span></div>
       <div class="kit-skeletons">
         <p class="sr-only" role="status">Loading…</p>
         <template x-for="i in 5" :key="i">

@@ -86,7 +86,7 @@
   </template>
 
   <div class="activity-end" x-ref="end">
-    <span x-show="loading" class="muted" x-text="t('Loading…')"></span>
+    <span x-show="loading" class="muted loading-line" role="status" x-text="t('Loading…')"></span>
     <button type="button" class="btn small" x-show="more && !loading" @click="loadMore()" x-text="t('Show more')"></button>
   </div>
 </section>

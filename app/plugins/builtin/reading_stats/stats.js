@@ -16,6 +16,7 @@ MangaVibe.onStart(() => {
     TOPS: [{ key: "genres", label: MV.t("Genres") }, { key: "tags", label: MV.t("Tags") },
       { key: "authors", label: MV.t("Authors") }],
     s: null, y: null, year: null, who: "", people: [], error: "", loading: false, loads: 0, yearLoads: 0,
+    yearLoading: false,  // a year's review is on its way (a spinner beside its year)
     tipText: "", tipStyle: "",
 
     init() {
@@ -46,19 +47,22 @@ MangaVibe.onStart(() => {
         this.y = null;
         if (this.year) await this.loadYear();
       } catch (e) {
-        this.error = e.message;
+        if (token === this.loads) this.error = e.message;
       } finally {
-        this.loading = false;
+        if (token === this.loads) this.loading = false;  // an older pick's answer doesn't end the newer one's wait
       }
     },
 
     async loadYear() {
       const token = ++this.yearLoads;
+      this.yearLoading = true;
       try {
         const y = await MV.api(`${API}/year?${this.query({ year: this.year })}`);
         if (token === this.yearLoads) this.y = y;
       } catch (e) {
         this.error = e.message;
+      } finally {
+        if (token === this.yearLoads) this.yearLoading = false;
       }
     },
 

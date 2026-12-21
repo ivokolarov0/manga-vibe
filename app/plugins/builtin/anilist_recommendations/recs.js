@@ -6,6 +6,7 @@ MangaVibe.onStart(() => {
     items: [],
     readers: [],
     shown: null,  // the series (and match) the rows are for
+    loading: false,  // the sites are being asked (it can take seconds): a row with a spinner meanwhile
 
     init() {
       this.load();
@@ -20,6 +21,7 @@ MangaVibe.onStart(() => {
       this.shown = key;
       this.items = [];
       this.readers = [];
+      this.loading = true;
       try {
         const r = await MangaVibe.api(`/api/plugins/anilist-recommendations/api/series/${s.id}`);
         if (this.shown === key) {
@@ -28,6 +30,8 @@ MangaVibe.onStart(() => {
         }
       } catch {
         // the sites or the plugin can't answer: the page just shows no recommendations
+      } finally {
+        if (this.shown === key) this.loading = false;
       }
     },
 

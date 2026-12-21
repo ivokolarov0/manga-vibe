@@ -152,6 +152,11 @@
     & .empty {
       padding: 28px 16px;
     }
+
+    /* the first load (the kit's .loading-line), where the rows will be */
+    & .notif-loading > * {
+      padding: 20px 12px;
+    }
   }
 
   .notif-row {

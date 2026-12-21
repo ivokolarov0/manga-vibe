@@ -1,8 +1,12 @@
 {% from "settings/shots.html" import gallery with context %}
+{% from "ui/macros.html" import loading_line %}
         <!-- one plugin's page (#/settings/plugin-<id>); back to Plugins: the breadcrumbs above it -->
         <section class="plugin-page" x-show="section === 'plugin'">
           <template x-if="!plugin">
-            <p class="muted" x-text="plugins.length ? t('This plugin is not installed.') : t('Loading…')"></p>
+            <div>
+              {{ loading_line("!adminLoaded", "adminError", "load()") }}
+              <p class="muted" x-show="adminLoaded">{{ t("This plugin is not installed.") }}</p>
+            </div>
           </template>
           <template x-if="plugin">
             <div>
@@ -95,6 +99,7 @@
                               @click="restorePluginVersion(plugin, v)" x-text="t('Go back to {version}', { version: v })"></button>
                     </template>
                     <button class="btn small" x-show="!pluginReleases[plugin.id]" :disabled="busyAction === plugin.id + ':update'"
+                            :class="{ busy: releasesBusy === plugin.id }"
                             @click="loadPluginReleases(plugin)">{{ t("Other versions…") }}</button>
                   </div>
                   <template x-if="pluginReleases[plugin.id]?.length">

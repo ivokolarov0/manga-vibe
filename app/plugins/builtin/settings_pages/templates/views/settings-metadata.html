@@ -1,4 +1,4 @@
-{% from "ui/macros.html" import meta_progress %}
+{% from "ui/macros.html" import meta_progress, loading_line %}
         <!-- metadata -->
         <section x-show="section === 'metadata'">
           <h2>{{ t("Metadata") }}</h2>
@@ -7,6 +7,7 @@
           <div class="meta-sources">
             <h3>{{ t("Sources") }}</h3>
             <p class="muted">{{ t("Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order.") }}</p>
+            {{ loading_line("!adminLoaded", "adminError", "load()") }}
             <template x-for="(p, i) in providers" :key="p.id">
               <div x-field class="setting-row" :class="{ off: !p.enabled }">
                 <span class="label">
@@ -29,7 +30,7 @@
                 </span>
               </div>
             </template>
-            <p class="muted" x-show="!providers.some((p) => p.enabled)">{{ t("No metadata sources are enabled. Turn one on in Plugins.") }}</p>
+            <p class="muted" x-show="adminLoaded && !providers.some((p) => p.enabled)">{{ t("No metadata sources are enabled. Turn one on in Plugins.") }}</p>
             <p class="meta-sources-manage"><a href="#/settings/plugins" @click.prevent="go('plugins')">{{ t("Manage in Plugins") }}</a></p>
           </div>
           <label x-field class="setting-row"><span class="label"><span>{{ t("Find metadata automatically") }}</span><small>{{ t("For new series after each scan") }}</small></span>

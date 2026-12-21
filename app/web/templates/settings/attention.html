@@ -1,6 +1,7 @@
 {#- Needs attention: the frame, the core's (title, the tabs, help, Show ignored, the attention-note slot, "All good");
     the lists are the plugins' (attention:list, app/api/attention.py), each drawn by attention_views().
     One page, #/settings/attention, with a tab for each list (issue #435). -#}
+{% from "ui/macros.html" import loading_line %}
         <!-- needs attention -->
         <section class="att" x-data="attentionView()" x-show="open" x-cloak
                  x-effect="pinList()" x-init="$watch('kind', () => showTab())">
@@ -18,6 +19,8 @@
               </button>
             </template>
           </div>
+          <!-- the lists on their way (no tab is picked until they're here) -->
+          {{ loading_line("!a", "$store.app.attError", "refreshAttentionCount()") }}
           <div :data-tab-panel="kind" x-show="kind">
             <p class="muted" x-text="help"></p>
             <!-- what plugins say about these lists, e.g. "only Manga, the library picked on the home screen" -->
