@@ -59,6 +59,8 @@ class MainActivity : Activity() {
 
     /** Read offline was tapped: the page comes from what the web app keeps on the phone, not the server */
     private var readingOffline = false
+    /** …and that page is there */
+    private var offlineShown = false
 
     /** the server's origin, e.g. "http://192.168.1.20:8090"; null until set up */
     @Volatile
@@ -169,6 +171,7 @@ class MainActivity : Activity() {
 
     private fun load(url: String) {
         readingOffline = false
+        offlineShown = false
         setup.visibility = View.GONE
         error.visibility = View.GONE
         web.loadUrl(url)
@@ -180,10 +183,18 @@ class MainActivity : Activity() {
      */
     private fun readOffline() {
         val s = server ?: return
-        load("$s/?offline#/settings/downloads")
+        // the page still in the WebView can be MangaVibe's too: marked, so it isn't taken for the new one
+        web.evaluateJavascript("window.mangaVibeBefore = true", null)
+        load("$s/?offline=${System.currentTimeMillis()}#/settings/downloads")  // always a new page
         readingOffline = true
         showStatus(getString(R.string.offline_title), getString(R.string.offline_text), false)
         waitForOffline(10)
+    }
+
+    /** whether [url] is the one Read offline opens (the web app takes "offline" off once it runs) */
+    private fun isOfflineUrl(url: String?): Boolean {
+        val uri = Uri.parse(url ?: return false)
+        return uri.isHierarchical && uri.getQueryParameter("offline") != null
     }
 
     /**
@@ -193,18 +204,22 @@ class MainActivity : Activity() {
      */
     private fun waitForOffline(tries: Int) {
         root.postDelayed({
-            if (!readingOffline || isDestroyed) return@postDelayed  // another page was opened meanwhile
-            web.evaluateJavascript("location.hash.startsWith('#/') && !!window.MangaVibeApp") { there ->
-                if (!readingOffline) return@evaluateJavascript
-                if (there == "true") {
+            // another page was opened meanwhile, or this one is there
+            if (!readingOffline || offlineShown || isDestroyed) return@postDelayed
+            if (tries == 0) {
+                readingOffline = false
+                web.stopLoading()
+                showStatus(getString(R.string.error_title), getString(R.string.offline_none), true)
+                return@postDelayed
+            }
+            // the next try doesn't wait for the answer: there's none when the page is replaced meanwhile
+            web.evaluateJavascript("!window.mangaVibeBefore && !!window.MangaVibeApp") { there ->
+                if (readingOffline && there == "true") {
+                    offlineShown = true
                     error.visibility = View.GONE
-                } else if (tries > 1) {
-                    waitForOffline(tries - 1)
-                } else {
-                    readingOffline = false
-                    showStatus(getString(R.string.error_title), getString(R.string.offline_none), true)
                 }
             }
+            waitForOffline(tries - 1)
         }, 500)
     }
 
@@ -376,16 +391,17 @@ class MainActivity : Activity() {
 
     /**
      * The page didn't load from the current server: try the others. Not while reading offline: the
-     * WebView can report the server's error even when the service worker gave the page (waitForOffline).
+     * WebView can report the server's error even when the service worker gave the page (waitForOffline),
+     * or only after that has given up.
      */
     private fun showError(url: String?) {
-        if (!readingOffline) reach(url, skipCurrent = true)
+        if (!readingOffline && !isOfflineUrl(url)) reach(url, skipCurrent = true)
     }
 
-    /** [url] (a page of [from]) at [to], or [to]'s start page */
+    /** [url] (a page of [from]) at [to], or [to]'s start page (also for Read offline's: a server was found) */
     private fun samePage(url: String?, from: String, to: String): String {
         val u = Uri.parse(url ?: return to)
-        if (Server.origin(u) != from) return to
+        if (Server.origin(u) != from || isOfflineUrl(url)) return to
         return to + (u.encodedPath ?: "") + (u.encodedQuery?.let { "?$it" } ?: "") +
             (u.encodedFragment?.let { "#$it" } ?: "")
     }

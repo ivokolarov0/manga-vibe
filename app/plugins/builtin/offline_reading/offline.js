@@ -38,20 +38,26 @@ MangaVibe.onStart(() => {
   }
   /* what the app needs to start offline, kept with the first saved book. The service worker keeps it as it's
      loaded, but this page's own scripts and styles were loaded before it was there if this is the first
-     visit (#536). Under the addresses sw.js looks for: the path alone; what it has already stays */
+     visit (#536). Under the addresses sw.js looks for: the path alone; what it has already stays. Without
+     the page, its scripts and styles and the settings nothing opens, so the book isn't saved; the rest (what
+     else this page loaded: fonts, a plugin switched off since) is kept if it's there */
   async function keepApp() {
     const cache = await caches.open("mv-shell");
-    const urls = new Map([["/", "/"], ...["/api/settings", "/api/library/schema", "/custom.css", "/manifest.json"].map((u) => [u, u])]);
-    for (const { name } of performance.getEntriesByType("resource")) {
-      const u = new URL(name);
-      if (u.origin === location.origin && (u.pathname.startsWith("/static/") || u.pathname.startsWith("/plugins/"))) urls.set(u.pathname, name);
-    }
-    await Promise.all([...urls].map(async ([path, url]) => {
-      if (await cache.match(path)) return;
-      const r = await fetch(url);
-      if (!r.ok) throw new Error(MV.t("The book couldn't be saved"));
-      await cache.put(path, r);
-    }));
+    const keep = async (url, needed) => {
+      const u = new URL(url, location.origin);
+      if (u.origin !== location.origin || await cache.match(u.pathname)) return;
+      const r = await fetch(u).catch(() => null);
+      if (r?.ok) await cache.put(u.pathname, r);
+      else if (needed) throw new Error(MV.t("The book couldn't be saved"));
+    };
+    await keep("/", true);
+    const page = new DOMParser().parseFromString(await (await cache.match("/")).text(), "text/html");
+    const needed = [...page.querySelectorAll('script[src], link[rel="stylesheet"][href]')]
+      .map((el) => el.getAttribute("src") || el.getAttribute("href"));
+    const loaded = performance.getEntriesByType("resource").map((r) => r.name)
+      .filter((name) => ["/static/", "/plugins/"].some((p) => new URL(name).pathname.startsWith(p)));
+    await Promise.all(["/api/settings", "/api/library/schema", ...needed].map((url) => keep(url, true)));
+    await Promise.all(["/custom.css", "/manifest.json", ...loaded].map((url) => keep(url, false)));
   }
   const store = {
     supported, books: [], saving: {}, usage: null, quota: null, auto: 0,
@@ -183,6 +189,11 @@ MangaVibe.onStart(() => {
     // online again: other accounts' books, and ones this account can't read any more, go; a book whose
     // file changed (a new version) is saved again
     async check() {
+      if (checking) return;
+      checking = true;
+      try { await this.checkSaved(); } finally { checking = false; }
+    },
+    async checkSaved() {
       const user = await whoAmI();
       if (user == null) return;
       const all = (await tx("readonly", (s) => s.getAll()).catch(() => [])) || [];
@@ -232,7 +243,7 @@ MangaVibe.onStart(() => {
   /* is the server there? Asked of the server itself: the device can be online with the server out of reach
      (away from home, or it's down), and the other way round (MangaVibe on this computer) (#536) */
   const LOOK_EVERY = 20000;
-  let on = false, away = false, looking = null, timer = null;
+  let on = false, away = false, looking = null, missed = false, timer = null, checking = false;
   const there = async () => {
     try {
       const r = await fetch("/api/health", { cache: "no-store", signal: AbortSignal.timeout(8000) });
@@ -241,17 +252,27 @@ MangaVibe.onStart(() => {
       return false;
     }
   };
-  // there: what waited for the server is done; not there: asked again until it is. True when it's there
-  function look(first = there()) {
+  /* there: the reading that waited is sent, and if it was away (or this is the start) the saved books are
+     looked over; not there: asked again until it is. True when it's there. `answer`: asked already */
+  function look(answer = null) {
     clearTimeout(timer);
-    return looking ||= first.then((ok) => {
+    if (looking) {
+      missed = true;  // something happened since that question: asked once more after it
+      return looking;
+    }
+    return looking = (answer || there()).then((ok) => {
+      const again = missed, wasAway = away;
       looking = null;
+      missed = false;
       if (!on) return ok;  // switched off meanwhile
       away = !ok;
       if (ok) {
         flush();
-        S().check();
-        S().keepUp();
+        if (wasAway) {
+          S().check();
+          S().keepUp();
+        }
+        if (again) look();
       } else {
         timer = setTimeout(lookAgain, LOOK_EVERY);
       }
@@ -269,23 +290,29 @@ MangaVibe.onStart(() => {
     history.replaceState(history.state, "", here);
   }
   // asked now, so the start doesn't wait for it longer than it must (the Android app has just asked)
-  const atStart = knownAway ? Promise.resolve(false) : supported ? there() : null;
+  let atStart = knownAway ? Promise.resolve(false) : supported ? there() : null;
 
   if (supported) {
     navigator.serviceWorker.addEventListener("message", (e) => {
       if (e.data?.down && on) look();  // the service worker couldn't reach the server
       if (e.data?.flushed) MV.toast(MV.tn("Reading done offline was saved ({n} book)", "Reading done offline was saved ({n} books)", e.data.flushed, { n: MV.fmtNum(e.data.flushed) }));
     });
-    addEventListener("online", () => { if (on) look(); });
+    addEventListener("online", () => {
+      if (!on) return;
+      away = true;  // the device was offline: back from that
+      look();
+    });
   }
 
   MV.on(ID, "start", async () => {
     if (!supported) return;
-    on = true;
+    on = away = true;  // away until it's known: the first look does what waits for the server
+    const answer = atStart;
+    atStart = null;  // switched off and on again later: asked anew
     startWorker();  // not waited for: it asks the server for a newer sw.js, which may never answer
     await S().load();
     tell();
-    if (!(await look(atStart)) && new RegExp("^#?/?(library|continue)?(\\?.*)?$").test(location.hash)) {
+    if (!(await look(answer)) &&new RegExp("^#?/?(library|continue)?(\\?.*)?$").test(location.hash)) {
       // no server, opened on Home, the library or Continue (they need it): what can be read
       location.hash = "#/settings/downloads";
     }

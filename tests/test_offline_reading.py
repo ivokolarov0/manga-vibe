@@ -22,8 +22,19 @@ def test_service_worker_when_only_the_server_is_gone():
     assert got["502"] == got["503"] == got["504"] == "200 app"  # the kept app, not the proxy's page
     assert got["told"] == 1  # the page hears it once
     assert got["script"] == "200 script" and got["book"] == "200 book"
-    assert got["notSaved"] == "error" and got["other"] == "error"  # at once, nothing to wait for
-    assert got["backOther"] is None  # back: the rest is left alone again
+    assert got["notSaved"] == got["other"] == got["write"] == "error"  # at once, nothing to wait for
+    assert got["health"] == '200 {"ok":true}' and got["backOther"] is None  # back: the rest is left alone again
+    # a slow or broken answer while the server is there: a copy for that request, nothing else changes
+    assert got["slowSaved"] == got["brokenSaved"] == "200 book"
+    assert got["slowPage"] == got["slowUnsaved"] == "200 slow"  # no copy, or maybe another version's: waited for
+    assert got["stillUp"] is None and got["toldSlow"] == 1
+    assert got["hang"] == "200 script" and got["hangTook"] < 30000 and got["hangOther"] == "error"
+    assert got["longWrite"] == "200 done"  # not cut off, or it would be done twice
+    # reading is kept to be sent; Mark unread fails, as only forward is sent later
+    assert json.loads(got["read"].removeprefix("200 "))["offline"] is True
+    assert got["unread"] == got["unreadInReader"] == "error" and got["waiting"] == [4]
+    assert got["unreadBack"] == "200 new" and got["askedFirst"] == "/api/health"
+    assert got["waitingAfter"] == 0  # what waited is from before Mark unread
     assert got["proxy404"] == []  # a proxy's 404 removes nothing
     assert got["off"] == ["mv-offline", "mv-offline-books", "mv-offline-queue", "mv-shell"]
 

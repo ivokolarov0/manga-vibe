@@ -12,11 +12,12 @@
      sent when that account's page tells it the connection is back ({flush: user}), each only forward
      (only_forward), so nothing goes backwards.
 
-   "Offline" is the server out of reach, not the device without a network (#536): no answer, a reverse
-   proxy's 502/503/504 for a MangaVibe that's down, or nothing within WAIT where there's a copy to use
-   instead (an address of the home network, asked from elsewhere, can take minutes to fail). For a while
-   after that nothing waits for the server: copies are used at once and the API's other requests fail at
-   once (one that changes something is still tried, for WAIT_DOWN). The app's pages hear it ({down: true}) and ask /api/health until the server is back. */
+   "Offline" is the server out of reach, not the device without a network (#536). A request that fails, gets a
+   reverse proxy's 502/503/504 or has no answer within WAIT (an address of the home network, asked from
+   elsewhere, can take minutes to fail) makes it ask /api/health; only when that fails too is the server
+   down, so one slow or broken answer affects that request alone. While it's down nothing waits for it:
+   copies are used at once, the API's other requests fail at once, and one that changes something asks
+   /api/health first. The app's pages hear it ({down: true}) and ask until the server is back. */
 "use strict";
 
 const SHELL = "mv-shell";
@@ -29,9 +30,10 @@ const PAGE = new RegExp("^/api/books/\\d+/pages/\\d+$");
 const BOOK = new RegExp("^/api/books/\\d+(/thumbnail)?$");
 const HEALTH = "/api/health";
 const GATEWAY = [502, 503, 504];  // a reverse proxy's answers for a server that's down
-const WAIT = 5000;        // how long an answer may take when there's a copy to use instead
-const WAIT_DOWN = 2000;   // the same for asking a server that was out of reach just now
-const DOWN_FOR = 30000;  // how long the server counts as out of reach after a try that failed
+const WAIT = 3000;        // an answer that takes longer: is the server there?
+const HEALTH_WAIT = 3000;  // how long /api/health may take
+const HEALTH_WAIT_DOWN = 2000;  // the same for a server that was out of reach just now
+const DOWN_FOR = 30000;   // how long the server counts as out of reach after /api/health failed
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
@@ -44,8 +46,11 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (req.method !== "GET") {
-    // the app's start can wait for one too (libraries lock on a new tab): tried, but not for minutes
-    if (url.pathname.startsWith("/api/") && isDown()) e.respondWith(ask(req, WAIT_DOWN).catch(answerOf));
+    // the app's start can wait for one too (libraries lock on a new tab), so not sent into nothing for
+    // minutes; once the server is there it takes as long as it takes (an upload, a restore)
+    if (url.pathname.startsWith("/api/") && isDown()) {
+      e.respondWith(probe().then((there) => (there ? fetch(req) : Response.error())));
+    }
     return;
   }
   if (req.mode === "navigate") {
@@ -64,8 +69,9 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (url.pathname === HEALTH) {
-    // always asked: this is how it's found to be back. Known to be away: the app's start waits less for it
-    e.respondWith(ask(req, isDown() ? WAIT_DOWN : WAIT).catch(answerOf));
+    // always asked: this is how it's found to be back
+    e.respondWith(probe().then((there) => (there
+      ? new Response('{"ok":true}', { headers: { "Content-Type": "application/json" } }) : Response.error())));
     return;
   }
   if (PAGE.test(url.pathname)) {
@@ -85,32 +91,47 @@ self.addEventListener("fetch", (e) => {
 let downUntil = 0;
 const isDown = () => Date.now() < downUntil;
 
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+function tellPages() {
+  self.clients.matchAll({ type: "window" }).then((all) => all.forEach((c) => c.postMessage({ down: true })));
+}
+
 function setDown() {
   const was = isDown();
   downUntil = Date.now() + DOWN_FOR;
-  if (!was) self.clients.matchAll({ type: "window" }).then((all) => all.forEach((c) => c.postMessage({ down: true })));
+  if (!was) tellPages();
 }
 
-/* the server's answer; throws when it's out of reach (a proxy's 502-504 is the error's `answer`), or after
-   `wait` ms (0: as long as it takes) */
-async function ask(req, wait = 0) {
+/* is the server there? The only thing that decides it's down (one question at a time for all who ask) */
+let probing = null;
+function probe() {
+  return probing ||= isMangaVibe(isDown() ? HEALTH_WAIT_DOWN : HEALTH_WAIT).then((there) => {
+    probing = null;
+    if (there) downUntil = 0;
+    else setDown();
+    return there;
+  });
+}
+
+/* the server's answer; throws when there's none (a proxy's 502-504 is the error's `answer`). A slow one is
+   waited for only while the server is there, and with a copy to use instead (`copy`) not for long even then */
+async function ask(req, copy = false) {
+  let done = false;
   const answer = fetch(req).then((r) => {
-    if (GATEWAY.includes(r.status)) {
-      setDown();
-      throw Object.assign(new Error("the server is down"), { answer: r });
-    }
-    downUntil = 0;
+    if (GATEWAY.includes(r.status)) throw Object.assign(new Error("no answer from the server"), { answer: r });
+    if (r.ok) downUntil = 0;
     return r;
-  }, (err) => {
-    if (err.name !== "AbortError") setDown();  // aborted: the page changed its mind
+  }).catch(async (err) => {
+    if (err.name !== "AbortError") await probe();  // aborted: the page changed its mind
     throw err;
-  });
-  if (!wait) return answer;
-  let timer;
-  const late = new Promise((_, fail) => {
-    timer = setTimeout(() => { setDown(); fail(new TypeError("the server doesn't answer")); }, wait);
-  });
-  return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+  }).finally(() => { done = true; });
+  const late = (async () => {
+    do await sleep(WAIT);
+    while (!done && (await probe()) && !copy);
+    throw new TypeError("the server doesn't answer");
+  })();
+  return Promise.race([answer, late]);
 }
 
 /* with no copy to use: the proxy's own answer, or the error */
@@ -121,9 +142,9 @@ function answerOf(err) {
 
 /* is it MangaVibe that answers? Some proxies say 404 for a server that's down, and nothing saved on the
    device may be removed for that */
-async function isMangaVibe() {
+async function isMangaVibe(wait = HEALTH_WAIT) {
   try {
-    const r = await fetch(HEALTH, { cache: "no-store" });
+    const r = await fetch(HEALTH, { cache: "no-store", signal: AbortSignal.timeout(wait) });
     return r.ok && (await r.json()).ok === true;
   } catch {
     return false;
@@ -149,8 +170,9 @@ async function fresh(req, cacheName, key, { html = false, copyFirst = false } = 
   const kept = await cache.match(key);
   if (kept && copyFirst) return kept;
   try {
-    // a script that's only slow isn't swapped for another version's copy (?v=)
-    const r = await ask(req, kept && (html || kept.url === req.url) ? WAIT : 0);
+    // from a server that's only slow, no copy that could be another version's: the page itself, or a script
+    // under another address (?v=)
+    const r = await ask(req, !!kept && !html && kept.url === req.url);
     if (r.ok && (!html || (r.headers.get("content-type") || "").startsWith("text/html"))) cache.put(key, r.clone());
     return r;
   } catch (err) {
@@ -170,7 +192,7 @@ async function page(req, url) {
   const any = () => cache.match(url.pathname, { ignoreSearch: true });
   if (isDown()) return (await any()) || Response.error();
   try {
-    return await ask(req);  // no limit: a big page can take the server a while to prepare
+    return await ask(req);  // a big page can take the server a while to prepare
   } catch (err) {
     return (await any()) || answerOf(err);
   }
@@ -181,7 +203,7 @@ async function savedIfOffline(req, key) {
   const kept = await (await caches.open(SAVED)).match(key);
   if (isDown()) return kept || Response.error();
   try {
-    return await ask(req, kept ? WAIT : 0);
+    return await ask(req, !!kept);
   } catch (err) {
     return kept || answerOf(err);
   }
@@ -212,15 +234,23 @@ async function run(storeName, fn) {
 }
 
 async function progress(req, url) {
-  const body = await req.clone().text();
+  let data = {};
+  try { data = JSON.parse(await req.clone().text()); } catch {}
+  const book = +url.pathname.split("/")[3];
+  const reading = data.completed || (data.reader && data.completed !== false);  // else Mark unread: goes back
   try {
-    if (isDown()) throw new TypeError("offline");
-    return await ask(req, WAIT);
+    if (isDown() && !(await probe())) throw new TypeError("offline");
+    const r = await ask(req);
+    if (r.ok && !reading) {
+      // what waited to be sent is from before this: it mustn't bring the old place back
+      const user = await run("me", (s) => s.get("user")).catch(() => null);
+      if (user != null) await run("progress", (store) => store.delete([user, book])).catch(() => {});
+    }
+    return r;
   } catch (err) {
-    // offline: keep the furthest page per book and account, and say it was saved
-    let data = {};
-    try { data = JSON.parse(body); } catch {}
-    const book = +url.pathname.split("/")[3];
+    // offline: keep the furthest page per book and account, and say it was saved. Only forward is sent
+    // later, so a change that goes back would be lost: that one fails, and the app says so
+    if (!reading) return answerOf(err);
     const user = await run("me", (s) => s.get("user"));
     if (user == null) return answerOf(err);  // the account isn't known: nobody to keep it for
     await run("progress", (store) => {
@@ -236,6 +266,7 @@ async function progress(req, url) {
       };
       return get;
     });
+    if (!isDown()) tellPages();  // only this answer failed: the page has it sent again now
     return new Response(JSON.stringify({ page: data.page || 0, completed: !!data.completed, offline: true }),
       { headers: { "Content-Type": "application/json" } });
   }
