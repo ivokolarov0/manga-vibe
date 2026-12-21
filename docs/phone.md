@@ -24,6 +24,8 @@ On Android you can read in the MangaVibe app instead of the browser. It shows th
 - the screen stays on while you read
 - the volume buttons turn pages (switch it off in Settings → Android app)
 - **Read aloud** with the phone's own voice (Android settings → Text-to-speech)
+- **offline reading without HTTPS**: Save for offline on a series page, then read with no connection
+  or with the server off (a browser only saves books when MangaVibe is opened over HTTPS)
 
 **Install it:** open MangaVibe in your phone's browser and tap **Open app** on the banner (or in
 Settings → Android app). The first time, this downloads `MangaVibe.apk`: open it and allow installing

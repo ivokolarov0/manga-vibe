@@ -18,13 +18,16 @@ Android app → Change server lists them to switch with one tap (hold one to for
 current address doesn't answer, the app tries the other saved ones and switches to the first that does.
 
 When none answers, **Read offline** opens the books saved in the app (Save for offline on a series page).
-It's there when the server's address is HTTPS: the WebView, like any browser, keeps nothing for plain HTTP.
-Books are saved per address, and not shared with the phone's browser.
+Books are saved per address, and not shared with the phone's browser. This needs no HTTPS: see `Relay.kt` below.
 
 ## How it fits together
 
 - `MainActivity.kt`: the WebView, the setup and "can't reach" screens, the system bars, the volume and back keys.
   Links to other sites (AniList, GitHub) open in the browser.
+- `Relay.kt`: a WebView, like any browser, keeps books only for a page over HTTPS or from the phone itself. So a
+  plain `http://` server is opened at an address on the phone (`http://127.x.y.z:28090`, its own for each server),
+  and this passes everything on. It answers only the app's own WebView. If it can't start, the server is opened
+  directly, without offline reading. `RelayTest.kt` tests it: `./gradlew testReleaseUnitTest`.
 - `Bridge.kt`: `window.MangaVibeAndroid` in the page: `readerState(open, volumeKeys)`, `changeServer()`,
   `server()`, `version()`.
 - The page answers through `window.MangaVibeApp`: `volumeKey("next" | "prev")` and `back()`

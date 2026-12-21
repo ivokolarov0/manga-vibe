@@ -108,7 +108,7 @@ jobs:
         run: |
           version="${TAG#v}"
           # versionCode only has to grow from one build to the next: the run number does
-          ./gradlew --no-daemon assembleRelease \
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease \
             -PversionName="${version:-dev-${GITHUB_SHA::7}}" -PversionCode="$GITHUB_RUN_NUMBER"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/MangaVibe.apk"
 

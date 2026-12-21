@@ -12,7 +12,8 @@
 How: a service worker (sw.js, served here with Service-Worker-Allowed: / so it covers the whole app) keeps a
 copy of the page and its scripts, and answers from the saved books' copies (the "mv-offline" cache: each page
 resized for this device's screen, the book's details and cover; offline.js saves them). Browsers only run a
-service worker over HTTPS (or on localhost): over plain http the page says so and saves nothing.
+service worker over HTTPS (or on localhost): over plain http the page says so and saves nothing. The Android
+app opens a plain http server through an address on the phone itself, so there it works too (#538).
 
 Saved books belong to the account that saved them: another account logging in on the device, or a book that
 isn't readable any more (a locked library, deleted), removes them the next time the app is open online. This
@@ -53,7 +54,7 @@ class OfflineReading(Plugin):
     version = "1.0"
     description = (
         "Save books to this device and read them with no connection, e.g. on a flight; the reading "
-        "done offline is sent when you're back. Needs the app over HTTPS. Built in."
+        "done offline is sent when you're back. Needs the Android app, or MangaVibe opened over HTTPS. Built in."
     )
     screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
         Screenshot(

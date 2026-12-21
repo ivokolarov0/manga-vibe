@@ -18,6 +18,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
+import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -66,6 +67,8 @@ class MainActivity : Activity() {
     @Volatile
     var server: String? = null
         private set
+    /** where the WebView finds it: the server itself, or for plain http the relay on the phone (Relay.kt) */
+    private var page: String? = null
     lateinit var appVersion: String
         private set
 
@@ -118,7 +121,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.offline).setOnClickListener { readOffline() }
         findViewById<Button>(R.id.change).setOnClickListener { showSetup(true) }
 
-        server = Server.saved(this)
+        Server.saved(this)?.let { showThrough(it) }
         if (!openLink(intent)) {
             val s = server
             if (s == null) showSetup(false) else reach(null)
@@ -174,7 +177,28 @@ class MainActivity : Activity() {
         offlineShown = false
         setup.visibility = View.GONE
         error.visibility = View.GONE
-        web.loadUrl(url)
+        web.loadUrl(moved(url, server, page) ?: url)
+    }
+
+    /**
+     * Makes [origin] the server. A plain http one goes through the relay: the WebView trusts an address
+     * on the phone itself, so books can be saved there without HTTPS.
+     */
+    private fun showThrough(origin: String) {
+        server = origin
+        val relay = if (canKeepBooks(origin)) null else Relay.to(origin)
+        if (relay != null) {
+            CookieManager.getInstance().setCookie(relay.origin, "${relay.cookie}; Path=/; HttpOnly; SameSite=Strict")
+        }
+        page = relay?.origin ?: origin
+    }
+
+    /** [url], a page of [from], at [to]; null if it isn't one of [from]'s */
+    private fun moved(url: String?, from: String?, to: String?): String? {
+        val u = Uri.parse(url ?: return null)
+        if (from == null || Server.origin(u) != from) return null
+        return to + (u.encodedPath ?: "") + (u.encodedQuery?.let { "?$it" } ?: "") +
+            (u.encodedFragment?.let { "#$it" } ?: "")
     }
 
     /**
@@ -223,17 +247,19 @@ class MainActivity : Activity() {
         }, 500)
     }
 
-    /** Browsers only keep books for a page opened over HTTPS (or from the phone itself) */
-    private fun canReadOffline(): Boolean {
-        val uri = Uri.parse(server ?: return false)
-        return uri.scheme == "https" || uri.host == "localhost" || uri.host == "127.0.0.1"
+    /** Browsers only keep books for a page opened over HTTPS or from the phone itself (as the relay is) */
+    private fun canKeepBooks(origin: String): Boolean {
+        val uri = Uri.parse(origin)
+        return uri.scheme == "https" || uri.host == "localhost" || uri.host?.matches(LOOPBACK) == true
     }
 
+    private fun canReadOffline(): Boolean = page?.let { canKeepBooks(it) } == true
+
     /** whether the page in the WebView is the server's (the bridge only listens to that page) */
-    fun showsServer(): Boolean = server != null && Server.origin(Uri.parse(web.url ?: "")) == server
+    fun showsServer(): Boolean = page != null && Server.origin(Uri.parse(web.url ?: "")) == page
 
     private fun useServer(origin: String) {
-        server = origin
+        showThrough(origin)
         Server.save(this, origin)
         web.clearHistory()
     }
@@ -363,7 +389,8 @@ class MainActivity : Activity() {
      */
     private fun reach(url: String?, skipCurrent: Boolean = false) {
         val current = server ?: return
-        if (checking || setup.visibility == View.VISIBLE) return
+        val currentPage = page
+        if (checking|| setup.visibility == View.VISIBLE) return
         checking = true
         val candidates = (if (skipCurrent) emptyList() else listOf(current)) +
             Server.known(this).filter { it != current }
@@ -384,7 +411,7 @@ class MainActivity : Activity() {
                     useServer(found)
                     Toast.makeText(this, getString(R.string.switched_to, found.removePrefix("http://")), Toast.LENGTH_SHORT).show()
                 }
-                load(samePage(url, current, found))
+                load(samePage(url, currentPage, found))
             }
         }
     }
@@ -399,12 +426,8 @@ class MainActivity : Activity() {
     }
 
     /** [url] (a page of [from]) at [to], or [to]'s start page (also for Read offline's: a server was found) */
-    private fun samePage(url: String?, from: String, to: String): String {
-        val u = Uri.parse(url ?: return to)
-        if (Server.origin(u) != from || isOfflineUrl(url)) return to
-        return to + (u.encodedPath ?: "") + (u.encodedQuery?.let { "?$it" } ?: "") +
-            (u.encodedFragment?.let { "#$it" } ?: "")
-    }
+    private fun samePage(url: String?, from: String?, to: String): String =
+        if (isOfflineUrl(url)) to else moved(url, from, to) ?: to
 
     private fun retry() = reach(web.url)
 
@@ -511,7 +534,12 @@ class MainActivity : Activity() {
         /** the server's pages stay in the app; everything else (AniList, GitHub, ...) opens in the browser */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val uri = request.url
-            if (server != null && Server.origin(uri) == server) return false
+            if (page != null && Server.origin(uri) == page) return false
+            // a link with the server's own address, while the WebView goes through the relay
+            if (moved(uri.toString(), server, page) != null) {
+                load(uri.toString())
+                return true
+            }
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
             } catch (e: ActivityNotFoundException) {
@@ -561,7 +589,7 @@ class MainActivity : Activity() {
          */
         override fun onPermissionRequest(request: PermissionRequest) {
             val camera = PermissionRequest.RESOURCE_VIDEO_CAPTURE
-            if (camera !in request.resources || Server.origin(request.origin) != server) {
+            if (camera !in request.resources || Server.origin(request.origin) != page) {
                 request.deny()
                 return
             }
@@ -604,5 +632,6 @@ class MainActivity : Activity() {
     private companion object {
         const val PICK_FILE = 1
         const val ASK_CAMERA = 2
+        val LOOPBACK = Regex("127\\.\\d+\\.\\d+\\.\\d+")
     }
 }
