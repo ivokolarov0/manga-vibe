@@ -7,7 +7,11 @@ MangaVibe.onStart(() => {
 
   Alpine.store("savedSearches", {
     items: [],
-    async load() { this.items = await MV.api(API).catch(() => this.items); },
+    loaded: false,  // the list came once (until then the sheet says "Loading…", not "No saved searches yet")
+    async load() {
+      this.items = await MV.api(API).catch(() => this.items);
+      this.loaded = true;
+    },
     // filters on: they can be saved
     get canSave() { return !!MV.filterQuery(MV.libraryFilters()); },
     // the saved search the library page shows right now, if any

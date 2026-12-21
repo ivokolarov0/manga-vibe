@@ -7,7 +7,8 @@
 
   <!-- admins: whose stats -->
   <label x-field class="setting-row" x-show="$store.app.admin && otherPeople.length">
-    <span class="label"><span x-text="t('Whose stats')"></span></span>
+    <span class="label"><span x-text="t('Whose stats')"></span>
+      <small class="loading-line small" role="status" x-show="loading && s" x-text="t('Loading…')"></small></span>
     <select x-model="who" @change="load()">
       <option value="" x-text="t('Mine')"></option>
       <option value="all" x-text="t('Everyone together')"></option>
@@ -15,6 +16,7 @@
     </select>
   </label>
 
+  <p class="muted loading-line" role="status" x-show="loading && !s" x-text="t('Loading…')"></p>
   <template x-if="s">
     <div class="stats-body">
       <!-- the totals: a tile per period -->
@@ -85,6 +87,7 @@
           <select x-model.number="year" @change="loadYear()" :aria-label="t('Year')">
             <template x-for="yr in s.years" :key="yr"><option :value="yr" x-text="yr"></option></template>
           </select>
+          <span class="muted loading-line small" role="status" x-show="yearLoading" x-text="t('Loading…')"></span>
         </div>
         <template x-if="y">
           <div>

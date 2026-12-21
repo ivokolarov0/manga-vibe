@@ -10,13 +10,15 @@
         </template>
       </div>
       <p class="err" role="alert" x-show="error" x-text="error"></p>
-      <div class="folder-list">
-        <button x-show="parent !== null && path" @click="open(parent)"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg> <span>{{ t("Up") }}</span></button>
-        <template x-for="d in dirs" :key="d.path">
+      <div class="folder-list" :aria-busy="String(loading)">
+        <!-- the folder's list on its way: a spinner in place of the old one -->
+        <p class="muted loading-line" role="status" style="margin: 0; padding: 10px 12px" x-show="loading">{{ t("Loading…") }}</p>
+        <button x-show="!loading && parent !== null && path" @click="open(parent)"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg> <span>{{ t("Up") }}</span></button>
+        <template x-for="d in loading ? [] : dirs" :key="d.path">
           <button @click="open(d.path)"><svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg> <span x-text="d.name"></span>
             <small class="muted" x-show="d.library">{{ t("(already a library)") }}</small></button>
         </template>
-        <p class="muted" style="margin: 0; padding: 10px 12px" x-show="path && !dirs.length">{{ t("No folders inside.") }}</p>
+        <p class="muted" style="margin: 0; padding: 10px 12px" x-show="!loading && path && !dirs.length">{{ t("No folders inside.") }}</p>
       </div>
       <div class="row" x-show="path">
         <div class="folder-path" style="flex: 1" x-text="path"></div>

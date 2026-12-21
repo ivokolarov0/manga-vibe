@@ -26,7 +26,7 @@
 
   <!-- the list -->
   <div class="want-head">
-    <h3 x-text="tn('{n} series on your list', '{n} series on your list', items.length, { n: fmtNum(items.length) })"></h3>
+    <h3 x-text="loaded ? tn('{n} series on your list', '{n} series on your list', items.length, { n: fmtNum(items.length) }) : ''"></h3>
     <div class="btn-row">
       <select x-model="sort" @change="resort()" :aria-label="t('Sort')">
         <option value="added" x-text="t('Recently added')"></option>
@@ -36,6 +36,7 @@
         <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span x-text="t('Export as CSV')"></span></a>
     </div>
   </div>
+  <p class="muted loading-line" role="status" x-show="!loaded" x-text="t('Loading…')"></p>
   <p class="muted" x-show="loaded && !items.length" x-text="t('Nothing on it yet.')"></p>
   <ul class="want-list">
     <template x-for="x in items" :key="x.id">

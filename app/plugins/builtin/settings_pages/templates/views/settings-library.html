@@ -1,6 +1,7 @@
         <!-- library folders -->
         <section x-show="section === 'library'">
           <h2>{{ t("Library folders") }}</h2>
+          <p class="muted loading-line" role="status" x-show="!adminLoaded">{{ t("Loading…") }}</p>
           <template x-for="l in libs" :key="l.id">
             <div class="lib-card" :class="{ missing: !l.available }">
               <div class="libcard-head">

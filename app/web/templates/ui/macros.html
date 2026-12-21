@@ -108,7 +108,7 @@
       </template>
     </div>
   </template>
-  <p class="sr-only" role="status" x-show="!loaded" x-text="t('Loading…')"></p>
+  <p class="muted loading-line notif-loading" role="status" x-show="!loaded" x-text="t('Loading…')"></p>
   <div class="empty" x-show="loaded && !shown.length">
     <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
     <span x-text="t('Nothing new. What the app and your plugins tell you shows up here.')"></span>

@@ -25,3 +25,24 @@
 .random-again:disabled {
   opacity: 0.6;
 }
+
+/* a pick on its way: the shuffle icon turns into a spinner (the kit's ring, as on .btn.busy) */
+:is(.random-tool, .random-nav).busy {
+  cursor: progress;
+
+  & svg.ic {
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+
+    & use {
+      display: none;
+    }
+  }
+}
+
+/* Pick another is a .btn: the kit's .busy ring comes before its label, in place of the icon */
+.random-again.busy svg.ic {
+  display: none;
+}

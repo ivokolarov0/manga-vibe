@@ -20,8 +20,9 @@
     </div>
   </div>
 
+  <p class="muted loading-line" role="status" x-show="waiting" x-text="t('Loading…')"></p>
   <template x-if="data">
-    <div>
+    <div x-show="!waiting">
       <p class="muted rc-note" x-show="!data.checked && data.waiting"
          x-text="tn('Asking MangaUpdates about {n} series: the first dates come within the hour.', 'Asking MangaUpdates about {n} series: the first dates come within the hour.', data.waiting, { n: fmtNum(data.waiting) })"></p>
       <p class="muted rc-note" x-show="!data.checked && !data.waiting"

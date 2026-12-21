@@ -1,5 +1,5 @@
 <!-- the Sidebar's column (the nav-items slot): open a series picked at random -->
 <button type="button" class="nav-entry random-nav" x-data @click="$store.randomManga.pick()"
-        :disabled="$store.randomManga.busy" :title="t('Open a series picked at random')">
+        :disabled="$store.randomManga.busy" :class="{ busy: $store.randomManga.busy }" :title="t('Open a series picked at random')">
   <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></span>
   <span class="nav-label" x-text="t('Random')"></span></button>

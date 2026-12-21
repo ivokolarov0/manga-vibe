@@ -74,7 +74,9 @@
                         @click="toggle(k, n.name)">
                   <span x-text="n.name"></span> <span class="n" x-show="n.count" x-text="n.count"></span></button>
               </template>
-              <span class="muted" x-show="!shownNames(k).length"
+              <span class="muted loading-line small" role="status" x-show="!nameLists[k] && !shownNames(k).length"
+                    x-text="t('Loading…')"></span>
+              <span class="muted" x-show="nameLists[k] && !shownNames(k).length"
                     x-text="nameQuery[k] ? t('No match.') : t('These appear once series have metadata.')"></span>
             </div>
           </div>
@@ -136,7 +138,8 @@
               <button class="chip-btn" :class="tagState(tag.name)" @click="cycleTag(tag.name)">
                 <span x-text="tag.name"></span> <span class="n" x-text="tag.count"></span></button>
             </template>
-            <span class="muted" x-show="!genres.length">{{ t("Genres appear once series have metadata.") }}</span>
+            <span class="muted loading-line small" role="status" x-show="!tagsLoaded && !genres.length">{{ t("Loading…") }}</span>
+            <span class="muted" x-show="tagsLoaded && !genres.length">{{ t("Genres appear once series have metadata.") }}</span>
           </div>
         </div>
       </section>

@@ -9,6 +9,7 @@ MangaVibe.onStart(() => {
     setup: false,      // no account yet: the login makes the first admin
     gate: false,       // the login covers the page
     list: [],          // Settings → Accounts (admins)
+    listLoaded: false, // the list came once (until then the page says "Loading…")
     menuOpen: false,
     pwOpen: false,     // the change-my-password dialog
     async loadMe() {
@@ -16,7 +17,9 @@ MangaVibe.onStart(() => {
       Object.assign(this, { me: r.user, setup: r.setup });
     },
     async load() {
-      if (this.me?.admin) this.list = await MV.api(`${API}/accounts`).catch(() => this.list);
+      if (!this.me?.admin) return;
+      this.list = await MV.api(`${API}/accounts`).catch(() => this.list);
+      this.listLoaded = true;
     },
     async logout() {
       await MV.api(`${API}/logout`, { method: "POST" }).catch(() => {});

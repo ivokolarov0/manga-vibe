@@ -22,7 +22,9 @@
             </select></label>
           <div x-field class="setting-row">
             <div class="label">
-              <span x-text="upd?.available ? t('New version: {version}', { version: upd.available.short }) : t('You have the newest version')"></span>
+              <!-- GET /api/update hasn't answered yet: nothing is known, not "the newest" -->
+              <span :class="{ 'loading-line small': !upd }" :role="upd ? null : 'status'"
+                    x-text="!upd ? t('Loading…') : upd.available ? t('New version: {version}', { version: upd.available.short }) : t('You have the newest version')"></span>
               <small x-show="upd?.available" x-text="versionText(upd?.available)"></small>
               <small x-show="upd?.available?.notes" x-text="upd?.available?.notes"></small>
               <ul class="release-changes" x-show="upd?.available?.changes?.length">

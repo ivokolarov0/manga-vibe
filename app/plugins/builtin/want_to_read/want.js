@@ -27,6 +27,7 @@ MangaVibe.onStart(() => {
         } catch {}  // the recommendations work without the button's state
         finally {
           this.loading = null;
+          this.loaded = true;  // also after a failure: the page doesn't say "Loading…" for ever
         }
       })();
       return this.loading;

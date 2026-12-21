@@ -1211,17 +1211,19 @@ function filterSheet() {
         for (const [k] of this.lib.names) if (this.selected(k)) this.open[k] = true;
         this.loadNames();
         this.tags = await api(`/api/tags?${scopeParam()}`).catch(() => this.tags);
+        this.tagsLoaded = true;
         for (const k of ["genres", "tags"]) if (this.selected(k)) this.open[k] = true;
       });
     },
-    // the names filters' groups (Author): the names their source lists, the chosen ones first
+    tagsLoaded: false,  // the genres came once: until then "Loading…", not "Genres appear once…"
+    // the names filters' groups (Author): the names their source lists, the chosen ones first. Not there yet
+    // (undefined): "Loading…"
     nameLists: {}, nameQuery: {},
-    async loadNames() {
-      for (const [k, , source] of this.lib.names) {
-        if (!source) continue;
+    loadNames() {
+      return Promise.all(this.lib.names.filter(([, , source]) => source).map(async ([k, , source]) => {
         const sep = source.includes("?") ? "&" : "?";
         this.nameLists[k] = await api(`${source}${sep}${scopeParam()}`).catch(() => this.nameLists[k] || []);
-      }
+      }));
     },
     shownNames(k) {
       const q = (this.nameQuery[k] || "").toLowerCase(), on = getList(this.p, k);
@@ -2887,6 +2889,7 @@ function settingsView() {
     changeServer() { androidApp?.changeServer(); },
     attCount,
     st: {}, libs: [], plugins: [], providers: [], pluginErrors: {}, pluginsMoved: [], pluginJobs: [], pageJobs: [],
+    adminLoaded: false,  // the folders, plugins and sources came once (until then their pages say "Loading…")
     get safe() { return Alpine.store("app").safe; },
     scan: {}, scanText: "", metaText: "", timers: [],
     init() {
@@ -2915,7 +2918,7 @@ function settingsView() {
         if (navigator.onLine === false) return;  // no connection (offline reading): the personal pages still work
         throw e;
       }
-      Object.assign(this, { libs, providers });
+      Object.assign(this, { libs, providers, adminLoaded: true });
       this.setPlugins(plug);
       if (!this.avail.loaded) this.loadAvailable();  // asks the sources: not waited for
       this.stop();
@@ -3308,14 +3311,16 @@ function settingsView() {
     },
     pluginReleases: {},  // plugin id -> its releases on GitHub, once "Other versions" was pressed
     pluginPick: {},      // plugin id -> the release picked in that list
+    releasesBusy: "",    // the plugin whose releases are being asked for: a spinner on its "Other versions…"
     async loadPluginReleases(p) {
       this.busyAction = p.id + ":update";
+      this.releasesBusy = p.id;
       try {
         const r = await api(`/api/plugins/${p.id}/updates/releases`);
         this.pluginReleases[p.id] = r.releases.filter((x) => x.version.replace(/^v/, "") !== p.version.replace(/^v/, ""));
         this.pluginPick[p.id] = this.pluginReleases[p.id][0]?.version || "";
         if (!this.pluginReleases[p.id].length) toast(t("No other release found"));
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busyAction = ""; }
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busyAction = ""; this.releasesBusy = ""; }
     },
     async installPluginRelease(p) {
       const version = this.pluginPick[p.id];
@@ -3534,14 +3539,19 @@ function settingsView() {
 function folderPicker() {
   return {
     path: "", parent: null, dirs: [], error: "", busy: false,
+    loading: false, asked: 0,  // a folder's list is on its way; the newest ask wins (quick clicks)
     init() {
       this.$watch("$store.app.folderPicker", (open) => open && this.open(""));
     },
     async open(path) {
+      const mine = ++this.asked;
       this.error = "";
+      this.loading = true;
       try {
-        Object.assign(this, await api(`/api/folders?path=${encodeURIComponent(path)}`));
-      } catch (e) { this.error = e.message; }
+        const r = await api(`/api/folders?path=${encodeURIComponent(path)}`);
+        if (mine === this.asked) Object.assign(this, r);
+      } catch (e) { if (mine === this.asked) this.error = e.message; }
+      finally { if (mine === this.asked) this.loading = false; }
     },
     get crumbs() {  // "/manga/Shoujo" -> ["/", "/manga", "/manga/Shoujo"]
       if (!this.path) return [];
@@ -3588,6 +3598,7 @@ function editSeries() {
     },
     async start() {
       const id = this.$store.app.edit.seriesId;
+      if (this.s?.id !== id) this.s = null;  // another series: "Loading…", not the last one's fields, until it's here
       const [s, books] = await Promise.all([api(`/api/series/${id}`), api(`/api/series/${id}/books`)]);
       this.s = s;
       this.books = books.filter((b) => !b.error);

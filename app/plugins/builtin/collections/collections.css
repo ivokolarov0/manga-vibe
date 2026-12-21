@@ -238,6 +238,12 @@
     transform: rotate(180deg);
   }
 
+  /* its books on their way (the kit's .loading-line) */
+  & .rl-opening {
+    margin: 10px 0 0;
+    padding: 4px;
+  }
+
   & .rl-books {
     margin-top: 10px;
 
