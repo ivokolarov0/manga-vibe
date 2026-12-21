@@ -359,7 +359,8 @@ POST   /api/series/{id}/unmatch             POST /api/series/{id}/ignore-match
 POST   /api/series/{id}/refresh
 POST   /api/series/{id}/poster              (upload | provider cover | book page)
 PATCH  /api/books/{id}                      (overrides, hidden)
-POST   /api/series/{id}/reorder             (list of book ids)
+POST   /api/series/{id}/reorder             (ids: every book in the new order; moved: the ones moved)
+DELETE /api/series/{id}/reorder?book_id=    (one book, or all, back to the parsed place)
 GET    /api/books/{id}/pages/{n}
 GET    /api/books/{id}/progress             PUT /api/books/{id}/progress
 POST   /api/series/{id}/mark-read           POST /api/series/{id}/mark-unread

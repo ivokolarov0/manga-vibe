@@ -54,6 +54,14 @@ class Parsed:
             return (2, self.extra_index if self.extra_index is not None else inf, 0, 0, name)
         return (3, 0, 0, 0, name)
 
+    def group_key(self) -> tuple:
+        """The same for files that are the same book: revisions of it, or duplicates."""
+        if self.extra or (self.chapter is None and self.volume is None):
+            return ("file", self.name)
+        if self.chapter is not None:
+            return ("ch", self.volume, self.chapter, self.chapter_end)  # v01 c01 and v07 c01 aren't the same
+        return ("vol", self.volume)
+
     def label(self) -> str:
         if self.extra and self.chapter is None and self.volume is None:
             return f"Extra{'' if self.extra_index is None else ' ' + _fmt(self.extra_index)}"
@@ -93,13 +101,7 @@ def order_parsed(parsed: Iterable[Parsed]) -> Ordered:
     """Same as order(), for already-parsed (possibly overridden) items."""
     groups: dict[tuple, list[Parsed]] = {}
     for p in parsed:
-        if p.extra or (p.chapter is None and p.volume is None):
-            key = ("file", p.name)
-        elif p.chapter is not None:
-            key = ("ch", p.volume, p.chapter, p.chapter_end)  # v01 c01 and v07 c01 aren't the same
-        else:
-            key = ("vol", p.volume)
-        groups.setdefault(key, []).append(p)
+        groups.setdefault(p.group_key(), []).append(p)
 
     kept: list[Parsed] = []
     skipped: list[Parsed] = []

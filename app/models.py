@@ -358,6 +358,7 @@ class Book(Base):
     override_chapter: Mapped[float | None] = mapped_column(Float)
     override_chapter_end: Mapped[float | None] = mapped_column(Float)  # "chapters 10-18" in one file
     override_extra: Mapped[bool | None] = mapped_column(Boolean)
+    # placed by hand (#530): the id of the book it was put right behind, 0 for the start (walker.apply_order)
     sort_override: Mapped[int | None] = mapped_column(Integer)
     hidden_by_owner: Mapped[bool] = mapped_column(Boolean, default=False)
 

@@ -235,7 +235,30 @@ def bookcase(series: Series, books: Sequence[Book], vmap: dict | None = None) ->
         items.append({"kind": "loose", "books": still_loose, "chapters": _chapter_span(still_loose)})
     items += [{"kind": "extra", "books": [b]} for b in extras_end]
     items += [{"kind": "book", "books": [b]} for b in plain]
-    return {"total": total, "items": items}
+    return {"total": total, "items": _placed(items, books)}
+
+
+def _placed(items: list[dict], books: Sequence[Book]) -> list[dict]:
+    """The items whose files were all placed by hand (#530) stand where the reading order has them: right
+    after the item with the book before them. The others, and the empty slots, stay by their numbers."""
+    moved = [i for i in items if i.get("books") and all(b.sort_override is not None for b in i["books"])]
+    if not moved:
+        return items
+    order = _reading_order(books)
+    out = [i for i in items if not any(i is m for m in moved)]
+    for item in sorted(moved, key=lambda i: order(i["books"][0])):
+        first = order(item["books"][0])
+        before = books[first - 1] if first else None
+        at = next(
+            (n for n, i in enumerate(out, 1) if any(b is before for b in (*i.get("books", ()), *i.get("also", ())))), 0
+        )
+        # a volume goes past the empty slots of the volumes before it
+        while item["kind"] == "volume" and at < len(out) and out[at]["kind"] == "missing":
+            if out[at]["number"] > item["number"]:
+                break
+            at += 1
+        out.insert(at, item)
+    return out
 
 
 def _reading_order(books: Sequence[Book]) -> Callable[[Book], int]:

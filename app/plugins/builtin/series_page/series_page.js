@@ -438,6 +438,90 @@ MangaVibe.onStart(() => {
         this.saveMany({ volume: v });
       },
 
+      // the Files tab: the order by hand (#530). A row is dragged by its handle (mouse, touch or pen), or
+      // moved with the arrow keys while the handle has the focus. The row follows the pointer, a line
+      // shows where it would go, and the list itself changes once, on the drop
+      dragId: null,     // the book being dragged
+      dropAt: null,     // { id, after }: the row with the line, and the line's side; null: its own place
+      get movable() { return c().books.filter((b) => c().canMove(b)); },
+      get placedCount() { return c().books.filter((b) => b.placed).length; },
+      canMove(b) { return c().canMove(b); },
+      resetPlace(b) { c().resetPlace(b); },
+      resetOrder() { c().resetOrder(); },
+      moveKey(b, by) {
+        const at = this.movable.findIndex((x) => x.id === b.id), to = at + by;
+        if (this.dragId !== null || to < 0 || to >= this.movable.length) return;
+        c().moveBook(b, to, 600);
+        this.$nextTick(() => {  // the row was taken out and put back: the focus with it
+          const row = this.$root.querySelector(`tr[data-book="${b.id}"]`);
+          row?.scrollIntoView({ block: "nearest" });
+          row?.querySelector(".move-handle").focus({ preventScroll: true });
+        });
+      },
+      dragStart(b, e) {
+        if (e.button !== 0 || this.dragId !== null) return;  // one pointer at a time
+        const handle = e.currentTarget, row = handle.closest("tr"), body = row.parentElement;
+        const page = document.scrollingElement, pointer = e.pointerId;
+        const startY = e.clientY, startScroll = page.scrollTop;
+        let y = startY, shift = 0, to = null, frame = 0, last = 0;
+        handle.setPointerCapture(pointer);
+        this.dragId = b.id;
+        document.documentElement.classList.add("dragging-file");
+
+        const place = () => {
+          // never past the list's ends: that would make the page longer, and scrolling would never stop
+          const list = body.getBoundingClientRect(), r = row.getBoundingClientRect(), top = r.top - shift;
+          shift = Math.max(list.top - top, Math.min(list.bottom - r.height - top, y - startY + page.scrollTop - startScroll));
+          row.style.translate = `0 ${shift}px`;
+          const rows = this.movable.map((x) => body.querySelector(`tr[data-book="${x.id}"]`));
+          const from = rows.indexOf(row);
+          const others = rows.filter((r) => r && r !== row);
+          to = others.filter((r) => { const q = r.getBoundingClientRect(); return q.top + q.height / 2 < y; }).length;
+          const mark = from < 0 || to === from ? null
+            : { id: +(to < from ? others[to] : others[to - 1]).dataset.book, after: to > from };
+          if (mark?.id !== this.dropAt?.id || mark?.after !== this.dropAt?.after) this.dropAt = mark;
+        };
+        // near the top or bottom of the screen the page scrolls, faster closer to the edge
+        const scroll = (now) => {
+          const zone = Math.min(110, innerHeight / 4), ms = Math.min(50, now - (last || now));
+          last = now;
+          const into = y < zone ? y - zone : y > innerHeight - zone ? y - innerHeight + zone : 0;
+          if (into && y !== startY) {
+            page.scrollTop += Math.max(-1, Math.min(1, into / zone)) * ms * 1.2;
+            place();
+          }
+          frame = requestAnimationFrame(scroll);
+        };
+        const move = (ev) => { if (ev.pointerId === pointer) { y = ev.clientY; place(); } };
+        const end = (drop) => {
+          cancelAnimationFrame(frame);
+          document.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerup", up);
+          document.removeEventListener("pointercancel", cancel);
+          handle.removeEventListener("lostpointercapture", cancel);
+          document.removeEventListener("keydown", key, true);
+          document.documentElement.classList.remove("dragging-file");
+          row.style.translate = "";
+          const go = drop && this.dropAt;
+          Object.assign(this, { dragId: null, dropAt: null });
+          if (go) c().moveBook(b, to);
+        };
+        const up = (ev) => { if (ev.pointerId === pointer) end(true); };
+        const cancel = (ev) => { if (ev.pointerId === pointer) end(false); };
+        const key = (ev) => {  // Escape puts it back; it's not for the ticked files then
+          if (ev.key !== "Escape") return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          end(false);
+        };
+        document.addEventListener("pointermove", move);
+        document.addEventListener("pointerup", up);
+        document.addEventListener("pointercancel", cancel);
+        handle.addEventListener("lostpointercapture", cancel);
+        document.addEventListener("keydown", key, true);
+        frame = requestAnimationFrame(scroll);
+      },
+
       async copyPath() {
         if (!(await c().copyPath())) return;
         this.copied = true;

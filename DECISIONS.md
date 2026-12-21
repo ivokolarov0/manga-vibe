@@ -2056,6 +2056,27 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
 - **The bar** sticks under the top bar while the list scrolls: Set volume in it (the main case), the rest
   (clear volume, extra or not, hide or show, file names again) in its ⋯ menu.
 
+## The books' order by hand (Plugin API 90, issue #530)
+
+- **Only the moved book is kept as placed**, so the pins show what was moved by hand and Reset position means
+  something. The page sends the whole new order and says which book moved; without that the server takes the
+  fewest books that explain the order.
+- **A place is "right behind that book", not a number**: `sort_override` holds the id of the book before it (0:
+  the start). With a number, a volume 2 found later would push a side story put after volume 3 to before it. If
+  the book it's behind isn't there (missing, or replaced by a newer revision), the place is where that book would
+  be, so it's right again when the file comes back; when it's deleted for good, the book before it now takes over.
+- **A new file of a placed book takes over its place**: a newer revision, or the same numbers under another name
+  once the old file is gone.
+- **Moved and straight back is no move**: nothing is saved and no pin shows.
+- **Resetting one leaves the others where they are**: a book placed behind the reset one is placed behind what
+  that one was behind.
+- **Older revisions can't be moved**: they're hidden from reading and listed last.
+- **The shelf** arranges volumes by number, so an item only leaves its place there when all of its files were
+  placed by hand: it then stands behind the item with the book before it.
+- **A handle, with pointer events**, not HTML drag and drop, which does nothing on touch. A line shows where the
+  row would go and the list changes once, on the drop. Arrow keys on the handle move it a step; a run of
+  presses is one save (and one entry in the activity log). Escape puts a dragged row back.
+
 ## The Shelf view as 3D books, turned from covers to spines (issue #351)
 
 The owner first wanted a separate Covers view (leaning books), then merged it into the Shelf view after a

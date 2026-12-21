@@ -5,6 +5,7 @@ import os
 import shutil
 import threading
 import time
+from bisect import bisect_left
 from collections.abc import Iterable, Iterator
 from datetime import datetime, timedelta, UTC
 from pathlib import Path
@@ -467,15 +468,196 @@ def _book(p: Parsed) -> Book:
     return p.ref
 
 
+def _follows(a: Book, b: Book) -> bool:
+    """Whether b belongs at a's parsed place or before it. Files with the same numbers (another revision,
+    the same book under a new name) share that place."""
+    ka, kb = to_parsed(a).sort_key(), to_parsed(b).sort_key()
+    return kb <= ka or (ka[0] == 0 and ka[:4] == kb[:4])
+
+
+def _anchor(series: Series, kept: list[Book], book: Book) -> int:
+    """The id of the book in `kept` (in parsed order) that a book placed by hand comes right after now, 0
+    for the start: the one it was put behind, or what stands in for that one while it isn't there."""
+    here = {b.id for b in kept}
+    known = {b.id: b for b in series.books}  # missing files and older revisions too
+    at, seen = book.sort_override, {book.id}
+    while at:
+        if at in here:
+            return at
+        behind = known.get(at)
+        if behind is None or at in seen:
+            behind = book  # nothing left to go by: its own parsed place
+        elif behind.sort_override is not None:  # placed by hand too, and not here: what it was behind
+            seen.add(at)
+            at = behind.sort_override
+            continue
+        # not here (e.g. missing): where it would be
+        return next((b.id for b in reversed(kept) if b.sort_override is None and _follows(behind, b)), 0)
+    return 0
+
+
+def _leads_to(series: Series, start: int | None, book: Book) -> bool:
+    """Whether a book put behind `start` would be behind `book`, through the books placed by hand between."""
+    known = {b.id: b for b in series.books}
+    at, seen = start, set()
+    while at and at not in seen:
+        if at == book.id:
+            return True
+        seen.add(at)
+        at = known[at].sort_override if at in known else None
+    return False
+
+
+def _with_placed(series: Series, kept: list[Book]) -> list[Book]:
+    """The books in parsed order, with the ones the owner placed by hand (#530) moved to right after the
+    book each was put behind (`sort_override`: that book's id, 0 for the start). A neighbour and not a
+    number, so books found later go to their parsed place without pushing the placed ones off theirs."""
+    placed = [b for b in kept if b.sort_override is not None]
+    if not placed:
+        return kept
+    auto = [b for b in kept if b.sort_override is None]
+    after: dict[int, list[Book]] = {}
+    for b in sorted(placed, key=lambda b: (b.sort_index, b.id), reverse=True):
+        after.setdefault(_anchor(series, kept, b), []).append(b)
+    out: list[Book] = []
+    todo = [*reversed(auto), *after.pop(0, [])]  # a stack: the next book is the last
+    while todo:
+        b = todo.pop()
+        out.append(b)
+        todo += after.pop(b.id, [])
+    return out + [b for left in after.values() for b in left]  # a loop (never made here) loses no book
+
+
+def _in_order(books: list[Book], rank: dict[int, int]) -> set[int]:
+    """The ids of the most books that are already in parsed order (`rank`) among themselves (the longest
+    rising run): the others are the ones that were moved."""
+    ends: list[int] = []  # the lowest rank a run of each length ends with
+    tails: list[int] = []  # and that book's place in the list
+    before: list[int] = []
+    for i, b in enumerate(books):
+        n = bisect_left(ends, rank[b.id])
+        before.append(tails[n - 1] if n else -1)
+        ends[n : n + 1], tails[n : n + 1] = [rank[b.id]], [i]
+    keep, i = set(), tails[-1] if tails else -1
+    while i >= 0:
+        keep.add(books[i].id)
+        i = before[i]
+    return keep
+
+
+class OrderChanged(Exception):
+    """The list of books to reorder isn't the series' books (any more)."""
+
+
+def place_books(series: Series, ids: list[int], moved: Iterable[int] = ()) -> int:
+    """Put the series' books in this order by hand (#530): `ids` are all of them, `moved` the ones the
+    owner moved. Only those are kept as placed, and any other the parsed order can't explain. Older
+    revisions in `ids` are left out: they have no place. Returns how many books were newly placed or moved."""
+    parsed = _kept(series)
+    kept = {b.id: b for b in parsed}
+    all_ids, moved = {b.id for b in active_books(series)}, set(moved)
+    order = [kept[i] for i in ids if i in kept]
+    if len(order) != len(kept) or len(set(ids)) != len(ids) or not set(ids) <= all_ids or not moved <= set(kept):
+        raise OrderChanged
+    now = _with_placed(series, parsed)
+    if order == now:
+        return 0
+    # moved and put back, while others did move: it's where it was among the books nobody moved
+    moved = {i for i in moved if _rank(now, i, moved) != _rank(order, i, moved) or kept[i].sort_override is not None}
+    auto = [b for b in order if b.sort_override is None and b.id not in moved]
+    moved |= {b.id for b in auto} - _in_order(auto, {i: n for n, i in enumerate(kept)})
+    was = {b.id: b.sort_override for b in order}
+    behind = 0
+    for b in order:
+        if b.sort_override is not None or b.id in moved:
+            b.sort_override = behind
+        behind = b.id
+    # one that wasn't moved stays behind a book that isn't here now (e.g. missing) where that gives the same
+    # order, so it's right again when that book comes back
+    for b in order:
+        old, new = was[b.id], b.sort_override
+        if old and old not in kept and b.id not in moved and not _leads_to(series, old, b):
+            b.sort_override = old
+            if _with_placed(series, parsed) != order:
+                b.sort_override = new
+    apply_order(series)
+    return len(moved)
+
+
+def _rank(order: list[Book], book_id: int, moved: set[int]) -> int:
+    """How many of the books that weren't moved come before this one."""
+    ids = [b.id for b in order]
+    return sum(1 for i in ids[: ids.index(book_id)] if i not in moved)
+
+
+def unplace_books(series: Series, book: Book | None = None) -> int:
+    """Take back the place given by hand, of one book or of all (#530): back to the parsed one. Returns
+    how many had one."""
+    gone = [b for b in series.books if b.sort_override is not None and (book is None or b.id == book.id)]
+    if book is not None and gone:
+        for b in series.books:
+            if b.sort_override == book.id:
+                b.sort_override = book.sort_override  # the one placed behind it stays where it is
+    for b in gone:
+        b.sort_override = None
+    apply_order(series)
+    return len(gone)
+
+
+def _keep_places(series: Series, gone: set[int]) -> None:
+    """Before these missing books are deleted for good: the books placed behind one of them are placed
+    behind the book that's before them now."""
+    kept = _kept(series)
+    here = {b.id for b in kept}
+    # the ones that aren't here themselves (missing for a while, an older revision): behind what stands in
+    # for the deleted one. Worked out first, while every place is still as it was
+    away = [b for b in series.books if b.sort_override in gone and b.id not in here and b.id not in gone]
+    for b, at in [(b, _anchor(series, kept, b)) for b in away]:
+        b.sort_override = at
+    behind = 0
+    for b in sorted(kept, key=lambda b: b.sort_index):
+        if b.sort_override in gone:
+            b.sort_override = behind
+        behind = b.id
+
+
+def _kept(series: Series) -> list[Book]:
+    """The series' books in parsed order, without older revisions."""
+    return [_book(p) for p in order_parsed([to_parsed(b) for b in active_books(series)])[0]]
+
+
+def older_revisions(books: Iterable[Book]) -> set[int]:
+    """The ids of the books that a newer revision among these replaces: they have no place in the order."""
+    return {_book(p).id for p in order_parsed([to_parsed(b) for b in books])[1]}
+
+
+def _hand_on_places(series: Series, kept: list[Parsed]) -> None:
+    """A new file of a book placed by hand (a newer revision, or the same one under another name when the old
+    file is gone) takes over its place, and the books placed behind it."""
+    # sort_index 0: only just found. Numbers changed by hand don't make two books one
+    found = [p for p in kept if not _book(p).sort_index and _book(p).sort_override is None]
+    here = {_book(p).id for p in kept}
+    if not found:
+        return
+    olds = [to_parsed(b) for b in series.books if b.sort_override is not None and b.id not in here]
+    for p in sorted(olds, key=lambda p: p.version, reverse=True):
+        old = _book(p)
+        same = (k for k in found if k.group_key() == p.group_key() and k.version >= p.version)
+        new = next((_book(k) for k in same if _book(k).sort_override is None), None)
+        if new is None or _leads_to(series, old.sort_override, new):
+            continue
+        new.sort_override, old.sort_override = old.sort_override, None
+        for b in series.books:
+            if b.sort_override == old.id:
+                b.sort_override = new.id
+
+
 def apply_order(series: Series) -> None:
     """Compute sort_index, hidden and duplicate flags for all books of a series."""
     books = active_books(series)
     parsed, skipped, dups = order_parsed([to_parsed(b) for b in books])
-    kept = [_book(p) for p in parsed]
-    if any(b.sort_override is not None for b in kept):
-        # manual order from the owner wins; books without one keep their relative place
-        pos = {id(b): (b.sort_override if b.sort_override is not None else i) for i, b in enumerate(kept, start=1)}
-        kept.sort(key=lambda b: pos[id(b)])
+    _hand_on_places(series, parsed)
+    kept = _with_placed(series, [_book(p) for p in parsed])  # the owner's own order wins
     dup_ids = {_book(p).id for group in dups for p in group}
     for i, b in enumerate(kept, start=1):
         b.sort_index = i
@@ -607,6 +789,7 @@ def _purge_missing(db: Session, lib_id: int) -> tuple[dict[int, list[int]], list
     cutoff = now() - timedelta(days=KEEP_MISSING_DAYS)
     gone_series: dict[int, list[int]] = {}
     gone_books: list[int] = []
+    going: dict[int, list[Book]] = {}  # {series_id: books} of the series that stay
     for s in db.query(Series).filter(Series.library_id == lib_id, Series.missing_since.is_not(None)):
         if s.missing_since is not None and _aware(s.missing_since) < cutoff:
             gone_series[s.id] = [b.id for b in s.books]
@@ -618,7 +801,12 @@ def _purge_missing(db: Session, lib_id: int) -> tuple[dict[int, list[int]], list
         .filter(Series.library_id == lib_id, Book.missing_since.is_not(None))
     ):
         if b.series_id not in gone_series and b.missing_since is not None and _aware(b.missing_since) < cutoff:
-            gone_books.append(b.id)
+            going.setdefault(b.series_id, []).append(b)
+    for sid, books in going.items():
+        ids = [b.id for b in books]
+        _keep_places(db.get_one(Series, sid), set(ids))
+        gone_books += ids
+        for b in books:
             db.delete(b)
     return gone_series, gone_books
 

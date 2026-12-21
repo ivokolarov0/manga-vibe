@@ -1569,6 +1569,10 @@ msgstr "Lädt Cover von den Bildservern von AniList und MangaBaka (s4.anilist.co
 msgid "Downloads {file}"
 msgstr "Lädt {file} herunter"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Drag a file by its handle to move it, or press the arrow keys on the handle. Your order wins over the numbers."
+msgstr "Zieh eine Datei am Griff, um sie zu verschieben, oder drück auf dem Griff die Pfeiltasten. Deine Reihenfolge hat Vorrang vor den Nummern."
+
 #: app/plugins/builtin/continue_page/__init__.py
 msgid "Draws the Continue reading page; connects to nothing"
 msgstr "Zeichnet die Seite Weiterlesen; verbindet sich mit nichts"
@@ -3335,6 +3339,10 @@ msgstr "{book} nach unten"
 msgid "Move {book} up"
 msgstr "{book} nach oben"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Move {name}: drag it, or press the up and down arrow keys"
+msgstr "{name} verschieben: ziehen oder die Pfeiltasten nach oben und unten drücken"
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Move {n} series to"
 msgid_plural "Move {n} series to"
@@ -3376,6 +3384,12 @@ msgstr "Hat {name} zurück in die Bibliothek seines Ordners verschoben"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {name} to {to}"
 msgstr "Hat {name} nach {to} verschoben"
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Moved {n} file of {name} to another place"
+msgid_plural "Moved {n} files of {name} to other places"
+msgstr[0] "Hat {n} Datei von {name} an eine andere Stelle verschoben"
+msgstr[1] "Hat {n} Dateien von {name} an andere Stellen verschoben"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {n} series back to their folders' libraries"
@@ -4403,6 +4417,10 @@ msgstr "Die richtigen Metadaten für eine Serie wählen, gezeichnet mit fixMatch
 msgid "Picking the right metadata for a series: search the sources, or paste a link. Built in."
 msgstr "Die richtigen Metadaten für eine Serie wählen: in den Quellen suchen oder einen Link einfügen. Eingebaut."
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Placed by hand"
+msgstr "Von Hand platziert"
+
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Plan to read"
 msgstr "Geplant"
@@ -4546,6 +4564,12 @@ msgstr "Kopie zurückspielen"
 #: app/web/static/js/app.js
 msgid "Put back the copy of the database made on {when}? Reading progress, settings and other changes made since then are lost."
 msgstr "Die Kopie der Datenbank vom {when} zurückholen? Lesefortschritt, Einstellungen und andere Änderungen seitdem gehen verloren."
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Put {n} file of {name} back in its own place"
+msgid_plural "Put {n} files of {name} back in their own places"
+msgstr[0] "Hat {n} Datei von {name} an ihre eigene Stelle zurückgesetzt"
+msgstr[1] "Hat {n} Dateien von {name} an ihre eigenen Stellen zurückgesetzt"
 
 #: app/plugins/builtin/cards/templates/views/card.html app/plugins/builtin/home_page/templates/views/home.html
 msgid "p{page}/{pages}"
@@ -4938,6 +4962,22 @@ msgstr "Wird neu gescannt…"
 #: app/api/series.py
 msgid "Reset can't be combined with other changes"
 msgstr "Zurücksetzen lässt sich nicht mit anderen Änderungen verbinden"
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+msgid "Reset manual order"
+msgstr "Eigene Reihenfolge zurücksetzen"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Reset position"
+msgstr "Position zurücksetzen"
+
+#: app/web/static/js/app.js
+msgid "Reset the manual order?"
+msgstr "Eigene Reihenfolge zurücksetzen?"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Reset the position of {name}"
+msgstr "Position von {name} zurücksetzen"
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/attention_lists/templates/attention/gaps.html app/plugins/builtin/attention_lists/templates/attention/same.html app/web/templates/settings/attention-plain.html
 msgid "Restore"
@@ -5926,6 +5966,14 @@ msgstr "Die Seite Anzeige in den Einstellungen"
 #: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
 msgid "The file changed since: the page may have moved"
 msgstr "Die Datei hat sich seitdem geändert: Die Seite kann verschoben sein"
+
+#: app/web/static/js/app.js
+msgid "The files are back in their own order"
+msgstr "Die Dateien sind wieder in ihrer normalen Reihenfolge"
+
+#: app/api/series.py
+msgid "The files of this series have changed. Reload the page and try again."
+msgstr "Die Dateien dieser Serie haben sich geändert. Lade die Seite neu und versuch es noch einmal."
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The first account"
@@ -7273,6 +7321,10 @@ msgstr "{account} sieht {library} jetzt nicht mehr"
 msgid "{account} sees {library} now"
 msgstr "{account} sieht {library} jetzt"
 
+#: app/web/static/js/app.js
+msgid "{book} is back in its own place"
+msgstr "{book} ist wieder an der normalen Stelle"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "{book}, read"
 msgstr "{book}, gelesen"
@@ -7510,6 +7562,12 @@ msgid "{n} file hidden from this list"
 msgid_plural "{n} files hidden from this list"
 msgstr[0] "{n} Datei aus dieser Liste ausgeblendet"
 msgstr[1] "{n} Dateien aus dieser Liste ausgeblendet"
+
+#: app/web/static/js/app.js
+msgid "{n} file you placed by hand goes back to where its numbers put it."
+msgid_plural "{n} files you placed by hand go back to where their numbers put them."
+msgstr[0] "{n} von Hand platzierte Datei kommt wieder dorthin, wo ihre Nummern sie einordnen."
+msgstr[1] "{n} von Hand platzierte Dateien kommen wieder dorthin, wo ihre Nummern sie einordnen."
 
 #: app/api/series.py
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."

@@ -36,6 +36,9 @@ MangaVibe.onStart(() => {
       : (v.to ? MV.t("Moved {name} to {to}", v) : MV.t("Moved {name} back to its folder's library", v))),
     "metadata.changed": (v) => MV.t("Edited {name}", v),
     "books.changed": (v) => MV.tn("Changed the numbers of {n} file of {name}", "Changed the numbers of {n} files of {name}", v.count || 0, v),
+    "books.reordered": (v) => (v.reset
+      ? MV.tn("Put {n} file of {name} back in its own place", "Put {n} files of {name} back in their own places", v.count || 0, v)
+      : MV.tn("Moved {n} file of {name} to another place", "Moved {n} files of {name} to other places", v.count || 0, v)),
     "metadata.matched": (v) => MV.t("Matched {name}", v),
     "metadata.unmatched": (v) => MV.t("Unmatched {name}", v),
     "metadata.refetched": (v) => (v.count

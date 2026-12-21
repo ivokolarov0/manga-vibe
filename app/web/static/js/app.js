@@ -1761,6 +1761,10 @@ function homeController() {
 function seriesController() {
   const shelfMemo = {};  // outside the store: the join behind `shelf`, not something to react to
   let loadSeq = 0;       // which load() is the newest
+  // moveBook()'s saves: the order waiting for its timer, the ones in line behind the one being sent (queue;
+  // saving: the Promise, count: with that one), and whether a load was left out because a move waited
+  const order = { next: null, timer: 0, queue: [], saving: Promise.resolve(), count: 0, held: false };
+  window.addEventListener("pagehide", () => Alpine.store("series").flushOrder());
   return {
     s: null,        // GET /api/series/<id>: the series (docs/PLUGINS.md, "The view:series job")
     books: [],      // GET /api/series/<id>/books (with ?all=1 on the Files tab): its books, in reading order
@@ -2147,6 +2151,105 @@ function seriesController() {
         this.reload();
         return true;
       } catch (e) { toast(e.message, 6000, "error"); return false; }
+    },
+    /* ---- the books' order by hand (#530; Files tab, where `books` is every file) ---- */
+    // older revisions have no place of their own: they're listed last and can't be moved
+    canMove(b) { return !b.older_revision; },
+    // the book to place `to` (0: the first). It shows at once and is saved at once, or after `wait` ms
+    // without another move (arrow keys: a run of presses is one save)
+    moveBook(b, to, wait = 0) {
+      const list = this.books.filter((x) => this.canMove(x)), from = list.findIndex((x) => x.id === b.id);
+      to = Math.max(0, Math.min(to, list.length - 1));
+      if (this.tab !== "files" || from < 0 || from === to) return;
+      const id = this.s.id;
+      if (order.next && order.next.id !== id) this.saveOrder();  // another series' move still waiting
+      // what the waiting move started from: the order, and which of the moved books were placed already
+      const before = order.next?.before || list.map((x) => x.id).join(), was = { ...order.next?.was };
+      const [moved] = list.splice(from, 1);
+      list.splice(to, 0, moved);
+      list.forEach((x, i) => { x.sort_index = i + 1; });
+      was[moved.id] ??= !!moved.placed;
+      moved.placed = true;
+      this.books = [...list, ...this.books.filter((x) => !this.canMove(x))];
+      clearTimeout(order.timer);
+      const ids = list.map((x) => x.id);
+      if (ids.join() === before) {  // moved and straight back: nothing to save
+        order.next = null;
+        for (const x of list) if (x.id in was) x.placed = was[x.id];
+        if (order.held && !order.count) this.reloadIfOpen(id);
+        return;
+      }
+      order.next = { id, ids, moved: Object.keys(was).map(Number), before, was,
+                     text: t("Moved: {row} is number {n} now", { row: moved.label, n: fmtNum(to + 1) }) };
+      if (wait) order.timer = setTimeout(() => this.saveOrder(), wait); else this.saveOrder();
+    },
+    // keepalive: a save on its way gets there when the page is closed (a browser takes up to 64 KB so)
+    sendOrder(move) {
+      return api(`/api/series/${move.id}/reorder`, { method: "POST", keepalive: move.ids.length < 4000,
+        body: { ids: move.ids, moved: move.moved } });
+    },
+    // the page closes: what still waits goes out now, for each series the last order with every moved book
+    flushOrder() {
+      clearTimeout(order.timer);
+      const last = new Map();
+      for (const m of [...order.queue, order.next].filter(Boolean)) {
+        last.set(m.id, { ...m, moved: [...new Set([...(last.get(m.id)?.moved || []), ...m.moved])] });
+      }
+      Object.assign(order, { queue: [], next: null });
+      for (const m of last.values()) this.sendOrder(m).catch(() => {});
+    },
+    // load the series again if its page is still the one open; else it's loaded when it's opened again
+    async reloadIfOpen(id) {
+      const app = Alpine.store("app");
+      if (app.view === "series" && String(app.id) === String(id)) await this.reload();
+      else if (String(this.loadedFor).startsWith(`${id}|`)) this.loadedFor = null;
+    },
+    // the saves go one after the other, so an older order can't answer last and win; the list is loaded
+    // again only once nothing waits any more
+    saveOrder() {
+      clearTimeout(order.timer);
+      const move = order.next;
+      order.next = null;
+      if (!move) return order.saving;
+      order.count++;
+      order.queue.push(move);
+      order.saving = order.saving.then(async () => {
+        if (order.queue.includes(move)) {  // else flushOrder() has sent it
+          order.queue = order.queue.filter((m) => m !== move);
+          try {
+            await this.sendOrder(move);
+            Alpine.store("app").libraryDirty++;
+            toast(move.text);
+          } catch (e) { toast(e.message, 6000, "error"); }
+        }
+        order.count--;
+        order.held = !!order.next;  // the list is loaded again after the move that waits now
+        if (!order.count && !order.next) await this.reloadIfOpen(move.id);
+      });
+      return order.saving;
+    },
+    async resetPlace(b) {  // a book placed by hand goes back to where its numbers put it
+      const id = this.s.id;
+      await this.saveOrder();
+      try {
+        await api(`/api/series/${id}/reorder?book_id=${b.id}`, { method: "DELETE" });
+        toast(t("{book} is back in its own place", { book: b.label }));
+        Alpine.store("app").libraryDirty++;
+      } catch (e) { toast(e.message, 6000, "error"); }
+      await this.reloadIfOpen(id);
+    },
+    async resetOrder() {  // all of them; asks first
+      const n = this.books.filter((b) => b.placed).length, id = this.s.id;
+      if (!await kit.confirm({ title: t("Reset the manual order?"), danger: true, confirm: t("Reset manual order"),
+          text: tn("{n} file you placed by hand goes back to where its numbers put it.",
+                   "{n} files you placed by hand go back to where their numbers put them.", n) })) return;
+      await this.saveOrder();
+      try {
+        await api(`/api/series/${id}/reorder`, { method: "DELETE" });
+        toast(t("The files are back in their own order"));
+        Alpine.store("app").libraryDirty++;
+      } catch (e) { toast(e.message, 6000, "error"); }
+      await this.reloadIfOpen(id);
     },
 
     /* ---- the folder path: copy it (to paste into a file manager) ---- */

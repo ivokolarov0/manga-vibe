@@ -1569,6 +1569,10 @@ msgstr "Изтегля корици от сървърите за изображ�
 msgid "Downloads {file}"
 msgstr "Изтегля {file}"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Drag a file by its handle to move it, or press the arrow keys on the handle. Your order wins over the numbers."
+msgstr "Хванете файл за дръжката и го преместете с влачене, или натиснете стрелките, докато дръжката е на фокус. Вашата подредба е с предимство пред номерата."
+
 #: app/plugins/builtin/continue_page/__init__.py
 msgid "Draws the Continue reading page; connects to nothing"
 msgstr "Рисува страницата Продължи четенето; не се свързва никъде"
@@ -3335,6 +3339,10 @@ msgstr "{book} надолу"
 msgid "Move {book} up"
 msgstr "{book} нагоре"
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Move {name}: drag it, or press the up and down arrow keys"
+msgstr "Преместване на {name}: влачете или натиснете стрелките нагоре и надолу"
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Move {n} series to"
 msgid_plural "Move {n} series to"
@@ -3376,6 +3384,12 @@ msgstr "Върна {name} в библиотеката на папката ѝ"
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {name} to {to}"
 msgstr "Премести {name} в {to}"
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Moved {n} file of {name} to another place"
+msgid_plural "Moved {n} files of {name} to other places"
+msgstr[0] "Премести {n} файл от {name} на друго място"
+msgstr[1] "Премести {n} файла от {name} на други места"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {n} series back to their folders' libraries"
@@ -4403,6 +4417,10 @@ msgstr "Избор на правилните метаданни за поред�
 msgid "Picking the right metadata for a series: search the sources, or paste a link. Built in."
 msgstr "Избор на правилните метаданни за поредица: търсене в източниците или поставяне на връзка. Вградена."
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Placed by hand"
+msgstr "Поставен ръчно"
+
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Plan to read"
 msgstr "За четене"
@@ -4546,6 +4564,12 @@ msgstr "Върни копието"
 #: app/web/static/js/app.js
 msgid "Put back the copy of the database made on {when}? Reading progress, settings and other changes made since then are lost."
 msgstr "Да се върне ли копието на базата данни от {when}? Напредъкът, настройките и другите промени оттогава ще се загубят."
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Put {n} file of {name} back in its own place"
+msgid_plural "Put {n} files of {name} back in their own places"
+msgstr[0] "Върна {n} файл от {name} на собственото му място"
+msgstr[1] "Върна {n} файла от {name} на собствените им места"
 
 #: app/plugins/builtin/cards/templates/views/card.html app/plugins/builtin/home_page/templates/views/home.html
 msgid "p{page}/{pages}"
@@ -4938,6 +4962,22 @@ msgstr "Сканира се…"
 #: app/api/series.py
 msgid "Reset can't be combined with other changes"
 msgstr "Връщането не може да се съчетае с други промени"
+
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+msgid "Reset manual order"
+msgstr "Нулиране на ръчната подредба"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Reset position"
+msgstr "Връщане на мястото"
+
+#: app/web/static/js/app.js
+msgid "Reset the manual order?"
+msgstr "Да се нулира ли ръчната подредба?"
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Reset the position of {name}"
+msgstr "Връщане на {name} на мястото му"
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/attention_lists/templates/attention/gaps.html app/plugins/builtin/attention_lists/templates/attention/same.html app/web/templates/settings/attention-plain.html
 msgid "Restore"
@@ -5926,6 +5966,14 @@ msgstr "Страницата Изглед в Настройки"
 #: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
 msgid "The file changed since: the page may have moved"
 msgstr "Файлът е променен оттогава: страницата може да се е преместила"
+
+#: app/web/static/js/app.js
+msgid "The files are back in their own order"
+msgstr "Файловете са отново в собствения си ред"
+
+#: app/api/series.py
+msgid "The files of this series have changed. Reload the page and try again."
+msgstr "Файловете на тази поредица са се променили. Презаредете страницата и опитайте отново."
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The first account"
@@ -7273,6 +7321,10 @@ msgstr "{account} вече не вижда {library}"
 msgid "{account} sees {library} now"
 msgstr "{account} вече вижда {library}"
 
+#: app/web/static/js/app.js
+msgid "{book} is back in its own place"
+msgstr "{book} е отново на мястото си"
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "{book}, read"
 msgstr "{book}, прочетен"
@@ -7510,6 +7562,12 @@ msgid "{n} file hidden from this list"
 msgid_plural "{n} files hidden from this list"
 msgstr[0] "{n} файл е скрит от този списък"
 msgstr[1] "{n} файла са скрити от този списък"
+
+#: app/web/static/js/app.js
+msgid "{n} file you placed by hand goes back to where its numbers put it."
+msgid_plural "{n} files you placed by hand go back to where their numbers put them."
+msgstr[0] "{n} файл, който сте поставили ръчно, се връща там, където го поставят номерата му."
+msgstr[1] "{n} файла, които сте поставили ръчно, се връщат там, където ги поставят номерата им."
 
 #: app/api/series.py
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."

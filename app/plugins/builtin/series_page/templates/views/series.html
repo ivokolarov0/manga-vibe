@@ -545,9 +545,20 @@
                       </div>
                     </template>
                   </div>
+                  <!-- the order by hand (#530) -->
+                  <div class="files-order" x-show="$store.app.admin && movable.length > 1">
+                    <span class="muted">{{ t("Drag a file by its handle to move it, or press the arrow keys on the handle. Your order wins over the numbers.") }}</span>
+                    <button class="btn small" x-show="placedCount" @click="resetOrder()">{{ t("Reset manual order") }}</button>
+                  </div>
                   <table class="files"><tbody>
                     <template x-for="b in books" :key="b.id">
-                      <tr :class="{ 'hidden-row': b.hidden, picked: picked[b.id] }">
+                      <tr :data-book="b.id" :class="{ 'hidden-row': b.hidden, picked: picked[b.id], dragging: dragId === b.id,
+                                   'drop-before': dropAt?.id === b.id && !dropAt.after, 'drop-after': dropAt?.id === b.id && dropAt.after }">
+                        <td class="move-cell" x-show="$store.app.admin && movable.length > 1">
+                          <button type="button" class="move-handle" x-show="canMove(b)" @pointerdown="dragStart(b, $event)"
+                                  @keydown.up.prevent="moveKey(b, -1)" @keydown.down.prevent="moveKey(b, 1)"
+                                  :aria-label="t('Move {name}: drag it, or press the up and down arrow keys', { name: b.file_name })">
+                            <svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button></td>
                         <td class="pick-cell" x-show="$store.app.admin && books.length > 1">
                           <input type="checkbox" :checked="!!picked[b.id]" :aria-label="t('Select {name}', { name: b.file_name })"
                                  @mousedown="$event.shiftKey && $event.preventDefault()" @click="pick(b, $event)"></td>
@@ -558,6 +569,11 @@
                             <button class="btn small" x-show="editing !== b.id" @click="startEdit(b)">{{ t("Edit") }}</button>
                           </div>
                           <span class="chip manual-chip" x-show="b.manual"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>{{ t("manual") }}</span>
+                          <div class="placed-line" x-show="b.placed">
+                            <span class="chip manual-chip"><svg class="ic" aria-hidden="true"><use href="#i-pin"/></svg>{{ t("Placed by hand") }}</span>
+                            <button type="button" class="link-btn" x-show="$store.app.admin" @click="resetPlace(b)"
+                                    :aria-label="t('Reset the position of {name}', { name: b.file_name })">{{ t("Reset position") }}</button>
+                          </div>
                           <div class="muted" x-text="[b.label, t('vol {n}', { n: n(b.volume) }), t('ch {n}', { n: n(b.chapter) + (b.chapter_end ? '–' + b.chapter_end : '') }),
                                                       b.extra ? t('extra') : '', t('rev {n}', { n: b.revision }), mb(b.file_size)].filter(Boolean).join(' · ')"></div>
                           <div class="muted" x-show="b.hidden">{{ t("Hidden (older revision)") }}</div>
