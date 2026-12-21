@@ -31,7 +31,7 @@ from app.i18n import t
 from app.api.common import Route, error_text, get_or_404
 from app.users import manage
 from app.api.filters import visible_series
-from app.db import get_db, get_setting, set_setting
+from app.db import get_db, get_setting, prefetch_settings, set_setting
 from app.models import Book, Library, Series
 from app.plugins import (
     CATEGORIES,
@@ -470,6 +470,9 @@ def translation_template(lang: str | None = None) -> Response:
 def get_settings(db: Session = Depends(get_db)) -> dict:
     """The settings as the current user sees them, and who that is ("me": with accounts, a person;
     without, the owner who may do everything)."""
+    # every key this reads, in one query (#533): the shared ones, the person's own, the old spine size
+    personal = [*PERSONAL_SETTINGS, "shelf_spine_size"]
+    prefetch_settings(db, [*DEFAULT_SETTINGS, "shelf_spine_size", *(users.personal_key(k) for k in personal)])
     out = {
         k: personal_setting(db, k) if k in PERSONAL_SETTINGS else get_setting(db, k, v)
         for k, v in DEFAULT_SETTINGS.items()
@@ -622,6 +625,8 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
 
 @router.get("/plugins", dependencies=[manage])
 def list_plugins(db: Session = Depends(get_db)) -> dict:
+    # each plugin's saved settings and the update states, in one query, not two per plugin (#533)
+    prefetch_settings(db, ["plugin_updates", *(f"plugin:{pid}" for pid in plugins.plugins)])
     return {
         "plugins": [_plugin_dict(p, db) for p in plugins.plugins.values()],
         "errors": plugins.errors,
@@ -634,6 +639,13 @@ def list_plugins(db: Session = Depends(get_db)) -> dict:
         # where the token for private plugin repos comes from: "settings", "env" or "" (never the token)
         "github_token": plugin_updates.token_source(db),
     }
+
+
+@router.get("/plugins/status", dependencies=[manage])
+def plugins_status(db: Session = Depends(get_db)) -> dict:
+    """Only the plugins' status lines (e.g. "Queue: 12 pages"), plugin id -> its line, of the running plugins that
+    have one: what Settings → Plugins asks every few seconds to keep them live (#533), not the whole list."""
+    return {"status": {p.id: _plugin_status(p, db) for p in plugins.plugins.values() if implements(p, "status")}}
 
 
 class GitHubToken(BaseModel):

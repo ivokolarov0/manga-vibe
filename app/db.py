@@ -2,7 +2,7 @@
 
 import logging
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,9 @@ log = logging.getLogger("mangavibe")
 
 engine: Engine | None = None
 SessionLocal = sessionmaker(expire_on_commit=False)
+# how much of the database file the connections read through shared memory (PRAGMA mmap_size, #533): a big
+# library's database; past it SQLite reads as before. Address space only (what isn't read isn't loaded)
+MMAP_SIZE = 256 * 1024 * 1024
 
 # Each entry runs once, in order. Add new ones at the end, never edit old ones.
 # Example: lambda conn: conn.execute(text("ALTER TABLE series ADD COLUMN foo TEXT"))
@@ -169,6 +172,9 @@ MIGRATIONS = [
     # 27: which device saved a book's place last (#430): another device's place isn't overwritten by an
     # older page from a device that didn't see it
     lambda conn: add_columns(conn, {"progress": {"device": "VARCHAR"}}),
+    # 28: Home's Recently updated row takes the newest 10 by books_added_at: without an index every Home load
+    # sorted the whole series table for them (#533)
+    lambda conn: conn.execute(text("CREATE INDEX IF NOT EXISTS ix_series_books_added_at ON series (books_added_at)")),
 ]
 
 
@@ -423,10 +429,14 @@ def init_db() -> None:
     # 30 s for a connection and failed: the site froze. SQLite connections are cheap, so the pool
     # keeps as many as the threads that can use them (opening extra ones per burst re-ran the PRAGMAs
     # below each time), with room for the background threads on top.
+    # The pool hands out the connection used last (LIFO), not the one that waited longest (#533): each
+    # connection has its own page cache, and taking turns through up to 40 of them meant every request,
+    # after a pause, started with a cold one (the first calls took 1–2.6 s on a NAS, the same ones 0.1 s).
     engine = create_engine(
         f"sqlite:///{config.DB_PATH}",
         pool_size=40,
         max_overflow=20,
+        pool_use_lifo=True,
         connect_args={"check_same_thread": False, "timeout": 30},
     )
 
@@ -436,6 +446,12 @@ def init_db() -> None:
         cur.execute("PRAGMA journal_mode=WAL")
         cur.execute("PRAGMA foreign_keys=ON")
         cur.execute("PRAGMA synchronous=NORMAL")
+        # the database file read through memory the system shares between all connections (and keeps
+        # between requests), instead of each connection copying the pages it reads into its own cache;
+        # a cache of 16 MB each for what's read most (the default was 2 MB). The OS only maps what is read.
+        cur.execute(f"PRAGMA mmap_size={MMAP_SIZE}")
+        cur.execute("PRAGMA cache_size=-16000")
+        cur.execute("PRAGMA temp_store=MEMORY")  # sorts and temporary indexes in memory, not in a file
         cur.close()
 
     SessionLocal.configure(bind=engine)
@@ -500,18 +516,53 @@ def dispose() -> None:
         engine.dispose()
 
 
+# The settings a session found missing, until its transaction ends (#533). A saved one the session keeps
+# (SQLAlchemy's identity map), but db.get() asked again for every missing one: most personal settings, and
+# e.g. plugin_updates once per plugin, so GET /api/settings took 85 queries and GET /api/plugins 124.
+# Forgotten at commit and rollback, so what another connection saves since is seen as before.
+MISSING_SETTINGS = "mangavibe.missing_settings"
+PREFETCHED_SETTINGS = "mangavibe.prefetched_settings"  # prefetch_settings()'s rows, held until then too
+
+
 def get_setting(db: Session, key: str, default: Any = None) -> Any:
     """A saved setting (anything JSON can hold: what was saved under `key`), or `default`."""
+    missing: set[str] = db.info.setdefault(MISSING_SETTINGS, set())
+    if key in missing:
+        return default
     row = db.get(Setting, key)
-    return default if row is None else row.value
+    if row is None:
+        missing.add(key)
+        return default
+    return row.value
+
+
+def prefetch_settings(db: Session, keys: Iterable[str]) -> None:
+    """Read these settings in one query, so the get_setting() calls for them that follow ask nothing (a request
+    that reads many: GET /api/settings, the plugin list). The saved ones stay in the session, the rest are
+    remembered as missing (until the transaction ends)."""
+    wanted = set(keys)
+    if not wanted:
+        return
+    rows = db.query(Setting).filter(Setting.key.in_(wanted)).all()
+    # the session's identity map holds rows weakly: kept here, so db.get() finds them without asking
+    db.info.setdefault(PREFETCHED_SETTINGS, []).extend(rows)
+    db.info.setdefault(MISSING_SETTINGS, set()).update(wanted - {row.key for row in rows})
 
 
 def set_setting(db: Session, key: str, value: Any) -> None:
+    db.info.get(MISSING_SETTINGS, set()).discard(key)
     row = db.get(Setting, key)
     if row is None:
         db.add(Setting(key=key, value=value))
     else:
         row.value = value
+
+
+@event.listens_for(Session, "after_commit")
+@event.listens_for(Session, "after_rollback")
+def _forget_missing_settings(session: Session) -> None:
+    session.info.pop(MISSING_SETTINGS, None)
+    session.info.pop(PREFETCHED_SETTINGS, None)
 
 
 def has_table(db: Session, name: str) -> bool:

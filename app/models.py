@@ -133,8 +133,9 @@ class Series(Base):
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     # when a scan last found a new book in it after it was added (not the books it came with, nor books
-    # going missing or being read again): Home's Recently updated and the library's "updated" sort
-    books_added_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # going missing or being read again): Home's Recently updated and the library's "updated" sort. Indexed:
+    # the newest 10 without sorting every series (#533)
+    books_added_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     missing_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # what the books' numbers say (app/api/common.py numbering()), stored whenever they change;
     # None until worked out
