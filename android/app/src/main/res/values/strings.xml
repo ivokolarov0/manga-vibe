@@ -14,7 +14,11 @@
     <string name="error_title">Can\'t reach MangaVibe</string>
     <string name="error_text">%1$s didn\'t answer. Is the server running, and is your phone on the same network?</string>
     <string name="error_retry">Try again</string>
+    <string name="error_offline">Read offline</string>
     <string name="error_change">Change server</string>
+    <string name="offline_title">Opening…</string>
+    <string name="offline_text">Getting the books saved in this app.</string>
+    <string name="offline_none">There\'s nothing to read offline in this app yet. When MangaVibe is back, open a series and tap Save for offline.</string>
     <string name="switch_title">Switch server?</string>
     <string name="switch_text">This link is for %1$s. The app is connected to %2$s.</string>
     <string name="switch_yes">Switch</string>

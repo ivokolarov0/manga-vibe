@@ -17,6 +17,10 @@ Every address the app connects to is saved (e.g. the home network's and the Tail
 Android app → Change server lists them to switch with one tap (hold one to forget it). When the
 current address doesn't answer, the app tries the other saved ones and switches to the first that does.
 
+When none answers, **Read offline** opens the books saved in the app (Save for offline on a series page).
+It's there when the server's address is HTTPS: the WebView, like any browser, keeps nothing for plain HTTP.
+Books are saved per address, and not shared with the phone's browser.
+
 ## How it fits together
 
 - `MainActivity.kt`: the WebView, the setup and "can't reach" screens, the system bars, the volume and back keys.

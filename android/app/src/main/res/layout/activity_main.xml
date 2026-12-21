@@ -189,6 +189,18 @@
             android:textSize="16sp" />
 
         <Button
+            android:id="@+id/offline"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/button_secondary_bg"
+            android:stateListAnimator="@null"
+            android:text="@string/error_offline"
+            android:textAllCaps="false"
+            android:textColor="@color/text"
+            android:textSize="16sp" />
+
+        <Button
             android:id="@+id/change"
             android:layout_width="match_parent"
             android:layout_height="52dp"

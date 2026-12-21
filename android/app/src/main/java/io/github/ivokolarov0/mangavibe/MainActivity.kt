@@ -57,6 +57,9 @@ class MainActivity : Activity() {
     private var checking = false
     private var pausedAt = 0L
 
+    /** Read offline was tapped: the page comes from what the web app keeps on the phone, not the server */
+    private var readingOffline = false
+
     /** the server's origin, e.g. "http://192.168.1.20:8090"; null until set up */
     @Volatile
     var server: String? = null
@@ -110,6 +113,7 @@ class MainActivity : Activity() {
         }
         setupCancel.setOnClickListener { setup.visibility = View.GONE }
         findViewById<Button>(R.id.retry).setOnClickListener { retry() }
+        findViewById<Button>(R.id.offline).setOnClickListener { readOffline() }
         findViewById<Button>(R.id.change).setOnClickListener { showSetup(true) }
 
         server = Server.saved(this)
@@ -131,7 +135,15 @@ class MainActivity : Activity() {
         val s = server
         val url = web.url
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 60_000 && showsServer() && !checking && s != null) {
-            thread { if (!Server.answers(s, 3000)) runOnUiThread { if (server == s) reach(url) } }
+            thread {
+                val there = Server.answers(s, 3000)
+                runOnUiThread {
+                    if (server == s) {
+                        // a book being read offline stays open: it doesn't need the server
+                        if (there) readingOffline = false else if (!readingOffline) reach(url)
+                    }
+                }
+            }
         }
         // the page loads reading progress again: another device may have read on meanwhile (#430)
         if (pausedAt > 0 && showsServer()) {
@@ -156,9 +168,50 @@ class MainActivity : Activity() {
     /* ---------------- server ---------------- */
 
     private fun load(url: String) {
+        readingOffline = false
         setup.visibility = View.GONE
         error.visibility = View.GONE
         web.loadUrl(url)
+    }
+
+    /**
+     * The books saved on this phone (the web app's Offline reading plugin): its service worker answers
+     * instead of the server. "?offline" tells it not to try the server first, which was just done.
+     */
+    private fun readOffline() {
+        val s = server ?: return
+        load("$s/?offline#/settings/downloads")
+        readingOffline = true
+        showStatus(getString(R.string.offline_title), getString(R.string.offline_text), false)
+        waitForOffline(10)
+    }
+
+    /**
+     * Shows the page once it's MangaVibe's, looking twice a second. Asked of the page itself: the
+     * WebView's callbacks say "error" and "finished" while the service worker's page is still loading.
+     * Not there after [tries]: nothing is kept on this phone.
+     */
+    private fun waitForOffline(tries: Int) {
+        root.postDelayed({
+            if (!readingOffline || isDestroyed) return@postDelayed  // another page was opened meanwhile
+            web.evaluateJavascript("location.hash.startsWith('#/') && !!window.MangaVibeApp") { there ->
+                if (!readingOffline) return@evaluateJavascript
+                if (there == "true") {
+                    error.visibility = View.GONE
+                } else if (tries > 1) {
+                    waitForOffline(tries - 1)
+                } else {
+                    readingOffline = false
+                    showStatus(getString(R.string.error_title), getString(R.string.offline_none), true)
+                }
+            }
+        }, 500)
+    }
+
+    /** Browsers only keep books for a page opened over HTTPS (or from the phone itself) */
+    private fun canReadOffline(): Boolean {
+        val uri = Uri.parse(server ?: return false)
+        return uri.scheme == "https" || uri.host == "localhost" || uri.host == "127.0.0.1"
     }
 
     /** whether the page in the WebView is the server's (the bridge only listens to that page) */
@@ -272,8 +325,9 @@ class MainActivity : Activity() {
         setupError.visibility = View.VISIBLE
     }
 
-    /** the "can't reach" panel, also used for "Connecting…" (then without Try again) */
-    private fun showStatus(title: String, text: String, canRetry: Boolean) {
+    /** the "can't reach" panel, also used for "Connecting…" (then without Try again and Read offline) */
+    private fun showStatus(title: String, text: String, canRetry: Boolean, offline: Boolean = false) {
+        findViewById<View>(R.id.offline).visibility = if (offline) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.error_title).text = title
         findViewById<TextView>(R.id.error_text).text = text
         findViewById<View>(R.id.retry).visibility = if (canRetry) View.VISIBLE else View.GONE
@@ -308,7 +362,7 @@ class MainActivity : Activity() {
                 // the user may have picked a server themselves meanwhile
                 if (server != current || setup.visibility == View.VISIBLE) return@runOnUiThread
                 if (found == null) {
-                    showStatus(getString(R.string.error_title), getString(R.string.error_text, current), true)
+                    showStatus(getString(R.string.error_title), getString(R.string.error_text, current), true, canReadOffline())
                     return@runOnUiThread
                 }
                 if (found != current) {
@@ -320,8 +374,13 @@ class MainActivity : Activity() {
         }
     }
 
-    /** The page didn't load from the current server: try the others. */
-    private fun showError(url: String?) = reach(url, skipCurrent = true)
+    /**
+     * The page didn't load from the current server: try the others. Not while reading offline: the
+     * WebView can report the server's error even when the service worker gave the page (waitForOffline).
+     */
+    private fun showError(url: String?) {
+        if (!readingOffline) reach(url, skipCurrent = true)
+    }
 
     /** [url] (a page of [from]) at [to], or [to]'s start page */
     private fun samePage(url: String?, from: String, to: String): String {
