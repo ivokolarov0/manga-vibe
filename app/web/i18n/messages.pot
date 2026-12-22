@@ -2677,6 +2677,10 @@ msgstr ""
 msgid "Just for you. Missing words are shown in English"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Just for you. More languages come with the Languages plugin (Settings → Plugins → Get more)"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Just for you. The rows of the first page: drag them or use the arrows to change their order, untick one to hide it"
 msgstr ""

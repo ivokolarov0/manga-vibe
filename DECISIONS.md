@@ -1326,6 +1326,22 @@ Plugin API version, and the app works after every one.
   `innerHTML` is escaped (`esc(t(…))`); the image reader (a plugin) uses `MangaVibe.t` and its own
   `escHtml`. Messages only for developers (`console.error`) stay English.
 
+### Languages are a plugin (Plugin API 94)
+
+- **The app is only English**; `bg`, `de` and `ja` moved to manga-vibe-ext-languages. Translating every new text
+  three times in every change cost time and tokens, and made the `.po` files conflict between branches, for
+  languages the owner doesn't use. Here a text only goes in `messages.pot`, by a command; the plugin catches
+  up now and then, and until then a new text is English.
+- **`Plugin.languages` says which are languages.** Many plugins ship an `i18n/de.po` with only their own few
+  texts: taking every plugin file as a language would offer a German that is almost all English.
+- **The language plugin's file stands where the app's own did**: under the owner's words, over the other
+  plugins', and its plural rule counts. So nothing changed for the owner's files (#508) or other plugins.
+- **A saved language that's gone** (the update without the plugin, or the plugin off) is the browser's or
+  English, and counts again when the plugin is there. With only English, Settings → Display → Language says
+  where to get more.
+- **The plugin's tests don't ask for complete translations**, only that the files can be read and keep their
+  placeholders: else every new text in the app would fail them.
+
 ### Export and import (issue #262)
 
 - **One .zip**: `manifest.json` (app, file format, schema = migrations the database has had, version,

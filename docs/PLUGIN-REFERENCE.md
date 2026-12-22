@@ -140,6 +140,22 @@ class Tracker(Plugin):
     ]
 ```
 
+### Adding a language
+
+A plugin can show the whole app in another language: name it in `languages` and put its translation in
+`i18n/<lang>.po` next to `__init__.py` ([PLUGINS.md](PLUGINS.md#translations)). A folder plugin only.
+Plugin API 94. Bulgarian, German and Japanese are in the
+[Languages](https://github.com/ivokolarov0/manga-vibe-ext-languages) plugin.
+
+```python
+# French in Settings → Display → Language, from i18n/fr.po
+from app.plugins import Plugin
+
+class French(Plugin):
+    id = "french"
+    languages = ["fr"]
+```
+
 ### Logging
 
 `ctx.log` writes to the container log, under the plugin's name. Most hooks get `ctx` as their first

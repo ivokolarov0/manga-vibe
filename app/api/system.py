@@ -404,7 +404,7 @@ def personal_setting(db: Session, key: str) -> Any:
 @router.get("/translations/template", dependencies=[manage])
 def translation_template(lang: str | None = None) -> Response:
     """A file to start a translation of your own from (Settings → Display, #508): no lang, the blank template
-    (messages.pot); a language, its .po with every text the app has, the app's translations and the owner's
+    (messages.pot); a language, its .po with every text the app has, its plugin's translations and the owner's
     own filled in. It goes in the data folder's translations/ (app/i18n.py)."""
     try:
         text = i18n.template(lang)
@@ -486,8 +486,8 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
     ctx = Context(p, db)
     saved = ctx.settings
     categories = plugins.categories_of(p)
-    # what it says, in the language of the person asking (#263): the built-in plugins' words are in the app's
-    # .po files, another plugin's in its own i18n/<lang>.po; a text nobody translated stays as it is
+    # what it says, in the language of the person asking (#263): the built-in plugins' words are in the language
+    # plugin's .po files, another plugin's in its own i18n/<lang>.po; a text nobody translated stays as it is
     return {
         "id": p.id,
         "name": t(p.name),

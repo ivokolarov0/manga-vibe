@@ -235,8 +235,9 @@ Tap a section for the details.
   settings and press any button for you, and say what is on the screen. The base for voice control.
   See [manga-vibe-mcp](https://github.com/ivokolarov0/manga-vibe-mcp).
 - **Your own styles** in `custom.css` in the data folder (created on first start, with examples).
-- **In your language**: English, Bulgarian, German or Japanese, or a translation of your own in the data
-  folder (a new language, or your own words for one it has). See [Translating MangaVibe](docs/translating.md).
+- **In your language**: English, or Bulgarian, German and Japanese with the
+  [Languages](https://github.com/ivokolarov0/manga-vibe-ext-languages) plugin, or a translation of your own in
+  the data folder (a new language, or your own words for one it has). See [Translating MangaVibe](docs/translating.md).
 - **Updates itself** (see [Updating](#-updating)).
 
 </details>
@@ -266,6 +267,7 @@ flowchart TB
         a11y["Manga Accessibility"]
         mcp["Remote control"]
         ln["Light novel reader"]
+        lang["Languages"]
     end
 
     yours(["🧑‍💻 Your plugin"])
@@ -278,7 +280,7 @@ flowchart TB
 
 | | What it means |
 |---|---|
-| ➕ **Add features** | Tracker sync, translation over the speech bubbles, descriptions read aloud for blind readers, official chapter counts, remote control, a reader for light novels. One button in **Settings → Plugins → Get more**. |
+| ➕ **Add features** | Tracker sync, translation over the speech bubbles, descriptions read aloud for blind readers, official chapter counts, remote control, a reader for light novels, the app in Bulgarian, German or Japanese. One button in **Settings → Plugins → Get more**. |
 | 🔁 **Replace parts of the app** | Each part (a page, the cards, the filters, the reader, the parser…) is a *job* done by a built-in plugin. Switch on another plugin for that job and the built-in one steps aside. If yours fails, the built-in one takes over, so the app never breaks. |
 | 🟰 **Same rules for everyone** | The built-in plugins use only the public plugin API, so a plugin you write can do anything they do. |
 | 🧑‍💻 **Write your own** | Python, with HTML, CSS and JavaScript for the page. Vibe coding one with an AI assistant works well. Start with the **[plugin reference](https://ivokolarov0.github.io/manga-vibe/plugins/)**: every part of a plugin, each with a minimal sample. |

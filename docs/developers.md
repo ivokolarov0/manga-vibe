@@ -296,8 +296,10 @@ Jinja only joins the files; everything that moves is Alpine. The two don't clash
 ## Languages
 
 Every text the page shows goes through `t()` (issue #263, `app/i18n.py`), so the app can be shown in other
-languages. The translations are gettext files in `app/web/i18n/`: `messages.pot` (the template, made from
-the code) and one `<lang>.po` per language (`bg`, `de`, `ja` so far). English is the code itself.
+languages. English is the code itself, and the only language in this repo: `app/web/i18n/messages.pot` is the
+template with every text, made from the code. The translations (gettext files, one `<lang>.po` per language)
+are in a plugin, [manga-vibe-ext-languages](https://github.com/ivokolarov0/manga-vibe-ext-languages) (`bg`, `de`,
+`ja` so far; `Plugin.languages`, Plugin API 94). **A change here never needs a translation.**
 
 - **Templates**: `{{ t("Saved") }}`, `{{ t("See {url}", url=link) }}`, `{{ tn("{n} book", "{n} books", count) }}`.
   The page is drawn in the person's language on the server. Markup inside a sentence goes in a placeholder,
@@ -314,22 +316,25 @@ the code) and one `<lang>.po` per language (`bg`, `de`, `ja` so far). English is
 - Give `t()` the English text itself as one plain string ("…" or '…'): `python -m app.i18n` finds the texts
   by reading the code, so a variable, a `template ${string}` or `"a" + "b"` isn't found. Put changing parts
   in `{name}` placeholders instead of joining sentences, so a translator can move them.
-- **After adding or changing texts, run `python -m app.i18n`**: it writes `messages.pot` and adds the new
-  texts, empty, to each `.po` (and drops the ones the code no longer has). `tests/test_i18n.py` fails until
-  you do, and when a translation loses a placeholder.
+- **After adding or changing texts, run `python -m app.i18n`**: it writes `messages.pot`. `tests/test_i18n.py`
+  fails until you do. That's all: the texts are translated in the languages plugin, now and then.
 - **Text written straight in fails a test**: `tests/test_no_hardcoded_text.py` looks at the templates and the
   built-in plugins' markup (text between tags; title, aria-label, placeholder and alt; quoted words in
   x-text, x-html and bound :title / :aria-label / :placeholder / :alt) and at toast(), confirm() and
   prompt() in the scripts. A word that must stay as it is everywhere (a name, a symbol) goes in its
   `ALLOWED`.
-- **Translating**: fill in the `msgstr` lines of a `.po` file, by hand or with a gettext editor such as
-  Poedit. An empty one is shown in English. **A new language**: `python -m app.i18n new fr`, then set its
-  `Plural-Forms` header (Poedit and the gettext manual list them) and translate; it shows up in Settings →
-  Display → Language by itself.
+- **Translating** (in the languages plugin's repo, next to this one):
+  `python -m app.i18n ../manga-vibe-ext-languages/languages/i18n` adds the new texts, empty, to each `.po` there and
+  drops the ones the code no longer has. Fill in the `msgstr` lines by hand or with a gettext editor such as
+  Poedit; an empty one is shown in English. **A new language**: `python -m app.i18n new fr <that folder>`, set
+  its `Plural-Forms` header (Poedit and the gettext manual list them), translate, and add `fr` to the plugin's
+  `languages`.
+- **Tests** that need another language use the `languages` fixture (`tests/conftest.py`): a few texts in
+  `tests/i18n/`, only what the tests look at.
 - **On your own server**, without a checkout: `translations/<lang>.po` in the data folder adds a language or
-  lays your words over the app's (#508; `config.TRANSLATIONS_DIR`, `own_po()` and `template()` in
-  `app/i18n.py`). The order is the owner's file, the app's, then plugins' (which only fill gaps and add no
-  language). See [Translating MangaVibe](translating.md).
+  lays your words over the ones there are (#508; `config.TRANSLATIONS_DIR`, `own_po()` and `template()` in
+  `app/i18n.py`). The order is the owner's file, the language plugin's, then other plugins' (which only fill
+  gaps and add no language). See [Translating MangaVibe](translating.md).
 
 ## New features and remote control
 

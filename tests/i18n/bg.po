@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: MangaVibe\n"
+"Language: bg\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Book labels"
+msgstr "Имена на книгите"
+
+msgid "Ch {n}"
+msgstr "Гл. {n}"
+
+msgid "Display"
+msgstr "Изглед"
+
+msgid "Library"
+msgstr "Библиотека"
+
+msgid "Nothing to pick: every series here is read."
+msgstr "Няма какво да се избере: всички поредици тук са прочетени."
+
+msgid "Plugins"
+msgstr "Добавки"
+
+msgid "Reads book numbers; connects to nothing"
+msgstr "Чете номерата на книгите; не се свързва никъде"
+
+msgid "Saved"
+msgstr "Запазено"
+
+msgid "Search your library"
+msgstr "Търсене в библиотеката"
+
+msgid "Series not found"
+msgstr "Поредицата не е намерена"
+
+msgid "Settings"
+msgstr "Настройки"
+
+msgid "This file comes from a newer MangaVibe ({version}) than this one. Update MangaVibe first, then import it."
+msgstr "Този файл е от по-нова версия на MangaVibe ({version}) от тази. Първо обновете MangaVibe, след това го импортирайте."
+
+msgid "View"
+msgstr "Изглед"
+
+msgid "Vol {n}"
+msgstr "Том {n}"
+
+msgid "{n} second"
+msgid_plural "{n} seconds"
+msgstr[0] "{n} секунда"
+msgstr[1] "{n} секунди"
+
+msgid "{n} series"
+msgid_plural "{n} series"
+msgstr[0] "{n} поредица"
+msgstr[1] "{n} поредици"

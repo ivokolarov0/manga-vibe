@@ -1,8 +1,12 @@
 # Translating MangaVibe
 
-MangaVibe comes in English, Bulgarian, German and Japanese. You can add a language of your own, or change
-a word you don't like in one it has, on your own server, without touching the app. Your files are kept
-across updates and go along in a backup (Settings → Backup).
+MangaVibe is in English. **Bulgarian, German and Japanese** come with the
+[Languages](https://github.com/ivokolarov0/manga-vibe-ext-languages) plugin: install it in **Settings → Plugins →
+Get more**, then pick yours in **Settings → Display → Language**.
+
+You can also add a language of your own, or change a word you don't like in one MangaVibe has, on your own
+server, without touching the app. Your files are kept across updates and go along in a backup (Settings →
+Backup). The rest of this page is about that.
 
 ## 1. Get a template
 
@@ -52,6 +56,6 @@ keeps working in its own words.
 
 ## 4. Share it (if you like)
 
-A translation everyone could use is welcome in the app: send the `.po` file as a pull request to
-`app/web/i18n/`, or attach it to an issue. See [Languages](developers.md#languages) for how the app's own
-files are made.
+A translation everyone could use is welcome in the Languages plugin: send the `.po` file as a pull request to
+[manga-vibe-ext-languages](https://github.com/ivokolarov0/manga-vibe-ext-languages), or attach it to an issue.
+See [Languages](developers.md#languages) for how its files are made.

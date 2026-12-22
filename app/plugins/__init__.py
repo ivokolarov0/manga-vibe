@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 93
+API_VERSION = 94
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now
 MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
@@ -350,6 +350,10 @@ class Plugin:
     # (marked N_()), icon (a built-in icon's name or any character); the inbox calls them "<plugin id>.<key>".
     # The app's own (updates, plugins, library, problems) are there for every plugin
     notification_categories: list[dict] = []
+    # languages it adds to the app (Plugin API 94), by code, e.g. ["fr", "pt-BR"], each with every text of the
+    # app in i18n/<code>.po next to its __init__.py (app/i18n.py). Without this, a plugin's .po files only
+    # translate its own texts
+    languages: list[str] = []
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
     def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> Any:
