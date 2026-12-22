@@ -5,8 +5,11 @@ import io
 import logging
 import os
 import threading
+import time
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from PIL import Image, ImageOps
 
@@ -154,9 +157,26 @@ def resize(data: bytes, width: int, quality: int = 82, crop: str | None = None, 
         return out.getvalue()
 
 
+def _write(path: Path, data: bytes) -> None:
+    """Put a picture in place, written then renamed: nobody is ever served half of one. The temporary file has
+    a name of its own, so two requests making the same picture don't share it."""
+    tmp = path.with_name(f"{path.stem}-{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_bytes(data)
+        for wait in (0.05, 0.1, 0.2, 0.4):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:  # Windows: someone is reading the old one right now
+                time.sleep(wait)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def make_thumbnail(data: bytes, book_id: int) -> str:
     path = config.THUMBS_DIR / f"{book_id}.webp"
-    path.write_bytes(resize(data, THUMB_WIDTH, quality=75))
+    _write(path, resize(data, THUMB_WIDTH, quality=75))
     return str(path)
 
 
@@ -175,8 +195,12 @@ def cached_resized_page(
     except FileNotFoundError:
         pass  # not made yet, or trimmed just now: make it
     data = resize(load(), width, view=view) if width else resize(load(), 1 << 20, quality=90, view=view)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _write(path, data)
+    except OSError as e:  # a full disk: the page can still be read, it's only made again next time
+        log.warning("Couldn't keep page %d of book %s in the cache: %s", index + 1, book_id, e)
+        return data
     with _cache_lock:
         _writes_since_trim += 1
         trim = _writes_since_trim >= 200

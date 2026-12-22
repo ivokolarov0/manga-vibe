@@ -5949,6 +5949,10 @@ msgstr ""
 msgid "The book couldn't be saved"
 msgstr ""
 
+#: app/api/common.py
+msgid "The chapter can't be below 0"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr ""
@@ -6273,7 +6277,7 @@ msgstr ""
 msgid "The Updates page of Settings"
 msgstr ""
 
-#: app/api/series.py
+#: app/api/common.py
 msgid "The volume can't be below 0"
 msgstr ""
 

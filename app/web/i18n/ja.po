@@ -5911,6 +5911,10 @@ msgstr "本を読み込めませんでした"
 msgid "The book couldn't be saved"
 msgstr "本を保存できませんでした"
 
+#: app/api/common.py
+msgid "The chapter can't be below 0"
+msgstr "話数は 0 未満にできません"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr "各巻の話（順番どおり）"
@@ -6235,7 +6239,7 @@ msgstr "パスワードが一致しません"
 msgid "The Updates page of Settings"
 msgstr "設定の更新ページ"
 
-#: app/api/series.py
+#: app/api/common.py
 msgid "The volume can't be below 0"
 msgstr "巻数は 0 未満にできません"
 

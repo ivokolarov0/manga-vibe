@@ -5951,6 +5951,10 @@ msgstr "Das Buch konnte nicht geladen werden"
 msgid "The book couldn't be saved"
 msgstr "Das Buch konnte nicht gespeichert werden"
 
+#: app/api/common.py
+msgid "The chapter can't be below 0"
+msgstr "Das Kapitel kann nicht unter 0 liegen"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr "Die Kapitel jedes Bandes, der Reihe nach"
@@ -6275,7 +6279,7 @@ msgstr "Die beiden Passwörter sind verschieden"
 msgid "The Updates page of Settings"
 msgstr "Die Seite Updates in den Einstellungen"
 
-#: app/api/series.py
+#: app/api/common.py
 msgid "The volume can't be below 0"
 msgstr "Der Band kann nicht unter 0 liegen"
 

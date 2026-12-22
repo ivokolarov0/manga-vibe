@@ -5951,6 +5951,10 @@ msgstr "Книгата не можа да се зареди"
 msgid "The book couldn't be saved"
 msgstr "Книгата не можа да се запази"
 
+#: app/api/common.py
+msgid "The chapter can't be below 0"
+msgstr "Главата не може да е под 0"
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
 msgstr "Главите на всеки том, по ред"
@@ -6275,7 +6279,7 @@ msgstr "Двете пароли са различни"
 msgid "The Updates page of Settings"
 msgstr "Страницата Обновления в Настройки"
 
-#: app/api/series.py
+#: app/api/common.py
 msgid "The volume can't be below 0"
 msgstr "Томът не може да е под 0"
 

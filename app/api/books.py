@@ -2,6 +2,7 @@
 
 import logging
 from datetime import datetime, UTC
+from pathlib import Path
 from typing import Any, Literal, TypeGuard
 
 import anyio
@@ -19,6 +20,7 @@ from app.api.common import (
     book_dict,
     book_error,
     book_label,
+    check_book_number,
     continue_target,
     display_title,
     emit_reading_events,
@@ -224,7 +226,7 @@ def thumbnail(
     book_id: int, db: Session = Depends(get_db, scope="function")
 ) -> FileResponse:  # closed before the file is sent
     b = get_or_404(db, Book, book_id)
-    if not b.thumbnail_path:
+    if not b.thumbnail_path or not Path(b.thumbnail_path).is_file():  # a lost file: the next scan makes it again
         raise HTTPException(404, "No thumbnail")
     return FileResponse(b.thumbnail_path, headers={"Cache-Control": IMMUTABLE})
 
@@ -633,6 +635,9 @@ def patch_book(book_id: int, body: BookOverride, db: Session = Depends(get_db)) 
         b.hidden_by_owner = False
     else:
         fields = body.model_fields_set
+        check_book_number("volume", body.volume)
+        check_book_number("chapter", body.chapter)
+        check_book_number("chapter", body.chapter_end)
         if body.chapter_end is not None and body.chapter is None and "chapter" not in fields:
             raise HTTPException(400, "Give the first chapter of the range too")
         if body.chapter is not None and body.chapter_end is not None and body.chapter_end < body.chapter:
