@@ -1,11 +1,11 @@
 """Library grid, series details, continue reading, plugin actions."""
 
 import logging
-import math
 import traceback
 from collections import Counter
 from collections.abc import Callable
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -21,6 +21,7 @@ from app.api.common import (
     READING_STATUSES,
     Route,
     book_dict,
+    check_book_number,
     continue_target,
     continue_targets,
     emit_reading_events,
@@ -395,8 +396,7 @@ def patch_series_books(series_id: int, body: BooksPatch, db: Session = Depends(g
     fields = body.model_fields_set - {"ids"}
     if body.reset and fields - {"reset"}:
         raise HTTPException(400, "Reset can't be combined with other changes")
-    if "volume" in fields and body.volume is not None and not (math.isfinite(body.volume) and body.volume >= 0):
-        raise HTTPException(400, "The volume can't be below 0")  # NaN and infinity too: they'd break sorting
+    check_book_number("volume", body.volume)
     if not body.reset and not fields - {"reset"}:
         raise HTTPException(400, "Nothing to change")
     for b in books:
@@ -544,10 +544,10 @@ def series_poster(series_id: int, size: str = "", db: Session = Depends(get_db, 
     if path and size == "sm":
         small = config.COVERS_DIR / f"{s.id}_sm.webp"
         path = str(small) if small.exists() else path
-    if not path:
+    if not path or not Path(path).is_file():
         first = visible_books_query(db, s.id).filter(Book.thumbnail_path.is_not(None)).first()
         path = first.thumbnail_path if first else None
-    if not path:
+    if not path or not Path(path).is_file():  # a lost file: the next scan makes it again
         return Response(BLANK_PNG, media_type="image/png")
     return FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
 

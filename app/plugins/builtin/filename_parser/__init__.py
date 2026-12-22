@@ -18,6 +18,7 @@ PARENS = re.compile(r"\((?:digital|\d{4}|[^)]*scan[^)]*|[^)]*rip[^)]*)\)", re.I)
 VOL = re.compile(r"(?:\bvolume|\bvol|\bv)[ ._-]*(\d+(?:\.\d+)?)|第\s*(\d+)\s*巻", re.I)
 # ranges like ch01-05 / c001-c010
 CH_RANGE = re.compile(r"(?:\bchapter|\bch|\bc|#)[ ._-]*(\d+(?:\.\d+)?)[ ]*[-~][ ]*(?:ch|c)?[ ._]*(\d+(?:\.\d+)?)", re.I)
+MAX_RANGE = 10_000  # "ch 5-2000000000": no file has that many chapters, so its second number isn't the last one
 CH = re.compile(r"(?:\bchapter|\bch|\bc|#)[ ._-]*(\d+(?:\.\d+)?)([a-z])?\b|第\s*(\d+)\s*話()", re.I)
 # revision marker glued to a number: ch03v2 -> version 2 (NOT volume 2)
 VERSION = re.compile(r"(?<=\d)v(\d+)\b", re.I)
@@ -67,7 +68,9 @@ def parse(filename: str, series_title: str = "") -> Parsed:
 
     m = CH_RANGE.search(s)
     if m:
-        p.chapter, p.chapter_end = float(m.group(1)), float(m.group(2))
+        p.chapter, end = float(m.group(1)), float(m.group(2))
+        if end - p.chapter <= MAX_RANGE:
+            p.chapter_end = end
         s = s[: m.start()] + " " + s[m.end() :]
     else:
         m = CH.search(s)

@@ -354,6 +354,8 @@ def scan_series(
                     book.extra_index,
                     book.revision,
                 )
+            if book.thumbnail_path and not Path(book.thumbnail_path).is_file():
+                _make_thumbnail(book, path)  # the cache was cleared, or only part of a backup put back
             continue  # unchanged; damaged books are re-checked on every scan, light novels aren't
         if book is None:
             book = Book(series_id=series.id, path=key, file_name=path.name, format=fmt)
@@ -416,12 +418,7 @@ def _read_book(db: Session, series: Series, book: Book, path: Path) -> None:
     except archives.TextBook as e:
         # a light novel: its sections count as pages, a plugin's reader shows it (Plugin API 14)
         book.format, book.page_count = archives.TEXT_BOOK, len(e.sections)
-        cover = archives.epub_cover(str(path))
-        if cover:
-            try:
-                book.thumbnail_path = images.make_thumbnail(cover, book.id)
-            except Exception as err:  # noqa: BLE001 - a cover Pillow can't read: the book just has no thumbnail
-                log.info("No thumbnail from the cover of %s: %s", path.name, err)
+        _make_thumbnail(book, path)
         return
     except archives.ArchiveError as e:
         book.error, book.page_count = str(e), 0
@@ -434,8 +431,20 @@ def _read_book(db: Session, series: Series, book: Book, path: Path) -> None:
         log.warning("Unreadable book %s: %s", path, e)
         return
     book.page_count = len(pages)
-    # thumbnail from the first page that decodes; one broken image must not break the book
-    for i in range(min(5, len(pages))):
+    _make_thumbnail(book, path)
+
+
+def _make_thumbnail(book: Book, path: Path) -> None:
+    """The book's thumbnail, from its cover (a light novel) or first page. Its format and page_count are known."""
+    if book.format == archives.TEXT_BOOK:
+        try:
+            if cover := archives.epub_cover(str(path)):
+                book.thumbnail_path = images.make_thumbnail(cover, book.id)
+        except Exception as e:  # noqa: BLE001 - a cover Pillow can't read: the book just has no thumbnail
+            log.info("No thumbnail from the cover of %s: %s", path.name, e)
+        return
+    # from the first page that decodes; one broken image must not break the book
+    for i in range(min(5, book.page_count)):
         try:
             data, _ = archives.read_page(str(path), book.format, i)
             book.thumbnail_path = images.make_thumbnail(data, book.id)

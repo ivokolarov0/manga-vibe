@@ -1,12 +1,13 @@
 """Shared helpers for the API: titles, reading status, serialisation."""
 
 import functools
+import math
 import os
 from collections.abc import Callable, Collection, Iterable, Sequence
 from datetime import datetime, UTC
 from itertools import pairwise
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, Literal, NamedTuple
 
 from fastapi import HTTPException
 from fastapi.datastructures import Default, DefaultPlaceholder
@@ -446,27 +447,44 @@ def book_numbers(db: Session, *conditions: ColumnElement[bool]) -> dict[int, lis
     return out
 
 
-def covered_chapters(books: Iterable[Numbered]) -> set[int]:
-    """The whole chapter numbers the visible, non-extra books cover (ranges included)."""
-    covered: set[int] = set()
+def covered_chapters(books: Iterable[Numbered]) -> list[list[int]]:
+    """The whole chapter numbers the visible, non-extra books cover (ranges included), as
+    [[first, last], ...] runs. Never every number of a range: a file name can say 5-2000000000."""
+    spans = []
     for b in books:
         ch = b.eff_chapter
         if ch is None or b.eff_extra or b.hidden:
             continue
         end = b.eff_chapter_end if b.eff_chapter_end is not None else ch
-        covered.update(range(int(ch), int(end) + 1))
-    return covered
+        spans.append((int(ch), int(end)))
+    return _merged(spans)
+
+
+def _merged(spans: Iterable[tuple[int, int]]) -> list[list[int]]:
+    """(first, last) spans of whole numbers, in any order, joined where they overlap or follow each
+    other: (4, 6), (1, 3), (9, 9) -> [[1, 6], [9, 9]]. One that ends before it starts is left out."""
+    out: list[list[int]] = []
+    for first, last in sorted(spans):
+        if last < first:
+            continue
+        if out and first <= out[-1][1] + 1:
+            out[-1][1] = max(out[-1][1], last)
+        else:
+            out.append([first, last])
+    return out
 
 
 def _ranges(nums: Iterable[int]) -> list[list[int]]:
-    """Sorted whole numbers as [[first, last], ...] runs: {1, 2, 3, 7} -> [[1, 3], [7, 7]]."""
-    out: list[list[int]] = []
-    for n in sorted(nums):
-        if out and n == out[-1][1] + 1:
-            out[-1][1] = n
-        else:
-            out.append([n, n])
-    return out
+    """Whole numbers as [[first, last], ...] runs: {1, 2, 3, 7} -> [[1, 3], [7, 7]]."""
+    return _merged((n, n) for n in nums)
+
+
+def check_book_number(kind: Literal["volume", "chapter"], n: float | None) -> None:
+    """400 for a volume or chapter set by hand that is below 0, NaN or infinity (JSON from Python and others can
+    have those): they break sorting, and a list with one in it can't be sent."""
+    texts = {"volume": N_("The volume can't be below 0"), "chapter": N_("The chapter can't be below 0")}
+    if n is not None and not (math.isfinite(n) and n >= 0):
+        raise HTTPException(400, t(texts[kind]))
 
 
 def numbering(books: Iterable[Numbered]) -> dict:
@@ -481,7 +499,7 @@ def numbering(books: Iterable[Numbered]) -> dict:
     main = [b for b in books if not b.hidden and not b.eff_extra]
     by_chapter = [b for b in main if b.eff_chapter is not None]
     by_volume = [b for b in main if b.eff_chapter is None and b.eff_volume is not None]
-    chapters = _ranges(covered_chapters(by_chapter))
+    chapters = covered_chapters(by_chapter)
     if by_chapter and not by_volume:
         unit, have = "chapter", chapters
     elif by_volume and not by_chapter:
