@@ -2833,10 +2833,6 @@ msgstr "低め"
 msgid "less than a minute left"
 msgstr "残り 1 分未満"
 
-#: app/web/static/js/app.js
-msgid "Let metadata refresh change all fields again? Your edits stay until the next refresh."
-msgstr "メタデータの更新ですべての項目を再び変更できるようにしますか？編集内容は次の更新まで残ります。"
-
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Letter"
 msgstr "頭文字"
@@ -6643,14 +6639,6 @@ msgstr "状況不明"
 msgid "Unlock"
 msgstr "ロック解除"
 
-#: app/web/static/js/app.js
-msgid "Unlock all"
-msgstr "すべてロック解除"
-
-#: app/web/static/js/app.js
-msgid "Unlock every field?"
-msgstr "すべての項目のロックを解除しますか？"
-
 #: app/api/system.py app/plugins/builtin/libraries/api.py
 msgid "Unlock the folder's library first"
 msgstr "先にフォルダのライブラリのロックを解除してください"
@@ -6663,7 +6651,7 @@ msgstr "先に {name} のロックを解除してください"
 msgid "unlocked"
 msgstr "ロック解除中"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Unlocked"
 msgstr "ロックを解除しました"
 
