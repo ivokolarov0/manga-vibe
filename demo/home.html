@@ -808,7 +808,9 @@ volumes.forEach((volume, i) => {
   volume.dataset.name = name;
   volume.setAttribute("aria-label", `${name}: how to install`);
   volume.innerHTML = `<span class="box3d" aria-hidden="true"><span class="mine"></span><span class="plate"></span>
-    <span class="side"><svg class="i"><use href="#i-${volume.dataset.icon}"/></svg><span class="name">${name}</span><span class="no">${i + 1}</span></span></span>`;
+    <span class="side"><svg class="i"><use/></svg><span class="name"></span><span class="no">${i + 1}</span></span></span>`;
+  volume.querySelector(".side use").setAttribute("href", `#i-${volume.dataset.icon}`);
+  volume.querySelector(".side .name").textContent = name;
   volume.querySelector(".plate").append(cover.querySelector(".face").cloneNode(true), name);
 });
 
