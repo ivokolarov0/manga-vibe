@@ -1,31 +1,18 @@
-<h1 align="center">📖 MangaVibe</h1>
+<p align="center">
+  <img src="docs/media/readme/hero.svg" width="100%" alt="A manga page. MangaVibe, a walking orange book, waves: “Oh, hi! Come on in.” Below, three panels: a messy folder of manga files, the same books sorted on a shelf, and the book reading under the moon.">
+</p>
+
+<h1 align="center">Welcome to MangaVibe</h1>
 
 <p align="center">
-  <b>A manga server you can rebuild piece by piece with plugins.</b><br>
-  <sub>Extend it or replace any part with your own plugin · self-hosted · runs in Docker or as a Windows, Mac or Linux app</sub>
+  Give it your folder of manga. It sorts out the mess, finds the covers,<br>
+  and remembers your page on every phone, tablet and computer at home.
 </p>
 
 <p align="center">
-  <a href="https://github.com/ivokolarov0/manga-vibe/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ivokolarov0/manga-vibe?label=release&color=2563eb"></a>
-  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2563eb"></a>
-  <a href="https://github.com/ivokolarov0/manga-vibe/actions/workflows/image.yml"><img alt="Docker image" src="https://img.shields.io/github/actions/workflow/status/ivokolarov0/manga-vibe/image.yml?label=docker%20image&logo=docker&logoColor=white"></a>
-  <a href="https://github.com/ivokolarov0/manga-vibe/actions/workflows/android.yml"><img alt="Android app" src="https://img.shields.io/github/actions/workflow/status/ivokolarov0/manga-vibe/android.yml?label=android%20app&logo=android&logoColor=white"></a>
-  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-3776ab?logo=python&logoColor=white">
-  <a href="https://ivokolarov0.github.io/manga-vibe/plugins/"><img alt="Plugin API 64" src="https://img.shields.io/badge/plugin%20API-64-8b5cf6"></a>
-  <a href="https://ivokolarov0.github.io/manga-vibe/plugins/"><img alt="Plugins welcome" src="https://img.shields.io/badge/plugins-welcome-22c55e"></a>
-  <img alt="100% vibe coded" src="https://img.shields.io/badge/vibe%20coded-100%25-f97316">
-</p>
-
-<p align="center">
-  <a href="https://ivokolarov0.github.io/manga-vibe/"><b>▶ Try the demo</b></a> ·
-  <a href="https://ivokolarov0.github.io/manga-vibe/docs/"><b>📚 Docs</b></a> ·
-  <a href="https://ivokolarov0.github.io/manga-vibe/plugins/"><b>🧩 Plugin reference</b></a> ·
-  <a href="#-make-it-yours-plugins">Plugins</a> ·
-  <a href="#-install">Install</a> ·
-  <a href="#-features">Features</a> ·
-  <a href="#-organizing-your-manga">Organizing</a> ·
-  <a href="#-updating">Updating</a> ·
-  <a href="#-more">More</a>
+  <a href="https://ivokolarov0.github.io/manga-vibe/"><img src="docs/media/readme/button-demo.svg" width="200" alt="Try the demo"></a>
+  <a href="#install"><img src="docs/media/readme/button-install.svg" width="200" alt="Install it"></a>
+  <a href="https://ivokolarov0.github.io/manga-vibe/docs/"><img src="docs/media/readme/button-docs.svg" width="200" alt="Read the docs"></a>
 </p>
 
 <p align="center">
@@ -35,37 +22,24 @@
 </p>
 <p align="center"><sub>The series and art shown are made up for the demo.</sub></p>
 
-### 🧩 The idea: everything is a plugin
+## Prologue: the short version
 
-MangaVibe is built to be **extended and changed by you**. The app is a small core (scanning, the
-database, the plugin manager), and almost everything you see and use is a plugin: the pages, the
-cards, the top bar, the filters, the reader, the file name parser, the metadata lookups and more.
+- **It lives at your place.** On your computer as a normal app, or on a NAS or home server with
+  Docker. Your manga isn't uploaded anywhere.
+- **It leaves your files alone.** They are never renamed or changed unless you ask.
+- **It's yours to take apart.** Nearly every piece you see is a plugin, so you can swap the ones you
+  don't like.
+- **It's free, all of it.** No subscriptions, no paid plugins, no locked features.
 
-- ➕ **Extend it.** Write a plugin that adds something new: a tracker sync, a new reader, a page,
-  a setting, a button on a series.
-- 🔁 **Replace any part.** Don't like how the cards look, how files are parsed or how the reader
-  works? Write your own plugin for that job and the built-in one steps aside. Only that part changes,
-  and if your plugin fails, the built-in one takes over again.
-- 🟰 **No special access for the built-ins.** The built-in plugins use only the public plugin API,
-  so your plugin can do anything they do.
-- 🧑‍💻 **Easy to write.** Python, with HTML, CSS and JavaScript for the page. Vibe coding one with an
-  AI assistant works well. Start with the **[plugin reference](https://ivokolarov0.github.io/manga-vibe/plugins/)**.
+Not ready to install anything? **[The demo](https://ivokolarov0.github.io/manga-vibe/)** is the real
+interface with a made-up library, right in your browser. Nothing is saved, and there's no server behind
+it, so a few things are only acted out.
 
-More in [Make it yours](#-make-it-yours-plugins).
-
-### 📖 What it does out of the box
-
-Point MangaVibe at your manga folder and read on your phone, tablet or computer. It runs anywhere
-Docker does: a NAS, a home server or your computer, and on Windows, Mac and Linux also as a normal app. Nothing is uploaded anywhere, and your files are never
-renamed or changed unless you ask.
-
-**[▶ Try the demo](https://ivokolarov0.github.io/manga-vibe/)** in your browser: the real
-interface on a made-up library. Browse, read, switch plugins; nothing is saved. It's a presentation,
-not a real install: there's no server behind it, and some of what it does is only acted out for the
-demo, so it can behave a little differently from MangaVibe on your own server.
+**Jump to:** [Install](#install) · [Features](#features) · [Plugins](#plugins) ·
+[Organizing your manga](#organizing) · [Updating](#updating) · [Help and more](#more)
 
 > [!WARNING]
-> **This app is fully vibe coded.** Every line was written by an AI assistant (Claude), guided by
+> **The "Vibe" is for vibe coded.** Every line was written by an AI assistant (Claude), guided by
 > conversation rather than written or reviewed line by line by a human developer. It has automated
 > tests and has been checked in a browser, but it has not had a professional security audit.
 > Use it at your own risk, keep it on your home network, and keep backups of anything you care about.
@@ -77,14 +51,9 @@ demo, so it can behave a little differently from MangaVibe on your own server.
 > manga folder read-only (`:ro`) if you never want either.
 > </details>
 
----
+<a name="install"></a>
 
-## 🚀 Install
-
-> [!CAUTION]
-> **Never make MangaVibe reachable from the internet.** Its login is off unless you switch on
-> Accounts, and even then it isn't built to face the internet. To read away from home, use a VPN:
-> see [Reading away from home](docs/away-from-home.md).
+## Chapter 1: Moving in
 
 On Windows, Mac and a Linux desktop, MangaVibe is a **normal app**: download it, install it, done. On
 a NAS or server it runs in **Docker**: you set it up once (about 10 minutes). Either way it updates
@@ -98,23 +67,21 @@ itself after that.
 | 🗄️ **[Synology NAS](docs/install/synology.md)** | Container Manager, step by step with clicks |
 | 🐳 **[Other servers](docs/install/docker.md)** | Unraid, Portainer, Docker Compose, environment variables |
 
-📱 Then read on your phone: **[Phone and Android app](docs/phone.md)**.
+Moved in? Now grab your phone and get comfy: **[Phone and Android app](docs/phone.md)**.
 
----
+> [!CAUTION]
+> **Never make MangaVibe reachable from the internet.** Its login is off unless you switch on
+> Accounts, and even then it isn't built to face the internet. To read away from home, use a VPN:
+> see [Reading away from home](docs/away-from-home.md).
 
-## ✨ Features
+<a name="features"></a>
 
-| | |
-|---|---|
-| 📚 **Your library, sorted out** | Folders become series, books in the right order even with messy names, covers and details found for you |
-| 🔍 **Finding something to read** | Search, filters, saved searches and Continue reading |
-| 📱 **A reader made for phones** | Pages or vertical, swipes and taps, zoom, progress saved on every page |
-| 👁️ **Easy on the eyes** | Page brightness and colours, read aloud, screen readers |
-| 🧰 **Looking after your collection** | Needs attention lists, fixing a book's place by hand |
-| 🎨 **Your way** | Themes, an Android app, smaller books, remote control, your own CSS |
-| 🧩 **Plugins all the way down** | Add features, or replace any part of the app you don't like |
+## Chapter 2: What it can do
 
-Tap a section for the details.
+Folders become series, books line up in the right order, and covers and details turn up by themselves.
+Then you read, in pages or as one long webtoon strip, and your place is saved on every page.
+
+Open a drawer to see what's inside:
 
 <details>
 <summary><b>📚 Your library, sorted out</b></summary>
@@ -239,57 +206,35 @@ With a plugin, one press away in **Settings → Plugins → Get more**:
 - **In your language**: English, or Bulgarian, German and Japanese with the
   [Languages](https://github.com/ivokolarov0/manga-vibe-ext-languages) plugin, or a translation of your own in
   the data folder (a new language, or your own words for one it has). See [Translating MangaVibe](docs/translating.md).
-- **Updates itself** (see [Updating](#-updating)).
+- **Updates itself** (see [Updating](#updating)).
 
 </details>
 
----
+<a name="plugins"></a>
 
-## 🧩 Make it yours: plugins
+## Chapter 3: Make it yours
 
-MangaVibe is made to be customized as far as it can go, and plugins are how. The app is a small
-core, and almost everything around it is a plugin you can switch, swap or write yourself:
+<p align="center">
+  <img src="docs/media/readme/plugins.svg" width="100%" alt="Puzzle pieces named Home, Cards, Filters, Parser and Reader, with an orange piece named “Yours!” clicking into place. “Don't like a part? Swap it.” The orange book waves: “Go on, change me!”">
+</p>
 
-```mermaid
-flowchart TB
-    core(["⚙️ MangaVibe core<br/>scanning · database · reader host · plugin manager"])
+MangaVibe is a small core (scanning, the database, the plugin manager), and almost everything around
+it is a plugin.
 
-    subgraph builtin["🧱 Built-in plugins: each does a job you can replace"]
-        pages["Pages<br/>Library · Continue · Series"]
-        look["Look<br/>Cards · Top bar / Sidebar · Dialogs · Settings"]
-        logic["Logic<br/>Filters · Parser · Matcher · Labels"]
-        reader["Image reader"]
-    end
+**Add something new.** Sync with AniList or MyAnimeList, put a translation over the speech bubbles, have
+pages described aloud for blind readers, read light novels, or let an assistant turn the pages for you.
+They're one button away in **Settings → Plugins → Get more**.
 
-    subgraph added["➕ Plugins that add features"]
-        sync["MyAnimeList sync"]
-        anisync["AniList sync"]
-        tr["Manga Translate"]
-        a11y["Manga Accessibility"]
-        mcp["Remote control"]
-        ln["Light novel reader"]
-        lang["Languages"]
-    end
+**Replace a part you don't like.** Each part (a page, the cards, the filters, the reader, the file name
+parser…) is a *job* done by a built-in plugin. Switch on another plugin for that job and the built-in
+one steps aside. If the new one fails, the built-in one takes over again.
 
-    yours(["🧑‍💻 Your plugin"])
+**Write your own.** It's Python, with HTML, CSS and JavaScript for the page, and vibe coding one with an
+AI assistant works well. The built-in plugins use only the public plugin API, so yours can do anything
+they do. Start with the **[plugin reference](https://ivokolarov0.github.io/manga-vibe/plugins/)**
+([also on GitHub](docs/PLUGIN-REFERENCE.md)): every part of a plugin, each with a minimal sample.
 
-    core --- builtin
-    core --- added
-    yours -. "does the same job,<br/>the built-in one steps aside" .-> builtin
-    yours -. "or adds something new" .-> added
-```
-
-| | What it means |
-|---|---|
-| ➕ **Add features** | Tracker sync, translation over the speech bubbles, descriptions read aloud for blind readers, official chapter counts, remote control, a reader for light novels, the app in Bulgarian, German or Japanese. One button in **Settings → Plugins → Get more**. |
-| 🔁 **Replace parts of the app** | Each part (a page, the cards, the filters, the reader, the parser…) is a *job* done by a built-in plugin. Switch on another plugin for that job and the built-in one steps aside. If yours fails, the built-in one takes over, so the app never breaks. |
-| 🟰 **Same rules for everyone** | The built-in plugins use only the public plugin API, so a plugin you write can do anything they do. |
-| 🧑‍💻 **Write your own** | Python, with HTML, CSS and JavaScript for the page. Vibe coding one with an AI assistant works well. Start with the **[plugin reference](https://ivokolarov0.github.io/manga-vibe/plugins/)**: every part of a plugin, each with a minimal sample. |
-
-> [!TIP]
-> **Writing a plugin? Start with the [plugin reference](https://ivokolarov0.github.io/manga-vibe/plugins/)**:
-> every part of a plugin, each described in a few lines with a minimal code sample. Read the text, the
-> code, or both ([also on GitHub](docs/PLUGIN-REFERENCE.md)).
+👉 [Plugins](docs/using-plugins.md) to install, swap and update them · [The full guide](docs/PLUGINS.md) for every detail and job contract
 
 > [!IMPORTANT]
 > **Free, all of it.** No part of MangaVibe may need a payment, and no paid plugins are allowed: no
@@ -299,14 +244,12 @@ flowchart TB
 > for myself to see how much can be done with AI as hands-free as possible.
 > [Why, in full](docs/qa.md#no-payments-no-paid-plugins).
 
-👉 [Plugins](docs/using-plugins.md) to install, swap and update them · [The full guide](docs/PLUGINS.md) for every detail and job contract
+<a name="organizing"></a>
 
----
+## Chapter 4: Your shelves
 
-## 📁 Organizing your manga
-
-Each folder directly inside your library is one series. Files inside it can be named almost any way
-you like:
+One rule: each folder directly inside your library is one series. Files inside it can be named almost
+any way you like:
 
 ```
 /manga
@@ -320,20 +263,16 @@ you like:
     └── Solo Leveling c001.epub
 ```
 
----
+<a name="updating"></a>
 
-## 🔄 Updating
+## Chapter 5: New versions
 
-MangaVibe updates itself, and goes back by itself when a new version won't start:
+MangaVibe looks for a new version once a day and tells you. Tap **Update now**, and it installs it and
+restarts. If the new version fails to start three times in a row, it goes back to the previous one by
+itself.
 
-```mermaid
-flowchart LR
-    check["🔔 Daily check<br/>finds a new version"] --> tap["Tap<br/>Update now"]
-    tap --> restart["Installs it<br/>and restarts"]
-    restart --> ok{"Starts?"}
-    ok -- yes --> done(["✅ Up to date"])
-    ok -- "no, 3 times<br/>in a row" --> back(["↩️ Back to the<br/>previous version"])
-```
+<details>
+<summary><b>🔄 Going back, new images and installers, backups</b></summary>
 
 | If… | Then |
 |---|---|
@@ -346,9 +285,11 @@ flowchart LR
 | A version needs a new download (the Linux app) | The message tells you so and links the download: replace the AppImage with the new one, or run the new tarball's `install.sh`. Your library, progress and settings are kept. [Steps](docs/install/linux.md#when-a-version-needs-a-new-download-of-the-app) |
 | You want a backup, or to move to another server | **Settings → Backup → Export** downloads one file with the library's metadata and edits, everyone's progress, the accounts, the posters and all settings (not the manga files). **Import** on the other server puts it all back. It keeps a copy of the database it replaces in `/data/backups`. |
 
----
+</details>
 
-## 📚 More
+<a name="more"></a>
+
+## Bonus pages
 
 The **[website](https://ivokolarov0.github.io/manga-vibe/docs/)** has the install guides, the phone
 app and help on one page, and a section for developers.
@@ -361,13 +302,11 @@ app and help on one page, and a section for developers.
 | ❓ **[Q&A](docs/qa.md)** | Why it's built the way it is, and the requests that are declined |
 | 👩‍💻 **[For developers](docs/developers.md)** | Running it from source, tests, releases, the code layout, and writing a plugin: the [reference](https://ivokolarov0.github.io/manga-vibe/plugins/) and [the full guide](docs/PLUGINS.md) |
 
----
-
-## ⚖️ Legal
+## The small print
 
 MangaVibe is a reader for manga **you own**, on your own server. It doesn't include, download or
 share any manga: it only shows the files you put in your library, to you. Covers and details come
-from AniList and MangaUpdates, the way any tracker app shows them.
+from AniList, MangaUpdates and MangaBaka, the way any tracker app shows them.
 
 - Don't use it to share or publish manga or translated pages.
 - Please support the creators: buy the manga you read.
@@ -377,3 +316,12 @@ watch for. This project is provided as is, without any warranty.
 
 **Licence:** [AGPL-3.0](LICENSE). In short: you may use, change and share MangaVibe; if you share a
 changed version, or run one for other people, you must share its source code under the same licence.
+
+<p align="center">
+  <img src="docs/media/readme/ending.svg" width="100%" alt="The orange book waves goodbye under a big moon: “Enjoy your manga!” To be continued...">
+</p>
+
+<p align="center">
+  <a href="https://github.com/ivokolarov0/manga-vibe/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ivokolarov0/manga-vibe?label=latest%20chapter&color=ff7a45&labelColor=17110e"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-ff7a45?labelColor=17110e"></a>
+</p>
