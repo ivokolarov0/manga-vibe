@@ -1,12 +1,12 @@
 """The accounts plugin's API, at /api/plugins/accounts/api/...: who am I (/me), the first admin
 (/setup), log in and out, my password; and for admins, the accounts (/accounts)."""
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app import users
 from app.plugins import Context, activity
-from app.plugins.sdk import Route, TooManyTries, check_password, hash_password, t
+from app.plugins.sdk import Route, TooManyTries, check_password, hash_password, own_host, t
 from app.plugins.web import plugin_ctx
 from app.users import manage
 
@@ -54,8 +54,11 @@ class LoginBody(BaseModel):
 
 
 @router.post("/setup")
-def setup(body: LoginBody, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
-    """The first account, an admin, while there is none. It gets everything read so far (user 1)."""
+def setup(body: LoginBody, request: Request, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
+    """The first account, an admin, while there is none. It gets everything read so far (user 1). Anyone may
+    ask, so not on a name that may be a website's (own_host)."""
+    if not own_host(request.headers.get("host", "")):
+        raise HTTPException(403, "Open MangaVibe by its IP address to make the first account")
     if len(body.password) < 4:
         raise HTTPException(400, "Use a password of at least 4 characters")
     password_hash = hash_password(body.password)

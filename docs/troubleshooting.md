@@ -37,6 +37,11 @@ Docker and every install first; the Windows app and the Mac app have their own s
   deleting, installing) from its own page, so another website open in your browser can't make them.
   Scripts and tools that call the API directly (no browser) aren't affected. Behind a reverse proxy
   that changes the address, let it pass the original one on (`X-Forwarded-Host`).
+- **"MangaVibe doesn't know the address …":** without accounts, MangaVibe only answers to its IP
+  address and to names of your home network (`nas`, `nas.local`, `manga.home.arpa`, Tailscale's
+  `….ts.net`), so a website can't pretend to be it. If you open it by a name of your own, such as
+  `manga.example.com` behind a reverse proxy, either set `ALLOWED_HOSTS=manga.example.com` and
+  restart, or open MangaVibe by its IP address and switch on **Accounts** in **Settings → Plugins**.
 - **A file is broken or can't be read:** it's listed in **Settings → Needs attention → Errors**, with
   what's inside it. Replace the file; the next scan picks the new one up.
 - **A new version doesn't start:** after 3 failed starts in a row, MangaVibe goes back to the previous

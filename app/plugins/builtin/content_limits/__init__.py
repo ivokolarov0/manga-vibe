@@ -18,24 +18,21 @@ Its API, at /api/plugins/content-limits/api/ (admins):
   metadata's again)
 """
 
-import re
 import threading
 import time
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.orm import Session
-from starlette.concurrency import run_in_threadpool
-from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import users
 from app.plugins import Context, Plugin, Screenshot, activity, manager
 from app.plugins.sdk import (
     N_,
     Book,
+    ItemGuard,
     Link,
     Route,
     SessionLocal,
@@ -52,7 +49,6 @@ HERE = Path(__file__).parent
 ID = "content-limits"
 KEY = "content_limits"
 CACHE_SECONDS = 10
-_PATH = re.compile(r"^/api/(series|books|links)/(\d+)(?:/|$)")
 _cache = {"rules": None, "at": 0.0, "rating_of": {}}
 _lock = threading.Lock()
 # False: no account has a limit, so ContentGuard has nothing to check (None: not known yet)
@@ -137,21 +133,15 @@ def _refused(kind: str, item_id: int) -> bool:
         return not (rating in allowed or (rating is None and show_unrated))
 
 
-class ContentGuard:
-    """Refuses /api/series/<id>/..., /api/books/<id>/... and /api/links/<id>/... of a series above the
-    account's limit: its page, books, pages, pictures and progress, as for a library it may not see. Costs
+class ContentGuard(ItemGuard):
+    """Refuses everything about a series above the account's limit, as for a library it may not see. Costs
     nothing while no account has a limit."""
 
-    def __init__(self, app: ASGIApp) -> None:
-        self.app = app
+    def active(self) -> bool:
+        return limits_hint is not False
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and limits_hint is not False:
-            m = _PATH.match(scope["path"])
-            if m and await run_in_threadpool(_refused, m[1], int(m[2])):
-                detail = {"message": "This series isn't in your libraries"}
-                return await JSONResponse({"detail": detail}, status_code=403)(scope, receive, send)
-        return await self.app(scope, receive, send)
+    def refusal(self, kind: str, item_id: int, request: Request) -> dict | None:
+        return {"message": "This series isn't in your libraries"} if _refused(kind, item_id) else None
 
 
 @router.get("/limits")

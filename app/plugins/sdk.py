@@ -51,6 +51,10 @@ from app.db import has_table
 # Password hashing (scrypt) and the throttle against guessing
 from app.passwords import MAX_TRIES, Throttle, TooManyTries, check_password, hash_password
 
+# What a `middleware` that keeps some series from someone is made of, and whether a request's Host can only be
+# this server, for what anyone may do without a login (Plugin API 91)
+from app.guards import ItemGuard, own_host
+
 # Reading direction: the modes a series or library can have (ctx.reading_direction() works one out)
 from app.direction import MODES as READING_MODES
 
@@ -263,6 +267,8 @@ __all__ = [
     "TooManyTries",
     "check_password",
     "hash_password",
+    "ItemGuard",
+    "own_host",
     "READING_MODES",
     "Parsed",
     "natural_key",

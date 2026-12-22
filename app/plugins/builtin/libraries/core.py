@@ -24,7 +24,6 @@ Forgot the password: CLEAR_LIBRARY_PASSWORD=<name> (or "all") on the next start,
 import hashlib
 import hmac
 import logging
-import re
 import secrets
 import sys
 import threading
@@ -33,14 +32,12 @@ from typing import Any
 
 from sqlalchemy import ColumnElement, func, or_, select, true
 from sqlalchemy.orm import Session
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.plugins.sdk import (
     MAX_TRIES,
     Book,
+    ItemGuard,
     Library,
     Link,
     Series,
@@ -307,8 +304,6 @@ def fallback_for(db: Session, shelf_id: int) -> Shelf | None:
 
 # ---------------------------------------------------------------- the server checks every request
 
-_PATH = re.compile(r"^/api/(series|books|links)/(\d+)(?:/|$)")
-
 
 def series_shelf(db: Session, series_id: int) -> int | None:
     """The shelf a series is on (SQL, no cache)."""
@@ -351,27 +346,22 @@ def _locked_shelf(kind: str, item_id: int, cookie: str | None) -> tuple[int | No
         return shelf, row.name if row else "", False
 
 
-class LockGuard:
-    """Refuses /api/series/<id>/..., /api/books/<id>/... and /api/links/<id>/... of a series on a
-    locked shelf: details, pages, thumbnails, posters, progress, link icons, changes. Costs nothing
-    while no shelf has a password. A plain ASGI middleware, like RememberAddress in app/main.py."""
+class LockGuard(ItemGuard):
+    """Refuses everything about a series on a locked shelf, or on one the account may not see. Costs
+    nothing while no shelf has a password and every account sees them all."""
 
-    def __init__(self, app: ASGIApp) -> None:
-        self.app = app
+    def active(self) -> bool:
+        return protected_hint is not False or access_hint is not False
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and (protected_hint is not False or access_hint is not False):
-            m = _PATH.match(scope["path"])
-            if m:
-                found = await run_in_threadpool(_locked_shelf, m[1], int(m[2]), Request(scope).cookies.get(COOKIE))
-                if found and found[2]:  # not for this account: no password helps
-                    detail = {"message": "This series isn't in your libraries"}
-                    return await JSONResponse({"detail": detail}, status_code=403)(scope, receive, send)
-                if found:
-                    # the page asks for this shelf's password (detail.shelf)
-                    detail = {"message": f"The library {found[1]} is locked", "shelf": found[0]}
-                    return await JSONResponse({"detail": detail}, status_code=403)(scope, receive, send)
-        return await self.app(scope, receive, send)
+    def refusal(self, kind: str, item_id: int, request: Request) -> dict | None:
+        found = _locked_shelf(kind, item_id, request.cookies.get(COOKIE))
+        if found is None:
+            return None
+        shelf, name, hidden = found
+        if hidden:  # not for this account: no password helps
+            return {"message": "This series isn't in your libraries"}
+        # the page asks for this shelf's password (detail.shelf)
+        return {"message": f"The library {name} is locked", "shelf": shelf}
 
 
 # ---------------------------------------------------------------- forgot the password

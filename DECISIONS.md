@@ -2400,6 +2400,20 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Nothing is carried over** from before: people on plain HTTP log in once more, and what was kept only on the
   phone (per-series reading options) starts fresh.
 
+## Guards in front of the routes (app/guards.py, Plugin API 91)
+
+- **One guard for a series, book or link** (`ItemGuard`), which LockGuard and ContentGuard fill in. It reads the id
+  with the same parser as the route, so what the guard checks and what the route opens are always the same item.
+  In the SDK, so other plugins needn't match addresses themselves.
+- **Without a login, only the server's own names** (`HostGuard`): an IP address, one word, the home network's
+  endings, Tailscale's names, and the ones in `ALLOWED_HOSTS`. An environment variable and not a setting: whoever
+  could change the setting would have to be let in first.
+- **With a login any name works.** The browser sends the login only to the name it was made on, so people with
+  accounts and a domain of their own have nothing to set up. The first account can only be made on an own name,
+  since that needs no login.
+- **`/api/health` answers on any name**, so the Android app and offline reading don't take a refused name for a
+  server that's down; the page itself then says what to do.
+
 ## Notifications: an inbox the app and plugins send to (issue #513)
 
 - **Per person** (owner's choice): a notification for everyone or the admins is a row for each account, so each

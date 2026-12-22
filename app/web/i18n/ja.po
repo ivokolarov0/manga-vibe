@@ -4131,6 +4131,10 @@ msgstr "アプリを開く"
 msgid "Open in the app"
 msgstr "アプリで開く"
 
+#: app/plugins/builtin/accounts/api.py
+msgid "Open MangaVibe by its IP address to make the first account"
+msgstr "最初のアカウントを作成するには、IP アドレスで MangaVibe を開いてください"
+
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Open on {source}"
 msgstr "{source} で開く"
