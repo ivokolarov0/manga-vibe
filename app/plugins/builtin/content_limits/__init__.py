@@ -49,7 +49,7 @@ HERE = Path(__file__).parent
 ID = "content-limits"
 KEY = "content_limits"
 CACHE_SECONDS = 10
-_cache = {"rules": None, "at": 0.0, "rating_of": {}}
+_cache = {"rules": None, "at": 0.0, "rating_of": {}, "changes": 0}  # changes: how many times it was cleared
 _lock = threading.Lock()
 # False: no account has a limit, so ContentGuard has nothing to check (None: not known yet)
 limits_hint = None
@@ -63,7 +63,7 @@ def _read(name: str) -> str:
 
 def invalidate() -> None:
     with _lock:
-        _cache.update(rules=None, at=0.0, rating_of={})
+        _cache.update(rules=None, at=0.0, rating_of={}, changes=_cache["changes"] + 1)
 
 
 def rules(db: Session) -> dict:
@@ -72,10 +72,12 @@ def rules(db: Session) -> dict:
     with _lock:
         if _cache["rules"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
             return _cache["rules"]
+        changes = _cache["changes"]
     found = get_setting(db, KEY, {}) or {}
-    limits_hint = bool(found)
     with _lock:
-        _cache.update(rules=found, at=time.monotonic())
+        if _cache["changes"] == changes:  # else they changed meanwhile: these may be from before
+            limits_hint = bool(found)
+            _cache.update(rules=found, at=time.monotonic())
     return found
 
 

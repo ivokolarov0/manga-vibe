@@ -514,6 +514,10 @@ msgstr "昇順"
 msgid "Ask again after"
 msgstr "再度問い合わせるまで"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Ask an admin to allow this server: Settings → Plugins → Import reading, Servers everyone may use"
+msgstr "管理者にこのサーバーの許可を依頼してください：設定 → プラグイン → 読書の取り込み「全員が使えるサーバー」"
+
 #: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "Ask for the passwords again"
 msgstr "もう一度パスワードを求める"
@@ -2206,6 +2210,10 @@ msgstr "リストに名前を付けてください"
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Give the search a name"
 msgstr "検索に名前を付けてください"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give the server's address, like http://komga:25600"
+msgstr "サーバーのアドレスを入力してください（例：http://komga:25600）"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js
 msgid "Go back"
@@ -5335,6 +5343,10 @@ msgstr "サーバー"
 msgid "Server address"
 msgstr "サーバーのアドレス"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Servers everyone may use"
+msgstr "全員が使えるサーバー"
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Set a new password for {name}"
 msgstr "{name} に新しいパスワードを設定しました"
@@ -7138,6 +7150,10 @@ msgstr "キーを使って（アシスタントなど）"
 #: app/plugins/builtin/content_limits/__init__.py
 msgid "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
 msgstr "アカウントがある場合：各アカウントに表示する最高の内容区分（全年齢・やや刺激的・成人向け）。たとえば子どもにはどこでも全年齢のシリーズだけを表示します。管理者には制限はありません。内蔵。"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "With accounts: the Komga and Kavita addresses that people who aren't admins may import from, e.g. http://komga:25600. Several: separate them with commas. Admins can use any."
+msgstr "アカウント使用時：管理者以外の人が取り込みに使える Komga と Kavita のアドレス（例：http://komga:25600）。複数ある場合はカンマで区切ります。管理者はどのサーバーでも使えます。"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "With the activity log"

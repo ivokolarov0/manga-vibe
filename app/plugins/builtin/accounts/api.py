@@ -62,9 +62,7 @@ def setup(body: LoginBody, request: Request, response: Response, ctx: Context = 
     if len(body.password) < 4:
         raise HTTPException(400, "Use a password of at least 4 characters")
     password_hash = hash_password(body.password)
-    with core.setup_lock:  # two at once: only the first makes it
-        core.invalidate()  # from the database, not the cache
-        data = core.copy(ctx.db)
+    with core.changing(ctx.db) as data:  # two at once: only the first makes it
         if data["list"]:
             raise HTTPException(409, "There are accounts already: log in")
         account = {
@@ -76,8 +74,6 @@ def setup(body: LoginBody, request: Request, response: Response, ctx: Context = 
         }
         data["list"].append(account)
         data["next_id"] = max(data["next_id"], account["id"] + 1)
-        core.save(ctx.db, data)
-        ctx.db.commit()
     core.set_cookie(response, data, account)
     _log("account.added", account, {"admin": True, "first": True}, as_account=True)
     return {"user": core.public(account)}
@@ -125,16 +121,14 @@ class PasswordBody(BaseModel):
 @router.put("/me/password")
 def my_password(body: PasswordBody, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
     """Change my password. My other browsers are logged out; this one stays in."""
-    data = core.copy(ctx.db)
-    account = core.find(data, users.current_id())
-    if account is None:
-        raise HTTPException(401, "Log in first")
-    if not check_password(body.current, account["password_hash"]):
-        raise HTTPException(403, "The current password is wrong")
-    account["password_hash"] = hash_password(body.password)
-    account["version"] = account.get("version", 0) + 1
-    core.save(ctx.db, data)
-    ctx.db.commit()
+    with core.changing(ctx.db) as data:
+        account = core.find(data, users.current_id())
+        if account is None:
+            raise HTTPException(401, "Log in first")
+        if not check_password(body.current, account["password_hash"]):
+            raise HTTPException(403, "The current password is wrong")
+        account["password_hash"] = hash_password(body.password)
+        account["version"] = account.get("version", 0) + 1
     core.set_cookie(response, data, account)
     _log("account.password_changed", account)
     return {"ok": True}
@@ -156,18 +150,17 @@ class NewAccount(BaseModel):
 
 @admin.post("")
 def add_account(body: NewAccount, ctx: Context = Depends(plugin_ctx)) -> dict:
-    data = core.copy(ctx.db)
-    account = {
-        "id": data["next_id"],
-        "name": _name(data, body.name),
-        "password_hash": hash_password(body.password),
-        "admin": body.admin,
-        "version": 0,
-    }
-    data["list"].append(account)
-    data["next_id"] += 1
-    core.save(ctx.db, data)
-    ctx.db.commit()
+    password_hash = hash_password(body.password)
+    with core.changing(ctx.db) as data:
+        account = {
+            "id": data["next_id"],
+            "name": _name(data, body.name),
+            "password_hash": password_hash,
+            "admin": body.admin,
+            "version": 0,
+        }
+        data["list"].append(account)
+        data["next_id"] += 1
     _log("account.added", account, {"admin": body.admin})
     return core.public(account)
 
@@ -182,22 +175,20 @@ class AccountPatch(BaseModel):
 def patch_account(account_id: int, body: AccountPatch, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
     """Rename, set a new password (logs it out everywhere) or make it an admin or not. The first
     account stays an admin, so there's always one."""
-    data = core.copy(ctx.db)
-    account = core.find(data, account_id)
-    if account is None:
-        raise HTTPException(404, "Account not found")
-    was = dict(account)
-    if body.name is not None:
-        account["name"] = _name(data, body.name, account_id)
-    if body.admin is not None:
-        if account_id == users.OWNER.id and not body.admin:
-            raise HTTPException(400, "The first account stays an admin")
-        account["admin"] = body.admin
-    if body.password is not None:
-        account["password_hash"] = hash_password(body.password)
-        account["version"] = account.get("version", 0) + 1
-    core.save(ctx.db, data)
-    ctx.db.commit()
+    with core.changing(ctx.db) as data:
+        account = core.find(data, account_id)
+        if account is None:
+            raise HTTPException(404, "Account not found")
+        was = dict(account)
+        if body.name is not None:
+            account["name"] = _name(data, body.name, account_id)
+        if body.admin is not None:
+            if account_id == users.OWNER.id and not body.admin:
+                raise HTTPException(400, "The first account stays an admin")
+            account["admin"] = body.admin
+        if body.password is not None:
+            account["password_hash"] = hash_password(body.password)
+            account["version"] = account.get("version", 0) + 1
     if body.password is not None and account_id == users.current_id():
         core.set_cookie(response, data, account)  # my own: this browser stays logged in
     if account["name"] != was["name"]:
@@ -217,14 +208,13 @@ def delete_account(account_id: int, ctx: Context = Depends(plugin_ctx)) -> dict:
         raise HTTPException(400, "The first account can't be deleted")
     if account_id == users.current_id():
         raise HTTPException(400, "You can't delete your own account")
-    data = core.copy(ctx.db)
-    account = core.find(data, account_id)
-    if account is None:
-        raise HTTPException(404, "Account not found")
-    data["list"] = [a for a in data["list"] if a["id"] != account_id]
-    core.save(ctx.db, data)
-    users.forget(ctx.db, account_id)
-    ctx.db.commit()
+    with core.changing(ctx.db) as data:
+        account = core.find(data, account_id)
+        if account is None:
+            raise HTTPException(404, "Account not found")
+        data["list"] = [a for a in data["list"] if a["id"] != account_id]
+        core.save(ctx.db, data)  # already gone for the plugins' on_user_removed
+        users.forget(ctx.db, account_id)
     _log("account.removed", account)
     return {"ok": True}
 

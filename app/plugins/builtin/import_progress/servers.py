@@ -28,6 +28,9 @@ log = logging.getLogger("mangavibe.plugins")
 
 PAGE = 500
 MAX_PAGES = 200  # 100,000 books at most
+MAX_REDIRECTS = 5
+PORTS = {"http": 80, "https": 443}
+transport: httpx.BaseTransport | None = None  # tests put an httpx.MockTransport here
 
 
 class ServerError(Exception):
@@ -45,14 +48,42 @@ class Direct:
 
     def request(self, method: str, url: str, retries: int = 1, **kw: Any) -> httpx.Response:
         try:
-            with httpx.Client(timeout=30, follow_redirects=True) as c:
+            with httpx.Client(timeout=30, transport=transport) as c:
                 r = c.request(method, url, **kw)
+                for _ in range(MAX_REDIRECTS):
+                    if r.next_request is None:
+                        break
+                    if not _same_server(r.request.url, r.next_request.url):
+                        # it would get the person's key, and may be a server they may not import from
+                        raise self.ProviderError(f"{_server(url)} sends to another address")
+                    r = c.send(r.next_request)
         except httpx.HTTPError as e:
             log.warning("%s unreachable: %s", _server(url), e)
             raise self.ProviderError(f"{_server(url)} unreachable ({type(e).__name__})") from None
+        if r.has_redirect_location:
+            raise self.ProviderError(f"{_server(url)} redirects too many times")
         if r.status_code >= 400:
             raise self.ProviderError(f"{_server(url)} answered {r.status_code}", r.status_code)
         return r
+
+
+def origin(url: str) -> tuple[str, str, int] | None:
+    """(scheme, host, port) of a server's address, as the request will use it; None when it isn't a plain one."""
+    try:
+        u = httpx.URL(url.strip())
+    except httpx.InvalidURL:
+        return None
+    if u.scheme not in PORTS or not u.host or u.userinfo:
+        return None
+    return u.scheme, u.host.lower(), u.port or PORTS[u.scheme]
+
+
+def _same_server(old: httpx.URL, new: httpx.URL) -> bool:
+    """Whether a redirect stays on the server: the same address, or its https one."""
+    a, b = origin(str(old)), origin(str(new))
+    if a is None or b is None:
+        return False
+    return a == b or (a[1] == b[1] and (a[0], b[0]) == ("http", "https") and b[2] in (a[2], PORTS["https"]))
 
 
 def _server(url: str) -> str:

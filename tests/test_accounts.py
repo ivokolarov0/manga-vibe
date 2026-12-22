@@ -298,3 +298,58 @@ def test_switched_off_everyone_is_the_owner(client, accounts_on):
         assert "Series B" in series_ids(client, fav=1)
     finally:
         client.patch(f"/api/series/{sid}", json={"favorite": False})
+
+
+def test_a_request_while_an_account_is_deleted_doesnt_bring_it_back(client, accounts_on, monkeypatch):
+    """The cache is filled again by a request that comes after the change but before its commit, and one that read
+    the accounts before the change fills it after: neither may keep the deleted account."""
+    from app import users
+
+    kid = accounts_on
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    uid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret2"}).json()["id"]
+    assert kid.post(f"{A}/login", json={"name": "Kid", "password": "secret2"}).status_code == 200
+    forget, during = users.forget, []
+
+    def forget_with_a_visitor(db, user_id):  # delete_account calls it between the change and the commit
+        accounts.invalidate()
+        with SessionLocal() as other:
+            during.append(sorted(a["name"] for a in accounts.load(other)["list"]))  # not committed: still there
+        during.append(sorted(a["name"] for a in accounts.load(db)["list"]))  # the change itself sees it gone
+        forget(db, user_id)
+
+    monkeypatch.setattr(users, "forget", forget_with_a_visitor)
+    assert client.delete(f"{A}/accounts/{uid}").status_code == 200
+    assert during == [["Ivo", "Kid"], ["Ivo"]]
+    assert kid.get("/api/series").status_code == 401  # logged out at once
+    client.post(f"{A}/accounts", json={"name": "New", "password": "secret3"})
+    assert [a["name"] for a in client.get(f"{A}/accounts").json()] == ["Ivo", "New"]
+
+    # a request that read them before a change and is slow to say so
+    read = accounts._read
+
+    def slow_read(db):
+        old = read(db)
+        accounts.invalidate()  # the change was committed meanwhile
+        return old
+
+    accounts.invalidate()
+    monkeypatch.setattr(accounts, "_read", slow_read)
+    with SessionLocal() as db:
+        accounts.load(db)
+    assert accounts._cache["data"] is None
+
+
+def test_changes_to_accounts_at_the_same_time_all_stay(client, accounts_on):
+    from concurrent.futures import ThreadPoolExecutor
+
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    names = [f"Person {i}" for i in range(6)]
+    with ThreadPoolExecutor(6) as pool:
+        added = list(pool.map(lambda n: client.post(f"{A}/accounts", json={"name": n, "password": "secret2"}), names))
+    assert [r.status_code for r in added] == [200] * 6
+    assert len({r.json()["id"] for r in added}) == 6
+    assert sorted(a["name"] for a in client.get(f"{A}/accounts").json()) == ["Ivo", *names]
+    # one that's refused changes nothing
+    assert client.post(f"{A}/accounts", json={"name": "ivo", "password": "secret2"}).status_code == 400
+    assert len(client.get(f"{A}/accounts").json()) == 7

@@ -2400,7 +2400,7 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Nothing is carried over** from before: people on plain HTTP log in once more, and what was kept only on the
   phone (per-series reading options) starts fresh.
 
-## Guards in front of the routes (app/guards.py, Plugin API 91)
+## Guards in front of the routes, and what accounts may do (app/guards.py, Plugin API 91)
 
 - **One guard for a series, book or link** (`ItemGuard`), which LockGuard and ContentGuard fill in. It reads the id
   with the same parser as the route, so what the guard checks and what the route opens are always the same item.
@@ -2411,6 +2411,12 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **With a login any name works.** The browser sends the login only to the name it was made on, so people with
   accounts and a domain of their own have nothing to set up. The first account can only be made on an own name,
   since that needs no login.
+- **Import reading asks only allowed servers for everyone but admins.** The server is asked from inside the home
+  network, so an admin lists the ones other accounts may name (the plugin's *Servers everyone may use*, empty at
+  first). Private addresses aren't blocked, since a home Komga has one. A redirect to another address is refused for
+  admins too: it would be sent the person's key.
+- **One change to the accounts at a time, from the database** (`accounts.core.changing`), and the cache is cleared
+  after the commit. What a request read before a change never fills the cache after it.
 - **`/api/health` answers on any name**, so the Android app and offline reading don't take a refused name for a
   server that's down; the page itself then says what to do.
 

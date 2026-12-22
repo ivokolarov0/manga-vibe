@@ -726,7 +726,10 @@ class Tracker(Plugin):
   Settings → Plugins. When a new version has an entry the installed one doesn't, **Update** lists
   those entries and installs only after the owner agrees. Entries are compared as text, so rewording
   one counts as new. They aren't enforced (a plugin is Python and can do anything the app can); they
-  tell the owner what changed. Built-in plugins aren't updated this way (they come with the app),
+  tell the owner what changed. Update reads them from the new version's text before running any of it,
+  like Install: write them as plain values in the class (see [Publish your plugins in a source](#publish-your-plugins-in-a-source)); when
+  they're worked out by code, the owner is first asked whether it may run just to say what it uses.
+  Built-in plugins aren't updated this way (they come with the app),
   but they list their permissions too, and a test checks that each one does.
 - **Safe swap:** the new version must load on its own and define a plugin with the same `id`, or
   nothing changes. The old file or folder is kept in `plugins/.backup/`.
@@ -820,7 +823,8 @@ it as `owner/name`. MangaVibe's own is [plugins.json](../plugins.json) in this r
 An entry missing `id`, `repo` or one of `file` / `folder` is left out. Install asks for every
 permission the plugin lists, and never replaces a file or folder that's already in `plugins/`.
 Write `id` and `permissions` as plain values in the class (`permissions = ["…", "…"]`): Install
-reads them from the file before running any of it. When they're worked out by code, the owner is
+reads them from the file before running any of it. An `id` from a constant (`id = api.PLUGIN_ID`) is
+fine while only one class in the plugin has one and lists `permissions`. When they're worked out by code, the owner is
 first asked whether the plugin may run just to say what it uses.
 
 ### Screenshots

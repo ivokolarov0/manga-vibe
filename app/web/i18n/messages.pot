@@ -515,6 +515,10 @@ msgstr ""
 msgid "Ask again after"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Ask an admin to allow this server: Settings → Plugins → Import reading, Servers everyone may use"
+msgstr ""
+
 #: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "Ask for the passwords again"
 msgstr ""
@@ -2215,6 +2219,10 @@ msgstr ""
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Give the search a name"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give the server's address, like http://komga:25600"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js
@@ -5369,6 +5377,10 @@ msgstr ""
 msgid "Server address"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Servers everyone may use"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Set a new password for {name}"
 msgstr ""
@@ -7175,6 +7187,10 @@ msgstr ""
 
 #: app/plugins/builtin/content_limits/__init__.py
 msgid "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "With accounts: the Komga and Kavita addresses that people who aren't admins may import from, e.g. http://komga:25600. Several: separate them with commas. Admins can use any."
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js

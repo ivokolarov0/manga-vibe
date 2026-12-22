@@ -503,6 +503,20 @@ function askPermissions(heading, perms) {
                        note: t("Allow them and install it?"), confirm: t("Allow and install") });
 }
 
+/* send(accepted permissions) installs a plugin; the server may ask twice: a plugin that works out its
+   permissions by code first asks to run, then for those. Its answer, or null when the owner said no. */
+async function sendApproved(send, heading) {
+  const accepted = [];
+  for (;;) {
+    try { return await send(accepted); } catch (e) {
+      const asked = (e.status === 409 && e.detail?.permissions || []).filter((x) => !accepted.includes(x));
+      if (!asked.length) throw e;
+      if (!await askPermissions(heading, asked)) { toast(t("Nothing was installed")); return null; }
+      accepted.push(...asked);
+    }
+  }
+}
+
 /* Install a version (how.rollback: an earlier one), follow its progress, then reload the page when
    the new version answers. */
 async function installUpdate(sha, how = {}) {
@@ -3463,17 +3477,9 @@ function settingsView() {
       const send = (accept) => api(`/api/plugins/${p.id}/updates/${what}`,
                                    { method: "POST", body: { accept_permissions: accept, version } });
       try {
-        let r;
-        try { r = await send([]); } catch (e) {
-          if (e.status !== 409 || !e.detail.permissions) throw e;
-          // that version asks for permissions the installed one doesn't have
-          const perms = e.detail.permissions;
-          if (!await askPermissions(t("{plugin} {version} asks for new permissions:", { plugin: p.name, version: label }), perms)) {
-            toast(t("Nothing was installed"));
-            return;
-          }
-          r = await send(perms);
-        }
+        // that version may ask for permissions the installed one doesn't have
+        const r = await sendApproved(send, t("{plugin} {version} asks for new permissions:", { plugin: p.name, version: label }));
+        if (!r) return;
         this.setPlugins(r);
         delete this.pluginReleases[p.id];
         toast(r.message);
@@ -3601,16 +3607,8 @@ function settingsView() {
       const send = (accept) => api("/api/plugins/available/install",
                                    { method: "POST", body: { source: a.source, id: a.id, accept_permissions: accept } });
       try {
-        let r;
-        try { r = await send([]); } catch (e) {
-          if (e.status !== 409 || !e.detail.permissions) throw e;
-          const perms = e.detail.permissions;
-          if (!await askPermissions(t("{plugin} asks for these permissions:", { plugin: a.name }), perms)) {
-            toast(t("Nothing was installed"));
-            return;
-          }
-          r = await send(perms);
-        }
+        const r = await sendApproved(send, t("{plugin} asks for these permissions:", { plugin: a.name }));
+        if (!r) return;
         const p = r.plugins.find((x) => x.id === a.id);
         // a plugin that adds to the page shows once the page loads again
         if (p?.ui && p.enabled) { toast(r.message); return setTimeout(() => location.reload(), 800); }

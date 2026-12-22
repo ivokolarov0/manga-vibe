@@ -334,6 +334,7 @@ def put_access(user_id: int, body: AccessBody, db: Session = Depends(get_db)) ->
     before = shelves.access_rules(db).get(str(user_id))
     shelves.set_access(db, user_id, body.shelves)
     db.commit()
+    shelves.invalidate()
     after = None if body.shelves is None else sorted(set(body.shelves))
     if before != after:
         user = manager.find_user(db, user_id)  # the accounts plugin knows the name

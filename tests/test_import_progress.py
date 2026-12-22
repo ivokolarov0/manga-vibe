@@ -3,11 +3,14 @@
 import gzip
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from app.db import SessionLocal
 from app.models import Book, Progress
 from app.plugins.builtin.import_progress import mihon, servers
+
+from .test_accounts import A, accounts_on  # noqa: F401 - a fixture
 
 API = "/api/plugins/import-progress/api"
 
@@ -214,3 +217,66 @@ def test_raise_progress_is_the_persons_own(client, unread):
             assert db.query(Progress).filter_by(book_id=b.id, user_id=1).first() is None
         finally:
             db.rollback()
+
+
+def test_only_admins_name_any_server(client, accounts_on, monkeypatch):
+    from app.plugins.builtin import import_progress as ip
+
+    kid = accounts_on
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret2"})
+    assert kid.post(f"{A}/login", json={"name": "Kid", "password": "secret2"}).status_code == 200
+    fake = FakeHttp({("GET", "/api/v1/books"): {"last": True, "content": []}})
+    monkeypatch.setattr(ip, "CLIENT", fake)
+
+    def ask(who, url):
+        return who.post(f"{API}/preview/komga", json={"url": url, "key": "k"}).status_code
+
+    assert ask(client, "http://komga:25600") == 200
+    asked = len(fake.calls)
+    assert ask(kid, "http://komga:25600") == 403
+    assert kid.post(f"{API}/preview/kavita", json={"url": "http://komga:25600", "key": "k"}).status_code == 403
+    assert kid.put("/api/plugins/import-progress/settings", json={"servers": "http://x"}).status_code == 403
+    saved = client.put("/api/plugins/import-progress/settings", json={"servers": "http://Komga:25600/, https://k.lan"})
+    assert saved.status_code == 200, saved.text
+    try:
+        for url in ("http://komga:25600", "http://KOMGA:25600/base/", "https://k.lan:443"):
+            assert ask(kid, url) == 200, url
+        assert len(fake.calls) == asked + 3
+        for url in (
+            "http://komga:8080",
+            "https://komga:25600",
+            "http://k.lan",
+            "http://komga:25600@router.lan",
+            "http://komga:25600.evil.example",
+            "http://192.168.1.1",
+        ):
+            assert ask(kid, url) in (400, 403), url
+        assert len(fake.calls) == asked + 3  # none of those was asked
+    finally:
+        client.put("/api/plugins/import-progress/settings", json={"servers": ""})
+
+
+def test_a_redirect_stays_on_the_server(monkeypatch):
+    seen = []
+
+    def answer(request):
+        seen.append(str(request.url))
+        to = {
+            "/away": "http://router.lan/admin",
+            "/port": "http://komga:8080/x",
+            "/slash": "/slash/",
+            "/tls": "https://komga/tls",
+            "/loop": "/loop",
+        }.get(request.url.path)
+        if to and request.url.scheme == "http":
+            return httpx.Response(302, headers={"Location": to})
+        return httpx.Response(200, json={"ok": True})
+
+    monkeypatch.setattr(servers, "transport", httpx.MockTransport(answer))
+    for path, why in (("/away", "another address"), ("/port", "another address"), ("/loop", "too many times")):
+        with pytest.raises(servers.Direct.ProviderError, match=why):
+            servers.direct.request("GET", "http://komga:25600" + path, headers={"X-API-Key": "k"})
+    assert all(u.startswith("http://komga:25600/") for u in seen)
+    for path in ("/slash", "/tls", "/plain"):
+        assert servers.direct.request("GET", "http://komga:25600" + path).json() == {"ok": True}

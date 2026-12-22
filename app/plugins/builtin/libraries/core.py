@@ -142,13 +142,20 @@ protected_hint: bool | None = None
 # protected shelves ({id: lock_version}) and which shelf a series, book or link is on. Anything that
 # changes those calls invalidate(); the time limit covers changes made by another process.
 CACHE_SECONDS = 10
-_cache: dict[str, Any] = {"versions": None, "at": 0.0, "shelf_of": {}, "access": None, "access_at": 0.0}
+_cache: dict[str, Any] = {
+    "versions": None,
+    "at": 0.0,
+    "shelf_of": {},
+    "access": None,
+    "access_at": 0.0,
+    "changes": 0,  # how many times it was cleared
+}
 _cache_lock = threading.Lock()
 
 
 def invalidate() -> None:
     with _cache_lock:
-        _cache.update(versions=None, at=0.0, shelf_of={}, access=None, ids=None)
+        _cache.update(versions=None, at=0.0, shelf_of={}, access=None, ids=None, changes=_cache["changes"] + 1)
 
 
 # ---------------------------------------------------------------- who sees which (with accounts)
@@ -167,10 +174,12 @@ def access_rules(db: Session) -> dict:
     with _cache_lock:
         if _cache.get("access") is not None and time.monotonic() - _cache.get("access_at", 0) < CACHE_SECONDS:
             return _cache["access"]
+        changes = _cache["changes"]
     rules = get_setting(db, ACCESS_KEY, {}) or {}
-    access_hint = bool(rules)
     with _cache_lock:
-        _cache.update(access=rules, access_at=time.monotonic())
+        if _cache["changes"] == changes:  # else they changed meanwhile: these may be from before
+            access_hint = bool(rules)
+            _cache.update(access=rules, access_at=time.monotonic())
     return rules
 
 
@@ -200,7 +209,8 @@ def _all_shelf_ids(db: Session) -> set[int]:
 
 
 def set_access(db: Session, user_id: int, shelf_ids: list[int] | None) -> None:
-    """Which libraries an account sees: a list of ids, or None for all. Not committed."""
+    """Which libraries an account sees: a list of ids, or None for all. Not committed: invalidate() again after
+    the commit, or a request in between keeps the old rules in the cache."""
     global access_hint
     rules = dict(get_setting(db, ACCESS_KEY, {}) or {})
     if shelf_ids is None:

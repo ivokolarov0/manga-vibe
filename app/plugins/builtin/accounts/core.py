@@ -15,6 +15,8 @@ import re
 import secrets
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -33,9 +35,10 @@ NOBODY = users.User(0, "", can_manage=False)  # not logged in: only the login pa
 throttle = Throttle()  # wrong passwords per account name
 
 CACHE_SECONDS = 10  # the guard runs for every page and image: the accounts are kept this long
-_cache: dict[str, Any] = {"data": None, "at": 0.0}
+_cache: dict[str, Any] = {"data": None, "at": 0.0, "changes": 0}  # changes: how many times it was cleared
 _lock = threading.Lock()
-setup_lock = threading.Lock()  # making the first admin: one at a time
+_change_lock = threading.Lock()  # one change to the accounts at a time (changing())
+_CHANGING = "accounts.changing"  # in db.info: this session has a change that isn't committed yet
 _dummy: list[str] = []
 type Account = dict[str, Any]  # {id, name, admin, password, version}: one of the setting's "list"
 
@@ -49,35 +52,57 @@ def dummy_hash() -> str:
 
 def invalidate() -> None:
     with _lock:
-        _cache.update(data=None, at=0.0)
+        _cache.update(data=None, at=0.0, changes=_cache["changes"] + 1)
+
+
+def _read(db: Session) -> dict:
+    """The accounts setting from the database, a copy of its own."""
+    data = get_setting(db, KEY, None) or {}
+    return {
+        "next_id": data.get("next_id", 1),
+        "secret": data.get("secret") or secrets.token_hex(32),
+        "list": [dict(a) for a in data.get("list") or []],
+    }
 
 
 def load(db: Session) -> dict:
-    """The accounts setting (cached; don't change what it returns, use save())."""
+    """The accounts setting (cached; don't change what it returns, use changing())."""
+    if db.info.get(_CHANGING):
+        return _read(db)  # what this session is about to commit, which nobody else may see yet
     with _lock:
         if _cache["data"] is not None and time.monotonic() - _cache["at"] < CACHE_SECONDS:
             return _cache["data"]
-    data = get_setting(db, KEY, None) or {}
-    data = {
-        "next_id": data.get("next_id", 1),
-        "secret": data.get("secret") or secrets.token_hex(32),
-        "list": list(data.get("list") or []),
-    }
+        changes = _cache["changes"]
+    data = _read(db)
     with _lock:
-        _cache.update(data=data, at=time.monotonic())
+        if _cache["changes"] == changes:  # else someone changed them meanwhile: this may be from before
+            _cache.update(data=data, at=time.monotonic())
     return data
 
 
+@contextmanager
+def changing(db: Session) -> Iterator[dict]:
+    """The accounts setting to change; saved and committed (with whatever else the session did) at the end,
+    unless something is raised. One change at a time, and from the database, never the cache: a change starting
+    from an old copy would undo the one before it, e.g. bring back a deleted account. The cache is cleared
+    only after the commit: before it, another request would fill it with the old accounts again."""
+    with _change_lock:
+        db.rollback()  # forget what this session read before the lock
+        data = _read(db)
+        try:
+            yield data
+            save(db, data)
+            db.commit()
+        finally:
+            db.info.pop(_CHANGING, None)
+            invalidate()
+
+
 def save(db: Session, data: dict) -> None:
-    """Store a changed copy of the accounts setting. Not committed."""
+    """Put the changed data in the session. changing() does it at the end; before that only for work inside it
+    that looks at the accounts."""
     set_setting(db, KEY, data)
-    invalidate()
-
-
-def copy(db: Session) -> dict:
-    """A copy of the accounts setting to change and save()."""
-    data = load(db)
-    return {**data, "list": [dict(a) for a in data["list"]]}
+    db.info[_CHANGING] = True
 
 
 def find(data: dict, account_id: int) -> Account | None:
