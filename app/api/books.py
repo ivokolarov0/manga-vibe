@@ -16,6 +16,7 @@ from app import images, spines, users
 from app.posters import MAX_UPLOAD
 from app.i18n import t
 from app.api.common import (
+    IMMUTABLE,
     Route,
     book_dict,
     book_error,
@@ -28,11 +29,11 @@ from app.api.common import (
     error_text,
     get_or_404,
     my_progress,
+    neighbours,
     now,
     retry_on_conflict,
     status_of,
     title_lang,
-    visible_books_query,
 )
 from app.users import manage
 from app.db import SessionLocal, get_db
@@ -44,7 +45,6 @@ from app.scanner.walker import apply_order
 
 router = APIRouter(prefix="/api/books", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
-IMMUTABLE = "private, max-age=31536000, immutable"  # URLs carry ?v=<mtime>
 
 
 def _neighbour_label(db: Session, other: Book, book: Book) -> str:
@@ -66,11 +66,7 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
     if other:
         nxt, prev = other.get("next"), other.get("prev")
     else:
-        books = visible_books_query(db, b.series_id).filter(Book.error.is_(None)).all()
-        ids = [x.id for x in books]
-        i = ids.index(b.id) if b.id in ids else -1
-        nxt = books[i + 1] if 0 <= i < len(books) - 1 else None
-        prev = books[i - 1] if i > 0 else None
+        prev, nxt = neighbours(db, b)
     p = db.query(Progress).filter_by(book_id=b.id, user_id=users.current_id()).one_or_none()
     latest = _latest_in_series(db, b.series_id)
     return {

@@ -95,18 +95,17 @@ def write_kit(folder: Path) -> None:
     html = html.replace('"/static/', '"static/')  # next to it on the site, not at the server's root
     if "/static/" in html.replace('"static/', ""):
         raise SystemExit("kit.html has a /static/ address website.py doesn't turn into a relative one")
+    # no plugins or owner's custom.css on the website: leave out the link to /custom.css (a 404 there)
+    custom = '  <link rel="stylesheet" href="/custom.css">\n'
+    if custom not in html:
+        raise SystemExit("kit.html no longer links /custom.css as website.py expects")
+    html = html.replace(custom, "")
     (folder / "kit.html").write_text(html, encoding="utf-8")
     static = folder / "static"
     if static.exists():
         shutil.rmtree(static)
     for part in ("css", "fonts"):
         shutil.copytree(web / "static" / part, static / part)
-    # no plugins or owner's custom.css on the website: leave out the import of /custom.css (a 404 there)
-    main = static / "css" / "main.css"
-    text = main.read_text(encoding="utf-8")
-    if '@import url("/custom.css");' not in text:
-        raise SystemExit("main.css no longer imports /custom.css as website.py expects")
-    main.write_text(text.replace('@import url("/custom.css");', ""), encoding="utf-8")
     for part in ("js/kit.js", "js/vendor/alpine.min.js", "icons/icon.svg"):
         (static / part).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(web / "static" / part, static / part)

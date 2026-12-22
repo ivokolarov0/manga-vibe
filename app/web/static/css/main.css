@@ -1,10 +1,11 @@
 /*
- * MangaVibe styles: the one stylesheet the page (templates/page.html) loads.
+ * MangaVibe styles. The server sends this file with its imports put in their place, as one
+ * stylesheet (app/styles.py); write each import as @import url("file.css"); on a line of its own.
  *
  * Built-in styles live in cascade layers, in this order (later layers win):
  *   tokens → base → kit → layout → components → pages → reader
- * /custom.css (plugin CSS, then docker/mangavibe/custom.css) is imported last and *outside*
- * the layers, so your own rules always win without !important.
+ * The page links /custom.css (plugin CSS, then docker/mangavibe/custom.css) after this one and
+ * *outside* the layers, so your own rules always win without !important.
  */
 @layer tokens, base, kit, layout, components, pages, reader;
 
@@ -50,6 +51,3 @@
 
 /* the reader */
 @import url("reader.css");
-
-/* your overrides: plugin CSS + docker/mangavibe/custom.css */
-@import url("/custom.css");

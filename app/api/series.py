@@ -1,6 +1,7 @@
 """Library grid, series details, continue reading, plugin actions."""
 
 import logging
+import os
 import traceback
 from collections import Counter
 from collections.abc import Callable
@@ -11,7 +12,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
-from sqlalchemy import and_, func, or_
+from sqlalchemy import and_, func, insert, or_, update
 from sqlalchemy.orm import Session
 
 from app.api import filters
@@ -20,13 +21,17 @@ from app.i18n import t
 from app.api.common import (
     READING_STATUSES,
     Route,
+    IMMUTABLE,
     book_dict,
+    book_labeller,
     check_book_number,
     continue_target,
     continue_targets,
+    derived_status,
     emit_reading_events,
     error_text,
     get_or_404,
+    has_etag,
     now,
     poster_version,
     latest_labels,
@@ -36,7 +41,7 @@ from app.api.common import (
     title_lang,
     visible_books_query,
 )
-from app.api.common import load_states, my_progress, retry_on_conflict
+from app.api.common import load_states, my_progress, my_progress_join, retry_on_conflict
 from app.api.filters import visible_series
 from app.api.system import BOOK_VIEWS, personal_setting
 from app import activity, bookcase, config, users, volume_lists
@@ -357,10 +362,11 @@ def series_books(series_id: int, all: bool = False, db: Session = Depends(get_db
     q = db.query(Book).filter(Book.series_id == series_id, Book.missing_since.is_(None))
     if not all:
         q = q.filter(Book.hidden.is_(False))
-    books = q.order_by(Book.sort_index).all()
+    books = q.order_by(Book.sort_index, Book.id).all()
     prog = {p.book_id: p for p in db.query(Progress).filter(Progress.book_id.in_([b.id for b in books]), my_progress())}
     badges = _book_badges(db, books)
-    out = [{**book_dict(b, prog.get(b.id)), "badges": badges.get(b.id, [])} for b in books]
+    label_of = book_labeller()
+    out = [{**book_dict(b, prog.get(b.id), label_of), "badges": badges.get(b.id, [])} for b in books]
     if all:  # the Files tab: which ones a newer revision replaces (they can be hidden by the owner too)
         older = older_revisions(books)
         for d in out:
@@ -536,61 +542,87 @@ def _book_badges(db: Session, books: list[Book]) -> dict[int, list[dict]]:
 
 
 @router.get("/series/{series_id}/poster")
-def series_poster(series_id: int, size: str = "", db: Session = Depends(get_db, scope="function")) -> Response:
+def series_poster(
+    series_id: int, request: Request, size: str = "", v: str = "", db: Session = Depends(get_db, scope="function")
+) -> Response:
+    """The series' poster (size=sm: the small one), else its first book's thumbnail, else an empty picture. Under
+    its version now (v, poster_version) the poster is kept for a year: another poster has another address. The
+    others may change under the same address, so they're asked for again after a day."""
     # the session closes when this returns, not after the file is sent: a page of posters to a
     # slow phone held a database connection each and ran the pool dry
     s = get_or_404(db, Series, series_id)
+    cache = IMMUTABLE if v == str(poster_version(s)) else "private, max-age=86400"
     path = s.poster_path
     if path and size == "sm":
         small = config.COVERS_DIR / f"{s.id}_sm.webp"
         path = str(small) if small.exists() else path
     if not path or not Path(path).is_file():
         first = visible_books_query(db, s.id).filter(Book.thumbnail_path.is_not(None)).first()
-        path = first.thumbnail_path if first else None
-    if not path or not Path(path).is_file():  # a lost file: the next scan makes it again
+        path, cache = first.thumbnail_path if first else None, "private, max-age=86400"
+    try:
+        stat = os.stat(path or "")
+    except OSError:  # no book, or a lost file: the next scan makes it again
         return Response(BLANK_PNG, media_type="image/png")
-    return FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
+    answer = FileResponse(path or "", headers={"Cache-Control": cache}, stat_result=stat)
+    etag = answer.headers["etag"]
+    if has_etag(request, etag):
+        return Response(status_code=304, headers={"Cache-Control": cache, "ETag": etag})
+    return answer
 
 
 def _set_read(db: Session, series_id: int, completed: bool, up_to_book: int | None = None) -> dict:
     series = get_or_404(db, Series, series_id)
     old_status = status_of(db, series)
-    books, newly_read = _apply_read(db, series, completed, up_to_book)
+    count, newly_read = _apply_read(db, [series_id], completed, up_to_book)
     db.commit()
-    emit_reading_events(db, series, old_status, completed=newly_read)
-    return {"ok": True, "count": len(books)}
+    emit_reading_events(db, series, old_status, completed=newly_read.get(series_id, []))
+    return {"ok": True, "count": count}
 
 
 def _apply_read(
-    db: Session, series: Series, completed: bool, up_to_book: int | None = None
-) -> tuple[list[Book], list[int]]:
-    """Mark the series' visible books read (or unread), all or those before up_to_book. Doesn't commit.
-    Returns (the books, ids of the ones that weren't read before)."""
-    newly_read: list[int] = []
-    books = visible_books_query(db, series.id).all()
-    if up_to_book is not None:
-        idx = next((i for i, b in enumerate(books) if b.id == up_to_book), None)
-        if idx is None:
-            raise HTTPException(404, "Book not in this series")
-        books = books[:idx]
-    prog = (
-        {p.book_id: p for p in db.query(Progress).filter(Progress.book_id.in_([b.id for b in books]), my_progress())}
-        if books
-        else {}
-    )
-    for b in books:
-        p = prog.get(b.id)
-        if completed:
-            if p is None:
-                p = Progress(book_id=b.id, user_id=users.current_id())
-                db.add(p)
-            if not p.completed:
-                newly_read.append(b.id)
-            p.completed, p.page, p.updated_at = True, max(b.page_count - 1, 0), now()
-            p.device = None  # nobody's reader: an open one doesn't take it for its own place (#430)
-        elif p is not None:
-            db.delete(p)
-    return books, newly_read
+    db: Session, series_ids: list[int], completed: bool, up_to_book: int | None = None
+) -> tuple[int, dict[int, list[int]]]:
+    """Mark the visible books of these series read (or unread), all or, of one series, those before
+    up_to_book. Doesn't commit. Returns (how many books, {series id: ids of the ones that weren't read
+    before}, in reading order). Reads and writes the books of many series together: one by one, 300 series
+    took 12,000 queries (#547)."""
+    uid = users.current_id()
+    count, newly_read = 0, {}
+    for at in range(0, len(series_ids), 500):
+        books = (
+            db.query(Book.id, Book.series_id, Book.page_count, Progress.id, Progress.completed)
+            .outerjoin(Progress, my_progress_join())
+            .filter(Book.series_id.in_(series_ids[at : at + 500]), Book.missing_since.is_(None), Book.hidden.is_(False))
+            .order_by(Book.series_id, Book.sort_index, Book.id)
+            .all()
+        )
+        if up_to_book is not None:
+            idx = next((i for i, b in enumerate(books) if b[0] == up_to_book), None)
+            if idx is None:
+                raise HTTPException(404, "Book not in this series")
+            books = books[:idx]
+        count += len(books)
+        if not completed:
+            mine = [progress_id for _, _, _, progress_id, _ in books if progress_id is not None]
+            for i in range(0, len(mine), 1000):
+                db.query(Progress).filter(Progress.id.in_(mine[i : i + 1000])).delete(synchronize_session=False)
+            continue
+        new: list[dict] = []
+        changed: list[dict] = []
+        for book_id, sid, pages, progress_id, was_completed in books:
+            if not was_completed:
+                newly_read.setdefault(sid, []).append(book_id)
+            # device: nobody's reader, so an open one doesn't take it for its own place (#430)
+            row = {"completed": True, "page": max((pages or 0) - 1, 0), "updated_at": now(), "device": None}
+            if progress_id is None:
+                new.append({**row, "book_id": book_id, "user_id": uid})
+            else:
+                changed.append({**row, "id": progress_id})
+        if new:
+            db.execute(insert(Progress), new)
+        if changed:
+            db.execute(update(Progress), changed)
+    return count, newly_read
 
 
 @router.post("/series/{series_id}/mark-read")
@@ -607,6 +639,12 @@ def mark_unread(series_id: int, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
     s.last_read_at = None
     return _set_read(db, series_id, False)
+
+
+def _statuses(db: Session, series: list[Series]) -> dict[int, str]:
+    """status_of() for many series, by id."""
+    counts = series_counts(db, [s.id for s in series])
+    return {s.id: derived_status(s, counts[s.id]) for s in series}
 
 
 class BulkBody(BaseModel):
@@ -633,17 +671,19 @@ def bulk(body: BulkBody, request: Request, db: Session = Depends(get_db)) -> dic
     found = {s.id: s for s in db.query(Series).filter(Series.id.in_(ids), *visible)} if ids else {}
     load_states(db, list(found.values()))  # the user's statuses and favorites in one go, not one each
     done = 0
-    events: list[tuple[Series, str, list[int]]] = []
+    reading = [s for sid in ids if (s := found.get(sid))] if body.action in ("read", "unread") else []
+    old_status = _statuses(db, reading)
+    newly_read: dict[int, list[int]] = {}
+    if reading:
+        _, newly_read = _apply_read(db, [s.id for s in reading], body.action == "read")
     for sid in ids:
         s = found.get(sid)
         if s is None:
             continue
-        if body.action in ("read", "unread"):
-            old_status = status_of(db, s)
-            if body.action == "unread":
-                s.last_read_at = None
-            _, newly_read = _apply_read(db, s, body.action == "read")
-            events.append((s, old_status, newly_read))
+        if body.action == "read":
+            pass  # done above, all at once
+        elif body.action == "unread":
+            s.last_read_at = None
         elif body.action in ("favorite", "unfavorite"):
             s.favorite = body.action == "favorite"
         elif s.metadata_source:
@@ -652,8 +692,9 @@ def bulk(body: BulkBody, request: Request, db: Session = Depends(get_db)) -> dic
             continue
         done += 1
     db.commit()  # once for the whole batch: committing per series made big selections slow
-    for s, old_status, newly_read in events:
-        emit_reading_events(db, s, old_status, completed=newly_read)
+    new_status = _statuses(db, reading)
+    for s in reading:
+        emit_reading_events(db, s, old_status[s.id], completed=newly_read.get(s.id, []), new_status=new_status[s.id])
     if body.action == "refresh" and done:  # reading and favorites are each person's own: not logged
         activity.log("metadata.refetched", "", details={"count": done})
     return {"done": done, "skipped": len(ids) - done}
