@@ -10,6 +10,34 @@
       "folder": "languages"
     },
     {
+      "id": "random-manga",
+      "name": "Random manga",
+      "description": "Can't decide what to read next? A button on the library page opens a series picked at random, and Pick another picks again.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-random-manga",
+      "folder": "random_manga",
+      "screenshots": [
+        {
+          "image": "random_manga/shots/library.webp",
+          "caption": "A button that opens a series picked at random",
+          "highlight": [
+            {
+              "x": 53.19,
+              "y": 16.49,
+              "w": 9.2,
+              "h": 6.0
+            },
+            {
+              "x": 0.62,
+              "y": 23.75,
+              "w": 17.11,
+              "h": 6.5
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "mal-profile-sync",
       "name": "MyAnimeList sync",
       "description": "Sends Reading / Completed to your MyAnimeList list as you read, and pulls them back with Sync all.",

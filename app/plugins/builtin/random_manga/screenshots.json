@@ -1,9 +1,0 @@
-{
-  "plugin": "random-manga",
-  "theme": "dark",
-  "shots": [
-    {"image": "shots/library.webp",
-     "caption": "A button that opens a series picked at random",
-     "page": "#/library"}
-  ]
-}

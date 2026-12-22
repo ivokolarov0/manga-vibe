@@ -65,10 +65,6 @@ msgstr ""
 msgid "90 days"
 msgstr ""
 
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "A button that opens a series picked at random"
-msgstr ""
-
 #: app/plugins/builtin/collections/collections.js
 msgid "A collection you can't see"
 msgstr ""
@@ -343,10 +339,6 @@ msgstr ""
 
 #: app/plugins/builtin/collections/__init__.py
 msgid "Adds a Collections page, a Collections button to the library and the series page, and an Add to reading list button to each book"
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Adds a Random series button to the library page, the Sidebar and the picked series' page"
 msgstr ""
 
 #: app/plugins/builtin/reading_stats/__init__.py
@@ -791,10 +783,6 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Can hide a library's series behind a password; connects to nothing"
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Can't decide what to read next? A button on the library page opens a series picked at random, and Pick another picks again. Built in."
 msgstr ""
 
 #: app/api/system.py
@@ -1491,14 +1479,6 @@ msgstr ""
 msgid "Don't match this series"
 msgstr ""
 
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Don't pick series whose reading status is Completed."
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Don't pick series whose reading status is Dropped."
-msgstr ""
-
 #: app/web/templates/shell/banners.html
 msgid "Don't show again"
 msgstr ""
@@ -1773,14 +1753,6 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Example: one zip with chapters 10 to 18 → Chapter 10, to chapter 18."
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Exclude dropped manga"
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Exclude read manga"
 msgstr ""
 
 #: app/web/static/js/reader.js
@@ -3913,22 +3885,6 @@ msgstr ""
 msgid "Nothing to change"
 msgstr ""
 
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Nothing to pick: every series here is dropped."
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Nothing to pick: every series here is read or dropped."
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Nothing to pick: every series here is read."
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Nothing to pick: there are no series here."
-msgstr ""
-
 #: app/web/static/js/app.js
 msgid "Nothing was changed"
 msgstr ""
@@ -4135,14 +4091,6 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/want_to_read/want.js
 msgid "Open"
-msgstr ""
-
-#: app/plugins/builtin/random_manga/nav.html app/plugins/builtin/random_manga/tool.html
-msgid "Open a series picked at random"
-msgstr ""
-
-#: app/plugins/builtin/random_manga/series_action.html
-msgid "Open another series picked at random"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/templates/shell/banners.html
@@ -4387,10 +4335,6 @@ msgstr ""
 msgid "Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button or F"
 msgstr ""
 
-#: app/plugins/builtin/random_manga/series_action.html
-msgid "Pick another"
-msgstr ""
-
 #: app/api/series.py
 msgid "Pick at least one file"
 msgstr ""
@@ -4585,18 +4529,6 @@ msgstr ""
 msgid "Queued for automatic matching"
 msgstr ""
 
-#: app/plugins/builtin/random_manga/nav.html app/plugins/builtin/random_manga/tool.html
-msgid "Random"
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Random manga"
-msgstr ""
-
-#: app/plugins/builtin/random_manga/tool.html
-msgid "Random series"
-msgstr ""
-
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Range"
 msgstr ""
@@ -4719,10 +4651,6 @@ msgstr ""
 
 #: app/plugins/builtin/title_matcher/__init__.py
 msgid "Reads series folder names; connects to nothing (the providers do)"
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "Reads the library and your reading status; keeps nothing and connects to nothing"
 msgstr ""
 
 #: app/plugins/builtin/filename_parser/__init__.py
@@ -5901,6 +5829,10 @@ msgstr ""
 msgid "That book is not in this series"
 msgstr ""
 
+#: app/web/templates/settings/plugins.html
+msgid "That didn't work, and is tried again within the hour: {error}"
+msgstr ""
+
 #: app/spines.py
 msgid "That doesn't look like a cover: use an upright picture of the book's front"
 msgstr ""
@@ -6363,10 +6295,6 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/api.py app/plugins/builtin/libraries/libraries.js
 msgid "This is the only library. Add another one first."
-msgstr ""
-
-#: app/plugins/builtin/random_manga/__init__.py
-msgid "This is the only series left to pick."
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -7441,6 +7369,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "{name} is no longer built in and is switched off. To keep using it, install it from {url} and switch it on again."
+msgstr ""
+
+#: app/web/templates/settings/plugins.html
+msgid "{name} is no longer built in. MangaVibe is installing it from {url}; your settings and data are kept."
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html

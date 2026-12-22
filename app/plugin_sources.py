@@ -26,6 +26,7 @@ when they're worked out by code, the owner is asked whether it may run to say th
 """
 
 import json
+import logging
 import re
 import shutil
 import threading
@@ -36,9 +37,10 @@ from urllib.parse import quote, urlparse
 import httpx
 from sqlalchemy.orm import Session
 
-from app import config, plugin_screenshots, plugin_updates as pu
-from app.plugins import CATEGORIES, Plugin, manager
+from app import activity, config, plugin_screenshots, plugin_updates as pu
+from app.plugins import CATEGORIES, MOVED, Plugin, manager
 
+log = logging.getLogger("mangavibe.plugin_sources")
 OFFICIAL = "ivokolarov0/manga-vibe"
 SOURCES_KEY = "plugin_sources"
 INDEX_FILE = "plugins.json"
@@ -51,6 +53,8 @@ FOLDER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 transport: httpx.BaseTransport | None = None  # tests put an httpx.MockTransport here (sources that aren't on GitHub)
 _cache: dict[str, dict] = {}  # url -> {"at", "name", "plugins", "error"}
 _cache_lock = threading.Lock()
+MOVED_EVERY = 15  # seconds between moved_loop()'s looks (at a dict in memory; GitHub only when one waits)
+move_errors: dict[str, str] = {}  # plugin id -> why install_moved() couldn't install it last time
 
 
 class SourceError(Exception):
@@ -320,14 +324,7 @@ def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = 
         e = find(db, url, plugin_id)
         if plugin_id in manager.plugins:
             raise pu.UpdateError(f"{e['name']} is installed already")
-        name = e["file"] or e["folder"]
-        target = config.PLUGINS_DIR / name
-        if (
-            target.exists()
-            or (e["folder"] and (config.PLUGINS_DIR / f"{name}.py").exists())
-            or (e["file"] and (config.PLUGINS_DIR / name.removesuffix(".py")).exists())
-        ):
-            raise pu.UpdateError(f"plugins/{name} is there already. Remove it first, or press Reload plugins.")
+        _check_free(e)
         repo = e["repo"]
         try:
             rel, private = pu.ask_github(
@@ -338,64 +335,158 @@ def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = 
             raise pu.UpdateError(f"Could not find {e['name']}'s newest release. {pu._why(ex, repo)}") from ex
         if not pu.TAG_RE.match(tag):
             raise pu.UpdateError("The newest release's tag isn't one MangaVibe can use")
-        q = quote(tag, safe="")
-        dl = (
-            f"https://api.github.com/repos/{repo}/zipball/{q}"
-            if e["folder"]
-            else f"https://raw.githubusercontent.com/{repo}/{q}/{quote(name)}"
-        )
-        try:
-            data, private = pu.ask_github(
-                db, repo, lambda c: download(c, dl, pu.MAX_ZIP if e["folder"] else pu.MAX_SIZE), private
-            )
-        except TooBig as ex:
-            raise pu.UpdateError(f"The downloaded {name} is too big to be a plugin") from ex
-        except Exception as ex:
-            raise pu.UpdateError(f"Could not download {name} {tag}. {pu._why(ex, repo)}") from ex
-
-        config.PLUGINS_DIR.mkdir(parents=True, exist_ok=True)
-        staging = config.PLUGINS_DIR / ".staging"
-        staging.mkdir(exist_ok=True)
-        new = staging / name
-
-        def discard() -> None:
-            if new.is_dir():
-                shutil.rmtree(new, ignore_errors=True)
-            else:
-                new.unlink(missing_ok=True)
-
-        discard()
-        try:
-            if e["folder"]:
-                new.mkdir()
-                pu._unpack_folder(data, name, new)
-            else:
-                new.write_bytes(data)
-            version = pu.check_download(new, plugin_id, e["name"], name, tag, [], accepted)
-        except pu.UpdateError:
-            discard()
-            raise
-        except Exception as ex:
-            discard()
-            raise pu.UpdateError(
-                f"{e['name']} {tag} doesn't load, so it wasn't installed: {type(ex).__name__}: {ex}"
-            ) from ex
-        try:
-            shutil.move(str(new), str(target))
-        except OSError as ex:
-            discard()
-            raise pu.UpdateError(f"Could not put {name} in the plugins folder: {ex}") from ex
-        # like Reload plugins: load() stops every plugin's threads and makes new objects, so every
-        # switched-on plugin is started again, not only the new one
-        manager.load()
-        manager.load_switches(db)
-        manager.start(db)
-        p = manager.plugins.get(plugin_id)
-        pu._update_state(
-            db, plugin_id, latest=tag, checked_at=time.time(), skipped=None, private=private or None, **pu.GOOD
-        )
-        on = p is not None and plugin_id not in manager.disabled
+        version, private = _put_in_folder(db, e, tag, private, accepted)
+        _start_again(db)
+        _installed(db, plugin_id, tag, private)
+        on = plugin_id in manager.plugins and plugin_id not in manager.disabled
         return f"{e['name']} {version} installed" + ("" if on else ". Switch it on to use it")
+
+
+def _check_free(e: dict) -> None:
+    """Raises UpdateError when the plugins folder has something by the entry's name already."""
+    name = e["file"] or e["folder"]
+    if (
+        (config.PLUGINS_DIR / name).exists()
+        or (e["folder"] and (config.PLUGINS_DIR / f"{name}.py").exists())
+        or (e["file"] and (config.PLUGINS_DIR / name.removesuffix(".py")).exists())
+    ):
+        raise pu.UpdateError(f"plugins/{name} is there already. Remove it first, or press Reload plugins.")
+
+
+def _put_in_folder(
+    db: Session, e: dict, tag: str, private: bool, accepted: list[str] | None, trusted: bool = False
+) -> tuple[str, bool]:
+    """Download the entry's release `tag`, check it and put it in the plugins folder, without loading it yet.
+    `trusted`: what its text says it uses is approved already (install_moved). Gives its version and whether
+    the repo needed the token. Raises UpdateError (NeedsApproval)."""
+    name, repo = e["file"] or e["folder"], e["repo"]
+    q = quote(tag, safe="")
+    dl = (
+        f"https://api.github.com/repos/{repo}/zipball/{q}"
+        if e["folder"]
+        else f"https://raw.githubusercontent.com/{repo}/{q}/{quote(name)}"
+    )
+    try:
+        data, private = pu.ask_github(
+            db, repo, lambda c: download(c, dl, pu.MAX_ZIP if e["folder"] else pu.MAX_SIZE), private
+        )
+    except TooBig as ex:
+        raise pu.UpdateError(f"The downloaded {name} is too big to be a plugin") from ex
+    except Exception as ex:
+        raise pu.UpdateError(f"Could not download {name} {tag}. {pu._why(ex, repo)}") from ex
+
+    new = config.PLUGINS_DIR / ".staging" / name
+
+    def discard() -> None:
+        if new.is_dir():
+            shutil.rmtree(new, ignore_errors=True)
+        else:
+            new.unlink(missing_ok=True)
+
+    try:
+        new.parent.mkdir(parents=True, exist_ok=True)
+        discard()
+        if e["folder"]:
+            new.mkdir()
+            pu._unpack_folder(data, name, new)
+        else:
+            new.write_bytes(data)
+        if trusted:
+            accepted = pu.declared_permissions(new, e["id"])
+        version = pu.check_download(new, e["id"], e["name"], name, tag, [], accepted)
+    except pu.UpdateError:
+        discard()
+        raise
+    except Exception as ex:
+        discard()
+        raise pu.UpdateError(
+            f"{e['name']} {tag} doesn't load, so it wasn't installed: {type(ex).__name__}: {ex}"
+        ) from ex
+    try:
+        shutil.move(str(new), str(config.PLUGINS_DIR / name))
+    except OSError as ex:
+        discard()
+        raise pu.UpdateError(f"Could not put {name} in the plugins folder: {ex}") from ex
+    return version, private
+
+
+def _start_again(db: Session) -> None:
+    """Like Reload plugins: load() stops every plugin's threads and makes new objects, so every switched-on
+    plugin is started again, not only a new one."""
+    manager.load()
+    manager.load_switches(db)
+    manager.start(db)
+
+
+def _installed(db: Session, plugin_id: str, tag: str, private: bool) -> None:
+    pu._update_state(
+        db, plugin_id, latest=tag, checked_at=time.time(), skipped=None, private=private or None, **pu.GOOD
+    )
+
+
+# ---------------- built-in plugins that moved to a repo of their own ----------------
+
+
+def moving() -> dict[str, dict]:
+    """The plugins someone had on when they stopped being built in, that aren't installed yet."""
+    return {pid: m for pid, m in manager.moved.items() if "version" in m}
+
+
+def install_moved(db: Session) -> list[str]:
+    """Install what moving() lists, each at the release MOVED names, so an update takes no feature away. Its
+    settings and data stayed in the database, and it's on as before. All are downloaded first and then loaded
+    together. One that fails is left for the next try, with why in move_errors (Settings → Plugins shows it).
+    Gives the ids that were installed; never raises UpdateError."""
+    done: dict[str, tuple[str, bool]] = {}
+    with pu._lock:
+        for pid, m in moving().items():
+            e = {"id": pid, "name": m["name"], "repo": m["repo"], "folder": m["folder"], "file": None}
+            try:
+                _check_free(e)
+                _, private = _put_in_folder(db, e, m["version"], False, None, trusted=True)
+            except pu.UpdateError as ex:
+                move_errors[pid] = str(ex)
+                log.warning("Could not install %s from its own repo: %s", pid, ex)
+                continue
+            move_errors.pop(pid, None)
+            done[pid] = (m["version"], private)
+        if done:
+            _start_again(db)
+            for pid, (tag, private) in done.items():
+                _installed(db, pid, tag, private)
+    for pid, (tag, _) in done.items():
+        p = manager.plugins.get(pid)
+        log.info("%s isn't built in any more: installed %s from its own repo", pid, tag)
+        activity.log(
+            "plugin.installed",
+            p.name if p else pid,
+            target=("plugin", pid),
+            details={"to": p.version if p else None, "source": MOVED[pid]["url"]},
+        )
+    return list(done)
+
+
+def moved_loop() -> None:
+    """Background thread: install_moved() right after the start, and again after a failure (in a minute, then 2,
+    4, ... up to an hour). It keeps looking, since restoring a backup from before a move brings one too. Not one
+    of the update checks AUTO_UPDATE=0 turns off: it only asks GitHub for a plugin that was in use."""
+    from app.db import SessionLocal
+
+    failures, due = 0, 0.0
+    while True:
+        waiting = moving()
+        if not waiting:
+            failures, due = 0, 0.0
+        elif time.monotonic() >= due:
+            try:
+                with SessionLocal() as db:
+                    install_moved(db)
+            except Exception:
+                log.exception("Could not install the plugins that moved")
+            if moving():
+                due = time.monotonic() + min(60 * 2**failures, 3600)
+                failures = min(failures + 1, 10)
+        time.sleep(MOVED_EVERY)
 
 
 # ---------------- uninstalling ----------------

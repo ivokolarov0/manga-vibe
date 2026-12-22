@@ -1342,6 +1342,26 @@ Plugin API version, and the app works after every one.
 - **The plugin's tests don't ask for complete translations**, only that the files can be read and keep their
   placeholders: else every new text in the app would fail them.
 
+### Built-in plugins that move to a repo of their own
+
+- **Extras move out one by one**, each to a `manga-vibe-ext-*` repo with its own releases: features not everyone
+  uses, which need only the SDK. Random manga is the first. Activity log, Offline reading and Optimize stay built
+  in (owner's decision).
+- **An update takes nothing away.** Whoever had one on gets it installed by itself (`install_moved()` in
+  app/plugin_sources.py, a background thread right after the start). Its id, settings and tables are the same, so
+  it carries on where the built-in one stopped. Remote control (MCP) only gave a notice and started off, on
+  purpose: it's a way into the app. These aren't.
+- **The release is named in `MOVED`**, not "the newest": it's the one this MangaVibe was checked with, and it asks
+  for what the built-in plugin was already doing, so there's nothing for the owner to approve. A later release is
+  an ordinary update, with new permissions asked for.
+- **What still has to move is worked out, not saved** (seen before, on, not there, never arrived): a failed
+  download is tried again (after a minute, then 2, 4, ... up to an hour), and so is a backup from before the move
+  imported later. Once one has loaded from the plugins folder it's in `plugins_moved_in`, so uninstalling it, or
+  deleting its folder, doesn't bring it back.
+- **One that was off isn't downloaded**, and a new install starts without them (Get plugins has them).
+- **Not stopped by `AUTO_UPDATE=0`**: that turns off looking for updates. This asks GitHub once, only for something
+  that was in use, and without it a feature would vanish on a server updated by hand.
+
 ### Export and import (issue #262)
 
 - **One .zip**: `manifest.json` (app, file format, schema = migrations the database has had, version,
@@ -1376,9 +1396,11 @@ Plugin API version, and the app works after every one.
   work whatever the plugins do. Admins only. Export is a plain download link; import sends the file as
   the request body (not a form), written straight to the data volume.
 
-### Random manga as a built-in plugin (Plugin API 28, issue #275)
+### Random manga (Plugin API 28, issue #275)
 
-- **A built-in plugin, not core**: `app/plugins/builtin/random_manga/`, using only the SDK and the query
+- **A plugin, not core**: built in at first, now
+  [manga-vibe-ext-random-manga](https://github.com/ivokolarov0/manga-vibe-ext-random-manga) (see
+  [Built-in plugins that move](#built-in-plugins-that-move-to-a-repo-of-their-own)), using only the SDK and the query
   API. Buttons in the existing `library-tools`, `nav-items` and `series-actions` slots; switched off,
   nothing is left on the page.
 - **Picked on the server**, with `ORDER BY random()` over the same series the library grid starts from

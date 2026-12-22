@@ -556,8 +556,16 @@ def list_plugins(db: Session = Depends(get_db)) -> dict:
         "jobs": plugins.jobs_info(),  # the parts of the app plugins do, and which do them now
         # the jobs drawn when the page is put together: switching a plugin for one reloads the page
         "page_jobs": sorted(PAGE_JOBS),
-        # built-in plugins someone used that are now installed from their own repo
-        "moved": [{"id": pid, **m} for pid, m in plugins.moved.items()],
+        # built-in plugins someone used that are now installed from their own repo; one with a `version` is
+        # being installed by MangaVibe, `error` is why that failed last time
+        "moved": [
+            {
+                "id": pid,
+                **m,
+                **({"error": plugin_sources.move_errors[pid]} if pid in plugin_sources.move_errors else {}),
+            }
+            for pid, m in plugins.moved.items()
+        ],
         # where the token for private plugin repos comes from: "settings", "env" or "" (never the token)
         "github_token": plugin_updates.token_source(db),
     }

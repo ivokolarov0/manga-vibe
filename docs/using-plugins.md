@@ -52,6 +52,13 @@ flowchart LR
 | [Official chapters](https://github.com/ivokolarov0/manga-vibe-ext-official-chapters) | Finds how many chapters a series really has, since AniList's count is often wrong or behind. Checks the series' official Japanese sites and MangaUpdates, and searches the web (free, no account) when they have no number. Every source is listed with its number under **Details**, so you can compare them. Optional: Ollama (e.g. gemma4) to read pages and search results it has no parser for. |
 | [Remote control (MCP)](https://github.com/ivokolarov0/manga-vibe-mcp) | Lets an assistant (Claude, or any app that speaks MCP) use MangaVibe for you: search, read, turn pages, change settings and press any button on an open screen. The base for voice control. Each person makes their own keys; a key acts as them. A folder plugin: copy its `mcp` folder into `plugins`. |
 | [Light novel reader](https://github.com/ivokolarov0/manga-vibe-light-novel) | Reads light novels (EPUBs that are text, not pictures) as text: the book's contents, font, size, spacing, four colour themes, and pages or scrolling. Picks up where you left off, inside the chapter too, and progress and tracker sync work as for manga. Without it, these books are listed under **Needs attention → Not supported**. A folder plugin: copy its `light_novel` folder into `plugins`. |
+| [Random manga](https://github.com/ivokolarov0/manga-vibe-ext-random-manga) | For when you can't decide what to read next: a button on the library page opens a series picked at random, and **Pick another** on its page picks again. Leaves out series you've read or dropped, unless you say otherwise. |
+
+> [!NOTE]
+> **Random manga was part of MangaVibe before.** If you had it on, MangaVibe installs it by itself after the
+> update, from its own repo, with your settings and data as they were. It needs the internet for that; until it
+> worked, **Settings → Plugins** says so and it's tried again. A new install starts without it: get it under
+> **Get more**.
 
 > [!WARNING]
 > **Only install plugins you trust.** A plugin is code that runs inside MangaVibe with full access
@@ -126,22 +133,6 @@ extra; when one site is down, the other's rows still show.
 
 Adult series are left out unless **Settings → Metadata → Include adult titles** is on. Switch the plugin
 off in **Settings → Plugins** and the series page shows nothing extra.
-
----
-
-## Random manga (built in)
-
-For when you can't decide what to read next. **Random** on the library page (next to Filter and Sort; on
-phones just its shuffle icon), or in the **Sidebar**'s column on wide screens, opens a series picked at random from the
-library shown: the library you picked, never a locked one. Its page then has **Pick another**, to pick
-again without going back. A series picked lately comes up again only once the others are used up.
-
-- **Exclude read manga** (on by default): series whose reading status is *Completed* are left out.
-- **Exclude dropped manga** (on by default): series whose reading status is *Dropped* are left out.
-
-The reading status is the one the series page shows: the one you picked, or else worked out from what
-you've read. When the settings leave nothing to pick, it says so. Each person picks by their own
-reading status. Switch the plugin off in **Settings → Plugins** and its buttons go away.
 
 ---
 

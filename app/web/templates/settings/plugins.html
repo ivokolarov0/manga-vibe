@@ -51,7 +51,7 @@
           <!-- ---------------- Your plugins ---------------- -->
           <div class="plugin-pane" data-tab-panel="installed" x-show="pf.tab === 'installed'">
             <!-- plugins that failed to load (they aren't in the list), and built-in plugins you used that moved
-                 to a repo of their own (switched off until installed) -->
+                 to a repo of their own (switched off until installed, or being installed by MangaVibe) -->
             <div class="plugin-look err" role="region" aria-label="{{ t('Failed to load') }}" x-show="pluginErrorCount || pluginsMoved.length">
               <div class="plugin-look-head">
                 <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
@@ -62,9 +62,14 @@
                 <div class="plugin-look-row"><span class="plugin-text"><strong x-text="f"></strong><small x-text="e"></small></span></div>
               </template>
               <template x-for="m in pluginsMoved" :key="m.id">
-                <div class="plugin-look-row"><span class="plugin-text"><small>{{ t("{name} is no longer built in and is switched off. To keep using it, install it from {url} and switch it on again.",
+                <div class="plugin-look-row"><span class="plugin-text"><small x-show="!m.version">{{ t("{name} is no longer built in and is switched off. To keep using it, install it from {url} and switch it on again.",
                                   name='<strong x-text="m.name"></strong>'|safe,
-                                  url='<a :href="m.url" target="_blank" rel="noopener" x-text="m.url"></a>'|safe) }}</small></span></div>
+                                  url='<a :href="m.url" target="_blank" rel="noopener" x-text="m.url"></a>'|safe) }}</small>
+                  <small x-show="m.version">{{ t("{name} is no longer built in. MangaVibe is installing it from {url}; your settings and data are kept.",
+                                  name='<strong x-text="m.name"></strong>'|safe,
+                                  url='<a :href="m.url" target="_blank" rel="noopener" x-text="m.url"></a>'|safe) }}</small>
+                  <small x-show="m.error">{{ t("That didn't work, and is tried again within the hour: {error}",
+                                  error='<span x-text="m.error"></span>'|safe) }}</small></span></div>
               </template>
             </div>
             <!-- updates: each with What's new and Update, and Update all when there are several -->

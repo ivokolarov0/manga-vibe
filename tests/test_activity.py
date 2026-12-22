@@ -227,11 +227,11 @@ def test_metadata_by_hand(client, fresh):
 
 
 def test_a_plugin_switched_off_and_on(client, fresh):
-    assert client.put("/api/plugins/random-manga", json={"enabled": False}).status_code == 200
-    assert client.put("/api/plugins/random-manga", json={"enabled": False}).status_code == 200  # no change
-    assert client.put("/api/plugins/random-manga", json={"enabled": True}).status_code == 200
+    assert client.put("/api/plugins/offline-reading", json={"enabled": False}).status_code == 200
+    assert client.put("/api/plugins/offline-reading", json={"enabled": False}).status_code == 200  # no change
+    assert client.put("/api/plugins/offline-reading", json={"enabled": True}).status_code == 200
     off = one(client, "plugin.disabled")
-    assert (off["summary"], off["target"], off["user_id"]) == ("Random manga", ["plugin", "random-manga"], 1)
+    assert (off["summary"], off["target"], off["user_id"]) == ("Offline reading", ["plugin", "offline-reading"], 1)
     assert kinds(client) == ["plugin.enabled", "plugin.disabled"]
 
 
@@ -301,7 +301,7 @@ def test_search_dates_people_and_targets(client, fresh):
     sid = next(s["id"] for s in client.get("/api/series").json()["items"] if s["title"] == "Series B")
     activity.log("series.moved", "Series B", target=("series", sid), details={"to": "Comics 100%"})
     activity.log("series.deleted", "Long Gone", target=("series", 999999))
-    activity.log("plugin.enabled", "Random manga", target=("plugin", "random-manga"))
+    activity.log("plugin.enabled", "Offline reading", target=("plugin", "offline-reading"))
     with users.acting_as(users.User(7, "Mira")):  # a person's entry: logged as from a request
         token = activity._request.set({"type": "http", "client": ("10.1.2.3", 1)})
         try:
@@ -320,7 +320,7 @@ def test_search_dates_people_and_targets(client, fresh):
     assert entries(client, until=(now - timedelta(minutes=5)).isoformat()) == []
     # the targets still there get a link on the page
     there = {e["summary"]: e["target_exists"] for e in entries(client)}
-    assert there == {"Series B": True, "Long Gone": False, "Random manga": True, "mira_x": False}
+    assert there == {"Series B": True, "Long Gone": False, "Offline reading": True, "mira_x": False}
     # who, for the filter: System and Mira (the latest name each had)
     people = client.get("/api/plugins/activity-log/api/people").json()
     assert {(p["id"], p["name"]) for p in people} == {(None, ""), (7, "Mira")}

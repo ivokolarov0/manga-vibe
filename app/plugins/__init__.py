@@ -78,8 +78,21 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
 log = logging.getLogger("mangavibe.plugins")
 API_VERSION = 94
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
-# built-in plugins that moved to a repo of their own: id -> its name and where to get it now
-MOVED = {"mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"}}
+# built-in plugins that moved to a repo of their own: id -> its name and where to get it now. One with a `repo`,
+# a `folder` and a `version` (the release's tag) is installed from there by itself after the update, for whoever
+# had it on (plugin_sources.install_moved): that very release, which this MangaVibe was checked with, does and
+# asks for what the built-in one did, so nobody has to approve it. Later releases are the owner's to install.
+MOVED: dict[str, dict[str, str]] = {
+    "mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"},
+    "random-manga": {
+        "name": "Random manga",
+        "url": "https://github.com/ivokolarov0/manga-vibe-ext-random-manga",
+        "repo": "ivokolarov0/manga-vibe-ext-random-manga",
+        "folder": "random_manga",
+        "version": "v1.0.0",
+    },
+}
+ARRIVED_KEY = "plugins_moved_in"  # the setting: the moved plugins that were installed from their own repo once
 # exclusive job -> the built-in plugin that became its default in a later version. Once, on the update, it
 # takes the job over from the old built-in default, unless the owner picked a plugin for that job
 # (jobs_chosen) or one they installed does it. The sidebar became the navigation (redesign, issue #303).
@@ -1579,11 +1592,25 @@ class PluginManager:
         """A built-in plugin that moved to its own repo (MOVED) is gone after the update. Forget it was
         seen and switch it off, so installing it later starts it off like any new plugin (old keys
         don't come back to life on their own); and remember to tell the owner where it went
-        (plugins_moved, shown in Settings -> Plugins until it is installed again)."""
+        (plugins_moved, shown in Settings -> Plugins until it is installed again).
+
+        One that moves by itself (a `version` in MOVED) keeps its switch instead: until it's installed it's in
+        `moved` when it was on. That is worked out each time, not saved, so an install that failed is tried
+        again and a restored backup from before the move moves too. Once it has loaded from the plugins folder
+        (ARRIVED_KEY) it's a plugin like any other: deleting it doesn't bring it back."""
         from app.db import get_setting, set_setting
 
-        moved = set(get_setting(db, "plugins_moved", []) or [])
-        gone = {pid for pid in MOVED if pid in known and pid not in self.plugins}
+        by_itself = {pid for pid, m in MOVED.items() if "version" in m}
+        arrived = set(get_setting(db, ARRIVED_KEY, []) or [])
+        new = {pid for pid in by_itself if pid in self.plugins and not self.is_builtin(pid)} - arrived
+        if new:
+            arrived |= new
+            set_setting(db, ARRIVED_KEY, sorted(arrived))
+            db.commit()
+        waiting = {pid for pid in by_itself & known if pid not in self.plugins} - self.disabled - arrived
+
+        moved = set(get_setting(db, "plugins_moved", []) or []) - by_itself
+        gone = {pid for pid in MOVED if pid in known and pid not in self.plugins} - by_itself
         if gone:
             moved |= {pid for pid in gone if pid not in self.disabled}  # only those someone used
             known -= gone
@@ -1594,7 +1621,7 @@ class PluginManager:
         if gone or back:
             set_setting(db, "plugins_moved", sorted(moved - back))
             db.commit()
-        self.moved = {pid: MOVED[pid] for pid in sorted(moved - back) if pid in MOVED}
+        self.moved = {pid: MOVED[pid] for pid in sorted((moved - back) | waiting) if pid in MOVED}
 
     def series_conditions_for(self, db: Session, user: User | int) -> list:
         """What this person may see outside a request (a thread, a job, a digest; #479): every enabled
