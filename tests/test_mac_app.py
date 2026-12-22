@@ -24,10 +24,10 @@ mac = _load("mv_mac_desktop", "desktop/mac.py")
 def test_app_files_are_what_the_updater_compares():
     """Resources/base has copies of what INSTALLER_FILES["mac"] names, under the same names."""
     files = updater.INSTALLER_FILES["mac"]
+    assert make_app.BASE_FILES == files
     for name in make_app.INSTALL_FILES:
         assert files[f"desktop/{name}"] == name and (ROOT / "desktop" / name).is_file()
     assert files["mac/make-app.py"] == "make-app.py" and files["mac/stub.c"] == "stub.c"
-    assert set(files.values()) == {*make_app.INSTALL_FILES, "make-app.py", "stub.c"}
     assert (ROOT / "mac" / "stub.c") == make_app.STUB
 
 
@@ -212,14 +212,14 @@ def test_quit_while_the_app_restarts_leaves_nothing_running(app):
 
 
 def test_full_screen_size_isnt_kept(app):
-    app.screen_sizes = [(1728, 1117)]
+    app.screen_rects = [(0, 0, 1728, 1117)]
     app._on_resized(1200, 800)
     app._on_resized(1728, 1117)  # the green button: full screen
     assert (app.prefs["width"], app.prefs["height"]) == (1200, 800)
 
 
-def test_size_and_place_are_remembered(app, monkeypatch):
-    monkeypatch.setattr(mac, "screens", lambda: [(0, 0, 1920, 1080)])
+def test_size_and_place_are_remembered(app):
+    app.screen_rects = [(0, 0, 1920, 1080)]
     app._on_resized(1000, 700)
     app._on_moved(40, 50)
     app._on_resized(200, 100)  # smaller than the window may be: not kept
@@ -230,10 +230,10 @@ def test_size_and_place_are_remembered(app, monkeypatch):
 
 def test_on_a_screen():
     rects = [(0, 0, 1440, 900), (1440, -200, 2560, 1440)]  # a second display, higher up
-    assert mac.on_a_screen(100, 100, 1000, rects)
-    assert mac.on_a_screen(2000, -150, 1000, rects)
-    assert not mac.on_a_screen(5000, 100, 1000, rects)
-    assert mac.on_a_screen(5000, 100, 1000, [])  # no screens known: where it was
+    assert mac.shared.on_a_screen(100, 100, 1000, rects)
+    assert mac.shared.on_a_screen(2000, -150, 1000, rects)
+    assert not mac.shared.on_a_screen(5000, 100, 1000, rects)
+    assert mac.shared.on_a_screen(5000, 100, 1000, [])  # no screens known: where it was
 
 
 def test_start_at_login(tmp_path, monkeypatch):
@@ -255,7 +255,7 @@ def test_start_at_login(tmp_path, monkeypatch):
 
 def test_second_start_shows_the_window(tmp_path):
     shown, quit_ = [], []
-    listener = mac._ShowListener(tmp_path, lambda: shown.append(1), lambda: quit_.append(1))
+    listener = mac.shared.ShowListener(tmp_path, lambda: shown.append(1), lambda: quit_.append(1))
     listener.start()
     try:
         assert mac.ask_running_to_show(tmp_path) and shown == [1]
@@ -317,27 +317,27 @@ def test_first_run_is_asked_only_without_settings(tmp_path, monkeypatch):
 
 def test_check_setup(tmp_path):
     free = lambda port: port != 8090  # 8090 is taken here
-    ok = mac.check_setup({"folders": [str(tmp_path), " "], "port": "9000", "lan": True}, free)
+    ok = mac.shared.check_setup({"folders": [str(tmp_path), " "], "port": "9000", "lan": True}, free)
     assert ok == {"port": 9000, "library_paths": [str(tmp_path)], "host": "0.0.0.0"}
-    assert mac.check_setup({"folders": [], "port": 9000}, free)["host"] == "127.0.0.1"  # only this Mac
-    assert "used by another program" in mac.check_setup({"port": 8090}, free)["error"]
-    assert "1 to 65535" in mac.check_setup({"port": "x"}, free)["error"]
-    assert "1 to 65535" in mac.check_setup({"port": 70000}, free)["error"]
-    assert "isn't there" in mac.check_setup({"port": 9000, "folders": [str(tmp_path / "gone")]}, free)["error"]
+    assert mac.shared.check_setup({"folders": [], "port": 9000}, free)["host"] == "127.0.0.1"  # only this Mac
+    assert "used by another program" in mac.shared.check_setup({"port": 8090}, free)["error"]
+    assert "1 to 65535" in mac.shared.check_setup({"port": "x"}, free)["error"]
+    assert "1 to 65535" in mac.shared.check_setup({"port": 70000}, free)["error"]
+    assert "isn't there" in mac.shared.check_setup({"port": 9000, "folders": [str(tmp_path / "gone")]}, free)["error"]
 
 
 def test_first_run_saves_once_then_starts(app, monkeypatch, tmp_path):
     app.first_run = True
     app.set_up.clear()
     app.data = tmp_path / "Application Support" / "MangaVibe"  # a new Mac: not there yet
-    monkeypatch.setattr(mac, "_port_free", lambda port: True)
+    monkeypatch.setattr(mac.shared, "_port_free", lambda port: True)
     api = mac.SetupApi(app)
     assert api.save({"port": "nope"})["error"] and not app.set_up.is_set()
     assert api.save({"folders": [str(tmp_path)], "port": 9100, "lan": False}) == {"ok": True}
     assert app.url == "http://localhost:9100/"  # Open in browser: the chosen port, before it answers
     saved = json.loads((app.data / "launcher.json").read_text())
     assert saved == {"port": 9100, "library_paths": [str(tmp_path)], "host": "127.0.0.1"}
-    assert app.set_up.is_set() and ("load_html", mac.LOADING) in app.window.calls  # "Starting MangaVibe…"
+    assert app.set_up.is_set() and ("load_html", mac.shared.LOADING) in app.window.calls  # "Starting MangaVibe…"
     # the app's own pages get the same window.pywebview.api: they can't change the settings with it
     assert "error" in api.save({"folders": [], "port": 9200})
     assert json.loads((app.data / "launcher.json").read_text())["port"] == 9100
@@ -352,7 +352,10 @@ def test_closing_the_first_run_page_quits(app, monkeypatch):
 
 
 def test_try_app_waits_for_the_launchers_line():
-    """mac/try-app.py waits for the line the launcher logs once it has seen the app answer."""
-    try_app = _load("mv_try_app", "mac/try-app.py")
-    message = try_app.UP_LINE.removeprefix("[launcher] ")  # log() puts "[launcher] " before each message
+    """desktop/trying.py waits for the lines the launcher logs: when it has seen the app answer, and when it stops."""
+    trying = _load("mv_trying", "desktop/trying.py")
+    for script in ("mac/try-app.py", "linux/try-app.py"):  # they find it, and all they import from it
+        assert _load("mv_try_app", script).update_rounds
+    assert 'log("Stopping MangaVibe, as the system asked")' in (ROOT / "desktop" / "launcher.py").read_text()
+    message = trying.UP_LINE.removeprefix("[launcher] ")  # log() puts "[launcher] " before each message
     assert f'log(f"{message}' in (ROOT / "desktop" / "launcher.py").read_text()

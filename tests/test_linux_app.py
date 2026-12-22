@@ -274,14 +274,14 @@ def test_size_and_place_are_remembered(app):
     app._on_moved(5000, 50)  # on a monitor that is gone
     assert app._place() == (1000, 700, None, None)
     app.prefs.update(width="x")
-    assert app._place()[:2] == linux.DEFAULT_SIZE
+    assert app._place()[:2] == linux.shared.DEFAULT_SIZE
 
 
 def test_on_a_screen():
     rects = [(0, 0, 1920, 1080), (1920, -200, 2560, 1440)]
-    assert linux.on_a_screen(100, 100, 1000, rects) and linux.on_a_screen(2000, -150, 1000, rects)
-    assert not linux.on_a_screen(5000, 100, 1000, rects)
-    assert linux.on_a_screen(5000, 100, 1000, [])  # nothing known (Wayland): where it was
+    assert linux.shared.on_a_screen(100, 100, 1000, rects) and linux.shared.on_a_screen(2000, -150, 1000, rects)
+    assert not linux.shared.on_a_screen(5000, 100, 1000, rects)
+    assert linux.shared.on_a_screen(5000, 100, 1000, [])  # nothing known (Wayland): where it was
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Linux paths in the entry")
@@ -393,7 +393,7 @@ def test_linked_libs():
 
 def test_second_start_shows_the_window(tmp_path):
     shown, quit_ = [], []
-    listener = linux._ShowListener(tmp_path, lambda: shown.append(1), lambda: quit_.append(1))
+    listener = linux.shared.ShowListener(tmp_path, lambda: shown.append(1), lambda: quit_.append(1))
     listener.start()
     try:
         assert linux.ask_running_to_show(tmp_path) and shown == [1]
@@ -427,12 +427,12 @@ def test_first_run_is_asked_only_without_settings(tmp_path, monkeypatch):
 
 def test_check_setup(tmp_path):
     free = lambda port: port != 8090  # 8090 is taken here
-    ok = linux.check_setup({"folders": [str(tmp_path), " "], "port": "9000", "lan": True}, free)
+    ok = linux.shared.check_setup({"folders": [str(tmp_path), " "], "port": "9000", "lan": True}, free)
     assert ok == {"port": 9000, "library_paths": [str(tmp_path)], "host": "0.0.0.0"}
-    assert linux.check_setup({"folders": [], "port": 9000}, free)["host"] == "127.0.0.1"  # only this computer
-    assert "used by another program" in linux.check_setup({"port": 8090}, free)["error"]
-    assert "1 to 65535" in linux.check_setup({"port": "x"}, free)["error"]
-    assert "isn't there" in linux.check_setup({"port": 9000, "folders": [str(tmp_path / "gone")]}, free)["error"]
+    assert linux.shared.check_setup({"folders": [], "port": 9000}, free)["host"] == "127.0.0.1"  # only this computer
+    assert "used by another program" in linux.shared.check_setup({"port": 8090}, free)["error"]
+    assert "1 to 65535" in linux.shared.check_setup({"port": "x"}, free)["error"]
+    assert "isn't there" in linux.shared.check_setup({"port": 9000, "folders": [str(tmp_path / "gone")]}, free)["error"]
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Linux paths in the entries")
@@ -440,7 +440,7 @@ def test_first_run_saves_once_then_starts(app, monkeypatch, tmp_path, xdg):
     app.first_run = True
     app.set_up.clear()
     app.data = tmp_path / "share" / "mangavibe"  # a new computer: not there yet
-    monkeypatch.setattr(linux, "_port_free", lambda port: True)
+    monkeypatch.setattr(linux.shared, "_port_free", lambda port: True)
     api = linux.SetupApi(app)
     assert api.defaults()["offer_menu"] is False  # not an AppImage: install.sh adds the menu entry
     monkeypatch.setenv("APPIMAGE", str(tmp_path / "MangaVibe.AppImage"))
@@ -450,7 +450,7 @@ def test_first_run_saves_once_then_starts(app, monkeypatch, tmp_path, xdg):
     assert app.url == "http://localhost:9100/"  # Open in browser: the chosen port, before it answers
     saved = json.loads((app.data / "launcher.json").read_text())
     assert saved == {"port": 9100, "library_paths": [str(tmp_path)], "host": "127.0.0.1"}
-    assert app.set_up.is_set() and ("load_html", linux.LOADING) in app.window.calls
+    assert app.set_up.is_set() and ("load_html", linux.shared.LOADING) in app.window.calls
     assert f"Exec={tmp_path}/MangaVibe.AppImage\n" in linux.menu_entry_file().read_text()  # added to the menu
     assert api.defaults()["offer_menu"] is False  # it is there now
     # the app's own pages get the same window.pywebview.api: they can't change the settings with it
@@ -522,7 +522,7 @@ def test_an_appimage_leaves_an_installed_folders_entries_alone(tmp_path, xdg, mo
 
 
 def test_port_suggestion_stays_a_port():
-    assert "65534" in linux.check_setup({"port": 65535}, lambda port: False)["error"]
+    assert "65534" in linux.shared.check_setup({"port": 65535}, lambda port: False)["error"]
 
 
 def test_every_release_gets_the_linux_files():

@@ -100,7 +100,7 @@ def test_show_brings_back_a_maximized_window(app):
 
 def test_without_a_window_the_tray_uses_the_browser(app, monkeypatch):
     opened = []
-    monkeypatch.setattr(desktop.webbrowser, "open", opened.append)
+    monkeypatch.setattr(desktop.shared.webbrowser, "open", opened.append)
     app.window = None
     app.on_up("http://localhost:8090/")
     app.show()
@@ -109,7 +109,7 @@ def test_without_a_window_the_tray_uses_the_browser(app, monkeypatch):
 
 def test_started_with_windows_opens_nothing(app, monkeypatch):
     opened = []
-    monkeypatch.setattr(desktop.webbrowser, "open", opened.append)
+    monkeypatch.setattr(desktop.shared.webbrowser, "open", opened.append)
     app.window, app.start_hidden = None, True
     app.on_up("http://localhost:8090/")
     assert opened == []
@@ -121,12 +121,12 @@ def test_place_is_remembered(tmp_path):
     w, h, _, _ = d._place()
     assert (w, h) == (900, 640)
     (tmp_path / "window.json").write_text("{broken")
-    assert desktop.Desktop(tmp_path, tmp_path, "u", print)._place()[:2] == desktop.DEFAULT_SIZE
+    assert desktop.Desktop(tmp_path, tmp_path, "u", print)._place()[:2] == desktop.shared.DEFAULT_SIZE
 
 
 def test_second_start_shows_the_window(tmp_path):
     shown = threading.Event()
-    listener = desktop._ShowListener(tmp_path, shown.set)
+    listener = desktop.shared.ShowListener(tmp_path, shown.set)
     listener.start()
     try:
         assert desktop.ask_running_to_show(tmp_path)
@@ -165,7 +165,7 @@ def test_failed_webview2_gets_a_new_window_then_the_browser(app, monkeypatch):
     """WebView2 can't start (e.g. the last MangaVibe's WebView2 still holds the folder): a new
     window is made, and after 3 failures MangaVibe opens in the browser."""
     opened, made = [], []
-    monkeypatch.setattr(desktop.webbrowser, "open", opened.append)
+    monkeypatch.setattr(desktop.shared.webbrowser, "open", opened.append)
 
     def make(hidden):
         made.append(FakeWindow())
@@ -278,7 +278,7 @@ def test_headless_runs_only_the_server(tmp_path, monkeypatch):
 def test_installer_asks_the_running_app_to_quit(tmp_path):
     """launcher.py --quit: the running launcher gets "quit", as from its tray's Quit."""
     quit_ = threading.Event()
-    listener = desktop._ShowListener(tmp_path, lambda: None, quit_.set)
+    listener = desktop.shared.ShowListener(tmp_path, lambda: None, quit_.set)
     listener.start()
     try:
         assert desktop.ask_running(tmp_path, "quit")
@@ -412,6 +412,7 @@ def test_folder_files_come_from_desktop():
     from app import updater
 
     mf = _load("mv_make_folder_files", "make-folder.py", "windows")
+    assert mf.BASE_FILES == updater.INSTALLER_FILES["windows"]
     for name in mf.INSTALL_FILES:
         assert (ROOT / "desktop" / name).is_file()
         assert updater.INSTALLER_FILES["windows"][f"desktop/{name}"] == name

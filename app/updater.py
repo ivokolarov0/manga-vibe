@@ -17,10 +17,10 @@ How it works (see DECISIONS.md, "Auto-update"):
 - A version that fails to start three times is put back by the entrypoint (DATA_DIR/code/failed).
 - The desktop apps (Windows #365, Mac #375, Linux #376; desktop/launcher.py) work the same way:
   the base/ folder of the install holds the image's copies, its app/ is the built-in code and
-  launcher.py the entrypoint. A changed launcher.py, the platform's window and tray module or its
-  build script (which picks the Python and 7-Zip) needs a new installer (INSTALLER_FILES: only that
-  platform's files count, so a Mac-only change doesn't stop Windows updating), and restart() exits
-  with RESTART_EXIT for the launcher to start the app again.
+  launcher.py the entrypoint. A changed launcher.py, shared.py or building.py (what the windows and the
+  builds of all three share), the platform's window and tray module or its build script (which picks
+  the Python and 7-Zip) needs a new installer (INSTALLER_FILES: a Mac-only change doesn't stop Windows
+  updating), and restart() exits with RESTART_EXIT for the launcher to start the app again.
 
 Going back (Settings -> Updates, "Go back to an earlier version"): any earlier release, the
 versions still on disk (no download) or the code built into the image. The version that was left
@@ -62,21 +62,27 @@ log = logging.getLogger("mangavibe.update")
 CHECK_EVERY = 24 * 3600
 # repo path -> its copy in the base (IMAGE_DIR): a version that changes one of them needs a new image/installer
 IMAGE_FILES = {"Dockerfile": "Dockerfile", "docker/entrypoint.sh": "entrypoint.sh"}
-# the same for each desktop app (install_kind()): the launcher, the platform's window and tray, its build
+# the same for the desktop apps: what all of them have (the launcher, what their windows and builds share), and for
+# each (install_kind()) the platform's window and tray, and its build
+ALL_INSTALLERS = {
+    "desktop/launcher.py": "launcher.py",
+    "desktop/shared.py": "shared.py",
+    "desktop/building.py": "building.py",
+}
 INSTALLER_FILES = {
     "windows": {
-        "desktop/launcher.py": "launcher.py",
+        **ALL_INSTALLERS,
         "desktop/windows.py": "windows.py",
         "windows/make-folder.py": "make-folder.py",
     },
     "mac": {
-        "desktop/launcher.py": "launcher.py",
+        **ALL_INSTALLERS,
         "desktop/mac.py": "mac.py",
         "mac/make-app.py": "make-app.py",
         "mac/stub.c": "stub.c",
     },  # the app's program
     "linux": {
-        "desktop/launcher.py": "launcher.py",
+        **ALL_INSTALLERS,
         "desktop/linux.py": "linux.py",
         "linux/make-app.py": "make-app.py",
         "linux/mangavibe.sh": "mangavibe.sh",

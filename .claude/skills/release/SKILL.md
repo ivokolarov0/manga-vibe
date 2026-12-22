@@ -62,8 +62,9 @@ users have to pull the image):
 git diff --stat <last tag> origin/main -- Dockerfile docker/entrypoint.sh
 ```
 
-The same for the desktop apps (`app/updater.py` `INSTALLER_FILES`): a changed `desktop/launcher.py`
-means none of them can update by itself; a changed `desktop/windows.py` or `windows/make-folder.py`
+The same for the desktop apps (`app/updater.py` `INSTALLER_FILES`): a changed `desktop/launcher.py`,
+`desktop/shared.py` or `desktop/building.py` means none of them can update by itself (`desktop/trying.py`
+is only for tests and counts for none); a changed `desktop/windows.py` or `windows/make-folder.py`
 only the Windows app; `desktop/mac.py`, `mac/make-app.py` or `mac/stub.c` only the Mac app;
 `desktop/linux.py`, `linux/make-app.py` or `linux/mangavibe.sh` only the Linux app. Its users
 download the new installer, .dmg or AppImage, so say which apps in the release notes:

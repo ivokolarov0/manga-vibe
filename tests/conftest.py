@@ -5,6 +5,7 @@ import io
 import os
 import re
 import shutil
+import sys
 import tempfile
 import zipfile
 from pathlib import Path
@@ -53,12 +54,18 @@ def connections_in_use() -> int:
 
 
 def load_file(name: str, path: Path) -> ModuleType:
-    """A Python file that isn't importable by name (desktop/launcher.py, windows/make-folder.py), as module `name`."""
+    """A Python file that isn't importable by name (desktop/launcher.py, windows/make-folder.py), as module `name`.
+    It can import what is next to it (desktop/shared.py), as when Python runs it."""
     spec = importlib.util.spec_from_file_location(name, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"{path} can't be loaded")
     mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    before = sys.path[:]
+    sys.path.insert(0, str(path.parent))
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path[:] = before
     return mod
 
 

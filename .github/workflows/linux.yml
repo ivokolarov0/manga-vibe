@@ -22,6 +22,9 @@ on:
     paths:
       - "linux/**"
       - "desktop/launcher.py"
+      - "desktop/shared.py"
+      - "desktop/building.py"
+      - "desktop/trying.py"
       - "desktop/linux.py"
       - "requirements.txt"
       - "app/updater.py"   # what try-app.py goes through: install kind, code folders, .ok

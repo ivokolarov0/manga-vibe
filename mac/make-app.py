@@ -19,7 +19,7 @@ Inside MangaVibe.app/Contents (the layout desktop/launcher.py describes, in Reso
   Info.plist
   MacOS/MangaVibe        a small program (mac/stub.c) that runs Resources/launcher.py on the app's
                          Python in its own process (so macOS sees MangaVibe.app, not a python3)
-  Resources/launcher.py, mac.py      from desktop/
+  Resources/launcher.py, shared.py, mac.py      from desktop/
   Resources/MangaVibe.icns
   Resources/python/, tools/7zz, tools/uv, app/, examples/, base/
 
@@ -27,27 +27,26 @@ Code updates never go into the app: they are in DATA_DIR/code (~/Library/Applica
 MangaVibe), so its signature stays valid. It is ad-hoc signed (`codesign -s -`): Apple Silicon
 doesn't run unsigned code, and without a Developer ID Gatekeeper asks once (Open Anyway).
 Building needs clang (Apple's command line tools: xcode-select --install) for the app's program.
+What the three desktop apps' builds have in common is in desktop/building.py.
 """
 
 import argparse
-import hashlib
-import io
 import json
-import os
 import platform
 import plistlib
 import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
-import urllib.error
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "desktop"))
+import building  # noqa: E402 - from desktop/, put on the path above
+
 BUILD = ROOT / "mac" / "build"
+DOWNLOADS = BUILD / "downloads"
 
 _PBS = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/"
 PYTHON = {
@@ -83,8 +82,15 @@ UV = {
 
 BUNDLE_ID = "io.github.ivokolarov0.mangavibe"
 MIN_MACOS = "11.0"  # what python-build-standalone's arm64 build needs (Big Sur)
-INSTALL_FILES = ("launcher.py", "mac.py")  # from desktop/ into Resources
+INSTALL_FILES = ("launcher.py", "shared.py", "mac.py")  # from desktop/ into Resources
 STUB = ROOT / "mac" / "stub.c"  # Contents/MacOS/MangaVibe, compiled with clang (see the file)
+# app/updater.py INSTALLER_FILES["mac"]: a new version that changes one of these needs a new app
+BASE_FILES = {
+    **building.SHARED_FILES,
+    "desktop/mac.py": "mac.py",
+    "mac/make-app.py": "make-app.py",
+    "mac/stub.c": "stub.c",
+}
 
 # the .dmg (--dmg): built with dmgbuild, which lays out the Finder window without Finder
 DMG_REQUIREMENTS = ROOT / "mac" / "dmg-requirements.txt"  # dmgbuild and its two parts, with their sha256
@@ -93,29 +99,6 @@ DMG_NAMES = {"arm64": "arm64", "x86_64": "intel"}  # MangaVibe-<version>-mac-<th
 DMG_WINDOW = (640, 400)
 DMG_ICONS = {"MangaVibe.app": (170, 190), "Applications": (470, 190)}
 DMG_ICON_SIZE = 128
-
-
-def fetch(url: str, sha256: str) -> bytes:
-    """The file's bytes, from the cache or downloaded; stops when the checksum is wrong."""
-    cache = BUILD / "downloads" / url.rsplit("/", 1)[1]
-    if cache.is_file() and hashlib.sha256(cache.read_bytes()).hexdigest() == sha256:
-        return cache.read_bytes()
-    print(f"Downloading {url}")
-    try:
-        with urllib.request.urlopen(url, timeout=300) as r:
-            data = r.read()
-    except urllib.error.URLError as e:
-        if "CERTIFICATE_VERIFY_FAILED" in str(e):  # python.org's Python brings no certificates
-            sys.exit(
-                "This Python can't check https certificates. Run 'Install Certificates.command' in "
-                "its Applications folder (python.org's Python), or use Homebrew's python3."
-            )
-        raise
-    if hashlib.sha256(data).hexdigest() != sha256:
-        sys.exit(f"{cache.name}: wrong checksum")
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_bytes(data)
-    return data
 
 
 def clear(app: Path) -> None:
@@ -174,84 +157,31 @@ def arch_name(machine: str | None = None) -> str:
     return "arm64" if machine.lower() in ("arm64", "aarch64") else "x86_64"
 
 
-def add_python(res: Path, arch: str) -> None:
-    with tarfile.open(fileobj=io.BytesIO(fetch(*PYTHON[arch]))) as tar:
-        tar.extractall(res, filter="data")  # the archive's top folder is python/ (relative symlinks are kept)
-    if not (res / "python" / "bin" / "python3").is_file():
-        sys.exit("The Python archive has no python/bin/python3")
-
-
 def add_tools(res: Path, arch: str) -> None:
-    tools = res / "tools"
-    tools.mkdir()
     for (url, sha256), want in (
         (UV[arch], {"uv": "uv"}),
         (SEVENZIP[arch], {"7zz": "7zz", "License.txt": "7-Zip-License.txt"}),
     ):
-        with tarfile.open(fileobj=io.BytesIO(fetch(url, sha256))) as tar:
-            for m in tar.getmembers():  # by file name, wherever the archive keeps it
-                name = m.name.rsplit("/", 1)[-1]
-                if m.isfile() and name in want and (f := tar.extractfile(m)) is not None:
-                    (tools / want[name]).write_bytes(f.read())
-        if not (tools / next(iter(want.values()))).is_file():
-            sys.exit(f"{url.rsplit('/', 1)[1]} has no {next(iter(want))}")
-    for name in ("uv", "7zz"):
-        (tools / name).chmod(0o755)
-    info = subprocess.run([str(tools / "7zz"), "i"], capture_output=True, text=True, check=True).stdout
-    if "Rar5" not in info:
-        sys.exit("This 7-Zip can't read RAR files")
-
-
-def add_packages(res: Path) -> None:
-    subprocess.run(
-        [
-            str(res / "tools" / "uv"),
-            "pip",
-            "install",
-            "--no-cache",
-            "--python",
-            str(res / "python" / "bin" / "python3"),
-            "--break-system-packages",
-            "-r",
-            str(ROOT / "requirements.txt"),
-        ],
-        check=True,
-    )
+        building.add_tool(res, url.rsplit("/", 1)[1], building.fetch(DOWNLOADS, url, sha256), want)
+    building.check_7zip(building.tool(res, "7zz"))
 
 
 def add_code(res: Path, contents: Path, version: str) -> None:
-    skip = shutil.ignore_patterns("__pycache__", "*.pyc")
-    shutil.copytree(ROOT / "app", res / "app", ignore=skip)
-    shutil.copytree(ROOT / "examples", res / "examples", ignore=skip)
-    for name in INSTALL_FILES:
-        shutil.copy2(ROOT / "desktop" / name, res / name)
+    building.add_code(res, INSTALL_FILES)
     # the Dock and Finder icon, made with the app's own Pillow (it writes .icns on any system)
     subprocess.run(
         [
-            str(res / "python" / "bin" / "python3"),
+            str(building.python_of(res)),
             "-s",
             "-c",
             "import sys; from PIL import Image; Image.open(sys.argv[1]).save(sys.argv[2])",
-            str(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png"),
+            str(building.ICON),
             str(res / "MangaVibe.icns"),
         ],
         check=True,
-        env=_clean_env(),
+        env=building.clean_env(),
     )
-    base = res / "base"
-    base.mkdir()
-    shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
-    # app/updater.py compares a new version's desktop/launcher.py, desktop/mac.py and mac/make-app.py
-    # with these copies (INSTALLER_FILES["mac"]): a changed one needs a new app, new pip packages don't
-    for name in INSTALL_FILES:
-        shutil.copy2(ROOT / "desktop" / name, base / name)
-    shutil.copy2(ROOT / "mac" / "make-app.py", base / "make-app.py")
-    shutil.copy2(STUB, base / "stub.c")
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    if dirty:
-        print("Note: the checkout has uncommitted changes; base/sha is still the last commit.")
-    (base / "sha").write_text(sha + "\n", encoding="utf-8")
+    building.add_base(res, BASE_FILES)
     (contents / "Info.plist").write_bytes(plistlib.dumps(info_plist(version)))
     (contents / "PkgInfo").write_text("APPL????", encoding="ascii")
 
@@ -354,7 +284,7 @@ def make_dmg(app: Path, res: Path, version: str, arch: str) -> Path:
     with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(
             [
-                str(res / "tools" / "uv"),
+                str(building.tool(res, "uv")),
                 "pip",
                 "install",
                 "--quiet",
@@ -376,19 +306,11 @@ def make_dmg(app: Path, res: Path, version: str, arch: str) -> Path:
         subprocess.run(
             [sys.executable, "-c", script, str(dmg), json.dumps(dmg_settings(app))],
             check=True,
-            env={**_clean_env(), "PYTHONPATH": tmp},
+            env=building.clean_env(PYTHONPATH=tmp),
         )
     subprocess.run(["hdiutil", "verify", str(dmg)], check=True, stdout=subprocess.DEVNULL)
-    sha = hashlib.sha256(dmg.read_bytes()).hexdigest()
-    (dmg.parent / (dmg.name + ".sha256")).write_text(f"{sha}  {dmg.name}\n", encoding="utf-8")
+    building.write_sha256(dmg)
     return dmg
-
-
-def _clean_env(**extra: str) -> dict[str, str]:
-    """No PYTHONPATH or user site from this Mac: only the app's own Python and packages count."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
-    env.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", **extra)
-    return env
 
 
 def main() -> None:
@@ -413,48 +335,26 @@ def main() -> None:
     if args.dmg and args.dest.name != "MangaVibe.app":
         sys.exit(f"--dmg needs the app to be called MangaVibe.app, not {args.dest.name}")
     app = args.dest.resolve()
-    version = args.version or app_version()
+    version = args.version or building.app_version()
     clear(app)
     contents = app / "Contents"
     res = contents / "Resources"
     res.mkdir(parents=True)
-    add_python(res, args.arch)
+    building.add_python(res, building.fetch(DOWNLOADS, *PYTHON[args.arch]))
     add_tools(res, args.arch)
-    add_packages(res)
+    building.add_packages(res)
     add_code(res, contents, version)
     add_program(res, contents, args.arch)
-    with tempfile.TemporaryDirectory() as data:  # the app's own Python, nothing from this Mac
-        check = subprocess.run(
-            [str(res / "python" / "bin" / "python3"), "-s", "-c", "import app.main"],
-            cwd=res,
-            capture_output=True,
-            text=True,
-            env=_clean_env(PATH=f"{res / 'tools'}:/usr/bin:/bin", DATA_DIR=data, START_WORKERS="0"),
-        )
-    if check.returncode != 0:
-        sys.exit(f"The built app can't import MangaVibe:\n{check.stderr}")
-    # the program runs the launcher on the app's Python (--help: it stops before starting anything)
-    check = subprocess.run(
-        [str(contents / "MacOS" / "MangaVibe"), "--help"], capture_output=True, text=True, env=_clean_env()
-    )
-    if check.returncode != 0 or "--headless" not in check.stdout:
-        sys.exit(f"The app's program doesn't run the launcher:\n{check.stdout}{check.stderr}")
+    building.check_import(res)
+    building.check_program(contents / "MacOS" / "MangaVibe")
     sign(app)
-    size = sum(p.stat().st_size for p in app.rglob("*") if p.is_file() and not p.is_symlink())
     print(
-        f'\nDone: {app} ({args.arch}, {version}, {size / 1e6:.0f} MB)\nOpen it with:\n  open "{app}"\n'
+        f'\nDone: {app} ({args.arch}, {version}, {building.size_mb(app)})\nOpen it with:\n  open "{app}"\n'
         f'or see its log in the terminal:\n  "{contents / "MacOS" / "MangaVibe"}"'
     )
     if args.dmg:
         dmg = make_dmg(app, res, version, args.arch)
         print(f"\nDisk image: {dmg} ({dmg.stat().st_size / 1e6:.0f} MB)")
-
-
-def app_version() -> str:
-    """The version for Info.plist: the newest tag without its v, plus how far past it."""
-    out = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True, text=True)
-    v = out.stdout.strip() or "0.0.0-dev"
-    return v[1:] if v.startswith("v") else v
 
 
 if __name__ == "__main__":

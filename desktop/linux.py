@@ -1,5 +1,6 @@
 """The MangaVibe window and tray icon of the Linux app (issue #376 step 2). launcher.py loads it on
-Linux (its desktop_module()); linux/make-app.py puts it in the app's folder.
+Linux (its desktop_module()); linux/make-app.py puts it in the app's folder. What it has in common with
+the Windows and Mac ones is in shared.py.
 
 Nothing of GTK is shipped: the window is pywebview on the system's WebKitGTK, the tray icon is
 pystray's AppIndicator backend (a StatusNotifierItem: KDE, Cinnamon, XFCE, Budgie and others show
@@ -23,207 +24,43 @@ applications menu entry (~/.local/share/applications/mangavibe.desktop) is writt
 install.sh, or by the first-run page when MangaVibe runs from an AppImage (step 3).
 """
 
-import json
-import logging
 import os
 import signal
-import socket
 import subprocess
 import sys
 import threading
-import webbrowser
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-# pywebview's window, pystray's icon and GTK's objects are Any: those come only with the app (not the dev venv)
-type Supervise = Callable[[Callable[[str], None], dict[str, Any]], int]  # launcher.supervise, bound to its data
-type Log = Callable[[str], None]
-type Rect = tuple[int, int, int, int]  # a monitor: x, y, width, height
+import shared
+from shared import Log, Rect, Supervise
+from shared import ask_running, ask_running_to_show  # noqa: F401 - launcher.py asks this module for them
 
 APP_ID = "mangavibe"  # the window's WM_CLASS / Wayland app id: the menu entry's StartupWMClass
 NO_TRAY = "No window or tray icon on this desktop (GTK, WebKitGTK or AppIndicator is missing)"
 NO_WINDOW = "WebKitGTK isn't installed"  # launcher.py's log line when window_available() is False
-MIN_SIZE = (480, 360)
-DEFAULT_SIZE = (1280, 860)
 EXIT_WAIT = 10  # seconds after Quit has stopped everything: then the process is ended anyway
 WATCHER = "org.kde.StatusNotifierWatcher"  # what shows tray icons (the "host"), on the session bus
-
-LOADING = """<!doctype html><meta charset="utf-8"><title>MangaVibe</title>
-<style>html,body{height:100%;margin:0;background:#141110;color:#c9c1bb;font:15px system-ui,sans-serif}
-body{display:grid;place-items:center}p{margin:0;opacity:.8}</style><p>Starting MangaVibe…</p>"""
-
-# ---------------- the first-run page (step 3) ----------------
-# An AppImage or a tarball has no installer wizard: on the first start (no launcher.json) the window
-# asks what the Windows installer asks, as the Mac app does. launcher.first_run_needed() decides;
-# SetupApi saves the answers. From an AppImage it also offers the applications menu entry.
-HAS_FIRST_RUN = True
-DEFAULT_PORT = 8090
-
-SETUP_PAGE = """<!doctype html><meta charset="utf-8"><title>MangaVibe</title>
-<style>
-:root{color-scheme:dark;--bg:#141110;--card:#1e1a18;--line:#3a322e;--text:#ece6e1;--soft:#a8a09a;--accent:#ff7a59}
-html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,sans-serif}
-main{max-width:560px;margin:0 auto;padding:40px 24px}
-h1{font-size:24px;margin:0 0 4px}p{margin:0 0 20px;color:var(--soft)}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
-h2{font-size:15px;margin:0 0 4px}small{display:block;color:var(--soft);margin-bottom:10px}
-ul{list-style:none;margin:0 0 10px;padding:0}li{display:flex;gap:8px;align-items:center;padding:6px 0}
-li+li{border-top:1px solid var(--line)}li span{flex:1;overflow-wrap:anywhere}
-button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#2a2421;color:var(--text);
-  padding:6px 12px;cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:#1b120e;font-weight:600;padding:8px 18px}
-button.link{border:0;background:none;color:var(--soft);padding:2px 6px}
-input[type=number]{font:inherit;width:90px;background:#2a2421;color:var(--text);border:1px solid var(--line);
-  border-radius:8px;padding:6px 8px}
-label{display:flex;gap:10px;align-items:flex-start}
-.error{color:#ff8f7a;min-height:1.4em;margin:8px 0}.end{display:flex;justify-content:flex-end}
-</style>
-<main>
-  <h1>Welcome to MangaVibe</h1>
-  <p>A few choices before it starts. You can change all of them later in Settings.</p>
-  <section>
-    <h2>Your manga folders</h2>
-    <small>The folders with your manga and comics (CBZ, CBR, PDF, EPUB, folders of pictures).</small>
-    <ul id="folders"></ul>
-    <button id="add">Add a folder…</button>
-  </section>
-  <section>
-    <h2>Port</h2>
-    <small>MangaVibe is a small web server on this computer. Change the port only if another program uses it.</small>
-    <input id="port" type="number" min="1" max="65535">
-  </section>
-  <section>
-    <label><input id="lan" type="checkbox"><span><b>Let phones and tablets on my network connect</b>
-      <small>Off: only this computer can open MangaVibe. On: devices on the same Wi-Fi can too (a
-      firewall, if there is one, may need the port opened).</small></span></label>
-  </section>
-  <section id="menu-section" hidden>
-    <label><input id="menu" type="checkbox"><span><b>Add MangaVibe to the applications menu</b>
-      <small>So you can start it like any other app. Keep the AppImage where it is now, or start it
-      once after moving it.</small></span></label>
-  </section>
-  <div class="error" id="error" role="alert"></div>
-  <div class="end"><button class="primary" id="start">Start MangaVibe</button></div>
-</main>
-<script>
-const $ = (id) => document.getElementById(id);
-let folders = [];
-function show() {
-  $("folders").replaceChildren(...folders.map((f, i) => {
-    const li = document.createElement("li"), name = document.createElement("span"),
-      rm = document.createElement("button");
-    name.textContent = f; rm.textContent = "Remove"; rm.className = "link";
-    rm.onclick = () => { folders.splice(i, 1); show(); };
-    li.append(name, rm); return li;
-  }));
-}
-window.addEventListener("pywebviewready", async () => {
-  const d = await window.pywebview.api.defaults();
-  folders = d.folders; $("port").value = d.port; $("lan").checked = d.lan; show();
-  $("menu-section").hidden = !d.offer_menu; $("menu").checked = d.offer_menu;
-  $("add").onclick = async () => {
-    for (const f of await window.pywebview.api.choose_folders()) if (!folders.includes(f)) folders.push(f);
-    show();
-  };
-  $("start").onclick = async () => {
-    $("start").disabled = true; $("error").textContent = "";
-    const r = await window.pywebview.api.save({folders, port: $("port").value, lan: $("lan").checked,
-                                               menu: !$("menu-section").hidden && $("menu").checked});
-    if (r.error) { $("error").textContent = r.error; $("start").disabled = false; }
-  };
-});
-</script>"""
+HAS_FIRST_RUN = True  # there's no installer wizard: the window asks for the settings (shared.SetupApi)
 
 
-class SetupApi:
-    """What the first-run page calls (window.pywebview.api). Each call runs in a thread of its own."""
-
-    def __init__(self, desktop: "Desktop") -> None:
-        self._desktop = desktop
+class SetupApi(shared.SetupApi):
+    """From an AppImage, the first-run page also offers the applications menu entry."""
 
     def defaults(self) -> dict:
-        manga = Path.home() / "Manga"
-        return {
-            "folders": [str(manga)] if manga.is_dir() else [],
-            "port": DEFAULT_PORT,
-            "lan": False,
-            "offer_menu": bool(os.environ.get("APPIMAGE", "").strip()) and not menu_entry_file().exists(),
-        }
+        appimage = os.environ.get("APPIMAGE", "").strip()
+        return {**super().defaults(), "offer_menu": bool(appimage) and not menu_entry_file().exists()}
 
-    def choose_folders(self) -> list[str]:
-        if self._desktop.set_up.is_set():  # pywebview keeps the api for the app's pages too: not theirs
-            return []
-        import webview
-
+    def _also(self, answers: dict) -> str:
+        if not answers.get("menu"):
+            return ""
         try:
-            chosen = self._desktop.window.create_file_dialog(webview.FileDialog.FOLDER, allow_multiple=True)
-        except Exception as e:  # noqa: BLE001 - the toolkit's dialog can fail in any way: said, no folder
-            self._desktop.log(f"The folder picker didn't open: {e}")
-            return []
-        return [str(p) for p in chosen or []]
-
-    def save(self, answers: object) -> dict:
-        """Check the answers and write launcher.json; then MangaVibe starts. {"error": text} when not.
-        Only once: afterwards the app's own pages could call it too, and Settings is the place for that."""
-        if self._desktop.set_up.is_set():
-            return {"error": "MangaVibe is set up already. Change it in Settings."}
-        answers = answers if isinstance(answers, dict) else {}
-        result = check_setup(answers)
-        if "error" in result:
-            return result
-        try:
-            self._desktop.data.mkdir(parents=True, exist_ok=True)
-            (self._desktop.data / "launcher.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+            add_to_menu(self._desktop.install)
         except OSError as e:
-            return {"error": f"The settings couldn't be saved in {self._desktop.data}: {e}"}
-        if answers.get("menu"):
-            try:
-                add_to_menu(self._desktop.install)
-            except OSError as e:
-                self._desktop.log(f"MangaVibe couldn't be added to the applications menu: {e}")
-        self._desktop.log(
-            f"First run: {len(result['library_paths'])} folder(s), port {result['port']}, "
-            f"{'phones and tablets too' if result['host'] == '0.0.0.0' else 'only this computer'}"
-            + (", added to the menu" if answers.get("menu") else "")
-        )
-        self._desktop.setup_done(result)
-        return {"ok": True}
-
-
-def check_setup(answers: dict, port_free: Callable[[int], bool] | None = None) -> dict:
-    """launcher.json from the first-run page's answers, or {"error": what to fix}."""
-    port_free = port_free or _port_free
-    try:
-        port = int(str(answers.get("port", "")).strip())
-    except (TypeError, ValueError):
-        port = 0
-    if not 1 <= port <= 65535:
-        return {"error": "The port is a number from 1 to 65535, for example 8090."}
-    if not port_free(port):
-        other = port + 1 if port < 65535 else port - 1
-        return {"error": f"Port {port} is used by another program. Choose another one, for example {other}."}
-    folders = [str(f).strip() for f in answers.get("folders") or [] if str(f).strip()]
-    missing = [f for f in folders if not Path(f).is_dir()]
-    if missing:
-        return {"error": f"This folder isn't there (any more): {missing[0]}"}
-    return {"port": port, "library_paths": folders, "host": "0.0.0.0" if answers.get("lan") else "127.0.0.1"}
-
-
-def _port_free(port: int) -> bool:
-    """Nothing answers on the port (on this computer or on the network: 0.0.0.0 may be chosen)."""
-    try:
-        with socket.create_connection(("127.0.0.1", port), timeout=1):
-            return False
-    except OSError:
-        pass
-    with socket.socket() as s:
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # as uvicorn: old TIME_WAIT connections don't count
-        try:
-            s.bind(("0.0.0.0", port))
-        except OSError:
-            return False
-    return True
+            self._desktop.log(f"MangaVibe couldn't be added to the applications menu: {e}")
+            return ""
+        return ", added to the menu"
 
 
 # ---------------- what this desktop has ----------------
@@ -507,72 +344,14 @@ def set_autostart(on: bool, install: Path | str) -> None:
         f.unlink(missing_ok=True)
 
 
-# ---------------- "show the window" from a second start ----------------
-
-
-def ask_running(data: Path, command: str = "show") -> bool:
-    """Ask the running launcher to "show" its window or to "quit". False when nothing answers."""
-    try:
-        port = int(json.loads((data / "launcher.port").read_text())["port"])
-        with socket.create_connection(("127.0.0.1", port), timeout=2) as s:
-            s.sendall(command.encode() + b"\n")
-            return s.recv(16).startswith(b"ok")
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
-
-
-def ask_running_to_show(data: Path) -> bool:
-    return ask_running(data, "show")
-
-
-class _ShowListener(threading.Thread):
-    """Listens on 127.0.0.1 (a random port, written to DATA_DIR/launcher.port) for "show" and "quit"."""
-
-    def __init__(self, data: Path, on_show: Callable[[], object], on_quit: Callable[[], object] | None = None) -> None:
-        super().__init__(daemon=True, name="show-listener")
-        self.file = data / "launcher.port"
-        self.on_show = on_show
-        self.on_quit = on_quit
-        self.sock = socket.socket()
-        self.sock.bind(("127.0.0.1", 0))
-        self.sock.listen(4)
-        self.file.write_text(json.dumps({"port": self.sock.getsockname()[1], "pid": os.getpid()}))
-
-    def run(self) -> None:
-        while True:
-            try:
-                conn, _ = self.sock.accept()
-            except OSError:
-                return
-            with conn:
-                try:
-                    conn.settimeout(2)
-                    asked = conn.recv(16)
-                    if asked.startswith(b"show"):
-                        self.on_show()
-                        conn.sendall(b"ok\n")
-                    elif asked.startswith(b"quit") and self.on_quit is not None:
-                        conn.sendall(b"ok\n")
-                        self.on_quit()
-                except OSError:
-                    pass
-
-    def close(self) -> None:
-        try:
-            self.sock.close()
-            self.file.unlink(missing_ok=True)
-        except OSError:
-            pass
-
-
 # ---------------- the app ----------------
 
 
-class Desktop:
-    """Window (pywebview on WebKitGTK) and/or tray icon (pystray). run(supervise) blocks until Quit.
+class Desktop(shared.DesktopBase):
+    """Window (pywebview on WebKitGTK) and/or tray icon (pystray). run(supervise) blocks until Quit."""
 
-    supervise(on_up, control) is launcher.supervise: it calls on_up(url) each time the app answers,
-    and stops when control["stopping"] is set and the app has ended."""
+    setup_page = shared.setup_page("this computer", "a firewall, if there is one, may need the port opened")
+    setup_api = SetupApi
 
     def __init__(
         self,
@@ -584,57 +363,14 @@ class Desktop:
         with_window: bool = True,
         first_run: bool = False,
     ) -> None:
-        self.install, self.data, self.url, self.log = Path(install), Path(data), url, log
-        self.with_window = with_window
+        super().__init__(install, data, url, log, start_hidden, with_window, first_run)
         self.with_tray = indicator_available()
-        self.first_run = first_run and with_window
-        self.set_up = threading.Event()  # the first-run page was saved (set at once when there is none)
-        if not self.first_run:
-            self.set_up.set()
         # hidden (--tray, "open_browser": false) only with a tray icon to bring it back: without one
         # MangaVibe would run with nothing to see or quit
         self.start_hidden = start_hidden and (self.with_tray or not with_window)
         self.maximize_on_show = False  # made hidden while it was maximized last time
-        self.window: Any = None
-        self.icon: Any = None
-        self.listener: _ShowListener | None = None
         self.loop: Any = None  # GLib's loop when there is neither a window nor a tray icon (--browser)
-        self.control: dict[str, Any] = {"stopping": False, "proc": None}
-        self.loaded = False
-        self.up_url: str | None = None  # set once the app answers
-        self.quitting = False  # Quit has begun: the app is being stopped
-        self.supervisor: threading.Thread | None = None  # the thread running launcher.supervise()
-        self.rc = 0  # what supervise() returned: the process's exit code
-        self.screen_rects: list[Rect] = []  # the monitors, read on the main thread before the window opens
         self.running = False  # run() has begun: the process ends when it returns
-        self.prefs_file = self.data / "window.json"
-        self.prefs = self._read_prefs()
-
-    # ---- prefs: size, place, "told about the tray" ----
-    def _read_prefs(self) -> dict:
-        try:
-            p = json.loads(self.prefs_file.read_text(encoding="utf-8"))
-            return p if isinstance(p, dict) else {}
-        except (OSError, ValueError):
-            return {}
-
-    def _save_prefs(self) -> None:
-        try:
-            self.prefs_file.write_text(json.dumps(self.prefs), encoding="utf-8")
-        except OSError:
-            pass
-
-    def _on_resized(self, width: float, height: float) -> None:
-        """pywebview's resized event: kept as it changes (not while maximized or fullscreen, or
-        the next window would cover the whole screen)."""
-        if self.prefs.get("maximized") or any(width >= w and height >= h for _, _, w, h in self.screen_rects):
-            return
-        if width >= MIN_SIZE[0] and height >= MIN_SIZE[1]:
-            self.prefs.update(width=int(width), height=int(height))
-
-    def _on_moved(self, x: float, y: float) -> None:
-        if not self.prefs.get("maximized"):
-            self.prefs.update(x=int(x), y=int(y))
 
     def _on_maximized(self) -> None:
         self.prefs["maximized"] = True
@@ -642,42 +378,14 @@ class Desktop:
     def _on_restored(self) -> None:
         self.prefs["maximized"] = False
 
-    def _place(self) -> tuple[int, int, int | None, int | None]:
-        """Width, height, x, y for the new window; x/y only when they are on a screen now (on
-        Wayland the desktop places windows itself and they are ignored)."""
-        try:
-            width = max(MIN_SIZE[0], int(self.prefs.get("width") or DEFAULT_SIZE[0]))
-            height = max(MIN_SIZE[1], int(self.prefs.get("height") or DEFAULT_SIZE[1]))
-        except (TypeError, ValueError):
-            width, height = DEFAULT_SIZE
-        x, y = self.prefs.get("x"), self.prefs.get("y")
-        try:
-            if x is None or y is None or not on_a_screen(int(x), int(y), width, self.screen_rects):
-                return width, height, None, None
-            return width, height, int(x), int(y)
-        except (TypeError, ValueError):
-            return width, height, None, None
-
     # ---- actions (from the tray, a second start) ----
-    def show(self) -> None:
-        if self.window is None:
-            webbrowser.open(self.url)
-            return
-        try:
-            self.window.show()
-            if self.maximize_on_show:
-                self.maximize_on_show = False
-                self.window.maximize()
-            else:
-                self.window.restore()  # from minimized, and to the front
-        except Exception as e:  # noqa: BLE001 - the toolkit can fail in any way: said in the log
-            self.log(f"Could not show the window: {e}")
-
-    def open_in_browser(self) -> None:
-        if not self.set_up.is_set():  # the first-run page is open: nothing runs yet
-            self.show()
-            return
-        webbrowser.open(self.url)
+    def _bring_up(self) -> None:
+        self.window.show()
+        if self.maximize_on_show:
+            self.maximize_on_show = False
+            self.window.maximize()
+        else:
+            self.window.restore()  # from minimized, and to the front
 
     def open_logs(self) -> None:
         folder = self.data / "logs"  # launcher.log_dir() on Linux
@@ -700,37 +408,13 @@ class Desktop:
         self.quitting = True
         threading.Thread(target=self._stop_everything, daemon=True, name="quit").start()
 
-    def _stop_proc(self) -> None:
-        proc = self.control.get("proc")
-        if proc is not None and proc.poll() is None:
-            stop = self.control.get("stop_app")  # launcher.stop_app: asks first, kills only if it must
-            if stop is not None:
-                stop(proc)
-            else:
-                proc.terminate()
-
     def _stop_everything(self, wait: float = 30) -> None:
-        """The process ends right after this (no job object here to take the app along), so
-        supervise() must be done first: a Quit while it was starting the app again would otherwise
-        leave that app running, holding the port."""
-        self.log("Quitting MangaVibe")
-        self._save_prefs()
-        self.control["stopping"] = True
-        if self.window is not None:  # gone at once; the app may take a few seconds to finish
-            try:
-                self.window.hide()
-            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
-                pass
-        self._stop_proc()
-        if self.supervisor is not None and self.supervisor is not threading.current_thread():
-            self.supervisor.join(wait)  # it ends an app that started after "stopping" was set
-        self._stop_proc()  # still running after all that: stop it now
-        if self.listener is not None:
-            self.listener.close()
-        proc = self.control.get("proc")
-        if proc is not None and proc.poll() is None:  # supervise() logs "MangaVibe stopped" otherwise
+        self._begin_quit()
+        if not self._stop_server(wait):  # supervise() logs "MangaVibe stopped" otherwise
             self.log("The app didn't stop; it may still be running")
-        self._end_loops()
+        self._close_window_and_icon()  # with the last window, pywebview ends GTK's loop
+        if self.loop is not None:
+            self.loop.quit()
         # The app has stopped and everything is saved: the process ends now. Once in a while GTK's
         # loop (or a thread of WebKit's or pywebview's) doesn't let it; then it is ended anyway,
         # with where it stuck in the log. (Only in run(): not under tests that call this directly.)
@@ -750,52 +434,12 @@ class Desktop:
                 pass
         os._exit(self.rc if isinstance(self.rc, int) else 0)
 
-    def _end_loops(self) -> None:
-        if self.window is not None:
-            try:
-                self.window.destroy()  # the last window: pywebview ends GTK's loop
-            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
-                pass
-        if self.icon is not None:
-            try:
-                self.icon.stop()
-            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
-                pass
-        if self.loop is not None:
-            self.loop.quit()
-
     # ---- the window ----
-    def setup_done(self, saved: dict) -> None:
-        """The first-run page saved launcher.json: MangaVibe starts (supervise() reads it). Until it
-        answers, "Open in browser" goes to the port just chosen, not the default one."""
-        self.url = f"http://localhost:{saved['port']}/"
-        if self.window is not None:
-            self.window.load_html(LOADING)
-        self.set_up.set()
-
     def _make_window(self, hidden: bool) -> Any:
-        import webview
-
-        width, height, x, y = self._place()
+        """(On Wayland the desktop places windows itself: the place is ignored there.)"""
         maximized = bool(self.prefs.get("maximized"))
         self.maximize_on_show = maximized and hidden  # a hidden window can't be made maximized
-        first = self.first_run and not self.set_up.is_set()
-        w = webview.create_window(
-            "MangaVibe",
-            html=SETUP_PAGE if first else LOADING,
-            js_api=SetupApi(self) if first else None,
-            width=width,
-            height=height,
-            x=x,
-            y=y,
-            min_size=MIN_SIZE,
-            hidden=hidden,
-            maximized=maximized and not hidden,
-            background_color="#141110",
-            text_select=True,
-            zoomable=True,
-        )
-        w.events.closing += self._on_closing
+        w = self._new_window(hidden, maximized)
         w.events.resized += self._on_resized
         w.events.moved += self._on_moved
         w.events.maximized += self._on_maximized
@@ -811,50 +455,14 @@ class Desktop:
         if not self.with_tray or not self.set_up.is_set():  # closing the first-run page: nothing runs yet
             self.quit()
             return False  # the window goes once the app has stopped
-        if self.window is not None:  # always: it's the window that is closing
-            threading.Thread(target=self.window.hide, daemon=True).start()
-        if not self.prefs.get("told_tray") and self.icon is not None:
-            self.prefs["told_tray"] = True
-            self._save_prefs()
-            try:
-                self.icon.notify(
-                    "MangaVibe keeps running in the tray, so phones can still read. Quit it from the tray icon's menu.",
-                    "MangaVibe",
-                )
-            except Exception:  # noqa: BLE001 - a notification that can't be shown: none
-                pass
+        self._hide_soon()
+        self._tell_about_tray()
         return False  # cancel the close: the window is only hidden
-
-    def on_up(self, url: str) -> None:
-        """The app answers (first start or after a restart): load it in the window once."""
-        self.url = self.up_url = url
-        if self.window is not None and not self.loaded:
-            self.loaded = True
-            self.window.load_url(url)
-        elif self.window is None and not self.loaded:
-            self.loaded = True
-            if not self.start_hidden:
-                webbrowser.open(url)
 
     # ---- running ----
     def _tray(self) -> Any:
-        import pystray
-        from PIL import Image
-
-        pic = self.install / "mangavibe.png"
-        if not pic.is_file():
-            pic = self.install / "app" / "web" / "static" / "icons" / "icon-192.png"
-        item = pystray.MenuItem
-        menu = pystray.Menu(
-            item("Open MangaVibe", lambda: self.show(), default=True),
-            item("Open in browser", lambda: self.open_in_browser()),
-            pystray.Menu.SEPARATOR,
-            item("Start at login", lambda: self.toggle_autostart(), checked=lambda _: autostart_on()),
-            item("Open log folder", lambda: self.open_logs()),
-            pystray.Menu.SEPARATOR,
-            item("Quit MangaVibe", lambda: self.quit()),
-        )
-        return pystray.Icon(APP_ID, Image.open(pic), "MangaVibe", menu)
+        picture = self.install / "mangavibe.png"
+        return self._tray_icon(APP_ID, picture, "Start at login", autostart_on, self.toggle_autostart, self.open_logs)
 
     def _on_signals(self) -> None:
         """Logging out, `kill`, systemd (SIGTERM) and Ctrl+C in a terminal (SIGINT) quit the clean way.
@@ -885,7 +493,7 @@ class Desktop:
         from gi.repository import GLib
 
         self.running = True
-        self.listener = _ShowListener(self.data, self.show, self.quit)
+        self.listener = shared.ShowListener(self.data, self.show, self.quit)
         self.listener.start()
         self._on_signals()
         try:
@@ -896,21 +504,10 @@ class Desktop:
         if self.with_tray:
             self.icon = self._tray()
 
-        def work() -> None:
-            try:
-                while not self.set_up.wait(0.5):  # the first-run page is still open
-                    if self.quitting:
-                        return
-                self.rc = supervise(self.on_up, self.control)
-            finally:
-                if not self.quitting:  # the app ended by itself (an error): close everything
-                    self.quit()
-
         def start_supervising(icon: Any = None) -> None:
             if icon is not None:
                 icon.visible = True
-            self.supervisor = threading.Thread(target=work, daemon=True, name="supervise")
-            self.supervisor.start()
+            self._start_supervising(supervise)
 
         def main_loop(run: Callable[[], object]) -> int:
             """Run GTK's loop until Quit; if it ends any other way (the session ends, a Ctrl+C that
@@ -938,9 +535,7 @@ class Desktop:
                 return main_loop(self.loop.run)
             import webview
 
-            webview.settings["ALLOW_DOWNLOADS"] = True  # Settings -> Backup downloads a file
-            webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # AniList, MangaBaka, GitHub
-            logging.getLogger("pywebview").addHandler(_WebViewLog(self.log))
+            shared.prepare_webview(shared.WebViewLog(self.log))
             self.screen_rects = screens()
             self.window = self._make_window(hidden=self.start_hidden)
             if self.icon is not None:
@@ -964,21 +559,6 @@ class Desktop:
                     self.icon.stop()
                 except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
                     pass
-
-
-class _WebViewLog(logging.Handler):
-    """pywebview's warnings and errors go into MangaVibe's log (a menu entry has no terminal)."""
-
-    def __init__(self, log: Log) -> None:
-        super().__init__(logging.WARNING)
-        self.log = log
-
-    def emit(self, record: logging.LogRecord) -> None:
-        try:
-            text = record.getMessage().strip()
-        except Exception:  # noqa: BLE001 - a record whose arguments don't format: left out
-            return
-        self.log("pywebview: " + (text.splitlines()[0][:300] if text else "(empty)"))
 
 
 def unix_signal_add() -> Callable[..., Any] | None:
@@ -1011,11 +591,3 @@ def screens() -> list[Rect]:
         return rects
     except Exception:  # noqa: BLE001 - no display, or GDK fails in any way: no screens known
         return []
-
-
-def on_a_screen(x: int, y: int, width: int, rects: list[Rect]) -> bool:
-    """True when the window's title bar would be on one of the screens (a monitor may be gone)."""
-    if not rects:
-        return True
-    px, py = x + min(width, 200) // 2, y + 10
-    return any(rx <= px < rx + rw and ry <= py < ry + rh for rx, ry, rw, rh in rects)
