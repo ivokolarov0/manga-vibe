@@ -98,5 +98,5 @@ def test_built_in_plugins_and_examples_take_the_hooks_arguments():
                             f"({must} required), the app passes {given} ({required} always)"
                         )
                     checked += 1
-    assert checked > 50  # the plugins' hooks were found
+    assert checked > 35  # the plugins' hooks were found
     assert not wrong, "\n".join(wrong)

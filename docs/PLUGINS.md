@@ -281,7 +281,7 @@ is a dict: `at` (UTC, ISO, when it happened), `user_id`, `book_id`, `series_id`,
 `previous` (the page saved before, or `None`: the book is new to them), `pages`, `completed` (this
 page made the book read) and `kind` (`"volume"` or `"chapter"`). The Read / Unread buttons don't send
 it: a reader's save says it's one with `"reader": true` in `PUT /api/books/<id>/progress` (a save with
-neither `reader` nor `completed` counts as one too). The built-in Reading stats plugin keeps reading sessions from it.
+neither `reader` nor `completed` counts as one too). The Reading stats plugin keeps reading sessions from it.
 
 **`on_books_added(ctx, event)`** (Plugin API 61, issue #395) comes once per scan (or folder change the
 watcher saw) that added books, after they're saved: `event` is `{ "at": <UTC, ISO>, "books": [{ "book",
@@ -516,8 +516,8 @@ class Manhwa(Plugin):
 
 Plugin API 66 (issue #434). Settings is for settings. A page you *read* or *use* day to day (a feed, a
 calendar, your stats, your lists) gets an address of its own, `#/p/<key>`, with the app's usual layout: the
-Sidebar or top bar, the full width, no Settings around it. The built-in New books, Releases, Reading stats,
-Collections and Want to read are such pages.
+Sidebar or top bar, the full width, no Settings around it. The New books, Release calendar, Reading stats,
+Collections and Want to read plugins have such pages.
 
 ```python
 from app.plugins import Page, Plugin
@@ -1161,8 +1161,9 @@ MangaVibe.onStart(() => {
 ```
 
 It's offered as the tool `notes__show` while a screen with your plugin on is open (the assistant can pick
-which screen). The built-in plugins have examples: saved searches (`saved_searches__list` on the server,
-`saved_searches__show` in the page) and libraries (`libraries__list`, `libraries__pick`).
+which screen). Examples: [Saved searches](https://github.com/ivokolarov0/manga-vibe-ext-saved-searches)
+(`saved_searches__list` on the server, `saved_searches__show` in the page) and the built-in libraries plugin
+(`libraries__list` and `libraries__pick`, both in the page).
 
 **The reader from a script** (`MangaVibe.reader`), each doing what the reader's own button does and
 giving `false` while no book is open:
@@ -1313,7 +1314,7 @@ is the place to start when you write a replacement:
 | `dialog:edit`, `dialog:fix-match` | Edit and Fix match dialogs | exclusive, required | `dialogs/` | [The dialogs](#the-dialogs) |
 | `settings:library`, `:display`, `:reader`, `:metadata`, `:updates` | Settings' sections | exclusive | `settings_pages/` | [Settings' sections](#settings-sections) |
 | `attention:list` | Needs attention lists | shared | `attention_lists/` | [attention:list](#the-attentionlist-job) |
-| `saved-searches` | Saved searches | shared | `saved_searches/` | [saved-searches](#the-saved-searches-job) |
+| `saved-searches` | Saved searches | shared | none ([manga-vibe-ext-saved-searches](https://github.com/ivokolarov0/manga-vibe-ext-saved-searches)) | [saved-searches](#the-saved-searches-job) |
 | `scanner:parser` | File name parser | exclusive, required | `filename_parser/` | [Server jobs](#server-jobs-the-parser-the-matcher-and-book-labels) |
 | `metadata:matcher` | Metadata matcher | exclusive, required | `title_matcher/` | [Server jobs](#server-jobs-the-parser-the-matcher-and-book-labels) |
 | `book:label` | Book labels | exclusive | `book_labels/` | [Server jobs](#server-jobs-the-parser-the-matcher-and-book-labels) |

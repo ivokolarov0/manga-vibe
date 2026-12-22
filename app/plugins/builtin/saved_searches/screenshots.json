@@ -1,9 +1,0 @@
-{
-  "plugin": "saved-searches",
-  "theme": "dark",
-  "shots": [
-    {"image": "shots/library.webp",
-     "caption": "In the library: keep the filters and sort under a name, and pick them again from Saved",
-     "page": "#/library"}
-  ]
-}

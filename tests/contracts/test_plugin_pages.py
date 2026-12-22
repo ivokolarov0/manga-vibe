@@ -13,13 +13,6 @@ from app.plugins import Page, web
 from tests.conftest import TMP, found
 
 PLUGINS_DIR = TMP / "data" / "plugins"
-MOVED = {
-    "new-books": "new-books",
-    "collections": "collections",
-    "stats": "reading-stats",
-    "releases": "release-calendar",
-    "want": "want-to-read",
-}
 
 
 def plugin_pages(page):
@@ -28,45 +21,6 @@ def plugin_pages(page):
 
 def settings_keys(page):
     return [p["key"] for p in json.loads(found(r"window\.MV_SETTINGS_PAGES = (.*?);\s", page).group(1))]
-
-
-def test_the_built_in_pages_left_settings(client):
-    """New books, Collections, Reading stats, Releases and Want to read are pages of their own now, listed in
-    Settings' My reading; Settings has no page of theirs any more."""
-    page = client.get("/").text
-    pages = plugin_pages(page)
-    for key, pid in MOVED.items():
-        assert pages[key]["plugin"] == pid and pages[key]["category"] == "reading" and pages[key]["label"], key
-        assert f'data-page="{key}" x-show="page === \'{key}\'"' in page, key
-        assert f"section === '{key}'" not in page, key
-        assert key not in settings_keys(page)
-    # the frame: the view, its component, the message for an address no plugin has
-    assert 'x-data="pluginPages()"' in page and "$store.app.view === 'p'" in page
-    assert 'class="page-missing"' in page and "This page isn&#x27;t available" in page
-    # Home's See all and the Sidebar's entries go to the new addresses
-    from app.plugins import manager
-
-    see_all = {
-        s.key: s.see_all for pid in ("new-books", "release-calendar") for s in manager.plugins[pid].home_sections
-    }
-    assert see_all == {"new": "#/p/new-books", "coming": "#/p/releases"}
-    for key in ("new-books", "collections", "stats"):
-        assert f'href="#/p/{key}"' in page and f"MangaVibe.page() === '{key}'" in page, key
-    assert "#/settings/new-books" not in page and "#/settings/stats" not in page
-
-
-def test_switched_off_its_page_is_gone(client):
-    r = client.put("/api/plugins/new-books", json={"enabled": False})
-    assert r.status_code == 200, r.text
-    try:
-        page = client.get("/").text
-        assert "new-books" not in plugin_pages(page) and 'data-page="new-books"' not in page
-    finally:
-        client.put("/api/plugins/new-books", json={"enabled": True})
-    ui = client.get("/api/plugins/new-books/ui").json()  # switched on again without reloading
-    assert [p["key"] for p in ui["pages"]] == ["new-books"]
-    assert 'data-page="new-books"' in ui["html"]["pages"] and "newBooksPage" in ui["html"]["pages"]
-    assert not any(k.startswith("page:") for k in ui["html"])
 
 
 CODE = """
@@ -102,20 +56,49 @@ def mine(client, tmp_path):
     client.post("/api/plugins/reload")
 
 
-def test_a_plugin_of_ones_own(client, mine, caplog):
+@pytest.fixture
+def built_in(mine, monkeypatch):
+    """A plugin with a page that counts as built in (none of the app's own has one now)."""
+    from app.plugins import manager
+
+    mine("pages-built", '[Page("built", "Built", category="reading")]', {"page:built": "<section class='b'></section>"})
+    real = manager.is_builtin
+    monkeypatch.setattr(manager, "is_builtin", lambda pid: pid == "pages-built" or real(pid))
+
+
+def test_its_page_is_outside_settings_and_goes_with_it(client, mine):
+    mine("pages-one", '[Page("one", "One", category="reading")]', {"page:one": "<section class='one'></section>"})
+    page = client.get("/").text
+    assert plugin_pages(page)["one"]["plugin"] == "pages-one"
+    assert 'data-page="one" x-show="page === \'one\'"' in page
+    assert "section === 'one'" not in page and "one" not in settings_keys(page)
+    # the frame: the view, its component, the message for an address no plugin has
+    assert 'x-data="pluginPages()"' in page and "$store.app.view === 'p'" in page
+    assert 'class="page-missing"' in page and "This page isn&#x27;t available" in page
+    assert client.put("/api/plugins/pages-one", json={"enabled": False}).status_code == 200
+    page = client.get("/").text
+    assert "one" not in plugin_pages(page) and 'data-page="one"' not in page
+    client.put("/api/plugins/pages-one", json={"enabled": True})
+    ui = client.get("/api/plugins/pages-one/ui").json()  # switched on again without reloading
+    assert [p["key"] for p in ui["pages"]] == ["one"]
+    assert 'data-page="one"' in ui["html"]["pages"] and "class='one'" in ui["html"]["pages"]
+    assert not any(k.startswith("page:") for k in ui["html"])
+
+
+def test_a_plugin_of_ones_own(client, built_in, mine, caplog):
     mine(
         "pages-own",
         '[Page("pages-feed", "My feed", icon="star", category="reading"), '
         'Page("pages-plain", "Plain"), Page("Bad Key", "Bad"), Page("pages-bare", "No markup"), '
         'Page("pages-odd", None, icon=3, category=["reading"]), '
-        'Page("pages-feed", "Twice"), Page("new-books", "Taken")]',
+        'Page("pages-feed", "Twice"), Page("built", "Taken")]',
         {
             "page:pages-feed": '<section x-data class="my-feed"><h2>Feed</h2></section>',
             "page:pages-plain": ('<section class="my-plain"></section>', 10),
             "page:pages-odd": "<section class='my-odd'></section>",
             "page:Bad Key": "<section>bad</section>",
             "page:pages-stray": "<section>not listed</section>",
-            "page:new-books": "<section class='not-mine'></section>",
+            "page:built": "<section class='not-mine'></section>",
             "pages": "<p class='straight-in'></p>",
         },
     )
@@ -137,7 +120,7 @@ def test_a_plugin_of_ones_own(client, mine, caplog):
         "category": "",
         "plugin": "pages-own",
     }
-    assert pages["new-books"]["plugin"] == "new-books"  # the first plugin with a key keeps it
+    assert pages["built"]["plugin"] == "pages-built"  # the first plugin with a key keeps it
     for key in ("Bad Key", "pages-bare", "pages-stray"):
         assert key not in pages
     assert 'class="my-feed"' in page and 'class="my-plain"' in page
@@ -153,7 +136,7 @@ def test_a_plugin_of_ones_own(client, mine, caplog):
 
     # safe mode: only the built-in plugins' pages
     safe = client.get("/?safe=1").text
-    assert "pages-feed" not in plugin_pages(safe) and "new-books" in plugin_pages(safe)
+    assert "pages-feed" not in plugin_pages(safe) and "built" in plugin_pages(safe)
 
 
 def test_page_keys():
@@ -201,8 +184,9 @@ def test_two_plugins_with_one_key_reload_the_page(client, mine):
     assert plugin_pages(client.get("/").text)["pages-shared"]["plugin"] == other
     assert client.put(f"/api/plugins/{owner}", json={"enabled": True}).json()["reload"] is True
     # a plugin whose pages nobody else has switches in place
-    assert client.put("/api/plugins/want-to-read", json={"enabled": False}).json()["reload"] is False
-    assert client.put("/api/plugins/want-to-read", json={"enabled": True}).json()["reload"] is False
+    mine("pages-alone", '[Page("pages-alone", "Alone")]', {"page:pages-alone": "<section></section>"})
+    assert client.put("/api/plugins/pages-alone", json={"enabled": False}).json()["reload"] is False
+    assert client.put("/api/plugins/pages-alone", json={"enabled": True}).json()["reload"] is False
     # uninstalling the owner: the other's page shows after a reload
     r = client.post(f"/api/plugins/{owner}/uninstall")
     assert r.status_code == 200, r.text
@@ -210,16 +194,15 @@ def test_two_plugins_with_one_key_reload_the_page(client, mine):
     assert plugin_pages(client.get("/").text)["pages-shared"]["plugin"] == other
 
 
-def test_safe_mode_owners_are_the_built_in_ones(client, mine):
+def test_safe_mode_owners_are_the_built_in_ones(client, built_in, mine):
     """In safe mode the page has only the built-in plugins: a plugin of one's own with the same key (drawn
     nowhere there) doesn't take a built-in page away from GET /ui?safe=1."""
     from app.plugins import manager
 
-    mine("pages-safe", '[Page("stats", "Mine")]', {"page:stats": "<section class='mine-stats'></section>"})
-    # whichever comes first in the full page, the safe one is the built-in plugin's
-    owner = plugin_pages(client.get("/").text)["stats"]["plugin"]
-    assert owner in ("reading-stats", "pages-safe")
-    assert [p["key"] for p in client.get("/api/plugins/reading-stats/ui?safe=1").json()["pages"]] == ["stats"]
-    stats = manager.get("reading-stats")
-    assert stats is not None
-    assert web.ui_of(stats, safe=True)["pages"][0]["plugin"] == "reading-stats"
+    mine("a-pages-safe", '[Page("built", "Mine")]', {"page:built": "<section class='mine-built'></section>"})
+    # the full page has the first one, the safe one the built-in plugin's
+    assert plugin_pages(client.get("/").text)["built"]["plugin"] == "a-pages-safe"
+    assert [p["key"] for p in client.get("/api/plugins/pages-built/ui?safe=1").json()["pages"]] == ["built"]
+    built = manager.get("pages-built")
+    assert built is not None
+    assert web.ui_of(built, safe=True)["pages"][0]["plugin"] == "pages-built"

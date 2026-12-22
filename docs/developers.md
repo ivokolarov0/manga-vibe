@@ -247,7 +247,7 @@ app/api/                series.py, books.py, system.py, filters.py (what a list 
 app/plugins/            plugin system; web.py: plugins' own API, UI (page slots, scripts) and middleware
 app/plugins/builtin/    plugins that come with the app, each doing a job another plugin can take over:
                         the views (cards, library_page, continue_page, series_page, nav, dialogs,
-                        settings_pages), library_query, saved_searches, attention_lists, filename_parser,
+                        settings_pages), library_query, attention_lists, filename_parser,
                         title_matcher, book_labels, image_reader; plus AniList, MangaUpdates, optimize/,
                         libraries/ (Manga, Comics...; "shelves" in the code, passwords, LockGuard),
                         accounts/ (logins, AccountsGuard; off until switched on)

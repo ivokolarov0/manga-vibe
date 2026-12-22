@@ -1,16 +1,14 @@
 """on_user_removed (Plugin API 71, #478): removing an account lets every loaded plugin delete its own rows."""
 
 import inspect
-from datetime import datetime
 
 from sqlalchemy import Column, Integer, MetaData, Table, delete, func, select
 
 from app import users
 from app.db import SessionLocal, get_setting, set_setting
 from app.plugins import Context, Plugin, manager
-from app.plugins.builtin import content_limits, new_books, want_to_read
+from app.plugins.builtin import content_limits
 from app.plugins.builtin.libraries import core as libraries_core
-from app.plugins.builtin.reading_stats import store as stats
 from app.plugins.sdk import has_table
 
 GONE, KEPT = 4711, 4712
@@ -49,23 +47,11 @@ def test_every_loaded_plugin_forgets_a_removed_account(client):
     manager.plugins[broken.id] = broken  # before the owner: a failing plugin doesn't stop the rest
     manager.plugins[owner.id] = owner
     manager.disabled.add(owner.id)  # switched off, it may still have their data
-    now = datetime(2026, 1, 1)
-    tables = (own, stats.table, want_to_read.table, new_books.seen)
     try:
         with SessionLocal() as db:
             own.create(db.get_bind(), checkfirst=True)
-            stats.ensure_table(db)
-            want_to_read.ensure_table(db)
-            new_books.ensure_tables(db)
             for uid in (GONE, KEPT):
                 db.execute(own.insert().values(user_id=uid))
-                db.execute(
-                    stats.table.insert().values(
-                        user_id=uid, book_id=1, series_id=1, started_at=now, ended_at=now, seconds=5
-                    )
-                )
-                db.execute(want_to_read.table.insert().values(user_id=uid, title={}, ids={}, added_at=now))
-                db.execute(new_books.seen.insert().values(user_id=uid, seen_at=now))
             rules = {str(GONE): {"max": "safe", "unrated": False}, str(KEPT): {"max": "safe", "unrated": False}}
             set_setting(db, content_limits.KEY, rules)
             set_setting(db, libraries_core.ACCESS_KEY, {str(GONE): [1], str(KEPT): [1]})
@@ -73,8 +59,7 @@ def test_every_loaded_plugin_forgets_a_removed_account(client):
 
             users.forget(db, GONE)
             db.commit()
-            for table in tables:
-                assert (_count(db, table, GONE), _count(db, table, KEPT)) == (0, 1), table.name
+            assert (_count(db, own, GONE), _count(db, own, KEPT)) == (0, 1)
             for key in (content_limits.KEY, libraries_core.ACCESS_KEY):
                 assert set(get_setting(db, key)) == {str(KEPT)}, key
         assert owner.heard == [GONE]
@@ -83,8 +68,6 @@ def test_every_loaded_plugin_forgets_a_removed_account(client):
         del manager.plugins[owner.id], manager.plugins[broken.id]
         with SessionLocal() as db:
             own.drop(db.get_bind(), checkfirst=True)
-            for table in tables[1:]:
-                db.execute(delete(table).where(table.c.user_id.in_([GONE, KEPT])))
             set_setting(db, content_limits.KEY, {})
             set_setting(db, libraries_core.ACCESS_KEY, {})
             db.commit()

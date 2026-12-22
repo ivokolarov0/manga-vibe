@@ -1,7 +1,0 @@
-<!-- the Sidebar's column (the nav-items slot): the Reading stats page (#/p/stats). Column only: on phones the
-     bar has no room, and Settings' My reading has it -->
-<a href="#/p/stats" class="stats-nav" x-data
-   :class="{ active: MangaVibe.page() === 'stats' }"
-   :aria-current="MangaVibe.page() === 'stats' ? 'page' : null">
-  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span>
-  <span class="nav-label" x-text="t('Stats')"></span></a>

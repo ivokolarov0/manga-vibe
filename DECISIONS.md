@@ -1344,9 +1344,16 @@ Plugin API version, and the app works after every one.
 
 ### Built-in plugins that move to a repo of their own
 
-- **Extras move out one by one**, each to a `manga-vibe-ext-*` repo with its own releases: features not everyone
-  uses, which need only the SDK. Random manga is the first. Activity log, Offline reading and Optimize stay built
-  in (owner's decision).
+- **Nine extras moved out**, each to a `manga-vibe-ext-*` repo with its own releases: features not everyone uses,
+  which need only the SDK. Random manga, Collections, Import reading, New books, Recommendations, Reading stats,
+  Release calendar, Saved searches and Want to read. Activity log, Offline reading and Optimize stay built in
+  (owner's decision). Older sections here that call one of the nine built in, or name its folder, are from before.
+- **What's theirs in the core stays**: the `saved-searches` job and its data, the redirects from their old Settings
+  addresses, and the new books notification (it links to the library without the New books plugin).
+- **The demo still shows them**: demo/build.py installs them from GitHub the way an update does, so building it needs
+  the internet.
+- **Collections' folder is `manga_collections`**: one called `collections` hides Python's own module from anything
+  run in its repo.
 - **An update takes nothing away.** Whoever had one on gets it installed by itself (`install_moved()` in
   app/plugin_sources.py, a background thread right after the start). Its id, settings and tables are the same, so
   it carries on where the built-in one stopped. Remote control (MCP) only gave a notice and started off, on

@@ -91,21 +91,14 @@ def test_every_filter_works_and_narrows(doing, client):
         assert len(found) == len(set(found)), f"{f['key']}: a series listed twice"
 
 
-def test_every_parameter_is_kept_by_saved_searches(doing, client):
+def test_every_parameter_is_one_a_saved_search_keeps(doing):
+    from app.db import SessionLocal
+    from app.plugins.query import search_params
+
     _, schema = doing
-    query = "&".join(f"{k}={v}" for f in schema["filters"] for k, v in sample(f, client).items())
-    saved = client.post(
-        "/api/plugins/saved-searches/api/searches",
-        json={"name": "contract", "query": query + "&page=3&sort=" + schema["sorts"][-1]["key"]},
-    )
-    assert saved.status_code == 200, saved.text
-    try:
-        kept = saved.json()["query"]
-        for p in schema["params"]:
-            assert f"{p}=" in kept, p
-        assert "page=" not in kept and "sort=" in kept
-    finally:
-        client.delete(f"/api/plugins/saved-searches/api/searches/{saved.json()['id']}")
+    with SessionLocal() as db:
+        kept = search_params(db)
+    assert kept is not None and {*schema["params"], "sort"} <= set(kept) and "page" not in kept
 
 
 @pytest.mark.parametrize("order", ["", "asc", "desc"])

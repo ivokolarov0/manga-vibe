@@ -38,6 +38,228 @@
       ]
     },
     {
+      "id": "collections",
+      "name": "Collections and reading lists",
+      "description": "Group series by hand into collections, and make reading lists of books from any series in the order to read them; the reader goes on to the list's next book. Yours, or shared with everyone.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-collections",
+      "folder": "manga_collections",
+      "screenshots": [
+        {
+          "image": "manga_collections/shots/page.webp",
+          "caption": "Collections: series grouped by hand, and reading lists of books in the order to read them",
+          "highlight": [
+            {
+              "x": 20.47,
+              "y": 8.12,
+              "w": 77.5,
+              "h": 87.53
+            }
+          ]
+        },
+        {
+          "image": "manga_collections/shots/series-page.webp",
+          "caption": "On a series' page: add it to a collection",
+          "highlight": [
+            {
+              "x": 70.86,
+              "y": 49.0,
+              "w": 11.58,
+              "h": 6.5
+            },
+            {
+              "x": 0.62,
+              "y": 56.25,
+              "w": 17.11,
+              "h": 6.5
+            }
+          ]
+        },
+        {
+          "image": "manga_collections/shots/library.webp",
+          "caption": "In the library: pick a collection to see only its series",
+          "highlight": [
+            {
+              "x": 42.75,
+              "y": 16.49,
+              "w": 10.75,
+              "h": 6.0
+            },
+            {
+              "x": 0.62,
+              "y": 56.25,
+              "w": 17.11,
+              "h": 6.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "import-progress",
+      "name": "Import reading",
+      "description": "Bring your reading over from Komga, Kavita or a Mihon / Tachiyomi backup: books read, pages and want-to-read, matched to your library, with a preview first.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-import-reading",
+      "folder": "import_progress",
+      "screenshots": [
+        {
+          "image": "import_progress/shots/import.webp",
+          "caption": "Settings → Import reading: from Komga, Kavita or a Mihon / Tachiyomi backup, with a preview first",
+          "highlight": [
+            {
+              "x": 20.47,
+              "y": 14.5,
+              "w": 77.5,
+              "h": 63.88
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "new-books",
+      "name": "New books",
+      "description": "What turned up in your library: a feed by day for the series you follow (with a Home row), and a message per scan to ntfy, Discord or Apprise if you like.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-new-books",
+      "folder": "new_books",
+      "screenshots": [
+        {
+          "image": "new_books/shots/home.webp",
+          "caption": "Home: New for you, the books that turned up for the series you follow",
+          "highlight": [
+            {
+              "x": 20.47,
+              "y": 52.34,
+              "w": 77.5,
+              "h": 43.86
+            }
+          ]
+        },
+        {
+          "image": "new_books/shots/feed.webp",
+          "caption": "New books: a feed by day, and messages to ntfy, Discord or Apprise if you like",
+          "highlight": [
+            {
+              "x": 20.47,
+              "y": 8.12,
+              "w": 77.5,
+              "h": 61.44
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "anilist-recommendations",
+      "name": "Recommendations",
+      "description": "“If you liked this” and “Readers also like” at the end of a series page: what AniList's and MangaBaka's readers recommend, with covers. Series you have open here; the others on their site.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-recommendations",
+      "folder": "anilist_recommendations"
+    },
+    {
+      "id": "reading-stats",
+      "name": "Reading stats",
+      "description": "How much you read: time, pages, chapters and volumes by day, week, month and year, a calendar, streaks, your most read series, genres and authors, and a year in review. Counts from when it's switched on.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-reading-stats",
+      "folder": "reading_stats",
+      "screenshots": [
+        {
+          "image": "reading_stats/shots/stats.webp",
+          "caption": "Reading stats: time, pages and chapters by day, week, month and year, streaks and your most read",
+          "highlight": [
+            {
+              "x": 20.47,
+              "y": 0.0,
+              "w": 77.5,
+              "h": 100.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "release-calendar",
+      "name": "Release calendar",
+      "description": "Upcoming chapters of the series you read, estimated from MangaUpdates' recent releases, and the ones out lately that your library doesn't have yet.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-release-calendar",
+      "folder": "release_calendar",
+      "screenshots": [
+        {
+          "image": "release_calendar/shots/releases.webp",
+          "caption": "Releases: the chapters coming up for the series you read, and the ones out lately",
+          "highlight": [
+            {
+              "x": 20.47,
+              "y": 0.0,
+              "w": 77.5,
+              "h": 100.0
+            }
+          ]
+        },
+        {
+          "image": "release_calendar/shots/home.webp",
+          "caption": "Home: Coming up",
+          "highlight": [
+            {
+              "x": 20.47,
+              "y": 28.1,
+              "w": 77.5,
+              "h": 43.86
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "saved-searches",
+      "name": "Saved searches",
+      "description": "Keep the library page's filters and sort under a name (e.g. Isekai) and pick them again from the Saved button.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-saved-searches",
+      "folder": "saved_searches",
+      "screenshots": [
+        {
+          "image": "saved_searches/shots/library.webp",
+          "caption": "In the library: keep the filters and sort under a name, and pick them again from Saved",
+          "highlight": [
+            {
+              "x": 62.08,
+              "y": 16.49,
+              "w": 8.12,
+              "h": 6.0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "want-to-read",
+      "name": "Want to read",
+      "description": "A list of series you don't have yet: from recommendations, or found on AniList and MangaBaka. One that turns up in your library leaves the list and becomes Plan to read.",
+      "category": "library",
+      "repo": "ivokolarov0/manga-vibe-ext-want-to-read",
+      "folder": "want_to_read",
+      "screenshots": [
+        {
+          "image": "want_to_read/shots/list.webp",
+          "caption": "Want to read: series you don't have yet, from recommendations or found on AniList and MangaBaka",
+          "highlight": [
+            {
+              "x": 20.47,
+              "y": 8.12,
+              "w": 77.5,
+              "h": 61.75
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "mal-profile-sync",
       "name": "MyAnimeList sync",
       "description": "Sends Reading / Completed to your MyAnimeList list as you read, and pulls them back with Sync all.",

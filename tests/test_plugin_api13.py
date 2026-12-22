@@ -3,12 +3,11 @@ whose user server code already knows (users.SCOPE_KEY), find_user(), plugins' ow
 built-in plugin that moved out, and the page's lists that the MCP plugin copies."""
 
 import asyncio
-import json
 
 from app import users
 from app.db import SessionLocal, get_setting, set_setting
 from app.models import Setting
-from app.plugins import MOVED, Context, Plugin, manager
+from app.plugins import MOVED, Plugin, manager
 from app.plugins.builtin.accounts import core as accounts
 
 
@@ -212,22 +211,3 @@ def test_lists_remote_control_copies():
     from app.api.system import DEFAULT_SETTINGS
 
     assert sorted(DEFAULT_SETTINGS) == sorted(MCP_SETTINGS), "The settings" + SEE
-
-
-def test_saved_searches_tool(client):
-    """A built-in plugin's own tool: the person's saved searches, as run_mcp_tool returns them."""
-    S = "/api/plugins/saved-searches/api/searches"
-    made = client.post(S, json={"name": "Isekai", "query": "genre=Isekai&sort=year"}).json()
-    try:
-        p = manager.plugins["saved-searches"]
-        assert [t.name for t in p.mcp_tools] == ["list"]
-        with SessionLocal() as db:
-            found = p.run_mcp_tool(Context(p, db), "list", {})
-            # and as user 2, who has none
-            with users.acting_as(users.User(2, "Kid", can_manage=False)):
-                theirs = p.run_mcp_tool(Context(p, db), "list", {})
-        assert {"name": "Isekai", "query": "genre=Isekai&sort=year"} in found["saved_searches"]
-        assert json.dumps(found)  # what an assistant gets must be JSON
-        assert theirs == {"saved_searches": []}
-    finally:
-        client.delete(f"{S}/{made['id']}")

@@ -272,9 +272,12 @@ def set_up_plugins(
 
     from app import config
     from app.models import SeriesExternalId
-    from app.plugins.builtin import new_books, release_calendar
-    from app.plugins.builtin.reading_stats import store as stats
     from app.plugins.sdk import SessionLocal
+
+    # the modules of the plugins install_extras() put in, under the names the app loads them by
+    new_books = sys.modules["mangavibe_plugin_new_books"]
+    release_calendar = sys.modules["mangavibe_plugin_release_calendar"]
+    stats = sys.modules["mangavibe_plugin_reading_stats.store"]
 
     book = lambda folder, n: books_of[folder][n - 1]
     lists = "/api/plugins/collections/api/lists"
@@ -595,6 +598,23 @@ def record(rec: Recorder) -> None:
             rec.get(f"/plugins/{p.id}.css")
 
 
+def install_extras() -> None:
+    """The plugins that were built in before they got repos of their own (MOVED: Collections, Reading stats...),
+    from GitHub at the releases this version names, as an update installs them. The demo shows them too."""
+    from app import plugin_sources
+    from app.db import SessionLocal, get_setting, set_setting
+    from app.plugins import MOVED
+
+    with SessionLocal() as db:
+        moved = {pid for pid, m in MOVED.items() if "version" in m}
+        set_setting(db, "plugins_known", sorted({*get_setting(db, "plugins_known", []), *moved}))
+        db.commit()
+        plugins.load_switches(db)
+        plugin_sources.install_moved(db)
+    if plugin_sources.moving():
+        raise SystemExit(f"Could not install the demo's plugins: {plugin_sources.move_errors}")
+
+
 def main() -> None:
     out = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE / "site"
     if out.exists():
@@ -607,6 +627,7 @@ def main() -> None:
 
     plugin_sources.transport = httpx.MockTransport(official_source)
     with TestClient(app) as c:
+        install_extras()
         while walker.status["running"]:
             time.sleep(0.05)
         walker.scan_all()

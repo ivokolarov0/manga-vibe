@@ -174,13 +174,8 @@ def test_saved_searches_move_to_the_job():
     assert '"Isekai"' in rows["jobs:saved-searches"] and '"Mine"' in rows["user:2:jobs:saved-searches"]
 
 
-def test_saved_searches_is_the_jobs_data(client):
+def test_saved_searches_is_a_shared_job():
+    """The plugin that does it has a repo of its own (manga-vibe-ext-saved-searches), with the tests of its data."""
     from app.contracts import JOBS
-    from app.db import SessionLocal, get_setting
 
     assert JOBS["saved-searches"].exclusive is False
-    saved = client.post("/api/plugins/saved-searches/api/searches", json={"name": "Job", "query": "genre=Job"})
-    assert saved.status_code == 200, saved.text
-    with SessionLocal() as db:
-        assert any(x["name"] == "Job" for x in get_setting(db, "jobs:saved-searches", []))
-    client.delete(f"/api/plugins/saved-searches/api/searches/{saved.json()['id']}")
