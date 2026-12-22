@@ -2845,10 +2845,6 @@ msgstr ""
 msgid "less than a minute left"
 msgstr ""
 
-#: app/web/static/js/app.js
-msgid "Let metadata refresh change all fields again? Your edits stay until the next refresh."
-msgstr ""
-
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Letter"
 msgstr ""
@@ -6681,14 +6677,6 @@ msgstr ""
 msgid "Unlock"
 msgstr ""
 
-#: app/web/static/js/app.js
-msgid "Unlock all"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Unlock every field?"
-msgstr ""
-
 #: app/api/system.py app/plugins/builtin/libraries/api.py
 msgid "Unlock the folder's library first"
 msgstr ""
@@ -6701,7 +6689,7 @@ msgstr ""
 msgid "unlocked"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Unlocked"
 msgstr ""
 

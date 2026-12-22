@@ -2847,10 +2847,6 @@ msgstr "Weniger"
 msgid "less than a minute left"
 msgstr "weniger als eine Minute übrig"
 
-#: app/web/static/js/app.js
-msgid "Let metadata refresh change all fields again? Your edits stay until the next refresh."
-msgstr "Sollen Metadaten-Aktualisierungen wieder alle Felder ändern dürfen? Deine Änderungen bleiben bis zur nächsten Aktualisierung."
-
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Letter"
 msgstr "Buchstabe"
@@ -6683,14 +6679,6 @@ msgstr "Status unbekannt"
 msgid "Unlock"
 msgstr "Entsperren"
 
-#: app/web/static/js/app.js
-msgid "Unlock all"
-msgstr "Alle entsperren"
-
-#: app/web/static/js/app.js
-msgid "Unlock every field?"
-msgstr "Alle Felder entsperren?"
-
 #: app/api/system.py app/plugins/builtin/libraries/api.py
 msgid "Unlock the folder's library first"
 msgstr "Entsperre zuerst die Bibliothek des Ordners"
@@ -6703,7 +6691,7 @@ msgstr "Entsperre zuerst {name}"
 msgid "unlocked"
 msgstr "entsperrt"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Unlocked"
 msgstr "Entsperrt"
 

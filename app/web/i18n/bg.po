@@ -2847,10 +2847,6 @@ msgstr "По-малък"
 msgid "less than a minute left"
 msgstr "остава по-малко от минута"
 
-#: app/web/static/js/app.js
-msgid "Let metadata refresh change all fields again? Your edits stay until the next refresh."
-msgstr "Да може ли обновяването на метаданни отново да променя всички полета? Вашите промени остават до следващото обновяване."
-
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Letter"
 msgstr "Буква"
@@ -6683,14 +6679,6 @@ msgstr "Неизвестно състояние"
 msgid "Unlock"
 msgstr "Отключи"
 
-#: app/web/static/js/app.js
-msgid "Unlock all"
-msgstr "Отключи всички"
-
-#: app/web/static/js/app.js
-msgid "Unlock every field?"
-msgstr "Да се отключат ли всички полета?"
-
 #: app/api/system.py app/plugins/builtin/libraries/api.py
 msgid "Unlock the folder's library first"
 msgstr "Първо отключете библиотеката на папката"
@@ -6703,7 +6691,7 @@ msgstr "Първо отключете {name}"
 msgid "unlocked"
 msgstr "отключена"
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Unlocked"
 msgstr "Отключено"
 

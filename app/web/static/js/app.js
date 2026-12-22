@@ -3763,9 +3763,7 @@ function editSeries() {
       collectPlugins("edit-open", s);  // plugin fields in the series-edit slot fill themselves in
     },
     close() { this.clearFile(); this.$store.app.edit.open = false; },
-    locked(field) { return this.s?.locked_fields.includes(field); },
     get editions() { return this.s ? editionOptions(this.s) : []; },
-    get lockedCount() { return this.s?.locked_fields.length || 0; },
 
     /* turn the form back into API values; only changed fields are sent (and so locked) */
     body() {
@@ -3815,13 +3813,6 @@ function editSeries() {
           : done.map((r) => r.message).filter(Boolean).join(" ") || t("Saved"));
         this.done();
       } catch (e) { toast(e.message, 7000, "error"); } finally { this.saving = false; }
-    },
-    async unlockAll() {
-      if (!await kit.confirm({ title: t("Unlock every field?"), confirm: t("Unlock all"),
-          text: t("Let metadata refresh change all fields again? Your edits stay until the next refresh.") })) return;
-      await api(`/api/series/${this.s.id}/metadata`, { method: "PUT", body: { unlock: this.s.locked_fields } });
-      toast(t("Unlocked"));
-      this.start();
     },
     done() {
       const cb = this.$store.app.edit.onDone;
