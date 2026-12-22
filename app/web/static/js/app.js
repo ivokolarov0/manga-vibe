@@ -2539,7 +2539,10 @@ const SETTINGS_NAV = (window.MV_SETTINGS_PAGES || [{ key: "plugins", label: t("P
 const SETTING_ROWS = {
   display: [
     // the app's language: the browser's, or one picked (the page is drawn again in it)
-    { key: "language", label: t("Language"), hint: t("Just for you. Missing words are shown in English"), personal: true,
+    // only English: say where the others are (the Languages plugin, Plugin API 94)
+    { key: "language", label: t("Language"), personal: true,
+      hint: (I18N.languages || []).length > 1 ? t("Just for you. Missing words are shown in English")
+        : t("Just for you. More languages come with the Languages plugin (Settings → Plugins → Get more)"),
       group: t("Appearance"),
       options: [["auto", t("Browser's language")], ...(I18N.languages || ["en"]).map((c) => [c, languageName(c)])] },
     { key: "theme", label: t("Theme"), hint: t("Just for you"), personal: true, inline: true,

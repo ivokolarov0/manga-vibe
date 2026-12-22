@@ -151,9 +151,9 @@ more.
 ## Translations
 
 Plugin API 27 (issue #263). The app is shown in each person's language (Settings → Display → Language;
-by default the browser's), from gettext `.po` files: `app/web/i18n/<lang>.po`, one per language, with
-`app/web/i18n/messages.pot` as the template. The English text is the key (`msgid`), so a text that has no
-translation is simply shown in English.
+by default the browser's), from gettext `.po` files, one per language, with `app/web/i18n/messages.pot` as the
+template. The English text is the key (`msgid`), so a text that has no translation is simply shown in English.
+The app itself is only English; the other languages come from plugins (see **A whole language** below).
 
 - **In markup** (your `html`, your view templates): `t('Sync now')` and `tn('{n} chapter', '{n} chapters', n)`
   work in Alpine expressions, e.g. `<button x-text="t('Sync now')">`. A sentence with markup in it:
@@ -173,8 +173,14 @@ translation is simply shown in English.
   gives `{n}`. Give `t()` the English text as a plain string, not a variable: the texts are found in the code.
 - **Your own translations**: a folder plugin ships `i18n/<lang>.po` next to its `__init__.py`, the same
   format as the app's (`msgid` = your English text, `msgstr` = the translation, and a `Plural-Forms` header
-  for `tn()`). They're used while your plugin is on, for texts the app's own files don't translate (the
-  app's own words can't be changed). Start one by copying a language's header from `app/web/i18n/`.
+  for `tn()`). They're used while your plugin is on and the app is in that language, for texts the language's
+  own file doesn't translate (its words can't be changed). They don't add the language.
+- **A whole language** (Plugin API 94): a folder plugin that names it in `languages = ["fr"]` adds it to Settings
+  → Display → Language, from its `i18n/fr.po` with the app's texts. In a MangaVibe checkout,
+  `python -m app.i18n new fr <your i18n folder>` starts the file, and `python -m app.i18n <your i18n folder>`
+  adds the texts a newer MangaVibe has. Two plugins for one language: the first one's words count, the
+  other's fill its gaps. Bulgarian, German and Japanese are in
+  [manga-vibe-ext-languages](https://github.com/ivokolarov0/manga-vibe-ext-languages).
 
 ## Categories
 
@@ -1828,7 +1834,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 93 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 94 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

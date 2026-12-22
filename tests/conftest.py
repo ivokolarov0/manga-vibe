@@ -99,6 +99,19 @@ def build_library(root: Path):
     (root / "Empty").mkdir()
 
 
+@pytest.fixture
+def languages(monkeypatch):
+    """Bulgarian, German and Japanese, as if a language plugin was on (Plugin API 94): tests/i18n/<lang>.po,
+    with only the texts the tests look at. Without it the app is English."""
+    from app import i18n
+
+    files = {p.stem: p for p in sorted((Path(__file__).parent / "i18n").glob("*.po"))}
+    monkeypatch.setattr(i18n, "language_files", lambda: files)
+    i18n.forget()  # catalog() keeps what it made for a second
+    yield files
+    i18n.forget()
+
+
 @pytest.fixture(scope="session")
 def client():
     build_library(TMP / "manga")

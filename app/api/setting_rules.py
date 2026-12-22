@@ -84,7 +84,7 @@ def _autohide(setting: str, v: Any) -> float:
 
 
 def _language(setting: str, v: Any) -> str:
-    """The browser's, or one the app has now (the owner's own .po files too)."""
+    """The browser's, or one there is now (the language plugins' and the owner's own .po files)."""
     return str(one_of("auto", *i18n.languages())(setting, v))
 
 

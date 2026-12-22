@@ -336,7 +336,7 @@ def test_bad_poster_names_in_the_file_are_skipped(client, tmp_path):
     _wait_for_scan()
 
 
-def test_import_errors_are_in_the_persons_language(client, tmp_path):
+def test_import_errors_are_in_the_persons_language(client, tmp_path, languages):
     from app.db import MIGRATIONS
 
     bad = _rewrite(export(client), tmp_path, manifest={"schema": len(MIGRATIONS) + 1, "version": "v99.0.0"})

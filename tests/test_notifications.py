@@ -187,7 +187,7 @@ def test_a_plugin_sends_in_its_own_categories(sender):
     assert not any("Bad" in k for k in cats)
 
 
-def test_plural_titles_and_translation(client):
+def test_plural_titles_and_translation(client, languages):
     with SessionLocal() as db:
         notifications.send(db, "library", i18n.Nn_("{n} new series", "{n} new series"), values={"n": 1})
         notifications.send(db, "library", i18n.Nn_("{n} new book", "{n} new books"), values={"n": 3})

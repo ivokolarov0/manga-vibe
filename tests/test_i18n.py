@@ -3,24 +3,20 @@
 import json
 import os
 import re
+import shutil
 
 import pytest
 
-from app import i18n
+from app import config, i18n
 from app.plugins import web
 from tests.conftest import found
 
 
 @pytest.fixture(autouse=True)
-def fresh_catalogs():
-    """catalog() keeps what it made for a second: a test that changes the files starts afresh."""
-    i18n.forget()
-    yield
-    i18n.forget()
-
-
-def po_files():
-    return sorted(i18n.I18N_DIR.glob("*.po"))
+def fresh_catalogs(languages):
+    """The tests' small bg, de and ja (tests/conftest.py); catalog() keeps what it made for a second, so each
+    test starts afresh."""
+    return languages
 
 
 # --- the files ----------------------------------------------------------------------------------
@@ -32,27 +28,27 @@ def test_messages_pot_is_up_to_date():
     assert i18n.POT.read_text(encoding="utf-8") == i18n.make_pot(), "run: python -m app.i18n"
 
 
-@pytest.mark.parametrize("po", po_files(), ids=lambda p: p.name)
-def test_po_file_is_up_to_date_and_readable(po):
-    text = po.read_text(encoding="utf-8")
-    assert i18n.update_po(text, i18n.extract()) == text, "run: python -m app.i18n"
-    cat = i18n.Catalog.from_po(po.stem, text)
-    assert i18n.header_fields(i18n.parse_po(text)).get("Language") == po.stem
-    assert cat.nplurals >= 1
+def test_the_app_itself_is_only_english():
+    """The translations are the languages plugin's (Plugin API 94): a .po put here would never be read."""
+    assert [p.name for p in i18n.I18N_DIR.iterdir()] == ["messages.pot"]
 
 
-@pytest.mark.parametrize("po", po_files(), ids=lambda p: p.name)
-def test_translations_keep_the_placeholders(po):
-    """A translation that drops or misspells a {name} would show the wrong thing (or a raw {name})."""
-    cat = i18n.Catalog.from_po(po.stem, po.read_text(encoding="utf-8"))
-    for msgid, value in cat.messages.items():
-        for form in value if isinstance(value, list) else [value]:
-            extra = i18n.placeholders(form) - i18n.placeholders(msgid) - {"n"}
-            assert not extra, f"{po.name}: {msgid!r} -> {form!r} has {extra}"
-            if not isinstance(value, list):
-                assert i18n.placeholders(form) == i18n.placeholders(msgid), f"{po.name}: {msgid!r} -> {form!r}"
-        if isinstance(value, list):
-            assert len(value) == cat.nplurals, f"{po.name}: {msgid!r} needs {cat.nplurals} forms"
+def test_a_language_plugins_files_are_brought_up_to_date(tmp_path, capsys):
+    """python -m app.i18n <folder>: new texts added empty, the translations kept, messages.pot left alone."""
+    before = i18n.POT.read_text(encoding="utf-8")
+    assert i18n.main(["new", "fr", str(tmp_path)]) == 0
+    po = tmp_path / "fr.po"
+    assert i18n.main(["new", "fr", str(tmp_path)]) == 1  # there already
+    po.write_text(
+        'msgid ""\nmsgstr ""\n"Language: fr\\n"\n\nmsgid "Saved"\nmsgstr "Enregistré"\n\nmsgid "Gone"\nmsgstr "x"\n',
+        encoding="utf-8",
+    )
+    assert i18n.main([str(tmp_path)]) == 0
+    assert "1 of" in capsys.readouterr().out
+    entries = {e["id"]: e["strs"] for e in i18n.parse_po(po.read_text(encoding="utf-8")) if e["id"]}
+    assert entries["Saved"] == {0: "Enregistré"} and entries["Settings"] == {0: ""} and "Gone" not in entries
+    assert i18n.main([str(tmp_path / "nowhere")]) == 1
+    assert i18n.POT.read_text(encoding="utf-8") == before
 
 
 def test_no_text_is_marked_twice_as_singular_and_plural():
@@ -213,6 +209,68 @@ def test_a_plugins_broken_file_is_logged_once_and_the_others_still_count(tmp_pat
     assert len([r for r in caplog.records if "could not be read" in r.getMessage()]) == 1
 
 
+# --- language plugins (Plugin API 94): `languages` and i18n/<lang>.po -----------------------------
+
+LANGUAGE_PLUGIN = """from app.plugins import Plugin
+
+
+class Words(Plugin):
+    id = "{id}"
+    name = "Words"
+    languages = {languages}
+"""
+
+
+@pytest.fixture
+def language_plugin(client, monkeypatch):
+    """Makes a folder plugin with an i18n/<lang>.po for each text given, and loads it; gone afterwards."""
+    monkeypatch.undo()  # the plugins' real files, not the tests' (the languages fixture)
+    made = []
+
+    def make(plugin_id, languages, **saved):
+        folder = config.DATA_DIR / "plugins" / plugin_id.replace("-", "_")
+        (folder / "i18n").mkdir(parents=True)
+        made.append(folder)
+        (folder / "__init__.py").write_text(LANGUAGE_PLUGIN.format(id=plugin_id, languages=languages), encoding="utf-8")
+        for lang, word in saved.items():
+            text = f'msgid "Saved"\nmsgstr "{word}"\n' if word else 'msgid "broken\n'
+            (folder / "i18n" / f"{lang}.po").write_text(text, encoding="utf-8")
+        client.post("/api/plugins/reload")
+
+    yield make
+    for folder in made:
+        shutil.rmtree(folder)
+    client.post("/api/plugins/reload")
+
+
+def test_a_language_plugin_adds_the_languages_it_names(client, language_plugin):
+    assert i18n.languages() == ["en"]
+    # it (Italian) isn't in `languages`, there's no file for es, and English is the code itself
+    language_plugin("words-test", ["fr", "pt-BR", "es", "en"], fr="Enregistré", pt_BR="Salvo", it="Salvato", en="Kept")
+    assert i18n.languages() == ["en", "fr", "pt-BR"]
+    assert i18n.catalog("fr").gettext("Saved") == "Enregistré"
+    assert i18n.catalog("pt-BR").gettext("Saved") == "Salvo"
+    assert client.get("/", headers={"Accept-Language": "fr"}).headers["content-language"] == "fr"
+    # switched off, they go with it
+    client.put("/api/plugins/words-test", json={"enabled": False})
+    assert i18n.languages() == ["en"]
+    assert client.get("/", headers={"Accept-Language": "fr"}).headers["content-language"] == "en"
+    client.put("/api/plugins/words-test", json={"enabled": True})
+    assert i18n.languages() == ["en", "fr", "pt-BR"]
+
+
+def test_a_language_plugins_words_win_over_another_plugins(language_plugin):
+    language_plugin("a-other-test", [], fr="Autre")  # loaded first, but fr isn't its language
+    assert "fr" not in i18n.languages()
+    language_plugin("words-test", ["fr"], fr="Enregistré")
+    assert i18n.catalog("fr").gettext("Saved") == "Enregistré"
+
+
+def test_a_language_plugins_broken_file_adds_no_language(language_plugin):
+    language_plugin("words-test", ["fr", "es"], fr="", es="Guardado")
+    assert i18n.languages() == ["en", "es"]
+
+
 # --- the owner's own translations (#508): translations/<lang>.po in the data folder -------------
 
 
@@ -283,7 +341,7 @@ def test_an_owners_words_win_over_the_apps_and_empty_ones_keep_the_apps(own):
     assert cat.ngettext("{n} series", "{n} series", 3) == "{n} Reihen"
 
 
-def test_the_apps_plural_rule_wins_and_plurals_that_dont_fit_it_are_left_out(own):
+def test_the_apps_plural_rule_wins_and_plurals_that_dont_fit_it_are_left_out(own, languages):
     """bg has two forms; an owner's bg.po with three would give the wrong one, so its plurals are left out."""
     (own / "bg.po").write_text(
         'msgid ""\nmsgstr ""\n"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n<5 ? 1 : 2);\\n"\n\n'
@@ -291,7 +349,7 @@ def test_the_apps_plural_rule_wins_and_plurals_that_dont_fit_it_are_left_out(own
         'msgid "Saved"\nmsgstr "Готово"\n',
         encoding="utf-8",
     )
-    app = i18n.Catalog.from_po("bg", (i18n.I18N_DIR / "bg.po").read_text(encoding="utf-8"))
+    app = i18n.Catalog.from_po("bg", languages["bg"].read_text(encoding="utf-8"))
     cat = i18n.catalog("bg")
     assert (cat.nplurals, cat.plural_expr) == (app.nplurals, app.plural_expr)
     assert cat.ngettext("{n} series", "{n} series", 3) == app.ngettext("{n} series", "{n} series", 3)
@@ -354,7 +412,7 @@ def test_an_owners_file_is_picked_up_and_changes_without_a_restart(own):
     assert i18n.catalog("de").gettext("Saved") == "Gespeichert"
 
 
-def test_template_has_every_text_with_the_translations_filled_in(own):
+def test_template_has_every_text_with_the_translations_filled_in(own, languages):
     pot = i18n.parse_po(i18n.POT.read_text(encoding="utf-8"))
     ids = {e["id"] for e in pot if e["id"]}
     assert i18n.template() == i18n.POT.read_text(encoding="utf-8")
@@ -367,7 +425,7 @@ def test_template_has_every_text_with_the_translations_filled_in(own):
     (own / "de.po").write_text('msgid "Saved"\nmsgstr "Meins"\n', encoding="utf-8")
     de = i18n.Catalog.from_po("de", i18n.template("de"))
     assert de.gettext("Saved") == "Meins" and de.gettext("Settings") == "Einstellungen"
-    app = i18n.Catalog.from_po("de", (i18n.I18N_DIR / "de.po").read_text(encoding="utf-8"))
+    app = i18n.Catalog.from_po("de", languages["de"].read_text(encoding="utf-8"))
     assert de.plural_expr == app.plural_expr
     with pytest.raises(ValueError):
         i18n.template("../secret")

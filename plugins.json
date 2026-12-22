@@ -2,6 +2,14 @@
   "name": "MangaVibe",
   "plugins": [
     {
+      "id": "languages",
+      "name": "Languages",
+      "description": "MangaVibe in Bulgarian, German and Japanese. Pick one in Settings → Display → Language.",
+      "category": "appearance",
+      "repo": "ivokolarov0/manga-vibe-ext-languages",
+      "folder": "languages"
+    },
+    {
       "id": "mal-profile-sync",
       "name": "MyAnimeList sync",
       "description": "Sends Reading / Completed to your MyAnimeList list as you read, and pulls them back with Sync all.",

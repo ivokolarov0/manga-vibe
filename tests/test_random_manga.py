@@ -50,7 +50,7 @@ def test_pick_another(client):
     assert _picks(client, f"current={ids[0]}&recent={','.join(map(str, ids[1:]))}") <= set(ids[1:])
 
 
-def test_nothing_left_says_so(client):
+def test_nothing_left_says_so(client, languages):
     ids = sorted(_series(client))
     try:
         for sid in ids:
