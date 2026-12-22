@@ -576,15 +576,19 @@ def view(ctx: TemplateContext, name: str, **values: object) -> Markup:
     """{{ view("card", layout="library") }} in the page's templates: the view's markup from the plugin
     doing its job (its templates/views/<name>.html), rendered with the page's context and `values`. A
     template that's missing or fails, or leaves out a part it must keep (the top bar's Settings button),
-    is logged and the built-in plugin's is used instead, so a broken view never breaks the page."""
+    is logged and the built-in plugin's is used instead, so a broken view never breaks the page. Standing in
+    while it's switched off, that one's CSS isn't in /custom.css, so its markup brings it."""
     spec = VIEWS[name]
     tried = []
-    for p in view_plugins(name, ctx.get("safe", False)):
+    safe = ctx.get("safe", False)
+    for p in view_plugins(name, safe):
         try:
             markup, _, parts = draw_view(p, spec, {**ctx.get_all(), **values})
             missing = set(spec.get("parts", {})) - parts
             if missing:
                 raise ValueError(f"it leaves out {', '.join(sorted(missing))}, which it must keep")
+            if p.css and not any(p is q for q in page_plugins(safe)):
+                return Markup('<link rel="stylesheet" href="/plugins/{}.css">\n').format(p.id) + markup
             return markup
         except Exception:  # a plugin's template: whatever it does wrong, the page still draws
             tried.append(p.id)

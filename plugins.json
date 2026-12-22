@@ -38,6 +38,34 @@
       ]
     },
     {
+      "id": "nav",
+      "name": "Top bar",
+      "description": "The top bar with the search box and Settings, and the Library / Continue bar.",
+      "category": "appearance",
+      "repo": "ivokolarov0/manga-vibe-ext-top-bar",
+      "folder": "top_bar",
+      "screenshots": [
+        {
+          "image": "top_bar/shots/top-bar.webp",
+          "caption": "The top bar: search and Settings, and the Library / Continue bar",
+          "highlight": [
+            {
+              "x": 0.0,
+              "y": 0.0,
+              "w": 100.0,
+              "h": 7.88
+            },
+            {
+              "x": 27.66,
+              "y": 89.66,
+              "w": 44.69,
+              "h": 9.84
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "collections",
       "name": "Collections and reading lists",
       "description": "Group series by hand into collections, and make reading lists of books from any series in the order to read them; the reader goes on to the list's next book. Yours, or shared with everyone.",

@@ -1310,7 +1310,7 @@ is the place to start when you write a replacement:
 | `view:continue` | Continue reading page | exclusive, required | `continue_page/` | [view:continue](#the-viewlibrary-and-viewcontinue-jobs) |
 | `view:home` | Home page | exclusive, required | `home_page/` | [view:home](#the-viewhome-job) |
 | `view:series` | Series page | exclusive, required | `series_page/` | [view:series](#the-viewseries-job) |
-| `view:nav` | Navigation | exclusive, required | `nav/` (Top bar), `nav_sidebar/` (Sidebar) | [view:nav](#the-viewnav-job) |
+| `view:nav` | Navigation | exclusive, required | `nav_sidebar/` (Sidebar) | [view:nav](#the-viewnav-job) |
 | `dialog:edit`, `dialog:fix-match` | Edit and Fix match dialogs | exclusive, required | `dialogs/` | [The dialogs](#the-dialogs) |
 | `settings:library`, `:display`, `:reader`, `:metadata`, `:updates` | Settings' sections | exclusive | `settings_pages/` | [Settings' sections](#settings-sections) |
 | `attention:list` | Needs attention lists | shared | `attention_lists/` | [attention:list](#the-attentionlist-job) |
@@ -1562,8 +1562,10 @@ whose plugins hear `edit-open`, `edit-changed` and `edit-save`.
 
 #### The view:nav job
 
-Plugin API 20. The top bar and the Library / Continue bar (built in: "Top bar",
-`app/plugins/builtin/nav/templates/views/nav.html`; the search box's component is `topbar()`). It **must
+Plugin API 20. The app's navigation: Home, Library, Continue, the search box and Settings (built in: "Sidebar",
+`app/plugins/builtin/nav_sidebar/templates/views/nav.html`; a simpler one to start from is the
+[Top bar](https://github.com/ivokolarov0/manga-vibe-ext-top-bar) plugin's; the search box's component is
+`topbar()`). It **must
 keep `{{ settings_link() }}`**, the Settings button with the Needs attention count, which the page gives:
 a top bar without it isn't drawn, the built-in one is, so Settings → Plugins is always one tap away. It
 keeps the `topbar` slot (e.g. the account menu) and hides while reading (`$store.app.view === 'read'`).
