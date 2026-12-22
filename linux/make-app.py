@@ -23,7 +23,7 @@ for, or on Ubuntu as CI does: uv picks wheels this system can run.
 
 The folder (the layout desktop/launcher.py describes):
   mangavibe              linux/mangavibe.sh: runs launcher.py on python/bin/python3
-  launcher.py, linux.py  from desktop/
+  launcher.py, shared.py, linux.py      from desktop/
   mangavibe.png          the icon
   install.sh             linux/install.sh: the tarball's installer (~/.local/opt, the menu)
   AppRun, .DirIcon, mangavibe.desktop   what makes it an AppImage's folder too
@@ -31,10 +31,10 @@ The folder (the layout desktop/launcher.py describes):
 
 Code updates never go into the folder: they are in DATA_DIR/code (~/.local/share/mangavibe), so the
 folder can be read-only (the AppImage) or owned by someone else.
+What the three desktop apps' builds have in common is in desktop/building.py.
 """
 
 import argparse
-import hashlib
 import io
 import os
 import platform
@@ -43,15 +43,19 @@ import subprocess
 import sys
 import tarfile
 import tempfile
-import urllib.request
 from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any
 
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "desktop"))
+import building  # noqa: E402 - from desktop/, put on the path above
+from building import clean_env  # noqa: E402 - as above
+
 type Run = Callable[..., subprocess.CompletedProcess[Any]]  # subprocess.run, or a test's stand-in
 
-ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "linux" / "build"
+DOWNLOADS = BUILD / "downloads"
 
 _PBS = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/"
 PYTHON = {
@@ -136,7 +140,7 @@ BUILD_HELP = (
     "or build without the window and tray (MangaVibe then opens in the browser): --no-window"
 )
 
-INSTALL_FILES = ("launcher.py", "linux.py")  # from desktop/ into the folder
+INSTALL_FILES = ("launcher.py", "shared.py", "linux.py")  # from desktop/ into the folder
 START = ROOT / "linux" / "mangavibe.sh"  # the folder's "mangavibe"
 INSTALL_SH = ROOT / "linux" / "install.sh"  # the tarball's installer, in the folder
 
@@ -171,11 +175,9 @@ APPIMAGE_ENTRY = (
     "Terminal=false\nCategories=Graphics;Viewer;\nKeywords=manga;comics;cbz;cbr;reader;library;\n"
     "StartupWMClass=mangavibe\n"
 )
-# app/updater.py INSTALLER_FILES["linux"]: a new version that changes one of these needs a new app, so
-# base/ keeps this build's copy of each (an empty one for a file this checkout doesn't have, which is
-# what the updater compares a version without it with)
+# app/updater.py INSTALLER_FILES["linux"]: a new version that changes one of these needs a new app
 BASE_FILES = {
-    "desktop/launcher.py": "launcher.py",
+    **building.SHARED_FILES,
     "desktop/linux.py": "linux.py",
     "linux/make-app.py": "make-app.py",
     "linux/mangavibe.sh": "mangavibe.sh",
@@ -195,21 +197,6 @@ PARTS = (
     "mangavibe.desktop",
     ".DirIcon",
 )
-
-
-def fetch(url: str, sha256: str) -> bytes:
-    """The file's bytes, from the cache or downloaded; stops when the checksum is wrong."""
-    cache = BUILD / "downloads" / url.rsplit("/", 1)[1]
-    if cache.is_file() and hashlib.sha256(cache.read_bytes()).hexdigest() == sha256:
-        return cache.read_bytes()
-    print(f"Downloading {url}")
-    with urllib.request.urlopen(url, timeout=300) as r:
-        data = r.read()
-    if hashlib.sha256(data).hexdigest() != sha256:
-        sys.exit(f"{cache.name}: wrong checksum")
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_bytes(data)
-    return data
 
 
 def arch_name(machine: str | None = None) -> str | None:
@@ -243,50 +230,13 @@ def clear(dest: Path) -> None:
             p.unlink()
 
 
-def add_python(dest: Path, arch: str) -> None:
-    with tarfile.open(fileobj=io.BytesIO(fetch(*PYTHON[arch]))) as tar:
-        tar.extractall(dest, filter="data")  # the archive's top folder is python/ (relative symlinks are kept)
-    if not (dest / "python" / "bin" / "python3").is_file():
-        sys.exit("The Python archive has no python/bin/python3")
-
-
 def add_tools(dest: Path, arch: str) -> None:
-    tools = dest / "tools"
-    tools.mkdir()
     for (url, sha256), want in (
         (UV[arch], {"uv": "uv"}),
         (SEVENZIP[arch], {"7zzs": "7zz", "License.txt": "7-Zip-License.txt"}),
     ):
-        with tarfile.open(fileobj=io.BytesIO(fetch(url, sha256))) as tar:
-            for m in tar.getmembers():  # by file name, wherever the archive keeps it
-                name = m.name.rsplit("/", 1)[-1]
-                if m.isfile() and name in want and (f := tar.extractfile(m)) is not None:
-                    (tools / want[name]).write_bytes(f.read())
-        if not (tools / next(iter(want.values()))).is_file():
-            sys.exit(f"{url.rsplit('/', 1)[1]} has no {next(iter(want))}")
-    for name in ("uv", "7zz"):
-        (tools / name).chmod(0o755)
-    info = subprocess.run([str(tools / "7zz"), "i"], capture_output=True, text=True, check=True).stdout
-    if "Rar5" not in info:
-        sys.exit("This 7-Zip can't read RAR files")
-
-
-def add_packages(dest: Path) -> None:
-    subprocess.run(
-        [
-            str(dest / "tools" / "uv"),
-            "pip",
-            "install",
-            "--no-cache",
-            "--python",
-            str(dest / "python" / "bin" / "python3"),
-            "--break-system-packages",
-            "-r",
-            str(ROOT / "requirements.txt"),
-        ],
-        check=True,
-        env=_clean_env(),
-    )
+        building.add_tool(dest, url.rsplit("/", 1)[1], building.fetch(DOWNLOADS, url, sha256), want)
+    building.check_7zip(building.tool(dest, "7zz"))
 
 
 def can_build_window(which: Callable[[str], str | None] = shutil.which, run: Run = subprocess.run) -> str | None:
@@ -303,16 +253,16 @@ def can_build_window(which: Callable[[str], str | None] = shutil.which, run: Run
 
 def add_window_packages(dest: Path) -> None:
     """PyGObject, built for the folder's Python, and pywebview and pystray (desktop/linux.py)."""
-    python = str(dest / "python" / "bin" / "python3")
-    uv = str(dest / "tools" / "uv")
-    sdist = BUILD / "downloads" / PYGOBJECT[0].rsplit("/", 1)[1]
-    fetch(*PYGOBJECT)  # into the cache, checked
+    python = str(building.python_of(dest))
+    uv = str(building.tool(dest, "uv"))
+    sdist = building.download_file(DOWNLOADS, PYGOBJECT[0])
+    building.fetch(DOWNLOADS, *PYGOBJECT)  # into the cache, checked
     with tempfile.TemporaryDirectory() as tmp:
         tools, wheels, reqs = Path(tmp) / "tools", Path(tmp) / "wheels", Path(tmp) / "window.txt"
         subprocess.run(
             [uv, "pip", "install", "--quiet", "--python", python, "--target", str(tools), *PYGOBJECT_BUILD],
             check=True,
-            env=_clean_env(),
+            env=clean_env(),
         )
         # no build isolation: pycairo (a build requirement) would need cairo's development files,
         # and is switched off anyway
@@ -333,7 +283,7 @@ def add_window_packages(dest: Path) -> None:
                 str(sdist),
             ],
             check=True,
-            env=_clean_env(
+            env=clean_env(
                 PYTHONPATH=str(tools), CFLAGS=GLIB_TARGET, PATH=f"{tools / 'bin'}:{os.environ.get('PATH', '')}"
             ),
         )
@@ -353,7 +303,7 @@ def add_window_packages(dest: Path) -> None:
                 str(reqs),
             ],
             check=True,
-            env=_clean_env(),
+            env=clean_env(),
         )
         subprocess.run(
             [
@@ -368,7 +318,7 @@ def add_window_packages(dest: Path) -> None:
                 *map(str, wheels.glob("*.whl")),
             ],
             check=True,
-            env=_clean_env(),
+            env=clean_env(),
         )
         bundle_libs(dest, tools / "bin" / "patchelf")
 
@@ -429,30 +379,16 @@ def _lf(path: Path) -> bytes:
 
 
 def add_code(dest: Path) -> None:
-    skip = shutil.ignore_patterns("__pycache__", "*.pyc")
-    shutil.copytree(ROOT / "app", dest / "app", ignore=skip)
-    shutil.copytree(ROOT / "examples", dest / "examples", ignore=skip)
-    for name in INSTALL_FILES:
-        shutil.copy2(ROOT / "desktop" / name, dest / name)
+    building.add_code(dest, INSTALL_FILES)
     for source, name in ((START, "mangavibe"), (INSTALL_SH, "install.sh")):
         (dest / name).write_bytes(_lf(source))  # a shell script with a \r in it doesn't run
         (dest / name).chmod(0o755)
-    shutil.copy2(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png", dest / "mangavibe.png")
+    shutil.copy2(building.ICON, dest / "mangavibe.png")
     # what makes the folder an AppDir too: AppRun is what an AppImage runs, .DirIcon its icon
     (dest / "AppRun").symlink_to("mangavibe")
     (dest / ".DirIcon").symlink_to("mangavibe.png")
     (dest / "mangavibe.desktop").write_text(APPIMAGE_ENTRY, encoding="utf-8")
-    base = dest / "base"
-    base.mkdir()
-    shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
-    for path, name in BASE_FILES.items():  # a changed one needs a new app; new pip packages don't
-        source = ROOT / path
-        (base / name).write_bytes(source.read_bytes() if source.is_file() else b"")
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    if dirty:
-        print("Note: the checkout has uncommitted changes; base/sha is still the last commit.")
-    (base / "sha").write_text(sha + "\n", encoding="utf-8")
+    building.add_base(dest, BASE_FILES)
 
 
 def compile_bytecode(dest: Path) -> None:
@@ -460,7 +396,7 @@ def compile_bytecode(dest: Path) -> None:
     store it later and would compile everything again on every start. (A cache elsewhere, with
     PYTHONPYCACHEPREFIX, would fill up: each start mounts the AppImage at another /tmp/.mount_ path.)
     Downloaded versions get theirs in DATA_DIR/code, as in Docker."""
-    python = str(dest / "python" / "bin" / "python3")
+    python = str(building.python_of(dest))
     # a few packages ship files that aren't meant to compile (other Pythons' syntax): those are skipped
     subprocess.run(
         [
@@ -475,17 +411,10 @@ def compile_bytecode(dest: Path) -> None:
             str(dest / "app"),
             str(dest / "examples"),
         ],
-        env=_clean_env(),
+        env=clean_env(),
         stdout=subprocess.DEVNULL,
     )
-    subprocess.run([python, "-s", "-m", "compileall", "-q", "-l", str(dest)], check=True, env=_clean_env())
-
-
-def _clean_env(**extra: str) -> dict[str, str]:
-    """No PYTHONPATH or user site from this computer: only the folder's own Python and packages count."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
-    env.update(PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1", **extra)
-    return env
+    subprocess.run([python, "-s", "-m", "compileall", "-q", "-l", str(dest)], check=True, env=clean_env())
 
 
 def check(dest: Path, window: bool = True) -> None:
@@ -497,19 +426,8 @@ def check(dest: Path, window: bool = True) -> None:
         if window
         else ""
     )
-    with tempfile.TemporaryDirectory() as data:
-        out = subprocess.run(
-            [str(dest / "python" / "bin" / "python3"), "-s", "-c", code],
-            cwd=dest,
-            capture_output=True,
-            text=True,
-            env=_clean_env(PATH=f"{dest / 'tools'}:/usr/bin:/bin", DATA_DIR=data, START_WORKERS="0"),
-        )
-    if out.returncode != 0:
-        sys.exit(f"The built folder can't import MangaVibe:\n{out.stderr}")
-    out = subprocess.run([str(dest / "mangavibe"), "--help"], capture_output=True, text=True, env=_clean_env())
-    if out.returncode != 0 or "--headless" not in out.stdout:
-        sys.exit(f"The folder's mangavibe doesn't run the launcher:\n{out.stdout}{out.stderr}")
+    building.check_import(dest, code)
+    building.check_program(dest / "mangavibe")
 
 
 def package_names(version: str, arch: str) -> tuple[str, str]:
@@ -517,20 +435,12 @@ def package_names(version: str, arch: str) -> tuple[str, str]:
     return f"MangaVibe-{version}-{arch}.AppImage", f"MangaVibe-{version}-linux-{arch}.tar.gz"
 
 
-def _sha256_file(path: Path) -> None:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    (path.parent / (path.name + ".sha256")).write_text(f"{h.hexdigest()}  {path.name}\n", encoding="utf-8")
-
-
 def make_appimage(dest: Path, arch: str, version: str) -> Path:
     """linux/build/MangaVibe-<version>-<arch>.AppImage (and its .sha256) from the folder."""
-    tool = BUILD / "downloads" / APPIMAGETOOL[arch][0].rsplit("/", 1)[1]
-    runtime = BUILD / "downloads" / APPIMAGE_RUNTIME[arch][0].rsplit("/", 1)[1]
-    fetch(*APPIMAGETOOL[arch])
-    fetch(*APPIMAGE_RUNTIME[arch])
+    tool = building.download_file(DOWNLOADS, APPIMAGETOOL[arch][0])
+    runtime = building.download_file(DOWNLOADS, APPIMAGE_RUNTIME[arch][0])
+    building.fetch(DOWNLOADS, *APPIMAGETOOL[arch])
+    building.fetch(DOWNLOADS, *APPIMAGE_RUNTIME[arch])
     tool.chmod(0o755)
     out = BUILD / package_names(version, arch)[0]
     out.unlink(missing_ok=True)
@@ -538,10 +448,10 @@ def make_appimage(dest: Path, arch: str, version: str) -> Path:
     subprocess.run(
         [str(tool), "--no-appstream", "--comp", "zstd", "--runtime-file", str(runtime), str(dest), str(out)],
         check=True,
-        env={**_clean_env(), "ARCH": arch, "APPIMAGE_EXTRACT_AND_RUN": "1", "NO_CLEANUP": "1"},
+        env=clean_env(ARCH=arch, APPIMAGE_EXTRACT_AND_RUN="1", NO_CLEANUP="1"),
     )
     out.chmod(0o755)
-    _sha256_file(out)
+    building.write_sha256(out)
     return out
 
 
@@ -552,15 +462,8 @@ def make_tarball(dest: Path, arch: str, version: str) -> Path:
     out.unlink(missing_ok=True)
     with tarfile.open(out, "w:gz", compresslevel=6) as tar:
         tar.add(dest, arcname="MangaVibe")
-    _sha256_file(out)
+    building.write_sha256(out)
     return out
-
-
-def app_version() -> str:
-    """The newest tag without its v, plus how far past it (git describe)."""
-    out = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True, text=True)
-    v = out.stdout.strip() or "0.0.0-dev"
-    return v[1:] if v.startswith("v") else v
 
 
 def main() -> tuple[Path, str, str]:
@@ -597,19 +500,18 @@ def main() -> tuple[Path, str, str]:
     if missing:
         sys.exit(f"Missing: {missing}.\n{BUILD_HELP}")
     dest = args.dest.expanduser().resolve()
-    version = args.version or app_version()
+    version = args.version or building.app_version()
     clear(dest)
     dest.mkdir(parents=True, exist_ok=True)
-    add_python(dest, arch)
+    building.add_python(dest, building.fetch(DOWNLOADS, *PYTHON[arch]))
     add_tools(dest, arch)
-    add_packages(dest)
+    building.add_packages(dest)
     if not args.no_window:
         add_window_packages(dest)
     add_code(dest)
     check(dest, window=not args.no_window)
     compile_bytecode(dest)
-    size = sum(p.stat().st_size for p in dest.rglob("*") if p.is_file() and not p.is_symlink())
-    print(f"\nDone: {dest} ({arch}, {version}, {size / 1e6:.0f} MB)\nStart it with:\n  {dest / 'mangavibe'}")
+    print(f"\nDone: {dest} ({arch}, {version}, {building.size_mb(dest)})\nStart it with:\n  {dest / 'mangavibe'}")
     for wanted, make in ((args.appimage, make_appimage), (args.tarball, make_tarball)):
         if wanted:
             out = make(dest, arch, version)

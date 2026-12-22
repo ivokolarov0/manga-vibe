@@ -43,6 +43,7 @@ from sqlalchemy import create_engine, text
 
 from app import config
 from app.i18n import N_
+from app.sqlite_copy import copy_db
 
 type StrPath = str | Path
 
@@ -90,19 +91,6 @@ def _work_dir() -> Iterator[Path]:
         yield d
     finally:
         shutil.rmtree(d, ignore_errors=True)
-
-
-def _copy_db(src: StrPath, dst: StrPath) -> None:
-    """SQLite's own backup: a consistent copy even while the app writes. Replaces what dst holds."""
-    a = sqlite3.connect(src, timeout=30)
-    try:
-        b = sqlite3.connect(dst, timeout=30)
-        try:
-            a.backup(b)
-        finally:
-            b.close()
-    finally:
-        a.close()
 
 
 def _schema_now() -> int:
@@ -225,7 +213,7 @@ def export_to(
     included &= set(private)
     with _work_dir() as work:
         copy = work / DB_NAME
-        _copy_db(database.db_file(), copy)
+        copy_db(database.db_file(), copy)
         emptied = _strip_private(copy, private, included)
         if not include_tokens:
             _strip_tokens(copy)  # VACUUMs too
@@ -338,7 +326,7 @@ def safety_copy(prefix: str = "before-import") -> Path:
     d.mkdir(parents=True, exist_ok=True)
     dest = d / f"{prefix}-{datetime.now().strftime('%Y-%m-%d-%H%M%S')}.db"
     tmp = dest.with_name(dest.name + ".tmp")
-    _copy_db(database.db_file(), tmp)
+    copy_db(database.db_file(), tmp)
     tmp.replace(dest)
     stamp = re.compile(re.escape(prefix) + r"-\d{4}-\d{2}-\d{2}-\d{6}\.db")
     copies = sorted((p for p in d.glob(f"{prefix}-*.db") if stamp.fullmatch(p.name)), reverse=True)
@@ -451,7 +439,7 @@ def import_from(src: Path) -> dict:
                     saved = safety_copy()
                     try:
                         database.dispose()
-                        _copy_db(copy, live)
+                        copy_db(copy, live)
                         database.dispose()  # no connection keeps what it read of the old one
                         worker.clear()
                         plugins.drop_queued()
@@ -466,7 +454,7 @@ def import_from(src: Path) -> dict:
                         # half done: this server's database, posters and custom.css again
                         log.exception("The import failed; putting back the database from before it (%s)", saved)
                         database.dispose()
-                        _copy_db(saved, live)
+                        copy_db(saved, live)
                         database.dispose()
                         worker.clear()
                         _put_back(work / "old")

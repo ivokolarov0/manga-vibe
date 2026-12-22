@@ -8,6 +8,6 @@
   "pythonPlatform": "Windows",
   "executionEnvironments": [
     // pywebview, pystray and pythonnet are installed only on Windows
-    {"root": ".", "reportMissingImports": "none"}
+    {"root": ".", "extraPaths": ["desktop"], "reportMissingImports": "none"}
   ]
 }

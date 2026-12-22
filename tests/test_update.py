@@ -767,10 +767,11 @@ def test_docker_is_the_default(image):
 
 
 def test_each_platform_has_its_installer_files():
-    """The shared launcher, the platform's window module and its build script; the Windows ones exist."""
+    """The launcher and what the windows share, the platform's window module and its build script; the Windows
+    ones exist."""
     assert set(updater.INSTALLER_FILES) == set(PLATFORMS)
     for platform, files in updater.INSTALLER_FILES.items():
-        assert files["desktop/launcher.py"] == "launcher.py"
+        assert files["desktop/launcher.py"] == "launcher.py" and files["desktop/shared.py"] == "shared.py"
         assert f"desktop/{platform}.py" in files
         assert all(path.startswith(updater.KEEP_FILES) for path in files)  # downloads keep them to compare
     for path in updater.INSTALLER_FILES["windows"]:
@@ -792,7 +793,7 @@ def test_other_platforms_files_dont_count(desktop):
     same = desktop_files(desktop)
     for other in PLATFORMS:
         if other != desktop:
-            changed = {p: "changed\n" for p in updater.INSTALLER_FILES[other] if p != "desktop/launcher.py"}
+            changed = {p: "changed\n" for p in updater.INSTALLER_FILES[other] if p not in updater.ALL_INSTALLERS}
             assert not updater.needs_new_image({**same, **changed}), other
 
 

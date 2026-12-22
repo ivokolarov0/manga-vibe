@@ -3609,7 +3609,7 @@ msgstr ""
 msgid "No cover"
 msgstr ""
 
-#: app/api/books.py
+#: app/spines.py
 msgid "No cover picture"
 msgstr ""
 
@@ -3693,7 +3693,7 @@ msgstr ""
 msgid "No series yet. The first scan may still be running; see Settings."
 msgstr ""
 
-#: app/api/books.py
+#: app/spines.py
 msgid "No spine picture"
 msgstr ""
 

@@ -1,5 +1,6 @@
 """The MangaVibe window and tray icon of the Windows app (issue #365 step 3). launcher.py loads it
-on Windows (its DESKTOP_MODULES); the Mac and Linux apps have their own module next to it.
+on Windows (its DESKTOP_MODULES); the Mac and Linux apps have their own module next to it, and what
+the three have in common is in shared.py.
 
 The window is pywebview on WebView2, the Chromium engine that comes with Windows 10/11, so no
 browser is shipped. The tray icon is pystray. Closing the window only hides it: the server keeps
@@ -12,32 +13,21 @@ When pywebview or WebView2 is missing, the tray opens MangaVibe in the default b
 without pystray the launcher runs as before (see launcher.run()).
 """
 
-import json
-import logging
 import os
-import socket
 import sys
 import threading
 import time
-import webbrowser
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-# pywebview's window and pystray's icon are Any: those packages come only with the app (not the dev venv)
-type Supervise = Callable[[Callable[[str], None], dict[str, Any]], int]  # launcher.supervise, bound to its data
-type Log = Callable[[str], None]
+import shared
+from shared import Log, Supervise
+from shared import ask_running, ask_running_to_show  # noqa: F401 - launcher.py asks this module for them
 
 APP_ID = "MangaVibe.App"  # the taskbar groups the window under this, with its own icon (not Python's)
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 WEBVIEW2_ID = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"  # the WebView2 Runtime in EdgeUpdate's list
 NO_WINDOW = "WebView2 isn't installed"  # launcher.py's log line when window_available() is False
-MIN_SIZE = (480, 360)
-DEFAULT_SIZE = (1280, 860)
-
-LOADING = """<!doctype html><meta charset="utf-8"><title>MangaVibe</title>
-<style>html,body{height:100%;margin:0;background:#141110;color:#c9c1bb;font:15px system-ui,sans-serif}
-body{display:grid;place-items:center}p{margin:0;opacity:.8}</style><p>Starting MangaVibe…</p>"""
 
 
 def tray_available() -> bool:
@@ -114,142 +104,43 @@ def set_autostart(on: bool, install: Path) -> None:
                 pass
 
 
-# ---------------- "show the window" from a second start ----------------
-
-
-def ask_running(data: Path, command: str = "show") -> bool:
-    """Ask the running launcher to "show" its window (a second start) or to "quit" (the installer
-    and uninstaller). False when nothing answers (no window or tray, or nothing runs)."""
-    try:
-        port = int(json.loads((data / "launcher.port").read_text())["port"])
-        with socket.create_connection(("127.0.0.1", port), timeout=2) as s:
-            s.sendall(command.encode() + b"\n")
-            return s.recv(16).startswith(b"ok")
-    except (OSError, ValueError, KeyError, TypeError):
-        return False
-
-
-def ask_running_to_show(data: Path) -> bool:
-    return ask_running(data, "show")
-
-
-class _ShowListener(threading.Thread):
-    """Listens on 127.0.0.1 (a random port, written to DATA_DIR\\launcher.port) for "show" and "quit"."""
-
-    def __init__(self, data: Path, on_show: Callable[[], object], on_quit: Callable[[], object] | None = None) -> None:
-        super().__init__(daemon=True, name="show-listener")
-        self.file = data / "launcher.port"
-        self.on_show = on_show
-        self.on_quit = on_quit
-        self.sock = socket.socket()
-        self.sock.bind(("127.0.0.1", 0))
-        self.sock.listen(4)
-        self.file.write_text(json.dumps({"port": self.sock.getsockname()[1], "pid": os.getpid()}))
-
-    def run(self) -> None:
-        while True:
-            try:
-                conn, _ = self.sock.accept()
-            except OSError:
-                return
-            with conn:
-                try:
-                    conn.settimeout(2)
-                    asked = conn.recv(16)
-                    if asked.startswith(b"show"):
-                        self.on_show()
-                        conn.sendall(b"ok\n")
-                    elif asked.startswith(b"quit") and self.on_quit is not None:
-                        conn.sendall(b"ok\n")
-                        threading.Thread(target=self.on_quit, daemon=True).start()
-                except OSError:
-                    pass
-
-    def close(self) -> None:
-        try:
-            self.sock.close()
-            self.file.unlink(missing_ok=True)
-        except OSError:
-            pass
-
-
 # ---------------- the app ----------------
 
 
-class Desktop:
-    """Window (if WebView2 is there) + tray icon. run(supervise) blocks until Quit.
-
-    supervise(on_up, control) is launcher.supervise: it calls on_up(url) each time the app answers,
-    and stops when control["stopping"] is set and the app has ended."""
+class Desktop(shared.DesktopBase):
+    """Window (if WebView2 is there) + tray icon. run(supervise) blocks until Quit. The installer asks for
+    the settings, so there is no first-run page."""
 
     def __init__(
         self, install: Path, data: Path, url: str, log: Log, start_hidden: bool = False, with_window: bool = True
     ) -> None:
-        self.install, self.data, self.url, self.log = install, data, url, log
-        self.start_hidden = start_hidden
-        self.with_window = with_window
-        self.window: Any = None
-        self.icon: Any = None
-        self.control: dict[str, Any] = {"stopping": False, "proc": None}
-        self.loaded = False
-        self.up_url: str | None = None  # set once the app answers
+        super().__init__(install, data, url, log, start_hidden, with_window)
         self.discarded: set[int] = set()  # ids of windows replaced after WebView2 failed: they may close
-        self.quitting = False
         self.maximized = False
-        self.prefs_file = data / "window.json"
-        self.prefs = self._read_prefs()
 
-    # ---- prefs: size, place, "told about the tray" ----
-    def _read_prefs(self) -> dict:
-        try:
-            p = json.loads(self.prefs_file.read_text(encoding="utf-8"))
-            return p if isinstance(p, dict) else {}
-        except (OSError, ValueError):
-            return {}
-
-    def _save_prefs(self) -> None:
-        try:
-            self.prefs_file.write_text(json.dumps(self.prefs), encoding="utf-8")
-        except OSError:
-            pass
-
+    # ---- size and place: the window is asked for them ----
     def _remember_place(self) -> None:
         w = self.window
         if w is None:
             return
         try:
             self.prefs["maximized"] = self.maximized
-            if not self.maximized and w.width >= MIN_SIZE[0] and w.height >= MIN_SIZE[1]:
+            if not self.maximized and w.width >= shared.MIN_SIZE[0] and w.height >= shared.MIN_SIZE[1]:
                 self.prefs.update(width=w.width, height=w.height, x=w.x, y=w.y)
         except Exception:  # noqa: BLE001 - a window already gone, however: the last size is kept
             pass
         self._save_prefs()
 
-    def _place(self) -> tuple[int, int, int | None, int | None]:
-        """Width, height, x, y for the new window; x/y only when they are on a screen now."""
-        width = int(self.prefs.get("width") or DEFAULT_SIZE[0])
-        height = int(self.prefs.get("height") or DEFAULT_SIZE[1])
-        x, y = self.prefs.get("x"), self.prefs.get("y")
-        if x is None or y is None or not _on_a_screen(int(x), int(y), width):
-            return width, height, None, None
-        return width, height, int(x), int(y)
+    def _on_a_screen(self, x: int, y: int, width: int) -> bool:
+        return _on_a_screen(x, y, width)
 
     # ---- actions (from the tray, the window, a second start) ----
-    def show(self) -> None:
-        if self.window is None:
-            webbrowser.open(self.url)
-            return
-        try:
-            self.window.show()
-            if self.maximized:
-                self.window.maximize()
-            else:
-                self.window.restore()
-        except Exception as e:  # noqa: BLE001 - the toolkit can fail in any way: said in the log
-            self.log(f"Could not show the window: {e}")
-
-    def open_in_browser(self) -> None:
-        webbrowser.open(self.url)
+    def _bring_up(self) -> None:
+        self.window.show()
+        if self.maximized:
+            self.window.maximize()
+        else:
+            self.window.restore()
 
     def open_logs(self) -> None:
         try:
@@ -268,49 +159,13 @@ class Desktop:
         if self.quitting:
             return
         self.quitting = True
-        self.log("Quitting MangaVibe")
-        self._remember_place()
-        self.control["stopping"] = True
-        if self.window is not None:  # gone at once; the app may take a few seconds to finish
-            try:
-                self.window.hide()
-            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
-                pass
-        proc = self.control.get("proc")
-        if proc is not None and proc.poll() is None:
-            stop = self.control.get("stop_app")  # launcher.stop_app: asks first, kills only if it must
-            if stop is not None:
-                stop(proc)
-            else:
-                proc.terminate()
-        if self.window is not None:
-            try:
-                self.window.destroy()
-            except Exception:  # noqa: BLE001 - quitting: whatever fails here, go on stopping
-                pass
-        if self.icon is not None:
-            self.icon.stop()
+        self._begin_quit()
+        self._stop_proc()  # an app started after this ends with the launcher (its job object)
+        self._close_window_and_icon()
 
     # ---- the window ----
     def _make_window(self, hidden: bool) -> Any:
-        import webview
-
-        width, height, x, y = self._place()
-        w = webview.create_window(
-            "MangaVibe",
-            html=LOADING,
-            width=width,
-            height=height,
-            x=x,
-            y=y,
-            min_size=MIN_SIZE,
-            hidden=hidden,
-            maximized=self.maximized and not hidden,
-            background_color="#141110",
-            text_select=True,
-            zoomable=True,
-        )
-        w.events.closing += self._on_closing
+        w = self._new_window(hidden, self.maximized)
         w.events.maximized += self._on_maximized
         w.events.restored += self._on_restored
         w.events.loaded += self._follow_page_fullscreen
@@ -382,18 +237,8 @@ class Desktop:
         if self.quitting or (window is not None and id(window) in self.discarded):
             return True
         self._remember_place()
-        if self.window is not None:  # always: it's the window that is closing
-            threading.Thread(target=self.window.hide, daemon=True).start()
-        if not self.prefs.get("told_tray") and self.icon is not None:
-            self.prefs["told_tray"] = True
-            self._save_prefs()
-            try:
-                self.icon.notify(
-                    "MangaVibe keeps running in the tray, so phones can still read. Quit it from the tray icon's menu.",
-                    "MangaVibe",
-                )
-            except Exception:  # noqa: BLE001 - a notification that can't be shown: none
-                pass
+        self._hide_soon()
+        self._tell_about_tray()
         return False  # cancel the close: the window is only hidden
 
     def _on_maximized(self) -> None:
@@ -402,72 +247,41 @@ class Desktop:
     def _on_restored(self) -> None:
         self.maximized = False
 
-    def on_up(self, url: str) -> None:
-        """The app answers (first start or after a restart): load it in the window once."""
-        self.url = self.up_url = url
-        if self.window is not None and not self.loaded:
-            self.loaded = True
-            self.window.load_url(url)
-        elif self.window is None and not self.loaded:
-            self.loaded = True
-            if not self.start_hidden:
-                webbrowser.open(url)
-
     # ---- running ----
     def _tray(self) -> Any:
-        import pystray
-        from PIL import Image
-
-        pic = self.install / "mangavibe.ico"
-        if not pic.is_file():
-            pic = self.install / "app" / "web" / "static" / "icons" / "icon-192.png"
-        item = pystray.MenuItem
-        menu = pystray.Menu(
-            item("Open MangaVibe", lambda: self.show(), default=True),
-            item("Open in browser", lambda: self.open_in_browser()),
-            pystray.Menu.SEPARATOR,
-            item("Start with Windows", lambda: self.toggle_autostart(), checked=lambda _: autostart_on()),
-            item("Open log folder", lambda: self.open_logs()),
-            pystray.Menu.SEPARATOR,
-            item("Quit MangaVibe", lambda: self.quit()),
+        picture = self.install / "mangavibe.ico"
+        return self._tray_icon(
+            "MangaVibe", picture, "Start with Windows", autostart_on, self.toggle_autostart, self.open_logs
         )
-        return pystray.Icon("MangaVibe", Image.open(pic), "MangaVibe", menu)
 
     def run(self, supervise: Supervise) -> int:
         _set_app_id()
-        result = {"rc": 0}
-        listener = _ShowListener(self.data, self.show, self.quit)
-        listener.start()
+
+        def quit_soon() -> None:  # quit() waits for the app: not on the listener's thread
+            threading.Thread(target=self.quit, daemon=True).start()
+
+        self.listener = shared.ShowListener(self.data, self.show, quit_soon)
+        self.listener.start()
         self.icon = self._tray()
-
-        def work() -> None:
-            try:
-                result["rc"] = supervise(self.on_up, self.control)
-            finally:
-                if not self.quitting:  # the app ended by itself (an error): close everything
-                    self.quit()
-
         try:
             if not self.with_window:  # the tray's loop owns the main thread until Quit
 
                 def setup(icon: Any) -> None:
                     icon.visible = True
-                    threading.Thread(target=work, daemon=True, name="supervise").start()
+                    self._start_supervising(supervise)
 
                 self.icon.run(setup)
-                return result["rc"]
+                return self.rc
             import webview
 
-            webview.settings["ALLOW_DOWNLOADS"] = True  # Settings -> Backup downloads a file
-            webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True  # AniList, MangaBaka, GitHub
             failures = _WebViewLog(self.log)
-            logging.getLogger("pywebview").addHandler(failures)
+            shared.prepare_webview(failures)
             self.maximized = bool(self.prefs.get("maximized"))
             self.window = self._make_window(hidden=self.start_hidden)
             self.icon.run_detached()
 
             def started() -> None:
-                threading.Thread(target=work, daemon=True, name="supervise").start()
+                self._start_supervising(supervise)
                 threading.Thread(
                     target=self._retry_failed_window, args=(failures.failed,), daemon=True, name="webview-watch"
                 ).start()
@@ -482,9 +296,9 @@ class Desktop:
             )
             if not self.quitting:  # the window loop ended some other way (e.g. Windows signs out)
                 self.quit()
-            return result["rc"]
+            return self.rc
         finally:
-            listener.close()
+            self.listener.close()
             if self.icon is not None:
                 try:
                     self.icon.stop()
@@ -492,21 +306,14 @@ class Desktop:
                     pass
 
 
-class _WebViewLog(logging.Handler):
-    """pywebview's warnings and errors go into MangaVibe's log (pythonw.exe has no console), and
-    `failed` is set when WebView2 couldn't start in a window."""
+class _WebViewLog(shared.WebViewLog):
+    """`failed` is set when WebView2 couldn't start in a window."""
 
     def __init__(self, log: Log) -> None:
-        super().__init__(logging.WARNING)
-        self.log = log
+        super().__init__(log)
         self.failed = threading.Event()
 
-    def emit(self, record: logging.LogRecord) -> None:
-        try:
-            text = record.getMessage()
-        except Exception:  # noqa: BLE001 - a record whose arguments don't format: left out
-            return
-        self.log("pywebview: " + text.strip().splitlines()[0][:300] if text.strip() else "pywebview: (empty)")
+    def said(self, text: str) -> None:
         if "WebView2 initialization failed" in text:
             self.failed.set()
 

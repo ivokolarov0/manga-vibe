@@ -14,23 +14,25 @@ Downloads (cached in windows\\build\\downloads, each checked against the sha256 
 a standalone Python from python-build-standalone, 7-Zip (7z.exe + 7z.dll: the full build reads RAR)
 and uv. The pip packages from requirements.txt go into that Python with uv, as in the Dockerfile.
 To update one: change the version and its sha256 (GitHub shows the digest of every release file).
+What the three desktop apps' builds have in common is in desktop/building.py.
 """
 
 import argparse
-import hashlib
 import io
 import os
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
-import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "desktop"))
+import building  # noqa: E402 - from desktop/, put on the path above
+
 BUILD = ROOT / "windows" / "build"
+DOWNLOADS = BUILD / "downloads"
 
 PYTHON = (
     "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/"
@@ -51,24 +53,15 @@ UV = (
 )
 
 # what the folder holds; only these are removed when it is built again
-INSTALL_FILES = ("launcher.py", "windows.py")  # from desktop/ into the folder
+INSTALL_FILES = ("launcher.py", "shared.py", "windows.py")  # from desktop/ into the folder
 OLD_FILES = ("desktop.py",)  # what 3.19.0 installs had instead of windows.py
 PARTS = ("python", "tools", "app", "examples", "base", *INSTALL_FILES, *OLD_FILES, "mangavibe.ico")
-
-
-def fetch(url: str, sha256: str) -> bytes:
-    """The file's bytes, from the cache or downloaded; stops when the checksum is wrong."""
-    cache = BUILD / "downloads" / url.rsplit("/", 1)[1]
-    if cache.is_file() and hashlib.sha256(cache.read_bytes()).hexdigest() == sha256:
-        return cache.read_bytes()
-    print(f"Downloading {url}")
-    with urllib.request.urlopen(url, timeout=300) as r:
-        data = r.read()
-    if hashlib.sha256(data).hexdigest() != sha256:
-        sys.exit(f"{cache.name}: wrong checksum")
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_bytes(data)
-    return data
+# app/updater.py INSTALLER_FILES["windows"]: a new version that changes one of these needs a new installer
+BASE_FILES = {
+    **building.SHARED_FILES,
+    "desktop/windows.py": "windows.py",
+    "windows/make-folder.py": "make-folder.py",
+}
 
 
 def clear(dest: Path) -> None:
@@ -91,22 +84,15 @@ def clear(dest: Path) -> None:
             p.unlink()
 
 
-def add_python(dest: Path) -> None:
-    with tarfile.open(fileobj=io.BytesIO(fetch(*PYTHON))) as tar:
-        tar.extractall(dest, filter="data")  # the archive's top folder is python/
-    if not (dest / "python" / "python.exe").is_file():
-        sys.exit("The Python archive has no python/python.exe")
-
-
 def add_tools(dest: Path) -> None:
     tools = dest / "tools"
     tools.mkdir()
-    with zipfile.ZipFile(io.BytesIO(fetch(*UV))) as z:
+    with zipfile.ZipFile(io.BytesIO(building.fetch(DOWNLOADS, *UV))) as z:
         (tools / "uv.exe").write_bytes(z.read("uv.exe"))
     with tempfile.TemporaryDirectory() as tmp_dir:
         tmp = Path(tmp_dir)
-        (tmp / "7zr.exe").write_bytes(fetch(*SEVENZIP_R))
-        (tmp / "7z-setup.exe").write_bytes(fetch(*SEVENZIP))
+        (tmp / "7zr.exe").write_bytes(building.fetch(DOWNLOADS, *SEVENZIP_R))
+        (tmp / "7z-setup.exe").write_bytes(building.fetch(DOWNLOADS, *SEVENZIP))
         subprocess.run(
             [
                 str(tmp / "7zr.exe"),
@@ -124,60 +110,25 @@ def add_tools(dest: Path) -> None:
         for name in ("7z.exe", "7z.dll"):
             shutil.copy2(tmp / "out" / name, tools / name)
         shutil.copy2(tmp / "out" / "License.txt", tools / "7-Zip-License.txt")
-    info = subprocess.run([str(tools / "7z.exe"), "i"], capture_output=True, text=True, check=True).stdout
-    if "Rar5" not in info:
-        sys.exit("This 7-Zip can't read RAR files")
-
-
-def add_packages(dest: Path) -> None:
-    subprocess.run(
-        [
-            str(dest / "tools" / "uv.exe"),
-            "pip",
-            "install",
-            "--no-cache",
-            "--python",
-            str(dest / "python" / "python.exe"),
-            "--break-system-packages",
-            "-r",
-            str(ROOT / "requirements.txt"),
-        ],
-        check=True,
-    )
+    building.check_7zip(tools / "7z.exe")
 
 
 def add_code(dest: Path) -> None:
-    skip = shutil.ignore_patterns("__pycache__", "*.pyc")
-    shutil.copytree(ROOT / "app", dest / "app", ignore=skip)
-    shutil.copytree(ROOT / "examples", dest / "examples", ignore=skip)
-    for name in INSTALL_FILES:
-        shutil.copy2(ROOT / "desktop" / name, dest / name)
+    building.add_code(dest, INSTALL_FILES)
     # the window, taskbar and tray icon, made with the folder's own Pillow
     subprocess.run(
         [
-            str(dest / "python" / "python.exe"),
+            str(building.python_of(dest)),
             "-s",
             str(dest / "windows.py"),
             "--ico",
-            str(ROOT / "app" / "web" / "static" / "icons" / "icon-512.png"),
+            str(building.ICON),
             str(dest / "mangavibe.ico"),
         ],
         check=True,
+        env=building.clean_env(),
     )
-    base = dest / "base"
-    base.mkdir()
-    shutil.copy2(ROOT / "requirements.txt", base / "requirements.txt")
-    # app/updater.py compares a new version's desktop/launcher.py, desktop/windows.py and
-    # windows/make-folder.py with these copies (INSTALLER_FILES): a changed one needs a new
-    # installer, new pip packages don't
-    for name in INSTALL_FILES:
-        shutil.copy2(ROOT / "desktop" / name, base / name)
-    shutil.copy2(ROOT / "windows" / "make-folder.py", base / "make-folder.py")
-    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    if dirty:
-        print("Note: the checkout has uncommitted changes; base\\sha is still the last commit.")
-    (base / "sha").write_text(sha + "\n", encoding="utf-8")
+    building.add_base(dest, BASE_FILES)
 
 
 def main() -> None:
@@ -199,29 +150,14 @@ def main() -> None:
         sys.exit("Inno Setup 6 isn't installed (ISCC.exe). Get it from https://jrsoftware.org/isdl.php")
     clear(dest)
     dest.mkdir(parents=True, exist_ok=True)
-    add_python(dest)
+    building.add_python(dest, building.fetch(DOWNLOADS, *PYTHON))
     add_tools(dest)
-    add_packages(dest)
+    building.add_packages(dest)
     add_code(dest)
-    with tempfile.TemporaryDirectory() as data:  # the folder's own Python, no PYTHONPATH from this PC
-        check = subprocess.run(
-            [str(dest / "python" / "python.exe"), "-s", "-c", "import app.main"],
-            cwd=dest,
-            capture_output=True,
-            text=True,
-            env={
-                "PATH": str(dest / "tools"),
-                "SYSTEMROOT": os.environ.get("SYSTEMROOT", r"C:\Windows"),
-                "DATA_DIR": data,
-                "START_WORKERS": "0",
-                "PYTHONDONTWRITEBYTECODE": "1",
-            },
-        )
-    if check.returncode != 0:
-        sys.exit(f"The built folder can't import the app:\n{check.stderr}")
+    building.check_import(dest)
     print(f'\nDone: {dest}\nStart it with:\n  "{dest / "python" / "pythonw.exe"}" "{dest / "launcher.py"}"')
     if iscc is not None:
-        version = args.version or app_version()
+        version = args.version or building.app_version()
         subprocess.run(
             [
                 str(iscc),
@@ -246,13 +182,6 @@ def find_iscc() -> Path | None:
         Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Inno Setup 6" / "ISCC.exe",
     ]
     return Path(found) if found else next((p for p in places if p.is_file()), None)
-
-
-def app_version() -> str:
-    """The version for the installer's name: the newest tag without its v, plus how far past it."""
-    out = subprocess.run(["git", "describe", "--tags", "--always"], cwd=ROOT, capture_output=True, text=True)
-    v = out.stdout.strip() or "0.0.0-dev"
-    return v[1:] if v.startswith("v") else v
 
 
 if __name__ == "__main__":

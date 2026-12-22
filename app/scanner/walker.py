@@ -7,7 +7,7 @@ import threading
 import time
 from bisect import bisect_left
 from collections.abc import Iterable, Iterator
-from datetime import datetime, timedelta, UTC
+from datetime import timedelta
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -19,6 +19,7 @@ from app.models import Book, Library, PluginPage, Series
 from app.plugins import manager as plugins
 from app.scanner import archives
 from app.scanner.parser import Parsed, natural_key, order_parsed, parse
+from app.times import aware, now
 
 log = logging.getLogger("mangavibe.scan")
 
@@ -90,10 +91,6 @@ def _tell_news() -> None:
 def _scan_finished(kind: str, library_id: int | None, **more: object) -> None:
     """Tell plugins a scan ended (on_scan_finished, Plugin API 79, #486): a full one, one series' or one folder's."""
     plugins.emit("on_scan_finished", {"at": now().isoformat(), "kind": kind, "library_id": library_id, **more})
-
-
-def now() -> datetime:
-    return datetime.now(UTC)
 
 
 def _skip(name: str) -> bool:
@@ -301,7 +298,7 @@ def _settled(series: Series) -> bool:
     added = series.added_at
     if added is None:
         return False
-    return now() - (added if added.tzinfo else added.replace(tzinfo=UTC)) > JUST_ADDED
+    return now() - aware(added) > JUST_ADDED
 
 
 def scan_series(
@@ -800,7 +797,7 @@ def _purge_missing(db: Session, lib_id: int) -> tuple[dict[int, list[int]], list
     gone_books: list[int] = []
     going: dict[int, list[Book]] = {}  # {series_id: books} of the series that stay
     for s in db.query(Series).filter(Series.library_id == lib_id, Series.missing_since.is_not(None)):
-        if s.missing_since is not None and _aware(s.missing_since) < cutoff:
+        if s.missing_since is not None and aware(s.missing_since) < cutoff:
             gone_series[s.id] = [b.id for b in s.books]
             forget(db, s.id, gone_series[s.id])
             db.delete(s)  # its books go with it
@@ -809,7 +806,7 @@ def _purge_missing(db: Session, lib_id: int) -> tuple[dict[int, list[int]], list
         .join(Series, Book.series_id == Series.id)
         .filter(Series.library_id == lib_id, Book.missing_since.is_not(None))
     ):
-        if b.series_id not in gone_series and b.missing_since is not None and _aware(b.missing_since) < cutoff:
+        if b.series_id not in gone_series and b.missing_since is not None and aware(b.missing_since) < cutoff:
             going.setdefault(b.series_id, []).append(b)
     for sid, books in going.items():
         ids = [b.id for b in books]
@@ -838,10 +835,6 @@ def _remove_purged_files(gone_series: dict[int, list[int]], gone_books: list[int
             len(gone_books),
             KEEP_MISSING_DAYS,
         )
-
-
-def _aware(dt: datetime) -> datetime:
-    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 def ensure_libraries(db: Session, paths: Iterable[str]) -> None:

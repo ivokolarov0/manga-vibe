@@ -13,12 +13,14 @@
   "executionEnvironments": [
     // Each desktop app runs on one system and imports its window and tray packages (pywebview, pystray,
     // PyObjC, GObject, pythonnet) only there, so they can't be installed where pyright runs: their imports
-    // aren't errors. Everything else in those files is checked as on their own system.
-    {"root": "desktop/mac.py", "pythonPlatform": "Darwin", "reportMissingImports": "none"},
-    {"root": "desktop/linux.py", "pythonPlatform": "Linux", "reportMissingImports": "none"},
+    // aren't errors. Everything else in those files is checked as on their own system. desktop/ is in the path
+    // for what they share (shared.py), and for the build scripts (building.py, trying.py).
+    {"root": "desktop/mac.py", "extraPaths": ["desktop"], "pythonPlatform": "Darwin", "reportMissingImports": "none"},
+    {"root": "desktop/linux.py", "extraPaths": ["desktop"], "pythonPlatform": "Linux", "reportMissingImports": "none"},
+    {"root": "desktop/shared.py", "reportMissingImports": "none"},
     // the tests import the app from the repo's folder, and the website's tests demo/pages.py and
     // demo/website.py, as demo/build.py does
-    {"root": "tests", "extraPaths": [".", "demo"]},
-    {"root": "."}
+    {"root": "tests", "extraPaths": [".", "demo", "desktop"]},
+    {"root": ".", "extraPaths": ["desktop"]}
   ]
 }

@@ -3611,7 +3611,7 @@ msgstr "Online wurde kein sicherer Treffer gefunden. Wähle den richtigen oder �
 msgid "No cover"
 msgstr "Kein Cover"
 
-#: app/api/books.py
+#: app/spines.py
 msgid "No cover picture"
 msgstr "Kein Cover-Bild"
 
@@ -3695,7 +3695,7 @@ msgstr "Es werden keine Serien oder Dateien gelöscht: ihre Ordner und die hierh
 msgid "No series yet. The first scan may still be running; see Settings."
 msgstr "Noch keine Serien. Der erste Scan läuft vielleicht noch; siehe Einstellungen."
 
-#: app/api/books.py
+#: app/spines.py
 msgid "No spine picture"
 msgstr "Kein Bild vom Buchrücken"
 

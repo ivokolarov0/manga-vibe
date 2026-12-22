@@ -4,11 +4,12 @@ import logging
 import queue
 import threading
 import time
-from datetime import datetime, timedelta, UTC
+from datetime import timedelta
 
 from app.db import SessionLocal, get_setting
 from app.metadata import service
 from app.models import Series
+from app.times import aware, now
 
 log = logging.getLogger("mangavibe.metadata")
 
@@ -59,7 +60,7 @@ def enqueue_unmatched() -> None:
 
 
 def enqueue_stale_releasing() -> None:
-    cutoff = datetime.now(UTC) - timedelta(days=REFRESH_DAYS)
+    cutoff = now() - timedelta(days=REFRESH_DAYS)
     with SessionLocal() as db:
         rows = (
             db.query(Series.id, Series.matched_at)
@@ -67,7 +68,7 @@ def enqueue_stale_releasing() -> None:
             .all()
         )
     for sid, at in rows:
-        if at is None or (at if at.tzinfo else at.replace(tzinfo=UTC)) < cutoff:
+        if at is None or aware(at) < cutoff:
             enqueue("refresh", sid)
 
 
@@ -155,7 +156,7 @@ def _pause(kind: str, sid: int) -> None:
     is the only thread doing this work, so while it waits, everything queued meanwhile (e.g. after
     a scan) just stays in the queue, once each, instead of failing and starting pauses of its own."""
     enqueue(kind, sid)
-    until = datetime.now(UTC) + timedelta(minutes=RETRY_MINUTES)
+    until = now() + timedelta(minutes=RETRY_MINUTES)
     status["providers_down_until"] = until.isoformat()
     log.warning("No metadata provider reachable; retrying in %d minutes", RETRY_MINUTES)
     _resume.wait(RETRY_MINUTES * 60)

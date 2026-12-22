@@ -48,6 +48,10 @@ from app.db import SessionLocal, get_db, get_setting, set_setting
 # whether a table is there yet, e.g. a plugin's own before it first ran (on_user_removed; Plugin API 71)
 from app.db import has_table
 
+# times in a table of the plugin's own: a DateTime column keeps no time zone, so store UTC without one (Plugin API
+# 93): stored_now(), and stored_time(datetime or ISO text, e.g. an event's "at")
+from app.times import stored_now, stored_time
+
 # Password hashing (scrypt) and the throttle against guessing
 from app.passwords import MAX_TRIES, Throttle, TooManyTries, check_password, hash_password
 
@@ -325,4 +329,6 @@ __all__ = [
     "personal_setting",
     "set_personal_setting",
     "asgi_app",
+    "stored_now",
+    "stored_time",
 ]

@@ -2194,11 +2194,15 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 
 - **One launcher, one window module per platform** (#375 step 1). `windows/launcher.py` moved to
   `desktop/launcher.py`; the few things that differ (data and log folder, the "can't start" dialog,
-  tying the app to the launcher) are behind `sys.platform` there. The window and tray, which share
-  almost nothing between WebView2/pystray, Cocoa and GTK, are `desktop/windows.py`, `desktop/mac.py`
-  and `desktop/linux.py`; the launcher loads the one for its platform, and without one opens the browser.
+  tying the app to the launcher) are behind `sys.platform` there. The window and tray are
+  `desktop/windows.py`, `desktop/mac.py` and `desktop/linux.py`; the launcher loads the one for its
+  platform, and without one opens the browser.
+- **What the three window modules and builds have in common is written once** (#553): `desktop/shared.py`
+  (the pages before MangaVibe answers, a second start, the window's place, the tray menu, quitting; a
+  `DesktopBase` each platform's `Desktop` builds on) and `desktop/building.py`. The price is that a change
+  there needs a new installer on all three; what only one toolkit needs stays in that platform's file.
 - **Only the platform's own files ask for a new installer.** `INSTALLER_FILES` has a list per
-  platform: the shared launcher, that platform's window module and its build script. A Mac-only fix
+  platform: what all three share, that platform's window module and its build script. A Mac-only fix
   doesn't stop Windows updating by itself. `"install"` in `GET /api/update` is `docker`, `windows`,
   `mac` or `linux`, so the "needs a new installer" texts link to the right download.
 - **3.19.0 Windows installs need the new installer once** (owner's choice): the move changes the

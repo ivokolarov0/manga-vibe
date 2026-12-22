@@ -27,7 +27,7 @@ import io
 import logging
 import re
 from collections.abc import Iterable
-from datetime import datetime, UTC
+from datetime import UTC
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -50,6 +50,7 @@ from app.plugins.sdk import (
     get_setting,
     has_table,
     http,
+    stored_now,
     t,
     title_lang,
     visible_series,
@@ -239,7 +240,7 @@ def add(body: Entry, request: Request, ctx: Context = Depends(plugin_ctx)) -> di
             url=body.url,
             site=body.site,
             ids=ids,
-            added_at=datetime.now(UTC).replace(tzinfo=None),
+            added_at=stored_now(),
         )
         .returning(T.id)
     ).scalar_one()

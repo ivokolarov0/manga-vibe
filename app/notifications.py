@@ -21,14 +21,15 @@ import re
 import threading
 import time
 from collections.abc import Iterable
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from sqlalchemy import update
 from sqlalchemy.dialects.sqlite import insert
 
 from app.i18n import N_, catalog, current as current_language, fill
-from app.models import Notification, now
+from app.models import Notification
+from app.times import iso_seconds, now
 
 if TYPE_CHECKING:  # types only: app.plugins imports this module
     from sqlalchemy.orm import Session
@@ -249,9 +250,7 @@ def send(
 
 
 def _iso(d: datetime | None) -> str | None:
-    if d is None:
-        return None
-    return (d if d.tzinfo else d.replace(tzinfo=UTC)).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return None if d is None else iso_seconds(d)
 
 
 def said(n: Notification) -> tuple[str, str]:

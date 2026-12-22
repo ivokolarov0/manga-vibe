@@ -3587,7 +3587,7 @@ msgstr "確実な一致が見つかりませんでした。正しいものを選
 msgid "No cover"
 msgstr "表紙がありません"
 
-#: app/api/books.py
+#: app/spines.py
 msgid "No cover picture"
 msgstr "表紙の画像がありません"
 
@@ -3671,7 +3671,7 @@ msgstr "シリーズやファイルは削除されません。フォルダと移
 msgid "No series yet. The first scan may still be running; see Settings."
 msgstr "シリーズはまだありません。最初のスキャンが実行中かもしれません。設定を確認してください。"
 
-#: app/api/books.py
+#: app/spines.py
 msgid "No spine picture"
 msgstr "背表紙の画像がありません"
 

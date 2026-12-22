@@ -14,10 +14,10 @@
   <!-- you're behind: the Official chapters plugin's counts against the last chapter here (#395) -->
   <section class="nb-day nb-behind" x-show="!loading && behind.length">
     <h3 x-text="t('You\'re behind')"></h3>
-    <ul class="nb-list">
+    <ul class="cover-list">
       <template x-for="b in behind" :key="b.series">
-        <li class="nb-row">
-          <a :href="`#/series/${b.series}`" class="nb-series">
+        <li class="cover-row">
+          <a :href="`#/series/${b.series}`" class="cover-link">
             <img :src="b.poster" alt="" loading="lazy">
             <span><b x-text="b.title"></b>
               <small x-text="tn('{n} chapter out that you don\'t have', '{n} chapters out that you don\'t have', b.behind, { n: fmtNum(b.behind) })
@@ -36,10 +36,10 @@
   <template x-for="d in days" :key="d.date">
     <section class="nb-day" x-show="!loading">
       <h3 x-text="dayName(d.date)"></h3>
-      <ul class="nb-list">
+      <ul class="cover-list">
         <template x-for="g in d.groups" :key="g.series">
-          <li class="nb-row">
-            <a :href="`#/series/${g.series}`" class="nb-series">
+          <li class="cover-row">
+            <a :href="`#/series/${g.series}`" class="cover-link">
               <img :src="g.poster" alt="" loading="lazy">
               <span><b x-text="g.title"></b>
                 <small x-text="g.new_series ? t('New series') + ' · ' + g.books : g.books"></small></span>

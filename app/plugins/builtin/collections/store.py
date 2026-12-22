@@ -10,7 +10,6 @@ The plugin's own tables, made when it starts.
 """
 
 from collections.abc import Collection, Iterable, Sequence
-from datetime import datetime, UTC
 from typing import Any
 
 from sqlalchemy import (
@@ -33,7 +32,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
-from app.plugins.sdk import has_table
+from app.plugins.sdk import has_table, stored_now as now
 
 KINDS = ("collection", "list")
 NAME_MAX = 80
@@ -66,10 +65,6 @@ items = Table(
     Index("ix_collection_item_book", "book_id"),
 )
 L, It = lists.c, items.c  # the two tables' columns
-
-
-def now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def ensure_tables(db: Session) -> None:

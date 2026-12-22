@@ -1,5 +1,7 @@
 """Want to read (#396): a list of series you don't have yet."""
 
+from datetime import datetime
+
 from app.db import SessionLocal
 from app.models import Series
 from app.plugins.builtin import want_to_read as w
@@ -67,7 +69,7 @@ def test_it_leaves_the_list_when_it_turns_up(client):
         with SessionLocal() as db:  # wanted before it arrived
             db.execute(
                 w.table.insert().values(
-                    user_id=1, title={"english": "B"}, ids={"anilist": "990002"}, added_at=w.datetime(2026, 1, 1)
+                    user_id=1, title={"english": "B"}, ids={"anilist": "990002"}, added_at=datetime(2026, 1, 1)
                 )
             )
             db.commit()

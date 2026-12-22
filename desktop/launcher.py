@@ -7,12 +7,13 @@ no console: everything goes to mangavibe.log in log_dir().
 The install folder (built by windows/make-folder.py; on a Mac it is MangaVibe.app/Contents/Resources):
   launcher.py      this file (desktop/launcher.py in the repo), the same on every platform
   windows.py       the window and tray icon on Windows (desktop/windows.py; mac.py, linux.py elsewhere)
+  shared.py        what the window modules of the three have in common
   mangavibe.ico    their icon
   python\\         standalone Python with the packages from requirements.txt
   tools\\           7-Zip and uv (put on PATH for the app)
   app\\, examples\\  the code that came with this install ("built-in", like /app in the image)
-  base\\            what this install was built with: requirements.txt, launcher.py, windows.py,
-                   make-folder.py, sha (like /opt/mangavibe/image in the image; app/updater.py
+  base\\            what this install was built with: requirements.txt, launcher.py, windows.py, shared.py,
+                   make-folder.py, building.py, sha (like /opt/mangavibe/image in the image; app/updater.py
                    INSTALLER_FILES says which ones a new version must not change)
 
 DATA_DIR (see data_dir()) is like the /data volume. Its launcher.json holds the settings a container

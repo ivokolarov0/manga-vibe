@@ -28,18 +28,20 @@ MAX_HEIGHT = 900
 # heights scale both, so the shapes it takes are the same)
 MIN_RATIO, MAX_RATIO = 0.05, 0.35
 # each kind of picture: the Book column it's noted in, the shapes it may have (width / height), and why
-# another shape is refused. A cover is upright, about 0.7 (it fills the front, cropped to fit); a strip
-# or a landscape photo isn't one
+# another shape is refused; and what's said when a book has none. A cover is upright, about 0.7 (it fills the
+# front, cropped to fit); a strip or a landscape photo isn't one
 KINDS = {
     "spine": {
         "attr": "spine_picture",
         "ratio": (MIN_RATIO, MAX_RATIO),
         "bad": N_("That doesn't look like a spine: use a tall, narrow picture of the book's back"),
+        "none": N_("No spine picture"),
     },
     "cover": {
         "attr": "cover_picture",
         "ratio": (0.4, 1.1),
         "bad": N_("That doesn't look like a cover: use an upright picture of the book's front"),
+        "none": N_("No cover picture"),
     },
 }
 
@@ -50,6 +52,11 @@ class SpineError(Exception):
 
 def path_of(book_id: int, kind: str = "spine") -> Path:
     return config.COVERS_DIR / f"{kind}-{int(book_id)}.webp"
+
+
+def picture_of(book: Book, kind: str) -> dict | None:
+    """What the book's row says of its picture ({ratio, v}); None when it has none."""
+    return getattr(book, KINDS[kind]["attr"])
 
 
 def save_spine_bytes(book: Book, data: bytes, kind: str = "spine") -> None:
@@ -87,7 +94,7 @@ def save_spine_bytes(book: Book, data: bytes, kind: str = "spine") -> None:
         raise SpineError(N_("The picture couldn't be saved on the server")) from e
     # a new version every time, also for two uploads within a second (the picture is cached for a year).
     # In milliseconds: a picture removed and uploaded again has no old version to count on
-    old = (getattr(book, k["attr"]) or {}).get("v") or 0
+    old = (picture_of(book, kind) or {}).get("v") or 0
     setattr(book, k["attr"], {"ratio": round(im.width / im.height, 4), "v": max(int(time.time() * 1000), int(old) + 1)})
 
 
