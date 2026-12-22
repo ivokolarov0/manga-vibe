@@ -27,6 +27,7 @@ from app import (
     db as database,
     i18n,
     notifications as app_notifications,
+    plugin_sources,
     plugin_updates,
     styles,
     update_notices,
@@ -105,6 +106,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         threading.Thread(target=updater.daily_loop, daemon=True, name="update-check").start()
     if config.AUTO_UPDATE and config.START_WORKERS:  # AUTO_UPDATE=0 turns off all update checks
         threading.Thread(target=plugin_updates.daily_loop, daemon=True, name="plugin-updates").start()
+    if config.START_WORKERS:  # plugins that were built in before this version, from their own repos
+        threading.Thread(target=plugin_sources.moved_loop, daemon=True, name="plugins-moved").start()
     updater.mark_started()
     with database.SessionLocal() as s:  # a version installed since isn't news any more (nor a plugin's)
         update_notices.sync_app(s)
