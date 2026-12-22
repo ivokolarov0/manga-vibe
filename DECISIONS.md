@@ -178,8 +178,9 @@ Choices made where the spec was open. Newest at the bottom.
   Open, Hide this one).
 - **Ignoring rows**: errors, duplicate groups and chapter gaps can be marked as false alarms. Keys are
   stored in the `attention_ignored` setting; "Show ignored" brings them back.
-- **One stylesheet link**: `css/main.css` declares the layer order and `@import`s the feature files and
-  `/custom.css`. Static files are sent with `Cache-Control: no-cache` (browsers re-check, usually a quick
+- **One stylesheet for the app**: `css/main.css` declares the layer order and `@import`s the feature files; the
+  server sends it with them in it (app/styles.py, #545), so the browser doesn't have to find and fetch 26 more
+  files before it can draw. `/custom.css` has a link of its own after it. Static files are sent with `Cache-Control: no-cache` (browsers re-check, usually a quick
   304), so there are no `?v=` numbers to bump by hand.
 - **Reader with a mouse**: only the left button starts a gesture; holding it moves the page when there's
   room to move; a drag never turns pages and never counts as a click; the browser's own image dragging
@@ -964,9 +965,8 @@ Plugin API version, and the app works after every one.
 - **Safe mode is `/?safe=1`**: the page is put together with the built-in plugins only (markup,
   scripts and styles), with a bar on every page. The server keeps running every plugin: what breaks
   the app in practice is a page that won't draw, and this is enough to reach Settings → Plugins and
-  switch the culprit off. `main.css` imports `/custom.css`, so the page can't leave plugin CSS out by
-  itself: the safe page sets a session cookie that `/custom.css` reads (and leaves out custom.css too),
-  and the normal page clears it.
+  switch the culprit off. The page always links `/custom.css`; the safe page sets a session cookie that
+  `/custom.css` reads (plugin CSS and custom.css are left out), and the normal page clears it.
 
 ### The page from Jinja templates (issue #213)
 
@@ -2430,6 +2430,20 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   a damaged file's message has its name instead of its path.
 - **`/api/health` answers on any name**, so the Android app and offline reading don't take a refused name for a
   server that's down; the page itself then says what to do.
+
+## Faster pages, after the review (#544–#549)
+
+- **Posters are kept for a year** under their version (`?v=`, the poster file's time in milliseconds). Only when
+  the version asked for is the poster's now: an older address, or a series without a poster of its own (its first
+  book's thumbnail, the empty picture), is asked for again after a day, as those change under the same address.
+- **The book list keeps all its fields.** 1,500 books are 736 KB, but 27 KB gzipped and about a millisecond to
+  parse on a PC, and plugins may read any of them. What was slow was finding who does the `book:label` job for each
+  book: `job_asker()` looks once for a whole list.
+- **Many series are marked read together** (`_apply_read`): their books in one query, the changes in batches. Plugins
+  hear the same events in the same order.
+- **Needs attention needed nothing**: the 173 ms were from a made-up library whose series had no stored numbering,
+  so all of it was worked out for each request. With it, as after any scan, the page takes 18 ms.
+- **Scripts aren't minified**: gzip does most of it, and it would need a build step.
 
 ## Notifications: an inbox the app and plugins send to (issue #513)
 

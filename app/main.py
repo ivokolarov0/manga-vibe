@@ -28,10 +28,12 @@ from app import (
     i18n,
     notifications as app_notifications,
     plugin_updates,
+    styles,
     update_notices,
     updater,
 )
 from app.api import attention, backup, bookmarks, books, edit, home, notifications, series, system, update
+from app.api.common import has_etag
 from app.guards import HostGuard
 from app.lanes import QuickLane
 from app.metadata import worker as metadata_worker
@@ -335,6 +337,12 @@ class StaticNoCache(StaticFiles):
         return response
 
 
+@app.get("/static/css/main.css")
+def main_css(request: Request) -> Response:
+    """The app's styles in one file (app/styles.py). Before the mount below, which has the parts."""
+    return checked_text(request, styles.stylesheet(), "text/css")
+
+
 app.mount("/static", StaticNoCache(directory=config.STATIC_DIR), name="static")
 
 
@@ -344,8 +352,7 @@ SAFE_COOKIE = "mv_safe"  # set by /?safe=1: the page's styles leave out the owne
 @app.get("/custom.css")
 def custom_css(request: Request) -> Response:
     """Plugin CSS, then the owner's /data/custom.css. Served unlayered so it overrides built-in styles.
-    In safe mode only the built-in plugins' CSS (main.css imports this file, so the page can't leave
-    it out: the cookie the safe page set says so)."""
+    In safe mode only the built-in plugins' CSS (the cookie the safe page set says so)."""
     safe = request.cookies.get(SAFE_COOKIE) == "1"
     parts = []
     for p in plugin_web.page_plugins(safe):
@@ -362,8 +369,7 @@ def checked_text(request: Request, body: str, media_type: str) -> Response:
     to download every plugin's script again."""
     etag = '"' + hashlib.sha1(body.encode()).hexdigest()[:20] + '"'
     headers = {"Cache-Control": "no-cache", "ETag": etag}
-    sent = {t.strip().removeprefix("W/") for t in request.headers.get("if-none-match", "").split(",")}
-    if etag in sent:  # a proxy that compresses may have made it weak (W/"...")
+    if has_etag(request, etag):
         return Response(status_code=304, headers=headers)
     return Response(body, media_type=media_type, headers=headers)
 

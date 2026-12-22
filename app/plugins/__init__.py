@@ -1940,19 +1940,29 @@ def ask_job[T](job: str, hook: str, *args: object, fallback: Callable[..., T]) -
     """What the plugin doing `job` answers to `hook(*args)` (a server job like scanner:parser, #210). One
     that fails is logged (once) and the built-in one is asked instead; `fallback(*args)` when nobody
     answers: the plugins aren't loaded yet (a script, a test), or the job isn't required and is off."""
+    return job_asker(job, hook, fallback)(*args)
+
+
+def job_asker[T](job: str, hook: str, fallback: Callable[..., T]) -> Callable[..., T]:
+    """ask_job() for many things at once (the label of every book of a series): who does the job is looked up
+    once. For one answer to the page, not to keep: the owner may give the job to another plugin."""
     from app.contracts import JOBS
 
     found = manager.doing(job)
     if not JOBS[job].required and manager.provider_of(job) is None:
         found = []  # switched off: the app's plain way
-    for p in found:
-        try:
-            return getattr(p, hook)(*args)
-        except Exception:
-            if (p.id, hook) not in _job_failed:
-                _job_failed.add((p.id, hook))
-                log.exception("Plugin %s failed in %s", p.id, hook)
-    return fallback(*args)
+
+    def ask(*args: object) -> T:
+        for p in found:
+            try:
+                return getattr(p, hook)(*args)
+            except Exception:
+                if (p.id, hook) not in _job_failed:
+                    _job_failed.add((p.id, hook))
+                    log.exception("Plugin %s failed in %s", p.id, hook)
+        return fallback(*args)
+
+    return ask
 
 
 manager = PluginManager()

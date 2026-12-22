@@ -9,10 +9,10 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any, Literal, NamedTuple
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from fastapi.datastructures import Default, DefaultPlaceholder
 from fastapi.routing import APIRoute
-from sqlalchemy import ColumnElement, ScalarSelect, and_, case, func, or_, select
+from sqlalchemy import ColumnElement, ScalarSelect, and_, case, func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Query, Session
 
@@ -35,6 +35,15 @@ class Route(APIRoute):
         if isinstance(response_model, DefaultPlaceholder):
             response_model = None
         super().__init__(path, endpoint, response_model=response_model, **kwargs)
+
+
+IMMUTABLE = "private, max-age=31536000, immutable"  # for pictures whose address has their version (?v=)
+
+
+def has_etag(request: Request, etag: str) -> bool:
+    """The browser has this version already, so a 304 will do. A proxy that compresses may have made the
+    ETag weak (W/"...")."""
+    return etag in {tag.strip().removeprefix("W/") for tag in request.headers.get("if-none-match", "").split(",")}
 
 
 def error_text(e: Exception) -> str:
@@ -158,7 +167,20 @@ def visible_books_query(db: Session, series_id: int) -> Query[Book]:
     return (
         db.query(Book)
         .filter(Book.series_id == series_id, Book.missing_since.is_(None), Book.hidden.is_(False))
-        .order_by(Book.sort_index)
+        .order_by(Book.sort_index, Book.id)
+    )
+
+
+def neighbours(db: Session, b: Book) -> tuple[Book | None, Book | None]:
+    """(previous, next) readable book in its series' reading order. (None, None) for a book that isn't in
+    that order itself (hidden, missing or broken)."""
+    if b.missing_since is not None or b.hidden or b.error is not None:
+        return None, None
+    readable = visible_books_query(db, b.series_id).filter(Book.error.is_(None)).order_by(None)
+    place, here = tuple_(Book.sort_index, Book.id), (b.sort_index, b.id)
+    return (
+        readable.filter(place < here).order_by(Book.sort_index.desc(), Book.id.desc()).first(),
+        readable.filter(place > here).order_by(Book.sort_index, Book.id).first(),
     )
 
 
@@ -215,7 +237,8 @@ def latest_labels(db: Session, series_ids: Collection[int]) -> dict[int, str]:
         .subquery()
     )
     books = db.query(Book).join(ranked, and_(ranked.c.id == Book.id, ranked.c.n == 1)).all()
-    return {b.series_id: book_label(b) for b in books}
+    label_of = book_labeller()
+    return {b.series_id: label_of(b) for b in books}
 
 
 def derived_status(series: Series, counts: Sequence[int]) -> str:
@@ -235,9 +258,15 @@ def status_of(db: Session, series: Series) -> str:
 
 
 def emit_reading_events(
-    db: Session, series: Series, old_status: str, started: Iterable[int] = (), completed: Iterable[int] = ()
+    db: Session,
+    series: Series,
+    old_status: str,
+    started: Iterable[int] = (),
+    completed: Iterable[int] = (),
+    new_status: str | None = None,
 ) -> None:
-    """Tell plugins what the owner just changed. Call after commit; plugins run in the background.
+    """Tell plugins what the owner just changed. Call after commit; plugins run in the background. new_status:
+    the series' status now, when the caller has it (many series at once), else it's looked up.
     Only the owner's reading (user 1, the first admin with accounts): plugins like tracker syncs are set
     up once for the app, so another account's reading must not go to the owner's tracker."""
     from app.plugins import manager as plugins
@@ -248,16 +277,17 @@ def emit_reading_events(
         plugins.emit("on_book_started", book_id)
     for book_id in completed:
         plugins.emit("on_book_completed", book_id)
-    new = status_of(db, series)
+    new = new_status or status_of(db, series)
     if new != old_status:
         plugins.emit("on_series_status_changed", series.id, old_status, new)
 
 
 def poster_version(series: Series) -> int:
-    """Changes whenever the poster file changes, so browsers fetch the new one."""
+    """Changes whenever the poster file changes, so browsers fetch the new one. In milliseconds: they keep a
+    poster for a year, so two within a second can't have the same."""
     if series.poster_path:
         try:
-            return int(os.path.getmtime(series.poster_path))
+            return int(os.path.getmtime(series.poster_path) * 1000)
         except OSError:
             pass
     t = series.matched_at or series.updated_at
@@ -285,10 +315,20 @@ def series_card(series: Series, counts: Sequence[int], lang: str) -> dict:
 def book_label(b: Book) -> str:
     """What the lists, the reader and Continue call a book ("Vol 3", "Ch 12-14"): the `book:label` job
     (#210), built in app/plugins/builtin/book_labels/. With that job off, the file's name."""
-    from app.plugins import ask_job
+    return book_labeller()(b)
 
-    label = ask_job("book:label", "book_label", b, fallback=_file_label)
-    return label if isinstance(label, str) and label else _file_label(b)
+
+def book_labeller() -> Callable[[Book], str]:
+    """book_label() for a list of books: which plugin says it is looked up once, not for each."""
+    from app.plugins import job_asker
+
+    ask = job_asker("book:label", "book_label", _file_label)
+
+    def label_of(b: Book) -> str:
+        label = ask(b)
+        return label if isinstance(label, str) and label else _file_label(b)
+
+    return label_of
 
 
 def _file_label(b: Book) -> str:
@@ -304,11 +344,12 @@ def book_error(b: Book) -> str | None:
     return b.error.replace(b.path.replace("\\", "\\\\"), b.file_name).replace(b.path, b.file_name)
 
 
-def book_dict(b: Book, progress: Progress | None = None) -> dict:
+def book_dict(b: Book, progress: Progress | None = None, label_of: Callable[[Book], str] = book_label) -> dict:
+    """The book as the API gives it. label_of: book_labeller(), for a list of them."""
     return {
         "id": b.id,
         "series_id": b.series_id,
-        "label": book_label(b),
+        "label": label_of(b),
         "file_name": b.file_name,
         "format": b.format,
         "page_count": b.page_count,

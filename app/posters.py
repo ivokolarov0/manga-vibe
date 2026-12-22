@@ -72,9 +72,11 @@ def poster_files(series_id: int) -> tuple[Path, Path]:
 
 
 def write_poster(series_id: int, big: bytes, small: bytes) -> None:
-    """Put encode_poster()'s files in place, each written then renamed: a failed save never leaves half a file."""
+    """Put encode_poster()'s files in place, each written then renamed: a failed save never leaves half a file.
+    The small one first: the version in the posters' addresses is the big one's time (poster_version), and
+    browsers keep what they get under it for a year."""
     config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
-    for path, data in zip(poster_files(series_id), (big, small), strict=True):
+    for path, data in reversed(list(zip(poster_files(series_id), (big, small), strict=True))):
         tmp = path.with_suffix(".tmp")
         tmp.write_bytes(data)
         os.replace(tmp, path)
