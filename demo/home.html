@@ -12,15 +12,16 @@
 <meta property="og:image" content="%BASE%media/desktop-still.webp">
 <meta name="google-site-verification" content="wmlU_zUE3eLMdNi9ZPLB2qbu1qHEtq7sST4EDJmi8Z8" />
 <link rel="icon" type="image/svg+xml" href="%BASE%assets/icon.svg">
+<link rel="preload" href="%BASE%assets/fonts/dela-gothic-one-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="%BASE%assets/site.css">
 <!-- The website's homepage (docs/), for people who want to use MangaVibe. demo/build.py writes it with
-     %BASE% and MV_SITE filled in, the icons (demo/icons.svg) at MV_ICONS, and each
-     <script type="text/markdown" data-src> filled with that file of the repo (demo/pages.py, ON_HOME),
-     which md.js draws in its place. -->
+     %BASE% and MV_SITE filled in, the icons (demo/icons.svg) and the orange book (demo/mascot.svg) at
+     MV_ICONS, and each <script type="text/markdown" data-src> filled with that file of the repo
+     (demo/pages.py, ON_HOME), which md.js draws in its place. The layout of its parts is here; the manga
+     look and the scroll animations are in demo/manga.css, after it. -->
 <style>
-  :root { --grad: linear-gradient(100deg, var(--accent), light-dark(#9333ea, #c084fc)); }
   section.block { padding-block: 96px 8px; }
-  .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .grad { color: var(--accent); }
 
   /* an icon in a soft square */
   .ico { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px;
@@ -41,20 +42,9 @@
   .section-head p { margin: 0; font-size: clamp(1.02rem, 0.98rem + 0.25vw, 1.15rem); color: var(--muted); text-wrap: balance; }
 
   /* ---- hero ---- */
-  .hero { position: relative; overflow: clip; padding-block: 72px 24px; text-align: center; isolation: isolate; }
-  .hero::before {
-    content: ""; position: absolute; inset: -30% -10% auto; height: 700px; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(40% 50% at 30% 40%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
-      radial-gradient(35% 45% at 72% 30%, color-mix(in srgb, var(--important) 20%, transparent), transparent 70%);
-  }
-  .hero h1 {
-    margin: 0 auto 18px; max-width: 16ch; font-size: clamp(2.5rem, 1.4rem + 4.6vw, 4.6rem); line-height: 1.02;
-    letter-spacing: -0.04em; font-weight: 850; text-wrap: balance;
-  }
-  .hero .lead { max-width: 56ch; margin: 0 auto 28px; font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem); color: var(--muted); text-wrap: pretty; }
+  .hero .lead { font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem); text-wrap: pretty; }
   .cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-block: 8px 12px; }
-  .cta .button { padding: 13px 26px; font-size: 1.02rem; }
+  .cta .button { padding: 12px 26px; font-size: 1.25rem; }
   .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 18px 0 0; padding: 0; list-style: none;
            color: var(--muted); font-size: 0.9rem; }
   .facts li::before { content: "✓ "; color: var(--tip); font-weight: 700; }
@@ -68,7 +58,7 @@
 
   /* ---- features: a grid of cards, each with a small picture of what it does ---- */
   .bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
-  .tile { position: relative; display: flex; flex-direction: column; gap: 6px; overflow: hidden;
+  .tile { position: relative; display: flex; flex-direction: column; gap: 6px; overflow: clip;
           padding: 24px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); }
   .tile h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 4px; font-size: 1.15rem; letter-spacing: -0.015em; }
   .tile > p { margin: 0; color: var(--muted); }
@@ -93,8 +83,9 @@
   .spines { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
   .spines i { display: grid; place-items: end center; flex: 1; padding-bottom: 8px; border-radius: 6px 6px 3px 3px; font: 700 0.78rem var(--mono);
               font-style: normal; color: #fff; transform-origin: bottom; }
-  .spines i:nth-child(1) { height: 78%; background: #e5532d; } .spines i:nth-child(2) { height: 86%; background: #d9467a; }
-  .spines i:nth-child(3) { height: 82%; background: #8b5cf6; } .spines i:nth-child(4) { flex: 1.6; height: 94%; background: #2f6fdb; }
+  .spines i { border: 3px solid var(--ink); }
+  .spines i:nth-child(1) { height: 78%; background: var(--orange); color: var(--ink); } .spines i:nth-child(2) { height: 86%; background: var(--peach); color: var(--ink); }
+  .spines i:nth-child(3) { height: 82%; background: var(--night); } .spines i:nth-child(4) { flex: 1.6; height: 94%; background: #fff; color: var(--ink); }
   .formats { margin-top: 14px; }
 
   /* a phone with a page and the gestures */
@@ -120,8 +111,7 @@
   .searchbar { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; background: var(--surface2);
                border: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
   .searchbar b { color: var(--text); font-weight: 600; }
-  .searchbar .caret { width: 2px; height: 1.1em; background: var(--accent); animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
+  .searchbar .caret { width: 2px; height: 1.1em; background: var(--accent); }
 
   /* three looks of a page */
   .g-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -146,7 +136,7 @@
   .plugins-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
   @media (max-width: 900px) { .plugins-split { grid-template-columns: minmax(0, 1fr); } }
   .swap { position: relative; display: grid; gap: 12px; margin: 0; padding: 22px; border-radius: 24px; border: 1px solid var(--border);
-          background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--important) 6%, var(--surface))); box-shadow: var(--shadow); }
+          background: var(--surface); }
   .layer { padding: 14px 16px; border-radius: 14px; border: 1px dashed var(--border); background: color-mix(in srgb, var(--surface) 70%, transparent); }
   .layer > b { display: block; margin-bottom: 9px; font-size: 0.74rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
   .layer.core { text-align: center; border-style: solid; background: var(--surface2); }
@@ -154,8 +144,7 @@
   .slot { position: relative; }
   .slot .chip.out { text-decoration: line-through; opacity: 0.55; }
   .yours { position: absolute; right: -10px; top: -22px; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px;
-           border-radius: 14px; background: var(--accent); color: var(--accent-text); font-weight: 700; font-size: 0.9rem;
-           box-shadow: 0 14px 30px -8px color-mix(in srgb, var(--accent) 70%, transparent); rotate: 3deg; }
+           border: 3px solid var(--ink); background: var(--orange); color: var(--ink); font: 700 1.05rem var(--talk); rotate: 3deg; }
   .why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 28px 0 26px; }
   .why div { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px; border-radius: 14px;
              background: var(--surface); border: 1px solid var(--border); }
@@ -166,37 +155,16 @@
   .links-row { display: flex; flex-wrap: wrap; gap: 10px; }
   .links-row .i { width: 16px; height: 16px; }
 
-  /* ---- install: three steps on a line ---- */
-  .flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; position: relative; max-width: 900px; margin: 0 auto 30px; }
-  .flow::before { content: ""; position: absolute; top: 32px; left: 16%; right: 16%; height: 2px; background: var(--grad); opacity: 0.6; transform-origin: left; }
-  .flow > div { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; }
-  .flow .ico, .steps .ico { width: 64px; height: 64px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); }
-  .flow .ico .i, .steps .ico .i { width: 26px; height: 26px; }
-  .flow b { font-size: 1rem; } .flow span:not(.ico) { color: var(--muted); font-size: 0.9rem; } .flow code { font: 0.85rem var(--mono); }
-  @media (max-width: 560px) { .flow { grid-template-columns: minmax(0, 1fr); } .flow::before { display: none; } }
+  /* ---- install: the book is in demo/tome.css ---- */
+  #install { padding-top: 56px; }
+  #install .section-head { margin-bottom: 22px; }
+  .steps .ico { width: 64px; height: 64px; }
+  .steps .ico .i { width: 26px; height: 26px; }
   .callout { display: flex; gap: 12px; align-items: center; max-width: 900px; margin: 0 auto 26px; padding: 14px 18px; border-radius: 14px;
              border: 1px solid color-mix(in srgb, var(--caution) 40%, var(--border)); background: color-mix(in srgb, var(--caution) 7%, var(--surface)); }
   .callout > .i { width: 22px; height: 22px; color: var(--caution); }
   .callout b { color: var(--caution); }
   .callout p { margin: 0; }
-  .install { border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); overflow: clip; }
-  .tablist { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--border);
-             background: var(--surface2); padding-inline: 8px; }
-  .tablist [role="tab"] {
-    position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px;
-    padding: 14px 16px; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer;
-  }
-  .tablist [role="tab"] .i { width: 17px; height: 17px; }
-  .tablist [role="tab"]:hover { color: var(--text); }
-  .tablist [role="tab"][aria-selected="true"] { color: var(--text); }
-  .tablist [role="tab"][aria-selected="true"] .i { color: var(--accent); }
-  .tablist [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; inset: auto 10px 0; border-bottom: 3px solid var(--accent); border-radius: 3px; }
-  .tablist [role="tab"]:focus-visible { outline-offset: -4px; }
-  .panels { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .panels > [role="tabpanel"] { grid-area: 1 / 1; min-width: 0; }
-  .panel-body { padding: 10px clamp(18px, 3vw, 32px) 24px; }
-  .panel-body h3 { margin: 26px 0 6px; font-size: 1.1rem; }
-  .panel-body h4 { margin: 20px 0 4px; }
 
   /* folders */
   .folder-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
@@ -219,7 +187,7 @@
 
   /* ---- updating: a timeline ---- */
   .steps { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
-  .steps::before { content: ""; position: absolute; top: 32px; left: 12.5%; right: 12.5%; height: 2px; background: var(--grad); opacity: 0.6; transform-origin: left; }
+  .steps::before { content: ""; position: absolute; top: 32px; left: 12.5%; right: 12.5%; transform-origin: left; }
   .steps li { position: relative; display: grid; justify-items: center; gap: 6px; text-align: center; }
   .steps b { margin-top: 4px; } .steps span:not(.ico) { color: var(--muted); font-size: 0.9rem; max-width: 24ch; }
   @media (max-width: 760px) { .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 28px; } .steps::before { display: none; } }
@@ -244,15 +212,13 @@
 
   /* ---- developers: the last band, straight onto the footer ---- */
   .dev-band { position: relative; margin-top: 110px; padding-block: 88px 80px; overflow: clip; isolation: isolate;
-              background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--important) 9%, var(--surface)));
-              border-top: 1px solid var(--border); }
+              background: var(--surface2); border-top: 5px solid var(--line); }
   .dev-band::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.5;
                       background-image: radial-gradient(color-mix(in srgb, var(--text) 16%, transparent) 1px, transparent 1px);
                       background-size: 22px 22px; mask: linear-gradient(180deg, transparent, #000 40%, transparent); }
   .dev-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; margin-bottom: 36px; }
   @media (max-width: 860px) { .dev-split { grid-template-columns: minmax(0, 1fr); } }
-  .term { border-radius: 16px; overflow: hidden; border: 1px solid #2a2f3a; background: #0f1116; color: #e6e8ee;
-          box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.5); }
+  .term { overflow: clip; background: #0f1116; color: #e6e8ee; }
   .term .top { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #181b22; font: 0.78rem var(--mono); color: #8b93a3; }
   .term .top i { width: 10px; height: 10px; border-radius: 50%; background: #3a404d; }
   .term .top i:first-child { background: #ff5f57; } .term .top i:nth-child(2) { background: #febc2e; } .term .top i:nth-child(3) { background: #28c840; }
@@ -272,59 +238,14 @@
   .api-badge .i { color: var(--accent); }
   .site-footer { margin-top: 0; }
 
-  /* ---- scroll animations: things slide in as they scroll into view (decoration only: without them,
-     or with less motion asked for, everything is simply there) ---- */
-  .scroll-progress { position: fixed; inset: 0 0 auto; z-index: 30; height: 3px; background: var(--grad); transform-origin: 0 50%; scale: 0 1; pointer-events: none; }
-  @media (prefers-reduced-motion: no-preference) {
-    @supports ((animation-timeline: view()) and (animation-range: entry)) {
-      .scroll-progress { animation: grow-x linear both; animation-timeline: scroll(root); }
-      /* each is done 260px after it comes in at the bottom, so even the last cards on the page get there */
-      .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0px entry 260px; }
-      .reveal.from-left { animation-name: from-left; }
-      .reveal.from-right { animation-name: from-right; }
-      .hero-shot { animation: flatten linear both; animation-timeline: scroll(root); animation-range: 0 520px; transform-origin: 50% 100%; }
-      .hero-phone { animation: float-up linear both; animation-timeline: scroll(root); animation-range: 0 600px; }
-      .hero::before { animation: drift linear both; animation-timeline: scroll(root); animation-range: 0 800px; }
-      .spines i { animation: grow-y linear both; animation-timeline: view(); animation-range: entry 0px entry 160px; }
-      .spines i:nth-child(2) { animation-range: entry 30px entry 190px; } .spines i:nth-child(3) { animation-range: entry 60px entry 220px; }
-      .spines i:nth-child(4) { animation-range: entry 90px entry 250px; }
-      .yours { animation: swap-in linear both; animation-timeline: view(); animation-range: entry 80px entry 300px; }
-      .slot .chip.out { animation: strike linear both; animation-timeline: view(); animation-range: entry 80px entry 300px; }
-      .gesture { animation: pop linear both; animation-timeline: view(); animation-range: entry 0px entry 120px; }
-      .gesture.g2 { animation-range: entry 60px entry 180px; } .gesture.g3 { animation-range: entry 120px entry 240px; }
-      .screen .bar { animation: read-on linear both; animation-timeline: view(); animation-range: cover 20% cover 80%; }
-
-      /* install and updating: the line draws across, and each step comes in as the line reaches it */
-      .flow, .steps { view-timeline: --steps; }
-      .flow::before, .steps::before { animation: grow-x linear both; animation-timeline: --steps; animation-range: cover 12% cover 42%; }
-      .flow > div, .steps > li { animation: pop-in linear both; animation-timeline: --steps; }
-      .flow > :nth-child(1) { animation-range: cover 5% cover 12%; }
-      .flow > :nth-child(2) { animation-range: cover 20% cover 27%; }
-      .flow > :nth-child(3) { animation-range: cover 35% cover 42%; }
-      .steps > :nth-child(1) { animation-range: cover 5% cover 12%; }
-      .steps > :nth-child(2) { animation-range: cover 15% cover 22%; }
-      .steps > :nth-child(3) { animation-range: cover 25% cover 32%; }
-      .steps > :nth-child(4) { animation-range: cover 35% cover 42%; }
-    }
-  }
-  @keyframes grow-x { from { scale: 0 1; } to { scale: 1 1; } }
-  @keyframes grow-y { from { scale: 1 0; } }
-  @keyframes rise { from { opacity: 0; translate: 0 70px; scale: 0.96; } }
-  @keyframes from-left { from { opacity: 0; translate: -110px 0; } }
-  @keyframes from-right { from { opacity: 0; translate: 110px 0; } }
-  @keyframes pop-in { from { opacity: 0; translate: 0 24px; scale: 0.7; } }
-  @keyframes flatten { from { transform: rotateX(14deg) scale(0.94); } to { transform: none; } }
-  @keyframes float-up { from { translate: 0 30px; } to { translate: 0 -24px; } }
-  @keyframes drift { to { translate: 0 160px; opacity: 0.3; } }
-  @keyframes swap-in { from { opacity: 0; translate: 60px -10px; rotate: 12deg; } }
-  @keyframes strike { from { opacity: 1; text-decoration-color: transparent; } }
-  @keyframes pop { from { opacity: 0; scale: 0.6; } }
-  @keyframes read-on { from { background-position: -60px 0; } to { background-position: 40px 0; } }
 </style>
+<link rel="stylesheet" href="%BASE%assets/manga.css">
+<link rel="stylesheet" href="%BASE%assets/tome.css">
 </head>
 <body>
 <!--MV_ICONS-->
-<div class="scroll-progress" aria-hidden="true"></div>
+<div class="tone" aria-hidden="true"></div>
+<div class="walk" aria-hidden="true"><i></i><span><svg class="book"><use href="#m-walk"/></svg></span></div>
 <a class="sr-only" href="#main">Skip to the page</a>
 <header class="site-header">
   <div class="wrap header-inner">
@@ -355,16 +276,20 @@
   <!-- ================= hero ================= -->
   <section class="hero">
     <div class="wrap">
-      <h1>Your manga, on your own server, <span class="grad">read anywhere at home.</span></h1>
-      <p class="lead">Point it at your manga folder and read on your phone, tablet or computer. Runs on a NAS, a home
-        server or your PC. Nothing is uploaded, nothing renamed.</p>
-      <div class="cta">
-        <a class="button primary" href="%BASE%">▶&nbsp; Try the demo</a>
-        <a class="button ghost" href="#install">Install it</a>
+      <div class="opening">
+        <div class="rays" aria-hidden="true"></div>
+        <div>
+          <span class="bubble hello">Oh, hi! Come on in.</span>
+          <h1><span class="title">MangaVibe</span> <span class="box">A home for the manga you own</span></h1>
+          <p class="lead">Point it at your manga folder and read on your phone, tablet or computer. Runs on your PC, a NAS
+            or a home server. Nothing is uploaded, nothing renamed.</p>
+          <div class="cta">
+            <a class="button" href="%BASE%">Try the demo</a>
+            <a class="button" href="#install">Install it</a>
+          </div>
+        </div>
+        <svg class="book" aria-hidden="true"><use href="#m-wave"/></svg>
       </div>
-      <ul class="facts">
-        <li>Self-hosted</li><li>Runs in Docker</li><li>Updates itself</li><li>Android app</li><li>Plugins all the way down</li>
-      </ul>
 
       <div class="shots">
         <!-- The animated pictures are megabytes: only wide screens that don't ask for less motion get them,
@@ -385,11 +310,59 @@
         </figure>
       </div>
       <p class="shots-note">The series and art are made up for the demo. <a href="%BASE%">Try it yourself</a>, nothing is saved.</p>
+      <ul class="facts">
+        <li>Self-hosted</li><li>Free, all of it</li><li>Updates itself</li><li>Android app</li><li>Plugins all the way down</li>
+      </ul>
     </div>
   </section>
 
+  <!-- ================= the story: it plays while you scroll past (demo/manga.css) =================
+       --x, --y and --r are where each file lies before it's sorted, --i its turn -->
+  <section class="story doodled" aria-label="What it does: a messy folder becomes a sorted shelf, and you just read">
+    <div class="doodles" aria-hidden="true">
+      <svg class="hot" style="--l: 1%; --t: 4%; --s: 90px; --d: 160px"><use href="#m-star"/></svg>
+      <svg style="--r: 1%; --t: 22%; --s: 120px; --d: 260px; --a: -16deg"><use href="#m-talk"/></svg>
+      <svg class="soft" style="--l: 2%; --t: 58%; --s: 120px; --d: 240px; --a: 18deg"><use href="#m-tome"/></svg>
+      <svg class="hot" style="--r: 2%; --t: 80%; --s: 110px; --d: 140px; --a: 30deg"><use href="#m-boom"/></svg>
+    </div>
+    <div class="wrap stage" aria-hidden="true">
+      <div class="scene scene-sort">
+        <div class="rays"></div>
+        <span class="box">Messy folder?</span><span class="box">Sorted!</span>
+        <span class="sfx">SWOOSH!</span>
+        <svg class="book"><use href="#m-walk"/></svg>
+        <div class="floor"></div>
+        <div class="shelf">
+          <div class="vol" style="--i: 2; --h: 88%; --b: var(--orange); --x: -8cqw; --y: -26cqh; --r: -14deg"><span class="spine">1</span><span class="file">Vol 1 (1).zip</span></div>
+          <div class="vol" style="--i: 0; --h: 80%; --b: #fff; --x: 22cqw; --y: -34cqh; --r: 11deg"><span class="spine">2</span><span class="file">ch03v2.cbz</span></div>
+          <div class="vol" style="--i: 4; --h: 88%; --b: var(--ink); --c: #fff; --x: -22cqw; --y: 0cqh; --r: 8deg"><span class="spine">3</span><span class="file">vol_003.cbz</span></div>
+          <div class="vol" style="--i: 1; --h: 84%; --b: var(--peach); --x: 20cqw; --y: 2cqh; --r: -9deg"><span class="spine">4</span><span class="file">c10-18.rar</span></div>
+          <div class="vol" style="--i: 5; --h: 88%; --b: var(--orange); --x: -14cqw; --y: -12cqh; --r: 5deg"><span class="spine">5</span><span class="file">15a FINAL.pdf</span></div>
+          <div class="vol" style="--i: 3; --h: 88%; --b: #fff; --x: -6cqw; --y: -40cqh; --r: -6deg"><span class="spine">6</span><span class="file">new new (2).cbz</span></div>
+        </div>
+      </div>
+      <div class="scene scene-read">
+        <span class="box">Now just read.</span>
+        <div class="moon"></div>
+        <svg class="book"><use href="#m-read"/></svg>
+        <div class="hill"></div>
+        <span class="sfx">flip</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="band" aria-hidden="true"><div><span class="sfx">FLIP!</span><span class="sfx">SWOOSH!</span><span class="sfx">CLICK!</span><span class="sfx">WHOA!</span><span class="sfx">FLIP!</span><span class="sfx">ZOOM!</span><span class="sfx">YAY!</span><span class="sfx">SWOOSH!</span><span class="sfx">FLIP!</span><span class="sfx">CLICK!</span><span class="sfx">ZOOM!</span><span class="sfx">WHOA!</span><span class="sfx">FLIP!</span><span class="sfx">SWOOSH!</span><span class="sfx">YAY!</span><span class="sfx">CLICK!</span></div></div>
+
   <!-- ================= features ================= -->
-  <section class="block" id="features">
+  <section class="block doodled" id="features">
+    <div class="doodles" aria-hidden="true">
+      <svg class="soft" style="--l: 7%; --t: 90px; --s: 150px; --d: 130px; --a: -14deg"><use href="#m-open"/></svg>
+      <svg class="hot" style="--l: 21%; --t: 60px; --s: 54px; --d: 220px; --a: 40deg"><use href="#m-star"/></svg>
+      <svg class="big-only" style="--r: 8%; --t: 70px; --s: 140px; --d: 180px; --a: 12deg"><use href="#m-talk"/></svg>
+      <svg style="--r: -10px; --t: 38%; --s: 130px; --d: 280px; --a: 24deg"><use href="#m-tome"/></svg>
+      <svg class="hot" style="--l: -20px; --t: 56%; --s: 130px; --d: 240px; --a: 30deg"><use href="#m-boom"/></svg>
+      <svg class="soft" style="--r: -12px; --t: 82%; --s: 110px; --d: 200px; --a: 40deg"><use href="#m-star"/></svg>
+    </div>
     <div class="wrap">
       <header class="section-head reveal">
         <span class="kicker"><span class="k-ico"><svg class="i" aria-hidden="true"><use href="#i-sparkles"/></svg></span>Features</span>
@@ -501,7 +474,12 @@
   </section>
 
   <!-- ================= plugins ================= -->
-  <section class="block" id="plugins">
+  <section class="block doodled" id="plugins">
+    <div class="doodles" aria-hidden="true">
+      <svg class="hot" style="--l: 44%; --t: 70px; --s: 100px; --d: 200px; --a: 30deg"><use href="#m-boom"/></svg>
+      <svg class="big-only" style="--r: 10%; --t: 40px; --s: 130px; --d: 120px; --x: 90px; --a: 0deg"><use href="#m-zoom"/></svg>
+      <svg class="soft" style="--r: 3%; --t: 86%; --s: 120px; --d: 240px; --a: -20deg"><use href="#m-tome"/></svg>
+    </div>
     <div class="wrap plugins-split">
       <div>
         <header class="section-head left reveal from-left">
@@ -510,7 +488,7 @@
           <p>Almost all of MangaVibe is plugins. Switch them, replace them, or write your own.</p>
         </header>
         <div class="why">
-          <div class="reveal from-left"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span><p><b>Add features</b><span>Tracker sync, translation, read aloud. One tap in Get plugins.</span></p></div>
+          <div class="reveal from-left"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg></span><p><b>Add features</b><span>Tracker sync, translation, read aloud. One tap in Get more.</span></p></div>
           <div class="reveal from-right"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-repeat-2"/></svg></span><p><b>Replace any part</b><span>The built-in one steps aside, and takes over if yours fails.</span></p></div>
           <div class="reveal from-left"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-equal"/></svg></span><p><b>Same rules for all</b><span>Built-in plugins use the same public API as yours.</span></p></div>
           <div class="reveal from-right"><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></span><p><b>Free, all of it</b><span>No paid plugins, ever. <a href="https://github.com/ivokolarov0/manga-vibe/blob/main/docs/qa.md#no-payments-no-paid-plugins">Why</a></span></p></div>
@@ -526,58 +504,90 @@
           <div class="chips"><span class="chip">Home</span><span class="chip">Library</span><span class="chip">Continue</span><span class="chip out">Series page</span><span class="chip">Cards</span><span class="chip">Filters</span><span class="chip">Parser</span><span class="chip">Reader</span></div>
           <span class="yours" aria-hidden="true"><svg class="i"><use href="#i-code-xml"/></svg>Your series page</span>
         </div>
+        <span class="sfx" aria-hidden="true">CLICK!</span>
         <div class="layer core"><b>MangaVibe core</b><div class="chips"><span class="chip">scanning</span><span class="chip">database</span><span class="chip">reader host</span><span class="chip">plugin manager</span></div></div>
       </figure>
     </div>
   </section>
 
   <!-- ================= install ================= -->
-  <section class="block" id="install">
+  <section class="block doodled" id="install">
+    <div class="doodles" aria-hidden="true">
+      <svg style="--l: 6%; --t: 110px; --s: 150px; --d: 180px; --a: -12deg"><use href="#m-tome"/></svg>
+      <svg class="hot" style="--r: 7%; --t: 90px; --s: 130px; --d: 240px; --a: 36deg"><use href="#m-star"/></svg>
+      <svg class="soft big-only" style="--r: 4%; --t: 380px; --s: 110px; --d: 130px; --a: -16deg"><use href="#m-talk"/></svg>
+      <svg class="hot" style="--l: -20px; --t: 40%; --s: 120px; --d: 260px; --a: 30deg"><use href="#m-boom"/></svg>
+      <svg style="--r: -20px; --t: 68%; --s: 130px; --d: 220px; --a: 20deg"><use href="#m-open"/></svg>
+    </div>
     <div class="wrap">
       <header class="section-head reveal">
         <span class="kicker"><span class="k-ico"><svg class="i" aria-hidden="true"><use href="#i-rocket"/></svg></span>Install</span>
         <h2>Up and running <span class="grad">in 10 minutes</span></h2>
-        <p>Set it up once. After that it updates itself.</p>
+        <p>Take your system's book off the shelf: the steps are in it.</p>
       </header>
-      <div class="flow">
-        <div><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-container"/></svg></span><b>Get Docker</b><span>Docker Desktop, or your NAS's container app</span></div>
-        <div><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg></span><b>Run one command</b><span>with your manga folder in it</span></div>
-        <div><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></span><b>Open <code>:8090</code></b><span>on any device at home</span></div>
-      </div>
-      <div class="callout reveal"><svg class="i" aria-hidden="true"><use href="#i-shield-alert"/></svg><p><b>Never open it to the internet.</b> To read away from home, use a VPN:
-        <a href="#away-from-home">here's how</a>.</p></div>
+      <!-- a bookshelf (demo/tome.css): the script fills in each book's box, and shows the guide of the one that's
+           taken in the open book under it. .first-page moves to the start of that guide -->
+      <div class="case"><div class="case-back">
+        <span class="filler" aria-hidden="true" style="--w: 38px; --tall: 0.78; --c: var(--peach)"></span>
+        <span class="filler" aria-hidden="true" style="--w: 46px; --tall: 0.86; --c: #fff; --i: 1"></span>
+        <ul>
+          <li style="--i: 2"><button type="button" class="vol3d" id="book-windows" aria-expanded="false" aria-controls="install-windows" data-icon="monitor" style="--book: var(--orange)">Windows</button></li>
+          <li style="--i: 3"><button type="button" class="vol3d" id="book-mac" aria-expanded="false" aria-controls="install-mac" data-icon="laptop" style="--book: #fff; --tall: 0.93">Mac</button></li>
+          <li style="--i: 4"><button type="button" class="vol3d" id="book-linux" aria-expanded="false" aria-controls="install-linux" data-icon="terminal" style="--book: #ffd166; --tall: 0.98">Linux</button></li>
+          <li style="--i: 5"><button type="button" class="vol3d" id="book-synology" aria-expanded="false" aria-controls="install-synology" data-icon="hard-drive" style="--book: var(--peach); --tall: 0.95; --fit: 0.72">Synology NAS</button></li>
+          <li style="--i: 6"><button type="button" class="vol3d" id="book-docker" aria-expanded="false" aria-controls="install-docker" data-icon="server" style="--book: #62cbbb; --fit: 0.72">Other servers</button></li>
+        </ul>
+        <span class="filler lean" aria-hidden="true" style="--w: 40px; --tall: 0.8; --c: var(--orange); --i: 7"></span>
+        <div class="keeper" aria-hidden="true" style="--i: 8"><span class="bubble">Pick your book!</span><svg class="book"><use href="#m-read"/></svg></div>
+      </div></div>
 
-      <div class="install reveal">
-        <div class="tablist" role="tablist" aria-label="Your system">
-          <button type="button" role="tab" id="tab-windows" aria-selected="true" tabindex="0"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg>Windows</button>
-          <button type="button" role="tab" id="tab-mac" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-laptop"/></svg>Mac</button>
-          <button type="button" role="tab" id="tab-linux" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux</button>
-          <button type="button" role="tab" id="tab-synology" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-hard-drive"/></svg>Synology NAS</button>
-          <button type="button" role="tab" id="tab-docker" aria-selected="false" tabindex="-1"><svg class="i" aria-hidden="true"><use href="#i-server"/></svg>Other servers</button>
-        </div>
-        <div class="panels">
-          <div role="tabpanel" id="install-windows" aria-labelledby="tab-windows">
-            <div class="panel-body md"><script type="text/markdown" data-src="docs/install/windows.md"></script></div>
+      <div class="tome-wrap" hidden="until-found"><div class="tome">
+        <div class="tome-book"><div class="spread"><div class="panels">
+          <div class="guide" role="region" id="install-windows" aria-labelledby="book-windows" hidden="until-found">
+            <div class="panel-body md"><div class="first-page">
+              <h3>Three steps and you're reading</h3>
+              <ol class="flow">
+                <li><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-monitor"/></svg></span><b>Get MangaVibe</b><span>An app for Windows, Mac and Linux, or Docker on a NAS or server</span></li>
+                <li><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-folder-tree"/></svg></span><b>Pick your manga folder</b><span>It scans it and finds the covers</span></li>
+                <li><span class="ico"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg></span><b>Open <code>:8090</code></b><span>on any device at home</span></li>
+              </ol>
+              <div class="callout"><svg class="i" aria-hidden="true"><use href="#i-shield-alert"/></svg><p><b>Never open it to the internet.</b> To read away from home, use a VPN:
+                <a href="#away-from-home">here's how</a>.</p></div>
+            </div><script type="text/markdown" data-src="docs/install/windows.md"></script></div>
           </div>
-          <div role="tabpanel" id="install-mac" aria-labelledby="tab-mac" hidden="until-found">
+          <div class="guide" role="region" id="install-mac" aria-labelledby="book-mac" hidden="until-found">
             <div class="panel-body md"><script type="text/markdown" data-src="docs/install/mac.md"></script></div>
           </div>
-          <div role="tabpanel" id="install-linux" aria-labelledby="tab-linux" hidden="until-found">
+          <div class="guide" role="region" id="install-linux" aria-labelledby="book-linux" hidden="until-found">
             <div class="panel-body md"><script type="text/markdown" data-src="docs/install/linux.md"></script></div>
           </div>
-          <div role="tabpanel" id="install-synology" aria-labelledby="tab-synology" hidden="until-found">
+          <div class="guide" role="region" id="install-synology" aria-labelledby="book-synology" hidden="until-found">
             <div class="panel-body md"><script type="text/markdown" data-src="docs/install/synology.md"></script></div>
           </div>
-          <div role="tabpanel" id="install-docker" aria-labelledby="tab-docker" hidden="until-found">
+          <div class="guide" role="region" id="install-docker" aria-labelledby="book-docker" hidden="until-found">
             <div class="panel-body md"><script type="text/markdown" data-src="docs/install/docker.md"></script></div>
           </div>
+        </div></div>
+          <div class="cover" aria-hidden="true">
+            <div class="front">
+              <svg class="face" viewBox="-100 -40 200 105"><g fill="#ffd2b8"><ellipse cx="-70" cy="24" rx="15" ry="9"/><ellipse cx="70" cy="24" rx="15" ry="9"/></g><use href="#m-face" x="-180" y="-130" width="360" height="300"/></svg>
+              <span class="sfx"></span>
+              <span class="box">How to install</span>
+            </div>
+            <div class="back"><span class="box">Let's get you reading!</span><svg class="book"><use href="#m-wave"/></svg></div>
+          </div>
         </div>
-      </div>
+        <div class="put-back"><button type="button" class="button">Back to the shelf</button></div>
+      </div></div>
     </div>
   </section>
 
   <!-- ================= your files ================= -->
-  <section class="block" id="organizing">
+  <section class="block doodled" id="organizing">
+    <div class="doodles" aria-hidden="true">
+      <svg class="soft" style="--l: 38%; --t: 50px; --s: 120px; --d: 200px; --a: 20deg"><use href="#m-tome"/></svg>
+      <svg class="hot" style="--r: 2%; --t: 78%; --s: 110px; --d: 150px; --a: 40deg"><use href="#m-star"/></svg>
+    </div>
     <div class="wrap folder-split">
       <header class="section-head left reveal from-left">
         <span class="kicker"><span class="k-ico"><svg class="i" aria-hidden="true"><use href="#i-folder-tree"/></svg></span>Your files</span>
@@ -597,7 +607,11 @@
   </section>
 
   <!-- ================= phone ================= -->
-  <section class="block" id="phone">
+  <section class="block doodled" id="phone">
+    <div class="doodles" aria-hidden="true">
+      <svg style="--l: 8%; --t: 100px; --s: 150px; --d: 220px; --a: -14deg"><use href="#m-talk"/></svg>
+      <svg class="soft" style="--r: 8%; --t: 120px; --s: 160px; --d: 140px; --a: 16deg"><use href="#m-open"/></svg>
+    </div>
     <div class="wrap">
       <header class="section-head reveal">
         <span class="kicker"><span class="k-ico"><svg class="i" aria-hidden="true"><use href="#i-smartphone"/></svg></span>On your phone</span>
@@ -618,7 +632,11 @@
   </section>
 
   <!-- ================= updating ================= -->
-  <section class="block" id="updating">
+  <section class="block doodled" id="updating">
+    <div class="doodles" aria-hidden="true">
+      <svg class="hot" style="--l: 6%; --t: 90px; --s: 130px; --d: 180px; --a: 30deg"><use href="#m-boom"/></svg>
+      <svg style="--r: 5%; --t: 110px; --s: 150px; --d: 120px; --x: 110px; --a: 0deg"><use href="#m-zoom"/></svg>
+    </div>
     <div class="wrap">
       <header class="section-head reveal">
         <span class="kicker"><span class="k-ico"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg></span>Updating</span>
@@ -635,7 +653,12 @@
   </section>
 
   <!-- ================= help ================= -->
-  <section class="block" id="help">
+  <section class="block doodled" id="help">
+    <div class="doodles" aria-hidden="true">
+      <svg class="soft" style="--l: 7%; --t: 90px; --s: 150px; --d: 200px; --a: -18deg"><use href="#m-talk"/></svg>
+      <svg class="hot" style="--r: 9%; --t: 110px; --s: 110px; --d: 150px; --a: 40deg"><use href="#m-star"/></svg>
+      <svg class="big-only" style="--r: 2%; --t: 70%; --s: 130px; --d: 240px; --a: 18deg"><use href="#m-tome"/></svg>
+    </div>
     <div class="wrap">
       <header class="section-head reveal">
         <span class="kicker"><span class="k-ico"><svg class="i" aria-hidden="true"><use href="#i-life-buoy"/></svg></span>Help</span>
@@ -660,7 +683,11 @@
   </section>
 
   <!-- ================= good to know ================= -->
-  <section class="block" id="good-to-know">
+  <section class="block doodled" id="good-to-know">
+    <div class="doodles" aria-hidden="true">
+      <svg style="--l: 10%; --t: 60px; --s: 140px; --d: 160px; --a: 14deg"><use href="#m-open"/></svg>
+      <svg class="hot" style="--r: 10%; --t: 70px; --s: 120px; --d: 220px; --a: 30deg"><use href="#m-boom"/></svg>
+    </div>
     <div class="wrap">
       <header class="section-head reveal">
         <span class="kicker"><span class="k-ico"><svg class="i" aria-hidden="true"><use href="#i-info"/></svg></span>Good to know</span>
@@ -726,6 +753,18 @@
       </div>
     </div>
   </section>
+
+  <!-- ================= the ending ================= -->
+  <section class="ending">
+    <div class="moon" aria-hidden="true"></div>
+    <svg class="book" aria-hidden="true"><use href="#m-wave"/></svg>
+    <div class="hill" aria-hidden="true"></div>
+    <div class="bye">
+      <span class="bubble">Enjoy your manga!</span>
+      <h2 class="sfx">To be continued...</h2>
+      <div class="cta"><a class="button primary" href="#install">Install it</a><a class="button" href="%BASE%">Try the demo</a></div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-footer">
@@ -760,7 +799,7 @@
         <li><a href="https://github.com/ivokolarov0/manga-vibe/blob/main/LICENSE">License (AGPL-3.0)</a></li>
       </ul>
     </div>
-    <p class="fine">Covers and details come from AniList and MangaUpdates. Icons by <a href="https://lucide.dev">Lucide</a>. MangaVibe is provided as is, without any warranty.</p>
+    <p class="fine">Covers and details come from AniList, MangaUpdates and MangaBaka. Icons by <a href="https://lucide.dev">Lucide</a>. MangaVibe is provided as is, without any warranty.</p>
   </div>
 </footer>
 
@@ -789,56 +828,114 @@ for (const script of document.querySelectorAll('script[type="text/markdown"]')) 
 }
 MVDoc.drawDiagrams();
 
-/* ---- install: one tab per system ---- */
-const tabs = [...document.querySelectorAll('.tablist [role="tab"]')];
-const panelOf = (tab) => document.querySelector(`[role="tabpanel"][aria-labelledby="${tab.id}"]`);
-function select(tab, focus) {
-  for (const t of tabs) {
-    const on = t === tab;
-    t.setAttribute("aria-selected", String(on));
-    t.tabIndex = on ? 0 : -1;
-    const panel = panelOf(t);
-    if (on) panel.removeAttribute("hidden");
-    else panel.hidden = "until-found";  // still found by the browser's Find in page
-  }
-  if (focus) tab.focus();
-  // on a narrow screen the tabs scroll sideways: bring the picked one into view (only the row, not the page)
-  const list = tab.parentElement, left = tab.offsetLeft, right = left + tab.offsetWidth;
-  if (left < list.scrollLeft) list.scrollLeft = left - 8;
-  else if (right > list.scrollLeft + list.clientWidth) list.scrollLeft = right - list.clientWidth + 8;
-}
-document.querySelector(".tablist").addEventListener("click", (e) => {
-  const tab = e.target.closest('[role="tab"]');
-  if (tab) select(tab, false);
+/* ---- install: a shelf (demo/tome.css), where a button is a book: its spine and its cover are drawn in it ---- */
+const tome = document.querySelector(".tome"), book = tome.querySelector(".tome-book"), firstPage = tome.querySelector(".first-page");
+const shelf = document.querySelector(".case"), wrap = document.querySelector(".tome-wrap");
+const volumes = [...shelf.querySelectorAll(".vol3d")], cover = book.querySelector(".cover");
+const guideOf = (volume) => document.getElementById(volume.getAttribute("aria-controls"));
+volumes.forEach((volume, i) => {
+  const name = volume.textContent;
+  volume.dataset.name = name;
+  volume.setAttribute("aria-label", `${name}: how to install`);
+  volume.innerHTML = `<span class="box3d" aria-hidden="true"><span class="mine"></span><span class="plate"></span>
+    <span class="side"><svg class="i"><use href="#i-${volume.dataset.icon}"/></svg><span class="name">${name}</span><span class="no">${i + 1}</span></span></span>`;
+  volume.querySelector(".plate").append(cover.querySelector(".face").cloneNode(true), name);
 });
-document.querySelector(".tablist").addEventListener("keydown", (e) => {
-  const i = tabs.indexOf(document.activeElement);
-  if (i < 0) return;
-  const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
-  if (to === undefined) return;
-  e.preventDefault();
-  select(tabs[(to + tabs.length) % tabs.length], true);
-});
-for (const tab of tabs) panelOf(tab).addEventListener("beforematch", () => select(tab, false));
 
-/* ---- a link to a part of the page that's folded away (another tab, a closed box) opens it ---- */
+/* the guide of `volume` in the open book, or no book at all */
+function show(volume) {
+  for (const v of volumes) {
+    v.setAttribute("aria-expanded", String(v === volume));
+    if (v === volume) guideOf(v).removeAttribute("hidden");
+    else guideOf(v).hidden = "until-found";  // still found by the browser's Find in page
+  }
+  if (!volume) return void (wrap.hidden = "until-found");
+  wrap.removeAttribute("hidden");
+  guideOf(volume).querySelector(".panel-body").prepend(firstPage);
+  tome.style.setProperty("--book", volume.style.getPropertyValue("--book"));
+  cover.querySelector(".sfx").textContent = volume.dataset.name;
+}
+/* a book that's still on its way is there, open */
+let moves = [], flight = 0;
+function land() {
+  flight++;
+  tome.classList.remove("closed", "inside");
+  for (const move of moves) move.cancel();
+  moves = [];
+}
+/* off the shelf: it flies to its place under it, the cover swings open, and the view zooms in on the page */
+async function take(volume) {
+  land();
+  const from = volume.querySelector(".side").getBoundingClientRect(), fromY = from.top + scrollY;
+  show(volume);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, top = book.getBoundingClientRect().top + scrollY;
+  scrollTo({ top: top - Math.max(90, innerHeight * 0.2), behavior: still ? "instant" : "smooth" });
+  if (still) return;
+  const mine = flight;
+  tome.classList.add("closed");  // at half its size
+  const to = cover.getBoundingClientRect();
+  const x = from.left + from.width / 2 - to.left - to.width / 2, y = fromY - top, size = 0.5 * from.height / to.height;
+  const go = (el, frames, duration, easing) => {
+    const move = el.animate(frames, { duration, easing, fill: "both" });
+    moves.push(move);
+    return move.finished.catch(() => {});
+  };
+  await go(book, [
+    { transform: `translate(${x}px, ${y}px) scale(${size})`, opacity: 0 },
+    { transform: `translate(${x * 0.9}px, ${y - 50}px) scale(${size * 1.08}) rotate(-5deg)`, opacity: 1, offset: 0.25 },
+    { transform: "translate(0px, 0px) scale(0.5)", opacity: 1 },
+  ], 700, "cubic-bezier(0.4, 0, 0.25, 1)");
+  if (mine !== flight) return;
+  const smooth = "cubic-bezier(0.45, 0.05, 0.25, 1)";
+  go(book, { transform: ["translateX(0%) scale(0.5)", "translateX(25%) scale(0.5)"] }, 850, smooth);
+  await go(cover, { transform: ["rotateY(0deg)", "rotateY(-180deg)"] }, 850, smooth);
+  if (mine !== flight) return;
+  tome.classList.add("inside");
+  go(cover.querySelector(".back"), { opacity: [1, 1, 0] }, 650, "linear");
+  await go(book, { transform: ["translateX(25%) scale(0.5)", "translateX(0%) scale(1)"] }, 650, smooth);
+  if (mine === flight) land();
+}
+function putBack() {
+  const volume = volumes.find((v) => v.getAttribute("aria-expanded") === "true");
+  land();
+  show(null);
+  if (shelf.getBoundingClientRect().top < 80) shelf.scrollIntoView({ block: "center" });
+  volume?.focus({ preventScroll: true, focusVisible: false });
+}
+shelf.addEventListener("click", (e) => {
+  const volume = e.target.closest(".vol3d");
+  if (volume) volume.getAttribute("aria-expanded") === "true" ? putBack() : take(volume);
+});
+tome.querySelector(".put-back button").addEventListener("click", putBack);
+tome.addEventListener("focusin", () => { if (tome.classList.contains("closed")) land(); });
+for (const volume of volumes) guideOf(volume).addEventListener("beforematch", () => { land(); show(volume); });
+
+/* ---- a link to a part of the page that's folded away (a book on the shelf, a closed box) opens it ---- */
 function reveal() {
   const id = decodeURIComponent(location.hash.slice(1));
   const el = id && document.getElementById(id);
   if (!el) return false;
-  const panel = el.closest('[role="tabpanel"]');
-  if (panel) select(document.getElementById(panel.getAttribute("aria-labelledby")), false);
+  const guide = el.closest(".guide");
+  if (guide) {
+    land();
+    show(document.getElementById(guide.getAttribute("aria-labelledby")));
+  }
   for (let box = el.closest("details"); box; box = box.parentElement.closest("details")) box.open = true;
   el.scrollIntoView();
   return true;
 }
 addEventListener("hashchange", reveal);
-if (!reveal()) {
-  // no link to a part: the tab for the visitor's own system
+reveal();
+/* a ribbon in the book for the visitor's own system */
+{
   const platform = (navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
-  const mobile = /android|iphone|ipad/i.test(navigator.userAgent);
-  const pick = mobile ? null : /mac/.test(platform) ? "tab-mac" : /linux/.test(platform) ? "tab-linux" : null;
-  if (pick) select(document.getElementById(pick), false);
+  const mobile = /android|iphone|ipad/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1 && /mac/.test(platform);
+  const own = mobile ? null : /win/.test(platform) ? "windows" : /mac/.test(platform) ? "mac" : /linux/.test(platform) ? "linux" : null;
+  if (own) {
+    const volume = document.getElementById(`book-${own}`);
+    volume.classList.add("yours-truly");
+    shelf.querySelector(".keeper .bubble").textContent = `On ${volume.dataset.name}? Take that one!`;
+  }
 }
 </script>
 </body>

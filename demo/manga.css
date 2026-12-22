@@ -1,0 +1,259 @@
+/* The homepage's manga look (home.html): panels with ink borders, the opening page, the story that plays
+   while you scroll, the ending, and every scroll animation. Colours and fonts are site.css's.
+
+   The animations follow the scroll position (scroll-driven animations). They're decoration: without them,
+   or with less motion asked for, every part simply stands in its last state. Keep it so: what an element
+   looks like at rest goes in the plain rules, where it comes from goes in a keyframe's `from`.
+   An ancestor with `overflow: hidden` would be the scroller view() follows, and stop them: use `clip`. */
+
+main { overflow-x: clip; }
+/* Firefox takes what the scroll animations move for the page changing, and scrolls back after a jump to a part of it */
+html { overflow-anchor: none; }
+.book { display: block; aspect-ratio: 360 / 300; overflow: visible; }
+
+/* ---- behind the page: screentone, and doodles (demo/mascot.svg) that drift at their own speed ----
+   A doodle's place and size are --l/--r, --t and --s; how far it drifts --d (more is nearer), how much it turns --a. */
+.tone { position: fixed; inset: 0 0 auto; height: 170vh; z-index: -1; pointer-events: none; opacity: 0.13;
+        background: radial-gradient(var(--text) 26%, transparent 28%) 0 0 / 14px 14px;
+        mask: radial-gradient(38vmax 30vmax at 4% 18%, #000, transparent), radial-gradient(34vmax 34vmax at 100% 48%, #000, transparent),
+              radial-gradient(40vmax 26vmax at 12% 86%, #000, transparent); }
+.doodled { position: relative; isolation: isolate; }
+.doodles { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.doodles svg { position: absolute; left: var(--l, auto); right: var(--r, auto); top: var(--t); width: var(--s); aspect-ratio: 1; overflow: visible;
+               fill: var(--fill, var(--surface)); stroke: var(--line); color: var(--line); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
+               rotate: calc(var(--a, 12deg) / 2); }
+.doodles .hot { --fill: var(--orange); }
+.doodles .soft { --fill: var(--peach); }
+.doodles :is(.hot, .soft) { stroke: var(--ink); color: var(--ink); }
+@media (max-width: 1000px) { .doodles svg { width: calc(var(--s) * 0.55); margin-inline: -34px; opacity: 0.5; } .doodles .big-only { display: none; } }
+
+/* a speech bubble, a narrator's box and a sound effect */
+.bubble { position: relative; display: inline-block; padding: 0.7em 1.5em; border: 4px solid var(--ink); border-radius: 50%;
+          background: #fff; color: var(--ink); font: 700 clamp(1.1rem, 0.9rem + 1vw, 1.6rem)/1.2 var(--talk); }
+.bubble::after { content: ""; position: absolute; top: calc(100% - 9px); right: 24%; width: 30px; height: 30px; background: #fff;
+                 border: solid var(--ink); border-width: 0 4px 4px 0; transform: skewX(42deg); clip-path: polygon(0 5px, 120% 5px, 120% 120%, 0 120%); }
+.box { display: inline-block; padding: 0.35em 0.8em; border: 3px solid var(--ink); background: #fff; color: var(--ink);
+       font: 700 clamp(1.05rem, 0.9rem + 0.8vw, 1.5rem)/1.25 var(--talk); }
+.sfx { font: 400 clamp(1.5rem, 1rem + 2.4vw, 3rem)/1 var(--loud); color: #fff; -webkit-text-stroke: 0.24em var(--ink);
+       paint-order: stroke fill; letter-spacing: 0.04em; }
+
+/* ---- the opening page ---- */
+.hero { padding-block: clamp(16px, 2.5vw, 32px) 24px; }
+.opening { position: relative; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: center; gap: 12px 24px;
+           overflow: clip; isolation: isolate; padding: clamp(28px, 5vw, 64px) clamp(20px, 5vw, 60px) clamp(90px, 13vw, 170px);
+           border: 5px solid var(--line); background: var(--orange); color: var(--ink);
+           clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5vw), 0 100%); }
+/* the slanted bottom edge's own line (inside the 5px border, so 5px higher than the panel's clip-path) */
+.opening::after { content: ""; position: absolute; inset: auto 0 0; height: 5vw; z-index: 2; background: var(--line);
+                  clip-path: polygon(0 calc(100% - 1px), 100% -1px, 100% 5px, 0 calc(100% + 5px)); }
+/* speed lines from behind the book */
+.rays { position: absolute; z-index: -1; left: 76%; top: 42%; width: 240vmax; height: 240vmax; margin: -120vmax;
+        background: repeating-conic-gradient(var(--paper) 0 1.4deg, transparent 2deg 6deg, var(--paper) 6.4deg 9deg, transparent 9.4deg 13deg,
+                    var(--paper) 13.2deg 14deg, transparent 14.4deg 20deg);
+        mask: radial-gradient(closest-side, transparent 13%, #000 34%); opacity: 0.85; }
+.opening h1 { margin: 22px 0 0; font: 400 clamp(2.6rem, 1.1rem + 5.6vw, 5.6rem)/1 var(--loud); letter-spacing: -0.01em; }
+.opening .title { display: block; color: #fff; -webkit-text-stroke: 0.17em var(--ink); paint-order: stroke fill;
+                  filter: drop-shadow(0.05em 0.06em 0 var(--ink)); }
+.opening h1 .box { margin-top: 18px; letter-spacing: 0; }
+.opening .lead { max-width: 46ch; margin: 20px 0; padding: 14px 18px; border: 3px solid var(--ink); background: var(--paper); font-weight: 550; }
+.opening .cta { justify-content: flex-start; }
+.opening .book { width: min(100%, 480px); margin-inline: auto; }
+.arm { transform-origin: 98px 10px; transform-box: view-box; }
+.facts { margin-top: 26px; }
+
+.shots { margin-top: clamp(-120px, -8vw, -40px); position: relative; z-index: 3; }
+
+@media (max-width: 760px) {
+  .opening { grid-template-columns: minmax(0, 1fr); padding-bottom: 60px; }
+  .opening .book { width: 62%; order: -1; margin-top: 6px; }
+  .opening .hello { justify-self: center; }
+  .rays { left: 50%; top: 20%; }
+  .shots { margin-top: 18px; }
+}
+
+/* ---- the story: a messy folder, a sorted shelf, a quiet night ---- */
+.story { margin-top: 72px; }
+.stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
+.scene { position: relative; height: clamp(340px, 52vw, 460px); overflow: clip; isolation: isolate; container-type: size; border: 5px solid var(--line); }
+.scene .box { position: absolute; z-index: 3; left: 4cqw; top: 5cqh; }
+.scene-sort { background: radial-gradient(var(--dot) 22%, transparent 24%) 0 0 / 13px 13px, #e6dccf; color: var(--ink); }
+.scene-sort .rays { left: 50%; top: 60%; opacity: 0.55; }
+.scene-sort .box + .box { left: auto; right: 4cqw; }
+.floor { position: absolute; inset: auto 0 0; height: 14cqh; background: var(--ink); }
+.shelf { position: absolute; inset: auto 0 14cqh; height: min(46cqh, 75cqw); display: flex; align-items: flex-end; justify-content: center; gap: 0.6cqw;
+         padding-left: 24cqw; }
+.vol { position: relative; width: 8.4cqw; height: var(--h); }
+.vol .spine { position: absolute; inset: 0; display: grid; place-items: end center; padding-bottom: 8px; border: 3px solid var(--ink);
+              background: var(--b); color: var(--c, var(--ink)); font: 400 clamp(0.9rem, 3.2cqw, 1.6rem)/1 var(--loud); }
+.vol .file { position: absolute; left: 50%; top: 40%; translate: -50% 0; padding: 0.35em 0.7em; border: 3px solid var(--ink); background: #fff;
+             font: 700 clamp(0.85rem, 2.3cqw, 1.3rem)/1.2 var(--talk); white-space: nowrap; opacity: 0; }
+.scene-sort .book { position: absolute; left: 3cqw; bottom: 13.4cqh; width: min(24cqw, 46cqh); }
+.scene-sort .sfx { position: absolute; left: 50%; top: 42%; translate: -50% 0; rotate: -7deg; z-index: 4; opacity: 0; }
+.scene-read { background: radial-gradient(circle at 12% 30%, #fff 0 2px, transparent 3px), radial-gradient(circle at 28% 62%, #fff 0 1.5px, transparent 2.5px),
+              radial-gradient(circle at 84% 18%, #fff 0 2px, transparent 3px), radial-gradient(circle at 92% 52%, #fff 0 1.5px, transparent 2.5px),
+              radial-gradient(circle at 46% 12%, #fff 0 1.5px, transparent 2.5px), var(--night); }
+.moon { --size: min(70cqh, 84cqw); position: absolute; left: 50%; bottom: 12cqh; width: var(--size); aspect-ratio: 1; margin-left: calc(var(--size) / -2); border-radius: 50%; background: var(--peach); }
+.hill { position: absolute; left: -10%; right: -10%; bottom: -34cqh; height: 52cqh; border-radius: 50%; background: var(--ink); }
+.scene-read .book { --size: min(62cqh, 74cqw); position: absolute; left: 50%; bottom: 11cqh; width: var(--size); margin-left: calc(var(--size) / -2); }
+.scene-read .sfx { position: absolute; right: 10cqw; bottom: 9cqh; rotate: -12deg; }
+
+/* ---- a band of sound effects that slides by ---- */
+.band { margin-top: 88px; padding-block: 20px; overflow: clip; border-block: 5px solid var(--line); background: var(--orange); rotate: -1.5deg; margin-inline: -12px; }
+.band div { display: flex; gap: 0.9em; width: max-content; white-space: nowrap; }
+.band .sfx:nth-child(even) { color: var(--peach); }
+
+/* ---- the sections as chapters: ink borders and hard shadows ---- */
+.kicker { padding: 4px 14px 4px 5px; border: 3px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink);
+          font: 700 1.05rem/1.4 var(--talk); letter-spacing: 0; text-transform: none; rotate: -1.5deg; }
+.kicker .k-ico { border-radius: 0; background: var(--orange); color: var(--ink); }
+.section-head h2 { font: 400 clamp(1.7rem, 1.1rem + 2.6vw, 3rem)/1.12 var(--loud); letter-spacing: -0.01em; }
+:is(.tile, .why div, .swap, .code-peek, .way, .more-box, .faq > details, .note, .dev-card, .term, .callout) {
+  border: 3px solid var(--line); border-radius: 4px; box-shadow: 6px 6px 0 var(--drop);
+}
+.note { border-top: 12px solid var(--c); }
+.tile h3, .way h3, .note h3, .dev-card h3, .why b { font-family: var(--loud); font-weight: 400; letter-spacing: 0; line-height: 1.3; }
+.why b { font-size: 0.95rem; }
+.ico, .steps .ico, .way .ico { border: 3px solid var(--ink); border-radius: 4px; background: var(--orange); color: var(--ink); }
+.note .ico { background: var(--c); color: #fff; }
+.steps .ico { box-shadow: 4px 4px 0 var(--drop); }
+.steps::before { height: 5px; background: var(--line); opacity: 1; }
+/* a corner of screentone */
+.tile::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.16;
+                background: radial-gradient(var(--text) 24%, transparent 26%) 0 0 / 11px 11px; mask: linear-gradient(315deg, #000, transparent 38%); }
+.tile { isolation: isolate; }
+.steps li { align-content: start; }
+.swap .sfx { position: absolute; right: 14px; top: 58%; z-index: 2; rotate: 8deg; font-size: 1.7rem; }
+@media (max-width: 520px) { .swap .sfx { top: -16px; } }
+
+/* ---- the ending ---- */
+.ending { position: relative; height: clamp(360px, 46vw, 520px); overflow: clip; container-type: size; border-block: 5px solid var(--line); background: var(--night); color: #fff; }
+.ending .moon { --size: 78cqh; left: 72%; bottom: 8cqh; }
+.ending .hill { bottom: -44cqh; height: 58cqh; }
+.ending .book { position: absolute; left: 72%; bottom: 8cqh; width: 58cqh; margin-left: -29cqh; }
+.ending .bye { position: absolute; z-index: 2; inset: 0 auto 0 max(20px, calc((100% - var(--wrap)) / 2 + 20px)); width: min(52%, 560px);
+               display: grid; align-content: center; justify-items: start; gap: 22px; }
+.ending .bye h2 { margin: 0; font-size: clamp(1.6rem, 1rem + 3.2vw, 3.4rem); }
+.ending .cta { justify-content: flex-start; }
+@media (max-width: 700px) {
+  .ending { height: 560px; }
+  .ending .moon, .ending .book { left: 50%; }
+  .ending .moon { --size: min(50cqh, 80cqw); }
+  .ending .book { width: 42cqh; margin-left: -21cqh; }
+  .ending .bye { inset: 34px 20px auto; width: auto; justify-items: center; text-align: center; }
+  .ending .cta { justify-content: center; }
+}
+
+/* ---- how far down the page you are: the book walks along the bottom ---- */
+.walk { position: fixed; inset: auto 0 0; z-index: 30; height: 5px; pointer-events: none; display: none; }
+
+/* ================= the scroll animations ================= */
+@media (prefers-reduced-motion: no-preference) {
+  .arm { animation: wave 1.2s ease-in-out 0.6s 3; }
+  .hello { animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.6, 1) 0.25s backwards; }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .walk { display: block; }
+    .walk i { position: absolute; inset: 0; background: var(--orange); transform-origin: 0 50%; animation: grow-x linear both; animation-timeline: scroll(root); }
+    .walk span { position: absolute; bottom: 3px; left: 0; width: 100%; animation: walk linear both; animation-timeline: scroll(root); }
+    .walk .book { width: 46px; animation: step linear both; animation-timeline: scroll(root); }
+    @media (max-width: 640px) { .walk .book { display: none; } }
+
+    /* things land on the page like panels being drawn in; each is done 260px after it comes in at the bottom,
+       so even the last cards on the page get there */
+    .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0px entry 260px; }
+    .reveal.from-left { animation-name: from-left; }
+    .reveal.from-right { animation-name: from-right; }
+    .kicker { animation: stamp linear both; animation-timeline: view(); animation-range: entry 40px entry 240px; }
+
+    .tone { animation: tone linear both; animation-timeline: scroll(root); }
+    .doodles svg { animation: drift linear both; animation-timeline: view(); }
+    .scene-sort .rays { animation: turn linear both; animation-timeline: view(); animation-range: normal; }
+
+    /* the opening: the lines turn, the book sinks behind the screenshots */
+    .opening .rays { animation: turn linear both; animation-timeline: scroll(root); animation-range: 0 1200px; }
+    .opening .book { animation: sink linear both; animation-timeline: scroll(root); animation-range: 0 800px; }
+    .hero-shot { animation: flatten linear both; animation-timeline: view(); animation-range: entry 0px entry 60%; transform-origin: 50% 100%; }
+    .hero-phone { animation: float-up linear both; animation-timeline: scroll(root); animation-range: 0 700px; }
+
+    .band { view-timeline: --band; }
+    .band div { animation: slide linear both; animation-timeline: --band; }
+
+    .spines i { animation: grow-y linear both; animation-timeline: view(); animation-range: entry 0px entry 160px; }
+    .spines i:nth-child(2) { animation-range: entry 30px entry 190px; } .spines i:nth-child(3) { animation-range: entry 60px entry 220px; }
+    .spines i:nth-child(4) { animation-range: entry 90px entry 250px; }
+    .gesture { animation: pop linear both; animation-timeline: view(); animation-range: entry 0px entry 120px; }
+    .gesture.g2 { animation-range: entry 60px entry 180px; } .gesture.g3 { animation-range: entry 120px entry 240px; }
+    .yours { animation: swap-in linear both; animation-timeline: view(); animation-range: entry 80px entry 320px; }
+    .slot .chip.out { animation: strike linear both; animation-timeline: view(); animation-range: entry 80px entry 320px; }
+    .swap .sfx { animation: pop linear both; animation-timeline: view(); animation-range: entry 320px entry 400px; }
+
+    /* updating: the line draws across, and each step comes in as the line reaches it */
+    .steps { view-timeline: --steps; }
+    .steps::before { animation: grow-x linear both; animation-timeline: --steps; animation-range: cover 12% cover 42%; }
+    .steps > li { animation: pop-in linear both; animation-timeline: --steps; }
+    .steps > :nth-child(1) { animation-range: cover 5% cover 12%; }
+    .steps > :nth-child(4) { animation-range: cover 35% cover 42%; }
+    .steps > :nth-child(2) { animation-range: cover 15% cover 22%; }
+    .steps > :nth-child(3) { animation-range: cover 25% cover 32%; }
+
+    /* the ending: the moon and the book come up */
+    .ending { view-timeline: --ending; }
+    .ending .moon, .ending .book { animation: moonrise linear both; animation-timeline: --ending; animation-range: entry 20% entry 90%; }
+    .ending .book { animation-name: climb; animation-range: entry 45% entry 100%; }
+
+    /* the story: the stage stays put while the page scrolls past it (.story is taller than the screen),
+       and that way through (contain 0-100%) plays it. The two scenes lie on top of each other. */
+    @media (min-height: 480px) {
+      .story { --stage: min(100vh - 110px, 540px, 125vw); height: calc(var(--stage) + 115vh); view-timeline: --story; }
+      .stage { position: sticky; top: max(80px, (100vh - var(--stage)) / 2); grid-template-columns: minmax(0, 1fr); height: var(--stage); }
+      .scene { grid-area: 1 / 1; height: 100%; }
+      .stage :is(.vol, .file, .spine, .box, .sfx, .book, .moon, .scene-read) { animation: linear both; animation-timeline: --story; }
+
+      /* the files lie about, then each flies to its place and is a book */
+      .stage .vol { animation-name: fly; animation-range: contain calc(8% + var(--i) * 5%) contain calc(20% + var(--i) * 5%); }
+      .stage .file { animation-name: file-out; animation-range: contain calc(16% + var(--i) * 5%) contain calc(20% + var(--i) * 5%); }
+      .stage .spine { animation-name: spine-in; animation-range: contain calc(16% + var(--i) * 5%) contain calc(20% + var(--i) * 5%); }
+      .scene-sort .box { animation-name: fade-out; animation-range: contain 36% contain 42%; }
+      .scene-sort .box + .box { left: 4cqw; right: auto; animation-name: pop; animation-range: contain 46% contain 51%; }
+      .scene-sort .sfx { animation-name: flash; animation-range: contain 14% contain 40%; }
+      .scene-sort .book { animation-name: hop; animation-range: contain 8% contain 46%; }
+
+      /* night falls: the second panel is drawn over the first, on a slant */
+      .stage .scene-read { animation-name: wipe; animation-range: contain 56% contain 72%; }
+      .scene-read .moon { animation-name: moonrise; animation-range: contain 62% contain 84%; }
+      .scene-read .book { animation-name: climb; animation-range: contain 70% contain 86%; }
+      .scene-read .box { animation-name: pop; animation-range: contain 84% contain 89%; }
+      .scene-read .sfx { animation-name: pop; animation-range: contain 90% contain 95%; }
+    }
+  }
+}
+
+@keyframes wave { 25% { rotate: -14deg; } 75% { rotate: 12deg; } }
+@keyframes tone { to { translate: 0 -65vh; } }
+@keyframes drift { from { translate: var(--x, 0) var(--d); rotate: calc(var(--a, 12deg) * -1.5); } to { translate: calc(var(--x, 0px) * -1) calc(var(--d) * -1); rotate: calc(var(--a, 12deg) * 2); } }
+@keyframes turn { to { rotate: 50deg; } }
+@keyframes sink { to { translate: 0 90px; rotate: 6deg; } }
+@keyframes walk { from { translate: 0; } to { translate: calc(100% - 56px); } }
+@keyframes step { 0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { rotate: -9deg; } 5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { rotate: 9deg; translate: 0 -5px; } }
+@keyframes slide { from { translate: 0; } to { translate: -45%; } }
+@keyframes stamp { from { opacity: 0; scale: 1.7; rotate: -12deg; } }
+@keyframes fly { from { translate: var(--x) var(--y); rotate: var(--r); } }
+@keyframes file-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes spine-in { from { opacity: 0; scale: 1 0.3; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes flash { 0%, 100% { opacity: 0; scale: 0.6; } 25%, 75% { opacity: 1; scale: 1; } }
+@keyframes hop { 0%, 33%, 66%, 100% { translate: 0; } 16%, 50%, 83% { translate: 0 -7cqh; rotate: 4deg; } }
+@keyframes wipe { from { clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%); } to { clip-path: polygon(-30% 0, 130% 0, 100% 100%, -60% 100%); } }
+@keyframes moonrise { from { translate: 0 80cqh; } }
+@keyframes climb { from { translate: 0 75cqh; } }
+@keyframes grow-x { from { scale: 0 1; } }
+@keyframes grow-y { from { scale: 1 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 70px; scale: 0.94; } }
+@keyframes from-left { from { opacity: 0; translate: -110px 30px; rotate: -4deg; } }
+@keyframes from-right { from { opacity: 0; translate: 110px 30px; rotate: 4deg; } }
+@keyframes pop-in { from { opacity: 0; translate: 0 24px; scale: 0.7; } }
+@keyframes pop { from { opacity: 0; scale: 0.4; } }
+@keyframes flatten { from { transform: rotateX(14deg) scale(0.94); } to { transform: none; } }
+@keyframes float-up { from { translate: 0 50px; } to { translate: 0 -24px; } }
+@keyframes swap-in { from { opacity: 0; translate: 90px -40px; rotate: 24deg; } }
+@keyframes strike { from { opacity: 1; text-decoration-color: transparent; } }

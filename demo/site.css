@@ -7,15 +7,26 @@
   &:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
   &:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
 
-  /* MangaVibe's own colours (app/web/static/css/tokens.css), the orange a little darker in light so
-     text in it is readable */
-  --bg: light-dark(#f6f7f9, #0e1014);
-  --surface: light-dark(#ffffff, #171a21);
-  --surface2: light-dark(#eef0f4, #20242d);
-  --text: light-dark(#15181e, #eceef2);
-  --muted: light-dark(#596170, #9aa1ae);
-  --border: light-dark(#dfe2e8, #2a2f3a);
-  --accent: light-dark(#c2410c, #ff7a59);
+  /* the manga art's colours (docs/media/readme/), the same in light and dark */
+  --ink: #17110e;
+  --paper: #fdf6ec;
+  --orange: #ff7a45;
+  --peach: #ffd2b8;
+  --night: #241a2b;
+  --dot: rgb(23 17 14 / 0.16);
+  /* a panel's border, and the hard shadow under it */
+  --line: light-dark(var(--ink), #cdbfae);
+  --drop: light-dark(var(--ink), #4a3d34);
+
+  /* MangaVibe's own colours (app/web/static/css/tokens.css) on paper, or at night; the orange a little
+     darker in light so text in it is readable */
+  --bg: light-dark(#fdf6ec, #12100e);
+  --surface: light-dark(#fffdf9, #1c1815);
+  --surface2: light-dark(#f5eadb, #28221e);
+  --text: light-dark(#17110e, #f6f0ea);
+  --muted: light-dark(#66594f, #b0a498);
+  --border: light-dark(#e2d5c4, #3a322c);
+  --accent: light-dark(#b93a08, #ff8a5a);
   --accent-text: light-dark(#ffffff, #1d0d07);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --note: light-dark(#2f6fdb, #6ea4ff);
@@ -27,8 +38,14 @@
   --radius: 14px;
   --wrap: 1180px;
   --mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  --loud: "Dela Gothic One", "Arial Black", system-ui, sans-serif;  /* titles, sound effects */
+  --talk: "Comic Neue", "Comic Sans MS", system-ui, sans-serif;     /* what's said: bubbles, narrator's boxes, buttons */
   accent-color: var(--accent);
 }
+
+/* the lettering of the README's pictures: Latin only, in demo/fonts/ with their licences (OFL) */
+@font-face { font-family: "Dela Gothic One"; src: url("fonts/dela-gothic-one-latin.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Comic Neue"; font-weight: 700; src: url("fonts/comic-neue-bold-latin.woff2") format("woff2"); font-display: swap; }
 
 * { box-sizing: border-box; }
 [hidden]:not([hidden="until-found"]) { display: none !important; }
@@ -53,14 +70,13 @@ img { max-width: 100%; height: auto; }
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: saturate(1.4) blur(12px);
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  background: var(--bg);
+  border-bottom: 4px solid var(--line);
 }
 .header-inner { display: flex; align-items: center; gap: 12px; min-height: 60px; }
 .brand {
   display: inline-flex; align-items: center; gap: 8px;
-  font-weight: 800; font-size: 1.08rem; letter-spacing: -0.01em;
+  font: 400 1.08rem/1.6 var(--loud);
   color: var(--text); text-decoration: none; white-space: nowrap;
 }
 .brand .logo-mark { width: 28px; height: 28px; flex: none; }  /* the app's icon (app/web/static/icons/icon.svg) */
@@ -132,17 +148,18 @@ img { max-width: 100%; height: auto; }
 /* ---- buttons ---- */
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 11px 20px; border-radius: 999px; border: 1px solid transparent;
-  font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: transform 0.15s, background-color 0.15s, border-color 0.15s;
+  padding: 10px 20px; border-radius: 4px; border: 3px solid var(--ink);
+  background: #fff; color: var(--ink); box-shadow: 4px 4px 0 var(--drop);
+  font: 700 1.1rem/1.4 var(--talk); text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s;
 }
-.button.primary { background: var(--accent); color: var(--accent-text); box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 30%, transparent); }
-.button.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
-.button.ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
-.button.ghost:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); }
-.button.small { padding: 7px 14px; font-size: 0.9rem; }
+.button.primary { background: var(--orange); }
+.button:hover { background: var(--peach); }
+.button.small { padding: 5px 14px; font-size: 1rem; }
+/* pressed into the page */
 @media (prefers-reduced-motion: no-preference) {
-  .button:hover { transform: translateY(-1px); }
+  .button:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--drop); }
+  .button:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--drop); }
 }
 
 /* ---- footer ---- */

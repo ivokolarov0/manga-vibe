@@ -20,7 +20,7 @@ from pages import DEV_PAGES, HOME, ON_HOME, REDIRECTS, SITE, links  # noqa: E402
 SITE_CONFIG = re.compile(r"/\*MV_SITE\*/\{[^}]*\}")
 # A doc drawn into the homepage
 MARKDOWN = re.compile(r'<script type="text/markdown" data-src="([^"]+)"></script>')
-ASSETS = ("site.css", "site.js", "md.js")
+ASSETS = ("site.css", "manga.css", "tome.css", "site.js", "md.js")
 KIT_DOC = "docs/UI-KIT.md"  # its page shows the kit's pieces live (write_kit)
 
 
@@ -55,7 +55,7 @@ def home_page() -> str:
             raise SystemExit(f"{src} has </script in it, which can't go inside the homepage's <script>")
         return f'<script type="text/markdown" data-src="{src}">\n{text}</script>'
 
-    icons = (HERE / "icons.svg").read_text(encoding="utf-8")
+    icons = "".join((HERE / name).read_text(encoding="utf-8") for name in ("icons.svg", "mascot.svg"))
     if "<!--MV_ICONS-->" not in html:
         raise SystemExit("home.html no longer has the <!--MV_ICONS--> line website.py puts the icons in")
     html = html.replace("<!--MV_ICONS-->", icons, 1)
@@ -133,6 +133,7 @@ def write_site(out: Path) -> None:
     (out / "assets").mkdir(exist_ok=True)
     for name in ASSETS:
         shutil.copy2(HERE / name, out / "assets" / name)
+    shutil.copytree(HERE / "fonts", out / "assets" / "fonts", dirs_exist_ok=True)
     shutil.copy2(ROOT / "app" / "web" / "static" / "icons" / "icon.svg", out / "assets" / "icon.svg")  # the app's logo
     if (out / "media").exists():
         shutil.rmtree(out / "media")
