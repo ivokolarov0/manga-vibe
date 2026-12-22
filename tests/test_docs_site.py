@@ -77,8 +77,19 @@ def test_the_site_is_written(tmp_path):
     # every icon the homepage uses is in demo/icons.svg, which is drawn into it
     for name in set(re.findall(r'href="#i-([a-z0-9-]+)"', home)):
         assert f'<symbol id="i-{name}"' in home, f"add the {name} icon to demo/icons.svg"
-    for name in ("site.css", "site.js", "md.js", "icon.svg"):
+    for name in set(re.findall(r'href="#m-([a-z0-9-]+)"', home)):
+        assert f'<symbol id="m-{name}"' in home, f"add the {name} pose to demo/mascot.svg"
+    for name in re.findall(r'data-icon="([a-z0-9-]+)"', home):  # the install shelf's books: the script draws them
+        assert f'<symbol id="i-{name}"' in home, f"add the {name} icon to demo/icons.svg"
+    for name in ("site.css", "manga.css", "tome.css", "site.js", "md.js", "icon.svg"):
         assert (tmp_path / "assets" / name).is_file()
+    css = (tmp_path / "assets" / "site.css").read_text(encoding="utf-8")
+    fonts = re.findall(r'url\("(fonts/[^"]+)"\)', css)
+    assert fonts
+    for font in fonts:
+        assert (tmp_path / "assets" / font).is_file(), font
+    # an animation in an `overflow: hidden` box follows that box instead of the page, and never plays
+    assert "overflow: hidden" not in (ROOT / "demo" / "home.html").read_text(encoding="utf-8")
 
 
 def test_the_ui_kit_page_shows_each_piece_live(tmp_path):
