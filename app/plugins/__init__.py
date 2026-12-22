@@ -100,6 +100,8 @@ MOVED: dict[str, dict[str, str]] = {
     "release-calendar": _to_own_repo("Release calendar", f"{_EXT}release-calendar", "release_calendar"),
     "saved-searches": _to_own_repo("Saved searches", f"{_EXT}saved-searches", "saved_searches"),
     "want-to-read": _to_own_repo("Want to read", f"{_EXT}want-to-read", "want_to_read"),
+    # `job`: the exclusive job it was the default for once (NEW_DEFAULTS)
+    "nav": {**_to_own_repo("Top bar", f"{_EXT}top-bar", "top_bar"), "job": "view:nav"},
 }
 ARRIVED_KEY = "plugins_moved_in"  # the setting: the moved plugins that were installed from their own repo once
 # exclusive job -> the built-in plugin that became its default in a later version. Once, on the update, it
@@ -1571,7 +1573,15 @@ class PluginManager:
             seen[job] = pid
             set_setting(db, "jobs_defaults_seen", seen)
             db.commit()
-            if not known or job in self.chosen or pid not in self.disabled:
+            if not known or job in self.chosen:
+                continue
+            # the old default has a repo of its own now and would be installed from there (_forget_moved): being
+            # the default isn't having been picked, so it's switched off instead
+            for old in [p for p, m in self.moved.items() if m.get("job") == job]:
+                self.disabled.add(old)
+                del self.moved[old]
+                changed = True
+            if pid not in self.disabled:
                 continue
             doing = [p for p in self.switched_on() if job in exclusive_jobs(p)]
             if any(not self.is_builtin(p.id) for p in doing):

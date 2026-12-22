@@ -31,7 +31,7 @@ def test_the_built_in_ones(client):
     for section in ("library", "display", "reader", "app", "metadata", "plugins", "updates", "backup"):
         assert f"section === '{section}'" in page, section
     assert settings_menu(page) == ["library", "display", "app", "reader", "metadata", "plugins", "updates", "backup"]
-    for pid in ("nav", "edit-dialog", "fix-match-dialog", "settings-display", "settings-updates"):
+    for pid in ("nav-sidebar", "edit-dialog", "fix-match-dialog", "settings-display", "settings-updates"):
         assert info(client, pid)["warnings"] == [], pid
 
 
@@ -86,7 +86,11 @@ def mine(client, tmp_path):
 def test_a_top_bar_without_settings_gets_the_built_in_one(client, mine, caplog):
     mine("my-nav", {"view:nav": 1}, "nav.html", '<header class="my-nav" x-data>{{ slot("topbar") }}</header>')
     page = client.get("/").text
-    assert "my-nav" not in page and 'id="settings-link"' in page  # the built-in bar
+    assert "my-nav" not in page and 'id="settings-link"' in page  # the built-in one
+    # with its look, which /custom.css doesn't have while it's switched off
+    link = '<link rel="stylesheet" href="/plugins/nav-sidebar.css">'
+    assert page.count(link) == 1 and "with-sidebar" in client.get("/plugins/nav-sidebar.css").text
+    assert "with-sidebar" not in client.get("/custom.css").text
     assert "leaves out settings_link" in caplog.text
     assert any("settings_link()" in w for w in info(client, "my-nav")["warnings"])
 
@@ -100,7 +104,12 @@ def test_a_top_bar_of_its_own(client, mine):
     )
     page = client.get("/").text
     assert 'class="my-nav"' in page and 'id="settings-link"' in page and 'x-data="notifBell()"' in page
+    assert "/plugins/nav-sidebar.css" not in page
     assert info(client, "my-nav")["warnings"] == []
+    # safe mode: the sidebar, switched off, with its look
+    safe = client.get("/?safe=1").text
+    assert 'class="sidebar"' in safe and safe.count("/plugins/nav-sidebar.css") == 1
+    client.get("/")
 
 
 def test_a_top_bar_without_the_bell_is_still_drawn(client, mine):
@@ -117,17 +126,9 @@ def test_a_top_bar_without_the_bell_is_still_drawn(client, mine):
     assert len(warnings) == 1 and "notifications_bell()" in warnings[0]
 
 
-def test_both_built_in_navs_have_the_bell(client):
+def test_the_built_in_nav_has_the_bell(client):
     page = client.get("/").text  # the sidebar
     assert page.count('x-data="notifBell()"') == 1 and 'href="#i-bell"' in page
-    r = client.put("/api/plugins/nav", json={"enabled": True})
-    assert r.status_code == 200, r.text
-    try:
-        page = client.get("/").text
-        assert 'class="sidebar"' not in page and page.count('x-data="notifBell()"') == 1
-        assert info(client, "nav")["warnings"] == []
-    finally:
-        client.put("/api/plugins/nav-sidebar", json={"enabled": True})
 
 
 def test_the_notifications_page(client):
@@ -138,13 +139,12 @@ def test_the_notifications_page(client):
     assert page.count('class="notif-head"') == 2  # one inbox markup for both (ui/macros.html notif_inbox)
 
 
-def test_the_sidebar(client):
+def test_the_sidebar(client, mine):
     """The app's navigation since the redesign (#303): on at first and the fallback, drawing the sidebar with
-    Settings as an entry and the libraries in it. The top bar is the alternative: picking it switches the
-    sidebar off."""
+    Settings as an entry and the libraries in it. Picking another one (the Top bar plugin) switches it off."""
     from app.plugins import manager
 
-    assert info(client, "nav-sidebar")["enabled"] is True and info(client, "nav")["enabled"] is False
+    assert info(client, "nav-sidebar")["enabled"] is True
     assert getattr(manager.builtin_for("view:nav"), "id", None) == "nav-sidebar"
     page = client.get("/").text
     assert 'class="sidebar"' in page and 'class="with-sidebar"' in page
@@ -154,28 +154,30 @@ def test_the_sidebar(client):
     assert 'data-slot="nav-items"' in page and 'class="nav-section nav-libraries"' in page
     assert 'class="tabs shelf-tabs"' in page
     assert info(client, "nav-sidebar")["warnings"] == []
-    nav_job = next(j for j in client.get("/api/plugins").json()["jobs"] if j["key"] == "view:nav")
-    assert set(nav_job["plugins"]) >= {"nav", "nav-sidebar"} and nav_job["exclusive"]  # one "pick one" group
-    r = client.put("/api/plugins/nav", json={"enabled": True})
+    r = mine("my-nav", {"view:nav": 1}, "nav.html", "<header x-data>{{ settings_link() }}</header>")
     assert r.status_code == 200, r.text
-    try:
-        assert "nav-sidebar" in r.json()["stopped"]
-        page = client.get("/").text
-        assert 'class="sidebar"' not in page and 'id="settings-link"' in page
-        assert "nav-libraries" not in page  # the top bar leaves the nav-items slot out
-        assert getattr(manager.builtin_for("view:nav"), "id", None) == "nav-sidebar"  # still the fallback
-    finally:
-        client.put("/api/plugins/nav-sidebar", json={"enabled": True})
-    assert info(client, "nav")["enabled"] is False
+    assert "nav-sidebar" in r.json()["stopped"]
+    nav_job = next(j for j in client.get("/api/plugins").json()["jobs"] if j["key"] == "view:nav")
+    assert set(nav_job["plugins"]) >= {"my-nav", "nav-sidebar"} and nav_job["exclusive"]  # one "pick one" group
+    page = client.get("/").text
+    assert 'class="sidebar"' not in page and 'id="settings-link"' in page
+    assert "nav-libraries" not in page  # it leaves the nav-items slot out
+    assert getattr(manager.builtin_for("view:nav"), "id", None) == "nav-sidebar"  # still the fallback
 
 
 def test_the_sidebar_takes_over_once_on_the_update(monkeypatch):
     """NEW_DEFAULTS: an install from before the redesign, where the top bar did the job nobody picked, gets
-    the sidebar once; not when the owner picked the top bar, nor over a plugin they installed, nor twice."""
+    the sidebar once; not when the owner picked the top bar, nor over a plugin they installed, nor twice. The
+    top bar has a repo of its own now (MOVED): it's only installed for someone who picked it."""
     from sqlalchemy.orm import Session
 
     import app.db
-    from app.plugins import PluginManager, manager
+    from app.plugins import MOVED, Plugin, PluginManager, manager
+
+    class TopBar(Plugin):
+        id = "nav"
+        name = "Top bar"
+        provides = {"view:nav": 1}
 
     class FakeDb(Session):  # settings in a dict (get_setting and set_setting are swapped below), no database
         def __init__(self, **settings):
@@ -193,13 +195,12 @@ def test_the_sidebar_takes_over_once_on_the_update(monkeypatch):
         )
         m.disabled, m.chosen = set(disabled), dict(chosen or {})
         with monkeypatch.context() as mp:
-            if mine:
-                mp.setattr(m, "is_builtin", lambda pid: pid != "nav")
-            changed = m._new_defaults(db, set(m.plugins))
+            mp.setattr(m, "is_builtin", lambda pid: not (mine and pid == "nav"))
+            changed = m._new_defaults(db, {*m.plugins, "nav"})
         return changed, m.disabled, db.settings["jobs_defaults_seen"]
 
     m = PluginManager()
-    m.plugins, m.paths = dict(manager.plugins), dict(manager.paths)
+    m.plugins, m.paths = {**manager.plugins, "nav": TopBar()}, dict(manager.paths)
     monkeypatch.setattr(app.db, "get_setting", lambda db, key, default=None: db.settings.get(key, default))
     monkeypatch.setattr(app.db, "set_setting", lambda db, key, value: db.settings.__setitem__(key, value))
     changed, off, seen = run(["nav-sidebar"])
@@ -210,6 +211,18 @@ def test_the_sidebar_takes_over_once_on_the_update(monkeypatch):
     assert not changed and "nav-sidebar" in off
     changed, off, _ = run(["nav-sidebar"], mine=True)  # a top bar the owner installed
     assert not changed and "nav-sidebar" in off
+    # not built in any more, and waiting to be installed: only for someone who picked it
+    del m.plugins["nav"]
+    for disabled in (["nav-sidebar"], []):  # the sidebar known already, or new with this update
+        m.moved = {"nav": MOVED["nav"]}
+        changed, off, _ = run(disabled)
+        assert changed and "nav" in off and "nav-sidebar" not in off and m.moved == {}
+    m.moved = {"nav": MOVED["nav"]}
+    changed, off, _ = run(["nav-sidebar"], chosen={"view:nav": "nav"})
+    assert not changed and "nav" not in off and "nav" in m.moved
+    m.moved = {"nav": MOVED["nav"]}
+    changed, off, _ = run([], seen={"view:nav": "nav-sidebar"})  # decided on an earlier update
+    assert not changed and "nav" in m.moved
 
 
 def test_a_settings_section_of_its_own(client, mine):

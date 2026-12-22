@@ -440,8 +440,9 @@ def plugin_script(plugin_id: str, request: Request) -> Response:
 
 @app.get("/plugins/{plugin_id}.css")
 def plugin_style(plugin_id: str, request: Request) -> Response:
-    """One plugin's CSS, for a plugin switched on after the page loaded (it's in /custom.css too)."""
-    p = plugins.get(plugin_id)
+    """One plugin's CSS, for a plugin switched on after the page loaded (it's in /custom.css too), or for a
+    built-in view standing in while it's off (web.view)."""
+    p = plugins.get(plugin_id) or next((b for b in plugin_web.base_views() if b.id == plugin_id), None)
     if p is None or not p.css:
         raise HTTPException(404, "No such plugin style")
     return checked_text(request, p.css, "text/css")

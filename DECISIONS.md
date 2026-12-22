@@ -1344,6 +1344,12 @@ Plugin API version, and the app works after every one.
 
 ### Built-in plugins that move to a repo of their own
 
+- **The Top bar moved too**, as the tenth. Until it has arrived the Sidebar is drawn (the built-in fallback, which
+  brings its own stylesheet when it's switched off; safe mode and a broken navigation had it without its look). On an
+  install from before the redesign, where it was only the default, it isn't installed and the Sidebar takes over, as
+  `NEW_DEFAULTS` meant (`job` in its `MOVED` entry).
+- **Accounts, Content limits and Libraries stay built in**: a plugin that moves is missing until its download worked,
+  and without these three nobody logs in, a child's account sees everything and locked libraries are open.
 - **Nine extras moved out**, each to a `manga-vibe-ext-*` repo with its own releases: features not everyone uses,
   which need only the SDK. Random manga, Collections, Import reading, New books, Recommendations, Reading stats,
   Release calendar, Saved searches and Want to read. Activity log, Offline reading and Optimize stay built in

@@ -827,7 +827,7 @@ msgstr ""
 msgid "Choose another"
 msgstr ""
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr ""
 
@@ -871,7 +871,7 @@ msgstr ""
 msgid "Clear the progress?"
 msgstr ""
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Clear the search"
 msgstr ""
 
@@ -977,7 +977,7 @@ msgstr ""
 msgid "Content rating: safe, suggestive or mature"
 msgstr ""
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Continue"
 msgstr ""
 
@@ -1333,10 +1333,6 @@ msgstr ""
 
 #: app/plugins/builtin/nav_sidebar/__init__.py
 msgid "Draws the sidebar and the top bar; connects to nothing"
-msgstr ""
-
-#: app/plugins/builtin/nav/__init__.py
-msgid "Draws the top bar; connects to nothing"
 msgstr ""
 
 #: app/api/series.py
@@ -1999,7 +1995,7 @@ msgstr ""
 msgid "Highest first"
 msgstr ""
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/app.js
+#: app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/app.js
 msgid "Home"
 msgstr ""
 
@@ -2397,7 +2393,7 @@ msgstr ""
 msgid "Libraries"
 msgstr ""
 
-#: app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
+#: app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
 msgid "Library"
 msgstr ""
 
@@ -2561,7 +2557,7 @@ msgstr ""
 msgid "Made {name} an admin"
 msgstr ""
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Main"
 msgstr ""
 
@@ -2625,7 +2621,7 @@ msgstr ""
 msgid "MangaVibe's own plugins"
 msgstr ""
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "MangaVibe: Home"
 msgstr ""
 
@@ -4411,7 +4407,7 @@ msgstr ""
 msgid "Screenshots"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search"
 msgstr ""
 
@@ -4423,7 +4419,7 @@ msgstr ""
 msgid "Search the plugin sources"
 msgstr ""
 
-#: app/plugins/builtin/nav/templates/views/nav.html app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search your library"
 msgstr ""
 
@@ -5329,14 +5325,6 @@ msgstr ""
 msgid "The top bar and Library / Continue (a bar, or a sidebar); it must keep the Settings button"
 msgstr ""
 
-#: app/plugins/builtin/nav/__init__.py
-msgid "The top bar with the search box and Settings, and the Library / Continue bar. Built in."
-msgstr ""
-
-#: app/plugins/builtin/nav/__init__.py
-msgid "The top bar: search and Settings, and the Library / Continue bar"
-msgstr ""
-
 #: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/libraries/libraries.js
 msgid "The two new passwords are different"
 msgstr ""
@@ -5609,7 +5597,7 @@ msgstr ""
 msgid "Top"
 msgstr ""
 
-#: app/plugins/builtin/nav/__init__.py app/web/static/js/app.js app/web/static/js/reader.js
+#: app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Top bar"
 msgstr ""
 
