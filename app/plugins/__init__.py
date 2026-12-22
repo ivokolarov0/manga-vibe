@@ -33,8 +33,8 @@ What a plugin can do:
 - jobs:               `provides` names the parts of the app it does (and replaces), `requires` the ones
                       it needs another plugin to do (app/contracts, Plugin API 15)
 
-Some of the app's own features are built-in plugins (app/plugins/builtin/), e.g. saved searches and
-libraries, so the owner can switch them off and anyone can write a replacement.
+Some of the app's own features are built-in plugins (app/plugins/builtin/), e.g. libraries and
+offline reading, so the owner can switch them off and anyone can write a replacement.
 
 Plugins get read-only access to books through `ctx`. They must never write to the
 library; their data goes into the database. The one exception is the built-in Optimize plugin,
@@ -78,19 +78,28 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
 log = logging.getLogger("mangavibe.plugins")
 API_VERSION = 94
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
+
+
 # built-in plugins that moved to a repo of their own: id -> its name and where to get it now. One with a `repo`,
 # a `folder` and a `version` (the release's tag) is installed from there by itself after the update, for whoever
 # had it on (plugin_sources.install_moved): that very release, which this MangaVibe was checked with, does and
 # asks for what the built-in one did, so nobody has to approve it. Later releases are the owner's to install.
+def _to_own_repo(name: str, repo: str, folder: str, version: str = "v1.0.0") -> dict[str, str]:
+    return {"name": name, "url": f"https://github.com/{repo}", "repo": repo, "folder": folder, "version": version}
+
+
+_EXT = "ivokolarov0/manga-vibe-ext-"
 MOVED: dict[str, dict[str, str]] = {
     "mcp": {"name": "Remote control (MCP)", "url": "https://github.com/ivokolarov0/manga-vibe-mcp"},
-    "random-manga": {
-        "name": "Random manga",
-        "url": "https://github.com/ivokolarov0/manga-vibe-ext-random-manga",
-        "repo": "ivokolarov0/manga-vibe-ext-random-manga",
-        "folder": "random_manga",
-        "version": "v1.0.0",
-    },
+    "random-manga": _to_own_repo("Random manga", f"{_EXT}random-manga", "random_manga"),
+    "collections": _to_own_repo("Collections and reading lists", f"{_EXT}collections", "manga_collections"),
+    "import-progress": _to_own_repo("Import reading", f"{_EXT}import-reading", "import_progress"),
+    "new-books": _to_own_repo("New books", f"{_EXT}new-books", "new_books"),
+    "anilist-recommendations": _to_own_repo("Recommendations", f"{_EXT}recommendations", "anilist_recommendations"),
+    "reading-stats": _to_own_repo("Reading stats", f"{_EXT}reading-stats", "reading_stats"),
+    "release-calendar": _to_own_repo("Release calendar", f"{_EXT}release-calendar", "release_calendar"),
+    "saved-searches": _to_own_repo("Saved searches", f"{_EXT}saved-searches", "saved_searches"),
+    "want-to-read": _to_own_repo("Want to read", f"{_EXT}want-to-read", "want_to_read"),
 }
 ARRIVED_KEY = "plugins_moved_in"  # the setting: the moved plugins that were installed from their own repo once
 # exclusive job -> the built-in plugin that became its default in a later version. Once, on the update, it

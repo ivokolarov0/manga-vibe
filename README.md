@@ -151,23 +151,24 @@ Tap a section for the details.
   letter, length (e.g. under 10 volumes, at least 100 chapters), and complete or incomplete
   collections (finished series with volumes missing); **sort** by title, date added, last updated,
   last read, score, year or unread count.
-- **Save a search** (e.g. only Isekai) and pick it again from the Saved button, in any library.
-- **Collections and reading lists:** group series by hand ("Monogatari", "Summer picks") and see one
-  like the library, or line up books from any series in the order to read them; the reader goes on to
-  the list's next book. Yours, or shared with everyone.
 - **Continue**: everything you're in the middle of, to pick up where you left off.
-- **If you liked this** and **Readers also like**: AniList's recommendations and MangaBaka's similar
-  series put together, and what MangaBaka's readers also read, at the end of a series page, with
-  covers; the ones you already have open here (a built-in plugin you can switch off).
-- **Release calendar**: the next chapters of the series you follow, estimated from how often they
-  came out lately on MangaUpdates, as a list or a month, with a "Coming up" row on Home; and what
-  came out lately that your library doesn't have yet (a Releases page of its own; a built-in plugin you
-  can switch off).
 - **Reading status** worked out from your progress (reading, completed, …), or set by hand, plus
   favorites. Mark a book read or unread, or everything before it.
-- **Reading stats**: time read, pages, chapters and volumes by day, week, month and year, a calendar
-  of the last year, streaks, your most read series, genres and authors, and a year in review
-  (a Reading stats page of its own; a built-in plugin you can switch off).
+
+With a plugin, one press away in **Settings → Plugins → Get more**:
+
+- **Saved searches**: keep filters under a name (e.g. only Isekai) and pick them again, in any library.
+- **Collections and reading lists**: group series by hand ("Monogatari", "Summer picks") and see one
+  like the library, or line up books from any series in the order to read them; the reader goes on to
+  the list's next book. Yours, or shared with everyone.
+- **Recommendations**: "If you liked this" and "Readers also like" at the end of a series page, from
+  AniList and MangaBaka, with covers; the ones you already have open here.
+- **Want to read**: a list of series you don't have yet.
+- **New books** and the **Release calendar**: what turned up in your library, and the next chapters of
+  the series you follow, estimated from how often they came out lately on MangaUpdates.
+- **Reading stats**: time read, pages, chapters and volumes, a calendar of the last year, streaks,
+  your most read, and a year in review.
+- **Random manga**, for when you can't decide, and **Import reading** from Komga, Kavita or Mihon.
 
 </details>
 

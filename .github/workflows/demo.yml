@@ -34,7 +34,11 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # It installs the plugins that moved to their own repos (Collections, Reading stats...) from GitHub; the
+      # token gets it past GitHub's request limit, which the runners share
       - name: Build the demo
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           pip install -r requirements.txt
           python demo/build.py site

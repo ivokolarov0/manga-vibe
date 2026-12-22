@@ -1,7 +1,0 @@
-<!-- the Sidebar's column (the nav-items slot): the Collections page (#/p/collections). Column only: on phones the
-     bar has no room, and the library's Collections button and Settings' My reading have it -->
-<a href="#/p/collections" class="collections-nav" x-data
-   :class="{ active: MangaVibe.page() === 'collections' }"
-   :aria-current="MangaVibe.page() === 'collections' ? 'page' : null">
-  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></span>
-  <span class="nav-label" x-text="t('Collections')"></span></a>

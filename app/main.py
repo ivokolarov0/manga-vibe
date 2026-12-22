@@ -338,7 +338,7 @@ app.include_router(backup.router)
 app.include_router(home.router)
 app.include_router(bookmarks.router)
 app.include_router(notifications.router)
-# a plugin's own API (Plugin.router), e.g. the built-in saved searches
+# a plugin's own API (Plugin.router), e.g. the built-in libraries
 app.mount("/api/plugins/{plugin_id}/api", plugin_web.PluginApi())
 
 

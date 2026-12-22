@@ -103,7 +103,7 @@ const quickButtons = () => QUICK.filter(([v]) => v === "" || (v === "fav" ? lib(
 const ATT_TABS = (window.MV_ATTENTION_LISTS || []).map((l) => [l.key, l.label, l.help, !!l.alert]);
 // how many rows a list has (not the ignored ones), from the lists loaded inside Settings ($store.app.att):
 // one count for the overview's row and the page's tabs, so they never disagree
-// the built-in plugins' pages that were Settings pages before they had their own (#434): #/settings/<key>
+// pages of plugins (built in then, in repos of their own now) that were Settings pages before they had their own (#434): #/settings/<key>
 // goes to #/p/<key> whether or not their plugin is on
 const MOVED_PAGES = ["new-books", "collections", "stats", "releases", "want"];
 const attCount = (k) => Alpine.store("app").att?.[k]?.filter((x) => !x.ignored).length || 0;
@@ -1363,7 +1363,7 @@ function sortSheet() {
 }
 
 /* ---------------- the library page's filters, as plugins see them ----------------
-   e.g. the built-in saved searches plugin (app/plugins/builtin/saved_searches/) keeps them under a name. */
+   e.g. the Saved searches plugin (manga-vibe-ext-saved-searches) keeps them under a name. */
 
 // the filters and sort of a query (no page), always in the same order, so two can be compared. Its
 // parameters are the library-query plugin's (lib().params)

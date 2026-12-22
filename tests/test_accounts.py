@@ -176,10 +176,6 @@ def test_each_account_reads_on_its_own(client, accounts_on):
     assert other.patch(f"/api/series/{sid}", json={"book_view": "shelf"}).status_code == 200
     assert other.get(f"/api/series/{sid}").json()["book_view"] == "shelf"
     assert client.get(f"/api/series/{sid}").json()["book_view"] is None
-    # and saved searches
-    other.post("/api/plugins/saved-searches/api/searches", json={"name": "Mine", "query": "fav=1"})
-    assert [x["name"] for x in other.get("/api/plugins/saved-searches/api/searches").json()] == ["Mine"]
-    assert client.get("/api/plugins/saved-searches/api/searches").json() == []
 
     # deleting the kid deletes the kid's reading
     kid = next(a["id"] for a in client.get(f"{A}/accounts").json() if a["name"] == "Kid")

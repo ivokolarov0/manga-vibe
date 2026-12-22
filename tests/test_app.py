@@ -389,7 +389,7 @@ def test_example_plugin(client):
     data = client.post("/api/plugins/reload").json()
     ids = [p["id"] for p in data["plugins"]]
     # the built-in ones first (more come as the app becomes plugins, #202), then the owner's
-    assert {"accounts", "anilist", "libraries", "mangaupdates", "optimize", "saved-searches"} <= set(ids)
+    assert {"accounts", "anilist", "libraries", "mangaupdates", "optimize", "offline-reading"} <= set(ids)
     assert ids[-1] == "translation-groups" and all(p["builtin"] for p in data["plugins"][:-1])
     assert "broken.py" in data["errors"]  # a broken plugin is reported, app keeps working
 

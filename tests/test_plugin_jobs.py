@@ -235,7 +235,7 @@ def test_safe_mode_leaves_out_the_owners_plugins(client, installed):
     assert ".mine-css" in client.get("/custom.css").text
     safe = client.get("/?safe=1")
     assert "mine-sheet" not in safe.text and "/plugins/mine-page.js" not in safe.text
-    assert 'data-plugin="saved-searches"' in safe.text  # the built-in ones are still there
+    assert 'data-plugin="offline-reading"' in safe.text  # the built-in ones are still there
     assert safe.cookies.get("mv_safe") == "1"
     css = client.get("/custom.css").text  # the cookie came with it
     assert ".mine-css" not in css

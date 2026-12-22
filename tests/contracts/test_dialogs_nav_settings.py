@@ -253,7 +253,6 @@ def test_settings_categories(client):
     # the plugins' pages in the browser say theirs too
     for script, category in (
         ("accounts/accounts.js", "server"),
-        ("import_progress/import.js", "reading"),
         ("offline_reading/offline.js", "preferences"),
         ("libraries/libraries.js", "library"),
     ):

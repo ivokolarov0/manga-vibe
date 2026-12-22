@@ -53,12 +53,20 @@ flowchart LR
 | [Remote control (MCP)](https://github.com/ivokolarov0/manga-vibe-mcp) | Lets an assistant (Claude, or any app that speaks MCP) use MangaVibe for you: search, read, turn pages, change settings and press any button on an open screen. The base for voice control. Each person makes their own keys; a key acts as them. A folder plugin: copy its `mcp` folder into `plugins`. |
 | [Light novel reader](https://github.com/ivokolarov0/manga-vibe-light-novel) | Reads light novels (EPUBs that are text, not pictures) as text: the book's contents, font, size, spacing, four colour themes, and pages or scrolling. Picks up where you left off, inside the chapter too, and progress and tracker sync work as for manga. Without it, these books are listed under **Needs attention → Not supported**. A folder plugin: copy its `light_novel` folder into `plugins`. |
 | [Random manga](https://github.com/ivokolarov0/manga-vibe-ext-random-manga) | For when you can't decide what to read next: a button on the library page opens a series picked at random, and **Pick another** on its page picks again. Leaves out series you've read or dropped, unless you say otherwise. |
+| [Collections and reading lists](https://github.com/ivokolarov0/manga-vibe-ext-collections) | Group series by hand, and line up books from any series in the order to read them; the reader goes on to the list's next book. Yours, or shared with everyone. |
+| [Saved searches](https://github.com/ivokolarov0/manga-vibe-ext-saved-searches) | Keeps the library page's filters and sort under a name, to pick again from the **Saved** button. |
+| [Recommendations](https://github.com/ivokolarov0/manga-vibe-ext-recommendations) | **If you liked this** and **Readers also like** at the end of a series page, from AniList and MangaBaka, with covers. |
+| [Want to read](https://github.com/ivokolarov0/manga-vibe-ext-want-to-read) | A list of series you don't have yet. One that turns up in your library leaves it and becomes Plan to read. |
+| [New books](https://github.com/ivokolarov0/manga-vibe-ext-new-books) | What turned up in your library: a feed by day, a row on Home, and a message to ntfy, Discord or Apprise if you like. |
+| [Release calendar](https://github.com/ivokolarov0/manga-vibe-ext-release-calendar) | The next chapters of the series you follow, estimated from MangaUpdates, and the ones out lately that you don't have. |
+| [Reading stats](https://github.com/ivokolarov0/manga-vibe-ext-reading-stats) | How much you read, by day, week, month and year, with streaks and a year in review. |
+| [Import reading](https://github.com/ivokolarov0/manga-vibe-ext-import-reading) | Brings your reading over from Komga, Kavita or a Mihon / Tachiyomi backup, with a preview first. |
 
 > [!NOTE]
-> **Random manga was part of MangaVibe before.** If you had it on, MangaVibe installs it by itself after the
-> update, from its own repo, with your settings and data as they were. It needs the internet for that; until it
-> worked, **Settings → Plugins** says so and it's tried again. A new install starts without it: get it under
-> **Get more**.
+> **The last nine, from Random manga on, were part of MangaVibe before.** The ones you had on are installed by
+> themselves after the update, each from its own repo, with your settings and data as they were. That needs the
+> internet; until it worked, **Settings → Plugins** says so and it's tried again. A new install starts without
+> them: get them under **Get more**.
 
 > [!WARNING]
 > **Only install plugins you trust.** A plugin is code that runs inside MangaVibe with full access
@@ -99,40 +107,6 @@ What it does to keep your books safe:
 
 MangaVibe shows JPEG XL and AVIF in every browser. **Other comic apps may not open them**: pick WebP
 if you also read the files elsewhere.
-
----
-
-## Recommendations (built in)
-
-Two rows of covers at the end of a series page:
-
-- **If you liked this**: the series AniList's readers recommend, put together with MangaBaka's
-  *similar series* (the ones sharing its tags). A series both sites name is shown once, and whatever
-  one site lacks (a cover, the year) comes from the other. The ones both name, AniList's own picks and
-  MangaBaka's own picks take turns, so each kind shows even in a short row.
-- **Readers also like**: MangaBaka's list of what readers of this series also have in their libraries.
-
-Each cover says whether the series is finished, still coming out, on hiatus or cancelled, and under
-the title how many volumes and chapters are out (e.g. *29 vol. · 224 ch.*), where the sites know.
-When one site lacks a count (AniList has none for most series still coming out), the other's is used.
-A series you already have shows *In your library* and opens its page here; the others open on the site
-that named them. AniList is asked for series matched on AniList. MangaBaka finds a series by its
-MangaBaka match, or else by its AniList or MyAnimeList id. A series neither site knows shows nothing
-extra; when one site is down, the other's rows still show.
-
-- **MangaBaka:** *Ask MangaBaka too* (the default), or *AniList only*, which leaves out MangaBaka's
-  similar series and the Readers also like row.
-- **Covers:** *Saved on this server* (the default) downloads each cover once and keeps it, so they show
-  offline and your browser only talks to MangaVibe. *Loaded from the sites* uses no disk space, but your
-  browser asks AniList and MangaBaka for every cover.
-- **How many:** up to 5, 10 (the default), 15 or 25 in each row.
-- **Ask again after:** a day, a week (the default) or a month. Until then a series shows what it got
-  last time, so opening a series page doesn't ask the sites each time.
-- **Forget saved recommendations and covers** on its page in **Settings → Plugins** clears them all; the
-  line under the plugin says how many series and covers are saved, and how much space they take.
-
-Adult series are left out unless **Settings → Metadata → Include adult titles** is on. Switch the plugin
-off in **Settings → Plugins** and the series page shows nothing extra.
 
 ---
 
