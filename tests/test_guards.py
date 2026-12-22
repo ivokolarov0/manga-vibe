@@ -89,9 +89,9 @@ def test_a_locked_library_stays_locked_however_the_id_is_written(client, item):
 
 def test_an_accounts_limits_hold_however_the_id_is_written(client, accounts_on, item):
     kid = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    uid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret2"}).json()["id"]
-    assert kid.post(f"{A}/login", json={"name": "Kid", "password": "secret2"}).status_code == 200
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    uid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret-2"}).json()["id"]
+    assert kid.post(f"{A}/login", json={"name": "Kid", "password": "secret-2"}).status_code == 200
     sid = item[0]
     assert kid.get(f"/api/series/+{sid}").status_code == 200
     # the highest content rating (#404): the series has none, and those are hidden
@@ -162,7 +162,7 @@ def test_a_website_that_points_at_the_server_gets_nothing(client, monkeypatch):
 def test_with_a_login_any_name_works_but_the_first_account_needs_an_own_one(client, accounts_on):
     named = {"Host": "manga.example.com"}
     assert client.get("/", headers=named).status_code == 200
-    first = {"name": "Ivo", "password": "secret1"}
+    first = {"name": "Ivo", "password": "secret-1"}
     assert client.post(f"{A}/setup", json=first, headers=named).status_code == 403
     assert client.post(f"{A}/setup", json=first).status_code == 200
     other = accounts_on

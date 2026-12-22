@@ -294,6 +294,15 @@ def _file_label(b: Book) -> str:
     return Path(b.file_name).stem
 
 
+def book_error(b: Book) -> str | None:
+    """Why the book can't be read, with the file's name where the library that opens it wrote its whole path:
+    everyone who may read the book sees this, and where the files are is the admins' to know."""
+    if not b.error:
+        return b.error
+    # as it is, and as repr() writes a Windows one
+    return b.error.replace(b.path.replace("\\", "\\\\"), b.file_name).replace(b.path, b.file_name)
+
+
 def book_dict(b: Book, progress: Progress | None = None) -> dict:
     return {
         "id": b.id,
@@ -302,7 +311,7 @@ def book_dict(b: Book, progress: Progress | None = None) -> dict:
         "file_name": b.file_name,
         "format": b.format,
         "page_count": b.page_count,
-        "error": b.error,
+        "error": book_error(b),
         "volume": b.volume,
         "chapter": b.chapter,
         "chapter_end": b.chapter_end,

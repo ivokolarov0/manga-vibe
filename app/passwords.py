@@ -16,6 +16,8 @@ from collections.abc import Hashable
 
 SCRYPT = (2**14, 8, 1)  # n, r, p: about 50 ms and 16 MB per try
 MAX_TRIES = 5  # wrong passwords before each try has to wait (30 s, then doubling, up to 15 min)
+FORGET = 24 * 3600  # seconds after which wrong tries don't count any more
+MAX_KEYS = 5000  # names with wrong tries kept at most: anyone can make up new ones
 # Tries run at most this many at once: a flood of logins (each with another name, so the per-name wait
 # doesn't stop it) would otherwise take 16 MB on each of the web server's 40 threads, a lot on a small NAS
 _slots = threading.BoundedSemaphore(2)
@@ -72,7 +74,20 @@ class Throttle:
                 count = self.fails.get(key, (0, 0.0))[0] + 1
                 wait = min(30 * 2 ** (count - MAX_TRIES), 900) if count >= MAX_TRIES else 0
                 self.fails[key] = (count, time.time() + wait)
+                if len(self.fails) > MAX_KEYS:
+                    self._forget()
         return ok
+
+    def _forget(self) -> None:
+        """Drop the old ones, then, while a tenth isn't free, the ones with the fewest wrong tries: made-up names
+        have one each, so a flood of them doesn't clear the count of a name someone is guessing at."""
+        old = time.time() - FORGET
+        for key in [k for k, (_, until) in self.fails.items() if until < old]:
+            del self.fails[key]
+        spare = len(self.fails) - MAX_KEYS * 9 // 10
+        if spare > 0:
+            for key in sorted(self.fails, key=lambda k: self.fails[k])[:spare]:
+                del self.fails[key]
 
     def clear(self) -> None:
         with self._lock:

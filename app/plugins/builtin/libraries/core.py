@@ -46,6 +46,7 @@ from app.plugins.sdk import (
     Throttle,
     TooManyTries,
     check_password,
+    get_login_cookie,
     get_setting,
     hash_password,
     set_setting,
@@ -246,7 +247,7 @@ def locked_ids(db: Session, cookie: str | None) -> set[int]:
 def locked_for(db: Session, request: Request) -> set[int]:
     """What this request can't see: libraries with a password it hasn't unlocked, and (with accounts)
     the ones its user may not see."""
-    return locked_ids(db, request.cookies.get(COOKIE)) | hidden_ids(db)
+    return locked_ids(db, get_login_cookie(request, COOKIE)) | hidden_ids(db)
 
 
 # ---------------------------------------------------------------- which shelf a series is on
@@ -364,7 +365,7 @@ class LockGuard(ItemGuard):
         return protected_hint is not False or access_hint is not False
 
     def refusal(self, kind: str, item_id: int, request: Request) -> dict | None:
-        found = _locked_shelf(kind, item_id, request.cookies.get(COOKIE))
+        found = _locked_shelf(kind, item_id, get_login_cookie(request, COOKIE))
         if found is None:
             return None
         shelf, name, hidden = found

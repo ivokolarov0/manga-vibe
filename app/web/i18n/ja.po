@@ -543,9 +543,9 @@ msgstr "全員にログインを求めます。設定 → アカウントとア�
 msgid "Asks GitHub ({repo}) for its newest release and shows a message when one is out"
 msgstr "GitHub（{repo}）に最新リリースを確認し、出たらお知らせします"
 
-#: app/plugins/builtin/accounts/accounts.js
-msgid "At least 4 characters"
-msgstr "4 文字以上"
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html
+msgid "At least 8 characters"
+msgstr "8 文字以上"
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "At most {n} saved searches"
@@ -6836,8 +6836,8 @@ msgid "Use a page from a book"
 msgstr "本のページを使う"
 
 #: app/plugins/builtin/accounts/api.py
-msgid "Use a password of at least 4 characters"
-msgstr "4 文字以上のパスワードを使ってください"
+msgid "Use a password of at least 8 characters"
+msgstr "8 文字以上のパスワードを使ってください"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Use file name again"

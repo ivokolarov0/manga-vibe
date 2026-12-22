@@ -55,6 +55,10 @@ from app.passwords import MAX_TRIES, Throttle, TooManyTries, check_password, has
 # this server, for what anyone may do without a login (Plugin API 91)
 from app.guards import ItemGuard, own_host
 
+# A cookie that lets someone in (a login, an unlocked library): Secure over HTTPS, under a name of its own there
+# (Plugin API 91): set_login_cookie(request, response, name, value or None), get_login_cookie(request, name)
+from app.login_cookies import get_login_cookie, set_login_cookie
+
 # Reading direction: the modes a series or library can have (ctx.reading_direction() works one out)
 from app.direction import MODES as READING_MODES
 
@@ -269,6 +273,8 @@ __all__ = [
     "hash_password",
     "ItemGuard",
     "own_host",
+    "get_login_cookie",
+    "set_login_cookie",
     "READING_MODES",
     "Parsed",
     "natural_key",

@@ -195,7 +195,7 @@
                             x-text="refreshing ? t('Refreshing…') : t('Refresh metadata')"></button>
                   </div>
                 </section>
-                <section class="panel">
+                <section class="panel" x-show="$store.app.admin">
                   <h2>{{ t("Folder") }}</h2>
                   <div class="path-field">
                     <svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>
@@ -210,7 +210,7 @@
                   </div>
                   {% set path_link %}<a href="#/settings/library">{{ t("Path outside Docker") }}</a>{% endset %}
                   <p class="muted path-hint" x-show="!s.host_path">{{ t("This is the path inside Docker. To see the one on your NAS, set {setting} for its library folder.", setting=path_link) }}</p>
-                  <div class="btn-row" x-show="$store.app.admin">
+                  <div class="btn-row">
                     <button class="btn" :class="{ busy: rescanning }" :disabled="rescanning" @click="rescan()">
                       <svg class="ic" x-show="!rescanning" aria-hidden="true"><use href="#i-refresh"/></svg>
                       <span x-text="rescanning ? t('Rescanning…') : t('Rescan this series')"></span></button>

@@ -545,8 +545,8 @@ msgstr ""
 msgid "Asks GitHub ({repo}) for its newest release and shows a message when one is out"
 msgstr ""
 
-#: app/plugins/builtin/accounts/accounts.js
-msgid "At least 4 characters"
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html
+msgid "At least 8 characters"
 msgstr ""
 
 #: app/plugins/builtin/saved_searches/__init__.py
@@ -6874,7 +6874,7 @@ msgid "Use a page from a book"
 msgstr ""
 
 #: app/plugins/builtin/accounts/api.py
-msgid "Use a password of at least 4 characters"
+msgid "Use a password of at least 8 characters"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html

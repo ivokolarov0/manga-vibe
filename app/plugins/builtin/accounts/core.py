@@ -5,8 +5,9 @@ Kept in the `accounts` setting: {"next_id": 3, "secret": "<hex>", "list": [{"id"
 owner's reading (app/users.py), can't be deleted and stays an admin.
 
 A login gives the browser a signed token in the `mv_session` cookie (SESSION_DAYS), made of the account
-id, its version and an end time. Changing an account's password raises its version, which logs out its
-other browsers.
+id, its version, an end time and a random part, so each login has its own. Changing an account's password
+raises its version, which logs out its other browsers. Logging out puts that login's token in "ended"
+({signature: end time}) until it would have run out, so a copy of it doesn't work either.
 """
 
 import hashlib
@@ -26,11 +27,20 @@ from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import users
-from app.plugins.sdk import SessionLocal, Throttle, get_setting, hash_password, set_setting
+from app.plugins.sdk import (
+    SessionLocal,
+    Throttle,
+    get_login_cookie,
+    get_setting,
+    hash_password,
+    set_login_cookie,
+    set_setting,
+)
 
 KEY = "accounts"
 COOKIE = "mv_session"
 SESSION_DAYS = 30
+MIN_PASSWORD = 8  # characters in a new password (accounts.js and the pages say it too); older ones keep working
 NOBODY = users.User(0, "", can_manage=False)  # not logged in: only the login page and its API
 throttle = Throttle()  # wrong passwords per account name
 
@@ -62,6 +72,7 @@ def _read(db: Session) -> dict:
         "next_id": data.get("next_id", 1),
         "secret": data.get("secret") or secrets.token_hex(32),
         "list": [dict(a) for a in data.get("list") or []],
+        "ended": dict(data.get("ended") or {}),
     }
 
 
@@ -129,32 +140,37 @@ def _sign(secret: str, body: str) -> str:
 
 
 def make_token(data: dict, account: Account) -> str:
-    body = f"{account['id']}.{account.get('version', 0)}.{int(time.time()) + SESSION_DAYS * 86400}"
+    end = int(time.time()) + SESSION_DAYS * 86400
+    body = f"{account['id']}.{account.get('version', 0)}.{end}.{secrets.token_hex(8)}"
     return f"{body}.{_sign(data['secret'], body)}"
 
 
 def account_of_token(data: dict, token: str | None) -> Account | None:
     """The account a (valid, current) token belongs to, else None."""
-    try:
-        aid_text, ver_text, exp_text, sig = (token or "").split(".")
-        aid, ver, exp = int(aid_text), int(ver_text), int(exp_text)
-    except ValueError:
+    body, _, sig = (token or "").rpartition(".")
+    # the signature first: past it, the token is one we made (older ones have no random part)
+    if not hmac.compare_digest(sig.encode(), _sign(data["secret"], body).encode()) or sig in data["ended"]:
         return None
+    aid, ver, end = (int(x) for x in body.split(".")[:3])
     account = find(data, aid)
-    if (
-        account is None
-        or exp < time.time()
-        or account.get("version", 0) != ver
-        or not hmac.compare_digest(sig, _sign(data["secret"], f"{aid}.{ver}.{exp}"))
-    ):
+    if account is None or end < time.time() or account.get("version", 0) != ver:
         return None
     return account
 
 
-def set_cookie(response: Response, data: dict, account: Account) -> None:
-    response.set_cookie(
-        COOKIE, make_token(data, account), max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax", path="/"
-    )
+def end_session(db: Session, token: str | None) -> None:
+    """Log this one login out for good. Committed."""
+    if not token or account_of_token(load(db), token) is None:
+        return  # already over: nothing to remember
+    body, _, sig = token.rpartition(".")
+    with changing(db) as data:
+        now = time.time()
+        data["ended"] = {s: end for s, end in data["ended"].items() if end >= now}
+        data["ended"][sig] = int(body.split(".")[2])
+
+
+def set_cookie(request: Request, response: Response, data: dict, account: Account) -> None:
+    set_login_cookie(request, response, COOKIE, make_token(data, account), max_age=SESSION_DAYS * 86400)
 
 
 def session_user(cookie: str) -> users.User | None:
@@ -190,7 +206,7 @@ class AccountsGuard:
         # plugins you trust get (docs/PLUGINS.md, "Who is asking").
         user = scope.get(users.SCOPE_KEY)
         if user is None:
-            cookie = Request(scope).cookies.get(COOKIE)
+            cookie = get_login_cookie(Request(scope), COOKIE)
             user = await run_in_threadpool(session_user, cookie) if cookie else None
         if user is None and not PUBLIC.match(scope["path"]):
             detail = {"message": "Log in first", "login": True}

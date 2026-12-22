@@ -54,9 +54,9 @@ def test_off_by_default_then_setup(client, accounts_on):
     assert client.get(f"{A}/me").json() == {"user": None, "setup": True}
     assert client.post(f"{A}/login", json={"name": "x", "password": "yyyy"}).status_code == 403
     # the first account is the admin, with the owner's reading (user 1)
-    r = client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    r = client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
     assert r.json()["user"] == {"id": 1, "name": "Ivo", "admin": True}
-    assert client.post(f"{A}/setup", json={"name": "Two", "password": "secret2"}).status_code == 409
+    assert client.post(f"{A}/setup", json={"name": "Two", "password": "secret-2"}).status_code == 409
     assert client.get("/api/settings").json()["me"] == {"id": 1, "name": "Ivo", "can_manage": True}
     assert client.get("/api/series").status_code == 200
 
@@ -117,8 +117,8 @@ def test_all_users_lists_every_account(client, accounts_on):
 
     with SessionLocal() as db:
         assert all_users(db) == []  # before the first account: nobody yet
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    kid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1", "admin": False}).json()
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    kid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid-pass", "admin": False}).json()
     with SessionLocal() as db:
         assert all_users(db) == [users.User(1, "Ivo", True), users.User(kid["id"], "Kid", False)]
     client.delete(f"{A}/accounts/{kid['id']}")
@@ -129,16 +129,16 @@ def test_all_users_lists_every_account(client, accounts_on):
 def test_each_account_reads_on_its_own(client, accounts_on):
     other = accounts_on
     # before accounts: the owner read a book and starred a series
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
     sid = series_ids(client)["Series B"]
     book = client.get(f"/api/series/{sid}/books").json()[0]["id"]
     client.put(f"/api/books/{book}/progress", json={"page": 1})
     client.patch(f"/api/series/{sid}", json={"favorite": True})
-    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1", "admin": False})
-    assert client.post(f"{A}/accounts", json={"name": "kid", "password": "kid2"}).status_code == 400  # same name
+    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid-pass", "admin": False})
+    assert client.post(f"{A}/accounts", json={"name": "kid", "password": "kid-pass2"}).status_code == 400  # same name
 
     assert other.post(f"{A}/login", json={"name": "kid", "password": "nope"}).status_code == 403
-    assert other.post(f"{A}/login", json={"name": " Kid ", "password": "kid1"}).status_code == 200
+    assert other.post(f"{A}/login", json={"name": " Kid ", "password": "kid-pass"}).status_code == 200
     me = other.get("/api/settings").json()["me"]
     assert me["name"] == "Kid" and me["can_manage"] is False
     # the kid's own: nothing read, no favorites, nothing to continue
@@ -194,15 +194,17 @@ def test_each_account_reads_on_its_own(client, accounts_on):
 
 def test_only_admins_manage(client, accounts_on):
     other = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1"})
-    other.post(f"{A}/login", json={"name": "Kid", "password": "kid1"})
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid-pass"})
+    other.post(f"{A}/login", json={"name": "Kid", "password": "kid-pass"})
     sid = series_ids(other)["Series B"]
     book = other.get(f"/api/series/{sid}/books").json()[0]["id"]
     for method, url, body in (
         ("post", "/api/scan", None),
         ("get", "/api/plugins", None),
         ("get", "/api/folders", None),
+        ("get", "/api/attention", None),
+        ("get", "/api/attention/count", None),
         ("put", f"/api/series/{sid}/metadata", {"title_english": "x"}),
         ("delete", f"/api/series/{sid}", None),
         ("patch", f"/api/series/{sid}", {"reader_mode": "vertical"}),
@@ -245,28 +247,182 @@ def test_only_admins_manage(client, accounts_on):
 
 def test_password_change_logs_out_elsewhere(client, accounts_on):
     other = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    other.post(f"{A}/login", json={"name": "Ivo", "password": "secret1"})
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    other.post(f"{A}/login", json={"name": "Ivo", "password": "secret-1"})
     assert other.get("/api/series").status_code == 200
-    assert client.put(f"{A}/me/password", json={"current": "wrong", "password": "newpass"}).status_code == 403
-    assert client.put(f"{A}/me/password", json={"current": "secret1", "password": "newpass"}).status_code == 200
+    assert client.put(f"{A}/me/password", json={"current": "wrong", "password": "new-pass"}).status_code == 403
+    assert client.put(f"{A}/me/password", json={"current": "secret-1", "password": "new-pass"}).status_code == 200
     assert client.get("/api/series").status_code == 200  # this browser stays in
     assert other.get("/api/series").status_code == 401  # the other one is out
-    assert other.post(f"{A}/login", json={"name": "Ivo", "password": "newpass"}).status_code == 200
+    assert other.post(f"{A}/login", json={"name": "Ivo", "password": "new-pass"}).status_code == 200
     client.post(f"{A}/logout")
     assert client.get("/api/series").status_code == 401
 
 
+def test_logging_out_ends_that_login_only(client, accounts_on):
+    other = accounts_on
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    other.post(f"{A}/login", json={"name": "Ivo", "password": "secret-1"})
+    copy = {"Cookie": f"{accounts.COOKIE}={other.cookies[accounts.COOKIE]}"}
+    thief = TestClient(other.app)
+    assert thief.get("/api/series", headers=copy).status_code == 200
+    assert other.post(f"{A}/logout").status_code == 200
+    assert accounts.COOKIE not in other.cookies
+    assert thief.get("/api/series", headers=copy).status_code == 401  # the copy is over too
+    assert client.get("/api/series").status_code == 200  # the other login isn't
+    accounts.invalidate()  # kept in the database, not only in memory
+    assert thief.get("/api/series", headers=copy).status_code == 401
+    # one that ran out by itself is forgotten at the next logout
+    with SessionLocal() as db, accounts.changing(db) as data:
+        data["ended"]["old"] = 1
+    client.post(f"{A}/logout")
+    with SessionLocal() as db:
+        assert len(accounts.load(db)["ended"]) == 2 and "old" not in accounts.load(db)["ended"]
+    assert client.post(f"{A}/logout").status_code == 200  # nobody logged in: fine
+
+
+def test_a_login_from_before_the_update_keeps_working(client, accounts_on):
+    import time
+
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    with SessionLocal() as db:
+        body = f"1.0.{int(time.time()) + 1000}"  # without the random part
+        old = f"{body}.{accounts._sign(accounts.load(db)['secret'], body)}"
+    browser = accounts_on
+    browser.cookies.set(accounts.COOKIE, old)
+    assert browser.get("/api/series").status_code == 200
+    browser.cookies.clear()
+    for bad in ("", ".", "a.b.c.d", old[:-1], f"2{old[1:]}", "é.1"):
+        with SessionLocal() as db:
+            assert accounts.account_of_token(accounts.load(db), bad) is None, bad
+
+
+@pytest.mark.parametrize(
+    "base, headers, secure",
+    [
+        ("http://nas:8090", {}, False),
+        ("https://nas", {}, True),
+        ("http://nas:8090", {"X-Forwarded-Proto": "https"}, True),  # a reverse proxy
+        ("http://nas:8090", {"Origin": "https://nas:8090"}, True),  # one that doesn't say so: the page does
+        ("https://nas", {"Origin": "http://nas"}, False),
+    ],
+)
+def test_the_login_is_secure_over_https(client, accounts_on, base, headers, secure):
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    browser = TestClient(accounts_on.app, base_url=base)
+    r = browser.post(f"{A}/login", json={"name": "Ivo", "password": "secret-1"}, headers=headers)
+    cookies = r.headers.get_list("set-cookie")
+    login = next(c for c in cookies if "Max-Age=2592000" in c)
+    assert login.startswith("__Host-mv_session=" if secure else "mv_session=")
+    assert ("; Secure" in login) is secure and "HttpOnly" in login
+    # an older one over plain HTTP goes, so it isn't sent unencrypted any more
+    assert any(c.startswith("mv_session=") and "Max-Age=0" in c for c in cookies) is secure
+    sent = {"Cookie": login.split(";")[0]}
+    assert TestClient(accounts_on.app).get("/api/series", headers=sent).status_code == 200
+
+
+def test_https_and_http_logins_side_by_side(client, accounts_on):
+    """A Secure cookie can't be replaced over plain HTTP: under one name, the login there wouldn't stick."""
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    browser = TestClient(accounts_on.app, base_url="https://nas.local")
+    login = {"name": "Ivo", "password": "secret-1"}
+    assert browser.post(f"{A}/login", json=login).status_code == 200
+    assert browser.get("/api/series").status_code == 200
+    assert browser.get("http://nas.local/api/series").status_code == 401
+    assert browser.post(f"http://nas.local{A}/login", json=login).status_code == 200
+    assert browser.get("http://nas.local/api/series").status_code == 200
+    browser.post(f"http://nas.local{A}/logout")
+    assert browser.get("http://nas.local/api/series").status_code == 401
+    assert browser.get("/api/series").status_code == 200
+    browser.post(f"{A}/logout")
+    assert browser.get("/api/series").status_code == 401 and not browser.cookies
+
+
+def test_wrong_current_passwords_slow_down_like_the_login(client, accounts_on):
+    accounts.throttle.clear()
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    try:
+        wrong = {"current": "guess", "password": "new-pass"}
+        assert [client.put(f"{A}/me/password", json=wrong).status_code for _ in range(6)] == [403] * 5 + [429]
+        right = {"current": "secret-1", "password": "new-pass"}
+        assert client.put(f"{A}/me/password", json=right).status_code == 429
+        # the same count as the login's
+        assert accounts_on.post(f"{A}/login", json={"name": "ivo", "password": "secret-1"}).status_code == 429
+    finally:
+        accounts.throttle.clear()
+
+
+def test_new_passwords_have_8_characters(client, accounts_on):
+    short = "7-chars"
+    assert client.post(f"{A}/setup", json={"name": "Ivo", "password": short}).status_code == 400
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    assert client.post(f"{A}/accounts", json={"name": "Kid", "password": short}).status_code == 422
+    assert client.patch(f"{A}/accounts/1", json={"password": short}).status_code == 422
+    assert client.put(f"{A}/me/password", json={"current": "secret-1", "password": short}).status_code == 422
+    # one from before still logs in
+    with SessionLocal() as db, accounts.changing(db) as data:
+        data["list"][0]["password_hash"] = accounts.hash_password("old1")
+    assert accounts_on.post(f"{A}/login", json={"name": "Ivo", "password": "old1"}).status_code == 200
+
+
+def test_wrong_tries_are_forgotten_but_not_the_ones_that_count(monkeypatch):
+    import time
+
+    from app import passwords
+
+    monkeypatch.setattr(passwords, "check_password", lambda password, stored: False)
+    monkeypatch.setattr(passwords, "MAX_KEYS", 100)
+    guard = passwords.Throttle()
+    for _ in range(5):
+        guard.verify("ivo", "x", None)
+    guard.fails["old"] = (9, time.time() - passwords.FORGET - 1)
+    for i in range(1000):
+        guard.verify(f"made up {i}", "x", None)
+        assert len(guard.fails) <= 100
+    assert "old" not in guard.fails and "made up 999" in guard.fails
+    with pytest.raises(passwords.TooManyTries):
+        guard.verify("ivo", "x", None)
+
+
+def test_only_admins_see_where_the_files_are(client, accounts_on):
+    from app.models import Book
+
+    kid = accounts_on
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid-pass"})
+    kid.post(f"{A}/login", json={"name": "Kid", "password": "kid-pass"})
+    root = client.get("/api/libraries").json()[0]["root_path"]
+    sid = series_ids(client)["Series B"]
+    assert root and client.get(f"/api/series/{sid}").json()["folder_path"].startswith(root)
+    book = client.get(f"/api/series/{sid}/books").json()[0]["id"]
+    with SessionLocal() as db:
+        b = db.get_one(Book, book)
+        path, name, was = b.path, b.file_name, b.error
+        b.error = f"The PDF file is damaged ({path}: no, {path!r})"  # as the libraries that open files write it
+        db.commit()
+    try:
+        for url in ("/api/libraries", f"/api/series/{sid}", f"/api/series/{sid}/books", f"/api/books/{book}"):
+            text = kid.get(url).text
+            assert root not in text and root.replace("\\", "\\\\") not in text, url
+            assert root.replace("\\", "\\\\\\\\") not in text, url
+        assert name in next(x for x in kid.get(f"/api/series/{sid}/books").json() if x["id"] == book)["error"]
+        assert root not in kid.get(f"/api/books/{book}/pages/0").json()["detail"]
+    finally:
+        with SessionLocal() as db:
+            db.get_one(Book, book).error = was
+            db.commit()
+
+
 def test_admin_picks_the_libraries(client, accounts_on):
     other = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    kid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1"}).json()["id"]
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    kid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid-pass"}).json()["id"]
     kids = client.post(f"{L}/shelves", json={"name": "Kids"}).json()["id"]
     sid = series_ids(client)["Series B"]
     other_sid = series_ids(client)["Hana to Akuma"]
     client.put(f"{L}/series/{sid}", json={"shelf_id": kids})
     try:
-        other.post(f"{A}/login", json={"name": "Kid", "password": "kid1"})
+        other.post(f"{A}/login", json={"name": "Kid", "password": "kid-pass"})
         assert len(other.get(f"{L}/shelves").json()) == 2  # no limit yet
         # nothing to guard so far (no passwords, no limits): the limit must still apply at once
         shelves.protected_hint = shelves.access_hint = False
@@ -287,7 +443,7 @@ def test_admin_picks_the_libraries(client, accounts_on):
 
 
 def test_switched_off_everyone_is_the_owner(client, accounts_on):
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
     sid = series_ids(client)["Series B"]
     client.patch(f"/api/series/{sid}", json={"favorite": True})
     assert client.put("/api/plugins/accounts", json={"enabled": False}).status_code == 200
@@ -306,9 +462,9 @@ def test_a_request_while_an_account_is_deleted_doesnt_bring_it_back(client, acco
     from app import users
 
     kid = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    uid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret2"}).json()["id"]
-    assert kid.post(f"{A}/login", json={"name": "Kid", "password": "secret2"}).status_code == 200
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    uid = client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret-2"}).json()["id"]
+    assert kid.post(f"{A}/login", json={"name": "Kid", "password": "secret-2"}).status_code == 200
     forget, during = users.forget, []
 
     def forget_with_a_visitor(db, user_id):  # delete_account calls it between the change and the commit
@@ -322,7 +478,7 @@ def test_a_request_while_an_account_is_deleted_doesnt_bring_it_back(client, acco
     assert client.delete(f"{A}/accounts/{uid}").status_code == 200
     assert during == [["Ivo", "Kid"], ["Ivo"]]
     assert kid.get("/api/series").status_code == 401  # logged out at once
-    client.post(f"{A}/accounts", json={"name": "New", "password": "secret3"})
+    client.post(f"{A}/accounts", json={"name": "New", "password": "secret-3"})
     assert [a["name"] for a in client.get(f"{A}/accounts").json()] == ["Ivo", "New"]
 
     # a request that read them before a change and is slow to say so
@@ -343,13 +499,13 @@ def test_a_request_while_an_account_is_deleted_doesnt_bring_it_back(client, acco
 def test_changes_to_accounts_at_the_same_time_all_stay(client, accounts_on):
     from concurrent.futures import ThreadPoolExecutor
 
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
     names = [f"Person {i}" for i in range(6)]
     with ThreadPoolExecutor(6) as pool:
-        added = list(pool.map(lambda n: client.post(f"{A}/accounts", json={"name": n, "password": "secret2"}), names))
+        added = list(pool.map(lambda n: client.post(f"{A}/accounts", json={"name": n, "password": "secret-2"}), names))
     assert [r.status_code for r in added] == [200] * 6
     assert len({r.json()["id"] for r in added}) == 6
     assert sorted(a["name"] for a in client.get(f"{A}/accounts").json()) == ["Ivo", *names]
     # one that's refused changes nothing
-    assert client.post(f"{A}/accounts", json={"name": "ivo", "password": "secret2"}).status_code == 400
+    assert client.post(f"{A}/accounts", json={"name": "ivo", "password": "secret-2"}).status_code == 400
     assert len(client.get(f"{A}/accounts").json()) == 7

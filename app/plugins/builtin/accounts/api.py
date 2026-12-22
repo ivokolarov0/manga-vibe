@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 from app import users
 from app.plugins import Context, activity
-from app.plugins.sdk import Route, TooManyTries, check_password, hash_password, own_host, t
+from app.plugins.sdk import Route, TooManyTries, get_login_cookie, hash_password, own_host, set_login_cookie, t
 from app.plugins.web import plugin_ctx
 from app.users import manage
 
@@ -16,7 +16,7 @@ router = APIRouter(route_class=Route)
 admin = APIRouter(prefix="/accounts", dependencies=[manage], route_class=Route)
 
 Name = Field(min_length=1, max_length=40)
-Password = Field(min_length=4, max_length=200)
+Password = Field(min_length=core.MIN_PASSWORD, max_length=200)
 
 
 def _name(data: dict, name: str, account_id: int | None = None) -> str:
@@ -59,8 +59,8 @@ def setup(body: LoginBody, request: Request, response: Response, ctx: Context = 
     ask, so not on a name that may be a website's (own_host)."""
     if not own_host(request.headers.get("host", "")):
         raise HTTPException(403, "Open MangaVibe by its IP address to make the first account")
-    if len(body.password) < 4:
-        raise HTTPException(400, "Use a password of at least 4 characters")
+    if len(body.password) < core.MIN_PASSWORD:
+        raise HTTPException(400, "Use a password of at least 8 characters")
     password_hash = hash_password(body.password)
     with core.changing(ctx.db) as data:  # two at once: only the first makes it
         if data["list"]:
@@ -74,7 +74,7 @@ def setup(body: LoginBody, request: Request, response: Response, ctx: Context = 
         }
         data["list"].append(account)
         data["next_id"] = max(data["next_id"], account["id"] + 1)
-    core.set_cookie(response, data, account)
+    core.set_cookie(request, response, data, account)
     _log("account.added", account, {"admin": True, "first": True}, as_account=True)
     return {"user": core.public(account)}
 
@@ -85,29 +85,36 @@ def _failed(name: str, reason: str) -> None:
     activity.log("account.login_failed", tried, details={"name": tried, "reason": reason})
 
 
+def _verify(name: str, password: str, stored: str) -> bool:
+    """Whether the password is right; a 429 after too many wrong ones for this name, at the login and at
+    changing it alike."""
+    try:
+        return core.throttle.verify(name.strip().lower(), password, stored)
+    except TooManyTries as e:
+        _failed(name, "too_many_tries")
+        raise HTTPException(429, str(e)) from None
+
+
 @router.post("/login")
-def login(body: LoginBody, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
+def login(body: LoginBody, request: Request, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
     data = core.load(ctx.db)
     account = core.by_name(data, body.name)
-    try:  # a wrong name counts, and takes as long, as a wrong password: names can't be found by trying
-        ok = core.throttle.verify(
-            body.name.strip().lower(), body.password, account["password_hash"] if account else core.dummy_hash()
-        )
-    except TooManyTries as e:
-        _failed(body.name, "too_many_tries")
-        raise HTTPException(429, str(e)) from None
+    # a wrong name counts, and takes as long, as a wrong password: names can't be found by trying
+    ok = _verify(body.name, body.password, account["password_hash"] if account else core.dummy_hash())
     if not ok or account is None:
         _failed(body.name, "wrong_password" if account else "no_such_account")
         raise HTTPException(403, "Wrong name or password")
-    core.set_cookie(response, data, account)
+    core.set_cookie(request, response, data, account)
     _log("account.login", account, as_account=True)
     return {"user": core.public(account)}
 
 
 @router.post("/logout")
-def logout(response: Response) -> dict:
+def logout(request: Request, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
+    """Log this browser out; the account's other logins stay."""
     me = users.current()
-    response.delete_cookie(core.COOKIE, path="/")
+    core.end_session(ctx.db, get_login_cookie(request, core.COOKIE))
+    set_login_cookie(request, response, core.COOKIE, None)
     if me.id:  # not the login page's own call while nobody is logged in
         activity.log("account.logout", me.name, target=("account", me.id))
     return {"ok": True}
@@ -119,17 +126,17 @@ class PasswordBody(BaseModel):
 
 
 @router.put("/me/password")
-def my_password(body: PasswordBody, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
+def my_password(body: PasswordBody, request: Request, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
     """Change my password. My other browsers are logged out; this one stays in."""
     with core.changing(ctx.db) as data:
         account = core.find(data, users.current_id())
         if account is None:
             raise HTTPException(401, "Log in first")
-        if not check_password(body.current, account["password_hash"]):
+        if not _verify(account["name"], body.current, account["password_hash"]):
             raise HTTPException(403, "The current password is wrong")
         account["password_hash"] = hash_password(body.password)
         account["version"] = account.get("version", 0) + 1
-    core.set_cookie(response, data, account)
+    core.set_cookie(request, response, data, account)
     _log("account.password_changed", account)
     return {"ok": True}
 
@@ -167,12 +174,14 @@ def add_account(body: NewAccount, ctx: Context = Depends(plugin_ctx)) -> dict:
 
 class AccountPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=40)
-    password: str | None = Field(default=None, min_length=4, max_length=200)
+    password: str | None = Field(default=None, min_length=core.MIN_PASSWORD, max_length=200)
     admin: bool | None = None
 
 
 @admin.patch("/{account_id}")
-def patch_account(account_id: int, body: AccountPatch, response: Response, ctx: Context = Depends(plugin_ctx)) -> dict:
+def patch_account(
+    account_id: int, body: AccountPatch, request: Request, response: Response, ctx: Context = Depends(plugin_ctx)
+) -> dict:
     """Rename, set a new password (logs it out everywhere) or make it an admin or not. The first
     account stays an admin, so there's always one."""
     with core.changing(ctx.db) as data:
@@ -190,7 +199,7 @@ def patch_account(account_id: int, body: AccountPatch, response: Response, ctx: 
             account["password_hash"] = hash_password(body.password)
             account["version"] = account.get("version", 0) + 1
     if body.password is not None and account_id == users.current_id():
-        core.set_cookie(response, data, account)  # my own: this browser stays logged in
+        core.set_cookie(request, response, data, account)  # my own: this browser stays logged in
     if account["name"] != was["name"]:
         _log("account.renamed", account, {"old": was["name"], "new": account["name"]})
     if bool(account["admin"]) != bool(was["admin"]):

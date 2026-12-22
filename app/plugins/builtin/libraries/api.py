@@ -9,7 +9,18 @@ from sqlalchemy.orm import Session
 
 from app import users
 from app.plugins import activity, manager
-from app.plugins.sdk import READING_MODES as MODES, Library, Route, Series, Shelf, get_db, get_or_404, t
+from app.plugins.sdk import (
+    READING_MODES as MODES,
+    Library,
+    Route,
+    Series,
+    Shelf,
+    get_db,
+    get_login_cookie,
+    get_or_404,
+    set_login_cookie,
+    t,
+)
 from app.users import manage
 
 from . import core as shelves
@@ -20,12 +31,9 @@ places = APIRouter(dependencies=[manage], route_class=Route)
 access_router = APIRouter(prefix="/access", dependencies=[manage], route_class=Route)  # who sees which: admins
 
 
-def _set_cookie(response: Response, value: str | None) -> None:
+def _set_cookie(request: Request, response: Response, value: str | None) -> None:
     # no max-age: the browser forgets it when it closes; each token also runs out (UNLOCK_HOURS)
-    if value:
-        response.set_cookie(shelves.COOKIE, value, httponly=True, samesite="lax", path="/")
-    else:
-        response.delete_cookie(shelves.COOKIE, path="/")
+    set_login_cookie(request, response, shelves.COOKIE, value)
 
 
 def counts(db: Session, locked: set[int]) -> dict[int | None, int]:
@@ -176,13 +184,13 @@ def set_password(
     db.commit()
     shelves.invalidate()
     # only once it's saved: checking the cookie caches which libraries have a password, for every browser
-    old = request.cookies.get(shelves.COOKIE)
+    old = get_login_cookie(request, shelves.COOKIE)
     if shelf.password_hash:
         cookie = shelves.cookie_with(db, old, shelf)
         db.commit()  # the signing key, the first time
     else:
         cookie = shelves.cookie_without(db, old, shelf.id)
-    _set_cookie(response, cookie)
+    _set_cookie(request, response, cookie)
     activity.log(
         "library.password_set" if shelf.password_hash else "library.password_removed",
         shelf.name,
@@ -203,23 +211,24 @@ def unlock(
     if not shelf.password_hash:
         return {"ok": True}
     _verify_or_403(shelf, body.password)
-    cookie = shelves.cookie_with(db, request.cookies.get(shelves.COOKIE), shelf)
+    cookie = shelves.cookie_with(db, get_login_cookie(request, shelves.COOKIE), shelf)
     db.commit()  # the signing key, the first time
-    _set_cookie(response, cookie)
+    _set_cookie(request, response, cookie)
     return {"ok": True, "hours": shelves.UNLOCK_HOURS}
 
 
 @router.post("/{shelf_id}/lock")
 def lock(shelf_id: int, request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
     """Lock now: this browser needs the password again."""
-    _set_cookie(response, shelves.cookie_without(db, request.cookies.get(shelves.COOKIE), shelf_id))
+    cookie = shelves.cookie_without(db, get_login_cookie(request, shelves.COOKIE), shelf_id)
+    _set_cookie(request, response, cookie)
     return {"ok": True}
 
 
 @router.post("/lock")
-def lock_all(response: Response) -> dict:
+def lock_all(request: Request, response: Response) -> dict:
     """Lock every library again in this browser (the page does it when a new tab starts)."""
-    _set_cookie(response, "")
+    _set_cookie(request, response, None)
     return {"ok": True}
 
 

@@ -17,6 +17,7 @@ from app.i18n import t
 from app.api.common import (
     Route,
     book_dict,
+    book_error,
     book_label,
     continue_target,
     display_title,
@@ -337,7 +338,7 @@ def _page_source(book_id: int) -> tuple[int, str, str, float]:
         b = get_or_404(db, Book, book_id)
         path = str(ensure_inside_library(db, b.path))
         if b.error:
-            raise HTTPException(409, b.error)
+            raise HTTPException(409, book_error(b))
         return b.id, path, b.format, b.mtime
 
 

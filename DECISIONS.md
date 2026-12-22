@@ -1842,7 +1842,7 @@ One PR per page, on step 8's tokens and kit.
 - **Better than the native ones**: a title and the text apart, a list (a plugin's permissions; no more "•"
   lines), the button saying what it does, red (`.btn.primary.danger`, new) for what deletes or replaces, and
   Cancel focused first then. A prompt's button waits until something is typed, and `check()` says why what
-  was typed won't do (the account password's 4 characters) instead of the server's error after closing.
+  was typed won't do (the account password's 8 characters) instead of the server's error after closing.
 - **The database choice** after going back to an older version was two `confirm()`s in a row ("Cancel to
   see the other choice"): now one question with three buttons (`ask`).
 - **A plugin button's `confirm` text** uses it too, with the button's label as the title and the word on
@@ -2417,6 +2417,17 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   admins too: it would be sent the person's key.
 - **One change to the accounts at a time, from the database** (`accounts.core.changing`), and the cache is cleared
   after the commit. What a request read before a change never fills the cache after it.
+- **Logging out ends that login on the server**, not only in the browser: its signature is kept in the accounts
+  setting until it would have run out. Each login's token is its own, so the account's other devices stay in.
+- **Over HTTPS the login and unlock cookies are `Secure`, under another name** (`__Host-…`, `app/login_cookies.py`).
+  With one name, logging in over HTTPS would stop plain HTTP logins at the same address, which many use at home.
+  The page's `Origin` says whether it's HTTPS, since not every reverse proxy does.
+- **New passwords have at least 8 characters**; shorter ones from before keep working. Library passwords have no
+  minimum: they're shared at home, like a PIN. Changing a password counts wrong tries together with the login.
+- **Wrong tries are kept for 5000 names at most.** The ones with the fewest go first, so making up names doesn't
+  clear the count of an account someone is guessing at.
+- **Where the files are is for admins**: folder paths are `null` for everyone else, Needs attention is refused, and
+  a damaged file's message has its name instead of its path.
 - **`/api/health` answers on any name**, so the Android app and offline reading don't take a refused name for a
   server that's down; the page itself then says what to do.
 

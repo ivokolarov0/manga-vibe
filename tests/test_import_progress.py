@@ -223,9 +223,9 @@ def test_only_admins_name_any_server(client, accounts_on, monkeypatch):
     from app.plugins.builtin import import_progress as ip
 
     kid = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret2"})
-    assert kid.post(f"{A}/login", json={"name": "Kid", "password": "secret2"}).status_code == 200
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret-2"})
+    assert kid.post(f"{A}/login", json={"name": "Kid", "password": "secret-2"}).status_code == 200
     fake = FakeHttp({("GET", "/api/v1/books"): {"last": True, "content": []}})
     monkeypatch.setattr(ip, "CLIENT", fake)
 

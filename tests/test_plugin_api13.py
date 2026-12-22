@@ -56,8 +56,11 @@ def test_find_user(client):
         assert manager.find_user(db, 1) is users.OWNER and manager.find_user(db, 2) is None
     assert client.put("/api/plugins/accounts", json={"enabled": True}).status_code == 200
     try:
-        client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-        assert client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1", "admin": False}).status_code == 200
+        client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+        assert (
+            client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid-pass", "admin": False}).status_code
+            == 200
+        )
         with SessionLocal() as db:
             kid = manager.find_user(db, 2)
         assert kid is not None and (kid.id, kid.name, kid.can_manage) == (2, "Kid", False)

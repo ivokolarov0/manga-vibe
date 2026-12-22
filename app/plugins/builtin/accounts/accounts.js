@@ -96,7 +96,7 @@ MangaVibe.onStart(() => {
       const pw = await MV.prompt({
         title: MV.t("New password for {name}", { name: a.name }), label: MV.t("New password"), type: "password",
         text: MV.t("They're logged out everywhere and log in with the new one."), confirm: MV.t("Change password"),
-        check: (v) => (v.length < 4 ? MV.t("At least 4 characters") : ""),
+        check: (v) => (v.length < 8 ? MV.t("At least 8 characters") : ""),
       });
       if (pw) this.patch(a, { password: pw }, MV.t("{name}'s password is changed; they're logged out everywhere.", { name: a.name }));
     },

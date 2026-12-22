@@ -117,9 +117,9 @@ def test_switched_off_nothing_is_kept_and_nothing_fails(client, fresh):
 
 def test_only_admins_can_read_it(client, fresh, accounts_on):
     other = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1", "admin": False})
-    other.post(f"{A}/login", json={"name": "Kid", "password": "kid1"})
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid-pass", "admin": False})
+    other.post(f"{A}/login", json={"name": "Kid", "password": "kid-pass"})
     assert other.get(E).status_code == 403
     assert client.get(E).status_code == 200
 
@@ -150,7 +150,7 @@ def one(client, kind):
 
 def test_accounts_are_logged_with_the_right_person(client, fresh, accounts_on):
     other = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
     added = client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1pass", "admin": False}).json()
     # a failed login: the name tried, the address, nobody logged in; never the password
     assert other.post(f"{A}/login", json={"name": "Kid", "password": "wrongpass1"}).status_code == 403
@@ -468,9 +468,9 @@ def test_export_as_csv_what_the_filters_show(client, fresh):
 
 def test_keeping_clearing_and_exporting_are_for_admins(client, fresh, accounts_on):
     other = accounts_on
-    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret1"})
-    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid1", "admin": False})
-    other.post(f"{A}/login", json={"name": "Kid", "password": "kid1"})
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    client.post(f"{A}/accounts", json={"name": "Kid", "password": "kid-pass", "admin": False})
+    other.post(f"{A}/login", json={"name": "Kid", "password": "kid-pass"})
     assert other.get(OPTIONS).status_code == 403
     assert other.put(OPTIONS, json={"keep_days": 30}).status_code == 403
     assert other.post("/api/plugins/activity-log/api/clear").status_code == 403

@@ -547,9 +547,9 @@ msgstr "Иска от всички да влизат; добавя Настро�
 msgid "Asks GitHub ({repo}) for its newest release and shows a message when one is out"
 msgstr "Пита GitHub ({repo}) за най-новата версия и показва съобщение, когато излезе"
 
-#: app/plugins/builtin/accounts/accounts.js
-msgid "At least 4 characters"
-msgstr "Поне 4 знака"
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html
+msgid "At least 8 characters"
+msgstr "Поне 8 знака"
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "At most {n} saved searches"
@@ -6876,8 +6876,8 @@ msgid "Use a page from a book"
 msgstr "Използвай страница от книга"
 
 #: app/plugins/builtin/accounts/api.py
-msgid "Use a password of at least 4 characters"
-msgstr "Използвайте парола от поне 4 знака"
+msgid "Use a password of at least 8 characters"
+msgstr "Използвайте парола от поне 8 знака"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Use file name again"
