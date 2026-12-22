@@ -515,6 +515,10 @@ msgstr ""
 msgid "Ask again after"
 msgstr ""
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Ask an admin to allow this server: Settings → Plugins → Import reading, Servers everyone may use"
+msgstr ""
+
 #: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "Ask for the passwords again"
 msgstr ""
@@ -541,8 +545,8 @@ msgstr ""
 msgid "Asks GitHub ({repo}) for its newest release and shows a message when one is out"
 msgstr ""
 
-#: app/plugins/builtin/accounts/accounts.js
-msgid "At least 4 characters"
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html
+msgid "At least 8 characters"
 msgstr ""
 
 #: app/plugins/builtin/saved_searches/__init__.py
@@ -2215,6 +2219,10 @@ msgstr ""
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Give the search a name"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give the server's address, like http://komga:25600"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js
@@ -4153,6 +4161,10 @@ msgstr ""
 msgid "Open in the app"
 msgstr ""
 
+#: app/plugins/builtin/accounts/api.py
+msgid "Open MangaVibe by its IP address to make the first account"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Open on {source}"
 msgstr ""
@@ -5363,6 +5375,10 @@ msgstr ""
 
 #: app/plugins/builtin/import_progress/settings.html
 msgid "Server address"
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Servers everyone may use"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -6858,7 +6874,7 @@ msgid "Use a page from a book"
 msgstr ""
 
 #: app/plugins/builtin/accounts/api.py
-msgid "Use a password of at least 4 characters"
+msgid "Use a password of at least 8 characters"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -7171,6 +7187,10 @@ msgstr ""
 
 #: app/plugins/builtin/content_limits/__init__.py
 msgid "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
+msgstr ""
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "With accounts: the Komga and Kavita addresses that people who aren't admins may import from, e.g. http://komga:25600. Several: separate them with commas. Admins can use any."
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js

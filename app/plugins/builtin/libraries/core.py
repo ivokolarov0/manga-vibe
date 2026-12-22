@@ -24,7 +24,6 @@ Forgot the password: CLEAR_LIBRARY_PASSWORD=<name> (or "all") on the next start,
 import hashlib
 import hmac
 import logging
-import re
 import secrets
 import sys
 import threading
@@ -33,14 +32,12 @@ from typing import Any
 
 from sqlalchemy import ColumnElement, func, or_, select, true
 from sqlalchemy.orm import Session
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
-from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.plugins.sdk import (
     MAX_TRIES,
     Book,
+    ItemGuard,
     Library,
     Link,
     Series,
@@ -49,6 +46,7 @@ from app.plugins.sdk import (
     Throttle,
     TooManyTries,
     check_password,
+    get_login_cookie,
     get_setting,
     hash_password,
     set_setting,
@@ -145,13 +143,20 @@ protected_hint: bool | None = None
 # protected shelves ({id: lock_version}) and which shelf a series, book or link is on. Anything that
 # changes those calls invalidate(); the time limit covers changes made by another process.
 CACHE_SECONDS = 10
-_cache: dict[str, Any] = {"versions": None, "at": 0.0, "shelf_of": {}, "access": None, "access_at": 0.0}
+_cache: dict[str, Any] = {
+    "versions": None,
+    "at": 0.0,
+    "shelf_of": {},
+    "access": None,
+    "access_at": 0.0,
+    "changes": 0,  # how many times it was cleared
+}
 _cache_lock = threading.Lock()
 
 
 def invalidate() -> None:
     with _cache_lock:
-        _cache.update(versions=None, at=0.0, shelf_of={}, access=None, ids=None)
+        _cache.update(versions=None, at=0.0, shelf_of={}, access=None, ids=None, changes=_cache["changes"] + 1)
 
 
 # ---------------------------------------------------------------- who sees which (with accounts)
@@ -170,10 +175,12 @@ def access_rules(db: Session) -> dict:
     with _cache_lock:
         if _cache.get("access") is not None and time.monotonic() - _cache.get("access_at", 0) < CACHE_SECONDS:
             return _cache["access"]
+        changes = _cache["changes"]
     rules = get_setting(db, ACCESS_KEY, {}) or {}
-    access_hint = bool(rules)
     with _cache_lock:
-        _cache.update(access=rules, access_at=time.monotonic())
+        if _cache["changes"] == changes:  # else they changed meanwhile: these may be from before
+            access_hint = bool(rules)
+            _cache.update(access=rules, access_at=time.monotonic())
     return rules
 
 
@@ -203,7 +210,8 @@ def _all_shelf_ids(db: Session) -> set[int]:
 
 
 def set_access(db: Session, user_id: int, shelf_ids: list[int] | None) -> None:
-    """Which libraries an account sees: a list of ids, or None for all. Not committed."""
+    """Which libraries an account sees: a list of ids, or None for all. Not committed: invalidate() again after
+    the commit, or a request in between keeps the old rules in the cache."""
     global access_hint
     rules = dict(get_setting(db, ACCESS_KEY, {}) or {})
     if shelf_ids is None:
@@ -239,7 +247,7 @@ def locked_ids(db: Session, cookie: str | None) -> set[int]:
 def locked_for(db: Session, request: Request) -> set[int]:
     """What this request can't see: libraries with a password it hasn't unlocked, and (with accounts)
     the ones its user may not see."""
-    return locked_ids(db, request.cookies.get(COOKIE)) | hidden_ids(db)
+    return locked_ids(db, get_login_cookie(request, COOKIE)) | hidden_ids(db)
 
 
 # ---------------------------------------------------------------- which shelf a series is on
@@ -307,8 +315,6 @@ def fallback_for(db: Session, shelf_id: int) -> Shelf | None:
 
 # ---------------------------------------------------------------- the server checks every request
 
-_PATH = re.compile(r"^/api/(series|books|links)/(\d+)(?:/|$)")
-
 
 def series_shelf(db: Session, series_id: int) -> int | None:
     """The shelf a series is on (SQL, no cache)."""
@@ -351,27 +357,22 @@ def _locked_shelf(kind: str, item_id: int, cookie: str | None) -> tuple[int | No
         return shelf, row.name if row else "", False
 
 
-class LockGuard:
-    """Refuses /api/series/<id>/..., /api/books/<id>/... and /api/links/<id>/... of a series on a
-    locked shelf: details, pages, thumbnails, posters, progress, link icons, changes. Costs nothing
-    while no shelf has a password. A plain ASGI middleware, like RememberAddress in app/main.py."""
+class LockGuard(ItemGuard):
+    """Refuses everything about a series on a locked shelf, or on one the account may not see. Costs
+    nothing while no shelf has a password and every account sees them all."""
 
-    def __init__(self, app: ASGIApp) -> None:
-        self.app = app
+    def active(self) -> bool:
+        return protected_hint is not False or access_hint is not False
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and (protected_hint is not False or access_hint is not False):
-            m = _PATH.match(scope["path"])
-            if m:
-                found = await run_in_threadpool(_locked_shelf, m[1], int(m[2]), Request(scope).cookies.get(COOKIE))
-                if found and found[2]:  # not for this account: no password helps
-                    detail = {"message": "This series isn't in your libraries"}
-                    return await JSONResponse({"detail": detail}, status_code=403)(scope, receive, send)
-                if found:
-                    # the page asks for this shelf's password (detail.shelf)
-                    detail = {"message": f"The library {found[1]} is locked", "shelf": found[0]}
-                    return await JSONResponse({"detail": detail}, status_code=403)(scope, receive, send)
-        return await self.app(scope, receive, send)
+    def refusal(self, kind: str, item_id: int, request: Request) -> dict | None:
+        found = _locked_shelf(kind, item_id, get_login_cookie(request, COOKIE))
+        if found is None:
+            return None
+        shelf, name, hidden = found
+        if hidden:  # not for this account: no password helps
+            return {"message": "This series isn't in your libraries"}
+        # the page asks for this shelf's password (detail.shelf)
+        return {"message": f"The library {name} is locked", "shelf": shelf}
 
 
 # ---------------------------------------------------------------- forgot the password

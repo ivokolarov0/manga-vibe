@@ -118,7 +118,8 @@ def health() -> dict:
 @router.get("/libraries")
 def libraries(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """The library folders. series: how many of the folder's series the request may see (e.g. a
-    locked library's aren't counted)."""
+    locked library's aren't counted). Where they are (root_path, host_path) is None but for admins."""
+    paths = users.current().can_manage
     counts = dict(
         db.query(Series.library_id, func.count(Series.id))
         .filter(Series.missing_since.is_(None), *visible_series(db, request))
@@ -129,10 +130,10 @@ def libraries(request: Request, db: Session = Depends(get_db)) -> list[dict]:
         {
             "id": lib.id,
             "name": lib.name,
-            "root_path": lib.root_path,
+            "root_path": lib.root_path if paths else None,
             "series": counts.get(lib.id, 0),
             "available": Path(lib.root_path).is_dir(),
-            "host_path": lib.host_path,
+            "host_path": lib.host_path if paths else None,
         }
         for lib in db.query(Library)
     ]

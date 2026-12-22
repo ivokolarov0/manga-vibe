@@ -203,7 +203,7 @@ def test_nothing_runs_before_the_permissions_are_approved(client, src):
 
 
 def test_permissions_worked_out_by_code(client, src):
-    from app.plugin_sources import UNREADABLE
+    from app.plugin_updates import UNREADABLE
 
     asking = plugin_code("srchello").replace("    repo", "    permissions = list(PERMS)\n    repo")
     src.files["someone/srchello"] = "PERMS = ['Reads book files']\n" + asking
@@ -244,7 +244,7 @@ def test_a_too_big_download_is_refused(client, src):
 
 
 def test_a_download_without_the_plugin_changes_nothing(client, src):
-    from app.plugin_sources import UNREADABLE
+    from app.plugin_updates import UNREADABLE
 
     body = {"source": OFFICIAL, "id": "srchello"}
     # no class with that id in its text: it's asked whether it may run, then refused

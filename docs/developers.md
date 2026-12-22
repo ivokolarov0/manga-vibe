@@ -231,6 +231,7 @@ app/config.py           environment variables
 app/models.py, db.py    SQLite tables, first start, migrations
 app/users.py            who is asking (the owner without accounts), admins-only routes (`manage`)
 app/passwords.py        password hashes and slowing down wrong guesses (libraries, accounts)
+app/guards.py           ItemGuard (what LockGuard and ContentGuard are made of), HostGuard (the server's names)
 app/direction.py        how a series reads, paged or vertical (its own, a plugin's e.g. its library's, default)
 app/scanner/            parser.py (file names), archives.py (reading), walker.py (scanning)
 app/api/                series.py, books.py, system.py, filters.py (what a list shows, with the plugins' say)

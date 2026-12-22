@@ -29,13 +29,16 @@ Before the new version replaces the old one, it must load on its own and define 
 same id. The old one is kept in plugins/.backup/ (the loader skips folders that start with a dot).
 
 When the new version lists permissions the installed one doesn't, nothing is installed until the
-owner approves exactly those (Update asks, then sends them back as `accepted`).
+owner approves exactly those (Update asks, then sends them back as `accepted`). They're read from the
+version's text, so none of its code runs before that; when they're worked out by code, the owner is
+asked whether it may run to say them (check_download, for a fresh install too).
 
 Going back: a version in plugins/.backup/ can be put back (restore), or any published release
 installed (install with `version`), with the same checks. The version that was left is skipped
 when it's the newest release, so it isn't offered again until a newer one is out.
 """
 
+import ast
 import importlib.util
 import io
 import logging
@@ -455,6 +458,94 @@ def _plugins_in_folder(folder: Path) -> Found:
             shutil.rmtree(cache, ignore_errors=True)
 
 
+# asked for when a plugin's permissions can't be read from its text (worked out by its code)
+UNREADABLE = "Runs its own code to say what it uses: MangaVibe can't read that before it runs"
+
+
+def _class_values(node: ast.ClassDef) -> dict[str, ast.expr]:
+    """What a class's body gives its names: `id = ...`, `permissions = [...]`."""
+    values: dict[str, ast.expr] = {}
+    for st in node.body:
+        if isinstance(st, ast.Assign) and len(st.targets) == 1:
+            target, value = st.targets[0], st.value
+        elif isinstance(st, ast.AnnAssign) and st.value is not None:
+            target, value = st.target, st.value
+        else:
+            continue
+        if isinstance(target, ast.Name):
+            values[target.id] = value
+    return values
+
+
+def _written_permissions(values: dict[str, ast.expr]) -> list[str] | None:
+    if "permissions" not in values:
+        return []
+    try:
+        raw = ast.literal_eval(values["permissions"])
+    except ValueError:
+        return None
+    return permissions_of(type("P", (), {"permissions": raw}))
+
+
+def declared_permissions(path: Path, plugin_id: str) -> list[str] | None:
+    """The permissions of the plugin `plugin_id` as written in its files (a .py, or a folder's .py
+    files), read without running anything: the class whose `id = "<plugin_id>"` and its
+    `permissions = [...]` ([] when it has none). When no class has that id but one gets its id from code
+    (`id = api.PLUGIN_ID`) and lists permissions, those. None when they can't be read that way."""
+    files = sorted(path.rglob("*.py")) if path.is_dir() else [path]
+    likely: list[list[str] | None] = []
+    for f in files:
+        try:
+            tree = ast.parse(f.read_bytes(), str(f))
+        except SyntaxError as ex:
+            raise UpdateError(f"{f.name} doesn't load, so it wasn't installed: SyntaxError: {ex.msg}") from ex
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            values = _class_values(node)
+            pid = values.get("id")
+            if isinstance(pid, ast.Constant):
+                if pid.value == plugin_id:
+                    return _written_permissions(values)
+            elif pid is not None and "permissions" in values:
+                likely.append(_written_permissions(values))
+    return likely[0] if len(likely) == 1 else None
+
+
+def _approved(p: Plugin, path: Path) -> list[str]:
+    """What the owner agreed to with the installed version: its permissions, and that it runs to say them when
+    its own text doesn't."""
+    try:
+        written = declared_permissions(path, p.id)
+    except UpdateError:  # edited by hand since it was loaded
+        written = []
+    return permissions_of(p) + ([UNREADABLE] if written is None else [])
+
+
+def check_download(
+    new: Path, plugin_id: str, name: str, what: str, label: str, had: list[str], accepted: list[str] | None
+) -> str:
+    """Check a downloaded plugin (a .py file or a folder) before it's put in, and give its version. None of its
+    code runs before the owner agreed to what its text says it uses, apart from what they agreed to already
+    (`had`). Then it must load on its own, define the plugin, and not say more than its text did. Raises
+    UpdateError (NeedsApproval), or whatever its code raises."""
+
+    def ask(perms: list[str]) -> None:
+        added = new_permissions(had, perms)
+        if any(x not in (accepted or []) for x in added):
+            raise NeedsApproval(name, label, added)
+
+    written = declared_permissions(new, plugin_id)
+    ask([UNREADABLE] if written is None else written)
+    found = _plugins_in_folder(new) if new.is_dir() else _plugins_in(new)
+    match = next(((v, perms) for pid, v, perms in found if pid == plugin_id), None)
+    if match is None:
+        raise UpdateError(f"{what} {label} has no plugin '{plugin_id}', so it wasn't installed")
+    version, perms = match
+    ask(perms)
+    return version
+
+
 def _unpack_folder(data: bytes, folder_name: str, dest: Path) -> None:
     """Unpack a folder plugin from a GitHub source zip (one top folder, the repo at the tag) into
     `dest`: the folder named like the installed one, or the whole repo when the plugin is the repo
@@ -551,8 +642,8 @@ def _fetch(db: Session, p: Plugin, path: Path, tag: str) -> bytes:
 def _put_in(
     db: Session, p: Plugin, path: Path, fill: Callable[[Path], None], label: str, accepted: list[str] | None
 ) -> tuple[str, str]:
-    """Write a version into plugins/.staging (fill(new) does it), check that it loads on its own,
-    defines the same plugin and asks for no unapproved permissions, then swap it in (the installed
+    """Write a version into plugins/.staging (fill(new) does it), check that it asks for no unapproved
+    permissions, loads on its own and defines the same plugin, then swap it in (the installed
     one is kept in plugins/.backup/) and reload the plugins. Returns (old version, new version)."""
     folder, what = path.is_dir(), _what(path)
     staging = config.PLUGINS_DIR / ".staging"
@@ -568,22 +659,13 @@ def _put_in(
     discard()  # left over from an update that was cut off
     try:
         fill(new)
-        found = _plugins_in_folder(new) if folder else _plugins_in(new)
+        new_version = check_download(new, p.id, p.name, what, label, _approved(p, path), accepted)
     except UpdateError:
         discard()
         raise
     except Exception as e:
         discard()
         raise UpdateError(f"{p.name} {label} doesn't load, so it wasn't installed: {type(e).__name__}: {e}") from e
-    match = next(((v, perms) for pid, v, perms in found if pid == p.id), None)
-    if match is None:
-        discard()
-        raise UpdateError(f"{what} {label} has no plugin '{p.id}', so it wasn't installed")
-    new_version, perms = match
-    added = new_permissions(permissions_of(p), perms)
-    if any(x not in (accepted or []) for x in added):
-        discard()
-        raise NeedsApproval(p.name, label, added)
 
     backup = config.PLUGINS_DIR / ".backup"
     backup.mkdir(exist_ok=True)

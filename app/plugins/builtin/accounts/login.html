@@ -11,6 +11,7 @@
       <input x-ref="name" x-model="name" autocomplete="username" maxlength="40" required></label>
     <label><span x-text="t('Password')"></span>
       <input type="password" x-model="password" maxlength="200" required
+             :placeholder="$store.accounts.setup ? t('At least 8 characters') : ''"
              :autocomplete="$store.accounts.setup ? 'new-password' : 'current-password'"></label>
     <label x-show="$store.accounts.setup"><span x-text="t('Password again')"></span>
       <input type="password" x-model="again" autocomplete="new-password" maxlength="200"></label>
@@ -29,9 +30,10 @@
     <label><span x-text="t('Current password')"></span>
       <input type="password" x-model="current" autocomplete="current-password" maxlength="200"></label>
     <label><span x-text="t('New password')"></span>
-      <input type="password" x-model="password" autocomplete="new-password" maxlength="200" minlength="4"></label>
+      <input type="password" x-model="password" autocomplete="new-password" maxlength="200" minlength="8"
+             :placeholder="t('At least 8 characters')"></label>
     <label><span x-text="t('New password again')"></span>
       <input type="password" x-model="again" autocomplete="new-password" maxlength="200"></label>
-    <div class="btn-row"><button class="btn primary" type="submit" :disabled="!current || password.length < 4" x-text="t('Save')"></button></div>
+    <div class="btn-row"><button class="btn primary" type="submit" :disabled="!current || password.length < 8" x-text="t('Save')"></button></div>
   </form></div>
 </div>

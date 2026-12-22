@@ -223,13 +223,14 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     shown = {(c["plugin"], c["key"]) for c in choices}  # a dropdown replaces the field with its key
     fields = [f for f in db.query(PluginField).filter_by(series_id=s.id) if (f.plugin, f.key) not in shown]
     folder = db.get(Library, s.library_id)
+    paths = users.current().can_manage  # where the files are is the admins' to know
     mode, source, why = reading_direction(db, s)
 
     return {
         **series_card(s, counts, lang),
         "folder_name": s.folder_name,
-        "folder_path": s.folder_path,
-        "host_path": host_path(folder, s.folder_path),
+        "folder_path": s.folder_path if paths else None,
+        "host_path": host_path(folder, s.folder_path) if paths else None,
         # what plugins add, e.g. the library it shows in: {"libraries": {"shelf": {...}, ...}}
         "plugin_data": _series_info(db, s),
         "titles": {"english": s.title_english, "romaji": s.title_romaji, "native": s.title_native},

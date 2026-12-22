@@ -14,6 +14,9 @@ didn't, and how many books would be marked read or get a page. Import then bring
 servers.py reads Komga and Kavita, mihon.py a Mihon backup, match.py matches them to the library. The
 previewed plan is kept on the server for PLAN_MINUTES (Import uses it, so nothing is fetched twice).
 
+The server is asked by MangaVibe, from inside the home network: an account that isn't an admin can only name
+one that an admin allowed (SERVERS, on the plugin's page).
+
 Its API, at /api/plugins/import-progress/api/:
 - POST preview/komga {url, key | user + password}, POST preview/kavita {url, key}, POST preview/mihon (the
   backup file): {token, series: [{title, match, read, pages, want}], counts}
@@ -28,7 +31,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from app import users
-from app.plugins import Context, Plugin, Screenshot, activity
+from app.plugins import Context, Plugin, Screenshot, SettingDef, activity
 from app.plugins.sdk import (
     N_,
     Book,
@@ -49,6 +52,7 @@ from . import match, mihon, servers
 
 HERE = Path(__file__).parent
 ID = "import-progress"
+SERVERS = "servers"  # the plugin's setting: the addresses accounts that aren't admins may import from
 PLAN_MINUTES = 30
 MAX_BACKUP = 64 * 1024 * 1024
 _plans: dict = {}  # token -> {user, at, source, actions: [(book, page, completed)], want: [series ids], series}
@@ -131,6 +135,20 @@ def _plan(ctx: Context, request: Request, source: str, entries: list[dict]) -> d
     }
 
 
+def _check_server(ctx: Context, url: str) -> None:
+    """Refuse a server this account may not import from: an admin's own choice is theirs, anyone else's must be
+    in the plugin's SERVERS setting."""
+    asked = servers.origin(url)
+    if asked is None:
+        raise HTTPException(400, "Give the server's address, like http://komga:25600")
+    if users.current().can_manage:
+        return
+    if asked not in {servers.origin(x) for x in ctx.setting(SERVERS).replace(",", " ").split()}:
+        raise HTTPException(
+            403, "Ask an admin to allow this server: Settings → Plugins → Import reading, Servers everyone may use"
+        )
+
+
 class Server(BaseModel):
     url: str = Field(min_length=8, max_length=500, pattern=r"^https?://")
     key: str | None = Field(None, max_length=500)
@@ -142,6 +160,7 @@ class Server(BaseModel):
 def preview_komga(body: Server, request: Request, ctx: Context = Depends(plugin_ctx)) -> dict:
     if not body.key and not (body.user and body.password):
         raise HTTPException(400, "Give an API key, or a name and password")
+    _check_server(ctx, body.url)
     try:
         entries = servers.komga(CLIENT, body.url, body.key, body.user, body.password)
     except servers.ServerError as e:
@@ -153,6 +172,7 @@ def preview_komga(body: Server, request: Request, ctx: Context = Depends(plugin_
 def preview_kavita(body: Server, request: Request, ctx: Context = Depends(plugin_ctx)) -> dict:
     if not body.key:
         raise HTTPException(400, "Give the API key from your Kavita account's settings")
+    _check_server(ctx, body.url)
     try:
         entries = servers.kavita(CLIENT, body.url, body.key)
     except servers.ServerError as e:
@@ -239,6 +259,14 @@ class ImportProgress(Plugin):
     permissions = [
         "Connects to the Komga or Kavita server you give, only when you ask",
         "Marks books read in your account (never unread); copies the database first",
+    ]
+    settings_fields = [
+        SettingDef(
+            SERVERS,
+            "Servers everyone may use",
+            help="With accounts: the Komga and Kavita addresses that people who aren't admins may import from, "
+            "e.g. http://komga:25600. Several: separate them with commas. Admins can use any.",
+        )
     ]
     router = router
     js = _read("import.js")

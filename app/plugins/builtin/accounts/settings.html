@@ -37,10 +37,10 @@
       <div class="libcard-title"><strong x-text="t('Add an account')"></strong></div></div>
     <div class="account-add-fields">
       <label><span x-text="t('Name')"></span> <input x-model="add.name" maxlength="40" autocomplete="off" required></label>
-      <label><span x-text="t('Password')"></span> <input type="password" x-model="add.password" maxlength="200" minlength="4"
-                             autocomplete="new-password" required></label>
+      <label><span x-text="t('Password')"></span> <input type="password" x-model="add.password" maxlength="200" minlength="8"
+                             :placeholder="t('At least 8 characters')" autocomplete="new-password" required></label>
       <label class="check"><input type="checkbox" x-model="add.admin"> <span x-text="t('Admin')"></span></label>
-      <button class="btn small primary" type="submit" :disabled="!add.name || add.password.length < 4" x-text="t('Add')"></button>
+      <button class="btn small primary" type="submit" :disabled="!add.name || add.password.length < 8" x-text="t('Add')"></button>
     </div>
   </form>
 </section>

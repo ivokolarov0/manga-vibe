@@ -69,7 +69,8 @@ def _ignored(db: Session) -> set[str]:
     return set(get_setting(db, "attention_ignored", []) or [])
 
 
-@router.get("/attention")
+# admins only, like the page: the rows say where the files are
+@router.get("/attention", dependencies=[manage])
 def attention(request: Request, ignored: bool = False, db: Session = Depends(get_db)) -> dict:
     """Every list's rows, of the series the request may see (e.g. one library, never a locked one): the
     list key -> its rows. With ignored=true, ignored rows are included (marked "ignored": true).
@@ -93,7 +94,7 @@ def attention(request: Request, ignored: bool = False, db: Session = Depends(get
     return out
 
 
-@router.get("/attention/count")
+@router.get("/attention/count", dependencies=[manage])
 def attention_count(request: Request, db: Session = Depends(get_db)) -> dict:
     """Just the badge number (the alert lists' rows not ignored), from each plugin's attention_count()
     when it has one, so polling it every minute stays cheap on a big library."""

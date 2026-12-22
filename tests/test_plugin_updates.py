@@ -8,6 +8,8 @@ import pytest
 from tests.conftest import TMP
 
 PLUGINS = TMP / "data" / "plugins"
+# asked for when a download's text doesn't say what the plugin uses (app/plugin_updates.py)
+UNREADABLE = "Runs its own code to say what it uses: MangaVibe can't read that before it runs"
 REPO = "someone/mv-hello"
 
 
@@ -140,6 +142,53 @@ def test_new_permissions_need_approval(client, gh):
     assert info(client)["permissions"][-1] == "Reads book files"
 
 
+def test_an_update_runs_nothing_before_its_permissions_are_approved(client, gh):
+    """Each version leaves a mark when its code runs."""
+    marker = TMP / "update-ran"
+    marker.unlink(missing_ok=True)
+    mark = f"open({str(marker)!r}, 'w').close()\n"
+    url = "/api/plugins/hello/updates/install"
+    client.post("/api/plugins/hello/updates/check")
+    asks = ["Reads book files"]
+    gh.files["v1.1.0"] = mark + plugin_file("1.1.0", permissions=asks)
+    r = client.post(url)
+    assert r.status_code == 409 and r.json()["detail"]["permissions"] == asks
+    assert not marker.exists()
+    # worked out by its code: the owner is asked whether it may run, then for what it says
+    by_code = plugin_file("1.1.0", permissions=asks).replace(repr(asks), "list(PERMS)")
+    gh.files["v1.1.0"] = mark + f"PERMS = {asks!r}\n" + by_code
+    r = client.post(url)
+    assert r.status_code == 409 and r.json()["detail"]["permissions"] == [UNREADABLE]
+    # no class with its id in the text: it isn't run to find out either
+    gh.files["v1.1.0"] = mark + plugin_file("1.1.0", plugin_id="other")
+    r = client.post(url)
+    assert r.status_code == 409 and r.json()["detail"]["permissions"] == [UNREADABLE]
+    assert not marker.exists() and info(client)["version"] == "1.0.0"
+
+    gh.files["v1.1.0"] = mark + f"PERMS = {asks!r}\n" + by_code
+    r = client.post(url, json={"accept_permissions": [UNREADABLE]})
+    assert r.status_code == 409 and r.json()["detail"]["permissions"] == asks
+    assert marker.exists() and info(client)["version"] == "1.0.0"
+    r = client.post(url, json={"accept_permissions": [UNREADABLE, *asks]})
+    assert r.status_code == 200 and info(client)["version"] == "1.1.0"
+    # the next one: that it runs to say them was agreed to, so only something new is asked for
+    gh.tag = "v1.2.0"
+    client.post("/api/plugins/hello/updates/check")
+    gh.files["v1.2.0"] = gh.files["v1.1.0"].replace("1.1.0", "1.2.0")
+    assert client.post(url).status_code == 200 and info(client)["version"] == "1.2.0"
+    marker.unlink()
+
+
+def test_permissions_are_found_when_the_id_comes_from_code(tmp_path):
+    from app.plugin_updates import declared_permissions
+
+    f = tmp_path / "p.py"
+    f.write_text("class P(Plugin):\n    id = api.PLUGIN_ID\n    permissions = ['Reads book files']\n")
+    assert declared_permissions(f, "p") == ["Reads book files"]
+    f.write_text(f.read_text() + "class Q(Plugin):\n    id = Q_ID\n    permissions = ['Other']\n")
+    assert declared_permissions(f, "p") is None  # which one?
+
+
 def test_same_or_fewer_permissions_install_directly(client, gh):
     (PLUGINS / "hello.py").write_text(plugin_file("1.0.0", permissions=["A", "B"]))
     client.post("/api/plugins/reload")
@@ -159,7 +208,7 @@ def test_bad_downloads_change_nothing(client, gh):
         gh.files.pop("v1.1.0", None)
         if content:
             gh.files["v1.1.0"] = content
-        r = client.post("/api/plugins/hello/updates/install")
+        r = client.post("/api/plugins/hello/updates/install", json={"accept_permissions": [UNREADABLE]})
         assert r.status_code == 400 and why in r.json()["detail"]
         assert info(client)["version"] == "1.0.0"
         assert (PLUGINS / "hello.py").read_text() == plugin_file("1.0.0")
@@ -491,7 +540,7 @@ def test_bad_folder_downloads_change_nothing(client, ghz):
         ghz.zips.pop("v1.1.0", None)
         if zip_ is not None:
             ghz.zips["v1.1.0"] = zip_
-        r = client.post("/api/plugins/hellopkg/updates/install")
+        r = client.post("/api/plugins/hellopkg/updates/install", json={"accept_permissions": [UNREADABLE]})
         assert r.status_code == 400 and why in r.json()["detail"], r.text
         assert pkg_info(client)["version"] == "1.0.0"
     assert not list((PLUGINS / ".staging").glob(f"{PKG}*"))
@@ -729,7 +778,8 @@ def test_restore_checks_like_an_update(client, gh):
 
     r = client.post("/api/plugins/hello/updates/restore", json={"version": "0.9.0"})
     assert r.status_code == 409 and r.json()["detail"]["permissions"] == ["Reads your files"]
-    assert "no plugin 'hello'" in client.post("/api/plugins/hello/updates/restore", json={"version": "0.8.0"}).text
+    other = {"version": "0.8.0", "accept_permissions": [UNREADABLE]}
+    assert "no plugin 'hello'" in client.post("/api/plugins/hello/updates/restore", json=other).text
     assert "doesn't load" in client.post("/api/plugins/hello/updates/restore", json={"version": "0.7.0"}).text
     assert manager.plugins["hello"].version == "1.0.0" and (PLUGINS / "hello.py").read_text() == plugin_file("1.0.0")
 

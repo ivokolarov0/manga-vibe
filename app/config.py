@@ -21,6 +21,9 @@ WATCH_DELAY = float(_env("WATCH_DELAY", "10"))  # seconds without changes before
 START_WORKERS = _env("START_WORKERS", "1") == "1"  # tests turn background metadata off
 # forgot a library's password: its name (or "all") removes the password on the next start
 CLEAR_LIBRARY_PASSWORD = _env("CLEAR_LIBRARY_PASSWORD", "")
+# names of this server that aren't an IP address or of the home network, e.g. manga.example.com behind a
+# reverse proxy (app/guards.py, HostGuard); "*" takes any. Only matters without accounts
+ALLOWED_HOSTS = {h.strip().lower().rstrip(".") for h in _env("ALLOWED_HOSTS", "").split(",") if h.strip()}
 
 DB_PATH = DATA_DIR / "mangavibe.db"
 COVERS_DIR = DATA_DIR / "covers"

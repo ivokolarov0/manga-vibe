@@ -1842,7 +1842,7 @@ One PR per page, on step 8's tokens and kit.
 - **Better than the native ones**: a title and the text apart, a list (a plugin's permissions; no more "•"
   lines), the button saying what it does, red (`.btn.primary.danger`, new) for what deletes or replaces, and
   Cancel focused first then. A prompt's button waits until something is typed, and `check()` says why what
-  was typed won't do (the account password's 4 characters) instead of the server's error after closing.
+  was typed won't do (the account password's 8 characters) instead of the server's error after closing.
 - **The database choice** after going back to an older version was two `confirm()`s in a row ("Cancel to
   see the other choice"): now one question with three buttons (`ask`).
 - **A plugin button's `confirm` text** uses it too, with the button's label as the title and the word on
@@ -2399,6 +2399,37 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **A server that's off is a 502**, which the web app already takes for "out of reach" (#536).
 - **Nothing is carried over** from before: people on plain HTTP log in once more, and what was kept only on the
   phone (per-series reading options) starts fresh.
+
+## Guards in front of the routes, and what accounts may do (app/guards.py, Plugin API 91)
+
+- **One guard for a series, book or link** (`ItemGuard`), which LockGuard and ContentGuard fill in. It reads the id
+  with the same parser as the route, so what the guard checks and what the route opens are always the same item.
+  In the SDK, so other plugins needn't match addresses themselves.
+- **Without a login, only the server's own names** (`HostGuard`): an IP address, one word, the home network's
+  endings, Tailscale's names, and the ones in `ALLOWED_HOSTS`. An environment variable and not a setting: whoever
+  could change the setting would have to be let in first.
+- **With a login any name works.** The browser sends the login only to the name it was made on, so people with
+  accounts and a domain of their own have nothing to set up. The first account can only be made on an own name,
+  since that needs no login.
+- **Import reading asks only allowed servers for everyone but admins.** The server is asked from inside the home
+  network, so an admin lists the ones other accounts may name (the plugin's *Servers everyone may use*, empty at
+  first). Private addresses aren't blocked, since a home Komga has one. A redirect to another address is refused for
+  admins too: it would be sent the person's key.
+- **One change to the accounts at a time, from the database** (`accounts.core.changing`), and the cache is cleared
+  after the commit. What a request read before a change never fills the cache after it.
+- **Logging out ends that login on the server**, not only in the browser: its signature is kept in the accounts
+  setting until it would have run out. Each login's token is its own, so the account's other devices stay in.
+- **Over HTTPS the login and unlock cookies are `Secure`, under another name** (`__Host-…`, `app/login_cookies.py`).
+  With one name, logging in over HTTPS would stop plain HTTP logins at the same address, which many use at home.
+  The page's `Origin` says whether it's HTTPS, since not every reverse proxy does.
+- **New passwords have at least 8 characters**; shorter ones from before keep working. Library passwords have no
+  minimum: they're shared at home, like a PIN. Changing a password counts wrong tries together with the login.
+- **Wrong tries are kept for 5000 names at most.** The ones with the fewest go first, so making up names doesn't
+  clear the count of an account someone is guessing at.
+- **Where the files are is for admins**: folder paths are `null` for everyone else, Needs attention is refused, and
+  a damaged file's message has its name instead of its path.
+- **`/api/health` answers on any name**, so the Android app and offline reading don't take a refused name for a
+  server that's down; the page itself then says what to do.
 
 ## Notifications: an inbox the app and plugins send to (issue #513)
 

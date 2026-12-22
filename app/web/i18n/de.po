@@ -517,6 +517,10 @@ msgstr "Aufsteigend"
 msgid "Ask again after"
 msgstr "Erneut fragen nach"
 
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Ask an admin to allow this server: Settings → Plugins → Import reading, Servers everyone may use"
+msgstr "Bitten Sie einen Admin, diesen Server zu erlauben: Einstellungen → Plugins → Lesen übernehmen, Server, die alle nutzen dürfen"
+
 #: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "Ask for the passwords again"
 msgstr "Passwörter wieder abfragen"
@@ -543,9 +547,9 @@ msgstr "Verlangt von allen eine Anmeldung; fügt Einstellungen → Konten und ei
 msgid "Asks GitHub ({repo}) for its newest release and shows a message when one is out"
 msgstr "Fragt GitHub ({repo}) nach der neuesten Version und zeigt eine Nachricht, wenn eine erscheint"
 
-#: app/plugins/builtin/accounts/accounts.js
-msgid "At least 4 characters"
-msgstr "Mindestens 4 Zeichen"
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html
+msgid "At least 8 characters"
+msgstr "Mindestens 8 Zeichen"
 
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "At most {n} saved searches"
@@ -2218,6 +2222,10 @@ msgstr "Geben Sie der Liste einen Namen"
 #: app/plugins/builtin/saved_searches/__init__.py
 msgid "Give the search a name"
 msgstr "Gib der Suche einen Namen"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Give the server's address, like http://komga:25600"
+msgstr "Geben Sie die Adresse des Servers an, z. B. http://komga:25600"
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js
 msgid "Go back"
@@ -4155,6 +4163,10 @@ msgstr "App öffnen"
 msgid "Open in the app"
 msgstr "In der App öffnen"
 
+#: app/plugins/builtin/accounts/api.py
+msgid "Open MangaVibe by its IP address to make the first account"
+msgstr "Öffnen Sie MangaVibe über seine IP-Adresse, um das erste Konto anzulegen"
+
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Open on {source}"
 msgstr "Auf {source} öffnen"
@@ -5366,6 +5378,10 @@ msgstr "Server"
 #: app/plugins/builtin/import_progress/settings.html
 msgid "Server address"
 msgstr "Serveradresse"
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "Servers everyone may use"
+msgstr "Server, die alle nutzen dürfen"
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Set a new password for {name}"
@@ -6860,8 +6876,8 @@ msgid "Use a page from a book"
 msgstr "Eine Seite aus einem Buch nehmen"
 
 #: app/plugins/builtin/accounts/api.py
-msgid "Use a password of at least 4 characters"
-msgstr "Nimm ein Passwort mit mindestens 4 Zeichen"
+msgid "Use a password of at least 8 characters"
+msgstr "Nimm ein Passwort mit mindestens 8 Zeichen"
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Use file name again"
@@ -7174,6 +7190,10 @@ msgstr "Mit einem Schlüssel (z. B. ein Assistent)"
 #: app/plugins/builtin/content_limits/__init__.py
 msgid "With accounts: the highest content rating each account sees (Safe, Suggestive or Mature), e.g. kids only see Safe series, everywhere. Admins have no limit. Built in."
 msgstr "Mit Konten: die höchste Inhaltseinstufung, die jedes Konto sieht (unbedenklich, anzüglich oder für Erwachsene), z. B. sehen Kinder überall nur unbedenkliche Serien. Admins haben keine Grenze. Eingebaut."
+
+#: app/plugins/builtin/import_progress/__init__.py
+msgid "With accounts: the Komga and Kavita addresses that people who aren't admins may import from, e.g. http://komga:25600. Several: separate them with commas. Admins can use any."
+msgstr "Mit Konten: die Komga- und Kavita-Adressen, von denen Personen ohne Adminrechte übernehmen dürfen, z. B. http://komga:25600. Mehrere durch Kommas trennen. Admins können jede nutzen."
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "With the activity log"

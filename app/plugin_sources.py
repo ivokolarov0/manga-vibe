@@ -25,7 +25,6 @@ The permissions are read from the plugin's text, so none of its code runs before
 when they're worked out by code, the owner is asked whether it may run to say them.
 """
 
-import ast
 import json
 import re
 import shutil
@@ -301,45 +300,6 @@ def available(db: Session, refresh: bool = False) -> dict:
 
 # ---------------- installing ----------------
 
-# asked for when a plugin's permissions can't be read from its text (worked out by its code)
-UNREADABLE = "Runs its own code to say what it uses: MangaVibe can't read that before it runs"
-
-
-def declared_permissions(path: Path, plugin_id: str) -> list[str] | None:
-    """The permissions of the plugin `plugin_id` as written in its files (a .py, or a folder's .py
-    files), read without running anything: the class whose `id = "<plugin_id>"` and its
-    `permissions = [...]` ([] when it has none). None when they can't be read that way."""
-    files = sorted(path.rglob("*.py")) if path.is_dir() else [path]
-    for f in files:
-        try:
-            tree = ast.parse(f.read_bytes(), str(f))
-        except SyntaxError as ex:
-            raise pu.UpdateError(f"{f.name} doesn't load, so it wasn't installed: SyntaxError: {ex.msg}") from ex
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ClassDef):
-                continue
-            values: dict[str, ast.expr] = {}
-            for st in node.body:
-                if isinstance(st, ast.Assign) and len(st.targets) == 1:
-                    target, value = st.targets[0], st.value
-                elif isinstance(st, ast.AnnAssign) and st.value is not None:
-                    target, value = st.target, st.value
-                else:
-                    continue
-                if isinstance(target, ast.Name):
-                    values[target.id] = value
-            pid = values.get("id")
-            if not (isinstance(pid, ast.Constant) and pid.value == plugin_id):
-                continue
-            if "permissions" not in values:
-                return []
-            try:
-                raw = ast.literal_eval(values["permissions"])
-            except ValueError:
-                return None
-            return pu.permissions_of(type("P", (), {"permissions": raw}))
-    return None
-
 
 def find(db: Session, url: str, plugin_id: str) -> dict:
     """The entry of `plugin_id` in the listed source `url`. Only a listed source's own address is read,
@@ -411,14 +371,7 @@ def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = 
                 pu._unpack_folder(data, name, new)
             else:
                 new.write_bytes(data)
-            # nothing of it runs before the owner approved what it uses: read from its text first
-            asks = declared_permissions(new, plugin_id)
-            if asks is None:
-                asks = [UNREADABLE]
-            if any(x not in (accepted or []) for x in asks):
-                discard()
-                raise pu.NeedsApproval(e["name"], tag, asks)
-            found = pu._plugins_in_folder(new) if e["folder"] else pu._plugins_in(new)
+            version = pu.check_download(new, plugin_id, e["name"], name, tag, [], accepted)
         except pu.UpdateError:
             discard()
             raise
@@ -427,15 +380,6 @@ def install(db: Session, url: str, plugin_id: str, accepted: list[str] | None = 
             raise pu.UpdateError(
                 f"{e['name']} {tag} doesn't load, so it wasn't installed: {type(ex).__name__}: {ex}"
             ) from ex
-        match = next(((v, perms) for pid, v, perms in found if pid == plugin_id), None)
-        if match is None:
-            discard()
-            raise pu.UpdateError(f"{name} {tag} has no plugin '{plugin_id}', so it wasn't installed")
-        version, perms = match
-        if any(x not in (accepted or []) for x in perms):
-            # it says more when it runs than its text showed (they're worked out by its code)
-            discard()
-            raise pu.NeedsApproval(e["name"], tag, perms)
         try:
             shutil.move(str(new), str(target))
         except OSError as ex:
