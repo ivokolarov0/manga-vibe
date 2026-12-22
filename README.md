@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/media/readme/hero.svg" width="100%" alt="A manga page. MangaVibe, a walking orange book, waves: “Oh, hi! Come on in.” Below, three panels: a messy folder of manga files, the same books sorted on a shelf, and the book reading under the moon.">
+  <img src="docs/media/readme/hero.svg" width="100%" alt="A manga page. MangaVibe, a walking orange book, waves: “Oh, hi! Come on in.” Below, three panels: a piece drops out of a jigsaw (“Don't like a part?”), an orange piece named “Yours!” clicks into its place (“Swap it.”), and the book reads under the moon (“Now just read.”).">
 </p>
 
 <h1 align="center">Welcome to MangaVibe</h1>
 
 <p align="center">
-  Give it your folder of manga. It sorts out the mess, finds the covers,<br>
-  and remembers your page on every phone, tablet and computer at home.
+  A manga server for your own collection, made of plugins.<br>
+  Swap the parts you don't like, add the ones you miss, or write your own.
 </p>
 
 <p align="center">
@@ -22,20 +22,28 @@
 </p>
 <p align="center"><sub>The series and art shown are made up for the demo.</sub></p>
 
-## Prologue: the short version
+## The big idea: it's a jigsaw
+
+<p align="center">
+  <img src="docs/media/readme/plugins.svg" width="100%" alt="MangaVibe as a jigsaw of plugins: Home, Library, Series page, Reader, Filters, Cards, Sidebar and File names. The Cards piece falls out and an orange piece named “Yours!” clicks into its place. Then more plugins snap on below: AniList, Translate, Stats and Read aloud. The orange book waves: “Go on, change me!”">
+</p>
+
+The pages, the cards, the filters, the reader: nearly every part you see is a plugin. Take one out, put
+another in its place, and the rest keeps working. If the new one fails, the built-in one steps back in.
+More in [Make it yours](#plugins).
+
+And the rest of the short version:
 
 - **It lives at your place.** On your computer as a normal app, or on a NAS or home server with
   Docker. Your manga isn't uploaded anywhere.
 - **It leaves your files alone.** They are never renamed or changed unless you ask.
-- **It's yours to take apart.** Nearly every piece you see is a plugin, so you can swap the ones you
-  don't like.
 - **It's free, all of it.** No subscriptions, no paid plugins, no locked features.
 
 Not ready to install anything? **[The demo](https://ivokolarov0.github.io/manga-vibe/)** is the real
 interface with a made-up library, right in your browser. Nothing is saved, and there's no server behind
 it, so a few things are only acted out.
 
-**Jump to:** [Install](#install) · [Features](#features) · [Plugins](#plugins) ·
+**Jump to:** [Plugins](#plugins) · [Install](#install) · [Features](#features) ·
 [Organizing your manga](#organizing) · [Updating](#updating) · [Help and more](#more)
 
 > [!WARNING]
@@ -213,10 +221,6 @@ With a plugin, one press away in **Settings → Plugins → Get more**:
 <a name="plugins"></a>
 
 ## Chapter 3: Make it yours
-
-<p align="center">
-  <img src="docs/media/readme/plugins.svg" width="100%" alt="Puzzle pieces named Home, Cards, Filters, Parser and Reader, with an orange piece named “Yours!” clicking into place. “Don't like a part? Swap it.” The orange book waves: “Go on, change me!”">
-</p>
 
 MangaVibe is a small core (scanning, the database, the plugin manager), and almost everything around
 it is a plugin.

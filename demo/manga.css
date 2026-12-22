@@ -71,31 +71,32 @@ html { overflow-anchor: none; }
   .shots { margin-top: 18px; }
 }
 
-/* ---- the story: a messy folder, a sorted shelf, a quiet night ---- */
+/* ---- the story: the app is a jigsaw of plugins (demo/puzzle.svg). At rest it's finished, with your piece in it ---- */
 .story { margin-top: 72px; }
-.stage { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
-.scene { position: relative; height: clamp(340px, 52vw, 460px); overflow: clip; isolation: isolate; container-type: size; border: 5px solid var(--line); }
-.scene .box { position: absolute; z-index: 3; left: 4cqw; top: 5cqh; }
-.scene-sort { background: radial-gradient(var(--dot) 22%, transparent 24%) 0 0 / 13px 13px, #e6dccf; color: var(--ink); }
-.scene-sort .rays { left: 50%; top: 60%; opacity: 0.55; }
-.scene-sort .box + .box { left: auto; right: 4cqw; }
-.floor { position: absolute; inset: auto 0 0; height: 14cqh; background: var(--ink); }
-.shelf { position: absolute; inset: auto 0 14cqh; height: min(46cqh, 75cqw); display: flex; align-items: flex-end; justify-content: center; gap: 0.6cqw;
-         padding-left: 24cqw; }
-.vol { position: relative; width: 8.4cqw; height: var(--h); }
-.vol .spine { position: absolute; inset: 0; display: grid; place-items: end center; padding-bottom: 8px; border: 3px solid var(--ink);
-              background: var(--b); color: var(--c, var(--ink)); font: 400 clamp(0.9rem, 3.2cqw, 1.6rem)/1 var(--loud); }
-.vol .file { position: absolute; left: 50%; top: 40%; translate: -50% 0; padding: 0.35em 0.7em; border: 3px solid var(--ink); background: #fff;
-             font: 700 clamp(0.85rem, 2.3cqw, 1.3rem)/1.2 var(--talk); white-space: nowrap; opacity: 0; }
-.scene-sort .book { position: absolute; left: 3cqw; bottom: 13.4cqh; width: min(24cqw, 46cqh); }
-.scene-sort .sfx { position: absolute; left: 50%; top: 42%; translate: -50% 0; rotate: -7deg; z-index: 4; opacity: 0; }
-.scene-read { background: radial-gradient(circle at 12% 30%, #fff 0 2px, transparent 3px), radial-gradient(circle at 28% 62%, #fff 0 1.5px, transparent 2.5px),
-              radial-gradient(circle at 84% 18%, #fff 0 2px, transparent 3px), radial-gradient(circle at 92% 52%, #fff 0 1.5px, transparent 2.5px),
-              radial-gradient(circle at 46% 12%, #fff 0 1.5px, transparent 2.5px), var(--night); }
-.moon { --size: min(70cqh, 84cqw); position: absolute; left: 50%; bottom: 12cqh; width: var(--size); aspect-ratio: 1; margin-left: calc(var(--size) / -2); border-radius: 50%; background: var(--peach); }
-.hill { position: absolute; left: -10%; right: -10%; bottom: -34cqh; height: 52cqh; border-radius: 50%; background: var(--ink); }
-.scene-read .book { --size: min(62cqh, 74cqw); position: absolute; left: 50%; bottom: 11cqh; width: var(--size); margin-left: calc(var(--size) / -2); }
-.scene-read .sfx { position: absolute; right: 10cqw; bottom: 9cqh; rotate: -12deg; }
+.scene { position: relative; height: clamp(420px, 48vw, 540px); overflow: clip; isolation: isolate; container-type: size; border: 5px solid var(--line);
+         background: radial-gradient(var(--dot) 22%, transparent 24%) 0 0 / 13px 13px, #e6dccf; color: var(--ink); }
+.scene .rays { left: 60%; top: 55%; opacity: 0.55; }
+.scene .box { position: absolute; z-index: 3; left: 3cqw; top: 6cqh; opacity: 0; }
+.scene .box:last-of-type { opacity: 1; }
+.scene .book { position: absolute; left: 2.5cqw; bottom: 5cqh; width: min(24cqw, 52cqh); }
+.scene .sfx { position: absolute; z-index: 4; left: 47cqw; top: 40cqh; rotate: -8deg; font-size: clamp(2rem, 5.4cqw, 4rem); opacity: 0; }
+.jigsaw { position: absolute; right: 4cqw; top: 53cqh; translate: 0 -50%; width: min(67cqw, 132cqh); overflow: visible; }
+.jigsaw path, .jigsaw use { stroke: var(--ink); stroke-linejoin: round; stroke-linecap: round; }
+.jigsaw path { stroke-width: 6; }
+.jigsaw use { fill: none; stroke-width: 2; }
+.jigsaw text { font: 700 29px var(--talk); text-anchor: middle; }
+.jigsaw g { transform-box: fill-box; transform-origin: center; }
+.jigsaw .out { opacity: 0; }
+@container (max-width: 700px) {
+  .jigsaw { right: 3cqw; top: 47cqh; width: 94cqw; }
+  .jigsaw text { font-size: 33px; }
+  .scene .book { left: 50cqw; bottom: 1cqh; width: 32cqh; margin-left: -16cqh; }
+  .scene .sfx { left: 24cqw; top: 38cqh; font-size: 13cqw; }
+}
+
+/* the moon and the hill of the ending */
+.moon { position: absolute; width: var(--size); aspect-ratio: 1; margin-left: calc(var(--size) / -2); border-radius: 50%; background: var(--peach); }
+.hill { position: absolute; left: -10%; right: -10%; border-radius: 50%; background: var(--ink); }
 
 /* ---- a band of sound effects that slides by ---- */
 .band { margin-top: 88px; padding-block: 20px; overflow: clip; border-block: 5px solid var(--line); background: var(--orange); rotate: -1.5deg; margin-inline: -12px; }
@@ -107,7 +108,7 @@ html { overflow-anchor: none; }
           font: 700 1.05rem/1.4 var(--talk); letter-spacing: 0; text-transform: none; rotate: -1.5deg; }
 .kicker .k-ico { border-radius: 0; background: var(--orange); color: var(--ink); }
 .section-head h2 { font: 400 clamp(1.7rem, 1.1rem + 2.6vw, 3rem)/1.12 var(--loud); letter-spacing: -0.01em; }
-:is(.tile, .why div, .swap, .code-peek, .way, .more-box, .faq > details, .note, .dev-card, .term, .callout) {
+:is(.tile, .why div, .code-peek, .way, .more-box, .faq > details, .note, .dev-card, .term, .callout) {
   border: 3px solid var(--line); border-radius: 4px; box-shadow: 6px 6px 0 var(--drop);
 }
 .note { border-top: 12px solid var(--c); }
@@ -122,8 +123,6 @@ html { overflow-anchor: none; }
                 background: radial-gradient(var(--text) 24%, transparent 26%) 0 0 / 11px 11px; mask: linear-gradient(315deg, #000, transparent 38%); }
 .tile { isolation: isolate; }
 .steps li { align-content: start; }
-.swap .sfx { position: absolute; right: 14px; top: 58%; z-index: 2; rotate: 8deg; font-size: 1.7rem; }
-@media (max-width: 520px) { .swap .sfx { top: -16px; } }
 
 /* ---- the ending ---- */
 .ending { position: relative; height: clamp(360px, 46vw, 520px); overflow: clip; container-type: size; border-block: 5px solid var(--line); background: var(--night); color: #fff; }
@@ -167,7 +166,7 @@ html { overflow-anchor: none; }
 
     .tone { animation: tone linear both; animation-timeline: scroll(root); }
     .doodles svg { animation: drift linear both; animation-timeline: view(); }
-    .scene-sort .rays { animation: turn linear both; animation-timeline: view(); animation-range: normal; }
+    .scene .rays { animation: turn linear both; animation-timeline: view(); animation-range: normal; }
 
     /* the opening: the lines turn, the book sinks behind the screenshots */
     .opening .rays { animation: turn linear both; animation-timeline: scroll(root); animation-range: 0 1200px; }
@@ -183,9 +182,8 @@ html { overflow-anchor: none; }
     .spines i:nth-child(4) { animation-range: entry 90px entry 250px; }
     .gesture { animation: pop linear both; animation-timeline: view(); animation-range: entry 0px entry 120px; }
     .gesture.g2 { animation-range: entry 60px entry 180px; } .gesture.g3 { animation-range: entry 120px entry 240px; }
-    .yours { animation: swap-in linear both; animation-timeline: view(); animation-range: entry 80px entry 320px; }
-    .slot .chip.out { animation: strike linear both; animation-timeline: view(); animation-range: entry 80px entry 320px; }
-    .swap .sfx { animation: pop linear both; animation-timeline: view(); animation-range: entry 320px entry 400px; }
+    /* the plugins to add drop in one after another */
+    .more-plugins li { animation: pop linear both; animation-timeline: view(); animation-range: entry calc(20px + var(--i) * 14px) entry calc(120px + var(--i) * 14px); }
 
     /* updating: the line draws across, and each step comes in as the line reaches it */
     .steps { view-timeline: --steps; }
@@ -202,28 +200,26 @@ html { overflow-anchor: none; }
     .ending .book { animation-name: climb; animation-range: entry 45% entry 100%; }
 
     /* the story: the stage stays put while the page scrolls past it (.story is taller than the screen),
-       and that way through (contain 0-100%) plays it. The two scenes lie on top of each other. */
+       and that way through (contain 0-100%) plays it. */
     @media (min-height: 480px) {
-      .story { --stage: min(100vh - 110px, 540px, 125vw); height: calc(var(--stage) + 115vh); view-timeline: --story; }
-      .stage { position: sticky; top: max(80px, (100vh - var(--stage)) / 2); grid-template-columns: minmax(0, 1fr); height: var(--stage); }
-      .scene { grid-area: 1 / 1; height: 100%; }
-      .stage :is(.vol, .file, .spine, .box, .sfx, .book, .moon, .scene-read) { animation: linear both; animation-timeline: --story; }
+      .story { --stage: min(100vh - 110px, 560px, 135vw); height: calc(var(--stage) + 130vh); view-timeline: --story; }
+      .stage { position: sticky; top: max(80px, (100vh - var(--stage)) / 2); height: var(--stage); }
+      .scene { height: 100%; }
+      .scene :is(.box, .sfx, .book), .jigsaw :is(.part, .out, .mine, .add) { animation: linear both; animation-timeline: --story; }
 
-      /* the files lie about, then each flies to its place and is a book */
-      .stage .vol { animation-name: fly; animation-range: contain calc(8% + var(--i) * 5%) contain calc(20% + var(--i) * 5%); }
-      .stage .file { animation-name: file-out; animation-range: contain calc(16% + var(--i) * 5%) contain calc(20% + var(--i) * 5%); }
-      .stage .spine { animation-name: spine-in; animation-range: contain calc(16% + var(--i) * 5%) contain calc(20% + var(--i) * 5%); }
-      .scene-sort .box { animation-name: fade-out; animation-range: contain 36% contain 42%; }
-      .scene-sort .box + .box { left: 4cqw; right: auto; animation-name: pop; animation-range: contain 46% contain 51%; }
-      .scene-sort .sfx { animation-name: flash; animation-range: contain 14% contain 40%; }
-      .scene-sort .book { animation-name: hop; animation-range: contain 8% contain 46%; }
-
-      /* night falls: the second panel is drawn over the first, on a slant */
-      .stage .scene-read { animation-name: wipe; animation-range: contain 56% contain 72%; }
-      .scene-read .moon { animation-name: moonrise; animation-range: contain 62% contain 84%; }
-      .scene-read .book { animation-name: climb; animation-range: contain 70% contain 86%; }
-      .scene-read .box { animation-name: pop; animation-range: contain 84% contain 89%; }
-      .scene-read .sfx { animation-name: pop; animation-range: contain 90% contain 95%; }
+      /* the built-in pieces come together while it scrolls in */
+      .jigsaw .part { animation-name: fly; animation-range: entry calc(45% + var(--i) * 3%) contain calc(6% + var(--i) * 1.4%); }
+      .scene .box:nth-of-type(1) { animation-name: say-first; animation-range: entry 60% contain 25%; }
+      /* one goes, and yours takes its place */
+      .scene .box:nth-of-type(2) { animation-name: say; animation-range: contain 25% contain 43%; }
+      .jigsaw .out { animation-name: thrown-out; animation-range: contain 27% contain 43%; }
+      .scene .box:nth-of-type(3) { animation-name: say; animation-range: contain 43% contain 64%; }
+      .jigsaw .mine { animation-name: click-in; animation-range: contain 42% contain 55%; }
+      .scene .sfx { animation-name: flash; animation-range: contain 54% contain 68%; }
+      /* then more of them */
+      .scene .box:nth-of-type(4) { animation-name: pop; animation-range: contain 64% contain 68%; }
+      .jigsaw .add { animation-name: add-on; animation-range: contain calc(65% + var(--i) * 6%) contain calc(75% + var(--i) * 6%); }
+      .scene .book { animation-name: hop; animation-range: contain 42% contain 96%; }
     }
   }
 }
@@ -238,12 +234,13 @@ html { overflow-anchor: none; }
 @keyframes slide { from { translate: 0; } to { translate: -45%; } }
 @keyframes stamp { from { opacity: 0; scale: 1.7; rotate: -12deg; } }
 @keyframes fly { from { translate: var(--x) var(--y); rotate: var(--r); } }
-@keyframes file-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes spine-in { from { opacity: 0; scale: 1 0.3; } }
-@keyframes fade-out { to { opacity: 0; } }
+@keyframes thrown-out { from { opacity: 1; } 25% { opacity: 1; translate: 0 -26px; rotate: -7deg; } 85% { opacity: 1; } to { opacity: 0; translate: -190px 380px; rotate: -70deg; } }
+@keyframes click-in { from { opacity: 0; translate: 380px -330px; rotate: 60deg; } 15% { opacity: 1; } 85% { translate: 0 -14px; rotate: 0deg; } }
+@keyframes add-on { from { opacity: 0; translate: 0 260px; rotate: var(--r); } 20% { opacity: 1; } 85% { translate: 0 12px; rotate: 0deg; } }
+@keyframes say-first { from { opacity: 0; } 20%, 90% { opacity: 1; } to { opacity: 0; } }
+@keyframes say { from { opacity: 0; scale: 0.4; } 18%, 88% { opacity: 1; scale: 1; } to { opacity: 0; } }
 @keyframes flash { 0%, 100% { opacity: 0; scale: 0.6; } 25%, 75% { opacity: 1; scale: 1; } }
 @keyframes hop { 0%, 33%, 66%, 100% { translate: 0; } 16%, 50%, 83% { translate: 0 -7cqh; rotate: 4deg; } }
-@keyframes wipe { from { clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%); } to { clip-path: polygon(-30% 0, 130% 0, 100% 100%, -60% 100%); } }
 @keyframes moonrise { from { translate: 0 80cqh; } }
 @keyframes climb { from { translate: 0 75cqh; } }
 @keyframes grow-x { from { scale: 0 1; } }
@@ -255,5 +252,3 @@ html { overflow-anchor: none; }
 @keyframes pop { from { opacity: 0; scale: 0.4; } }
 @keyframes flatten { from { transform: rotateX(14deg) scale(0.94); } to { transform: none; } }
 @keyframes float-up { from { translate: 0 50px; } to { translate: 0 -24px; } }
-@keyframes swap-in { from { opacity: 0; translate: 90px -40px; rotate: 24deg; } }
-@keyframes strike { from { opacity: 1; text-decoration-color: transparent; } }
