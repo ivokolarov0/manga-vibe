@@ -54,6 +54,7 @@ import httpx
 
 from app import config
 from app.i18n import N_
+from app.metadata.http import TooBig, read_up_to
 
 log = logging.getLogger("mangavibe.update")
 
@@ -568,11 +569,19 @@ def _reuse_deps(extra: list[str], deps: Path) -> set[str]:
     return have
 
 
+# the most a version's download may be (it's about 4 MB): far more than it should ever need, since a version
+# above it could never be installed by the ones before it
+MAX_DOWNLOAD = 200 * 1024 * 1024
+
+
 def _download(sha: str, dest: Path) -> None:
-    with _client() as c:
-        r = c.get(f"https://codeload.github.com/{config.UPDATE_REPO}/tar.gz/{sha}")
+    with _client() as c, c.stream("GET", f"https://codeload.github.com/{config.UPDATE_REPO}/tar.gz/{sha}") as r:
         r.raise_for_status()
-        data = r.content
+        try:
+            data = read_up_to(r, MAX_DOWNLOAD)
+        except TooBig:
+            size = f"{MAX_DOWNLOAD / 1024 / 1024:g} MB"
+            raise RuntimeError(f"The download is larger than {size}, so it can't be the app") from None
     _extract(data, dest)
 
 

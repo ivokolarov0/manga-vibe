@@ -42,6 +42,10 @@ Docker and every install first; the Windows app and the Mac app have their own s
   `….ts.net`), so a website can't pretend to be it. If you open it by a name of your own, such as
   `manga.example.com` behind a reverse proxy, either set `ALLOWED_HOSTS=manga.example.com` and
   restart, or open MangaVibe by its IP address and switch on **Accounts** in **Settings → Plugins**.
+- **MangaVibe stays empty or is refused inside a dashboard** (Homarr, Home Assistant, Organizr...): only
+  a dashboard on the same server, or one with a home network name (`home.local`, `dash.home.arpa`), may
+  show MangaVibe in its page. For another address, set `FRAME_SITES` to the dashboard's, e.g.
+  `FRAME_SITES=https://home.example.com` or `FRAME_SITES=http://192.168.1.20:*`, and restart.
 - **A file is broken or can't be read:** it's listed in **Settings → Needs attention → Errors**, with
   what's inside it. Replace the file; the next scan picks the new one up.
 - **A new version doesn't start:** after 3 failed starts in a row, MangaVibe goes back to the previous

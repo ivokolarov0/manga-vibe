@@ -59,6 +59,7 @@ import httpx
 from sqlalchemy.orm import Session
 
 from app import config
+from app.metadata.http import TooBig, read_up_to
 from app.plugins import Plugin, manager
 
 log = logging.getLogger("mangavibe.plugin_updates")
@@ -298,23 +299,11 @@ def ask_github[T](db: Session, repo: str, ask: Callable[[httpx.Client], T], priv
         raise first from None
 
 
-class TooBig(Exception):
-    pass
-
-
 def download(client: httpx.Client, url: str, limit: int) -> bytes:
-    """GET url, stopping as soon as the answer passes `limit` bytes (TooBig): a host that sends
-    gigabytes isn't kept in memory first. Raises httpx errors."""
+    """GET url, stopping as soon as the answer passes `limit` bytes (TooBig). Raises httpx errors."""
     with client.stream("GET", url) as r:
         r.raise_for_status()
-        if int(r.headers.get("content-length") or 0) > limit:
-            raise TooBig()
-        out = bytearray()
-        for chunk in r.iter_bytes():
-            out += chunk
-            if len(out) > limit:
-                raise TooBig()
-        return bytes(out)
+        return read_up_to(r, limit)
 
 
 def _json(c: httpx.Client, url: str) -> Any:

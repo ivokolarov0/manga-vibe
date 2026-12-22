@@ -575,17 +575,9 @@ msgstr "自動スクロール"
 msgid "Auto-scroll after a touch"
 msgstr "タッチ後の自動スクロール"
 
-#: app/api/system.py
-msgid "Auto-scroll after a touch: resume or pause"
-msgstr "タッチ後の自動スクロール：再開か一時停止"
-
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Auto-scroll speed"
 msgstr "自動スクロールの速さ"
-
-#: app/api/system.py
-msgid "Auto-scroll speed: 1 to 10"
-msgstr "自動スクロールの速さ：1〜10"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Automatic"
@@ -1297,10 +1289,6 @@ msgstr "表紙に使う画像"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Crop borders"
 msgstr "余白をカット"
-
-#: app/api/system.py
-msgid "Crop borders: off or on"
-msgstr "余白をカット：オフかオン"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -2315,7 +2303,7 @@ msgstr "この一覧から隠しました。「無視した項目を表示」で
 msgid "Hide controls after"
 msgstr "操作ボタンを隠すまで"
 
-#: app/api/system.py
+#: app/api/setting_rules.py
 msgid "Hide controls after: 0 (never) or {min} to {max} seconds"
 msgstr "操作ボタンを隠すまで：0（隠さない）または {min}〜{max} 秒"
 
@@ -2374,6 +2362,10 @@ msgstr "ホーム"
 #: app/contracts/__init__.py app/plugins/builtin/home_page/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Home page"
 msgstr "ホームページ"
+
+#: app/api/setting_rules.py
+msgid "Home page rows: the lists of row ids order and hidden"
+msgstr "ホームページの行：行 ID のリスト order と hidden"
 
 #: app/plugins/builtin/release_calendar/__init__.py
 msgid "Home: Coming up"
@@ -3249,7 +3241,7 @@ msgstr "メタデータを削除しました"
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr "メタデータの提供元に接続できません。{time} に再試行します"
 
-#: app/api/system.py
+#: app/api/setting_rules.py
 msgid "Metadata sources' order: a list of plugin ids"
 msgstr "メタデータソースの順番：プラグイン ID のリスト"
 
@@ -5698,10 +5690,6 @@ msgstr "2つに分割"
 msgid "Split order"
 msgstr "分割の順番"
 
-#: app/api/system.py
-msgid "Split order: right, left or auto"
-msgstr "分割の順番：right、left または auto"
-
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
 msgstr "安定版"
@@ -6627,13 +6615,9 @@ msgstr "不明"
 msgid "Unknown action"
 msgstr "不明な操作"
 
-#: app/api/series.py app/api/system.py
+#: app/api/series.py
 msgid "Unknown books view"
 msgstr "不明な巻の表示"
-
-#: app/api/system.py
-msgid "Unknown progress line place"
-msgstr "進行状況ラインの位置が不明です"
 
 #: app/api/series.py
 msgid "Unknown reader mode"
@@ -6647,10 +6631,6 @@ msgstr "不明な読み方"
 msgid "Unknown reading status"
 msgstr "不明な読書状況"
 
-#: app/api/system.py
-msgid "Unknown ribbon place"
-msgstr "しおりひもの位置が不明です"
-
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr "不明な項目"
@@ -6658,10 +6638,6 @@ msgstr "不明な項目"
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"
 msgstr "状況不明"
-
-#: app/api/system.py
-msgid "Unknown wood"
-msgstr "不明な木材"
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Unlock"
@@ -7138,10 +7114,6 @@ msgstr "理由"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Wide pages"
 msgstr "見開きページ"
-
-#: app/api/system.py
-msgid "Wide pages: whole, split or turn"
-msgstr "見開きページ：そのまま、分割、回転"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "With a key"
@@ -7732,6 +7704,18 @@ msgstr "{row}はホームで非表示です"
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
 msgstr "{row}をホームに表示します"
+
+#: app/api/setting_rules.py
+msgid "{setting}: a whole number from {min} to {max}"
+msgstr "{setting}：{min} から {max} までの整数"
+
+#: app/api/setting_rules.py
+msgid "{setting}: one of {values}"
+msgstr "{setting}：{values} のいずれか"
+
+#: app/api/setting_rules.py
+msgid "{setting}: true or false"
+msgstr "{setting}：true または false"
 
 #: app/plugins/builtin/want_to_read/__init__.py
 msgid "{site}: an answer of an unexpected shape"

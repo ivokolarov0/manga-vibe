@@ -75,13 +75,8 @@ def _get(url: str, limit: int, seen: dict) -> bytes | None:
                         continue
                     if r.status_code != 200:
                         return None
-                    data = b""
-                    for chunk in r.iter_bytes():
-                        data += chunk
-                        if len(data) > limit:
-                            return None
-                    return data
-        except httpx.HTTPError:
+                    return http.read_up_to(r, limit)
+        except (httpx.HTTPError, http.TooBig):
             return None
     return None
 

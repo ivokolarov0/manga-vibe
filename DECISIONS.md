@@ -2445,6 +2445,23 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   so all of it was worked out for each request. With it, as after any scan, the page takes 18 ms.
 - **Scripts aren't minified**: gzip does most of it, and it would need a build step.
 
+## Hardening, after the review (#550–#552)
+
+- **Dashboards at home keep working** (`app/security_headers.py`): people do show MangaVibe in a frame. The page may
+  be framed by anything on the same server (any port) and by the home network's names; other addresses go in
+  `FRAME_SITES`. An environment variable, like `ALLOWED_HOSTS`. Tailscale's and FRITZ!Box's names aren't in it: those
+  can be public websites. `X-Frame-Options` can't say any of this, so only `frame-ancestors` is sent.
+- **The rest of the Content-Security-Policy is only reported**, in the browser's console. With inline scripts, Alpine
+  and `new Function` it can't forbid either of those, so all it would stop is code and requests to other sites,
+  which a plugin may need. To enforce it, the plugins have to be looked at first.
+- **Links and pictures on other sites don't learn the address** (`Referrer-Policy: same-origin`). Not `no-referrer`:
+  the browser then sends `Origin: null` with some changes, which CrossSiteGuard refuses.
+- **Downloads stop at a size** (`read_up_to`, `app/metadata/http.py`): 32 MB for a file (`ctx.http.get_bytes`; a
+  plugin can ask for more, Plugin API 92), 200 MB for the app's own update. The update is about 4 MB; its limit is
+  that far off because a version above it could never be installed by the ones before it.
+- **One table says what each setting can be** (`app/api/setting_rules.py`). A value from before it is left as it was
+  saved. The choices are the ones Settings offers and a test compares the two, so neither can fall behind.
+
 ## Notifications: an inbox the app and plugins send to (issue #513)
 
 - **Per person** (owner's choice): a notification for everyone or the admins is a row for each account, so each

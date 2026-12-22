@@ -193,7 +193,7 @@ function setTheme(choice) {
   return applyTheme();
 }
 
-/* The library's "per page" choices (as PAGE_SIZES in app/api/system.py) and the fixed column counts of
+/* The library's "per page" choices (as PAGE_SIZES in app/api/setting_rules.py) and the fixed column counts of
    Settings → Display → Grid columns: the sizes fill whole rows in most of these. */
 const PAGE_SIZES = [40, 80, 120];
 const GRID_COLUMNS = [4, 5, 6, 8, 10, 12];

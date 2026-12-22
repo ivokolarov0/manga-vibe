@@ -98,7 +98,7 @@ def test_the_bookshelf_settings(client):
     finally:
         client.put("/api/settings", json=SHELF_DEFAULTS)
     # the server's limits and woods are the page's (js/bookcase.js)
-    from app.api.system import SHELF_LIMITS, SHELF_RIBBONS, SHELF_WOODS
+    from app.api.setting_rules import SHELF_LIMITS, SHELF_RIBBONS, SHELF_WOODS
 
     js = (Path(__file__).resolve().parents[1] / "app/web/static/js/bookcase.js").read_text(encoding="utf-8")
     for key, (lo, hi) in SHELF_LIMITS.items():

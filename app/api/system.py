@@ -2,7 +2,6 @@
 
 import html
 import logging
-import math
 import os
 import string
 from collections.abc import Callable
@@ -29,6 +28,7 @@ from app import (
 )
 from app.i18n import t
 from app.api.common import Route, error_text, get_or_404
+from app.api.setting_rules import AUTOHIDE_MAX, AUTOHIDE_MIN, PAGE_SIZES, SettingError, checked, number
 from app.users import manage
 from app.api.filters import visible_series
 from app.db import get_db, get_setting, prefetch_settings, set_setting
@@ -55,6 +55,7 @@ from app.scanner.parser import natural_key
 router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
 
+# every setting needs a rule for what can be saved too: RULES in app/api/setting_rules.py
 DEFAULT_SETTINGS = {
     "language": "auto",  # the app's language: auto (the browser's) | en | bg | de | ja ... (app/i18n.py)
     "title_language": "english",  # english | romaji | native
@@ -354,59 +355,24 @@ PERSONAL_SETTINGS = {
     "home_layout",
 }
 
-# The "per page" choices: they divide evenly by 2, 4, 5, 8 and 10 columns (120 also by 3, 6 and 12), so
-# the last row of a page is full at most widths. Sizes saved before (30, 60) map to the next one up.
-PAGE_SIZES = (40, 80, 120)
-
 
 def _page_size(v: Any) -> int:
-    try:
-        v = int(v)
-    except (TypeError, ValueError):
+    """A saved library_page_size as one of the choices: a size no longer offered is the next one up."""
+    n = number(v)
+    if n is None:
         return DEFAULT_SETTINGS["library_page_size"]
-    return v if v in PAGE_SIZES else next((n for n in PAGE_SIZES if n >= v), PAGE_SIZES[-1])
-
-
-# "Hide controls after" (reader_autohide): 0 is never, else at least half a second (shorter would hide the
-# bars before they can be used) and at most an hour
-AUTOHIDE_MIN, AUTOHIDE_MAX = 0.5, 3600
-
-
-def _autohide_number(v: Any) -> float | None:
-    """reader_autohide as a number (int when whole), or None when it isn't one."""
-    if isinstance(v, bool):
-        return None
-    try:
-        n = float(v)
-    except (TypeError, ValueError):
-        return None
-    if not math.isfinite(n):  # nan, inf, -inf
-        return None
-    return int(n) if n.is_integer() else n
+    return next((size for size in PAGE_SIZES if size >= n), PAGE_SIZES[-1])
 
 
 def _autohide(v: Any) -> float:
     """A saved reader_autohide as the reader uses it: anything not a positive number is never (0), and
     a time too short or too long is brought into range."""
-    n = _autohide_number(v)
+    n = number(v)
     if n is None or n <= 0:
         return 0
     return min(max(n, AUTOHIDE_MIN), AUTOHIDE_MAX)
 
 
-SCROLL_SPEEDS = {str(n) for n in range(1, 11)}  # auto-scroll's speed steps (#399), image_reader.js SPEEDS
-BOOK_VIEWS = ("grid", "list", "shelf")  # a series page's books: covers, rows, books on a bookcase (#337)
-# where the reader's thin progress line goes (#363): along that edge of the screen, or nowhere
-READER_PROGRESS = ("bottom", "top", "left", "right", "hidden")
-# Settings -> Display -> Bookshelf (#351): how the Shelf view stands its books, whole numbers within these
-# (js/bookcase.js has the same): the turn in degrees (0 covers out ... 90 spines out), a book's height in
-# px, how much of a cover the book before it hides in %, how high the eye is above the row in px; and
-# the wood
-SHELF_LIMITS = {"shelf_turn": (0, 90), "shelf_height": (160, 520), "shelf_overlap": (0, 55), "shelf_eye": (0, 420)}
-SHELF_WOODS = ("oak", "walnut", "birch", "white")
-# where the ribbon of the volume being read shows: on the face that shows more at the turn, or always the
-# spine, or always the cover (both at once looked bad on a turned book)
-SHELF_RIBBONS = ("auto", "spine", "cover")
 # the spine sizes before (shelf_spine_size, #346) and the heights they were
 OLD_SPINE_SIZES = {"small": 196, "medium": 368, "large": 490}
 
@@ -422,21 +388,6 @@ def _shelf_height(db: Session) -> Any:
         if old in OLD_SPINE_SIZES:
             return OLD_SPINE_SIZES[old]
     return DEFAULT_SETTINGS["shelf_height"]
-
-
-def _check_shelf(known: dict) -> None:
-    for k, (lo, hi) in SHELF_LIMITS.items():
-        if k in known:
-            v = known[k]
-            # a float only when whole: NaN and Infinity (which JSON bodies may carry) are not
-            whole = isinstance(v, int) or (isinstance(v, float) and v.is_integer())
-            if isinstance(v, bool) or not whole or not lo <= v <= hi:
-                raise HTTPException(400, f"{k}: a whole number from {lo} to {hi}")
-            known[k] = int(v)
-    if "shelf_wood" in known and known["shelf_wood"] not in SHELF_WOODS:
-        raise HTTPException(400, "Unknown wood")
-    if "shelf_ribbon" in known and known["shelf_ribbon"] not in SHELF_RIBBONS:
-        raise HTTPException(400, "Unknown ribbon place")
 
 
 def personal_setting(db: Session, key: str) -> Any:
@@ -488,40 +439,10 @@ def put_settings(body: dict, db: Session = Depends(get_db)) -> dict:
     known = {k: v for k, v in body.items() if k in DEFAULT_SETTINGS}
     if any(k not in PERSONAL_SETTINGS for k in known) and not users.current().can_manage:
         raise HTTPException(403, "Only an admin can change these settings")
-    if "reader_autohide" in known:
-        n = _autohide_number(known["reader_autohide"])
-        if n is None or not (n == 0 or AUTOHIDE_MIN <= n <= AUTOHIDE_MAX):
-            raise HTTPException(
-                400, t("Hide controls after: 0 (never) or {min} to {max} seconds", min=AUTOHIDE_MIN, max=AUTOHIDE_MAX)
-            )
-        known["reader_autohide"] = n
-    if "series_book_view" in known and known["series_book_view"] not in BOOK_VIEWS:
-        raise HTTPException(400, "Unknown books view")
-    if "reader_progress" in known and known["reader_progress"] not in READER_PROGRESS:
-        raise HTTPException(400, "Unknown progress line place")
-    if "reader_crop" in known and known["reader_crop"] not in ("off", "on"):
-        raise HTTPException(400, "Crop borders: off or on")
-    if "reader_wide" in known and known["reader_wide"] not in ("whole", "split", "turn"):
-        raise HTTPException(400, "Wide pages: whole, split or turn")
-    if "reader_split_order" in known and known["reader_split_order"] not in ("right", "left", "auto"):
-        raise HTTPException(400, "Split order: right, left or auto")
-    if "reader_scroll_speed" in known:
-        v = known["reader_scroll_speed"]
-        if isinstance(v, bool) or not isinstance(v, (int, float, str)) or str(v).strip() not in SCROLL_SPEEDS:
-            raise HTTPException(400, "Auto-scroll speed: 1 to 10")
-        known["reader_scroll_speed"] = int(str(v).strip())
-    if "reader_scroll_touch" in known and known["reader_scroll_touch"] not in ("resume", "pause"):
-        raise HTTPException(400, "Auto-scroll after a touch: resume or pause")
-    _check_shelf(known)
-    if "home_layout" in known:
-        from app.api.home import clean_layout
-
-        known["home_layout"] = clean_layout(known["home_layout"])
-    if "metadata_order" in known:
-        v = known["metadata_order"]
-        if not isinstance(v, list) or len(v) > 100 or any(not isinstance(x, str) or not 0 < len(x) <= 64 for x in v):
-            raise HTTPException(400, "Metadata sources' order: a list of plugin ids")
-        known["metadata_order"] = list(dict.fromkeys(v))  # each once
+    try:
+        known = checked(known)  # all of them before any is saved
+    except SettingError as e:
+        raise HTTPException(400, str(e)) from None
     # the app's settings in the activity log, with the old and new value; each person's own (the theme,
     # the reader) are theirs, not the admin's business
     changed = {
