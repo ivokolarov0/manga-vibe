@@ -59,6 +59,9 @@ def home_page() -> str:
     if "<!--MV_ICONS-->" not in html:
         raise SystemExit("home.html no longer has the <!--MV_ICONS--> line website.py puts the icons in")
     html = html.replace("<!--MV_ICONS-->", icons, 1)
+    if "<!--MV_JIGSAW-->" not in html:
+        raise SystemExit("home.html no longer has the <!--MV_JIGSAW--> line website.py puts the jigsaw in")
+    html = html.replace("<!--MV_JIGSAW-->", (HERE / "puzzle.svg").read_text(encoding="utf-8"), 1)
     return MARKDOWN.sub(embed, html).replace("%API_VERSION%", str(api_version()))
 
 
