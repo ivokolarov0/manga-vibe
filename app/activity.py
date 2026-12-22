@@ -22,12 +22,12 @@ import json
 import logging
 import re
 from contextvars import ContextVar
-from datetime import datetime, UTC
 from typing import Any
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app import users
+from app.times import iso_seconds, now
 
 log_ = logging.getLogger("mangavibe.activity")
 
@@ -146,7 +146,7 @@ def entry_of(kind: str, summary: str = "", target: tuple | None = None, details:
     if len(json.dumps(details, ensure_ascii=False)) > MAX_DETAILS:
         details = {"note": "too long to keep"}
     return {
-        "at": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "at": iso_seconds(now()),
         "user_id": None if who is None else who.id,
         "user_name": "" if who is None else who.name,
         "ip": ip,

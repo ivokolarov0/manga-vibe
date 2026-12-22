@@ -1,7 +1,7 @@
 """Database tables (SPEC section 5). All fields exist now; later phases fill them."""
 
 from collections.abc import Callable, Iterable
-from datetime import datetime, UTC
+from datetime import datetime
 from typing import Any, NoReturn
 
 from sqlalchemy import (
@@ -23,9 +23,7 @@ from sqlalchemy import (
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, object_session, relationship
 
-
-def now() -> datetime:
-    return datetime.now(UTC)
+from app.times import now
 
 
 class Base(DeclarativeBase):

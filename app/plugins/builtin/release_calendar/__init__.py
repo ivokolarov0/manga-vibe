@@ -23,7 +23,7 @@ Its API, at /api/plugins/release-calendar/api/:
 import threading
 import time
 from collections.abc import Collection
-from datetime import date, datetime, timedelta, UTC
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -43,6 +43,7 @@ from app.plugins.sdk import (
     http,
     numberings,
     poster_version,
+    stored_now,
     t,
     title_lang,
     tn,
@@ -96,10 +97,6 @@ def ensure_tables(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
 
 
-def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
-
-
 # ---------------------------------------------------------------- asking MangaUpdates
 
 
@@ -150,7 +147,7 @@ def prune(db: Session) -> int:
 def due(db: Session, now: datetime | None = None) -> list[tuple[int, str]]:
     """[(series id, MangaUpdates id)] to ask now, the ones followed first: never asked, or asked long enough
     ago; finished, cancelled and missing series never."""
-    now = now or _now()
+    now = now or stored_now()
     rows = checked_series(db)
     checked = {r.series_id: (r.checked_at, r.mu_id) for r in db.execute(select(release_series)).all()}
     followed = followed_ids(db)
@@ -183,7 +180,7 @@ def store(db: Session, series_id: int, mu_id: str, rows: list[dict], today: date
     guess = cadence.estimate(rows, today)
     values = {
         "mu_id": mu_id,
-        "checked_at": _now(),
+        "checked_at": stored_now(),
         "next_date": guess and guess["date"],
         "next_chapter": guess and guess["chapter"],
         "every": guess and guess["every"],

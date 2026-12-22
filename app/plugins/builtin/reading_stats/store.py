@@ -41,7 +41,7 @@ from sqlalchemy import (
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
-from app.plugins.sdk import has_table
+from app.plugins.sdk import has_table, stored_time
 
 IDLE = 300  # seconds without a page before a session ends (and the gap isn't counted)
 JUMP_PACE = 1  # seconds per page at most a save counts as read (a slider jump isn't reading) ...
@@ -83,12 +83,6 @@ def forget_user(db: Session, user_id: int) -> None:
         db.execute(delete(table).where(table.c.user_id == user_id))
 
 
-def _utc(iso: str) -> datetime:
-    """An ISO time as naive UTC (how the table keeps it)."""
-    at = datetime.fromisoformat(iso.replace("Z", "+00:00"))
-    return (at.astimezone(UTC) if at.tzinfo else at).replace(tzinfo=None)
-
-
 def record(db: Session, ev: dict) -> None:
     """One page read (the on_page_read event). Not committed."""
     try:
@@ -100,7 +94,7 @@ def record(db: Session, ev: dict) -> None:
 
 
 def _record(db: Session, ev: dict) -> None:
-    at, uid, book = _utc(ev["at"]), ev["user_id"], ev["book_id"]
+    at, uid, book = stored_time(ev["at"]), ev["user_id"], ev["book_id"]
     page, previous = int(ev["page"]), ev.get("previous")
     forward = max(0, page - previous) if previous is not None else 0
     done = {"chapters": 0, "volumes": 0}
@@ -343,7 +337,7 @@ def year_bounds(year: int, tz: tzinfo) -> tuple[datetime, datetime]:
     """The UTC times a local calendar year starts and ends (naive)."""
 
     def utc(d: date) -> datetime:
-        return datetime.combine(d, datetime.min.time(), tz).astimezone(UTC).replace(tzinfo=None)
+        return stored_time(datetime.combine(d, datetime.min.time(), tz))
 
     return utc(date(year, 1, 1)), utc(date(year + 1, 1, 1))
 

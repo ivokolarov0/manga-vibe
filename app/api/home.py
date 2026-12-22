@@ -17,8 +17,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-from app.api import filters
-from app.api.common import Route, latest_labels, load_states, series_card, series_counts, title_lang
+from app.api.cards import library_cards
+from app.api.common import Route, title_lang
 from app.api.filters import visible_series
 from app.db import get_db
 from app.i18n import N_, t
@@ -122,21 +122,7 @@ def series_cards(db: Session, request: Request, rows: Iterable[Any]) -> list[dic
             Series.id.in_(ids), Series.missing_since.is_(None), *visible_series(db, request)
         )
     }
-    page = [found[i] for i in ids if i in found]
-    load_states(db, page)
-    counts, lang = series_counts(db, [s.id for s in page]), title_lang(db)
-    have_of = filters.collections(db, [s for s in page if s.publication_status == "FINISHED"])
-    latest_of = latest_labels(db, [s.id for s in page])
-    from app.api.series import _utc_seconds
-
-    out = []
-    for s in page:
-        card = series_card(s, counts[s.id], lang)
-        card["incomplete"] = have_of.get(s.id, {}).get("state") == "incomplete"
-        card["latest"] = latest_of.get(s.id)
-        card["updated_at"] = _utc_seconds(s.updated_at)
-        out.append(card)
-    return out
+    return library_cards(db, [found[i] for i in ids if i in found], title_lang(db))
 
 
 def core_items(db: Session, request: Request, key: str) -> list[dict]:

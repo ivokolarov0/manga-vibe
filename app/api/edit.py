@@ -2,7 +2,7 @@
 
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
@@ -102,6 +102,13 @@ SIMPLE = [
     "chapters_total",
     "average_score",
 ]
+# the series' metadata, by hand (the Edit dialog) or a plugin's (ctx.edit_metadata, Plugin API 75, #482; "extra" too)
+EDITABLE = (*SIMPLE, "authors", "genres", "tags", "links")
+
+
+def _lock_of(field: str) -> str:
+    """The name in Series.locked_fields that locks a field: genres and tags have one lock."""
+    return "tags" if field == "genres" else field
 
 
 def _clean(v: Any) -> Any:
@@ -113,41 +120,43 @@ def _clean(v: Any) -> Any:
     return v
 
 
-@router.put("/series/{series_id}/metadata", dependencies=[manage])
-def edit_metadata(series_id: int, body: MetadataEdit, db: Session = Depends(get_db)) -> dict:
-    s = get_or_404(db, Series, series_id)
-    locked = set(s.locked_fields or [])
-    sent = body.model_fields_set - {"unlock", "lock", "collection_complete", "edition_volumes"}
-    locked |= set(body.lock)
-    if body.collection_complete is not None:
-        s.collection_complete = body.collection_complete
-    if body.edition_volumes is not None:
-        s.edition_volumes = body.edition_volumes or None
+def _set_fields(db: Session, s: Series, body: MetadataEdit, fields: Collection[str]) -> None:
+    """Put these of body's fields (EDITABLE's) on the series, cleaned up. The locks are the caller's business."""
     for f in SIMPLE:
-        if f in sent:
+        if f in fields:
             v = _clean(getattr(body, f))
             if f == "synonyms":
                 v = v or []
             if f == "publication_status":
                 v = v or "UNKNOWN"
             setattr(s, f, v)
-            locked.add(f)
-    if "authors" in sent:
+    if "authors" in fields:
         s.authors = [{"name": a.name.strip(), "role": a.role.strip()} for a in body.authors or []]
-        locked.add("authors")
-    if "genres" in sent or "tags" in sent:
+    if "genres" in fields or "tags" in fields:
         now_tags = _tags(db, s)  # keep the half that wasn't sent
-        genres = _clean(body.genres) if "genres" in sent else [n for n, k in now_tags if k == "genre"]
-        tags = _clean(body.tags) if "tags" in sent else [n for n, k in now_tags if k != "genre"]
+        genres = _clean(body.genres) if "genres" in fields else [n for n, k in now_tags if k == "genre"]
+        tags = _clean(body.tags) if "tags" in fields else [n for n, k in now_tags if k != "genre"]
         metadata.set_tags(db, s, genres or [], [{"name": t} for t in tags or []])
-        locked.add("tags")
+    if "links" in fields:
+        metadata.set_links(db, s, [{"site": link.site.strip(), "url": link.url} for link in body.links or []])
+    if "title_romaji" in fields or "title_english" in fields:
+        s.sort_title = (s.title_romaji or s.title_english or s.folder_name).lower()
+
+
+@router.put("/series/{series_id}/metadata", dependencies=[manage])
+def edit_metadata(series_id: int, body: MetadataEdit, db: Session = Depends(get_db)) -> dict:
+    s = get_or_404(db, Series, series_id)
+    locked = set(s.locked_fields or [])
+    sent = body.model_fields_set & set(EDITABLE)
+    if body.collection_complete is not None:
+        s.collection_complete = body.collection_complete
+    if body.edition_volumes is not None:
+        s.edition_volumes = body.edition_volumes or None
+    _set_fields(db, s, body, sent)
+    if sent & {"genres", "tags"}:
         db.flush()
         rating.refresh(db, s)  # e.g. Ecchi added by hand (#404)
-    if "links" in sent:
-        metadata.set_links(db, s, [{"site": link.site.strip(), "url": link.url} for link in body.links or []])
-        locked.add("links")
-    if "title_romaji" in sent or "title_english" in sent:
-        s.sort_title = (s.title_romaji or s.title_english or s.folder_name).lower()
+    locked |= {_lock_of(f) for f in sent} | set(body.lock)
     locked -= set(body.unlock)
     s.locked_fields = sorted(locked)
     db.commit()
@@ -160,10 +169,6 @@ def edit_metadata(series_id: int, body: MetadataEdit, db: Session = Depends(get_
             details={"fields": fields, **({"unlocked": sorted(body.unlock)} if body.unlock else {})},
         )
     return {"ok": True, "locked_fields": s.locked_fields}
-
-
-# what a plugin may change with ctx.edit_metadata (Plugin API 75, #482): the Edit dialog's fields, and "extra"
-PLUGIN_FIELDS = (*SIMPLE, "authors", "genres", "tags", "links")
 
 
 def _check_extra(extra: object) -> None:
@@ -253,51 +258,23 @@ def edit_for_plugin(db: Session, s: Series, fields: dict, plugin_id: str) -> dic
     ValidationError is one) before anything changes."""
     fields = dict(fields)
     extra = fields.pop("extra", None)
-    unknown = set(fields) - set(PLUGIN_FIELDS)
+    unknown = set(fields) - set(EDITABLE)
     if unknown:
         raise ValueError(f"Not a metadata field a plugin can change: {', '.join(sorted(unknown))}")
     if extra is not None:
         _check_extra(extra)
     body = MetadataEdit.model_validate(fields)
-    sent = body.model_fields_set
+    sent = [f for f in EDITABLE if f in body.model_fields_set]
     locked = set(s.locked_fields or [])
-    changed: list[str] = []
-    skipped: list[str] = []
-
-    def free(field: str, lock_name: str | None = None) -> bool:
-        if (lock_name or field) in locked:
-            skipped.append(field)
-            return False
-        changed.append(field)
-        return True
-
-    for f in SIMPLE:
-        if f in sent and free(f):
-            v = _clean(getattr(body, f))
-            if f == "synonyms":
-                v = v or []
-            if f == "publication_status":
-                v = v or "UNKNOWN"
-            setattr(s, f, v)
-    if "authors" in sent and free("authors"):
-        s.authors = [{"name": a.name.strip(), "role": a.role.strip()} for a in body.authors or []]
-    tag_fields = [f for f in ("genres", "tags") if f in sent]
-    tags_free = [free(f, "tags") for f in tag_fields]  # each one listed, changed or locked
-    if tag_fields and all(tags_free):
-        now_tags = _tags(db, s)  # keep the half that wasn't sent
-        genres = _clean(body.genres) if "genres" in sent else [n for n, k in now_tags if k == "genre"]
-        tags = _clean(body.tags) if "tags" in sent else [n for n, k in now_tags if k != "genre"]
-        metadata.set_tags(db, s, genres or [], [{"name": t} for t in tags or []])
-    if "links" in sent and free("links"):
-        metadata.set_links(db, s, [{"site": link.site.strip(), "url": link.url} for link in body.links or []])
+    changed = [f for f in sent if _lock_of(f) not in locked]
+    skipped = [f for f in sent if _lock_of(f) in locked]
+    _set_fields(db, s, body, changed)
     if extra is not None:
         skipped += [f"extra:{k}" for k in extra if metadata.meta_locked(s, k)]
         before = {r.key: r.value for r in s.meta_rows if r.source == plugin_id}
         metadata.set_meta(s, plugin_id, extra)  # leaves the locked keys as they are
         if {r.key: r.value for r in s.meta_rows if r.source == plugin_id} != before:
             changed.append("extra")
-    if "title_romaji" in changed or "title_english" in changed:
-        s.sort_title = (s.title_romaji or s.title_english or s.folder_name).lower()
     db.flush()
     rating.refresh(db, s)  # e.g. a tag like Ecchi (#404)
     if changed:

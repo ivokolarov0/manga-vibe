@@ -8,7 +8,7 @@ clean-up removes by `at`.
 """
 
 from collections.abc import Iterator
-from datetime import datetime, timedelta, UTC
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import (
@@ -33,6 +33,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app.plugins import activity
+from app.plugins.sdk import stored_now, stored_time
 
 MAX_PAGE = 200
 
@@ -65,7 +66,7 @@ def ensure_table(db: Session) -> None:
 
 def _row(entry: dict) -> dict:
     target = entry.get("target") or [None, None]
-    at = datetime.fromisoformat(entry["at"].replace("Z", "+00:00")).replace(tzinfo=None)
+    at = stored_time(entry["at"])
     return {
         "at": at,
         "user_id": entry.get("user_id"),
@@ -108,13 +109,6 @@ def as_dict(row: Row) -> dict:
     }
 
 
-def _utc(value: datetime | None) -> datetime | None:
-    """A time as the table keeps it: UTC, without a time zone."""
-    if value is None:
-        return None
-    return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo else value
-
-
 class NoMatch(Exception):
     """A filter nothing can match (e.g. a user that isn't a number)."""
 
@@ -133,9 +127,9 @@ def filtered(
     before). Raises NoMatch."""
     q = select(table)
     if since is not None:
-        q = q.where(table.c.at >= _utc(since))
+        q = q.where(table.c.at >= stored_time(since))
     if until is not None:
-        q = q.where(table.c.at < _utc(until))
+        q = q.where(table.c.at < stored_time(until))
     for word in (q_text or "").split()[:8]:
         like = "%" + "".join("\\" + c if c in "\\%_" else c for c in word) + "%"
         q = q.where(
@@ -209,7 +203,7 @@ def _deleted(db: Session, cond: ColumnElement[bool] | None = None) -> int:
 
 def remove_older_than(db: Session, days: int) -> int:
     """Remove the entries older than `days` days. Not committed. Returns how many went."""
-    cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
+    cutoff = stored_now() - timedelta(days=days)
     return _deleted(db, table.c.at < cutoff)
 
 

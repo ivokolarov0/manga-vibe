@@ -4,7 +4,6 @@ import functools
 import math
 import os
 from collections.abc import Callable, Collection, Iterable, Sequence
-from datetime import datetime, UTC
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, Literal, NamedTuple
@@ -22,6 +21,7 @@ from app.i18n import N_, t
 from app.metadata import editions
 from app.metadata.http import ProviderError
 from app.models import Book, Library, Progress, Series, SeriesRead, SeriesState, SeriesTotal
+from app.times import now
 
 
 class Route(APIRoute):
@@ -146,10 +146,6 @@ def raise_progress(db: Session, user_id: int, book: Book, page: int = 0, complet
         db.add(state)
     state.last_read_at = p.updated_at
     return "read" if completed else "page"
-
-
-def now() -> datetime:
-    return datetime.now(UTC)
 
 
 def display_title(series: Series, lang: str = "english") -> str:

@@ -1794,6 +1794,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | posters (Plugin API 76) | `PosterError` (what `ctx.set_poster` raises for a picture it can't take), `MAX_POSTER_BYTES` (10 MB) |
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
+  | times in your own tables (Plugin API 93) | a `DateTime` column keeps no time zone, so store UTC without one: `stored_now()`, and `stored_time(value)` for a `datetime` or an ISO text such as an event's `at` |
   | the app (Plugin API 68) | `app_version()` (e.g. `"1.12.0"`, `"dev"` from a checkout), `asgi_app()` (the app itself, to send it a request of your own: the MCP server calls the app's API this way), `DEFAULT_SETTINGS` (every setting of Settings with its default), `PERSONAL_SETTINGS` (the ones each person has of their own), `READING_STATUSES` (the ones a person can pick) |
   | people (Plugin API 73) | `all_users(db)`: every account as a `users.User` (`id`, `name`, `can_manage`), from the accounts plugin; only the owner without accounts, `[]` before the first account is made |
   | files in a library (Plugin API 68) | `scan_folder(library_id, folder)` shows files you added at once (raises `ScanBusy` while a full scan runs, which picks them up), `read_only_mount(folder)` (nothing can be written there). Plugin API 79: `scan_library(library_id=None)` scans every folder (or one `Library`) in the background like Settings → Scan, and `rescan_series(series_id)` reads one series' files again like its Rescan button, waiting for it and giving `{removed, books, errors}`. That takes seconds to minutes: call it from `ctx.run_in_thread`, never a hook (they all wait on one worker). Both raise `ScanBusy` while a scan runs and `KeyError` for an id that isn't there; `rescan_series` raises `FileNotFoundError` while the series' library folder isn't mounted. `on_scan_finished` says when a scan ended |
@@ -1827,7 +1828,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 92 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 93 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

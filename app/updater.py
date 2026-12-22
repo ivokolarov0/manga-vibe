@@ -55,6 +55,7 @@ import httpx
 from app import config
 from app.i18n import N_
 from app.metadata.http import TooBig, read_up_to
+from app.sqlite_copy import copy_db
 
 log = logging.getLogger("mangavibe.update")
 
@@ -744,19 +745,6 @@ def backup_info(schema: int | None) -> dict | None:
     return _read_json(d / f"schema-{schema}.json") or {"date": None, "version": None}
 
 
-def _copy_db(src: Path, dst: Path) -> None:
-    """SQLite's own backup: a consistent copy even while the app writes."""
-    a = sqlite3.connect(src, timeout=30)
-    try:
-        b = sqlite3.connect(dst, timeout=30)
-        try:
-            a.backup(b)
-        finally:
-            b.close()
-    finally:
-        a.close()
-
-
 def backup_db(schema: int | None, version: str) -> None:
     """Copy the database (at `schema` migrations) before a version with more migrations starts.
     Only the newest few copies are kept."""
@@ -764,7 +752,7 @@ def backup_db(schema: int | None, version: str) -> None:
     d.mkdir(parents=True, exist_ok=True)
     tmp = d / f"schema-{schema}.db.tmp"
     tmp.unlink(missing_ok=True)
-    _copy_db(_live_db(), tmp)
+    copy_db(_live_db(), tmp)
     os.replace(tmp, d / f"schema-{schema}.db")
     (d / f"schema-{schema}.json").write_text(json.dumps({"date": datetime.now(UTC).isoformat(), "version": version}))
     copies = sorted(d.glob("schema-*.json"), key=lambda f: (_read_json(f) or {}).get("date") or "", reverse=True)
@@ -781,7 +769,7 @@ def restore_db(schema: int) -> None:
     src = _backups() / f"schema-{schema}.db"
     dst = _live_db()  # raises before anything is touched when there's no database yet
     database.dispose()
-    _copy_db(src, dst)
+    copy_db(src, dst)
     log.info("Database put back as it was at %s migrations", schema)
 
 

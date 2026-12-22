@@ -229,6 +229,8 @@ introspection's development files (`sudo apt install gcc pkg-config libgireposit
 app/main.py             startup, routes
 app/config.py           environment variables
 app/models.py, db.py    SQLite tables, first start, migrations
+app/times.py            now, and stored times (UTC without a time zone) to and from it
+app/sqlite_copy.py      a copy of the database while the app writes (backups, before an update)
 app/users.py            who is asking (the owner without accounts), admins-only routes (`manage`)
 app/passwords.py        password hashes and slowing down wrong guesses (libraries, accounts)
 app/guards.py           ItemGuard (what LockGuard and ContentGuard are made of), HostGuard (the server's names)
@@ -236,7 +238,8 @@ app/security_headers.py what every answer tells the browser: nosniff, who may fr
 app/direction.py        how a series reads, paged or vertical (its own, a plugin's e.g. its library's, default)
 app/scanner/            parser.py (file names), archives.py (reading), walker.py (scanning)
 app/api/                series.py, books.py, system.py, filters.py (what a list shows, with the plugins' say),
-                        setting_rules.py (what each setting can be)
+                        cards.py (a series' card, in the library and on Home), setting_rules.py (what each
+                        setting can be)
 app/plugins/            plugin system; web.py: plugins' own API, UI (page slots, scripts) and middleware
 app/plugins/builtin/    plugins that come with the app, each doing a job another plugin can take over:
                         the views (cards, library_page, continue_page, series_page, nav, dialogs,

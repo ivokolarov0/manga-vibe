@@ -46,6 +46,8 @@ from app.plugins.sdk import (
     http,
     numberings,
     poster_version,
+    stored_now,
+    stored_time,
     t,
     title_lang,
     visible_series,
@@ -86,14 +88,9 @@ def ensure_tables(db: Session) -> None:
     metadata.create_all(db.get_bind(), checkfirst=True)
 
 
-def _utc(iso: str) -> datetime:
-    at = datetime.fromisoformat(iso.replace("Z", "+00:00"))
-    return (at.astimezone(UTC) if at.tzinfo else at).replace(tzinfo=None)
-
-
 def record(db: Session, event: dict) -> list[dict]:
     """Keep a scan's news (not committed); the rows it added."""
-    at = _utc(event["at"])
+    at = stored_time(event["at"])
     rows = [
         {"book_id": b["book"], "series_id": b["series"], "new_series": bool(b.get("new_series")), "added_at": at}
         for b in event.get("books") or []
@@ -184,7 +181,7 @@ def feed(
 ) -> dict:
     """The news by day (in the person's time zone), each day's series with their new books."""
     zone, lang = _zone(tz), title_lang(ctx.db)
-    at = datetime.now(UTC).replace(tzinfo=None)  # what POST seen marks as seen: up to here
+    at = stored_now()  # what POST seen marks as seen: up to here
     days: OrderedDict[str, OrderedDict[int, dict]] = OrderedDict()
     for r, s, b in _entries(ctx.db, request, scope):
         day = r.added_at.replace(tzinfo=UTC).astimezone(zone).date().isoformat()
@@ -312,7 +309,7 @@ def _unseen(ctx: Context, request: Request) -> int:
     return (
         len(_entries(ctx.db, request, "mine", since))
         if since is not None
-        else len(_entries(ctx.db, request, "mine", datetime.now(UTC).replace(tzinfo=None) - timedelta(days=7)))
+        else len(_entries(ctx.db, request, "mine", stored_now() - timedelta(days=7)))
     )
 
 
@@ -327,10 +324,10 @@ class Seen(BaseModel):
 
 @router.post("/seen")
 def mark_seen(body: Seen | None = None, ctx: Context = Depends(plugin_ctx)) -> dict:
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = stored_now()
     if body is not None and body.at:
         try:
-            now = min(now, _utc(body.at))
+            now = min(now, stored_time(body.at))
         except ValueError:
             pass
     uid = users.current_id()

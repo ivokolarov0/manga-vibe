@@ -5,7 +5,6 @@ import os
 import traceback
 from collections import Counter
 from collections.abc import Callable
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -32,9 +31,7 @@ from app.api.common import (
     error_text,
     get_or_404,
     has_etag,
-    now,
     poster_version,
-    latest_labels,
     series_card,
     series_counts,
     status_of,
@@ -42,6 +39,7 @@ from app.api.common import (
     visible_books_query,
 )
 from app.api.common import load_states, my_progress, my_progress_join, retry_on_conflict
+from app.api.cards import library_cards
 from app.api.filters import visible_series
 from app.api.setting_rules import BOOK_VIEWS
 from app.api.system import personal_setting
@@ -56,6 +54,7 @@ from app.models import Book, Library, Link, PluginField, Progress, Series, Serie
 from app.plugins import Context, action_result, implements, manager as plugins
 from app.plugins.query import ListQuery, schema_params
 from app.scanner.walker import OrderChanged, apply_order, older_revisions, place_books, unplace_books
+from app.times import now
 
 router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
@@ -149,27 +148,9 @@ def list_series(
     ids = [sid for sid, _ in rows]
     total = rows[0][1] if rows else query.count()
     found = {s.id: s for s in db.query(Series).filter(Series.id.in_(ids))} if ids else {}
-    counts_of = series_counts(db, ids)
-    page = [(found[sid], tuple(counts_of[sid])) for sid in ids]
-    load_states(db, [s for s, _ in page])  # the user's favorites and statuses, in one go
+    items = library_cards(db, [found[sid] for sid in ids], lq.lang)
     nxt = cursor + len(rows)
-    have_of = filters.collections(db, [s for s, _ in page if s.publication_status == "FINISHED"])
-    latest_of = latest_labels(db, ids)  # for the list view
-    items: list[dict] = []
-    for s, counts in page:
-        card = series_card(s, counts, lq.lang)
-        card["incomplete"] = have_of.get(s.id, {}).get("state") == "incomplete"
-        card["latest"] = latest_of.get(s.id)
-        card["updated_at"] = _utc_seconds(s.updated_at)
-        items.append(card)
     return {"items": items, "next_cursor": nxt if nxt < total else None, "total": total}
-
-
-def _utc_seconds(t: datetime | None) -> int | None:
-    """Unix seconds of a stored time (SQLite gives them back without a timezone: they are UTC)."""
-    if t is None:
-        return None
-    return int((t if t.tzinfo else t.replace(tzinfo=UTC)).timestamp())
 
 
 @router.get("/tags")

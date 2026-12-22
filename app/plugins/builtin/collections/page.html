@@ -69,7 +69,7 @@
                 <li class="rl-book" :class="{ dragging: drag === i }" :draggable="l.mine"
                     @dragstart="l.mine ? dragStart(i) : $event.preventDefault()" @dragover.prevent="dragOver(i)" @dragend="dragEnd()" @drop.prevent="dragEnd()">
                   <span class="rl-grip" x-show="l.mine" aria-hidden="true"><svg class="ic"><use href="#i-grip"/></svg></span>
-                  <a :href="readUrl(b)" class="rl-read" draggable="false">
+                  <a :href="readUrl(b)" class="cover-link" draggable="false">
                     <img :src="b.thumbnail" alt="" loading="lazy">
                     <span><span x-text="b.label"></span><small x-text="b.series_title"></small>
                       <small class="rl-state" :class="{ done: b.completed }" x-text="progressText(b)"></small></span>

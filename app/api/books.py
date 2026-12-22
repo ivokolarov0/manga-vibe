@@ -1,7 +1,7 @@
 """Book info, page images, thumbnails, reading progress and plugin overlays."""
 
 import logging
-from datetime import datetime, UTC
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal, TypeGuard
 
@@ -30,7 +30,6 @@ from app.api.common import (
     get_or_404,
     my_progress,
     neighbours,
-    now,
     retry_on_conflict,
     status_of,
     title_lang,
@@ -42,6 +41,7 @@ from app.models import Book, OverlayHidden, Progress, Series
 from app.plugins import Box, Context, Overlay, Plugin, action_result, implements, manager as plugins
 from app.scanner import archives
 from app.scanner.walker import apply_order
+from app.times import aware, now
 
 router = APIRouter(prefix="/api/books", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
@@ -227,38 +227,54 @@ def thumbnail(
     return FileResponse(b.thumbnail_path, headers={"Cache-Control": IMMUTABLE})
 
 
+# ---------------------------------------------------------------- a book's own pictures on the shelf
+# (app/spines.py; kind: one of its KINDS)
+
+
+def _shelf_picture(db: Session, book_id: int, kind: str) -> FileResponse:
+    b = get_or_404(db, Book, book_id)
+    path = spines.path_of(b.id, kind)
+    if not spines.picture_of(b, kind) or not path.is_file():
+        raise HTTPException(404, spines.KINDS[kind]["none"])
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": IMMUTABLE})
+
+
+def _save_shelf_picture(db: Session, book_id: int, kind: str, file: UploadFile) -> dict:
+    b = get_or_404(db, Book, book_id)
+    data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
+    try:
+        spines.save_spine_bytes(b, data, kind)
+    except spines.SpineError as e:
+        raise HTTPException(400, str(e)) from None
+    db.commit()
+    return {"ok": True, f"{kind}_picture": spines.picture_of(b, kind)}
+
+
+def _remove_shelf_picture(db: Session, book_id: int, kind: str) -> dict:
+    b = get_or_404(db, Book, book_id)
+    spines.remove_spine(b, kind)
+    db.commit()
+    return {"ok": True}
+
+
 # ---------------------------------------------------------------- the shelf's spine (#337, step 3)
 
 
 @router.get("/{book_id}/spine")
 def spine_picture(book_id: int, db: Session = Depends(get_db, scope="function")) -> FileResponse:
     """The book's own spine picture (app/spines.py); 404 when it has none."""
-    b = get_or_404(db, Book, book_id)
-    path = spines.path_of(b.id)
-    if not b.spine_picture or not path.is_file():
-        raise HTTPException(404, "No spine picture")
-    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": IMMUTABLE})
+    return _shelf_picture(db, book_id, "spine")
 
 
 @router.post("/{book_id}/spine", dependencies=[manage])
 def upload_spine(book_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
     """A picture of the book's spine, for the shelf: checked and re-encoded, the original isn't kept."""
-    b = get_or_404(db, Book, book_id)
-    data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
-    try:
-        spines.save_spine_bytes(b, data)
-    except spines.SpineError as e:
-        raise HTTPException(400, str(e)) from None
-    db.commit()
-    return {"ok": True, "spine_picture": b.spine_picture}
+    return _save_shelf_picture(db, book_id, "spine", file)
 
 
 @router.delete("/{book_id}/spine", dependencies=[manage])
 def delete_spine(book_id: int, db: Session = Depends(get_db)) -> dict:
-    b = get_or_404(db, Book, book_id)
-    spines.remove_spine(b)
-    db.commit()
-    return {"ok": True}
+    return _remove_shelf_picture(db, book_id, "spine")
 
 
 class SpineFrom(BaseModel):
@@ -282,32 +298,18 @@ def set_spine_from(book_id: int, body: SpineFrom, db: Session = Depends(get_db))
 def cover_picture(book_id: int, db: Session = Depends(get_db, scope="function")) -> FileResponse:
     """The book's own cover picture for the shelf (app/spines.py); 404 when it has none. Not the
     thumbnail: that's the first page."""
-    b = get_or_404(db, Book, book_id)
-    path = spines.path_of(b.id, "cover")
-    if not b.cover_picture or not path.is_file():
-        raise HTTPException(404, "No cover picture")
-    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": IMMUTABLE})
+    return _shelf_picture(db, book_id, "cover")
 
 
 @router.post("/{book_id}/cover", dependencies=[manage])
 def upload_cover(book_id: int, file: UploadFile = File(...), db: Session = Depends(get_db)) -> dict:
     """A picture of the book's front, for the shelf: checked and re-encoded, the original isn't kept."""
-    b = get_or_404(db, Book, book_id)
-    data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
-    try:
-        spines.save_spine_bytes(b, data, "cover")
-    except spines.SpineError as e:
-        raise HTTPException(400, str(e)) from None
-    db.commit()
-    return {"ok": True, "cover_picture": b.cover_picture}
+    return _save_shelf_picture(db, book_id, "cover", file)
 
 
 @router.delete("/{book_id}/cover", dependencies=[manage])
 def delete_cover(book_id: int, db: Session = Depends(get_db)) -> dict:
-    b = get_or_404(db, Book, book_id)
-    spines.remove_spine(b, "cover")
-    db.commit()
-    return {"ok": True}
+    return _remove_shelf_picture(db, book_id, "cover")
 
 
 class CoverFrom(BaseModel):
@@ -409,20 +411,15 @@ class ProgressBody(BaseModel):
     since: str | None = Field(None, max_length=64)
 
 
-def _utc(d: datetime | None) -> datetime | None:
-    """A stored time with its time zone (SQLite gives them back without one; they're UTC)."""
-    return d if d is None or d.tzinfo else d.replace(tzinfo=UTC)
-
-
 def _stamp(d: datetime | None) -> str | None:
-    u = _utc(d)
+    u = aware(d)
     return u.isoformat() if u else None
 
 
 def _since(value: str | None) -> datetime | None:
     """The time a reader sent back (one of _stamp's), or None (none, or not a time)."""
     try:
-        return _utc(datetime.fromisoformat(value)) if value else None
+        return aware(datetime.fromisoformat(value)) if value else None
     except ValueError:
         return None
 
@@ -462,7 +459,7 @@ def _further_elsewhere(
     def elsewhere(row: Progress | None) -> TypeGuard[Progress]:
         if row is None or row.device == device:
             return False
-        saved = _utc(row.updated_at)
+        saved = aware(row.updated_at)
         return since is None or (saved is not None and saved > since)
 
     def at(book: Book, pg: int) -> dict:

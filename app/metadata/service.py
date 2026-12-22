@@ -4,7 +4,6 @@ import json
 import logging
 import time
 from collections.abc import Iterable
-from datetime import datetime, UTC
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -15,6 +14,7 @@ from app.metadata import http, matcher, rating
 from app.models import Link, Series, SeriesMeta, SeriesTag, Tag
 from app.plugins import Candidate, Context, Plugin, manager as plugins
 from app.posters import PosterError, save_poster_bytes
+from app.times import now
 
 log = logging.getLogger("mangavibe.metadata")
 
@@ -78,10 +78,6 @@ def _mark_down(p: Plugin | None, err: Exception) -> None:
 
 class AllProvidersDown(Exception):
     """No provider could be reached; try again later instead of marking the series failed."""
-
-
-def now() -> datetime:
-    return datetime.now(UTC)
 
 
 def provider(pid: str | None) -> Plugin | None:

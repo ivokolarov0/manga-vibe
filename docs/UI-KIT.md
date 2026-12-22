@@ -248,6 +248,26 @@ stops what the piece was about to do (a dialog stays open).
 - Custom properties: `--card-bg`, `--card-border`, `--card-radius`, `--card-padding`, `--row-height`,
   `--row-divider`.
 
+### Cover rows
+
+```html
+<ul class="cover-list">
+  <li class="cover-row">
+    <a class="cover-link" href="#/series/1">
+      <img src="…" alt="" loading="lazy">
+      <span><b>One Piece</b><small>2 new books</small></span>
+    </a>
+    <a class="btn small" href="#/read/9">Read</a>
+  </li>
+</ul>
+```
+
+- A list of series or books with something to say about each (New books, Releases): a small cover, the title
+  and a quieter line, and a button or a tag at the end. Plugin API 93.
+- The title goes in a `<b>` (underlined under the mouse). `.cover-link` also works alone, in a row of your own
+  (Collections' reading lists).
+- Custom properties: `--cover-row-bg`, `--cover-row-padding`.
+
 ### Chips
 
 ```html
