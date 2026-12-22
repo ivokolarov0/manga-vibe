@@ -1,6 +1,7 @@
 """Settings from environment variables (see SPEC section 9.3)."""
 
 import os
+import re
 from pathlib import Path
 
 
@@ -24,6 +25,9 @@ CLEAR_LIBRARY_PASSWORD = _env("CLEAR_LIBRARY_PASSWORD", "")
 # names of this server that aren't an IP address or of the home network, e.g. manga.example.com behind a
 # reverse proxy (app/guards.py, HostGuard); "*" takes any. Only matters without accounts
 ALLOWED_HOSTS = {h.strip().lower().rstrip(".") for h in _env("ALLOWED_HOSTS", "").split(",") if h.strip()}
+# websites that may show MangaVibe inside a page of theirs, e.g. a home dashboard at https://home.example.com
+# (app/security_headers.py); "*" lets any. Only what fits in the header is taken: no spaces, quotes or semicolons
+FRAME_SITES = [s for s in (x.strip() for x in _env("FRAME_SITES", "").split(",")) if re.fullmatch(r"[\w.:/*-]+", s)]
 
 DB_PATH = DATA_DIR / "mangavibe.db"
 COVERS_DIR = DATA_DIR / "covers"

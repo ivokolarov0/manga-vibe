@@ -294,12 +294,16 @@ def test_page_look_settings(client):
 
 
 def test_library_grid_settings(client):
+    from app.db import SessionLocal, set_setting
+
     s = client.get("/api/settings").json()
     assert (s["library_page_size"], s["grid_columns"], s["page_width"]) == (80, "auto", "contained")
     assert (s["page_width_series"], s["card_width"]) == (False, "auto")
     # sizes no longer offered (saved before 40 / 80 / 120) show as the next one up
     for saved, shown in [(30, 40), (60, 80), (120, 120), (200, 120), ("junk", 80)]:
-        client.put("/api/settings", json={"library_page_size": saved})
+        with SessionLocal() as db:
+            set_setting(db, "library_page_size", saved)
+            db.commit()
         assert client.get("/api/settings").json()["library_page_size"] == shown
     client.put("/api/settings", json={"grid_columns": 6})
     assert client.get("/api/settings").json()["grid_columns"] == 6

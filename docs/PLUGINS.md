@@ -220,7 +220,7 @@ installed), plus `categories` at the top: every category key with its label, in 
 | `ctx.reading_direction(series)` | `paged` or `vertical` (webtoons): the way the reader shows the series. Paged always turns forward to the right (there is no right to left). Set on the series, else a plugin's default (e.g. its library's, Settings → Libraries), else Settings → Reader. Plugin API 5 |
 | `ctx.reading_status(series)` | the status the app shows: `unread`, `reading`, `completed`, `plan_to_read`, `on_hold`, `dropped` |
 | `ctx.set_reading_status(series, status)` | set it by hand (`None` = work it out from progress again). Does **not** fire `on_series_status_changed`, so a sync can't loop |
-| `ctx.http` | the app's HTTP client: `ctx.http.request(method, url, headers=..., data=...)`, `get_json`, `post_json`. Throttled per site, retries, raises `ctx.http.ProviderError` (its `status` is the HTTP code, e.g. `404`, or `None` if the site couldn't be reached) |
+| `ctx.http` | the app's HTTP client: `ctx.http.request(method, url, headers=..., data=...)`, `get_json`, `post_json`, `get_bytes` (a file of at most 32 MB; `limit=` in bytes for another size, Plugin API 92). Throttled per site, retries, raises `ctx.http.ProviderError` (its `status` is the HTTP code, e.g. `404`, or `None` if the site couldn't be reached or the file is too big) |
 | `ctx.cache_dir` | a folder of the plugin's own for files it can get again, e.g. pictures it downloaded: `cache/plugins/<plugin id>` in the data folder, made on first use (a `Path`). Not for data that matters: the owner may empty the cache. The built-in AniList recommendations plugin keeps its covers there. Plugin API 26 |
 | `ctx.data_dir` | a folder of the plugin's own for files it **can't** get again: a model, an export to download later, a database file of its own. `plugin-data/<plugin id>` in the data folder, made on first use (a `Path`). Nothing ever clears it, and it's kept when the plugin is updated or uninstalled (like its settings), for when it's installed again. A backup leaves it out, since it could be big (Settings → Backup says so): keep what must be in one in the database. An import keeps it while the database becomes the file's, so ids in it (series, books) may mean other things then: `on_start` runs again after an import, check there (e.g. keep a copy of a series' title next to its id). To free the space of a plugin you won't install again, delete its folder by hand. Plugin API 81 |
 | `ctx.web_url(path)` | full address of this plugin's `handle_web` page, as the browser reaches the app (e.g. `http://192.168.1.5:8080/api/plugins/mal/web/callback`) |
@@ -1827,7 +1827,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 91 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 92 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

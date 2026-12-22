@@ -579,17 +579,9 @@ msgstr "Автоматично превъртане"
 msgid "Auto-scroll after a touch"
 msgstr "Автоматично превъртане след докосване"
 
-#: app/api/system.py
-msgid "Auto-scroll after a touch: resume or pause"
-msgstr "Автоматично превъртане след докосване: продължава или спира"
-
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Auto-scroll speed"
 msgstr "Скорост на автоматичното превъртане"
-
-#: app/api/system.py
-msgid "Auto-scroll speed: 1 to 10"
-msgstr "Скорост на автоматичното превъртане: от 1 до 10"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Automatic"
@@ -1304,10 +1296,6 @@ msgstr "Кориците показват"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Crop borders"
 msgstr "Изрязване на полетата"
-
-#: app/api/system.py
-msgid "Crop borders: off or on"
-msgstr "Изрязване на полетата: изключено или включено"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -2327,7 +2315,7 @@ msgstr "Скрито от този списък. „Покажи игнорир�
 msgid "Hide controls after"
 msgstr "Скрий контролите след"
 
-#: app/api/system.py
+#: app/api/setting_rules.py
 msgid "Hide controls after: 0 (never) or {min} to {max} seconds"
 msgstr "Скрий контролите след: 0 (никога) или от {min} до {max} секунди"
 
@@ -2386,6 +2374,10 @@ msgstr "Начало"
 #: app/contracts/__init__.py app/plugins/builtin/home_page/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Home page"
 msgstr "Начална страница"
+
+#: app/api/setting_rules.py
+msgid "Home page rows: the lists of row ids order and hidden"
+msgstr "Редове на началната страница: списъците с идентификатори на редове order и hidden"
 
 #: app/plugins/builtin/release_calendar/__init__.py
 msgid "Home: Coming up"
@@ -3267,7 +3259,7 @@ msgstr "Метаданните са премахнати"
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr "Източниците на метаданни не отговарят; нов опит в {time}"
 
-#: app/api/system.py
+#: app/api/setting_rules.py
 msgid "Metadata sources' order: a list of plugin ids"
 msgstr "Редът на източниците на метаданни: списък с идентификатори на добавки"
 
@@ -5737,10 +5729,6 @@ msgstr "Разделяне на две"
 msgid "Split order"
 msgstr "Ред при разделяне"
 
-#: app/api/system.py
-msgid "Split order: right, left or auto"
-msgstr "Ред при разделяне: right, left или auto"
-
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
 msgstr "Стабилни"
@@ -6667,13 +6655,9 @@ msgstr "Неизвестно"
 msgid "Unknown action"
 msgstr "Непознато действие"
 
-#: app/api/series.py app/api/system.py
+#: app/api/series.py
 msgid "Unknown books view"
 msgstr "Непознат изглед на томовете"
-
-#: app/api/system.py
-msgid "Unknown progress line place"
-msgstr "Непознато място за линията на напредъка"
 
 #: app/api/series.py
 msgid "Unknown reader mode"
@@ -6687,10 +6671,6 @@ msgstr "Непознат режим на четене"
 msgid "Unknown reading status"
 msgstr "Непознато състояние на четене"
 
-#: app/api/system.py
-msgid "Unknown ribbon place"
-msgstr "Непознато място за лентичката"
-
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr "Непознат ред"
@@ -6698,10 +6678,6 @@ msgstr "Непознат ред"
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"
 msgstr "Неизвестно състояние"
-
-#: app/api/system.py
-msgid "Unknown wood"
-msgstr "Непознато дърво"
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Unlock"
@@ -7178,10 +7154,6 @@ msgstr "Защо"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Wide pages"
 msgstr "Широки страници"
-
-#: app/api/system.py
-msgid "Wide pages: whole, split or turn"
-msgstr "Широки страници: цяла, разделяне или завъртане"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "With a key"
@@ -7810,6 +7782,18 @@ msgstr "{row} е скрит на началната страница"
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
 msgstr "{row} се показва на началната страница"
+
+#: app/api/setting_rules.py
+msgid "{setting}: a whole number from {min} to {max}"
+msgstr "{setting}: цяло число от {min} до {max}"
+
+#: app/api/setting_rules.py
+msgid "{setting}: one of {values}"
+msgstr "{setting}: едно от {values}"
+
+#: app/api/setting_rules.py
+msgid "{setting}: true or false"
+msgstr "{setting}: true или false"
 
 #: app/plugins/builtin/want_to_read/__init__.py
 msgid "{site}: an answer of an unexpected shape"

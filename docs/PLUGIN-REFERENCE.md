@@ -980,6 +980,9 @@ class Banner(Plugin):
         return f"{path.stat().st_size} bytes"
 ```
 
+`get_bytes` stops with a `ProviderError` when the file is larger than 32 MB, so a site can't fill the server's
+memory. For a bigger one, say how big it may be: `get_bytes(url, limit=200 * 1024 * 1024)` (Plugin API 92).
+
 The built-in **Recommendations** plugin (`app/plugins/builtin/anilist_recommendations/`) puts these
 together: its own route asks AniList and MangaBaka through `ctx.http`, keeps the answers with
 `set_series_data`, saves the covers in `ctx.cache_dir`, and draws two rows in the `series-end` slot.

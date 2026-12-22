@@ -38,7 +38,7 @@ def test_script_api():
 
 def test_speed_steps_match():
     # the server's steps (1-10) and the reader's speeds in px per second
-    from app.api.system import SCROLL_SPEEDS
+    from app.api.setting_rules import SCROLL_SPEEDS
 
     speeds = IMAGES[IMAGES.index("const SPEEDS = [") :].split("]", 1)[0]
     assert len(speeds.split(",")) == len(SCROLL_SPEEDS) == 10

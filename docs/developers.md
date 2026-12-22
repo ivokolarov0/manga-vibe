@@ -232,9 +232,11 @@ app/models.py, db.py    SQLite tables, first start, migrations
 app/users.py            who is asking (the owner without accounts), admins-only routes (`manage`)
 app/passwords.py        password hashes and slowing down wrong guesses (libraries, accounts)
 app/guards.py           ItemGuard (what LockGuard and ContentGuard are made of), HostGuard (the server's names)
+app/security_headers.py what every answer tells the browser: nosniff, who may frame the page, the reported CSP
 app/direction.py        how a series reads, paged or vertical (its own, a plugin's e.g. its library's, default)
 app/scanner/            parser.py (file names), archives.py (reading), walker.py (scanning)
-app/api/                series.py, books.py, system.py, filters.py (what a list shows, with the plugins' say)
+app/api/                series.py, books.py, system.py, filters.py (what a list shows, with the plugins' say),
+                        setting_rules.py (what each setting can be)
 app/plugins/            plugin system; web.py: plugins' own API, UI (page slots, scripts) and middleware
 app/plugins/builtin/    plugins that come with the app, each doing a job another plugin can take over:
                         the views (cards, library_page, continue_page, series_page, nav, dialogs,

@@ -4,6 +4,7 @@ import logging
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from typing import Any
 from urllib.parse import urlparse
 
@@ -85,18 +86,28 @@ def _wait_turn(host: str) -> None:
             _cond.notify_all()
 
 
+def _client() -> httpx.Client:
+    return httpx.Client(timeout=20, transport=transport, headers={"User-Agent": USER_AGENT}, follow_redirects=True)
+
+
 def request(method: str, url: str, retries: int = 4, **kw: Any) -> httpx.Response:
     """The answer to one request, retried on a network error, 429 or 5xx (waiting longer each time);
     raises ProviderError when it can't be had or the site refuses (4xx)."""
-    host = urlparse(url).hostname or ""
+
+    def send() -> httpx.Response:
+        with _client() as c:
+            return c.request(method, url, **kw)
+
+    return _tried(urlparse(url).hostname or "", send, retries)
+
+
+def _tried(host: str, send: Callable[[], httpx.Response], retries: int) -> httpx.Response:
+    """send()'s answer, read already, with request()'s waiting and retries."""
     delay = 5
     for attempt in range(retries + 1):
         _wait_turn(host)
         try:
-            with httpx.Client(
-                timeout=20, transport=transport, headers={"User-Agent": USER_AGENT}, follow_redirects=True
-            ) as c:
-                r = c.request(method, url, **kw)
+            r = send()
         except httpx.HTTPError as e:
             if attempt == retries:
                 log.warning("%s unreachable: %s", host, e)
@@ -144,5 +155,45 @@ def post_json(url: str, body: Any, **kw: Any) -> Any:
     return request("POST", url, json=body, **kw).json()
 
 
-def get_bytes(url: str, **kw: Any) -> bytes:
-    return request("GET", url, **kw).content
+class TooBig(Exception):
+    """The answer passes the limit; the rest of it wasn't downloaded."""
+
+
+def read_up_to(r: httpx.Response, limit: int) -> bytes:
+    """A streamed answer's content, stopping (TooBig) as soon as it passes `limit` bytes: a host that sends
+    gigabytes isn't kept in memory first. Counted as unpacked, so a small file that unpacks to a huge one stops
+    too."""
+    if int(r.headers.get("content-length") or 0) > limit:
+        raise TooBig()
+    out = bytearray()
+    for chunk in r.iter_bytes():
+        out += chunk
+        if len(out) > limit:
+            raise TooBig()
+    return bytes(out)
+
+
+# the most get_bytes() takes unless told otherwise: far more than a cover or a page is (a few MB)
+MAX_FILE = 32 * 1024 * 1024
+
+
+def get_bytes(url: str, retries: int = 4, limit: int = MAX_FILE, **kw: Any) -> bytes:
+    """A file (a cover, a page) of at most `limit` bytes; a larger one is a ProviderError, not tried again."""
+    host = urlparse(url).hostname or ""
+
+    def send() -> httpx.Response:
+        with _client() as c, c.stream("GET", url, **kw) as r:
+            try:
+                data = read_up_to(r, limit)
+            except TooBig:
+                if r.is_success:
+                    raise
+                data = b""  # an error page: only what it says is lost
+            # one that's been read: what _tried() looks at, and the content as it's unpacked
+            headers = {k: r.headers[k] for k in ("retry-after",) if k in r.headers}
+            return httpx.Response(r.status_code, headers=headers, content=data)
+
+    try:
+        return _tried(host, send, retries).content
+    except TooBig:
+        raise ProviderError(f"{host} sent a file larger than {limit / 1024 / 1024:g} MB") from None

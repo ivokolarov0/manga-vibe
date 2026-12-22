@@ -579,17 +579,9 @@ msgstr "Automatisch scrollen"
 msgid "Auto-scroll after a touch"
 msgstr "Automatisch scrollen nach einer Berührung"
 
-#: app/api/system.py
-msgid "Auto-scroll after a touch: resume or pause"
-msgstr "Automatisch scrollen nach einer Berührung: weiter oder pausiert"
-
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Auto-scroll speed"
 msgstr "Tempo beim automatischen Scrollen"
-
-#: app/api/system.py
-msgid "Auto-scroll speed: 1 to 10"
-msgstr "Tempo beim automatischen Scrollen: 1 bis 10"
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
 msgid "Automatic"
@@ -1304,10 +1296,6 @@ msgstr "Cover zeigen"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Crop borders"
 msgstr "Ränder abschneiden"
-
-#: app/api/system.py
-msgid "Crop borders: off or on"
-msgstr "Ränder abschneiden: aus oder an"
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
@@ -2327,7 +2315,7 @@ msgstr "Aus dieser Liste ausgeblendet. „Ignorierte zeigen“ holt es zurück."
 msgid "Hide controls after"
 msgstr "Steuerung ausblenden nach"
 
-#: app/api/system.py
+#: app/api/setting_rules.py
 msgid "Hide controls after: 0 (never) or {min} to {max} seconds"
 msgstr "Steuerung ausblenden nach: 0 (nie) oder {min} bis {max} Sekunden"
 
@@ -2386,6 +2374,10 @@ msgstr "Start"
 #: app/contracts/__init__.py app/plugins/builtin/home_page/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Home page"
 msgstr "Startseite"
+
+#: app/api/setting_rules.py
+msgid "Home page rows: the lists of row ids order and hidden"
+msgstr "Reihen der Startseite: die Listen order und hidden mit Reihen-IDs"
 
 #: app/plugins/builtin/release_calendar/__init__.py
 msgid "Home: Coming up"
@@ -3267,7 +3259,7 @@ msgstr "Metadaten entfernt"
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr "Metadatenquellen nicht erreichbar; neuer Versuch um {time}"
 
-#: app/api/system.py
+#: app/api/setting_rules.py
 msgid "Metadata sources' order: a list of plugin ids"
 msgstr "Reihenfolge der Metadatenquellen: eine Liste von Plugin-IDs"
 
@@ -5737,10 +5729,6 @@ msgstr "In zwei teilen"
 msgid "Split order"
 msgstr "Reihenfolge beim Teilen"
 
-#: app/api/system.py
-msgid "Split order: right, left or auto"
-msgstr "Reihenfolge beim Teilen: right, left oder auto"
-
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
 msgstr "Stabil"
@@ -6667,13 +6655,9 @@ msgstr "Unbekannt"
 msgid "Unknown action"
 msgstr "Unbekannte Aktion"
 
-#: app/api/series.py app/api/system.py
+#: app/api/series.py
 msgid "Unknown books view"
 msgstr "Unbekannte Ansicht der Bände"
-
-#: app/api/system.py
-msgid "Unknown progress line place"
-msgstr "Unbekannte Stelle für die Fortschrittslinie"
 
 #: app/api/series.py
 msgid "Unknown reader mode"
@@ -6687,10 +6671,6 @@ msgstr "Unbekannter Lesemodus"
 msgid "Unknown reading status"
 msgstr "Unbekannter Lesestatus"
 
-#: app/api/system.py
-msgid "Unknown ribbon place"
-msgstr "Unbekannte Stelle für das Lesebändchen"
-
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr "Unbekannte Zeile"
@@ -6698,10 +6678,6 @@ msgstr "Unbekannte Zeile"
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"
 msgstr "Status unbekannt"
-
-#: app/api/system.py
-msgid "Unknown wood"
-msgstr "Unbekanntes Holz"
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Unlock"
@@ -7178,10 +7154,6 @@ msgstr "Warum"
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Wide pages"
 msgstr "Breite Seiten"
-
-#: app/api/system.py
-msgid "Wide pages: whole, split or turn"
-msgstr "Breite Seiten: ganz, teilen oder drehen"
 
 #: app/plugins/builtin/activity_log/export.py
 msgid "With a key"
@@ -7810,6 +7782,18 @@ msgstr "{row} ist auf der Startseite ausgeblendet"
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
 msgstr "{row} wird auf der Startseite gezeigt"
+
+#: app/api/setting_rules.py
+msgid "{setting}: a whole number from {min} to {max}"
+msgstr "{setting}: eine ganze Zahl von {min} bis {max}"
+
+#: app/api/setting_rules.py
+msgid "{setting}: one of {values}"
+msgstr "{setting}: einer der Werte {values}"
+
+#: app/api/setting_rules.py
+msgid "{setting}: true or false"
+msgstr "{setting}: true oder false"
 
 #: app/plugins/builtin/want_to_read/__init__.py
 msgid "{site}: an answer of an unexpected shape"

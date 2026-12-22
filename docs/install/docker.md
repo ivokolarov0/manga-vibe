@@ -46,6 +46,7 @@ All optional:
 | `PUID` / `PGID` | `1000` | User the app runs as, if that user can read your manga folder |
 | `AUTO_UPDATE` | `1` | `0` turns off update checks |
 | `ALLOWED_HOSTS` | | Only without accounts: your own names for this server besides its IP address and home network names (`nas`, `nas.local`, `manga.home.arpa`...), e.g. `manga.example.com` behind a reverse proxy. Several: separate them with commas. `*` allows any name and isn't recommended |
+| `FRAME_SITES` | | Websites that may show MangaVibe inside a page of theirs, e.g. a home dashboard at `https://home.example.com`. Several: separate them with commas. Dashboards on the same server or with a home network name (`home.local`, `dash.home.arpa`...) need nothing. `*` allows any website and isn't recommended |
 | `CLEAR_LIBRARY_PASSWORD` | | Forgot a library's password: its name (or `all`) removes it on the next start. Remove the variable again afterwards |
 
 ## When a version needs a new image

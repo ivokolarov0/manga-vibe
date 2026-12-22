@@ -40,12 +40,22 @@ from app.metadata import worker as metadata_worker
 from app.plugins import manager as plugins, web as plugin_web
 from app.posters import MAX_UPLOAD
 from app.scanner import walker, watcher
+from app.security_headers import SecurityHeaders
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")
 log = logging.getLogger("mangavibe")
 
-# slim Linux images have no /etc/mime.types: without this, .webp covers are sent as octet-stream
-for _type, _ext in (("image/webp", ".webp"), ("image/avif", ".avif"), ("application/manifest+json", ".webmanifest")):
+# slim Linux images have no /etc/mime.types: without this, .webp covers are sent as octet-stream. Windows takes
+# the types from the registry, where some program may have made .js text/plain: with nosniff
+# (app/security_headers.py) the browser then runs no script at all
+for _type, _ext in (
+    ("image/webp", ".webp"),
+    ("image/avif", ".avif"),
+    ("application/manifest+json", ".webmanifest"),
+    ("text/javascript", ".js"),
+    ("text/javascript", ".mjs"),
+    ("text/css", ".css"),
+):
     mimetypes.add_type(_type, _ext)
 
 
@@ -307,10 +317,12 @@ app.add_middleware(activity.Requests)
 app.add_middleware(plugin_web.PluginMiddleware)
 # before everything else (but compression): a change another website sends goes no further
 app.add_middleware(CrossSiteGuard)
-# Outermost, so it compresses the final response. The JS/CSS ship unminified; gzip makes them
+# Outside those, so it compresses the final response. The JS/CSS ship unminified; gzip makes them
 # ~75% smaller over the wire. Page images are on Starlette's skip list (already compressed).
 # Level 6 instead of the default 9: nearly the same size, much less CPU on a small NAS.
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
+# around all of them: the answers the guards give have the headers too
+app.add_middleware(SecurityHeaders)
 
 
 app.include_router(system.router)

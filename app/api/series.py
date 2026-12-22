@@ -43,7 +43,8 @@ from app.api.common import (
 )
 from app.api.common import load_states, my_progress, my_progress_join, retry_on_conflict
 from app.api.filters import visible_series
-from app.api.system import BOOK_VIEWS, personal_setting
+from app.api.setting_rules import BOOK_VIEWS
+from app.api.system import personal_setting
 from app import activity, bookcase, config, users, volume_lists
 from app.users import manage
 from app.db import get_db

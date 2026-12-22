@@ -577,16 +577,8 @@ msgstr ""
 msgid "Auto-scroll after a touch"
 msgstr ""
 
-#: app/api/system.py
-msgid "Auto-scroll after a touch: resume or pause"
-msgstr ""
-
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Auto-scroll speed"
-msgstr ""
-
-#: app/api/system.py
-msgid "Auto-scroll speed: 1 to 10"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
@@ -1301,10 +1293,6 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Crop borders"
-msgstr ""
-
-#: app/api/system.py
-msgid "Crop borders: off or on"
 msgstr ""
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
@@ -2325,7 +2313,7 @@ msgstr ""
 msgid "Hide controls after"
 msgstr ""
 
-#: app/api/system.py
+#: app/api/setting_rules.py
 msgid "Hide controls after: 0 (never) or {min} to {max} seconds"
 msgstr ""
 
@@ -2383,6 +2371,10 @@ msgstr ""
 
 #: app/contracts/__init__.py app/plugins/builtin/home_page/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Home page"
+msgstr ""
+
+#: app/api/setting_rules.py
+msgid "Home page rows: the lists of row ids order and hidden"
 msgstr ""
 
 #: app/plugins/builtin/release_calendar/__init__.py
@@ -3265,7 +3257,7 @@ msgstr ""
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr ""
 
-#: app/api/system.py
+#: app/api/setting_rules.py
 msgid "Metadata sources' order: a list of plugin ids"
 msgstr ""
 
@@ -5735,10 +5727,6 @@ msgstr ""
 msgid "Split order"
 msgstr ""
 
-#: app/api/system.py
-msgid "Split order: right, left or auto"
-msgstr ""
-
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Stable"
 msgstr ""
@@ -6665,12 +6653,8 @@ msgstr ""
 msgid "Unknown action"
 msgstr ""
 
-#: app/api/series.py app/api/system.py
+#: app/api/series.py
 msgid "Unknown books view"
-msgstr ""
-
-#: app/api/system.py
-msgid "Unknown progress line place"
 msgstr ""
 
 #: app/api/series.py
@@ -6685,20 +6669,12 @@ msgstr ""
 msgid "Unknown reading status"
 msgstr ""
 
-#: app/api/system.py
-msgid "Unknown ribbon place"
-msgstr ""
-
 #: app/api/attention.py
 msgid "Unknown row"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Unknown status"
-msgstr ""
-
-#: app/api/system.py
-msgid "Unknown wood"
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
@@ -7175,10 +7151,6 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Wide pages"
-msgstr ""
-
-#: app/api/system.py
-msgid "Wide pages: whole, split or turn"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/export.py
@@ -7807,6 +7779,18 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "{row} shows on Home"
+msgstr ""
+
+#: app/api/setting_rules.py
+msgid "{setting}: a whole number from {min} to {max}"
+msgstr ""
+
+#: app/api/setting_rules.py
+msgid "{setting}: one of {values}"
+msgstr ""
+
+#: app/api/setting_rules.py
+msgid "{setting}: true or false"
 msgstr ""
 
 #: app/plugins/builtin/want_to_read/__init__.py

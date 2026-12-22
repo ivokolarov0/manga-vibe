@@ -4,14 +4,14 @@
    painted wood; the sample books of the preview. Plugins get it as MangaVibe.bookcase (Plugin API 50).
    Loaded before app.js; uses t() from common.js. */
 const Bookcase = (() => {
-  // the look: the server's defaults and limits (app/api/system.py, SHELF_LIMITS) — the Shelf view as it
+  // the look: the server's defaults and limits (app/api/setting_rules.py, SHELF_LIMITS) — the Shelf view as it
   // was before the setting: spines out, a Medium spine's height, walnut
   const DEFAULTS = { turn: 90, height: 368, overlap: 30, eye: 140, wood: "walnut", ribbon: "auto" };
   const LIMITS = { turn: [0, 90], height: [160, 520], overlap: [0, 55], eye: [0, 420] };
   // the setting keys of each part of the look (GET / PUT /api/settings)
   const KEYS = { turn: "shelf_turn", height: "shelf_height", overlap: "shelf_overlap", eye: "shelf_eye", wood: "shelf_wood",
                  ribbon: "shelf_ribbon" };
-  // where the ribbon of the volume being read shows (Plugin API 53; app/api/system.py, SHELF_RIBBONS): on
+  // where the ribbon of the volume being read shows (Plugin API 53; app/api/setting_rules.py, SHELF_RIBBONS): on
   // the face that shows more at the turn (the spine from 45°), always the spine, or always the cover
   const RIBBONS = ["auto", "spine", "cover"];
   const ribbonNames = () => [["auto", t("Where it shows more")], ["spine", t("On the spine")], ["cover", t("On the cover")]];
