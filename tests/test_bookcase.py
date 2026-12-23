@@ -1,6 +1,11 @@
 """bookcase(): a series' books as a shelf holds them, one spine per volume (issue #337)."""
 
+import shutil
+import subprocess
 from itertools import count
+from pathlib import Path
+
+import pytest
 
 from app.bookcase import as_json, bookcase
 from app.models import Book, Series
@@ -144,14 +149,21 @@ def test_as_json_gives_ids():
 
 
 def test_the_series_page_has_the_shelf_next_to_grid_and_list():
-    from pathlib import Path
-
     root = Path(__file__).parent.parent / "app"
     page = (root / "plugins/builtin/series_page/templates/views/series.html").read_text(encoding="utf-8")
     for view in ("grid", "list", "shelf"):
         assert f"setBookView('{view}')" in page
     assert ':style="caseStyle"' in page and "shelfItems" in page and "bookcaseError" in page
     assert '@import url("bookcase.css");' in (root / "web/static/css/main.css").read_text(encoding="utf-8")
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_whole_books_fit_in_the_bookcase():
+    """The sizes on a phone, and the sample books of the Settings preview at any width (#577)."""
+    here = Path(__file__).parent
+    script, js = here / "bookcase_fit.js", here.parent / "app/web/static/js/bookcase.js"
+    r = subprocess.run(["node", str(script), str(js)], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
 
 
 def test_spine_of_picks_the_books_choice_then_the_series():

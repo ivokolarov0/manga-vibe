@@ -4270,6 +4270,10 @@ msgid "Sample books · hover one"
 msgstr ""
 
 #: app/web/templates/settings/bookshelf.html
+msgid "Sample books · tap one"
+msgstr ""
+
+#: app/web/templates/settings/bookshelf.html
 msgid "Sample volume {n}"
 msgstr ""
 

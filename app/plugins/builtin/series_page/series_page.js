@@ -83,6 +83,13 @@ MangaVibe.onStart(() => {
       volKey: null,      // which shelf item the volume dialog shows (it follows the item through reloads)
       colours: {},       // picture url -> its spine colours, worked out from the picture
       narrow: matchMedia("(max-width: 560px)").matches,
+      shelfWatched: false,  // the markup says how wide the Shelf view is (watchShelf(), Plugin API 95)
+      shelfWidth: 0,        // …and how wide, once it shows
+      shelfEnds: [],        // each shelf item's right margin, where a row must end early (MV.bookcase.rowEnds())
+      watchShelf(el) {
+        this.shelfWatched = true;
+        BC.watchWidth(el, (w) => { this.shelfWidth = w; });
+      },
       woodTex: {},       // the painted wood's pictures, by MV.bookcase.woodKey(), once they're ready
 
       get shelfItems() {
@@ -91,13 +98,15 @@ MangaVibe.onStart(() => {
       },
       // the person's look (MangaVibe.series.bookshelf: Settings → Display → Bookshelf, #351) and the
       // bookcase's sizes for its book height, on this screen
-      get shelfSize() { return BC.sizes(c().bookshelf.height, this.narrow); },
+      get shelfSize() { return BC.sizes(c().bookshelf.height, this.narrow, this.shelfWidth); },
       // the sizes, the wood, the turn, overlap and view from above, as custom properties for
-      // bookcase.css; another height or wood is painted (and cached) for its own row height
+      // bookcase.css; another height or wood is painted (and cached) for its own row height (on a phone
+      // once the view's width is known, as the height depends on it; markup without watchShelf(), a
+      // plugin's from before it, never tells it and gets the wood for the height as picked)
       get caseStyle() {
         const look = c().bookshelf, z = this.shelfSize, key = BC.woodKey(look.wood, z);
         const tex = this.woodTex[key];
-        if (!tex) BC.woodTextures(look.wood, z).then((pics) => { this.woodTex[key] = pics; });
+        if (!tex && (!this.narrow || this.shelfWidth || !this.shelfWatched)) BC.woodTextures(look.wood, z).then((pics) => { this.woodTex[key] = pics; });
         return BC.caseStyle(look, z, tex);
       },
       // read, reading (some of it) or unread, over the item's files on the shelf
@@ -142,9 +151,17 @@ MangaVibe.onStart(() => {
                  "bc-out": this.shelfOut === this.itemKey(it) };
       },
       frontOf(it) { return it.front?.picture || it.front?.cover || it.books[0]?.thumbnail || it.spine?.cover || ""; },
+      thicknessOf(it, z) { return BC.thickness(this.volPages(it), z, it.spine?.picture ? it.spine.ratio : 0); },
+      // the room an item takes in its row (bookcase.css): a missing volume's slot, the pile with the gap before
+      // it (its label may be wider; it's the last item, so nothing depends on that), or a book
+      itemSlot(it, z) {
+        if (it.kind === "missing") return { w: 60 * z.s, tail: 0 };
+        if (it.kind === "loose") return { w: 278 * z.s, tail: 0 };
+        return BC.slot(this.thicknessOf(it, z), z, c().bookshelf);
+      },
       spineStyle(it) {
         const pic = it.spine?.picture, z = this.shelfSize;
-        const d = BC.thickness(this.volPages(it), z, pic ? it.spine.ratio : 0), fs = BC.titleSize(d, z.s);
+        const d = this.thicknessOf(it, z), fs = BC.titleSize(d, z.s);
         // the front (#351 step 3): its own cover picture, else the cover the book or the series chose
         const cover = this.frontOf(it);
         const url = pic || it.spine?.cover || cover;
@@ -333,6 +350,11 @@ MangaVibe.onStart(() => {
       init() {
         const mq = matchMedia("(max-width: 560px)");
         mq.addEventListener("change", (e) => { this.narrow = e.matches; });
+        // worked out once per change, not once per book
+        Alpine.effect(() => {
+          const z = this.shelfSize, width = this.shelfWidth;
+          this.shelfEnds = width ? BC.rowEnds(this.shelfItems.map((it) => this.itemSlot(it, z)), width, z) : [];
+        });
         this.$watch("$store.series.loads", async () => {
           const s = c().s;
           if (!s) return;

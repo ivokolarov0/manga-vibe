@@ -2199,6 +2199,25 @@ anywhere from covers out (0°) to spines out (90°, the Shelf view as it was).
 - **Done in CSS**: both ribbons stay in the markup; `caseStyle()` sets `--bc-rib-spine` / `--bc-rib-front`
   to `block` or `none`, so plugins drawing the bookcase get it without changing their markup.
 
+### Whole books inside the frame (Plugin API 95, issue #577)
+
+Reported for phones; the owner wanted it at every width.
+
+- **The Settings preview has only the books that fit**, not a row cut off at its edge, and always the one
+  being read, so the ribbon's setting shows: with room for one cover, that's volume 4.
+- **A row keeps room for its books' whole covers**, on the series page too: the last one reached over the frame
+  by the part the next book would have hidden. `rowEnds()` works out where each row ends; CSS can't tell a
+  row's last item, and room kept on every row would send missing volumes to a new board for nothing.
+- **A width growing by no more than a scrollbar is ignored** (`watchWidth()`): the books' height follows the
+  width, so the page's scrollbar could come and go without end.
+- **The preview's label is above the bookcase**, as there's no room over the books. It says "tap" where the
+  screen has no hover, whatever its width.
+- **The spine's ribbon is shorter than the cover's**, so more of the title shows under it.
+- **On a phone (up to 560 px) everything on a book follows the height it has there**, not the setting's: the
+  spines' widths, titles and the ribbon were a computer's on shorter books. And one book always fits between
+  the frame's sides: `sizes()` takes the bookcase's width and lowers the books for it (Large at 360 px: 320
+  instead of 390 px).
+
 ## Windows installer (issue #365)
 
 MangaVibe on Windows without Docker Desktop: `MangaVibe-<version>-setup.exe` (#366 #368 #369 #370 #371).
