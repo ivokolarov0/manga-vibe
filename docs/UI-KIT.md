@@ -230,6 +230,9 @@ stops what the piece was about to do (a dialog stays open).
   `<small>` hint, then its control: a checkbox (drawn as a switch), a select, a `.segmented` with
   `x-choice` (two or three short choices right in the row, beside the name when there's room and under it
   on a phone), a field, or buttons in a `.row-buttons`. `.sub`: a follow-up to the row above, indented.
+- On a narrow screen (under 600 px) a select or a typed-in field goes under the name and its hint, both as
+  wide as the row; so does a field with its buttons in a `.btn-row` (the buttons go
+  under the field when there's no room beside it). Switches and buttons stay beside the name.
 - A row with a `.segmented` is a `<div>`, not a `<label>`: a click on a label presses the first button in it.
   On/off is a switch, two or three choices a `.segmented`, a longer list a select.
 - Settings' own rows come from `SETTING_ROWS` (app.js) through the `setting_rows` macro: `check: true` for a

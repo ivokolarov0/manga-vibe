@@ -101,5 +101,32 @@
         flex: none;
       }
     }
+
+    /* narrow screens (#574): a select or a typed-in field goes under the name and its hint, both as wide as
+       the row (a field with its buttons, in a .btn-row, too). Switches and buttons stay beside the name.
+       The long :not() is every input that isn't typed in; it's the same in all the rules here */
+    @media (max-width: 599.98px) {
+      &:has(> :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"], [hidden])),
+            > .btn-row > :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"], [hidden]))) {
+        flex-wrap: wrap;
+        row-gap: 10px;
+
+        & > :is(.label, .btn-row, select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"], [hidden])) {
+          flex: 1 1 100%;
+          min-width: 0;
+        }
+
+        /* the buttons go under their field when they'd leave it too little room */
+        & > .btn-row > :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="hidden"], [type="submit"], [type="button"], [type="reset"], [type="image"], [hidden])) {
+          flex: 1 1 160px;
+          min-width: 0;
+        }
+
+        /* a switch as well as a field: the switch keeps its place beside the name */
+        &:has(> .label + input[type="checkbox"]) > .label {
+          flex: 1 1 0;
+        }
+      }
+    }
   }
 }

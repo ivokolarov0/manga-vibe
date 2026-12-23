@@ -365,6 +365,18 @@
     color: var(--accent);
   }
 
+  /* Display > Your own translation: a long hint, so on a phone its buttons go under it (#574) */
+  @media (max-width: 599.98px) {
+    .setting-row.translation-row {
+      flex-wrap: wrap;
+      row-gap: 10px;
+
+      & > :is(.label, .btn-row) {
+        flex: 1 1 100%;
+      }
+    }
+  }
+
   /* Settings > Library folders: each folder is its own card.
      Top: icon, name, path and its buttons. Bottom strip: the folder's settings. */
   .lib-card {
