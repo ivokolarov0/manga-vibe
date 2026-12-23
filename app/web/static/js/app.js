@@ -2626,10 +2626,10 @@ const SETTING_ROWS = {
       hint: t("The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"),
       options: Object.entries(TOP_BAR) },
     { key: "reader_drawer_side", label: t("Reading hand"),
-      hint: t("Back, fullscreen and the options button sit on this side, within thumb reach"),
+      hint: t("The options button sits on this side, with bookmark and back next to it on a phone, within thumb reach"),
       inline: true, options: [["right", t("Right")], ["left", t("Left")]] },
     { key: "reader_tap_layout", label: t("Tap zones"),
-      hint: t("One-handed: most of the page turns forward, a narrow edge goes back, the middle opens the menu"),
+      hint: t("One-handed: most of the page turns forward, a narrow edge goes back, the middle shows the controls"),
       options: [["default", t("Left back, right forward")], ["one-handed", t("One-handed")], ["off", t("Off (swipe only)")]] },
     // reader.js: rp-<place> on #reader
     { key: "reader_progress", label: t("Progress line"),

@@ -497,10 +497,6 @@ msgstr ""
 msgid "Back to the reading options"
 msgstr ""
 
-#: app/web/static/js/app.js
-msgid "Back, fullscreen and the options button sit on this side, within thumb reach"
-msgstr ""
-
 #: app/plugins/web.py app/web/templates/settings/backup.html
 msgid "Backup"
 msgstr ""
@@ -763,7 +759,7 @@ msgstr ""
 msgid "Changed {name} from {old} to {new}"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
+#: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Chapter"
 msgstr ""
 
@@ -2799,6 +2795,10 @@ msgstr ""
 msgid "More makes faint lines and small text stand out"
 msgstr ""
 
+#: app/web/static/js/reader.js
+msgid "More options"
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "More plugins come from other sources: {link}."
 msgstr ""
@@ -3400,7 +3400,7 @@ msgid "One-handed"
 msgstr ""
 
 #: app/web/static/js/app.js
-msgid "One-handed: most of the page turns forward, a narrow edge goes back, the middle opens the menu"
+msgid "One-handed: most of the page turns forward, a narrow edge goes back, the middle shows the controls"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -3929,7 +3929,7 @@ msgstr[1] ""
 msgid "Reading hand"
 msgstr ""
 
-#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js
 msgid "Reading mode"
 msgstr ""
 
@@ -5195,6 +5195,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/account_row.html
 msgid "The ones this account sees; the others are hidden from it everywhere"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The options button sits on this side, with bookmark and back next to it on a phone, within thumb reach"
 msgstr ""
 
 #: app/contracts/__init__.py

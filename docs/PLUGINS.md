@@ -1770,7 +1770,7 @@ MangaVibe.registerReader("my-reader", "images", {
 | `ctl.end()` | forward from the last page: the host shows the end card (and the next book, the second time) |
 | `ctl.start()` | back from the first page: it says which book comes before; back again while that shows opens it, on its last page |
 | `ctl.tap(e)` | **call it first on a tap**: `true` when the host took it (it closed the reading options) |
-| `ctl.menu()` | a tap that doesn't turn the page: the bars and the reading options |
+| `ctl.menu()` | a tap that doesn't turn the page: the bars show, or go away when they're up (the reading options open from their button) |
 | `ctl.reading()` | the page was turned: the bars go away |
 | `ctl.hideControls()` | the bars and the reading options go away now, even while in use (Plugin API 55; the built-in reader's auto-scroll button) |
 | `ctl.keepControls()` | one of its options was used: the bars stay a while longer |
