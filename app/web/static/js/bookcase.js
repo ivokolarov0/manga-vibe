@@ -39,7 +39,11 @@ const Bookcase = (() => {
      its painted strips (top, bottom, and turned upright the sides); smaller on a phone. They go through
      the old Small / Medium / Large sizes (#346), in between and beyond on straight lines: the boards and
      the frame change less than the books, so they stay boards, not beams. Everything else on the shelf
-     (the spines' widths, titles, the ribbon, the marks, the slots, the pile) follows s = height / 490. */
+     (the spines' widths, titles, the ribbon, the marks, the slots, the pile) follows s = the books' height
+     on this screen / 490. On a phone `width`, the room the bookcase has (0: not known yet), keeps the books
+     low enough that one fits between the sides whole, covers out or pulled out too: 0.82 of its height is
+     the widest a book gets, with the space next to it. In steps of 10 px, so that turning the phone or
+     resizing a window doesn't paint the wood for every pixel. */
   const AT = [MARKS.small, MARKS.medium, MARKS.large];
   const SIZES = {
     wide: { clear: [34, 50, 60], board: [24, 32, 36], side: [18, 24, 28] },
@@ -50,10 +54,23 @@ const Bookcase = (() => {
     const i = h <= AT[1] ? 0 : 1, f = (h - AT[i]) / (AT[i + 1] - AT[i]);
     return Math.round(ys[i] + (ys[i + 1] - ys[i]) * f);
   }
-  function sizes(height, narrow = false) {
-    const z = narrow ? SIZES.narrow : SIZES.wide, h = narrow ? along(height, z.h) : Math.round(height);
-    return { h, clear: along(height, z.clear), board: along(height, z.board), side: along(height, z.side),
-             frame: along(height, SIZES.frame), s: height / LARGE_H };
+  function sizes(height, narrow = false, width = 0) {
+    const z = narrow ? SIZES.narrow : SIZES.wide, side = along(height, z.side);
+    let h = narrow ? along(height, z.h) : Math.round(height);
+    if (narrow && width) h = Math.min(h, Math.max(100, Math.floor((width - 2 * side) / 0.82 / 10) * 10));
+    return { h, clear: along(height, z.clear), board: along(height, z.board), side,
+             frame: along(height, SIZES.frame), s: h / LARGE_H };
+  }
+  // tell fn an element's width, now and when it changes; not while it's hidden (its width is 0 then). Wider by
+  // no more than a scrollbar isn't told: the books' height follows the width, so the page's scrollbar going
+  // would bring itself back, over and over. What fn has is never more than the real width
+  const SCROLLBAR = 20;
+  function watchWidth(el, fn) {
+    let told = 0;
+    new ResizeObserver(() => {
+      const w = el.clientWidth;
+      if (w && (!told || w < told || w > told + SCROLLBAR)) fn(told = w);
+    }).observe(el);
   }
 
   /* ---- the wood ----
@@ -275,6 +292,29 @@ const Bookcase = (() => {
     const clamp = (v, lo, hi) => Math.max(Math.round(lo * z.s), Math.min(Math.round(hi * z.s), Math.round(v)));
     return ratio ? clamp(z.h * ratio, 25, 175) : clamp(pages / 3 * z.s, 38, 115);
   }
+  // the room a book this thick takes in a row, as .bc-book has it (bookcase.css): `w` its slot, with its margins,
+  // and `tail` the part of its cover past the slot, which the next book hides and a row's last one shows
+  const PAD = 10;  // .bc-shelf's padding, on each side
+  function slot(d, z, lk) {
+    const a = lk.turn * Math.PI / 180, cover = z.h * 0.7 * Math.cos(a), ov = lk.overlap / 100;
+    return { w: d * Math.sin(a) + cover * (1 - ov) + 2, tail: cover * ov };
+  }
+  // Where a row must end early, so that every cover in it stays inside the frame: for each of the shelf's
+  // `items` ({ w, tail }, in order; a missing volume or a pile has tail 0) the right margin that fills up its
+  // row and sends the next one to the next board, or 0. The browser wraps the rest by itself (flex-wrap).
+  // Not only a row's last book counts: a missing volume's slot after it is narrower than its tail
+  function rowEnds(items, width, z) {
+    const room = width - 2 * z.side - 2 * PAD - 1, ends = items.map(() => 0);  // 1: for rounding
+    let x = 0;
+    items.forEach(({ w, tail }, i) => {
+      if (i && x + w + tail > room) {
+        ends[i - 1] = Math.max(0, Math.floor(room - x));
+        x = 0;
+      }
+      x += w;
+    });
+    return ends;
+  }
   // a spine's title size for its width
   function titleSize(d, s) {
     return Math.max(9, Math.max(Math.round(15 * s), Math.min(Math.round(32 * s), Math.round(d * 0.42))));
@@ -349,6 +389,26 @@ const Bookcase = (() => {
     });
     return sampled;
   }
+  // the sample books that stand whole in a row of a bookcase this wide (#577), from volume 1, or
+  // from a later one when the one being read (its ribbon) wouldn't be among them.
+  function samplesIn(width, z, lk) {
+    const all = samples(), reading = all.findIndex((b) => b.reading), room = width - 2 * z.side - 2 * PAD;
+    const row = (from) => {
+      let x = 0, n = from;
+      for (; n < all.length; n++) {
+        const { w, tail } = slot(thickness(all[n].pages, z, all[n].ratio), z, lk);
+        if (x + w + tail > room) break;
+        x += w;
+      }
+      return all.slice(from, n);
+    };
+    for (let from = 0; from < reading; from++) {
+      const books = row(from);
+      if (books.some((b) => b.reading)) return books;
+    }
+    const books = row(reading);
+    return books.length ? books : [all[reading]];
+  }
 
   // A book pulled out (hover, focus, a tap) turns and grows past its slot; at either end of a row it would
   // reach past the bookcase, where the view cuts it off (it mustn't scroll the page). keepIn(event), on the
@@ -362,8 +422,10 @@ const Bookcase = (() => {
     const zone = getComputedStyle(book, "::after"), at = book.getBoundingClientRect();
     const left = at.left + parseFloat(zone.left), right = left + parseFloat(zone.width);
     book.classList.remove("bc-fit");
-    // inside the frame's sides, and inside what's shown of it (the Settings preview cuts its row off)
-    const side = parseFloat(getComputedStyle(bookcase).getPropertyValue("--bc-side")) || 0;
+    // inside the frame's sides, and inside what's shown of it; 2% of the height further in, as a turned
+    // book is drawn a little wider than its zone
+    const sizeOf = (name) => parseFloat(getComputedStyle(bookcase).getPropertyValue(name)) || 0;
+    const side = sizeOf("--bc-side") + sizeOf("--bc-h") * 0.02;
     const box = bookcase.getBoundingClientRect(), view = (bookcase.parentElement || bookcase).getBoundingClientRect();
     const min = Math.max(box.left, view.left) + side, max = Math.min(box.right, view.right) - side;
     if (right - left > max - min) return;   // wider than the bookcase: leave it where it is
@@ -371,6 +433,6 @@ const Bookcase = (() => {
     if (nudge) book.style.setProperty("--bc-nudge", `${Math.round(nudge)}px`);
   }
 
-  return { DEFAULTS, LIMITS, KEYS, MARKS, WOODS, RIBBONS, TILE_W, look, sizes, woodNames, ribbonNames, woodKey, woodTextures,
-           caseStyle, thickness, titleSize, sheets, samples, keepIn };
+  return { DEFAULTS, LIMITS, KEYS, MARKS, WOODS, RIBBONS, TILE_W, look, sizes, watchWidth, woodNames, ribbonNames, woodKey, woodTextures,
+           caseStyle, thickness, slot, rowEnds, titleSize, sheets, samples, samplesIn, keepIn };
 })();

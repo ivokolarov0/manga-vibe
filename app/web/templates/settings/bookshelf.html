@@ -12,9 +12,9 @@
     <svg class="ic bs-chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
   </button>
   <div class="bs-panel" id="bookshelf-panel" x-show="open" x-cloak data-own-fields>
-    <div class="bs-preview">
+    <div class="bs-preview" x-init="MangaVibe.bookcase.watchWidth($el, (w) => { width = w; })">
       <div class="bookcase" :style="caseStyle">
-        <span class="bs-tip">{{ t("Sample books · hover one") }}</span>
+        <span class="bs-tip"><span class="on-hover">{{ t("Sample books · hover one") }}</span><span class="on-touch">{{ t("Sample books · tap one") }}</span></span>
         <div class="bc-shelf" @click.outside="out = null"
              @pointerover="MangaVibe.bookcase.keepIn($event)" @focusin="MangaVibe.bookcase.keepIn($event)">
           <template x-for="(b, i) in books" :key="b.n">

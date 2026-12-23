@@ -67,7 +67,7 @@
     flex-wrap: wrap;
     align-content: flex-start;
     min-height: var(--bc-row);
-    padding-inline: 10px;
+    padding-inline: 10px;  /* PAD in js/bookcase.js, which works out where a row ends (rowEnds()) */
     background:
       /* darker towards the sides, and where the boards meet them */
       linear-gradient(90deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0) 7%, rgb(0 0 0 / 0) 93%, rgb(0 0 0 / 0.42)),
@@ -117,13 +117,6 @@
     cursor: pointer;
     perspective: calc(var(--bc-h) * 3);
     perspective-origin: calc(var(--ext) / 2) calc(-1 * var(--bc-eye, 140px));
-
-    /* a bit thinner on a phone; a picture of its own keeps the width its shape gives (--d) */
-    @media (max-width: 560px) {
-      &:not(.bc-pic) {
-        --dd: calc(var(--d) * 0.85px);
-      }
-    }
 
     &:focus-visible {
       outline-offset: 1px;
@@ -438,6 +431,7 @@
      volume that isn't being read (its inline display: none wins). */
   .bc-side .bc-ribbon {
     display: var(--bc-rib-spine, block);
+    height: calc(130 * var(--bc-px));  /* shorter than on the cover, so more of the title shows under it */
   }
 
   .bc-front .bc-ribbon {
@@ -738,7 +732,7 @@
 
   .bs-panel {
     display: grid;
-    /* the row of books is as wide as it is; the panel is the row's width (the books past it are cut) */
+    /* the panel is the setting row's width, never the books': the preview measures it to see which fit */
     grid-template-columns: minmax(0, 1fr);
     flex-basis: 100%;
     gap: 16px;
@@ -746,9 +740,11 @@
     padding: 6px 0 4px;
   }
 
-  /* one row; the books past its end are cut off sideways (outside their 3D, which a clip would flatten) */
+  /* one row, of only the books that fit (samplesIn() in js/bookcase.js). A book pulled out mustn't push the
+     page sideways: clipped here, outside the books' 3D, which a clip would flatten */
   .bs-preview {
     position: relative;
+    padding-top: 24px;  /* the label's line (.bs-tip) */
     overflow-x: clip;
 
     & .bc-shelf {
@@ -758,15 +754,28 @@
 
   .bs-tip {
     position: absolute;
-    top: calc(var(--bc-frame) + 8px);
-    right: calc(var(--bc-side) + 10px);
-    z-index: 2;
-    padding: 3px 9px;
-    color: rgb(255 240 220 / 0.85);
-    background: rgb(0 0 0 / 0.35);
-    border-radius: 999px;
+    /* above the bookcase (in .bs-preview's padding): there's no room for it over the books */
+    right: 0;
+    bottom: calc(100% + 6px);
+    color: var(--muted);
     font-size: 12px;
+    line-height: 18px;
     pointer-events: none;
+
+    /* what to do with them: hover, or tap where there's no hovering */
+    & .on-touch {
+      display: none;
+    }
+
+    @media (hover: none) {
+      & .on-hover {
+        display: none;
+      }
+
+      & .on-touch {
+        display: inline;
+      }
+    }
   }
 
   .bs-knobs {

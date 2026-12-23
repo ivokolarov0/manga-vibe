@@ -1413,7 +1413,7 @@ window.MangaVibe = {
   // extend(pluginId, name, fn), names() (js/kit.js)
   kit,
   // the bookcase the Shelf view draws (Plugin API 50, #351, js/bookcase.js): look(settings), sizes(height,
-  // narrow), woodTextures(wood, sizes), caseStyle(look, sizes, textures), thickness(), WOODS, DEFAULTS...
+  // narrow, width), woodTextures(wood, sizes), caseStyle(look, sizes, textures), thickness(), WOODS, DEFAULTS...
   bookcase: Bookcase,
   // our own confirm and prompt dialogs (Plugin API 39, docs/UI-KIT.md "Confirm and prompt"), Promises:
   // await confirm({ title, text, list, note, confirm, cancel, danger }) -> true / false;
@@ -2757,6 +2757,7 @@ function bookshelfSetting() {
     justSaved: false,
     saving: false,
     narrow: matchMedia("(max-width: 560px)").matches,
+    width: 0,          // the preview's, once it shows
     woodTex: {},       // the painted wood's pictures, by Bookcase.woodKey(), once they're ready
     out: null,         // the sample book a tap pulled out
     pointer: "mouse",
@@ -2810,7 +2811,7 @@ function bookshelfSetting() {
     // the preview bookcase: the same sizes and custom properties as the Shelf view. The wood for a new
     // height is painted once the slider rests (it's cached per wood and size, the Shelf view's too);
     // until then the plain boards show
-    get sizes() { return Bookcase.sizes(this.draft.height, this.narrow); },
+    get sizes() { return Bookcase.sizes(this.draft.height, this.narrow, this.width); },
     get caseStyle() {
       const z = this.sizes, key = Bookcase.woodKey(this.draft.wood, z), tex = this.woodTex[key];
       if (!tex && this.open) {
@@ -2820,7 +2821,8 @@ function bookshelfSetting() {
       }
       return Bookcase.caseStyle(this.draft, z, tex);
     },
-    get books() { return this.built ? Bookcase.samples() : []; },
+    // only the books that fit, so none is cut off
+    get books() { return this.built && this.width ? Bookcase.samplesIn(this.width, this.sizes, this.draft) : []; },
     bookStyle(b) {
       const z = this.sizes, d = Bookcase.thickness(b.pages, z, b.own ? b.ratio : 0);
       return `--d:${d};--fs:${Bookcase.titleSize(d, z.s)}px;--img:url("${b.img}");--cover:url("${b.cover}");` +
