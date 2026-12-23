@@ -2477,7 +2477,7 @@ msgstr ""
 msgid "Loading the plugin sources…"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/sheets/library.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/shots.html app/web/templates/sheets/library.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr ""
 
@@ -4395,7 +4395,7 @@ msgstr ""
 msgid "Score"
 msgstr ""
 
-#: app/web/templates/settings/shots.html
+#: app/web/static/js/app.js
 msgid "Screenshot"
 msgstr ""
 

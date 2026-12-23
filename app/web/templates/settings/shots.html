@@ -1,7 +1,8 @@
 {#- A plugin's screenshots (#510) as a slider: one picture at a time, centred, with what the plugin adds
     outlined over it (shotOverlay in app.js); round Back / Next buttons on either side (they go round from the
     last to the first); a dot for each picture under it; the caption over the picture's bottom edge, shown on
-    hover or focus (always on touch screens, which can't hover). `list` and `index` are Alpine expressions:
+    hover or focus (always on touch screens, which can't hover). The picture, its outline and its caption come
+    together once the picture has loaded, a loader till then (shotView in app.js, #573). `list` and `index` are Alpine expressions:
     the screenshots ({src, caption, highlight}) and the one shown; `click`: what a click on the picture does;
     `zoom`: when the picture is shown at its own size. -#}
 {% macro gallery(list, index, click, zoom="") -%}
@@ -13,17 +14,21 @@
                         aria-label="{{ t('Previous screenshot') }}" title="{{ t('Previous screenshot') }}">
                   <svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button>
                 <template x-if="{{ list }}[{{ index }}]">
-                  <div class="shot-frame" role="group" aria-roledescription="slide" @click="{{ click }}"
+                  <div class="shot-box" role="group" aria-roledescription="slide"
+                       x-data="shotView()" x-effect="showShot({{ list }}, {{ index }})" :data-state="shotState"
                        :aria-label="t('{n} of {count}', { n: {{ index }} + 1, count: {{ list }}.length })">
-                    <span class="shot-pic">
-                      <img :src="{{ list }}[{{ index }}].src" :alt="{{ list }}[{{ index }}].caption || t('Screenshot')"
-                           @load="$el.closest('.shot-frame').classList.remove('broken')"
-                           @error="$el.closest('.shot-frame').classList.add('broken')">
-                      <span x-html="shotOverlay({{ list }}[{{ index }}])"></span>
-                      <span class="shot-caption" aria-hidden="true" x-show="{{ list }}[{{ index }}].caption"
-                            x-text="{{ list }}[{{ index }}].caption"></span>
-                    </span>
-                    <span class="shot-error">{{ t("The screenshot can't be shown right now.") }}</span>
+                    <div class="shot-frame" @click="{{ click }}">
+                      <!-- showShot puts the <img> first in it, once it's loaded -->
+                      <span class="shot-pic" x-show="shot">
+                        <span x-html="shotOverlay(shot)"></span>
+                        <span class="shot-caption" aria-hidden="true" x-show="shot?.caption" x-text="shot?.caption"></span>
+                      </span>
+                      <span class="shot-blank" x-show="!shot"></span>
+                    </div>
+                    <div class="shot-note">
+                      <p class="muted loading-line" role="status" x-show="shotState === 'loading'">{{ t("Loading…") }}</p>
+                      <p class="muted" x-show="shotState === 'failed'">{{ t("The screenshot can't be shown right now.") }}</p>
+                    </div>
                   </div>
                 </template>
                 <button type="button" class="icon-btn shot-nav" x-show="{{ list }}.length > 1"

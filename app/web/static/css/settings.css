@@ -1062,7 +1062,7 @@
     & .shots {
       margin: 12px 0 6px;
 
-      & .shot-frame {
+      & .shot-box {
         max-width: min(560px, 100%);
       }
     }
@@ -1227,11 +1227,38 @@
       touch-action: manipulation;
     }
 
-    /* the frame (it scrolls when zoomed) > the picture and its outlines, exactly as big as the picture */
-    & .shot-frame {
+    /* the frame, and over it the loader or the error (outside the frame, so they don't scroll with it) */
+    & .shot-box {
       position: relative;
       min-width: 0;
       max-width: 100%;
+    }
+
+    & .shot-note {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      font-size: 13px;
+      text-align: center;
+      pointer-events: none;
+
+      & p {
+        margin: 0;
+      }
+    }
+
+    /* while the next picture loads (or when it fails) the one before only keeps the frame's size (#573) */
+    & [data-state="loading"] .shot-pic,
+    & [data-state="hidden"] .shot-pic,
+    & [data-state="failed"] .shot-pic {
+      visibility: hidden;
+    }
+
+    /* the frame (it scrolls when zoomed) > the picture and its outlines, exactly as big as the picture */
+    & .shot-frame {
+      position: relative;
       overflow: hidden;
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -1269,28 +1296,12 @@
         stroke-width: 2.5px;
       }
 
-      & .shot-error {
-        display: none;
-      }
-
-      &.broken {
-        min-height: 120px;
-        min-width: min(320px, 100%);
-
-        & img, & svg {
-          display: none;
-        }
-
-        & .shot-error {
-          position: absolute;
-          inset: 0;
-          display: grid;
-          place-items: center;
-          padding: 12px;
-          color: var(--muted);
-          font-size: 13px;
-          text-align: center;
-        }
+      /* before the first picture: as big as demo/plugin_shots.py takes them */
+      & .shot-blank {
+        display: block;
+        width: 1280px;
+        max-width: 100%;
+        aspect-ratio: 1280 / 800;
       }
     }
 
@@ -1397,6 +1408,10 @@
     & .shot-frame img {
       max-height: 70vh;
       cursor: zoom-in;
+    }
+
+    & .shot-blank {
+      width: min(1280px, 70vh * 1.6);
     }
 
     /* zoomed: the dialog grows with the picture, up to the window; past that the frame scrolls */

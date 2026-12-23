@@ -294,6 +294,7 @@ def available(db: Session, refresh: bool = False) -> dict:
                 {
                     **e,
                     "source": url,
+                    "read_at": int(s["at"] * 1000),  # in its screenshots' addresses: a new list, new pictures
                     "installed": e["id"] in installed,
                     "installed_version": version,
                     "builtin": builtin,
