@@ -132,6 +132,20 @@ def test_a_source_entry_lists_its_screenshots(client, shots_src):
     assert next(p for p in r["plugins"] if p["id"] == "srcfolder")["screenshots"] == []
 
 
+def test_a_source_says_when_it_was_read(client, shots_src, monkeypatch):
+    """The page puts it in the pictures' addresses, so Refresh shows a new release's pictures with its
+    outlines, not the ones the browser has (#573)."""
+    from app import plugin_sources
+
+    def read_at(url: str) -> int:
+        return next(p for p in client.get(url).json()["plugins"] if p["id"] == "srchello")["read_at"]
+
+    first = read_at("/api/plugins/available")
+    assert read_at("/api/plugins/available") == first  # kept: the same pictures
+    monkeypatch.setattr(plugin_sources.time, "time", lambda: first / 1000 + 5)
+    assert read_at("/api/plugins/available?refresh=1") > first
+
+
 def test_a_source_screenshot_comes_from_the_release_tag(client, shots_src):
     r = shot(client, 0)
     assert r.status_code == 200 and r.headers["content-type"] == "image/png" and r.content == png()

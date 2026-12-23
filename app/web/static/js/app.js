@@ -2849,6 +2849,76 @@ function bookshelfSetting() {
   };
 }
 
+/* The picture of a screenshot slider (settings/shots.html, #573). A picture loads out of sight and is put in
+   the page with its outline and caption only once it's there, so they never show over another picture or an
+   empty frame. Until then the one before stays, for a moment only: a picture the browser already has comes
+   without the loader flashing. The ones next to it are loaded ahead. */
+function shotView() {
+  const WAIT = 150;        // ms before the loader shows
+  const pics = new Map();  // src -> a Promise of its <img>, loaded
+  let now = "", failed = false, timer = 0;
+  const picture = (src) => {
+    if (!pics.has(src)) {
+      pics.set(src, new Promise((done, fail) => {
+        const img = new Image();
+        img.decoding = "sync";  // painted together with its outline, not a frame later
+        img.onload = () => done(img);
+        img.onerror = () => { pics.delete(src); fail(new Error(src)); };  // asked again the next time
+        img.src = src;
+      }));
+    }
+    return pics.get(src);
+  };
+  return {
+    shot: null,     // the screenshot whose picture is in the frame
+    // "ready", "loading" (the loader), "failed", or waiting, too short for a loader yet: "" (no picture in
+    // the frame) or "hidden" (one that mustn't show)
+    shotState: "",
+    async showShot(list, i) {
+      const s = list[i];
+      if (!s) return;
+      if (s.src === now) {  // the same picture; its outline or caption may be new
+        pics.get(now)?.then((img) => {
+          if (s.src !== now || !img.isConnected) return;
+          img.alt = s.caption || t("Screenshot");
+          this.shot = s;
+        }, () => {});
+        return;
+      }
+      now = s.src;
+      const holder = this.$root.querySelector(".shot-pic"), old = holder.querySelector("img");
+      for (const src of [...pics.keys()]) if (!list.some((x) => x.src === src)) pics.delete(src);
+      // another plugin's picture goes at once; this one's keeps the frame's size while the next one loads
+      if (old && !list.some((x) => new URL(x.src, location.href).href === old.src)) {
+        old.remove();
+        this.shot = null;
+        this.shotState = "";
+      } else if (failed) this.shotState = "hidden";  // the one from before the failed picture doesn't come back
+      failed = false;
+      clearTimeout(timer);
+      timer = setTimeout(() => { this.shotState = "loading"; }, WAIT);
+      try {
+        const img = await picture(s.src);
+        if (s.src !== now) return;  // on another one by now
+        img.alt = s.caption || t("Screenshot");
+        holder.querySelector("img")?.remove();
+        holder.prepend(img);
+        this.shot = s;
+        this.shotState = "ready";
+        clearTimeout(timer);
+      } catch {
+        if (s.src !== now) return;
+        clearTimeout(timer);
+        now = "";  // opened again, it's tried again
+        failed = true;
+        this.shotState = "failed";
+        return;
+      }
+      for (const n of [i + 1, i - 1]) picture(list[(n + list.length) % list.length].src).catch(() => {});
+    },
+  };
+}
+
 function settingsView() {
   let providerSaving = Promise.resolve();  // the sources' order saves, one after the other (moveProvider)
   let providerPending = 0;  // how many of them haven't answered yet
@@ -3532,7 +3602,8 @@ function settingsView() {
     // phone the zoomed picture is several screens wide, and its left edge is often only a margin)
     zoomShot(e) {
       const frame = e.currentTarget, img = frame.querySelector("img");
-      if (!img) return;
+      // the loader or the error is showing: nothing to zoom in on (out still works)
+      if (!img || (!this.shots.zoom && getComputedStyle(img).visibility === "hidden")) return;
       const r = img.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
       this.shots.zoom = !this.shots.zoom;
       this.$nextTick(() => {
@@ -3541,10 +3612,11 @@ function settingsView() {
         frame.scrollTop = fy * img.offsetHeight - (e.clientY - f.top);
       });
     },
-    // a source's plugin: the pictures come from its repo at the newest release, through the server
+    // a source's plugin: the pictures come from its repo at the newest release, through the server. v: when the
+    // source was read, so after Refresh a new release's outlines don't go over the old one's picture
     availShots(a) {
       return (a.screenshots || []).map((s, n) => ({
-        ...s, src: `/api/plugins/available/screenshot?${new URLSearchParams({ source: a.source, plugin: a.id, n })}` }));
+        ...s, src: `/api/plugins/available/screenshot?${new URLSearchParams({ source: a.source, plugin: a.id, n, v: a.read_at })}` }));
     },
     // the open plugin page's: its own (a folder plugin's), else the ones its source lists
     get pluginShots() {
