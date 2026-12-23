@@ -167,6 +167,12 @@ def visible_books_query(db: Session, series_id: int) -> Query[Book]:
     )
 
 
+def first_thumbnail(db: Session, series_id: int) -> str | None:
+    """The file that stands in for a series without a poster of its own: its first book's thumbnail."""
+    first = visible_books_query(db, series_id).filter(Book.thumbnail_path.is_not(None)).first()
+    return first.thumbnail_path if first else None
+
+
 def neighbours(db: Session, b: Book) -> tuple[Book | None, Book | None]:
     """(previous, next) readable book in its series' reading order. (None, None) for a book that isn't in
     that order itself (hidden, missing or broken)."""

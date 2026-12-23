@@ -3798,6 +3798,7 @@ function editSeries() {
   return {
     s: null, tab: "info", f: {}, orig: {}, saving: false, books: [],
     file: null, preview: "", uploading: false, pageBook: null, pageNo: 1,
+    previews: {},  // {source: "shown" | "none"}: how posterPreview()'s picture went; not there yet: loading
     pubLabels: PUB_LABELS,
     init() {
       this.$watch("$store.app.edit.open", (open) => open && this.start());
@@ -3818,6 +3819,7 @@ function editSeries() {
       // an earlier opening's answer that came after a later one's: the later one counts
       if (!this.$store.app.edit.open || this.$store.app.edit.seriesId !== id) return;
       this.s = s;
+      this.previews = {};
       this.books = books.filter((b) => !b.error);
       this.pageBook = this.books[0]?.id ?? null;
       this.pageNo = 1;
@@ -3932,6 +3934,14 @@ function editSeries() {
       if (!b) return "";
       const n = Math.max(1, Math.min(+this.pageNo || 1, b.page_count)) - 1;
       return `/api/books/${b.id}/pages/${n}?v=${b.version}&w=360`;
+    },
+    /* What "Cover from …" and "Automatic" would give. Only while the Poster tab is open: the provider's cover is
+       asked from its site. null, not "": an empty src counts as a broken picture. */
+    posterPreview(source) {
+      if (!this.$store.app.edit.open || this.tab !== "poster") return null;
+      const from = this.s.metadata_source;  // in the address, so another match isn't shown the last one's cover
+      const v = source === "provider" ? `&v=${encodeURIComponent(`${from?.provider}:${from?.id}`)}` : "";
+      return `/api/series/${this.s.id}/poster/preview?source=${source}${v}`;
     },
     async choose(source) {
       const b = this.pageBookObj;

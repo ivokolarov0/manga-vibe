@@ -130,11 +130,51 @@
 
   .page-preview {
     display: block;
-    width: 120px;
     aspect-ratio: 2 / 3;
     margin-bottom: 8px;
     object-fit: cover;
     background: var(--surface2);
     border-radius: 6px;
+
+    /* a picture and its button are equally wide, and two of them fit side by side on a phone */
+    &,
+    & + .btn {
+      width: min(184px, 50% - 5px);
+    }
+
+    & + .btn {
+      padding-inline: 8px;
+      white-space: normal;
+    }
+  }
+
+  /* the provider's cover and the automatic one, each above its button */
+  .poster-choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 184px));
+    gap: 10px;
+
+    & .page-preview,
+    & .page-preview + .btn {
+      width: 100%;
+    }
+
+    /* the words ("Loading…", "No preview") and the picture share one place */
+    & .page-preview {
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+
+      & > * {
+        grid-area: 1 / 1;
+      }
+
+      & img {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        object-fit: cover;
+      }
+    }
   }
 }

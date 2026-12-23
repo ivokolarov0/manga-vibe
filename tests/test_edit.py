@@ -262,6 +262,32 @@ def test_poster_from_book_page_and_back_to_automatic(client):
     assert not (config.COVERS_DIR / f"{sid}.jpg").exists()
 
 
+def test_poster_previews_change_nothing(client, mock_http):
+    sid = hana_id(client)
+    url = f"/api/series/{sid}/poster/preview"
+    client.post(f"/api/series/{sid}/unmatch")
+    assert client.get(url, params={"source": "provider"}).status_code == 400  # not matched: no cover to show
+    client.post(f"/api/series/{sid}/match", json={"provider": "anilist", "provider_id": "30002"})
+    book = client.get(f"/api/series/{sid}/books").json()[0]
+    client.post(f"/api/series/{sid}/poster", json={"source": "page", "book_id": book["id"], "page": 2})
+    before = client.get(f"/api/series/{sid}").json()
+
+    first = client.get(url, params={"source": "first_page"})
+    assert first.status_code == 200 and first.content == client.get(book["thumbnail"]).content
+    cover = client.get(url, params={"source": "provider"})
+    assert cover.status_code == 200 and cover.headers["content-type"] == "image/jpeg"
+    after = client.get(f"/api/series/{sid}").json()
+    assert [after[k] for k in ("poster", "poster_source", "locked_fields")] == [
+        before[k] for k in ("poster", "poster_source", "locked_fields")
+    ]
+    # the preview is what choosing it gives
+    client.post(f"/api/series/{sid}/poster", json={"source": "provider"})
+    assert client.get(client.get(f"/api/series/{sid}").json()["poster_large"]).content == cover.content
+
+    http.transport = httpx.MockTransport(lambda r: httpx.Response(404))
+    assert client.get(url, params={"source": "provider"}).status_code == 503
+
+
 # ---------------------------------------------------------------- link icons
 
 PUBLIC = lambda h: "93.184.216.34" if h.endswith(".example") else None  # fake DNS: only *.example is public

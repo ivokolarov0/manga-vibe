@@ -3103,6 +3103,10 @@ msgstr ""
 msgid "No plugins match."
 msgstr ""
 
+#: app/plugins/builtin/dialogs/templates/views/edit.html
+msgid "No preview"
+msgstr ""
+
 #: app/web/static/js/reader.js
 msgid "No reader for pictures loaded. Reload the page, or check Settings → Plugins."
 msgstr ""
@@ -3147,7 +3151,7 @@ msgstr ""
 msgid "No such screenshot"
 msgstr ""
 
-#: app/api/books.py
+#: app/api/books.py app/api/edit.py
 msgid "No thumbnail"
 msgstr ""
 

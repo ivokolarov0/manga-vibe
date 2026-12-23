@@ -3,17 +3,18 @@
 import json
 import logging
 from collections.abc import Callable, Collection
+from pathlib import Path
 from typing import Annotated, Any, Literal
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import Row, event
 from sqlalchemy.orm import Session
 
 from app import activity
-from app.api.common import Route, ensure_inside_library, get_or_404
+from app.api.common import Route, ensure_inside_library, first_thumbnail, get_or_404
 from app.db import get_db
 from app.i18n import t
 from app.metadata import favicon, http, rating, service as metadata
@@ -376,6 +377,40 @@ class PosterChoice(BaseModel):
     page: int = Field(default=0, ge=0)
 
 
+def _provider_cover_url(db: Session, s: Series) -> str:
+    """The address of the cover the series' metadata provider has now. Raises ProviderError when it can't say."""
+    src = s.metadata_source
+    p = metadata.provider(src["provider"]) if src else None
+    if src is None or p is None:
+        raise HTTPException(400, "This series has no metadata source; use Fix match first")
+    url = p.fetch(Context(p, db), src["id"]).get("cover_url")
+    if not url:
+        raise HTTPException(404, "The provider has no cover for this series")
+    return url
+
+
+@router.get("/series/{series_id}/poster/preview", dependencies=[manage])
+def preview_poster(
+    series_id: int, source: Literal["provider", "first_page"], db: Session = Depends(get_db, scope="function")
+) -> Response:
+    """What choose_poster would make the poster, without changing it: the Edit dialog shows it by the button."""
+    s = get_or_404(db, Series, series_id)
+    if source == "first_page":
+        path = first_thumbnail(db, s.id)
+        if not path or not Path(path).is_file():
+            raise HTTPException(404, "No thumbnail")
+        return FileResponse(path, headers={"Cache-Control": "private, no-cache"})
+    try:
+        url = _provider_cover_url(db, s)
+        db.close()  # the download may take seconds: don't hold a database connection meanwhile
+        big, _ = encode_poster(http.get_bytes(url))
+    except http.ProviderError as e:
+        raise HTTPException(503, t("Provider unavailable: {error}", error=e)) from None
+    except PosterError as e:
+        raise HTTPException(400, str(e)) from None
+    return Response(big, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
 @router.post("/series/{series_id}/poster", dependencies=[manage])
 def choose_poster(series_id: int, body: PosterChoice, db: Session = Depends(get_db)) -> dict:
     """Poster from a page of one of this series' books, from the metadata provider, or automatic."""
@@ -394,15 +429,8 @@ def choose_poster(series_id: int, body: PosterChoice, db: Session = Depends(get_
             raise HTTPException(400, str(e)) from None
         _lock_poster(s, True)
     elif body.source == "provider":
-        src = s.metadata_source
-        p = metadata.provider(src["provider"]) if src else None
-        if src is None or p is None:
-            raise HTTPException(400, "This series has no metadata source; use Fix match first")
         try:
-            url = p.fetch(Context(p, db), src["id"]).get("cover_url")
-            if not url:
-                raise HTTPException(404, "The provider has no cover for this series")
-            save_poster_bytes(s, http.get_bytes(url), "provider")
+            save_poster_bytes(s, http.get_bytes(_provider_cover_url(db, s)), "provider")
         except http.ProviderError as e:
             raise HTTPException(503, t("Provider unavailable: {error}", error=e)) from None
         except PosterError as e:
