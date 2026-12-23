@@ -29,6 +29,7 @@ from app.api.common import (
     derived_status,
     emit_reading_events,
     error_text,
+    first_thumbnail,
     get_or_404,
     has_etag,
     poster_version,
@@ -539,8 +540,7 @@ def series_poster(
         small = config.COVERS_DIR / f"{s.id}_sm.webp"
         path = str(small) if small.exists() else path
     if not path or not Path(path).is_file():
-        first = visible_books_query(db, s.id).filter(Book.thumbnail_path.is_not(None)).first()
-        path, cache = first.thumbnail_path if first else None, "private, max-age=86400"
+        path, cache = first_thumbnail(db, s.id), "private, max-age=86400"
     try:
         stat = os.stat(path or "")
     except OSError:  # no book, or a lost file: the next scan makes it again

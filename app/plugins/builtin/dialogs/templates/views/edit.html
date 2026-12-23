@@ -93,10 +93,18 @@
               </section>
               <section>
                 <h3>{{ t("Other") }}</h3>
-                <div class="btn-row">
-                  <button class="btn" x-show="s.metadata_source" @click="choose('provider')"
-                          x-text="t('Cover from {source}', { source: $store.app.providerName(s.metadata_source?.provider) })"></button>
-                  <button class="btn" @click="choose('first_page')">{{ t("Automatic (first page)") }}</button>
+                <div class="poster-choices">
+                  <template x-for="source in s.metadata_source ? ['provider', 'first_page'] : ['first_page']" :key="source">
+                    <div>
+                      <div class="page-preview">
+                        <small class="muted" x-show="previews[source] !== 'shown'" x-text="previews[source] === 'none' ? t('No preview') : t('Loading…')"></small>
+                        <img :src="posterPreview(source)" x-show="previews[source] !== 'none'" alt=""
+                             @load="previews[source] = 'shown'" @error="previews[source] = 'none'">
+                      </div>
+                      <button class="btn" @click="choose(source)"
+                              x-text="source === 'provider' ? t('Cover from {source}', { source: $store.app.providerName(s.metadata_source?.provider) }) : t('Automatic (first page)')"></button>
+                    </div>
+                  </template>
                 </div>
               </section>
             </div>

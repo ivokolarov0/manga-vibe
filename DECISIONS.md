@@ -168,6 +168,8 @@ Choices made where the spec was open. Newest at the bottom.
   decompression bombs), must decode as JPEG/PNG/WebP/GIF/BMP/AVIF, always re-encoded to a new JPEG +
   WebP (EXIF and anything hidden is dropped), stored as `covers/<id>.jpg` regardless of the uploaded
   name. Provider covers and book-page posters go through the same function.
+- **Every poster choice shows its picture first** (`GET /api/series/{id}/poster/preview`): the provider's cover is
+  fetched by the server like a chosen one, and only once the Poster tab is open.
 - **Link icons** are fetched by the server, not the browser (no tracking, no mixed content), only from
   public internet addresses (checked again on every redirect, so no NAS/LAN pages), size-limited,
   re-encoded to a 32×32 PNG and cached per host for a week. SVG icons (MangaUpdates only has one) are
