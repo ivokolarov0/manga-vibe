@@ -57,7 +57,6 @@ const ICONS = {
   chPrev: svg(`<path d="M18 6l-7 6 7 6V6zM6 6v12"/>`),
   chNext: svg(`<path d="M6 6l7 6-7 6V6zM18 6v12"/>`),
   close: svg(`<path d="M6 6l12 12M18 6L6 18"/>`),
-  mode: svg(`<path d="M4 7h13l-3-3M20 17H7l3 3"/>`),
   fullscreen: svg(`<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>`),
   fullscreenExit: svg(`<path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/>`),
   settings: svg(`<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>`),
@@ -152,8 +151,9 @@ addEventListener("resize", () => {
   scrollbarSpace();  // the page zoom changes the scrollbar's width
 });
 
-/* the hand the reader is held in (Settings → Reader): back, fullscreen and the options button sit on
-   that side, and the options drawer slides in from it */
+/* the hand the reader is held in (Settings → Reader): the options button sits at that end of the bottom
+   card, with bookmark (and on touch screens back) next to it. The options drawer slides in from that side
+   with a mouse; on touch screens it's a sheet from the bottom, with its × there */
 function drawerSide() { return settings.reader_drawer_side === "left" ? "left" : "right"; }
 
 /* where the thin progress line goes (Settings → Reader → Progress line, #363): rp-<place> on #reader */
@@ -184,6 +184,7 @@ function setDrawer(open) {
   $("#reader").classList.toggle("drawer-open", open);
   menuButton();
   const d = $("#r-drawer");
+  if (!d) return;  // the book is still loading (the Android back button): it opens with or without them
   d.inert = !open;
   if (open) {
     R.hovering = false;
@@ -198,8 +199,9 @@ function setDrawer(open) {
 
 /* ---------------- drawer panels ----------------
    The drawer keeps one row per thing (the reader's Page look, each plugin); a row opens a panel of its
-   own that slides down over the drawer, with that thing's switches and buttons. Its × (or Escape, the
-   Android back button, a tap on the drawer below) returns to the drawer. */
+   own that slides over the drawer (from the top with a mouse, from the bottom on touch screens), with that
+   thing's switches and buttons. Its × (or Escape, the Android back button, a tap on the drawer behind it,
+   pulling it down on touch screens) returns to the drawer. */
 
 /* the plugins with something in the reader: [{id, name, overlay: {label} | null, actions: [index in book.actions]}] */
 function drawerPlugins(book) {
@@ -212,7 +214,7 @@ function drawerPlugins(book) {
 
 function drawerPanel(key, title, body) {
   return `<aside class="d-panel" data-panel-of="${esc(key)}" aria-label="${esc(title)}" inert>
-    <div class="d-row d-panel-head">
+    <div class="d-row d-panel-head" data-sheet-grip>
       <div class="d-title">${esc(title)}</div>
       <button class="icon" data-panel-close aria-label="${esc(t("Back to the reading options"))}" title="${esc(t("Close"))}">${ICONS.close}</button>
     </div>${body}</aside>`;
@@ -235,6 +237,39 @@ function openPanel(key) {
     $(`#reader [data-panel="${CSS.escape(was)}"]`)?.focus({ preventScroll: true });  // back where you were
   }
   restartHideTimer();
+}
+
+/* Touch screens: the options and their panels are sheets from the bottom (reader.css); pulling one down by
+   its head puts it away: the options close, a panel goes back to them. Not far enough: it springs back. */
+const SHEET = matchMedia("not ((hover: hover) and (pointer: fine))");
+const SHEET_PULL_PX = 60;
+function sheetGrips() {
+  for (const grip of $("#reader").querySelectorAll("[data-sheet-grip]")) {
+    const sheet = grip.parentElement;
+    let from = null, by = 0;
+    grip.addEventListener("pointerdown", (e) => {
+      if (!SHEET.matches || !e.isPrimary || e.target.closest("button")) return;
+      from = e.clientY;
+      by = 0;
+      try { grip.setPointerCapture(e.pointerId); } catch {}
+      sheet.style.transition = "none";
+    });
+    grip.addEventListener("pointermove", (e) => {
+      if (from === null || !e.isPrimary) return;
+      by = Math.max(0, e.clientY - from);
+      sheet.style.transform = `translateY(${by}px)`;
+    });
+    const end = (e) => {
+      if (from === null || !e.isPrimary) return;
+      from = null;
+      sheet.style.transition = sheet.style.transform = "";  // the CSS takes over: back up, or away
+      if (e.type === "pointerup" && by > SHEET_PULL_PX) {
+        if (sheet.classList.contains("d-panel")) openPanel(null); else setDrawer(false);
+      }
+    };
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
+  }
 }
 
 /* ---------------- a plugin's reader (Plugin API 14) ----------------
@@ -352,7 +387,7 @@ function imageCtl(book) {
       maybeAutoFullscreen(e);
       return false;
     },
-    menu() { if (mine()) toggleMenu(); },                          // the bars and the reading options
+    menu() { if (mine()) toggleMenu(); },                          // the bars, or away with them
     reading() { if (mine() && uiShown() && !controlsBusy()) hideUi(); },  // reading on: the bars go away
     // the bars and the reading options away now, even in use (Plugin API 55: auto-scroll's play button)
     hideControls() {
@@ -399,6 +434,12 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   // mode, a refresh, a plugin's reopen) while staying
   const stay = R.stayNext === bookId || (R.stay && String(R.book?.id) === String(bookId));
   R.stayNext = null;
+  // the same book drawn again by one of the options (e.g. Wide pages): its panel stays open and the option
+  // keeps the focus, unless the options are closed while the book loads
+  const again = R.drawer && String(R.book?.id) === String(bookId);
+  const panel = again ? R.panel : null;
+  const focused = again && inChrome(document.activeElement) ? document.activeElement.id : "";
+  R.panel = null;
   // a page turned a moment ago (a chapter button right after) is still saved for the book before
   if (R.saveTimer) saveProgress(true);
   if (R.own) { ownCall("close"); R.own = null; }  // another book after one a plugin's reader showed
@@ -444,7 +485,6 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   el.className = `ui-hidden drawer-${drawerSide()} rp-${progressPlace()}` + (R.drawer ? " drawer-open" : "") +
     (topBarMode() === "always" ? " top-stay" : "");  // "room" is measured once the page is there
   ovReset(book);
-  R.panel = null;
   const plugins = drawerPlugins(book), canSay = book.overlays.length > 0 && canSpeak();
   // words used more than once below, escaped for the markup
   const L = { back: esc(t("Back")), fullscreen: esc(t("Fullscreen")), page: esc(t("Page")),
@@ -454,6 +494,10 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
     <div class="ov-status" id="r-ov-status" hidden></div>
     <!-- for screen readers (TalkBack, NVDA, VoiceOver): the plugin's text of the page being read -->
     <div class="sr-only" id="r-live" aria-live="polite"></div>
+    <!-- a page at a time for screen readers and switches, which can't use the tap zones or swipes; seen only
+         with the keyboard's focus. Outside the bars: those lose the focus when a page turns -->
+    <button class="sr-only page-step" id="r-pprev">${esc(t("Previous page"))}</button>
+    <button class="sr-only page-step" id="r-pnext">${esc(t("Next page"))}</button>
     <!-- the thin progress line along one edge (or none), and apart from it the desktop's invisible strip
          on the bottom edge that brings up the controls, wherever the line is -->
     <div class="read-progress" id="r-progress" aria-hidden="true">
@@ -464,18 +508,19 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
       <div class="title"><b>${esc(book.series_title)}</b><span>${esc(book.label)}</span>
         <span class="ov-note" id="r-ov-note" hidden></span></div>
     </div>
-    <!-- the most used buttons, stacked just above the bottom card on the thumb side (one-handed use) -->
+    <!-- with a mouse: back and fullscreen in the top corners. On touch screens back is in the bottom card
+         and fullscreen in the reading options (reader.css) -->
     <div class="chrome rail">
       <button id="r-back" class="icon" aria-label="${L.back}" title="${L.back}">${ICONS.back}</button>
       <button id="r-fs2" class="icon" aria-label="${L.fullscreen}" title="${L.fullscreen}">${ICONS.fullscreen}</button>
     </div>
-    <!-- a floating card; the options button is at the thumb end -->
+    <!-- a floating card: one row with a mouse; on touch screens the slider, and under it a row of big
+         buttons, the options button at the thumb end (reader.css orders them). The
+         chapter buttons are always there, so the others never move -->
     <div class="chrome bottom">
-      <!-- chapter buttons (only when there is one to go to), page numbers and slider: back on the left,
-           forward on the right -->
+      <button id="r-prev" class="icon b-prev" aria-label="${L.prevChapter}"
+        ${book.prev ? `title="${esc(book.prev.label)}"` : "disabled"}>${ICONS.chPrev}</button>
       <div class="b-pages">
-        ${book.prev ? `<button id="r-prev" class="icon" aria-label="${L.prevChapter}"
-          title="${esc(book.prev.label)}">${ICONS.chPrev}</button>` : ""}
         <!-- the page number opens the page grid (#401) -->
         <button id="r-num" class="b-num" aria-haspopup="dialog" title="${esc(t("All pages"))} (G)"></button>
         <div class="b-slide">
@@ -483,52 +528,44 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
           <div class="slider-tip" id="r-tip" hidden aria-hidden="true"><img alt="" hidden><b></b></div>
         </div>
         <span>${book.page_count}</span>
-        ${book.next ? `<button id="r-next" class="icon" aria-label="${L.nextChapter}"
-          title="${esc(book.next.label)}">${ICONS.chNext}</button>` : ""}
       </div>
+      <button id="r-next" class="icon b-next" aria-label="${L.nextChapter}"
+        ${book.next ? `title="${esc(book.next.label)}"` : "disabled"}>${ICONS.chNext}</button>
+      <button id="r-back2" class="icon b-back" aria-label="${L.back}">${ICONS.back}</button>
       <button id="r-bm" class="icon b-bm" hidden>${ICONS.bookmark}</button>
       <button id="r-menu" class="icon b-menu" aria-controls="r-drawer">${ICONS.burger}</button>
     </div>
-    <!-- written in desktop order (top to bottom, like MangaDex). On touch screens reader.css moves
-         the rarely used options to the top and keeps page/chapter/close at the bottom, by the thumb. -->
+    <!-- the options only: pages, chapters and back are in the bars. A side drawer with a mouse, on touch
+         screens a sheet from the bottom, within thumb reach, with the page still in view above it -->
     <aside class="drawer" id="r-drawer" aria-label="${esc(t("Reading options"))}" ${R.drawer ? "" : "inert"}>
-      <div class="d-row d-foot">
-        <button class="d-opt" id="r-exit">${ICONS.back}<span>${esc(t("Back to series"))}</span></button>
+      <div class="d-row d-head-row" data-sheet-grip>
+        <div class="d-book"><div class="d-title">${esc(book.series_title)}</div>
+          <div class="d-sub">${esc(book.label)}</div></div>
         <button id="r-close" class="icon" aria-label="${esc(t("Close options"))}" title="${esc(t("Close"))}">${ICONS.close}</button>
       </div>
-      <div class="d-title">${esc(book.series_title)}</div>
-      <div class="d-sub">${esc(book.label)}</div>
-      <div class="d-row d-page">
-        <button id="r-pprev" class="icon" aria-label="${esc(t("Previous page"))}">‹</button>
-        <!-- the whole box opens the list: an invisible native select over the visible text -->
-        <label class="d-field pick"><small>${L.page}</small><span id="r-page-label"></span>
-          <select id="r-page" aria-label="${L.page}">${Array.from({ length: book.page_count },
-            (_, i) => `<option value="${i}">${i + 1} / ${book.page_count}</option>`).join("")}</select></label>
-        <button id="r-pnext" class="icon" aria-label="${esc(t("Next page"))}">›</button>
-      </div>
-      <div class="d-row d-chapter">
-        <button id="r-cprev" class="icon" aria-label="${L.prevChapter}" ${book.prev ? `title="${esc(book.prev.label)}"` : "disabled"}>‹</button>
-        <div class="d-field"><small>${esc(t("Chapter"))}</small><span>${esc(book.label)}</span></div>
-        <button id="r-cnext" class="icon" aria-label="${L.nextChapter}" ${book.next ? `title="${esc(book.next.label)}"` : "disabled"}>›</button>
-      </div>
-      <button class="d-opt" id="r-grid-row" hidden>${ICONS.grid}<span>${esc(t("All pages"))}</span></button>
-      <button class="d-opt d-toggle d-more" id="r-bm-row" data-panel="bookmarks" hidden>${ICONS.bookmark}<span>${esc(t("Bookmarks"))}</span><b id="r-bm-count"></b></button>
-      <hr>
       <!-- the mode only when the image reader draws more than one -->
-      <button class="d-opt" id="r-mode" hidden>${ICONS.mode}<span></span></button>
-      <!-- the image reader's own options (built in: the fit, the zoom lock and Page look), once it's open -->
-      <div id="r-own" style="display: contents"></div>
-      <button class="d-opt d-toggle" id="r-topbar">${ICONS.topBar}<span>${esc(t("Top bar"))}</span><b></b></button>
-      <button class="d-opt" id="r-fs">${ICONS.fullscreen}<span>${L.fullscreen}</span></button>
-      <div class="d-row"><label class="d-field pick"><small>${esc(t("Hide controls after"))}</small><span id="r-autohide-label"></span>
-        <select id="r-autohide" aria-label="${esc(t("Hide controls after"))}"></select></label></div>
-      <a class="d-opt" id="r-settings" href="#/settings/reader">${ICONS.settings}<span>${esc(t("Reader settings"))}</span></a>
+      <div class="d-seg" id="r-mode" role="group" aria-label="${esc(t("Reading mode"))}" hidden></div>
+      <!-- a list with a mouse, two columns of tiles on touch screens -->
+      <div class="d-tiles">
+        <!-- the image reader's own options (built in: the fit, the zoom lock, Page look...), once it's open -->
+        <div id="r-own" style="display: contents"></div>
+        <button class="d-opt" id="r-grid-row" hidden>${ICONS.grid}<span>${esc(t("All pages"))}</span></button>
+        <button class="d-opt d-toggle d-more" id="r-bm-row" data-panel="bookmarks" hidden>${ICONS.bookmark}<span>${esc(t("Bookmarks"))}</span><b id="r-bm-count"></b></button>
+        <button class="d-opt" id="r-fs">${ICONS.fullscreen}<span>${L.fullscreen}</span></button>
+        <button class="d-opt d-toggle d-more" id="r-more" data-panel="more">${ICONS.settings}<span>${esc(t("More options"))}</span></button>
+      </div>
       <!-- last, after a line: everything a plugin adds, one row per plugin -->
       ${plugins.length ? `<div class="d-head d-plugins">${esc(t("Plugins"))}</div>` : ""}
-      ${plugins.map((p) => `<button class="d-opt d-toggle d-more" data-panel="plugin:${esc(p.id)}" data-plugin="${esc(p.id)}">${ICONS.plugin}
-        <span>${esc(p.name)}</span><b data-ov-state="${p.overlay ? esc(p.id) : ""}"></b></button>`).join("")}
+      ${plugins.length ? `<div class="d-tiles">${plugins.map((p) => `<button class="d-opt d-toggle d-more" data-panel="plugin:${esc(p.id)}" data-plugin="${esc(p.id)}">${ICONS.plugin}
+        <span>${esc(p.name)}</span><b data-ov-state="${p.overlay ? esc(p.id) : ""}"></b></button>`).join("")}</div>` : ""}
     </aside>
     ${drawerPanel("bookmarks", t("Bookmarks"), `<div class="bm-list" id="r-bm-list"></div>`)}
+    <!-- set once and left alone: how the controls behave, and the way to all the settings -->
+    ${drawerPanel("more", t("More options"), `
+      <button class="d-opt d-toggle" id="r-topbar">${ICONS.topBar}<span>${esc(t("Top bar"))}</span><b></b></button>
+      <div class="d-row"><label class="d-field pick"><small>${esc(t("Hide controls after"))}</small><span id="r-autohide-label"></span>
+        <select id="r-autohide" aria-label="${esc(t("Hide controls after"))}"></select></label></div>
+      <a class="d-opt" id="r-settings" href="#/settings/reader">${ICONS.settings}<span>${esc(t("Reader settings"))}</span></a>`)}
     ${plugins.map((p) => drawerPanel(`plugin:${p.id}`, p.name, `
       ${p.overlay ? `<button class="d-opt d-toggle" data-ov="${esc(p.id)}" data-plugin="${esc(p.id)}">${ICONS.overlay}<span>${esc(p.overlay.label)}</span><b></b></button>` : ""}
       ${p.actions.map((i) => `<button class="d-opt" data-act="${i}" data-plugin="${esc(p.id)}">${ICONS.plugin}<span>${esc(book.actions[i].label)}</span></button>`).join("")}
@@ -543,10 +580,9 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
         <button class="d-opt d-toggle" data-ov-look="opacity" hidden>${ICONS.overlay}<span>${esc(t("Box background"))}</span><b></b></button>
         <button class="d-opt d-toggle" data-ov-look="outline" hidden>${ICONS.overlay}<span>${esc(t("Text outline"))}</span><b></b></button>
         <button class="d-opt" data-ov-unhide hidden>${ICONS.overlay}<span></span></button>` : ""}`)).join("")}`;
-  $("#r-back").onclick = () => leaveReader();
+  $("#r-back").onclick = $("#r-back2").onclick = () => leaveReader();
   $("#r-menu").onclick = () => setDrawer(!R.drawer);
   $("#r-close").onclick = () => setDrawer(false);
-  $("#r-exit").onclick = () => leaveReader();
   $("#r-fs").onclick = $("#r-fs2").onclick = toggleFullscreen;
   updateFullscreenButtons();
   $("#r-topbar").onclick = () => setTopBar(cycle(TOP_BAR, topBarMode()));
@@ -588,16 +624,12 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
     e.preventDefault();
     imgCall("wheel", e);
   }, { passive: false });
-  $("#r-page").onchange = (e) => imgCall("goTo", +e.target.value);
   $("#r-pprev").onclick = () => imgCall("step", false);
   $("#r-pnext").onclick = () => imgCall("step", true);
   autohidePicker();
   $("#r-autohide").onchange = (e) => pickAutohide(+e.target.value);
-  $("#r-mode").onclick = () => setMode(cycle(Object.fromEntries(imgModes().map((m) => [m, 1])), R.mode));
-  const toPrev = () => location.replace(bookUrl(book.prev.id, null, book));
-  const toNext = () => location.replace(bookUrl(book.next.id, 0, book));
-  if (book.prev) $("#r-prev").onclick = $("#r-cprev").onclick = toPrev;
-  if (book.next) $("#r-next").onclick = $("#r-cnext").onclick = toNext;
+  if (book.prev) $("#r-prev").onclick = () => location.replace(bookUrl(book.prev.id, null, book));
+  if (book.next) $("#r-next").onclick = () => location.replace(bookUrl(book.next.id, 0, book));
   // the pages, then the image reader's options in the drawer (they may show its settings)
   R.bm = new Map();  // this book's bookmarks, filled by loadBookmarks()
   const opened = openImageReader(book);
@@ -615,7 +647,11 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
       <a class="btn" href="#/series/${book.series_id}">${L.back}</a></div>`;
   }
   $("#r-mode").hidden = !opened || imgModes().length < 2;
-  $("#r-mode span").textContent = MODES[R.mode];
+  $("#r-mode").innerHTML = imgModes().map((m) =>
+    `<button id="r-mode-${m}" data-mode="${m}" aria-pressed="${m === R.mode}">${esc(MODES[m])}</button>`).join("");
+  el.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () =>
+    setMode(b.dataset.mode).catch((e) => toast(e.message, 5000, "error"))));
+  sheetGrips();
   menuButton();
   el.querySelectorAll("[data-panel]").forEach((b) => (b.onclick = () => openPanel(b.dataset.panel)));
   el.querySelectorAll("[data-panel-close]").forEach((b) => (b.onclick = () => openPanel(null)));
@@ -633,6 +669,10 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   ovUpdateButtons();
   saySetup();
   if (opened) imgCall("bindDrawer", el);
+  if (R.drawer) {
+    if (panel && el.querySelector(`[data-panel-of="${CSS.escape(panel)}"]`)) openPanel(panel);
+    if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+  }
   topBarUpdate();
   scrollbarSpace();
   watchPointer();
@@ -699,8 +739,6 @@ function updatePageUi() {
   // filled part of the slider track (the browser only colours it natively in some engines)
   $("#r-slider").style.setProperty("--fill", `${R.book.page_count > 1 ? (R.page / (R.book.page_count - 1)) * 100 : 100}%`);
   $("#r-slider").value = R.page + 1;
-  $("#r-page").value = R.page;
-  $("#r-page-label").textContent = `${num} / ${R.book.page_count}`;
   // the thin line along an edge: how far into this book you are
   Array.from($("#r-progress .rp-track").children).forEach((seg, i) => {
     seg.className = (i < R.from ? "read" : i <= R.page ? "read cur" : "") + (R.bm?.has(i) ? " bm" : "");
@@ -1604,23 +1642,26 @@ for (const type of ["pointerup", "keydown"]) {
 }
 
 /* ---------------- controls: show/hide, auto-hide after a few seconds ----------------
-   A tap/click in the middle shows them with the options drawer (openMenu); the next one hides them
+   A tap/click in the middle shows the bars (the options open from their button); the next one hides them
    again, and so does turning the page. Otherwise they hide on their own after `reader_autohide`
    seconds (0 = never). Any use of the bars restarts the countdown, and they wait while
    the slider is held, the mouse is over them, or a dropdown has focus. */
 
 function uiShown() { return !$("#reader").classList.contains("ui-hidden"); }
 
-/* a tap on the page that doesn't turn it: the bars and the reading options (the ☰ drawer) together.
-   A tap beside the open drawer closes it again (and the bars hide on their own). */
+/* the bars and the reading options together (MangaVibe.reader.options()) */
 function openMenu() {
   showUi();
   setDrawer(true);
 }
 
-/* a tap in the middle: the menu, or away with the bars if they're up (the drawer was closed already) */
+/* a tap on the page that doesn't turn it: the bars, or away with them if they're up. A tap beside the
+   open options closed those already (ctl.tap). ui-tapped: brought up on purpose, not by a mouse moving
+   past, so the image reader's auto-scroll holds until they're away. */
 function toggleMenu() {
-  if (uiShown()) hideUi(); else openMenu();
+  if (uiShown()) return hideUi();
+  showUi();
+  $("#reader").classList.add("ui-tapped");
 }
 
 function showUi() {
@@ -1631,6 +1672,7 @@ function showUi() {
 function hideUi() {
   clearTimeout(R.hideTimer);
   $("#reader").classList.add("ui-hidden");
+  $("#reader").classList.remove("ui-tapped");
   R.hiddenAt = performance.now();
   mouseAnchor();  // the mouse has to move away from here to bring them back (watchPointer)
   // hidden bars must not keep focus, or arrow keys would still change a dropdown/slider

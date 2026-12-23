@@ -2646,3 +2646,19 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **The MCP server** (manga-vibe-mcp) gets tools to list notifications and to mark read, delete and mute them,
   through this API as the person asking.
 
+## A simpler reader, for one hand
+
+- **A tap in the middle shows only the bars.** It opened the options too, so a menu of 17 rows covered most of a
+  phone's screen each time someone looked at the page number or wanted to leave. Replaces "A tap in the middle
+  opens the menu" above: what that saved a tap for (back, chapters) is in the bar now.
+- **Each thing is in one place.** The pages, the chapters and Back were in the bar and in the options; the options
+  now only hold options. What's set once (top bar, hide controls after, all the settings) is under More options.
+- **On touch screens everything is at the bottom:** the slider across the card and five equal buttons
+  under it (icons only, as with a mouse), from the thumb's side: options, bookmark, back, chapters (Reading hand mirrors it, but previous
+  stays left of next). No floating buttons over the page. The chapter buttons are always there, greyed out at the
+  series' ends, so the others never move under the thumb.
+- **The options and their panels are sheets from the bottom** there, not a side drawer with panels from the top,
+  the hardest place to reach. The page stays in view above, so a change of fit or brightness is seen at once.
+  Pulling the head down, × or a tap on the page puts them away. With a mouse they're a side drawer as before.
+- **Pages | Vertical shows both choices**, instead of a button with only the one in use.
+

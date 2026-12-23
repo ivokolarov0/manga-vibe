@@ -493,7 +493,8 @@ function keyScroll(down, step, repeat) {
   if (down) next(); else prev(true);
 }
 
-/* what a tap at (x, y) (fractions of the screen) does: "next", "prev" or "ui" (open the menu).
+/* what a tap at (x, y) (fractions of the screen) does: "next", "prev" or "ui" (the bars, or away
+   with them).
    Forward is always on the right, like every digital reader (Settings → Reader → Tap zones). */
 function tapAction(x, y, mouse = false) {
   const layout = opts().reader_tap_layout || "default";
@@ -723,11 +724,11 @@ function speedStep() {
   return v >= 1 && v <= SPEEDS.length ? v : 5;
 }
 
-/* the host's bars are up (or the reading options open): it holds, so it doesn't scroll under them */
+/* the reading options are open, or a tap brought the host's bars up (ui-tapped): it holds, so it doesn't
+   scroll on under them. Bars that came up because a mouse moved past don't hold it. */
 function controlsUp() {
-  // the reading options (or one of their panels) open; the bars alone don't hold it, so a mouse moving
-  // past (which brings them up) doesn't stop it
-  return !!R.el?.closest("#reader")?.classList.contains("drawer-open");
+  const host = R.el?.closest("#reader")?.classList;
+  return !!host && (host.contains("drawer-open") || host.contains("ui-tapped"));
 }
 
 function holding() {
@@ -1077,8 +1078,8 @@ function spreadButtons() {
   }
 }
 
-/* its options in the reading options: the fit (and the zoom lock), and Page look and Two pages (paged
-   mode) with a panel of their own */
+/* its options in the reading options: the fit (and the zoom lock), and Page look, Two pages and Wide pages
+   (the last two in paged mode) with a panel of their own */
 function drawer() {
   const paged = R.mode !== "vertical";
   return {
@@ -1089,8 +1090,7 @@ function drawer() {
       <button class="d-opt d-toggle${opts().reader_crop === "on" ? " on" : ""}" id="r-crop" aria-pressed="${opts().reader_crop === "on"}"${fit() === "original" ? " disabled" : ""}>${ICONS.crop}<span>${escHtml(MV.t("Crop borders"))}</span><b>${escHtml(opts().reader_crop === "on" ? MV.t("On") : MV.t("Off"))}</b></button>
       <button class="d-opt d-toggle d-more" data-panel="look">${ICONS.sun}<span>${escHtml(MV.t("Page look"))}</span><b id="r-look-state"></b></button>
       ${paged ? `<button class="d-opt d-toggle d-more" data-panel="spread">${ICONS.book}<span>${escHtml(MV.t("Two pages"))}</span><b id="r-spread-state"></b></button>
-      <button class="d-opt d-toggle${wideMode() !== "whole" ? " on" : ""}" id="r-wide">${ICONS.wide}<span>${escHtml(MV.t("Wide pages"))}</span><b>${escHtml(WIDES[wideMode()])}</b></button>
-      ${wideMode() === "split" ? `<button class="d-opt d-toggle" id="r-split-order">${ICONS.order}<span>${escHtml(MV.t("Split order"))}</span><b>${escHtml(SPLIT_ORDERS[splitOrder()])}</b></button>` : ""}` : ""}`,
+      <button class="d-opt d-toggle d-more${wideMode() !== "whole" ? " on" : ""}" data-panel="wide">${ICONS.wide}<span>${escHtml(MV.t("Wide pages"))}</span><b>${escHtml(WIDES[wideMode()])}</b></button>` : ""}`,
     // the host escapes a panel's title
     panels: [{ key: "look", title: MV.t("Page look"), body: `
       <button class="d-opt d-toggle" id="r-bright">${ICONS.sun}<span>${escHtml(MV.t("Brightness"))}</span><b></b></button>
@@ -1100,7 +1100,11 @@ function drawer() {
       <button class="d-opt d-toggle" id="r-spread">${ICONS.book}<span>${escHtml(MV.t("Two pages"))}</span><b></b></button>
       <p class="d-hint" id="r-spread-hint" hidden>${escHtml(MV.t("The screen is upright or narrow now, so one page shows at a time."))}</p>
       <button class="d-opt d-toggle" id="r-spread-shift">${ICONS.shift}<span>${escHtml(MV.t("Shift the pairs by one page"))}</span><b></b></button>
-      <button class="d-opt d-toggle" id="r-spread-order">${ICONS.order}<span>${escHtml(MV.t("Page order"))}</span><b></b></button>` }] : [])],
+      <button class="d-opt d-toggle" id="r-spread-order">${ICONS.order}<span>${escHtml(MV.t("Page order"))}</span><b></b></button>` },
+    // the split order only means something while they're split, so it's in here with what it belongs to
+    { key: "wide", title: MV.t("Wide pages"), body: `
+      <button class="d-opt d-toggle${wideMode() !== "whole" ? " on" : ""}" id="r-wide">${ICONS.wide}<span>${escHtml(MV.t("Wide pages"))}</span><b>${escHtml(WIDES[wideMode()])}</b></button>
+      ${wideMode() === "split" ? `<button class="d-opt d-toggle" id="r-split-order">${ICONS.order}<span>${escHtml(MV.t("Split order"))}</span><b>${escHtml(SPLIT_ORDERS[splitOrder()])}</b></button>` : ""}` }] : [])],
   };
 }
 

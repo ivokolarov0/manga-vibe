@@ -15,6 +15,7 @@
     --ov-bg-opacity: 1;      /* box background: 0 = see-through, 1 = solid */
     --ov-text-stroke: 0px;   /* width of the outline around the letters */
     --page-filter: none;     /* brightness, contrast and colours of the page images (the image reader) */
+    --bar-h: 62px;           /* the bottom card's height: what floats above it stands on this */
 
     /* The pages, drawn by the built-in image reader (app/plugins/builtin/image_reader/, the reader:images
        job) into #r-pages, which takes its classes: img-reader and fit-<fit>. A reader
@@ -163,6 +164,23 @@
       overflow: hidden;
       clip-path: inset(50%);
       white-space: pre-line;
+    }
+
+    /* Previous page / Next page: on the screen only while the keyboard is on them */
+    & .page-step:focus-visible {
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      z-index: 2;
+      width: auto;
+      height: 44px;
+      padding: 0 16px;
+      background: #14151a;
+      border: 0;
+      border-radius: 12px;
+      color: #fff;
+      font: inherit;
+      clip-path: none;
+      transform: translateX(-50%);
     }
 
     /* plugin overlays (e.g. translations): boxes placed in % of the page. In paged mode reader.js
@@ -388,18 +406,19 @@
         border-radius: 18px;
       }
 
-      /* back and fullscreen: big round buttons stacked above the card, on the thumb side
-         (lined up with the card's edge when the card is centred on a wide screen) */
+      /* with a mouse: back at the top left and fullscreen at the top right, beside the title, where
+         computer programs keep them. The gap between them is page. Not on touch screens (below). */
       &.rail {
-        right: max(12px, calc((100% - 760px) / 2));
-        bottom: calc(12px + var(--safe-bottom) + 62px + 10px);
+        top: calc(8px + env(safe-area-inset-top, 0px));
+        right: 12px;
+        left: 12px;
         display: flex;
-        flex-direction: column;
-        gap: 10px;
+        justify-content: space-between;
+        pointer-events: none;
 
         & button.icon {
-          width: 48px;
-          height: 48px;
+          width: 44px;
+          height: 44px;
           border-radius: 50%;
 
           &:hover:not(:disabled) {
@@ -472,10 +491,10 @@
     }
 
     /* vertical mode's auto-scroll (#399, the image reader): play and the speed, above the bottom card on
-       the side away from the back/fullscreen stack; shown and hidden with the controls */
+       the thumb side; shown and hidden with the controls */
     & .chrome.as-bar {
-      left: max(12px, calc((100% - 760px) / 2));
-      bottom: calc(12px + var(--safe-bottom) + 62px + 10px);
+      right: max(12px, calc((100% - 760px) / 2));
+      bottom: calc(12px + var(--safe-bottom) + var(--bar-h) + 10px);
       z-index: 1;
       display: flex;
       gap: 2px;
@@ -509,8 +528,8 @@
     }
 
     &.drawer-left .chrome.as-bar {
-      right: max(12px, calc((100% - 760px) / 2));
-      left: auto;
+      right: auto;
+      left: max(12px, calc((100% - 760px) / 2));
     }
 
     &.ui-hidden .chrome {
@@ -518,10 +537,17 @@
       pointer-events: none;
 
       &.bottom,
-      &.rail,
       &.as-bar {
         transform: translateY(12px);
       }
+
+      &.rail {
+        transform: translateY(-12px);
+      }
+    }
+
+    &:not(.ui-hidden) .chrome.rail button.icon {
+      pointer-events: auto;
     }
 
     /* Settings → Reader → Top bar: the title stays up while reading (reader.js sets top-stay, always or
@@ -562,52 +588,83 @@
       }
     }
 
-    /* left-handed: the options button moves to the left end, the back/fullscreen stack to the left */
+    /* left-handed: the options button moves to the left end */
     &.drawer-left .chrome {
       & .b-menu { order: -2; }
       & .b-bm { order: -1; }  /* the bookmark button stays next to it (#400) */
-
-      &.rail {
-        right: auto;
-        left: max(12px, calc((100% - 760px) / 2));
-      }
     }
 
-    /* with a mouse there's no thumb to keep things near: back goes to the top left and fullscreen
-       to the top right, beside the title, where computer programs keep them. The card stays at the bottom. */
     @media (hover: hover) and (pointer: fine) {
       & .chrome.top {
         padding-right: 72px;
         padding-left: 72px;
       }
 
-      &.drawer-left .chrome.rail,
-      & .chrome.rail {
-        top: calc(8px + env(safe-area-inset-top, 0px));
-        right: 12px;
-        bottom: auto;
-        left: 12px;
-        flex-direction: row;
-        justify-content: space-between;
-        pointer-events: none;  /* the gap between the two buttons is page */
-
-        & button.icon {
-          width: 44px;
-          height: 44px;
-        }
-      }
-
-      &:not(.ui-hidden) .chrome.rail button.icon {
-        pointer-events: auto;
-      }
-
-      &.ui-hidden .chrome.rail {
-        transform: translateY(-12px);
+      /* the card's own back button: only on touch screens */
+      & .chrome.bottom .b-back {
+        display: none;
       }
 
       /* reading with the controls away: the pointer goes too once the mouse rests (reader.js) */
       &.ui-hidden.cursor-idle .stage {
         cursor: none;
+      }
+    }
+
+    /* touch screens, held in one hand: everything is in the card at the bottom. The slider across it, and
+       under it five buttons of the same size; from the thumb's side: options, bookmark, back, and the
+       chapters (previous always left of next). */
+    @media not ((hover: hover) and (pointer: fine)) {
+      --bar-h: 110px;
+
+      & .chrome.rail {
+        display: none;
+      }
+
+      & .chrome.bottom {
+        flex-wrap: wrap;
+        max-width: 520px;
+
+        & .b-pages {
+          flex: 1 0 100%;
+          order: -3;
+          height: 44px;
+          padding: 0 6px;
+        }
+
+        /* a taller strip to catch the thumb, the track as thin as before */
+        & input[type="range"] {
+          height: 44px;
+        }
+
+        & #r-num {
+          min-width: 44px;
+          height: 44px;
+        }
+
+        & button.icon {
+          flex: 1 1 0;
+          width: auto;
+          min-width: 0;
+          height: 48px;
+
+          & svg {
+            width: 24px;
+            height: 24px;
+          }
+        }
+
+        & .b-prev { order: 1; }
+        & .b-next { order: 2; }
+        & .b-back { order: 3; }
+        & .b-bm { order: 4; }
+        & .b-menu { order: 5; }
+      }
+
+      &.drawer-left .chrome.bottom {
+        & .b-menu { order: -2; }
+        & .b-bm { order: -1; }
+        & .b-back { order: 0; }
       }
     }
 
@@ -867,12 +924,6 @@
         color: var(--accent-text);
       }
 
-      & hr {
-        width: 100%;
-        margin: 4px 0;
-        border: 0;
-        border-top: 1px solid #3a3e48;
-      }
     }
 
     &.drawer-right .drawer {
@@ -917,7 +968,7 @@
       left: 0;
     }
 
-    & .d-panel-head {
+    & .d-row.d-panel-head {
       align-items: center;
 
       & .d-title {
@@ -1031,18 +1082,208 @@
       color: var(--accent);
     }
 
-    &.drawer-left .d-foot {
-      flex-direction: row-reverse;
+    /* the book's name and × */
+    & .d-row.d-head-row {
+      align-items: center;
+
+      & .d-book {
+        flex: 1;
+        min-width: 0;
+      }
+
+      & .d-sub {
+        margin-top: 0;
+      }
     }
 
-    /* touch screens: rarely used options at the top; page, chapter and close at the bottom,
-       within thumb reach. With a mouse the drawer keeps the markup order (top to bottom). */
+    /* Pages | Vertical: both to see, the one in use filled */
+    & .d-seg {
+      display: grid;
+      flex: none;
+      grid-auto-columns: 1fr;
+      grid-auto-flow: column;
+      gap: 4px;
+      padding: 4px;
+      background: #2a2d35;
+      border-radius: 10px;
+
+      & button {
+        background: transparent;
+        border-radius: 7px;
+        color: #c8cad0;
+        font-weight: 600;
+
+        &[aria-pressed="true"] {
+          background: var(--accent);
+          color: var(--accent-text);
+        }
+      }
+    }
+
+    & .d-tiles {
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* touch screens: the options and their panels are sheets from the bottom, within thumb reach, the page
+       in view above them (so a change of fit or brightness is seen at once). Pulling the head down puts
+       them away (reader.js, sheetGrips). */
     @media not ((hover: hover) and (pointer: fine)) {
-      & .drawer > * { order: 1; }
-      & .drawer > hr { order: 2; margin-top: auto; }
-      & .drawer > .d-chapter { order: 3; }
-      & .drawer > .d-page { order: 4; }
-      & .drawer > .d-foot { order: 5; }
+      & .drawer,
+      & .d-panel {
+        top: auto;
+        bottom: 0;
+        width: min(100%, 520px);
+        max-height: 85dvh;
+        padding-top: 0;
+        overscroll-behavior: contain;
+        border-top: 1px solid #14151a;  /* what scrolls stops below it, or a hairline shows at the edge */
+        border-radius: 20px 20px 0 0;
+
+        & button,
+        & select,
+        & .d-opt {
+          min-height: 48px;
+          border-radius: 10px;
+        }
+
+        & button.icon {
+          width: 48px;
+        }
+      }
+
+      &:not(.drawer-open) .drawer,
+      & .d-panel:not(.open) {
+        transform: translateY(100%);
+      }
+
+      /* the head stays while the rest scrolls; the short bar says it can be pulled */
+      & [data-sheet-grip] {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        flex: none;
+        margin: 0 -14px;
+        padding: 20px 14px 4px;
+        background: inherit;
+        cursor: grab;
+        touch-action: none;
+
+        &::before {
+          position: absolute;
+          top: 8px;
+          left: 50%;
+          width: 40px;
+          height: 4px;
+          background: #5a5f6b;
+          border-radius: 2px;
+          content: "";
+          transform: translateX(-50%);
+        }
+      }
+
+      /* solid, so nothing scrolled under it shows through; under an open panel only what's in it fades */
+      & .drawer > [data-sheet-grip] {
+        background: #14151a;      }
+
+      & .drawer.under-panel > [data-sheet-grip] {
+        opacity: 1;
+
+        & > * {
+          opacity: 0.35;
+        }
+      }
+
+      /* left-handed: × by the thumb */
+      &.drawer-left [data-sheet-grip] {
+        flex-direction: row-reverse;
+      }
+
+      /* two columns of tiles: the name, and under it what it's set to */
+      & .d-tiles {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+
+        & .d-opt {
+          display: grid;
+          grid-template-columns: auto minmax(0, 1fr) auto;
+          gap: 0 10px;
+          align-content: center;
+          align-items: center;
+          min-height: 56px;
+
+          & svg {
+            grid-row: 1 / span 2;
+          }
+
+          & span,
+          & b {
+            grid-column: 2;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          & b:empty {
+            display: none;
+          }
+
+          /* nothing under the name: it's in the middle */
+          & span:not(:has(+ b:not(:empty))) {
+            grid-row: 1 / span 2;
+          }
+
+          &::after {
+            grid-row: 1 / span 2;
+            grid-column: 3;
+          }
+        }
+
+        /* plugins: a long name takes a second line; one alone in its row, all of it */
+        & .d-opt[data-plugin] {
+          padding-block: 8px;
+
+          & span {
+            line-height: 1.3;
+            white-space: normal;
+          }
+        }
+
+        & .d-opt[data-plugin]:last-child:nth-child(odd),
+        /* a row of an image reader with more than one thing in it, e.g. the fit and the zoom lock */
+        & .d-row,
+        & #r-fs[hidden] + #r-more {
+          grid-column: 1 / -1;
+        }
+
+        /* one line each, so lower than the tiles */
+        & .d-row > * {
+          min-height: 48px;
+        }
+      }
+
+      /* a slim switch: 44px with its edge */
+      & .drawer .d-seg {
+        padding: 3px;
+
+        & button {
+          min-height: 38px;
+          border-radius: 8px;
+          font-size: 14px;
+        }
+      }
+
+      /* the smallest phones: the names still fit */
+      @media (max-width: 359px) {
+        & .d-tiles .d-opt {
+          column-gap: 8px;
+          padding: 0 8px;
+          font-size: 14px;
+        }
+      }
     }
 
     & .d-title {
@@ -1193,6 +1434,13 @@
       color: #fff;
       transform: translateX(-50%);
       animation: fade-in 0.3s 1.5s backwards;  /* only once it takes a while */
+    }
+  }
+
+  /* touch screens: a toast stands above the reader's two-row card, not on its slider */
+  @media not ((hover: hover) and (pointer: fine)) {
+    #reader:not([hidden], .ui-hidden, .plugin-reader) ~ #toast {
+      bottom: calc(136px + var(--safe-bottom));
     }
   }
 
