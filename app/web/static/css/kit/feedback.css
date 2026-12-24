@@ -95,6 +95,7 @@
   .tooltip {
     position: fixed;
     z-index: 200;
+    width: max-content;  /* not squeezed by where it last showed, near the right edge */
     max-width: min(280px, 90vw);
     padding: 5px 9px;
     background: var(--toast-bg, var(--text));

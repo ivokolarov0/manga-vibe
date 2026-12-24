@@ -539,10 +539,12 @@
   <section data-piece="tooltip">
     <h2>Tooltip</h2>
     <p class="muted"><code>x-tooltip="text"</code> on an icon button: shown on hover and on keyboard focus, and the
-      button's name when it has none. Plain <code>x-tooltip</code> takes the button's <code>title</code>.</p>
+      button's name when it has none. Plain <code>x-tooltip</code> takes the button's <code>title</code>;
+      <code>x-tooltip.tap</code> also shows it on a tap or a click, for an icon that's only there to say it.</p>
     <div class="kit-demo">
       <button class="iconbtn" x-tooltip="'Add to favorites'"><svg class="ic" aria-hidden="true"><use href="#i-star"/></svg></button>
       <button class="iconbtn" title="Download" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></button>
+      <button class="iconbtn" x-tooltip.tap="'Tap me too'"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></button>
     </div>
   </section>
 </main>

@@ -744,6 +744,9 @@ own.set("ask", {
    name when it has none (aria-label). Without a value it takes the button's title, which it removes,
    so the browser's own tooltip doesn't show as well. Escape hides it. One bubble for the page (.tooltip),
    placed above the button, or below it when there's no room.
+   x-tooltip.tap is for an icon that's only there to say something: a tap or a click (Enter too) shows the
+   text at once, and it stays (also when the mouse leaves) until a tap elsewhere, Escape, the focus moving on
+   or another page.
    bubble() and place() are methods, so a plugin can change one of them alone. */
 let tipFor = null;
 own.set("tooltip", {
@@ -779,17 +782,40 @@ own.set("tooltip", {
     };
     if (ctx.expression) ctx.effect(name);
     else name();
+    const tap = ctx.modifiers.includes("tap");
     let wait = 0;
+    let pinned = false;  // shown by a tap or a click: it stays when the mouse leaves
+    const key = (e) => e.key === "Escape" && tipFor === el && (e.preventDefault(), hide());
+    const outside = (e) => el.contains(e.target) || hide();
+    // the bubble goes along with the icon: Tab to one that's off screen shows it and then scrolls there
+    const follow = () => {
+      if (tipFor !== el) return;
+      if (shown(el)) piece.place(piece.bubble(), el);
+      else hide();
+    };
+    // a tap doesn't give a button the focus in every browser: there may be no blur to hide it, Escape goes
+    // to the page, and another page can come (its own is only hidden) with the bubble still there
+    const watch = (how) => {
+      document[how]("pointerdown", outside, true);
+      document[how]("keydown", key, true);
+      document[how]("scroll", follow, true);
+      window[how]("hashchange", hide);
+      window[how]("popstate", hide);
+    };
     const show = () => {
+      clearTimeout(wait);
       const tip = piece.bubble(), words = text();
       if (!words) return;
       tip.textContent = words;
       tip.hidden = false;
       tipFor = el;
       piece.place(tip, el);
+      if (tap) watch("addEventListener");
     };
     const hide = () => {
       clearTimeout(wait);
+      pinned = false;
+      if (tap) watch("removeEventListener");
       if (tipFor !== el) return;
       piece.bubble().hidden = true;
       tipFor = null;
@@ -798,10 +824,15 @@ own.set("tooltip", {
       clearTimeout(wait);
       wait = setTimeout(show, options.delay);
     };
+    const leave = () => (pinned && tipFor === el) || hide();
     const focus = () => el.matches(":focus-visible") && show();
-    const key = (e) => e.key === "Escape" && tipFor === el && (e.preventDefault(), hide());
-    const click = (e) => e.detail > 0 && hide();  // a tap or a click; not one the keyboard made (x-choice's)
-    const on = [["mouseenter", enter], ["mouseleave", hide], ["focus", focus], ["blur", hide],
+    const click = (e) => {
+      if (tap) {
+        show();
+        pinned = true;
+      } else if (e.detail > 0) hide();  // a tap or a click; not one the keyboard made (x-choice's)
+    };
+    const on = [["mouseenter", enter], ["mouseleave", leave], ["focus", focus], ["blur", hide],
                 ["click", click], ["keydown", key]];
     on.forEach(([t, f]) => el.addEventListener(t, f));
     return () => {

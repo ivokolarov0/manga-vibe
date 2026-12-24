@@ -87,6 +87,40 @@ def test_unknown_slot_name_fails(monkeypatch, tmp_path):
         web.render_index(template="t.html")
 
 
+def test_account_specific_settings_have_the_icon(client):
+    """A setting each account has its own of says so with an icon and its tooltip, which a tap shows too,
+    not with "Just for you" in its hint (#580); without accounts there's no icon."""
+    page = client.get("/").text
+    mark = (
+        r'<template x-if="\$store\.app\.accounts && \(%s\)">'
+        r'<button type="button" class="account-mark"\s+x-tooltip\.tap='
+    )
+    assert len(re.findall(mark % r"r\.personal", page)) == 3  # setting_rows(): Display, Reader, app
+    assert len(re.findall(mark % "true", page)) == 2  # Home's rows, and the Reader page's title for all its rows
+    app_js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    assert "just for you" not in (page + app_js).lower()
+
+
+def test_the_rows_marked_personal_are_the_servers():
+    """`personal: true` in SETTING_ROWS (app.js) is what PERSONAL_SETTINGS saves per account (#580): a row
+    without it looks shared, and only admins see it on Display. The Reader page is all personal."""
+    from app.api.system import PERSONAL_SETTINGS
+
+    app_js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    rows = app_js[app_js.index("const SETTING_ROWS = {") : app_js.index("const PERSONAL_PAGES")]
+    marked, reader = rows.split("\n  reader: [")
+    reader, app = reader.split("\n  app: [")
+    found = 0
+    for row in re.split(r"\{ key: ", marked + app)[1:]:
+        key = row[1 : row.index('"', 1)]
+        found += 1
+        # Bookshelf is a panel of the shelf_* settings
+        assert ("personal: true" in row) == (key in PERSONAL_SETTINGS or key == "bookshelf"), key
+    keys = re.findall(r'\{ key: "(\w+)"', reader)
+    assert set(keys) <= PERSONAL_SETTINGS
+    assert found >= 14 and len(keys) >= 15
+
+
 def test_misspelt_name_or_missing_template_fails(monkeypatch, tmp_path):
     (tmp_path / "a.html").write_text("{{ nope }}", encoding="utf-8")
     (tmp_path / "b.html").write_text('{% include "missing.html" %}', encoding="utf-8")

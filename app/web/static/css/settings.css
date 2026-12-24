@@ -365,6 +365,60 @@
     color: var(--accent);
   }
 
+  /* the person icon after the name of a setting that's each account's own (account_mark() in ui/macros.html,
+     #580): beside the name, with the hint under both */
+  .setting-row .label:has(> .account-mark) {
+    grid-template-columns: fit-content(calc(100% - 24px)) 1fr;
+    align-items: center;
+
+    & > small {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* or after a page's title, when all of the page is */
+  .settings-groups > h2:has(> .account-mark) {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+
+    & .ic {
+      width: 20px;
+      height: 20px;
+    }
+  }
+
+  .account-mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin-block: -3px;  /* no taller than the name's line */
+    padding: 0;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    border-radius: 50%;
+    cursor: help;
+
+    & .ic {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* a bigger target for a finger than the icon looks */
+    &::before {
+      position: absolute;
+      inset: -8px;
+      content: "";
+    }
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+
   /* Display > Your own translation: a long hint, so on a phone its buttons go under it (#574) */
   @media (max-width: 599.98px) {
     .setting-row.translation-row {

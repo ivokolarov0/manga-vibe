@@ -2688,3 +2688,12 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   Pulling the head down, × or a tap on the page puts them away. With a mouse they're a side drawer as before.
 - **Pages | Vertical shows both choices**, instead of a button with only the one in use.
 
+## Settings that are each account's own (#580)
+
+- **A person icon after the name, not "Just for you" in the hint.** Its tooltip says "Account specific: each
+  account can have its own", not "keep their own": an account that never picked one follows the owner's. Without
+  accounts there's nobody to tell apart, so no icon.
+- **Every such row on Display has one, the indented ones too** ("Series page full width as well"): a row without
+  it would look shared. On Reader all of them are, so one icon by the page's title instead of one a row.
+- **It's a button that only shows its text** (`x-tooltip.tap`, Plugin API 96), so a tap, the keyboard and a screen
+  reader reach it, and it's beside the name rather than in it, so the setting's own name stays short.
