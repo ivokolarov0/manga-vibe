@@ -974,7 +974,7 @@ Settings. Plugin API 11.
 | `home-top` | above Home, the library grid and Continue reading (the library tabs). Not inside a component: give your markup `x-data` |
 | `home-end` | the Home page, after its rows. Not inside a component of yours: give it `x-data`. For a row, [`home_sections`](#rows-on-the-home-page) is simpler. Plugin API 30 |
 | `nav-items` | the Sidebar's column, after Library and Continue (the libraries). Entries: `<a>` or `<button class="nav-entry">` with a `.nav-ic` and a `.nav-label`; a titled group: `.nav-section` with a `.nav-section-head`, shown in the column only. Give your markup `x-data`. A nav may leave this slot out (the top bar does). Plugin API 25 |
-| `library-tools` | the library page's buttons, after Filter / Sort / Letter |
+| `library-tools` | the library page's ⋯ menu, a row each (since Plugin API 97; before, in the bar after Filter / Sort / Letter): `<button class="tool">` with an icon and a `<span>`. A click closes the menu, unless it's in a `.menu` of your own there or you `preventDefault()` it; with `.on` the ⋯ button is marked too. Put a dialog it opens in `library-end` or `sheets`, not here: it would close with the menu |
 | `library-filters` | the row of filters on, after Clear all (the row shows while filters are on) |
 | `select-menu` | the ⋯ menu of the library's multi-select. `selCount`, `selMenu` and `bulk(action, msg, extra, url)` are there: `bulk` POSTs `{ ids, action, ...extra }` to your `url` and wants `{ done, skipped }` back |
 | `library-end` | the end of the library page, for its dialogs (same names as `select-menu`) |
@@ -1355,7 +1355,7 @@ class MyFilters(Plugin):
         return [lq.title.asc()]
 ```
 
-**`query_schema(ctx)`** says what the page shows. The filter, sort and letter sheets, the chips above the
+**`query_schema(ctx)`** says what the page shows. The Filter sheet, the sort menu, the chips above the
 grid, the quick buttons, saved searches and `MangaVibe.filterLabels()` are all built from it:
 
 | | |
@@ -1367,7 +1367,7 @@ grid, the quick buttons, saved searches and `MangaVibe.filterLabels()` are all b
 | kind `length` | published totals in a range: `units: [["chapters", "Chapters"], ...]`, params `<unit>_min`, `<unit>_max`, `length_unknown` |
 | kind `dates` | from one day to another, both included: `params: [from, to]` (`added_from=2026-10-01&added_to=2026-11-15`, either may be left out), picked with the kit's date picker (UI-KIT.md, "Date"), a chip "Label: 1 Oct – 15 Nov". The page also sends its time zone (`tz=Europe/Sofia`, not kept in the URL or saved searches): `day_range()` below works out the days in it. The built-in Added filter. Plugin API 40 |
 | kind `toggle` | on or off (`fav=1`); `fav` is the Favorites quick button |
-| kind `letter`, `text` | the Letter sheet (`letter=a`, `#` for the rest), the search box (`q`) |
+| kind `letter`, `text` | the Starts with group (`letter=a`, `#` for the rest), the search box (`q`) |
 | `hidden: true` | read from links and assistants, not shown in the sheets (e.g. `year_min`) |
 | `sorts` | `{key, label, order, order_labels}`: `order` is the one it starts in (`asc`/`desc`), `order_labels` the order buttons' `[ascending, descending]` |
 | `default_sort` | the sort without `sort=` |
@@ -1517,7 +1517,8 @@ card plugin.
 | `paged`, `page`, `pages()`, `pageNums`, `pageInfo`, `goPage(n)`, `pageSize`, `pageSizes`, `setPageSize(n)` | numbered pages (Settings → Display → Library listing) |
 | `layout`, `setLayout(v)` | `"grid"` or `"list"` |
 | `params`, `filters`, `chips`, `removeChip(c)`, `clearAll()`, `filterCount`, `filtersOn`, `customSort`, `letter`, `quick`, `quickOn(v)`, `setQuick(v)`, `lib` | the filters on (the address's query), as chips, and the quick buttons; `lib` is the [library-query](#the-library-query-job) plugin's filters and sorts |
-| `openSheet(kind)` | the filter, sort or letter sheet: `"filter"`, `"sort"`, `"letter"`. The sheets are the page's, built from the library-query plugin |
+| `filterTotal`, `watchBar(el)`, `filterChips`, `clearFilters()`, `quickLabel` | Plugin API 97: `filterCount` with the letter, for the Filter button; `x-init="watchBar($el)"` on a `.lib-bar` gives it `.roomy` while its `.quick` buttons fit beside the rest; `chips` without the sort, and clearing the filters but not the sort (`clearAll()` clears both); the quick filters in one line ("Reading", "2 statuses") |
+| `openSheet(kind)` | the filter, sort or letter sheet: `"filter"`, `"sort"`, `"letter"` (the built-in page only uses the first). The sheets are the page's, built from the library-query plugin |
 | `emptyText` | what to say when nothing shows (a plugin may say why, e.g. a locked library) |
 | `selecting`, `selCount`, `isSel(s)`, `selTitles`, `selectAll()`, `endSelect()`, `selMenu`, `delOpen`, `working` | multi-select, started by holding a card |
 | `bulk(action, msg, extra, url)`, `deleteSelected()` | an action for the selected series (`read`, `unread`, `favorite`, `unfavorite`, `refresh`, or a plugin's at its `url`); delete them and their folders |

@@ -1747,12 +1747,12 @@ msgstr ""
 msgid "Filter"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
-msgid "Filter by first letter"
-msgstr ""
-
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Filter the activity"
+msgstr ""
+
+#: app/plugins/builtin/library_page/templates/views/library.html
+msgid "Filter, {n} on"
 msgstr ""
 
 #: app/web/templates/sheets/library.html
@@ -2515,10 +2515,6 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "less than a minute left"
-msgstr ""
-
-#: app/plugins/builtin/library_page/templates/views/library.html
-msgid "Letter"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/account_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/tabs.html
@@ -3729,7 +3725,7 @@ msgstr ""
 msgid "Or paste a link"
 msgstr ""
 
-#: app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/sheets/library.html
 msgid "Order"
 msgstr ""
 
@@ -4161,7 +4157,7 @@ msgstr ""
 msgid "Reading speed"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
 msgid "Reading status"
 msgstr ""
 
@@ -5021,15 +5017,15 @@ msgstr ""
 msgid "Someone not logged in"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/sheets/library.html
 msgid "Sort"
 msgstr ""
 
-#: app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/sheets/library.html
 msgid "Sort by"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js
 msgid "Sort: {sort}"
 msgstr ""
 
@@ -5113,11 +5109,11 @@ msgstr ""
 msgid "Starting…"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/library_query/__init__.py app/web/templates/sheets/library.html
 msgid "Starts with"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/sheets/library.html
+#: app/web/static/js/app.js app/web/templates/sheets/library.html
 msgid "Starts with {letter}"
 msgstr ""
 
@@ -5831,10 +5827,6 @@ msgstr ""
 msgid "Title starts with"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
-msgid "Title starts with {letter}"
-msgstr ""
-
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/settings.html app/web/templates/sheets/library.html
 msgid "To"
 msgstr ""
@@ -6205,6 +6197,10 @@ msgstr ""
 
 #: app/web/templates/ui/macros.html
 msgid "View all"
+msgstr ""
+
+#: app/plugins/builtin/library_page/templates/views/library.html
+msgid "View and more"
 msgstr ""
 
 #: app/web/templates/settings/bookshelf.html
@@ -6896,6 +6892,12 @@ msgstr[1] ""
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{n} series waiting"
 msgid_plural "{n} series waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/app.js
+msgid "{n} statuses"
+msgid_plural "{n} statuses"
 msgstr[0] ""
 msgstr[1] ""
 

@@ -25,7 +25,7 @@ class Cards(Plugin):
         Screenshot(
             "shots/cards.webp",
             N_("The series cards of the library and Continue reading: poster, badges, title and progress"),
-            [{"x": 20.47, "y": 29.3, "w": 77.5, "h": 70.7}],
+            [{"x": 20.47, "y": 23.86, "w": 77.5, "h": 76.14}],
         ),
     ]
     permissions = ["Draws the series cards in the library and Continue reading; connects to nothing"]

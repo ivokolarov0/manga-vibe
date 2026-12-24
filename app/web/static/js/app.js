@@ -26,7 +26,7 @@ const COUNTRY = { JP: t("Manga"), KR: t("Manhwa"), CN: t("Manhua"), TW: t("Manhu
    - length: published totals within a range per unit (<unit>_min, <unit>_max, length_unknown)
    - dates: from one day to another (its two params, 2026-10-01; either may be left out), with the kit's
      date picker; the API also gets the browser's time zone (tz)
-   - toggle "fav" and the "read" choice also make the quick buttons; letter: the Letter sheet
+   - toggle "fav" and the "read" choice also make the quick buttons; letter: the Starts with group
    - text: the search box; anything "hidden" only comes through links and assistants
    The schema's labels are English (assistants read it too): they're shown with t() (issue #263). */
 function deriveLib(s = {}) {
@@ -41,6 +41,10 @@ function deriveLib(s = {}) {
   const read = choices.find((f) => f.params[0] === "read");
   return {
     plugin: s.plugin || null,
+    // the kinds and the names' params the Filter sheet leaves out (hidden: true); links with them still work
+    // and show as chips
+    hidden: [tags, length].filter((f) => f?.hidden).map((f) => f.kind)
+      .concat(names.filter((f) => f.hidden).map((f) => f.params[0])),
     // [param, title, { value: label }] for each choice group of the filter sheet
     groups: choices.map((f) => [f.params[0], f.label, Object.fromEntries(f.options || [])]),
     sorts: sorts.map((x) => [x.key, x.label]),
@@ -53,7 +57,7 @@ function deriveLib(s = {}) {
     lengthUnits: length ? length.units || [] : [],
     lengthKeys: length ? length.params || [] : [],
     dates: dates.map((f) => [f.key, f.label, ...f.params]),  // [key, label, from param, to param]
-    letter: filters.some((f) => f.kind === "letter"),
+    letter: filters.some((f) => f.kind === "letter" && !f.hidden),
     fav: filters.some((f) => f.kind === "toggle" && f.params?.[0] === "fav"),
     readValues: read ? read.options.map(([v]) => v) : [],
     params: [...(s.params || []), "sort", "order"],  // what a search is (saved searches keep these)
@@ -866,6 +870,14 @@ function watchValue(get, fn) {
   });
 }
 
+// a search without its filters: the search box and the sort stay
+function withoutFilters(p) {
+  for (const k of lib().params) if (k !== "q" && k !== "sort" && k !== "order") p.delete(k);
+  return p;
+}
+// the first letter a search filters by, as LETTERS has it (a link may say letter=a); "" for none
+const letterOf = (p) => (p.get("letter") || "").trim().toUpperCase();
+
 /* MangaVibe.library (Plugin API 19, issue #207): the library page's cards, filters, paging and
    multi-select, for the view that draws it (the view:library plugin's; built in:
    app/plugins/builtin/library_page). An Alpine store ($store.library). It loads what the address and the
@@ -1051,14 +1063,53 @@ function libraryController() {
         + lib().lengthUnits.filter(([u]) => lengthLabel(p, u)).length + lib().dates.filter((f) => datesLabel(p, f)).length;
     },
     get customSort() { return !!this.params.get("sort"); },
-    get letter() { return this.params.get("letter") || ""; },
+    get letter() { return letterOf(this.params); },
     openSheet(kind) { Alpine.store("app").sheet = kind; },  // the library-query plugin's sheets: filter, sort, letter
+    // the filters on, without the sort (the sort button says that one), and clearing only them
+    get filterChips() { return this.chips.filter((c) => c.k !== "sort"); },
+    clearFilters() { navigateLibrary(withoutFilters(libParams())); },
+    // what the quick filters say in one line, for a button that opens them (phones)
+    get quickLabel() {
+      const read = getList(this.params, "read");
+      if (read.length > 1) return tn("{n} statuses", "{n} statuses", read.length);
+      if (read.length) return lib().groups.find(([k]) => k === "read")?.[2][read[0]] || read[0];
+      // fav=1 in an old link, and filters without Favorites: All
+      return (this.quick.find(([v]) => v === "fav" && this.quickOn(v)) || this.quick[0])[1];
+    },
+    // how many filters are on, for the Filter button: all the ones its sheet or the quick filters show
+    get filterTotal() { return this.filterCount + (this.letter ? 1 : 0); },
+    // the bar (.lib-bar) is .roomy when its quick filters fit beside the rest in one row, measured: a long sort
+    // or another language needs more room. Else they're one button with a menu (css/library.css)
+    watchBar(bar) {
+      const quick = bar.querySelector(".quick");
+      const rest = [...bar.children].filter((el) => el !== quick && !el.matches(".lib-status"));
+      const fit = () => {
+        const width = bar.clientWidth;
+        if (!width) return;  // not showing
+        const gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
+        // the buttons' own width, from the first to the last: the row around them stretches when there's room
+        const buttons = quick.querySelectorAll("button"), box = (el) => el.getBoundingClientRect();
+        const own = buttons.length ? box(buttons[buttons.length - 1]).right - box(buttons[0]).left : 0;
+        // a button's whole width, with what its shortened texts leave out (the sort's, while not .roomy)
+        const cut = (el) => [...el.querySelectorAll(":scope > .tool > span")]
+          .reduce((sum, s) => sum + s.scrollWidth - s.clientWidth, 0);
+        const need = rest.reduce((sum, el) => sum + box(el).width + cut(el) + gap, own);
+        bar.classList.toggle("roomy", width >= 520 && Math.ceil(need) <= width);  // 520: phones' layout, as in the CSS
+      };
+      const sizes = new ResizeObserver(fit);
+      [bar, ...rest].forEach((el) => sizes.observe(el));
+      new MutationObserver(fit).observe(quick, { childList: true, subtree: true, characterData: true });
+      document.fonts?.ready.then(fit);
+    },
     get chips() {
-      const p = this.params, out = [], read = getList(p, "read");
+      const p = this.params, out = [], read = getList(p, "read"), quick = this.quick.map(([v]) => v);
       for (const [k, , labels] of lib().groups) {
-        if (k === "read" && read.length < 2) continue;  // a single reading status shows as a quick button
+        // a single reading status shows as a quick button, when it has one
+        if (k === "read" && read.length === 1 && quick.includes(read[0])) continue;
         for (const v of getList(p, k)) out.push({ k, v, label: labels[v] || v });
       }
+      // Favorites has a quick button too; with a reading status on, a phone's button only names that one
+      if (read.length && lib().fav && p.get("fav") === "1") out.push({ k: "fav", v: "1", label: t("Favorites") });
       if (lib().tags) {
         for (const v of getList(p, "genre")) out.push({ k: "genre", v, label: v });
         for (const v of getList(p, "exclude")) out.push({ k: "exclude", v, label: t("not {tag}", { tag: v }), ex: true });
@@ -1074,7 +1125,7 @@ function libraryController() {
         const label = datesLabel(p, f);
         if (label) out.push({ k: "dates", v: f[0], label });
       }
-      if (p.get("letter")) out.push({ k: "letter", v: p.get("letter"), label: t("Starts with {letter}", { letter: p.get("letter") }) });
+      if (letterOf(p)) out.push({ k: "letter", v: letterOf(p), label: t("Starts with {letter}", { letter: letterOf(p) }) });
       const sort = p.get("sort");
       if (sort && sort !== lib().defaultSort) out.push({ k: "sort", v: sort,
         label: t("Sort: {sort}", { sort: lib().sortInfo[sort]?.label || sort }) + (p.get("order") === "asc" ? " ↑" : "") });
@@ -1228,29 +1279,38 @@ function filterSheet() {
     get lib() { return this.$store.app.lib; },
     get groups() { return this.lib.groups; },
     open: { read: true },  // which groups are unfolded
+    asked: 0,  // the newest opening wins: closed and opened again in another library while a list is on its way
     init() {
       this.$watch("$store.app.sheet", async (sheet) => {
         if (sheet !== "filter") return;
+        const mine = ++this.asked;
         // unfold the groups that have something selected, so nothing chosen is hidden
         for (const [k] of this.groups) if (this.selected(k)) this.open[k] = true;
-        if (this.selected("length")) this.open.length = true;
+        for (const k of ["length", "letter"]) if (this.selected(k)) this.open[k] = true;
         for (const [k] of this.lib.dates) if (this.selected(k)) this.open[k] = true;
         for (const [k] of this.lib.names) if (this.selected(k)) this.open[k] = true;
-        this.loadNames();
-        this.tags = await api(`/api/tags?${scopeParam()}`).catch(() => this.tags);
+        this.loadNames(mine);
+        const tags = await api(`/api/tags?${scopeParam()}`).catch(() => this.tags);
+        if (mine !== this.asked) return;
+        this.tags = tags;
         this.tagsLoaded = true;
         for (const k of ["genres", "tags"]) if (this.selected(k)) this.open[k] = true;
       });
     },
+    // the first letter: in here since the library's bar has no button for it (#582)
+    letters: LETTERS,
+    get letter() { return letterOf(this.p); },
+    pickLetter(l) { this.apply((p) => (letterOf(p) === l ? p.delete("letter") : p.set("letter", l))); },
     tagsLoaded: false,  // the genres came once: until then "Loading…", not "Genres appear once…"
     // the names filters' groups (Author): the names their source lists, the chosen ones first. Not there yet
     // (undefined): "Loading…"
     nameLists: {}, nameQuery: {},
-    loadNames() {
+    loadNames(mine) {
       return Promise.all(this.lib.names.map(async ([k, , source]) => {
         if (!source) { this.nameLists[k] ??= []; return; }  // nothing to ask: only the names chosen
         const sep = source.includes("?") ? "&" : "?";
-        this.nameLists[k] = await api(`${source}${sep}${scopeParam()}`).catch(() => this.nameLists[k] || []);
+        const list = await api(`${source}${sep}${scopeParam()}`).catch(() => this.nameLists[k] || []);
+        if (mine === this.asked) this.nameLists[k] = list;
       }));
     },
     shownNames(k) {
@@ -1266,6 +1326,7 @@ function filterSheet() {
     // how many options of a group are on (include and exclude both count)
     selected(k) {
       if (k === "length") return this.lib.lengthUnits.filter(([u]) => lengthLabel(this.p, u)).length;
+      if (k === "letter") return this.letter ? 1 : 0;
       const dates = this.lib.dates.find((f) => f[0] === k);
       if (dates) return datesLabel(this.p, dates) ? 1 : 0;
       if (k !== "genres" && k !== "tags") return getList(this.p, k).length;
@@ -1286,8 +1347,7 @@ function filterSheet() {
       this.apply((p) => { const cur = getList(p, k); setList(p, k, cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v]); });
     },
     clearAll() {
-      // every filter but the search box, and not the sort
-      this.apply((p) => { for (const k of this.lib.params) if (k !== "q" && k !== "sort" && k !== "order") p.delete(k); });
+      this.apply(withoutFilters);  // every filter but the search box, and not the sort
     },
     // length range inputs: a whole number of at least 0, or empty for no bound
     get lengthUnits() { return this.lib.lengthUnits; },
@@ -1327,10 +1387,10 @@ function filterSheet() {
 function letterSheet() {
   return {
     letters: LETTERS,
-    get letter() { return new URLSearchParams(this.$store.app.query).get("letter") || ""; },
+    get letter() { return letterOf(new URLSearchParams(this.$store.app.query)); },
     pick(l) {  // tap the selected letter again to clear it; like a menu: pick and close
       const p = libParams();
-      !l || p.get("letter") === l ? p.delete("letter") : p.set("letter", l);
+      !l || letterOf(p) === l ? p.delete("letter") : p.set("letter", l);
       navigateLibrary(p);
       this.$store.app.sheet = null;
     },
@@ -1339,8 +1399,11 @@ function letterSheet() {
 
 /* ---------------- sort sheet ---------------- */
 
-function sortSheet() {
+function sortSheet() {  // the sort sheet, and the library page's sort button with its menu
   return {
+    open: false,  // the menu
+    get label() { return this.info.label || t("Sort"); },
+    get orderLabel() { return this.orderLabels[this.asc ? 0 : 1]; },
     // the library-query plugin's sorts: each says the order it starts in and its order buttons' labels
     get sorts() { return this.$store.app.lib.sorts; },
     get info() { return this.$store.app.lib.sortInfo[this.sort] || {}; },
@@ -1354,6 +1417,7 @@ function sortSheet() {
       p.delete("order");
       navigateLibrary(p);
       this.$store.app.sheet = null;  // like a menu: pick and close
+      this.open = false;
     },
     setOrder(asc) {
       const p = libParams();
@@ -1385,7 +1449,7 @@ function searchParts(qs) {
   for (const [u] of lib().lengthUnits) if (lengthLabel(p, u)) out.push(lengthLabel(p, u));
   for (const f of lib().dates) if (datesLabel(p, f)) out.push(datesLabel(p, f));
   if (p.get("fav")) out.push(t("Favorites"));
-  if (p.get("letter")) out.push(t("Starts with {letter}", { letter: p.get("letter") }));
+  if (letterOf(p)) out.push(t("Starts with {letter}", { letter: letterOf(p) }));
   const sort = lib().sortInfo[p.get("sort")]?.label;
   if (sort) out.push("↓ " + sort);
   return out;

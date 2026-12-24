@@ -177,7 +177,7 @@ class LibraryQuery(Plugin):
         Screenshot(
             "shots/sort.webp",
             N_("And what it can be sorted by"),
-            [{"x": 21.41, "y": 13.59, "w": 57.19, "h": 72.81}],
+            [{"x": 73.36, "y": 21.74, "w": 20.47, "h": 44.5}],
         ),
     ]
     permissions = ["Decides which series the library lists and in what order; connects to nothing"]

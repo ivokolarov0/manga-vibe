@@ -8,61 +8,102 @@
     <div class="library-page-view" x-data="libraryPage()">
       {% block head %}
       <!-- the redesign (#303): a big title (the library picked in the sidebar, with the Libraries plugin) and
-           how many series, then one bar: what you're reading on the left, the tools and grid / list on the right -->
+           how many series, then one bar: what you're reading, Filter, the sort, and a ⋯ menu -->
       <div class="lib-title">
         <h1 x-text="$store.libraries?.picked ? $store.libraries.name($store.libraries.picked) : t('Library')"></h1>
         <span class="lib-count" x-show="total > 0" x-cloak x-text="tn('{n} series', '{n} series', total)"></span>
       </div>
+      <!-- one row that always fits (#582), by its own width: the quick filters are a row of buttons where they
+           fit (measured, watchBar), else one button with a menu -->
       <div class="lib-head">
-        <div class="lib-tools">
-          <button class="tool" :class="{ on: filterCount }" @click="openSheet('filter')">
-            <svg aria-hidden="true"><use href="#i-filter"/></svg>
-            <span>{{ t("Filter") }}</span><b class="count" x-show="filterCount" x-text="filterCount" x-cloak></b></button>
-          <button class="tool" :class="{ on: customSort }" @click="openSheet('sort')">
-            <svg aria-hidden="true"><use href="#i-sort"/></svg>
-            <span>{{ t("Sort") }}</span></button>
-          <button class="tool" :class="{ on: letter }" @click="openSheet('letter')" x-show="lib.letter"
-                  :aria-label="letter ? t('Title starts with {letter}', { letter }) : t('Filter by first letter')">
-            <i class="az" aria-hidden="true">A<small>z</small></i>
-            <span x-text="letter ? t('Starts with {letter}', { letter }) : t('Letter')"></span></button>
-          {{ slot("library-tools") }}
-          <!-- grid or list: the library_view setting -->
-          <div class="segmented view-switch" x-choice aria-label="{{ t('View') }}">
-            <button :class="{ on: layout === 'grid' }" @click="setLayout('grid')"
-                    aria-label="{{ t('Grid') }}" title="{{ t('Grid') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg></button>
-            <button :class="{ on: layout === 'list' }" @click="setLayout('list')"
-                    aria-label="{{ t('List') }}" title="{{ t('List') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
+        <div class="lib-bar" x-init="watchBar($el)">
+          <div class="quick" role="group" aria-label="{{ t('Reading status') }}">
+            <template x-for="[v, label] in quick" :key="v">
+              <button :class="{ on: quickOn(v) }" :aria-pressed="quickOn(v)" @click="setQuick(v)">
+                <svg class="ic fill" x-show="v === 'fav'" aria-hidden="true"><use href="#i-star"/></svg>
+                <span x-text="label"></span></button>
+            </template>
           </div>
-        </div>
-        <div class="quick">
-          <template x-for="[v, label] in quick" :key="v">
-            <button :class="{ on: quickOn(v) }" :aria-pressed="quickOn(v)" @click="setQuick(v)">
-              <svg class="ic fill" x-show="v === 'fav'" aria-hidden="true"><use href="#i-star"/></svg>
-              <span x-text="label"></span></button>
-          </template>
+          <div class="menu lib-status" x-data="{ open: false }" x-menu="open">
+            <button class="tool" :aria-label="t('Reading status') + ': ' + quickLabel">
+              <span x-text="quickLabel"></span>
+              <svg class="chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu-pop" x-show="open" x-transition.opacity x-cloak>
+              <template x-for="[v, label] in quick.filter(([v]) => v !== 'fav')" :key="v">
+                <button role="menuitemradio" :aria-checked="quickOn(v)" @click="setQuick(v)">
+                  <span x-text="label"></span>
+                  <svg class="ic picked" x-show="quickOn(v)" aria-hidden="true"><use href="#i-check"/></svg></button>
+              </template>
+              <!-- Favorites goes with any of them -->
+              <template x-for="[v, label] in quick.filter(([v]) => v === 'fav')" :key="v">
+                <button role="menuitemcheckbox" :aria-checked="quickOn(v)" @click="setQuick(v)">
+                  <span x-text="label"></span>
+                  <svg class="ic picked" x-show="quickOn(v)" aria-hidden="true"><use href="#i-check"/></svg></button>
+              </template>
+            </div>
+          </div>
+          <button class="tool lib-filter" :class="{ on: filterTotal }" @click="openSheet('filter')" aria-haspopup="dialog"
+                  :aria-label="filterTotal ? t('Filter, {n} on', { n: filterTotal }) : t('Filter')">
+            <svg aria-hidden="true"><use href="#i-filter"/></svg>
+            <span>{{ t("Filter") }}</span><b class="count" x-show="filterTotal" x-text="filterTotal" x-cloak></b></button>
+          <!-- the sort in use on the button; its menu isn't a list of actions but the order and the sorts -->
+          <div class="menu lib-sort" x-data="sortSheet()" x-menu="open" data-kit-options="{ popover: true }">
+            <button class="tool" :aria-label="t('Sort: {sort}', { sort: label + ', ' + orderLabel })">
+              <svg aria-hidden="true"><use href="#i-sort"/></svg>
+              <span class="name" x-text="label"></span><span class="order" x-text="orderLabel"></span>
+              <i class="arrow" aria-hidden="true" x-text="asc ? '↑' : '↓'"></i>
+              <svg class="chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+            <div class="menu-pop" x-show="open" x-transition.opacity x-cloak aria-label="{{ t('Sort') }}" role="dialog">
+              <div class="segmented" x-choice aria-label="{{ t('Order') }}">
+                <button :class="{ on: asc }" @click="setOrder(true)" x-text="orderLabels[0]"></button>
+                <button :class="{ on: !asc }" @click="setOrder(false)" x-text="orderLabels[1]"></button>
+              </div>
+              <!-- picking one closes the menu: the arrow keys only move, Enter picks -->
+              <div class="sort-list" x-choice data-kit-options="{ manual: true }" aria-label="{{ t('Sort by') }}">
+                <template x-for="[v, name] in sorts" :key="v">
+                  <button :class="{ on: sort === v }" @click="setSort(v)">
+                    <span x-text="name"></span>
+                    <svg class="ic picked" x-show="sort === v" aria-hidden="true"><use href="#i-check"/></svg></button>
+                </template>
+              </div>
+            </div>
+          </div>
+          <!-- how the cards show, and the plugins' buttons (a click on one closes the menu) -->
+          <div class="menu lib-more" x-data="{ open: false }" x-menu="open" data-kit-options="{ popover: true }">
+            <button class="tool" aria-label="{{ t('View and more') }}" title="{{ t('View and more') }}" x-tooltip>
+              <svg aria-hidden="true"><use href="#i-dots"/></svg></button>
+            <div class="menu-pop" x-show="open" x-transition.opacity x-cloak aria-label="{{ t('View and more') }}" role="dialog">
+              <!-- grid or list: the library_view setting -->
+              <div class="segmented" x-choice aria-label="{{ t('View') }}">
+                <button :class="{ on: layout === 'grid' }" @click="setLayout('grid')">
+                  <svg class="ic" aria-hidden="true"><use href="#i-library"/></svg>{{ t("Grid") }}</button>
+                <button :class="{ on: layout === 'list' }" @click="setLayout('list')">
+                  <svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>{{ t("List") }}</button>
+              </div>
+              <label class="per-page" x-show="paged">{{ t("Per page") }}
+                <select :value="pageSize" @change="setPageSize($event.target.value)">
+                  <template x-for="n in pageSizes" :key="n"><option :value="n" x-text="n" :selected="n === pageSize"></option></template>
+                </select></label>
+              <!-- not a click on what opens in here: a menu of the plugin's own, or a dialog -->
+              <div class="lib-tools" x-show="$store.app.pluginSlots.includes('library-tools')"
+                   @click="if (!$event.defaultPrevented && $event.target.closest('button, a') && !$event.target.closest('.menu-pop .menu, .modal, .sheet')) open = false">
+                {{ slot("library-tools") }}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       {% endblock %}
       {% block filters %}
       <!-- the filters on (tap one to drop it), then Clear all and what plugins add (e.g. Save search) -->
-      <div class="active-filters" x-show="chips.length || (filtersOn && $store.app.pluginSlots.includes('library-filters'))" x-cloak>
-        <template x-for="c in chips" :key="c.k + c.v">
+      <div class="active-filters" x-show="filterChips.length || (filtersOn && $store.app.pluginSlots.includes('library-filters'))" x-cloak>
+        <template x-for="c in filterChips" :key="c.k + c.v">
           <button class="filter-chip" :class="{ ex: c.ex }" @click="removeChip(c)" :aria-label="t('Remove {filter}', { filter: c.label })">
             <span x-text="c.label"></span>
             <i aria-hidden="true"><svg><use href="#i-x"/></svg></i></button>
         </template>
-        <button class="clear-all" x-show="chips.length" @click="clearAll()">{{ t("Clear all") }}</button>
+        <button class="clear-all" x-show="filterChips.length" @click="clearFilters()">{{ t("Clear all") }}</button>
         {{ slot("library-filters") }}
-      </div>
-      <!-- numbered pages: which ones these are, and how many to a page (the count is by the title) -->
-      <div class="page-info" x-show="paged && total > 0" x-cloak>
-        <span x-text="pageInfo"></span>
-        <div class="page-tools">
-          <label>{{ t("Per page") }}
-            <select :value="pageSize" @change="setPageSize($event.target.value)">
-              <template x-for="n in pageSizes" :key="n"><option :value="n" x-text="n" :selected="n === pageSize"></option></template>
-            </select></label>
-        </div>
       </div>
       {% endblock %}
       <!-- multi-select: hold a card to start (MangaVibe.library) -->
@@ -151,7 +192,7 @@
       <div class="empty" x-show="total === 0" x-cloak>
         <svg class="ic" aria-hidden="true"><use :href="params.toString() ? '#i-search' : '#i-books'"/></svg>
         <span x-text="emptyText"></span>
-        <button class="btn small" x-show="chips.length" @click="clearAll()">{{ t("Clear the filters") }}</button>
+        <button class="btn small" x-show="filterTotal" @click="clearFilters()">{{ t("Clear the filters") }}</button>
       </div>
       {% endblock %}
     </div>

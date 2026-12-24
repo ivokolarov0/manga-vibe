@@ -125,7 +125,7 @@ VIEWS = {
         "job": "view:library",
         "template": "views/library.html",
         "slots": {
-            "library-tools": "buttons next to Filter and Sort",
+            "library-tools": "buttons in the ⋯ menu",
             "library-filters": "buttons with the filters on",
             "select-menu": "entries in multi-select's ⋯ menu",
             "library-end": "the library's dialogs",
@@ -212,7 +212,7 @@ SLOTS = {
     "home-top": "above the library grid, Continue reading and Home (e.g. the library tabs)",
     "home-end": "the Home page, after its rows",
     "nav-items": "the sidebar, after Library and Continue (e.g. the libraries); a nav may leave it out",
-    "library-tools": "the library page's buttons, after Filter / Sort / Letter",
+    "library-tools": 'the library page\'s ⋯ menu, a row each (class="tool")',
     "library-filters": "the row of filters on, after Clear all (shown while filters are on)",
     "select-menu": "the ⋯ menu of the library's multi-select (can use bulk() and selCount)",
     "library-end": "the end of the library page: its dialogs (can use bulk() and selCount)",

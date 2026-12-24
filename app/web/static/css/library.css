@@ -1,4 +1,4 @@
-/* Library grid, poster cards, toolbar (Filter/Sort/Letter), quick filters, active filter chips, filter/sort sheets. */
+/* Library grid, poster cards, toolbar, quick filters, active filter chips, the filters' sheet. */
 @layer pages {
   .quick {
     display: flex;
@@ -75,44 +75,296 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* library header: one bar. Phones: the quick filters, then Filter / Sort / Letter / grid-list under them.
-     Wide screens: one bar on a card, quick filters left, tools right. */
+  /* library header: one row that never scrolls or wraps (#582). By the bar's own width, not the screen's (the
+     Sidebar takes some): with room, the quick filters as buttons, then Filter, Sort and ⋯; else the quick
+     filters are one button with a menu; on phones Filter is only its icon. Above the cards, for its menus. */
   .lib-head {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    position: relative;
+    z-index: 5;
     margin-bottom: 14px;
+    container-type: inline-size;
 
-    & .quick {
-      margin: 0;
-    }
-
-    /* when the quick filters don't fit beside the tools (tablets, small windows) they wrap: the tools
-       on top, as on phones, the quick filters on a row of their own under them. wrap-reverse puts the
-       first line (the quick filters, order -1) at the bottom; they don't shrink, so they wrap instead,
-       and only scroll when even a whole row is too narrow for them */
     @media (min-width: 700px) {
-      flex-direction: row;
-      flex-wrap: wrap-reverse;
-      align-items: center;
-      gap: 8px 10px;
       padding: 8px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
+    }
 
-      & .quick {
-        order: -1;
-        flex: 1 0 auto;
+    & .lib-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    & .menu-pop {
+      --menu-width: 250px;
+      max-height: min(480px, 70vh);
+      overflow-y: auto;
+    }
+
+    /* the picked one's ✓ in a menu */
+    & .menu-pop .picked {
+      width: 17px;
+      height: 17px;
+      margin-left: auto;
+      color: var(--accent);
+    }
+
+    /* Order, or Grid / List: the whole width of its menu */
+    & .menu-pop .segmented {
+      display: flex;
+      margin-bottom: 6px;
+
+      & button {
+        flex: 1 1 0;
+        height: 38px;
+      }
+
+      & .ic {
+        width: 16px;
+        height: 16px;
+      }
+    }
+
+    & .chev {
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+    }
+
+    /* the quick filters' button and its menu, from its left edge */
+    & .lib-status {
+      margin-right: auto;
+
+      & .menu-pop {
+        right: auto;
+        left: 0;
+        transform-origin: top left;
+      }
+    }
+
+    & .lib-sort .arrow {
+      display: none;
+      font-style: normal;
+    }
+
+    & .lib-sort .order::before {
+      content: "· ";
+      color: var(--muted);
+    }
+
+    & .sort-list {
+      display: grid;
+
+      & button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 40px;
+        padding: 0 10px;
+        background: none;
+        border: 0;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        text-align: left;
+
+        &.on {
+          font-weight: 700;
+        }
+
+        &:hover,
+        &:focus-visible {
+          background: var(--surface2);
+          outline-offset: -2px;
+        }
+      }
+    }
+
+    & .lib-more > .tool {
+      justify-content: center;
+      width: 36px;
+      padding: 0;
+    }
+
+    /* a plugin's button in the menu is on (e.g. the collection shown): the ⋯ button says so */
+    & .lib-more:has(.lib-tools .tool.on) > .tool {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    & .per-page {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 4px 6px 10px;
+      color: var(--muted);
+      font-size: 14px;
+
+      & select {
+        height: 34px;
+      }
+    }
+
+    /* the plugins' buttons (.tool) as the menu's rows. Some hide their text on phones, from when they were
+       in the row; here it always shows (!important: plugin CSS is outside the layers) */
+    & .lib-tools {
+      display: grid;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+
+      & .tool,
+      & .btn {
+        justify-content: flex-start;
+        width: 100%;
+        height: 40px;
+        padding: 0 10px !important;
+        background: none;
+        border-color: transparent;
+        font-size: 14px;
+        font-weight: 500;
+
+        &:hover,
+        &:focus-visible {
+          background: var(--surface2);
+          outline-offset: -2px;
+        }
+
+        /* not one that's hidden on purpose (x-show, e.g. a count of 0) */
+        & span:not([style*="display: none"], [hidden], [x-cloak], .sr-only) {
+          display: inline !important;
+        }
+      }
+    }
+
+    /* a plugin's button with a menu of its own: that one may stick out of this one */
+    & .lib-more > .menu-pop:has(.menu) {
+      max-height: none;
+      overflow: visible;
+    }
+
+    /* .roomy: the quick filters fit, measured (watchBar(), js/app.js). While they don't, they're out of sight
+       and out of reach, but still laid out so their width is known */
+    & .lib-bar:not(.roomy) .quick {
+      position: absolute;
+      width: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+
+    & .lib-bar.roomy .lib-status {
+      display: none;
+    }
+
+    /* not enough room for all the texts either (a long sort on a small tablet): they're shortened, the sort's
+       order first, so the ⋯ button never leaves the bar */
+    & .lib-bar:not(.roomy) :is(.lib-status, .lib-sort) {
+      flex: 0 1 auto;
+      min-width: 0;
+
+      & > .tool {
         max-width: 100%;
+
+        & > span {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        & > .order {
+          flex-shrink: 20;
+        }
+
+        & > .chev {
+          flex: none;
+        }
+      }
+    }
+
+    & .lib-bar:not(.roomy) .lib-sort {
+      flex-shrink: 20;
+    }
+
+    /* phones: what you're reading and the sort share the room, Filter and ⋯ are square (never .roomy: 520 is
+       in watchBar() too) */
+    @container (max-width: 519px) {
+      & .lib-bar {
+        --bar-height: 44px;
+      }
+
+      & .lib-bar:not(.roomy) :is(.lib-status, .lib-sort) {
+        flex: 1 1 0;
+        margin: 0;
+
+        & > .tool {
+          justify-content: space-between;
+          width: 100%;
+          padding: 0 10px;
+        }
+      }
+
+      /* the sort's name and an arrow for its order; its menu as wide as the row */
+      & .lib-sort {
+        position: static;
+
+        & .name {
+          flex: 1;
+          text-align: left;
+        }
+
+        & .order,
+        & .chev {
+          display: none;
+        }
+
+        & .arrow {
+          display: inline;
+        }
+
+        & .menu-pop {
+          right: 0;
+          left: 0;
+        }
+      }
+
+      & .lib-filter {
+        position: relative;
+        order: 1;
+        justify-content: center;
+        width: 44px;
+        padding: 0;
+
+        & span {
+          display: none;
+        }
+
+        & .count {
+          position: absolute;
+          top: -6px;
+          right: -6px;
+        }
+      }
+
+      & .lib-more {
+        order: 2;
+
+        & > .tool {
+          width: 44px;
+        }
       }
     }
 
     /* the quick filters as quiet chips; the one on is the text colour, inverted */
     & .quick {
+      flex: 1 1 0;
       gap: 4px;
+      min-width: 0;
+      margin: 0;
 
       & button {
+        flex: none;
         padding: 7px 14px;
         background: none;
         border-color: transparent;
@@ -133,39 +385,17 @@
           }
         }
       }
-
-      @media (max-width: 699px) {
-        & button {
-          background: var(--surface2);
-        }
-      }
     }
 
-    & .tool {
-      height: 36px;
-      padding: 0 12px;
-      border-color: transparent;
+    & .lib-bar > .tool,
+    & .lib-bar > .menu > .tool {
+      height: var(--bar-height, 36px);
       font-size: 13.5px;
-    }
 
-    & .view-switch {
-      flex: none;
-      padding: 3px;
-
-      & button {
-        width: 32px;
-        height: 30px;
+      &:not(.on) {
+        border-color: transparent;
       }
     }
-  }
-
-  /* with plugins' buttons (Saved, Random) the row can be wider than a phone: it scrolls sideways, like
-     the quick filters, instead of widening the page */
-  .lib-tools {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
   .tool {
@@ -192,18 +422,6 @@
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
-    }
-
-    & .az {
-      font-size: 16px;
-      font-style: normal;
-      font-weight: 800;
-      line-height: 1;
-      letter-spacing: -0.5px;
-
-      & small {
-        font-size: 12px;
-      }
     }
 
     & .count {
@@ -235,13 +453,6 @@
     @media (hover: hover) {
       &:hover {
         background: color-mix(in srgb, var(--text) 9%, var(--surface2));
-      }
-    }
-
-    /* very small phones: Filter and Sort show only their icons */
-    @media (max-width: 359px) {
-      &:not(:last-child) span {
-        display: none;
       }
     }
   }
@@ -796,57 +1007,6 @@
   .lib-loading {
     justify-content: center;
     animation: fade-in 0.2s 0.2s backwards;
-  }
-
-  .page-info {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px 12px;
-    margin: 0 0 8px;
-    color: var(--muted);
-    font-size: 12px;
-
-    & label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    & select {
-      height: 28px;
-      padding: 0 26px 0 8px;  /* room for the arrow on the right */
-      background-position: right 7px center;
-      background-size: 13px;
-      font-size: 12px;
-    }
-  }
-
-  .page-tools {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-left: auto;
-  }
-
-  /* grid / list: two icons in a small .segmented frame */
-  .view-switch {
-    padding: 2px;
-
-    & button {
-      display: grid;
-      place-items: center;
-      min-width: 0;
-      width: 34px;
-      height: 26px;
-      padding: 0;
-
-      & .ic {
-        width: 16px;
-        height: 16px;
-      }
-    }
   }
 
   /* the list view's details: only in the list */

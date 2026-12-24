@@ -2697,3 +2697,21 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   it would look shared. On Reader all of them are, so one icon by the page's title instead of one a row.
 - **It's a button that only shows its text** (`x-tooltip.tap`, Plugin API 96), so a tap, the keyboard and a screen
   reader reach it, and it's beside the name rather than in it, so the setting's own name stays short.
+
+## The library's bar: one row (#582)
+
+- **One row that always fits**: what you're reading, Filter with its count, the sort in use, and a ⋯ menu. Replaces the
+  toolbar of #48 and #303 above, whose rows scrolled sideways on phones and hid what didn't fit. Whether the quick
+  filters fit as buttons is measured (`watchBar()`), not a width in the CSS: a long sort name or another language
+  needs more room, and Favorites would be cut off.
+- **The quick filters are one button with a menu when they don't fit.** That's one tap more on a phone, but all of them
+  can be found; in a row that scrolls, the last ones couldn't.
+- **The sort button says the sort**, so there's no chip for it, and Clear all leaves it alone: it isn't a filter.
+- **Letter is a filter** ("Starts with"), so it's a group in Filter instead of a third sheet.
+- **The Filter dialog itself stayed as it was** (#48): every group listed, each folds. "More filters" for the rare
+  groups was tried and the owner turned it down: one more click for nothing.
+- **Plugins' buttons are in the ⋯ menu**, with grid / list and Per page: however many plugins there are, the row stays
+  the same. The ⋯ button is marked when one of them is on.
+- **Filter is a dialog at every width** (a sheet from the bottom on phones). A panel beside the cards on wide screens
+  was tried and turned down too: opening it moved the whole grid.
+- **The sort and letter sheets stay in the page** for plugins' library pages that open them with `openSheet()`.
