@@ -1411,6 +1411,30 @@ Plugin API version, and the app works after every one.
   work whatever the plugins do. Admins only. Export is a plain download link; import sends the file as
   the request body (not a form), written straight to the data volume.
 
+### Automatic backups (issue #594)
+
+- **No scheduler or cron library:** a thread looks at the clock every 20 seconds, and `app/schedule.py` (a small cron
+  parser too) works out what's due from the last try, which is saved. So a restart changes nothing, a sleeping
+  computer catches up, and any number of missed times make one backup.
+- **The server's time zone, also when the clocks change:** a skipped time comes as much later as the clocks moved,
+  one that comes twice counts once. A cron expression that runs every hour skips the repeated hour.
+- **File names in UTC** (`mangavibe-auto-<date>-<time>Z.zip`): their order stays right. Age comes from the name, not
+  the file's date, which copying changes. Only such names are ever listed, sent or deleted.
+- **A backup counts only once it's whole:** written as `.tmp`, the database and every byte of the zip checked, then
+  renamed. "The newest that works" is a quick look at each file's manifest; when none can be read, nothing is deleted
+  (the folder may be on a share that's having trouble).
+- **A failure waits for the next time** and stops the clean-up until a backup works. The admins get one notification
+  (Problems), taken back by the next backup that works.
+- **A backup that was made is told too**, in a category of its own (Backups), so it can be muted without missing the
+  failures. Good or bad news, there's one notification: each replaces the one before, or a daily backup would fill
+  the inbox.
+- **An import forgets the last try** in the file, or restoring an old backup would make a new one at once. This
+  server's clean-up rules stay too: the file's could delete its backups without anyone being asked. An export and an
+  import never run together (a lock).
+- **A try is noted before it starts**, so a backup that takes the server down (out of memory) isn't due again after
+  every restart; the next start tells the admins it was interrupted and removes the half-done copies.
+- **The folder is `/data/backups`, not a setting (yet):** the page says it's the same disk as the data.
+
 ### Random manga (Plugin API 28, issue #275)
 
 - **A plugin, not core**: built in at first, now

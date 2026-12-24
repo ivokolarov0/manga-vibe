@@ -65,6 +65,9 @@ MangaVibe.onStart(() => {
       : MV.t("Changed {name} from {old} to {new}", v)),
     "backup.exported": () => MV.t("Exported a backup"),
     "backup.imported": (v) => (v.name ? MV.t("Imported a backup made {name}", v) : MV.t("Imported a backup")),
+    "backup.automatic": () => MV.t("Made an automatic backup"),
+    "backup.failed": () => MV.t("An automatic backup failed"),
+    "backup.deleted": (v) => MV.t("Deleted the backup {name}", v),
     "update.started": (v) => (v.rollback ? MV.t("Started going back to {to}", v) : MV.t("Started an update to {to}", v)),
     "update.finished": (v) => MV.t("MangaVibe was updated from {from} to {to}", v),
     "update.failed": () => MV.t("An update failed"),
@@ -96,6 +99,7 @@ MangaVibe.onStart(() => {
     size: MV.t("Size"), private_settings_included: MV.t("With the tokens"), safety_copy: MV.t("Copy from before"),
     activity_log: MV.t("With the activity log"), entries: MV.t("Entries"),
     volume: MV.t("Volume"), extra: MV.t("Extra"), hidden: MV.t("Hidden"), reset: MV.t("Back to the file names"),
+    removed: MV.t("Old backups deleted"),
   };
   const VALUES = {
     wrong_password: MV.t("Wrong password"), no_such_account: MV.t("No such account"),

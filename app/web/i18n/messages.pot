@@ -53,16 +53,40 @@ msgstr ""
 msgid "0° shows the covers, 90° the spines, as on a real shelf"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/settings.html
+#: app/web/templates/settings/backup.html
+msgid "1 month"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "1 week"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/settings.html app/web/templates/settings/backup.html
 msgid "1 year"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "3 months"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "30 days"
 msgstr ""
 
+#: app/web/templates/settings/backup.html
+msgid "6 months"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "90 days"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "A backup is being made now."
+msgstr ""
+
+#: app/schedule.py
+msgid "A cron expression has five fields: minute, hour, day of the month, month and day of the week, for example {example}."
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
@@ -95,6 +119,10 @@ msgstr ""
 
 #: app/api/update.py
 msgid "A newer version came out meanwhile. Reload the page."
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "A number of backups; empty for no limit."
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
@@ -359,6 +387,10 @@ msgstr ""
 msgid "Always visible"
 msgstr ""
 
+#: app/auto_backup.py app/plugins/builtin/activity_log/activity_log.js
+msgid "An automatic backup failed"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "an earlier update"
 msgstr ""
@@ -465,6 +497,14 @@ msgstr ""
 msgid "Automatic (first page)"
 msgstr ""
 
+#: app/auto_backup.py
+msgid "Automatic backup made"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "Automatic backups"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Automatic: first page"
 msgstr ""
@@ -499,6 +539,14 @@ msgstr ""
 
 #: app/plugins/web.py app/web/templates/settings/backup.html
 msgid "Backup"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Backup deleted"
+msgstr ""
+
+#: app/notifications.py
+msgid "Backups"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -1061,12 +1109,24 @@ msgstr ""
 msgid "Covers show"
 msgstr ""
 
+#: app/api/backup.py app/web/templates/settings/backup.html
+msgid "Cron expression"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Crop borders"
 msgstr ""
 
 #: app/plugins/builtin/accounts/login.html app/plugins/builtin/libraries/settings.html
 msgid "Current password"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "Custom"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "Custom (cron)"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -1085,6 +1145,38 @@ msgstr ""
 msgid "Database"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Day"
+msgstr ""
+
+#: app/api/backup.py app/web/templates/settings/backup.html
+msgid "Day of the month"
+msgstr ""
+
+#: app/schedule.py
+msgid "day of the month"
+msgstr ""
+
+#: app/api/backup.py app/web/templates/settings/backup.html
+msgid "Day of the week"
+msgstr ""
+
+#: app/schedule.py
+msgid "day of the week"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Day {days} of the month"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Day {days} of the month and every {weekdays}"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Day {days} of the month, if it's a {weekdays}"
+msgstr ""
+
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Decides which series the library lists and in what order; connects to nothing"
 msgstr ""
@@ -1097,7 +1189,7 @@ msgstr ""
 msgid "Defaults"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/kit.js app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/settings/backup.html app/web/templates/ui/macros.html
 msgid "Delete"
 msgstr ""
 
@@ -1105,8 +1197,16 @@ msgstr ""
 msgid "Delete account"
 msgstr ""
 
+#: app/api/backup.py app/web/templates/settings/backup.html
+msgid "Delete backups older than"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Delete library"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Delete old backups?"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -1125,8 +1225,16 @@ msgstr ""
 msgid "Delete the account “{name}”?"
 msgstr ""
 
+#: app/web/templates/settings/backup.html
+msgid "Delete the backup of {when}"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Delete the library “{name}”?"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Delete this backup?"
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
@@ -1143,6 +1251,10 @@ msgstr[1] ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Deleted the account {name}"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Deleted the backup {name}"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -1255,7 +1367,7 @@ msgstr ""
 msgid "down"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/templates/settings/backup.html
 msgid "Download"
 msgstr ""
 
@@ -1273,6 +1385,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Download newest"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "Download the backup of {when}"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -1435,6 +1551,10 @@ msgstr ""
 msgid "Every book of the series"
 msgstr ""
 
+#: app/web/static/js/app.js app/web/templates/settings/backup.html
+msgid "Every day"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Every entry is removed for good; export it first to keep a copy. The log then starts with one entry saying you cleared it."
 msgstr ""
@@ -1447,12 +1567,24 @@ msgstr ""
 msgid "Every library is locked. Tap a tab above to unlock it."
 msgstr ""
 
+#: app/web/templates/settings/backup.html
+msgid "Every month"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Every row of Home is hidden. Show them again in Settings → Display → Home page."
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Every series is optimized already"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "Every week"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Every {weekdays}"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
@@ -1713,6 +1845,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "For example Manga, Comics, Manhwa. Then point a folder at it, or move series to it. Just a set of filters (e.g. only Isekai)? Filter the home screen and use “Save search”."
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "For example, {example} is at 03:00 every Monday and Thursday."
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -2007,6 +2143,14 @@ msgstr ""
 msgid "Home: rows of what's new, each a carousel of series"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Hour"
+msgstr ""
+
+#: app/schedule.py
+msgid "hour"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "How"
 msgstr ""
@@ -2083,6 +2227,10 @@ msgstr ""
 msgid "Import…"
 msgstr ""
 
+#: app/web/templates/settings/backup.html
+msgid "In a shorter month, its last day."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "In library"
 msgstr ""
@@ -2107,7 +2255,7 @@ msgstr ""
 msgid "Include the activity log"
 msgstr ""
 
-#: app/web/templates/settings/backup.html
+#: app/api/backup.py app/web/templates/settings/backup.html
 msgid "Include tokens"
 msgstr ""
 
@@ -2255,6 +2403,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Just for you. The rows of the first page: drag them or use the arrows to change their order, untick one to hide it"
+msgstr ""
+
+#: app/api/backup.py app/web/templates/settings/backup.html
+msgid "Keep at most"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
@@ -2473,7 +2625,7 @@ msgstr ""
 msgid "Loading the plugin sources…"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/shots.html app/web/templates/sheets/library.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/backup.html app/web/templates/settings/shots.html app/web/templates/sheets/library.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr ""
 
@@ -2550,6 +2702,14 @@ msgid "Made a key for {name}"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Made an automatic backup"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "Made by the server at set times: the same file as Export makes, saved on the server in {folder}. That is the same disk as MangaVibe's own data, so download one now and then, or copy the folder somewhere else."
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Made {name} an admin"
 msgstr ""
 
@@ -2603,6 +2763,10 @@ msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "MangaVibe shows all three in every browser. Other comic apps may not open JPEG XL or AVIF."
+msgstr ""
+
+#: app/auto_backup.py
+msgid "MangaVibe was stopped while the backup was being made."
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -2755,6 +2919,14 @@ msgstr ""
 msgid "Min"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Minute"
+msgstr ""
+
+#: app/schedule.py
+msgid "minute"
+msgstr ""
+
 #: app/plugins/builtin/attention_lists/templates/attention/gaps.html
 msgid "Missing chapter {chapters}"
 msgstr ""
@@ -2771,8 +2943,12 @@ msgstr ""
 msgid "Missing metadata"
 msgstr ""
 
-#: app/web/static/js/kit.js
+#: app/web/static/js/app.js app/web/static/js/kit.js
 msgid "Month"
+msgstr ""
+
+#: app/schedule.py
+msgid "month"
 msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
@@ -2951,7 +3127,7 @@ msgstr ""
 msgid "Needs: {jobs}"
 msgstr ""
 
-#: app/web/static/js/common.js
+#: app/web/static/js/common.js app/web/templates/settings/backup.html
 msgid "Never"
 msgstr ""
 
@@ -3007,6 +3183,10 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Next backup: {when} ({zone}, the server's time)"
+msgstr ""
+
 #: app/web/static/js/reader.js
 msgid "Next chapter"
 msgstr ""
@@ -3033,6 +3213,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "No"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "No automatic backups yet."
 msgstr ""
 
 #: app/web/static/js/reader.js
@@ -3071,7 +3255,7 @@ msgstr ""
 msgid "No icon"
 msgstr ""
 
-#: app/plugins/builtin/content_limits/account_row.html
+#: app/plugins/builtin/content_limits/account_row.html app/web/templates/settings/backup.html
 msgid "No limit"
 msgstr ""
 
@@ -3177,6 +3361,10 @@ msgstr ""
 
 #: app/api/attention.py
 msgid "Not a row you can see"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "Not a whole expression yet"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -3311,6 +3499,10 @@ msgstr ""
 msgid "Now: {title}"
 msgstr ""
 
+#: app/web/templates/settings/backup.html
+msgid "Number of days"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Numbers set by you"
 msgstr ""
@@ -3331,12 +3523,20 @@ msgstr ""
 msgid "Off (swipe only)"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Off: no backups are made by themselves."
+msgstr ""
+
 #: app/plugins/builtin/offline_reading/__init__.py
 msgid "Offline reading"
 msgstr ""
 
 #: app/web/static/js/kit.js
 msgid "OK"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Old backups deleted"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
@@ -3429,6 +3629,10 @@ msgstr ""
 
 #: app/api/series.py
 msgid "Only an admin can refresh metadata"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "Only automatic backups. The newest one that works is always kept."
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
@@ -3823,6 +4027,10 @@ msgstr ""
 
 #: app/web/templates/settings/shots.html
 msgid "Previous screenshot"
+msgstr ""
+
+#: app/api/backup.py
+msgid "Private tables"
 msgstr ""
 
 #: app/notifications.py
@@ -4313,6 +4521,10 @@ msgstr ""
 msgid "Saved (type to replace)"
 msgstr ""
 
+#: app/web/templates/settings/backup.html
+msgid "Saved backups"
+msgstr ""
+
 #: app/plugins/builtin/offline_reading/book_row.html
 msgid "Saved on this device: press to remove"
 msgstr ""
@@ -4397,6 +4609,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Scanning…"
+msgstr ""
+
+#: app/api/backup.py app/web/templates/settings/backup.html
+msgid "Schedule"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -5049,6 +5265,26 @@ msgstr ""
 msgid "The app"
 msgstr ""
 
+#: app/api/backup.py
+msgid "The backup can't be deleted now. Try again in a minute."
+msgstr ""
+
+#: app/auto_backup.py
+msgid "The backup can't be written ({error})."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The backup of {when} failed: {error}"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The backup of {when} is deleted from the server."
+msgstr ""
+
+#: app/auto_backup.py
+msgid "The backup was damaged while it was written."
+msgstr ""
+
 #: app/plugins/builtin/offline_reading/offline.js
 msgid "The book couldn't be loaded"
 msgstr ""
@@ -5079,6 +5315,10 @@ msgstr ""
 
 #: app/backup.py
 msgid "The database in this file is damaged."
+msgstr ""
+
+#: app/auto_backup.py
+msgid "The disk is full."
 msgstr ""
 
 #: app/contracts/__init__.py
@@ -5127,6 +5367,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "the folder {folder}"
+msgstr ""
+
+#: app/web/templates/settings/backup.html
+msgid "The GitHub token and the plugins' secret settings (API keys, logins), in the automatic backups too."
 msgstr ""
 
 #: app/web/templates/settings/backup.html
@@ -5413,6 +5657,10 @@ msgstr ""
 msgid "Thin"
 msgstr ""
 
+#: app/api/backup.py
+msgid "This backup isn't there anymore."
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "This book doesn’t follow the series’ choice."
 msgstr ""
@@ -5424,6 +5672,12 @@ msgstr ""
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "This can't be undone."
 msgstr ""
+
+#: app/api/backup.py
+msgid "This deletes {n} backup."
+msgid_plural "This deletes {n} backups."
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/api/backup.py
 msgid "This export isn't there anymore: export again."
@@ -5547,6 +5801,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Tick files to change several at once. Shift+click ticks every file in between."
+msgstr ""
+
+#: app/api/backup.py app/web/templates/settings/backup.html
+msgid "Time"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/export.py
@@ -6025,6 +6283,18 @@ msgstr ""
 msgid "Webtoons, long strips"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Weekday"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Weekdays"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Weekends"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Went back to {name} {to}"
 msgstr ""
@@ -6152,6 +6422,12 @@ msgstr ""
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "With the tokens"
 msgstr ""
+
+#: app/web/static/js/app.js
+msgid "With this, {n} backup is deleted now."
+msgid_plural "With this, {n} backups are deleted now."
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/web/templates/settings/plugins.html
 msgid "Without {job}"
@@ -6291,6 +6567,32 @@ msgstr ""
 msgid "{book}, {pct}% read"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "{days} at {times}"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{days}, every hour"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{days}, every hour, {n} minute past"
+msgid_plural "{days}, every hour, {n} minutes past"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/app.js
+msgid "{days}, every minute"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{days}, every {n} minutes"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{days}, {n} times between {from} and {to}"
+msgstr ""
+
 #: app/library_notices.py
 msgid "{error}"
 msgstr ""
@@ -6315,7 +6617,7 @@ msgstr ""
 msgid "{key} must be a whole number"
 msgstr ""
 
-#: app/api/common.py
+#: app/api/common.py app/auto_backup.py
 msgid "{kind}. The server's log has the details."
 msgstr ""
 
@@ -6373,6 +6675,10 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "{name} (offline)"
+msgstr ""
+
+#: app/auto_backup.py
+msgid "{name} ({size})"
 msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
@@ -6661,6 +6967,18 @@ msgstr ""
 msgid "{row} shows on Home"
 msgstr ""
 
+#: app/api/backup.py
+msgid "{setting}: a cron expression"
+msgstr ""
+
+#: app/api/backup.py
+msgid "{setting}: a list of plugin ids"
+msgstr ""
+
+#: app/api/backup.py
+msgid "{setting}: a time from 00:00 to 23:59"
+msgstr ""
+
 #: app/api/setting_rules.py
 msgid "{setting}: a whole number from {min} to {max}"
 msgstr ""
@@ -6721,6 +7039,22 @@ msgstr ""
 msgid "{what}, to"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "{when}, in {months}"
+msgstr ""
+
 #: app/plugins/builtin/series_page/series_page.js
 msgid "“{part}” isn’t a chapter range like 1-6"
+msgstr ""
+
+#: app/schedule.py
+msgid "“{value}” is a day that never comes."
+msgstr ""
+
+#: app/schedule.py
+msgid "“{value}” isn't a valid {field}."
+msgstr ""
+
+#: app/schedule.py
+msgid "“{value}” isn't a {field}: use {min} to {max}."
 msgstr ""

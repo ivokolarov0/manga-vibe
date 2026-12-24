@@ -23,6 +23,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app import (
     activity,
+    auto_backup,
+    backup as export_import,
     config,
     db as database,
     i18n,
@@ -87,6 +89,7 @@ def _stop_when_asked() -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     log.info("Starting MangaVibe. Data folder: %s, libraries: %s", config.DATA_DIR, ", ".join(config.LIBRARY_PATHS))
     database.init_db()
+    export_import.clear_work()
     with database.SessionLocal() as s:
         walker.ensure_libraries(s, config.LIBRARY_PATHS)
         walker.fill_numbering(s)
@@ -114,6 +117,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         update_notices.sync_plugins(s)
     if config.START_WORKERS:
         app_notifications.start()  # read ones go after 90 days
+        auto_backup.start()
     if config.DESKTOP_INSTALL is not None:
         threading.Thread(target=_stop_when_asked, daemon=True, name="stop-listener").start()
     yield

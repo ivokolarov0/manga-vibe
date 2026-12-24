@@ -88,6 +88,9 @@ KINDS = {
     # the app
     "backup.exported": "app",
     "backup.imported": "app",
+    "backup.automatic": "app",  # one made at its set time (#594)
+    "backup.failed": "app",
+    "backup.deleted": "app",  # an automatic one, by an admin
     "activity.cleared": "app",
     "update.started": "app",
     "update.finished": "app",

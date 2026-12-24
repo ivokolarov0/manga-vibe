@@ -30,3 +30,93 @@
             </label>
           </div>
         </section>
+
+        <!-- automatic backups (app/auto_backup.py, #594): when, what goes along, and which old ones go -->
+        <section class="backup-card" x-show="section === 'backup'" x-effect="if (section === 'backup' && $store.app.view === 'settings') $nextTick(() => loadAutoBackup())">
+          <h2>{{ t("Automatic backups") }}</h2>
+          <p class="muted" x-text="t('Made by the server at set times: the same file as Export makes, saved on the server in {folder}. That is the same disk as MangaVibe\'s own data, so download one now and then, or copy the folder somewhere else.', { folder: auto?.folder || '/data/backups' })"></p>
+          <p class="auto-backup-fail" role="alert" x-show="autoFailText()" x-text="autoFailText()"></p>
+          <p class="muted" x-show="!auto" x-text="autoError || t('Loading…')"></p>
+          <template x-if="auto">
+            <div>
+              <label x-field class="setting-row"><span class="label"><span>{{ t("Schedule") }}</span><small x-text="autoDueText()"></small></span>
+                <select x-model="autoForm.schedule" @change="saveAutoBackup({ schedule: autoForm.schedule })">
+                  <option value="off">{{ t("Off") }}</option>
+                  <option value="daily">{{ t("Every day") }}</option>
+                  <option value="weekly">{{ t("Every week") }}</option>
+                  <option value="monthly">{{ t("Every month") }}</option>
+                  <option value="cron">{{ t("Custom (cron)") }}</option>
+                </select></label>
+              <label x-field class="setting-row sub" x-show="autoForm.schedule === 'weekly'"><span class="label"><span>{{ t("Day of the week") }}</span></span>
+                <select x-model="autoForm.weekday" @change="saveAutoBackup({ weekday: autoForm.weekday })">
+                  {% for n in range(1, 8) %}<option value="{{ n }}" x-text="weekdayName({{ n }})"></option>{% endfor %}
+                </select></label>
+              <label x-field class="setting-row sub" x-show="autoForm.schedule === 'monthly'"><span class="label"><span>{{ t("Day of the month") }}</span><small>{{ t("In a shorter month, its last day.") }}</small></span>
+                <select x-model="autoForm.monthday" @change="saveAutoBackup({ monthday: autoForm.monthday })">
+                  {% for n in range(1, 32) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+                </select></label>
+              <label x-field class="setting-row sub" x-show="['daily', 'weekly', 'monthly'].includes(autoForm.schedule)"><span class="label"><span>{{ t("Time") }}</span></span>
+                <!-- saved when it's left (or Enter): a browser says "change" for every digit typed -->
+                <input type="time" required x-model="autoForm.time" @keydown.enter="$el.blur()"
+                       @blur="autoForm.time && autoForm.time !== auto.settings.time ? saveAutoBackup({ time: autoForm.time }) : (autoForm.time = auto.settings.time)"></label>
+              <div x-field class="setting-row sub auto-backup-cron" x-show="autoForm.schedule === 'cron'"
+                   x-effect="autoForm.schedule === 'cron' && readCron(autoForm.cron)">
+                <div class="label"><span>{{ t("Cron expression") }}</span><small>{{ t("For example, {example} is at 03:00 every Monday and Thursday.", example="<code>0 3 * * 1,4</code>"|safe) }}</small></div>
+                <input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" x-model="autoForm.cron"
+                       @change="saveAutoBackup({ cron: autoForm.cron })">
+                <!-- its five fields, each under its name; a screen reader gets the sentence under them instead -->
+                <div class="cron-parts" aria-hidden="true">
+                  <template x-for="(name, i) in cronNames" :key="i">
+                    <div><small x-text="name"></small><code x-text="(autoForm.cron || '').trim().split(/\s+/)[i] || '–'"></code></div>
+                  </template>
+                </div>
+                <p class="cron-says" aria-live="polite" x-show="!autoCronError">
+                  <svg class="ic" aria-hidden="true" x-show="cronMeans"><use href="#i-check-circle"/></svg>
+                  <span x-text="cronMeans ? cronText(cronMeans) : t('Not a whole expression yet')"></span></p>
+                <p class="cron-says error" x-show="autoCronError">
+                  <svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg>
+                  <span x-text="autoCronError"></span></p>
+              </div>
+              <label x-field class="setting-row"><span class="label"><span>{{ t("Include tokens") }}</span><small>{{ t("The GitHub token and the plugins' secret settings (API keys, logins), in the automatic backups too.") }}</small></span>
+                <input type="checkbox" :checked="autoForm.tokens" @change="saveAutoBackup({ tokens: $event.target.checked })"></label>
+              <template x-for="p in privatePlugins()" :key="p.id">
+                <label x-field class="setting-row"><span class="label"><span x-text="p.private.label"></span><small x-show="p.private.hint" x-text="p.private.hint"></small></span>
+                  <input type="checkbox" :checked="autoForm.private.includes(p.id)" @change="saveAutoPrivate(p.id, $event.target.checked)"></label>
+              </template>
+              <label x-field class="setting-row"><span class="label"><span>{{ t("Delete backups older than") }}</span><small>{{ t("Only automatic backups. The newest one that works is always kept.") }}</small></span>
+                <select :value="autoOwnDays ? 'custom' : autoForm.older_days" @change="saveAutoDays($event.target.value)">
+                  <option value="0">{{ t("Never") }}</option>
+                  <option value="7">{{ t("1 week") }}</option>
+                  <option value="30">{{ t("1 month") }}</option>
+                  <option value="90">{{ t("3 months") }}</option>
+                  <option value="180">{{ t("6 months") }}</option>
+                  <option value="365">{{ t("1 year") }}</option>
+                  <option value="custom">{{ t("Custom") }}</option>
+                </select></label>
+              <label x-field class="setting-row sub" x-show="autoOwnDays"><span class="label"><span>{{ t("Number of days") }}</span></span>
+                <!-- left empty: what's saved shows again (its number, or Never) -->
+                <input type="number" min="1" max="36500" step="1" inputmode="numeric" x-ref="autoDays" x-model="autoForm.older_days"
+                       @change="autoForm.older_days && saveAutoBackup({ older_days: autoForm.older_days })"
+                       @blur="autoForm.older_days || showAutoBackup(auto)"></label>
+              <label x-field class="setting-row"><span class="label"><span>{{ t("Keep at most") }}</span><small>{{ t("A number of backups; empty for no limit.") }}</small></span>
+                <input type="number" min="1" max="10000" step="1" inputmode="numeric" placeholder="{{ t('No limit') }}" x-model="autoForm.keep"
+                       @change="saveAutoBackup({ keep: autoForm.keep || 0 })"></label>
+            </div>
+          </template>
+        </section>
+
+        <section class="backup-card" x-show="section === 'backup' && auto && (auto.files.length || auto.settings.schedule !== 'off')">
+          <h2>{{ t("Saved backups") }}</h2>
+          <p class="muted" x-show="!auto?.files.length">{{ t("No automatic backups yet.") }}</p>
+          <template x-for="f in auto?.files || []" :key="f.name">
+            <div x-field class="setting-row">
+              <div class="label"><span x-text="autoFileDate(f)"></span><small x-text="MangaVibe.ui.fileSize(f.size)"></small></div>
+              <div class="row-buttons">
+                <a class="btn small" :href="autoFileUrl(f)" :download="f.name" :aria-label="t('Download the backup of {when}', { when: autoFileDate(f) })">
+                  <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> {{ t("Download") }}</a>
+                <button type="button" class="btn small danger" @click="deleteAutoFile(f)"
+                        :aria-label="t('Delete the backup of {when}', { when: autoFileDate(f) })">{{ t("Delete") }}</button>
+              </div>
+            </div>
+          </template>
+        </section>

@@ -402,7 +402,7 @@ What the app logs (issue #281), each with the person who did it:
 | library | `folder.added`, `folder.removed`, `folder.changed`, `scan.started` (only when someone starts one), `scan.finished` (counts: `new_series`, `new_books`, `changed_books`, `missing_series`, `missing_books`, `errors`; the app's own scans only when they changed something), `series.deleted`, `series.moved`, `metadata.changed` (`fields`), `metadata.matched`, `metadata.unmatched`, `metadata.refetched`, `library.added`, `library.changed`, `library.removed`, `library.password_set`, `library.password_removed`, `library.unlock_failed` |
 | plugins | `plugin.installed`, `plugin.enabled`, `plugin.disabled`, `plugin.updated`, `plugin.restored` (`from` and `to` versions), `plugin.uninstalled` (`version`), `plugin.failed` (didn't load, or failed in `on_start`), `plugin_source.added`, `plugin_source.removed`, `safe_mode.on`, `safe_mode.off` |
 | settings | `setting.changed`: the app's settings (`setting`, `old`, `new`) and the plugins' (`plugin`, `setting`; a secret one says only that it changed). Not each person's own (theme, reader) |
-| app | `backup.exported`, `backup.imported`, `update.started`, `update.finished` (seen at the next start), `update.failed`, `activity.cleared` |
+| app | `backup.exported`, `backup.imported`, `backup.automatic` (one made at its set time), `backup.failed`, `backup.deleted`, `update.started`, `update.finished` (seen at the next start), `update.failed`, `activity.cleared` |
 
 Reading is never logged (opening a book, turning pages, progress, favorites): it's each person's own.
 
@@ -422,7 +422,7 @@ ctx.notify("library", Nn_("{n} new chapter of {title}", "{n} new chapters of {ti
 
 | Argument | |
 |---|---|
-| `category` | one of the app's: `updates`, `plugins`, `library`, `problems`; or a key of the plugin's own `notification_categories` (below). Any other is a `ValueError` |
+| `category` | one of the app's: `updates`, `plugins`, `library`, `problems`, `backups`; or a key of the plugin's own `notification_categories` (below). Any other is a `ValueError` |
 | `title` | English text marked `N_()`, with `{name}` placeholders; or `Nn_(singular, plural)`, whose form `values["n"]` picks. Shown in each person's language: the app's texts from its .po files, a plugin's from its own `i18n/<lang>.po`, else English. Up to 200 characters: a longer one is a `ValueError` (cut short, its translation wouldn't be found) |
 | `body` | a line or two more, the same way (up to 2000 characters); `""` for none |
 | `link` | where clicking it goes: an address in the app (`#/series/3`) or a web page (`https://…`); `""` for none |
@@ -471,6 +471,8 @@ each counting only the series they may see; they add up while unread); new rows 
 have a `notify` title (*Problems*, admins; the first look only remembers what's there); a failed scan and a library
 folder that isn't there (*Problems*, admins, once, taken back when fixed); a plugin that didn't load or start
 (*Plugins*, admins, once per error, taken back when it starts).
+`app/auto_backup.py` tells the admins how the last automatic backup went (key `auto_backup`): made (*Backups*) or
+failed (*Problems*), each in place of the one before.
 
 ## Rows on the Home page
 
