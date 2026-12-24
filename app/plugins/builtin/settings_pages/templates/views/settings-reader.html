@@ -1,9 +1,9 @@
 {#- Settings → Reader and, on Android, Settings → Android app (settings:reader). Markup in Settings' component:
     st, save(key), rows (SETTING_ROWS in app.js), appServer, appVersion, changeServer(), apkUrl(). -#}
-{% from "ui/macros.html" import setting_rows, setting_groups %}
+{% from "ui/macros.html" import account_mark, setting_rows, setting_groups %}
         <!-- reader: titled cards (the redesign, #303) -->
         <section class="settings-groups" x-show="section === 'reader'">
-          <h2>{{ t("Reader") }}</h2>
+          <h2><span>{{ t("Reader") }}</span>{{ account_mark() }}</h2>
           {{ setting_groups("rows.reader") }}
         </section>
 

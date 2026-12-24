@@ -271,6 +271,7 @@ document.addEventListener("alpine:init", () => {
     // who is using the app (GET /api/settings "me"): without accounts, the owner, who may do everything
     me: { id: 1, name: "", can_manage: true },
     get admin() { return this.me.can_manage; },  // settings, folders, metadata, deleting...
+    get accounts() { return !!this.me.name; },  // accounts are on: only then does who's using it have a name
   });
 
   // the series page's data and actions (MangaVibe.series): loads the series the route shows by itself
@@ -2533,7 +2534,8 @@ const SETTINGS_NAV = (window.MV_SETTINGS_PAGES || [{ key: "plugins", label: t("P
    it's there at all. choices(value) (when there) gives the options for the saved value instead.
    check: an on/off switch ("true" / "false"); inline: two or three short choices side by side in the row
    (a .segmented), the rest a dropdown. group: the title of the card it starts (the redesign, #303; the rows
-   after it are in that card until the next group).
+   after it are in that card until the next group). personal: each account's own (with accounts, everyone sees
+   the row, with a small person icon after its name: account_mark() in ui/macros.html, issue #580).
    Values are strings, like st's; save() turns them into numbers or booleans. The words in the page's
    language (t(), issue #263). */
 const SETTING_ROWS = {
@@ -2541,24 +2543,24 @@ const SETTING_ROWS = {
     // the app's language: the browser's, or one picked (the page is drawn again in it)
     // only English: say where the others are (the Languages plugin, Plugin API 94)
     { key: "language", label: t("Language"), personal: true,
-      hint: (I18N.languages || []).length > 1 ? t("Just for you. Missing words are shown in English")
-        : t("Just for you. More languages come with the Languages plugin (Settings → Plugins → Get more)"),
+      hint: (I18N.languages || []).length > 1 ? t("Missing words are shown in English")
+        : t("More languages come with the Languages plugin (Settings → Plugins → Get more)"),
       group: t("Appearance"),
       options: [["auto", t("Browser's language")], ...(I18N.languages || ["en"]).map((c) => [c, languageName(c)])] },
-    { key: "theme", label: t("Theme"), hint: t("Just for you"), personal: true, inline: true,
+    { key: "theme", label: t("Theme"), personal: true, inline: true,
       options: [["dark", t("Dark")], ["light", t("Light")], ["auto", t("Match device")]] },
     { key: "card_size", label: t("Card size"), inline: true,
       options: [["small", t("Small")], ["medium", t("Medium")], ["large", t("Large")]] },
     { key: "grid_columns", label: t("Grid columns"), personal: true,
-      hint: t("Just for you. Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"),
+      hint: t("Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"),
       options: [["auto", t("Auto")], ...GRID_COLUMNS.map((n) => [String(n), fmtNum(n)])] },
     // with Auto columns: the cards are at least this wide and stretch to fill the row (CSS minmax)
     { key: "card_width", label: t("Card width"), personal: true, sub: true,
-      hint: t("Just for you, on wide screens. Cards are at least this wide and grow a little to fill the row"),
+      hint: t("On wide screens. Cards are at least this wide and grow a little to fill the row"),
       options: [["auto", t("From card size")], ...CARD_WIDTHS.map((n) => [String(n), t("{n} px", { n: fmtNum(n) })])],
       show: (st) => st.grid_columns === "auto" },
     { key: "page_width", label: t("Page width"), personal: true,
-      hint: t("Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"),
+      hint: t("Full width lets the Library and Continue grids use the whole screen, however wide"),
       inline: true, options: [["contained", t("Contained")], ["full", t("Full width")]] },
     { key: "page_width_series", label: t("Series page full width as well"), personal: true, sub: true, check: true,
       hint: t("The page of a series also uses the whole screen"), show: (st) => st.page_width === "full" },
@@ -2566,22 +2568,23 @@ const SETTING_ROWS = {
       inline: true, options: [["bottom", t("Bottom")], ["top", t("Top")]] },
     { key: "library_listing", label: t("Library listing"), hint: t("Load more while scrolling, or show numbered pages"),
       group: t("Library"), inline: true, options: [["lazy", t("Lazy load")], ["paged", t("Paginated")]] },
-    { key: "library_page_size", label: t("Series per page"), options: PAGE_SIZES.map((n) => [String(n), fmtNum(n)]),
+    { key: "library_page_size", label: t("Series per page"), personal: true, options: PAGE_SIZES.map((n) => [String(n), fmtNum(n)]),
       show: (st) => st.library_listing === "paged" },
     // also the grid/list switch above the library (the library picks it up when shown again)
-    { key: "library_view", label: t("Library view"), hint: t("Just for you"), personal: true,
+    { key: "library_view", label: t("Library view"), personal: true,
       inline: true, options: [["grid", t("Grid")], ["list", t("List")]] },
     // a series' own pick on its page (MangaVibe.series.setBookView) wins over this
     { key: "series_book_view", label: t("Series books view"),
-      hint: t("Just for you. A series shows its books this way unless you pick another view on its page"),
+      hint: t("A series shows its books this way unless you pick another view on its page"),
       personal: true, inline: true, options: [["grid", t("Grid")], ["list", t("List")], ["shelf", t("Shelf")]] },
     // how the Shelf view stands its books (#351): a row that opens into a preview and its controls,
     // bookshelfSetting() below (shelf_turn, shelf_height, shelf_overlap, shelf_eye, shelf_wood, shelf_ribbon)
     { key: "bookshelf", label: t("Bookshelf"), personal: true, bookshelf: true,
-      hint: t("Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview") },
+      hint: t("How the Shelf view stands its books: spines out, covers out or anything between. With a preview") },
     { key: "title_language", label: t("Title language"), hint: t("Falls back to the next one if missing"),
       inline: true, options: [["english", t("English")], ["romaji", t("Romaji")], ["native", t("Native")]] },
   ],
+  // all of them are each account's own: one icon by the page's title says so (settings-reader.html), not one a row
   reader: [
     { key: "reader_mode", label: t("Default reading mode"), group: t("Reading"), inline: true,
       hint: t("Pages: one at a time, the next one on the right (→, a tap on the right, a swipe to the left). For series whose library has no mode of its own (Settings → Libraries); each series can be set by hand"),
@@ -2650,7 +2653,7 @@ const SETTING_ROWS = {
       options: [["normal", t("Normal")], ["dark", t("Inverted")], ["warm", t("Warm")], ["dark-warm", t("Inverted, warm")]] },
   ],
   app: [
-    { key: "reader_volume_keys", label: t("Volume buttons turn pages"), check: true,
+    { key: "reader_volume_keys", label: t("Volume buttons turn pages"), personal: true, check: true,
       hint: t("In the reader: volume down goes to the next page, volume up goes back") },
   ],
 };
@@ -2949,8 +2952,19 @@ function settingsView() {
     // where a row of the overview goes: its Settings page, or a plugin's own page
     pageHref(k) { return this.outside.some(([key]) => key === k) ? `#/p/${k}` : `#/settings/${k}`; },
     rows: SETTING_ROWS,  // the plain dropdown settings of each page
-    // Display: all of it for an admin, only the personal rows for others
-    get displayRows() { return this.$store.app.admin ? SETTING_ROWS.display : SETTING_ROWS.display.filter((r) => r.personal); },
+    // Display: all of it for an admin, only the personal rows for others (a card whose first row they don't
+    // see keeps its title: it goes to the first one they do)
+    get displayRows() {
+      if (this.$store.app.admin) return SETTING_ROWS.display;
+      let group = "";
+      return SETTING_ROWS.display.flatMap((r) => {
+        group = r.group || group;
+        if (!r.personal) return [];
+        const row = group && !r.group ? { ...r, group } : r;
+        group = "";
+        return [row];
+      });
+    },
     // the rows in cards: a row with a group starts a card with that title (setting_groups in ui/macros.html)
     groupRows(rows) {
       const groups = [];

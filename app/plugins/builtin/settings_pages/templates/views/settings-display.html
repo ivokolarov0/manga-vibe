@@ -1,6 +1,6 @@
 {#- Settings → Display (settings:display). Markup in Settings' component: st, save(key), displayRows
     (the rows of SETTING_ROWS.display this person may change). -#}
-{% from "ui/macros.html" import setting_groups %}
+{% from "ui/macros.html" import account_mark, setting_groups %}
         <!-- display: titled cards (the redesign, #303) -->
         <section class="settings-groups" x-show="section === 'display'">
           <h2>{{ t("Display") }}</h2>
@@ -10,8 +10,8 @@
           <div class="settings-group home-settings" x-data="homeSettings()">
             <h3>{{ t("Home page") }}</h3>
             <div class="settings-card">
-            <div x-field class="setting-row"><span class="label"><span>{{ t("Rows") }}</span>
-              <small>{{ t("Just for you. The rows of the first page: drag them or use the arrows to change their order, untick one to hide it") }}</small></span></div>
+            <div x-field class="setting-row"><span class="label"><span>{{ t("Rows") }}</span>{{ account_mark() }}
+              <small>{{ t("The rows of the first page: drag them or use the arrows to change their order, untick one to hide it") }}</small></span></div>
               <div class="home-rows" role="list" :aria-label="t('Rows on Home')">
                 <template x-for="(s, i) in sections" :key="s.id">
                   <div x-field class="setting-row sub home-row-setting" role="listitem" :class="{ off: s.hidden, dragging: dragging === s.id }"

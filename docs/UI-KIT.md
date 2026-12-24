@@ -4,7 +4,7 @@ The pieces MangaVibe and its plugins share: buttons, fields, chips, tabs, menus,
 a plugin's markup and it looks and works like the rest of the app, and it follows the owner's theme and
 `custom.css`. Plugin API 31 (issue #294); dialogs for the keyboard and screen readers, API 32; menus (`x-menu`), API 33; tabs and choices (`x-tabs`, `x-choice`), API 34; fields and setting rows (`x-field`), API 35; toasts with an action, tooltips (`x-tooltip`), API 36; the new look (warm darks, the accent's gradient,
 Bricolage Grotesque and Plus Jakarta Sans, choices right in a setting row), API 38; our own confirm and prompt dialogs (`MangaVibe.confirm`, `MangaVibe.prompt`), API 39; the date picker
-(`x-date`), API 40.
+(`x-date`), API 40; a tooltip that shows on a tap too (`x-tooltip.tap`), API 96.
 
 **See them all at `/kit`** (e.g. `http://localhost:8000/kit`): every piece in its variants, dark and light,
 with your plugins' CSS and `custom.css` applied. On the [website](https://ivokolarov0.github.io/manga-vibe/docs/ui-kit/),
@@ -579,6 +579,9 @@ MangaVibe.toast(t("Marked 3 series as read"), 3000, "", { label: t("Undo"), run:
 - It's the button's name when it has none (an icon-only button: `aria-label`), so you write the words once.
 - Plain `x-tooltip` takes the button's `title` (and removes it, so the browser's own tooltip doesn't show
   too).
+- `x-tooltip.tap` (Plugin API 96): for an icon that does nothing but say something, e.g. the person icon beside
+  each account's own settings. A tap, a click or Enter shows the text at once, and it stays (also when
+  the mouse leaves) until a tap elsewhere, Escape, the focus moving on or another page. Phones have no hover, so without `.tap` they never show the text.
 - The piece is `tooltip` in `MangaVibe.kit`: `bubble()`, `place()`, and `options.delay` (400 ms).
 
 ## Working on the kit

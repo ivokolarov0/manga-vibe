@@ -141,6 +141,10 @@ msgstr ""
 msgid "A scan is running"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "A series shows its books this way unless you pick another view on its page"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/__init__.py
 msgid "A series' Edit dialog: titles, description, numbers, tags, links and the poster"
 msgstr ""
@@ -183,6 +187,10 @@ msgstr ""
 
 #: app/plugins/builtin/accounts/api.py
 msgid "Account not found"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Account specific: each account can have its own"
 msgstr ""
 
 #: app/plugins/builtin/accounts/menu.html
@@ -471,6 +479,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Auto"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
@@ -1903,6 +1915,10 @@ msgstr ""
 msgid "Full width"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Full width lets the Library and Continue grids use the whole screen, however wide"
+msgstr ""
+
 #: app/web/static/js/reader.js
 msgid "Fullscreen"
 msgstr ""
@@ -2164,7 +2180,7 @@ msgid "How a series looks in the library grid, its list view and Continue readin
 msgstr ""
 
 #: app/plugins/web.py
-msgid "How MangaVibe looks and reads, just for you"
+msgid "How MangaVibe looks and reads"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/offline_reading/save_dialog.html
@@ -2173,6 +2189,10 @@ msgstr ""
 
 #: app/web/templates/settings/bookshelf.html
 msgid "How much of a cover the book before it hides"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2367,42 +2387,6 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "JPEG, PNG, WebP, GIF or AVIF, up to 10 MB. The image is checked and saved as a new JPEG."
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Just for you"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Just for you, on wide screens. Cards are at least this wide and grow a little to fill the row"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Just for you. A series shows its books this way unless you pick another view on its page"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Just for you. Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Just for you. Full width lets the Library and Continue grids use the whole screen, however wide"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Just for you. How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Just for you. Missing words are shown in English"
-msgstr ""
-
-#: app/web/static/js/app.js
-msgid "Just for you. More languages come with the Languages plugin (Settings → Plugins → Get more)"
-msgstr ""
-
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
-msgid "Just for you. The rows of the first page: drag them or use the arrows to change their order, untick one to hide it"
 msgstr ""
 
 #: app/api/backup.py app/web/templates/settings/backup.html
@@ -2943,6 +2927,10 @@ msgstr ""
 msgid "Missing metadata"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Missing words are shown in English"
+msgstr ""
+
 #: app/web/static/js/app.js app/web/static/js/kit.js
 msgid "Month"
 msgstr ""
@@ -2965,6 +2953,10 @@ msgstr ""
 
 #: app/plugins/builtin/home_page/templates/views/home.html
 msgid "More in {row}"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "More languages come with the Languages plugin (Settings → Plugins → Get more)"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -3577,6 +3569,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "On wide screens"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "On wide screens. Cards are at least this wide and grow a little to fill the row"
 msgstr ""
 
 #: app/web/templates/settings/backup.html
@@ -5495,6 +5491,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/__init__.py
 msgid "The reader: page by page or one long strip, with zoom, swipes and tap zones"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "The rows of the first page: drag them or use the arrows to change their order, untick one to hide it"
 msgstr ""
 
 #: app/web/static/js/app.js

@@ -11,15 +11,25 @@
   <button type="button" class="btn small" @click="{{ retry }}">{{ t("Try again") }}</button></p>
 {%- endmacro %}
 
+{#- After the name of a setting that each account has its own of (#580): a small person icon whose tooltip says
+    so, on hover, focus and a tap (x-tooltip.tap). Only with accounts on. `when`: an Alpine expression that must
+    be true as well. In a .label, right after the name's own <span>, so it isn't read as part of the name; or
+    in a page's title, when everything on the page is each account's own (Reader). -#}
+{% macro account_mark(when="true") -%}
+<template x-if="$store.app.accounts && ({{ when }})"><button type="button" class="account-mark"
+  x-tooltip.tap="t('Account specific: each account can have its own')"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></button></template>
+{%- endmacro %}
+
 {#- Plain settings, one row each: a dropdown, a switch for an on/off one (r.check), or the choices side by
     side in the row (r.inline: a .segmented, for two or three short ones). `rows` is the Alpine expression
     of the list, e.g. "rows.reader": its entries come from SETTING_ROWS (app.js). The row is a <div>, not a
     <label> (a click on a label would press the first of the inline choices); a click on the name does what
     a label's would: it flips the switch or opens the dropdown's focus. r.bookshelf: the Bookshelf row
-    (#351, settings/bookshelf.html), which opens into a preview; a click on its name opens or closes it. -#}
+    (#351, settings/bookshelf.html), which opens into a preview; a click on its name opens or closes it.
+    r.personal: each account's own, marked with account_mark(). -#}
 {% macro setting_rows(rows) -%}
 <template x-for="r in {{ rows }}" :key="r.key"><div x-field class="setting-row" :class="{ sub: r.sub, 'bookshelf-row': r.bookshelf }" x-show="!r.show || r.show(st)"
-    @click="$event.target.closest('input, select, button, a, .bs-panel') || (r.bookshelf ? $el.querySelector('.bs-toggle')?.click() : r.check ? $el.querySelector('input')?.click() : $el.querySelector('select')?.focus())"><span class="label"><span x-text="r.label"></span><small x-show="r.hint" x-text="r.hint"></small></span>
+    @click="$event.target.closest('input, select, button, a, .bs-panel') || (r.bookshelf ? $el.querySelector('.bs-toggle')?.click() : r.check ? $el.querySelector('input')?.click() : $el.querySelector('select')?.focus())"><span class="label"><span x-text="r.label"></span>{{ account_mark("r.personal") }}<small x-show="r.hint" x-text="r.hint"></small></span>
   <template x-if="r.bookshelf">{% include "settings/bookshelf.html" %}</template>
   <template x-if="r.check"><input type="checkbox" :checked="st[r.key] === 'true'" @change="st[r.key] = String($event.target.checked); save(r.key)"></template>
   <template x-if="r.inline"><div class="segmented" x-choice><template x-for="[v, text] in r.options" :key="v"><button type="button" :class="{ on: st[r.key] === v }" @click="st[r.key] = v; save(r.key)" x-text="text"></button></template></div></template>

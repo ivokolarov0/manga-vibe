@@ -315,7 +315,7 @@ SETTINGS_CATEGORIES = [
         "key": "preferences",
         "label": N_("Preferences"),
         "icon": "palette",
-        "description": N_("How MangaVibe looks and reads, just for you"),
+        "description": N_("How MangaVibe looks and reads"),
     },
     {
         "key": "reading",
