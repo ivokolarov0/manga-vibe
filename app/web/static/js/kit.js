@@ -274,7 +274,8 @@ own.set("menu", {
       if (ctx.expression) ctx.set(on);
       else changed((mine = on));
     };
-    const list = () => (options.popover ? focusables(pop) : piece.items(pop));
+    // a popover's: what Tab stops at (of an x-choice in it, the picked button)
+    const list = () => (options.popover ? focusables(pop).filter((e) => e.tabIndex >= 0) : piece.items(pop));
     let focusTo = null, was = false;  // where the focus goes when it opens: "first" | "last" | null
     const focusItem = (which) => {
       const all = list();

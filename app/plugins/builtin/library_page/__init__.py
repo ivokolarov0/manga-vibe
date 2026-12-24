@@ -1,7 +1,7 @@
 """Library page (built-in plugin, issue #207): the `view:library` job.
 
-The library: Filter / Sort / Letter and the quick buttons, the filters that are on, the page size and
-the grid/list switch, the multi-select bar, the cards and the pages. Its markup is
+The library: the bar (the quick buttons, Filter, the sort, and a ⋯ menu with grid / list, the page size and
+plugins' buttons), the filters that are on, the multi-select bar, the cards and the pages. Its markup is
 templates/views/library.html; the data and every action are the app's, MangaVibe.library, and
 libraryPage() (library_page.js) gives their names to the markup. A plugin that replaces this one
 (provides = {"view:library": 1}) draws the page its own way, or extends this one:

@@ -1154,7 +1154,7 @@ class Notes(Plugin):
 page's own. The [slots](#slots) are listed below.
 
 ```python
-# A button next to Filter and Sort on the library page
+# A button in the library page's ⋯ menu
 from app.plugins import Plugin
 
 class Random(Plugin):
@@ -1386,7 +1386,7 @@ the same as a string. The names are listed in [PLUGINS.md](PLUGINS.md#icons).
 |---|---|
 | `home-top` | above Home, the library and Continue reading (give your markup `x-data`) |
 | `home-end` | the Home page, after its rows (give your markup `x-data`) |
-| `library-tools` | the library's buttons, after Filter / Sort / Letter |
+| `library-tools` | the library's ⋯ menu, a row each |
 | `library-filters` | the row of filters that are on |
 | `select-menu` | the ⋯ menu of the library's multi-select |
 | `library-end` | the end of the library page, for dialogs |

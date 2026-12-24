@@ -5,12 +5,12 @@
     {"image": "shots/filters.webp",
      "caption": "What the library can be filtered by: reading status, publication, genres and tags, author and more",
      "page": "#/library",
-     "steps": [{"click": "#library-view .lib-tools .tool >> nth=0"}, {"wait": 600}],
-     "highlight": [".sheet[x-show=\"$store.app.sheet === 'filter'\"] > div"]},
+     "steps": [{"click": "#library-view .lib-filter"}, {"wait": 600}],
+     "highlight": [".filter-sheet > div"]},
     {"image": "shots/sort.webp",
      "caption": "And what it can be sorted by",
      "page": "#/library",
-     "steps": [{"click": "#library-view .lib-tools .tool >> nth=1"}, {"wait": 600}],
-     "highlight": [".sheet[x-show=\"$store.app.sheet === 'sort'\"] > div"]}
+     "steps": [{"click": "#library-view .lib-sort > .tool"}, {"wait": 600}],
+     "highlight": ["#library-view .lib-sort .menu-pop"]}
   ]
 }

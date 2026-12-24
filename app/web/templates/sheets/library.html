@@ -58,7 +58,7 @@
         </section>
       </template>
       <!-- the groups below are the library-query plugin's filters of those kinds (app.js deriveLib) -->
-      <template x-for="[k, title] in lib.names" :key="k">
+      <template x-for="[k, title] in lib.names.filter(([k]) => !lib.hidden.includes(k))" :key="k">
         <section class="fgroup" :class="{ open: open[k] }">
           <button class="fgroup-head" :aria-expanded="!!open[k]" @click="toggleGroup(k)">
             <span x-text="title"></span>
@@ -82,7 +82,7 @@
           </div>
         </section>
       </template>
-      <section class="fgroup" :class="{ open: open.length }" x-show="lengthUnits.length">
+      <section class="fgroup" :class="{ open: open.length }" x-show="lengthUnits.length && !lib.hidden.includes('length')">
         <button class="fgroup-head" :aria-expanded="!!open.length" @click="toggleGroup('length')">
           <span>{{ t("Length") }}</span>
           <span class="fcount" x-show="selected('length')" x-text="selected('length')"></span>
@@ -125,7 +125,7 @@
           </div>
         </section>
       </template>
-      <section class="fgroup" :class="{ open: open.genres }" x-show="lib.tags">
+      <section class="fgroup" :class="{ open: open.genres }" x-show="lib.tags && !lib.hidden.includes('tags')">
         <button class="fgroup-head" :aria-expanded="!!open.genres" @click="toggleGroup('genres')">
           <span>{{ t("Genres") }}</span>
           <span class="fcount" x-show="selected('genres')" x-text="selected('genres')"></span>
@@ -143,7 +143,7 @@
           </div>
         </div>
       </section>
-      <template x-if="lib.tags && tags.some((tag) => tag.kind !== 'genre')">
+      <template x-if="lib.tags && !lib.hidden.includes('tags') && tags.some((tag) => tag.kind !== 'genre')">
         <section class="fgroup" :class="{ open: open.tags }">
           <button class="fgroup-head" :aria-expanded="!!open.tags" @click="toggleGroup('tags')">
             <span>{{ t("Tags") }}</span>
@@ -161,5 +161,21 @@
           </div>
         </section>
       </template>
+      <section class="fgroup" :class="{ open: open.letter }" x-show="lib.letter">
+        <button class="fgroup-head" :aria-expanded="!!open.letter" @click="toggleGroup('letter')">
+          <span>{{ t("Starts with") }}</span>
+          <span class="fcount" x-show="selected('letter')" x-text="selected('letter')"></span>
+          <span class="chev" aria-hidden="true"></span>
+        </button>
+        <div x-show="open.letter">
+          <div class="letter-grid" role="group" aria-label="{{ t('Title starts with') }}">
+            <template x-for="l in letters" :key="l">
+              <button :class="{ on: letter === l }" :aria-pressed="letter === l" @click="pickLetter(l)" x-text="l"
+                      :title="l === '#' ? t('Numbers, symbols and other scripts') : t('Starts with {letter}', { letter: l })"></button>
+            </template>
+          </div>
+          <p class="fhint">{{ t("# is for titles that start with a number, a symbol or a non-Latin script.") }}</p>
+        </div>
+      </section>
     </div>
   </div>
