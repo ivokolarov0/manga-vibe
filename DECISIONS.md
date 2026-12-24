@@ -1854,9 +1854,9 @@ One PR per page, on step 8's tokens and kit.
 - **Wide screens: one grid, as before the redesign** (about across, details and the other panels two side
   by side, tags, the books across). A first try put the books on the left and everything else in a 330px
   column on the right; the owner turned it down: the important bits were all squeezed to the right and a
-  long book list left a big empty space under the column. Phones: about, the books, then the rest; the
-  reordering lowers the two that move up, since plugins' panels in a `display: contents` slot are grid
-  items too and would otherwise jump ahead.
+  long book list left a big empty space under the column. Phones: the same order in one column (#583). The
+  books came right after about there at first, which pushed the details, links and tags below the whole
+  book list.
 - **Library**: a big title, the library picked in the sidebar (read from `$store.libraries` with `?.`, so
   the page still says "Library" without the Libraries plugin) with its series count, then one bar on a card:
   the quick filters as quiet chips (the one on in the text colour, inverted), then Filter, Sort, Letter,

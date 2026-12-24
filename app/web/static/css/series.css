@@ -403,19 +403,6 @@
       gap: 14px;
     }
 
-    /* phone: the book list comes right after the description */
-    /* (plugins' panels in the series-end slot are grid items too, through its display: contents box, so the
-       two that move up get a lower order instead of the others a higher one) */
-    @media (max-width: 799px) {
-      & > .about-panel {
-        order: -2;
-      }
-
-      & > .books-panel {
-        order: -1;
-      }
-    }
-
     /* wider screens: one grid across the page, the panels flowing in it: about, then details and the
        rest two side by side, tags, the books (wide panels across the whole width) */
     @media (min-width: 800px) {
