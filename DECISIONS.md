@@ -220,10 +220,10 @@ Choices made where the spec was open. Newest at the bottom.
   setuptools that security scanners flag.
 - **A changed Dockerfile or entrypoint needs a new image**: the app compares them (line endings
   ignored) with copies kept in `/opt/mangavibe/image` and refuses the update with a message.
-  GitHub Actions builds `ghcr.io/ivokolarov0/mangavibe` and Docker Hub `ivokolarov/mangavibe`
-  (amd64 + arm64) for every published release, tagged `latest`, the version (`1.4.0`) and the
-  commit, so published images always match a released version. Pre-releases don't get `latest`.
-  Docker Hub is the install path in README.md because most Docker GUIs (e.g. Synology) search it by default.
+  GitHub Actions builds `ivokolarov/mangavibe` on Docker Hub (amd64 + arm64) for every published
+  release, tagged `latest`, the version (`1.4.0`) and the commit, so published images always match
+  a released version. Pre-releases don't get `latest`. Docker Hub because most Docker GUIs (e.g.
+  Synology) search it by default; the copy on ghcr.io was dropped, as the guides never used it.
 - **Safety**: a version is installed only if `import app.main` works in a separate process. After
   install the process re-runs the entrypoint with `exec`, so it works without Docker's auto-restart.
   A version that fails to start 3 times is replaced by the previous one by the entrypoint and
