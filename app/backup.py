@@ -33,9 +33,10 @@ import re
 import shutil
 import sqlite3
 import tempfile
+import threading
 import zipfile
 from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from datetime import datetime, UTC
 from pathlib import Path
 
@@ -57,6 +58,8 @@ CSS_NAME = "custom.css"
 TRANSLATIONS = "translations/"
 KEEP_SAFETY_COPIES = 3
 ACTIVITY_LOG = "activity-log"  # the plugin `include_activity` (the old activity_log=true) includes
+# held by an export and by an import: an automatic backup made during an import would mix the two servers' files
+_one_at_a_time = threading.Lock()
 _SAFE_NAME = re.compile(r"^(?!\.\.?$)[\w.-]+$")  # a plain file name: not "." or ".."
 
 
@@ -91,6 +94,21 @@ def _work_dir() -> Iterator[Path]:
         yield d
     finally:
         shutil.rmtree(d, ignore_errors=True)
+
+
+def clear_work() -> None:
+    """At the start, before any export or import: what one left that the server was stopped in the middle of (each
+    a whole copy of the database). Not an import's folder with this server's own posters in it (_swap_files moves
+    them to `old`): an uploaded poster exists nowhere else."""
+    root = config.DATA_DIR / ".backup-work"
+    for p in root.iterdir() if root.is_dir() else ():
+        if (p / "old").exists():
+            log.warning("An import was interrupted: the posters from before it are in %s", p / "old")
+        elif p.is_dir():
+            shutil.rmtree(p, ignore_errors=True)
+        else:
+            with suppress(OSError):
+                p.unlink(missing_ok=True)
 
 
 def _schema_now() -> int:
@@ -199,21 +217,28 @@ def _vacuum(path: StrPath) -> None:
 
 
 def export_to(
-    dest: Path, include_tokens: bool = False, include_activity: bool = False, include_private: Iterable[str] = ()
+    dest: Path,
+    include_tokens: bool = False,
+    include_activity: bool = False,
+    include_private: Iterable[str] = (),
+    check_database: bool = False,
 ) -> dict:
     """Write the export to `dest` (a .zip). Returns its manifest. The plugins' private tables (the activity
     log: who did what, with addresses) stay out, empty, except those of the plugins in `include_private`
-    (`include_activity`: the Activity log's, as before Plugin API 74)."""
+    (`include_activity`: the Activity log's, as before Plugin API 74). `check_database`: ImportRefused when the
+    copy is damaged, so it couldn't be imported (an automatic backup, which replaces older ones, #594)."""
     from app import db as database
     from app.plugins import manager as plugins
 
     included = set(include_private) | ({ACTIVITY_LOG} if include_activity else set())
-    with database.SessionLocal() as session:
-        private = plugins.private_tables(session)
-    included &= set(private)
-    with _work_dir() as work:
+    with _one_at_a_time, _work_dir() as work:
+        with database.SessionLocal() as session:  # not before the lock: an import may have changed the database
+            private = plugins.private_tables(session)
+        included &= set(private)
         copy = work / DB_NAME
         copy_db(database.db_file(), copy)
+        if check_database:
+            _check_db(copy, {})
         emptied = _strip_private(copy, private, included)
         if not include_tokens:
             _strip_tokens(copy)  # VACUUMs too
@@ -272,6 +297,16 @@ def _manifest(z: zipfile.ZipFile) -> dict:
     if not isinstance(m.get("schema"), int) or m["schema"] > _schema_now():
         raise _newer(m)
     return m
+
+
+def is_backup(path: Path) -> bool:
+    """Whether this version could import the file, by a quick look (not at every byte in it)."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            _manifest(z)
+    except Exception:  # noqa: BLE001 - zipfile raises many kinds for a damaged file (RuntimeError, zlib.error...)
+        return False
+    return True
 
 
 def _newer(manifest: dict) -> ImportRefused:
@@ -409,7 +444,7 @@ def _clear_caches() -> None:
 def import_from(src: Path) -> dict:
     """Replace the database, posters, custom.css and translations with the export in `src`. Raises ImportRefused
     (a file that can't be imported: nothing changed) or Busy (a scan is running)."""
-    from app import db as database
+    from app import auto_backup, db as database
     from app.metadata import worker
     from app.plugins import manager as plugins
     from app.scanner import walker
@@ -418,7 +453,7 @@ def import_from(src: Path) -> dict:
         z = zipfile.ZipFile(src)
     except (zipfile.BadZipFile, OSError):
         raise ImportRefused(N_("This isn't a MangaVibe export (not a .zip file).")) from None
-    with z, _work_dir() as work:
+    with z, _one_at_a_time, _work_dir() as work:
         manifest = _manifest(z)
         copy = work / DB_NAME
         with z.open(DB_NAME) as f, open(copy, "wb") as out:
@@ -437,6 +472,8 @@ def import_from(src: Path) -> dict:
                         raise Busy(N_("A plugin is still busy. Try again in a minute."))
                     live = database.db_file()
                     saved = safety_copy()
+                    with database.SessionLocal() as db:
+                        backups_before = auto_backup.settings(db)
                     try:
                         database.dispose()
                         copy_db(copy, live)
@@ -447,6 +484,7 @@ def import_from(src: Path) -> dict:
                         with database.SessionLocal() as db:
                             # read every file again: thumbnails, and this server's file dates
                             db.execute(text("UPDATE book SET mtime = -1"))
+                            auto_backup.after_import(db, backups_before)
                             db.commit()
                             walker.ensure_libraries(db, config.LIBRARY_PATHS)  # this server's folders
                         counts = _counts(live)

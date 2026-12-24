@@ -211,6 +211,10 @@ def test_only_admins_manage(client, accounts_on):
         ("put", "/api/plugins/accounts", {"enabled": False}),
         ("get", "/api/update", None),
         ("post", f"{A}/accounts", {"name": "Hack", "password": "hack"}),
+        ("get", "/api/backup/auto", None),
+        ("put", "/api/backup/auto", {"schedule": "daily"}),
+        ("get", "/api/backup/auto/files/mangavibe-auto-2026-01-01-030000Z.zip", None),
+        ("delete", "/api/backup/auto/files/mangavibe-auto-2026-01-01-030000Z.zip", None),
         ("post", f"{L}/shelves", {"name": "Mine"}),
         ("post", "/api/series/bulk", {"ids": [sid], "action": "refresh"}),
     ):

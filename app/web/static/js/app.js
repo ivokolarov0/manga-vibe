@@ -2924,6 +2924,8 @@ function shotView() {
 function settingsView() {
   let providerSaving = Promise.resolve();  // the sources' order saves, one after the other (moveProvider)
   let providerPending = 0;  // how many of them haven't answered yet
+  let autoSaving = Promise.resolve(), autoPending = 0;  // the automatic backups' saves, likewise (saveAutoBackup)
+  let cronTimer = null, cronSeq = 0;  // the automatic backups' cron expression, read as it's typed (readCron)
   return {
     // everything for an admin; for others (accounts) only their own pages (Reader...), not the app's
     get nav() {
@@ -3355,6 +3357,145 @@ function settingsView() {
         toast(err.message, 10000, "error");
         this.importing = false;
         this.uploaded = null;
+      }
+    },
+    // ---- Settings → Backup → Automatic backups (app/auto_backup.py, #594)
+    // auto: GET /api/backup/auto; autoForm: its settings as the fields hold them (text), apart from it so that
+    // looking again (every 30 s while the page is open) doesn't change what's being typed
+    auto: null, autoForm: {}, autoOwnDays: false, autoError: "", autoCronError: "", autoTimer: null,
+    AUTO_DAYS: ["0", "7", "30", "90", "180", "365"],  // "Delete backups older than" has these; others are Custom
+    async loadAutoBackup() {
+      clearTimeout(this.autoTimer);
+      const open = () => this.$store.app.view === "settings" && this.section === "backup" && this.$store.app.admin;
+      if (!open()) return;
+      if (!document.hidden || !this.auto) {
+        try {
+          const r = await api("/api/backup/auto");
+          if (!this.auto) this.showAutoBackup(r);
+          else this.auto = r;
+          this.autoError = "";
+        } catch (e) { this.autoError = e.message; }
+      }
+      clearTimeout(this.autoTimer);
+      if (open()) this.autoTimer = setTimeout(() => this.loadAutoBackup(), 30000);
+    },
+    showAutoBackup(r) {
+      this.auto = r;
+      const s = r.settings;
+      this.autoForm = { ...s, weekday: String(s.weekday), monthday: String(s.monthday), keep: s.keep ? String(s.keep) : "",
+                        older_days: String(s.older_days) };
+      this.autoOwnDays = !this.AUTO_DAYS.includes(this.autoForm.older_days);
+      this.autoCronError = "";
+    },
+    // save some of the settings; a stricter clean-up asks first, saying how many backups it deletes
+    // The saves go one after the other; only the last one's answer goes into the fields, so an earlier one doesn't
+    // undo what was changed since. changes: the settings, or a function that works them out when its turn comes
+    saveAutoBackup(changes) {
+      autoPending++;
+      autoSaving = autoSaving.then(() => this.sendAutoBackup(changes));
+      return autoSaving;
+    },
+    async sendAutoBackup(changes) {
+      let failed = null;
+      try {
+        const body = typeof changes === "function" ? await changes() : changes;
+        const put = (n) => api(`/api/backup/auto?delete=${n}`, { method: "PUT", body });
+        try { this.auto = await put(0); } catch (e) {
+          const n = e.status === 409 && e.detail?.delete;
+          if (!n) throw e;
+          if (await kit.confirm({ title: t("Delete old backups?"), danger: true, confirm: t("Delete"),
+              text: tn("With this, {n} backup is deleted now.", "With this, {n} backups are deleted now.", n) })) this.auto = await put(n);
+          else failed = "";
+        }
+      } catch (e) { failed = e.message; }
+      autoPending--;
+      const cronFailed = failed && "cron" in changes;
+      if (cronFailed) this.autoCronError = failed;  // what was typed stays, to be corrected
+      else if (!autoPending) this.showAutoBackup(this.auto);
+      if (failed === null) toast(t("Saved"));
+      else if (failed && !cronFailed) toast(failed, 8000, "error");
+    },
+    saveAutoDays(v) {
+      this.autoOwnDays = v === "custom";
+      if (this.autoOwnDays) {  // a field for the number shows; nothing changes until it does
+        if (this.autoForm.older_days === "0") this.autoForm.older_days = "";
+        this.$nextTick(() => this.$refs.autoDays?.focus());
+      } else this.saveAutoBackup({ older_days: v });
+    },
+    saveAutoPrivate(id, on) {
+      const changed = (ids) => [...ids.filter((x) => x !== id), ...(on ? [id] : [])];
+      this.autoForm.private = changed(this.autoForm.private);
+      // the saved list is asked for again: only this one changes in it, whatever was saved since the page opened
+      return this.saveAutoBackup(async () => ({ private: changed((await api("/api/backup/auto")).settings.private) }));
+    },
+    // 1: Monday, in the page's language (1 January 2024 was one)
+    weekdayName: (n) => fmtDate(Date.UTC(2024, 0, n), { weekday: "long", timeZone: "UTC" }),
+    // ---- the cron expression: its fields and what they mean, as it's typed (the server reads it)
+    cronNames: [t("Minute"), t("Hour"), t("Day"), t("Month"), t("Weekday")],
+    cronMeans: null,  // GET /api/backup/auto/cron's numbers; null while it isn't a whole expression
+    readCron(text) {
+      clearTimeout(cronTimer);
+      const seq = ++cronSeq;
+      cronTimer = setTimeout(async () => {
+        const r = await api(`/api/backup/auto/cron?${new URLSearchParams({ text })}`).catch(() => null);
+        if (!r || seq !== cronSeq) return;
+        this.cronMeans = r.error ? null : r;
+        // red only once it was tried to be saved, not while it's still being typed
+        if (this.autoCronError) this.autoCronError = r.error || "";
+      }, 200);
+    },
+    // "Weekdays at 9:00 AM", "Every day, every 15 minutes, in January and June"
+    cronText({ minutes, hours, days, months, weekdays, either }) {
+      const list = (xs, type = "conjunction") => new Intl.ListFormat(LANG, { type }).format(xs.map(String));
+      const week = [...weekdays].sort((a, b) => (a || 7) - (b || 7));  // Monday first
+      const names = (type) => list(week.map((d) => this.weekdayName(d || 7)), type);
+      // with either kind of day enough, all of one kind is every day, whatever the other says
+      const all = either && (days.length === 31 || week.length === 7);
+      const someDays = !all && days.length < 31, someWeek = !all && week.length < 7;
+      const on = someDays && someWeek
+        ? (either ? t("Day {days} of the month and every {weekdays}", { days: list(days), weekdays: names() })
+          : t("Day {days} of the month, if it's a {weekdays}", { days: list(days), weekdays: names("disjunction") }))
+        : someDays ? t("Day {days} of the month", { days: list(days) })
+          : !someWeek ? t("Every day")
+            : week.join() === "1,2,3,4,5" ? t("Weekdays")
+              : week.join() === "6,0" ? t("Weekends") : t("Every {weekdays}", { weekdays: names() });
+      const at = (h, m) => fmtTime(Date.UTC(2024, 0, 1, h, m), { timeStyle: "short", timeZone: "UTC" });
+      const n = minutes.length, step = 60 / n, count = n * hours.length;
+      const even = n > 1 && minutes.every((m, i) => m === i * step);
+      let when;
+      if (count <= 6) when = t("{days} at {times}", { days: on, times: list(hours.flatMap((h) => minutes.map((m) => at(h, m)))) });
+      else if (hours.length === 24 && n === 60) when = t("{days}, every minute", { days: on });
+      else if (hours.length === 24 && even) when = t("{days}, every {n} minutes", { days: on, n: step });
+      else if (hours.length === 24 && n === 1) {
+        when = minutes[0] ? tn("{days}, every hour, {n} minute past", "{days}, every hour, {n} minutes past", minutes[0], { days: on })
+          : t("{days}, every hour", { days: on });
+      } else when = t("{days}, {n} times between {from} and {to}", { days: on, n: count, from: at(hours[0], minutes[0]), to: at(hours.at(-1), minutes.at(-1)) });
+      if (months.length === 12) return when;
+      const month = (m) => fmtDate(Date.UTC(2024, m - 1, 1), { month: "long", timeZone: "UTC" });
+      return t("{when}, in {months}", { when, months: list(months.map(month)) });
+    },
+    // the server's clock, not this browser's: its local time is shown as it is
+    autoDueText() {
+      if (this.auto?.making) return t("A backup is being made now.");
+      if (!this.auto?.due) return t("Off: no backups are made by themselves.");
+      const when = fmtDateTime(this.auto.due + "Z", { dateStyle: "full", timeStyle: "short", timeZone: "UTC" });
+      return t("Next backup: {when} ({zone}, the server's time)", { when, zone: this.auto.time_zone });
+    },
+    autoFailText() {
+      const e = this.auto?.error;
+      return e ? t("The backup of {when} failed: {error}", { when: fmtDateTime(e.at, { dateStyle: "medium", timeStyle: "short" }), error: e.text }) : "";
+    },
+    autoFileDate: (f) => fmtDateTime(f.at, { dateStyle: "medium", timeStyle: "short" }),
+    autoFileUrl: (f) => `/api/backup/auto/files/${encodeURIComponent(f.name)}`,
+    async deleteAutoFile(f) {
+      if (!await kit.confirm({ title: t("Delete this backup?"), danger: true, confirm: t("Delete"),
+          text: t("The backup of {when} is deleted from the server.", { when: this.autoFileDate(f) }) })) return;
+      try {
+        this.auto = await api(this.autoFileUrl(f), { method: "DELETE" });
+        toast(t("Backup deleted"));
+      } catch (e) {
+        toast(e.message, 6000, "error");
+        this.loadAutoBackup();
       }
     },
     async loadProviders() { this.providers = await api("/api/metadata/providers").catch(() => this.providers); },

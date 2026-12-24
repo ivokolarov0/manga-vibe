@@ -514,6 +514,110 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Settings → Backup → Automatic backups: the last one failed; a cron expression with what's wrong under it */
+  .backup-card {
+    margin-top: 22px;
+
+    & > .muted {
+      overflow-wrap: anywhere;  /* the folder's path, on a phone */
+    }
+  }
+
+  .auto-backup-fail {
+    margin: 4px 0 10px;
+    color: var(--danger);
+  }
+
+  .setting-row.auto-backup-cron {
+    /* the name on the left; on the right the field, its five parts and what they mean (all under it on phones) */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+    gap: 8px 24px;
+
+    & > * {
+      grid-column: 2;
+      min-width: 0;
+    }
+
+    & > .label {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      align-self: start;
+    }
+
+    & > input,
+    & code {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    & > input {
+      width: 100%;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    & > .cron-parts {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+
+      & > div {
+        display: grid;
+        gap: 2px;
+        padding: 6px 4px;
+        border: 1px solid var(--border);
+        border-radius: calc(var(--radius) - 1px);
+        text-align: center;
+      }
+
+      & small {
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+
+      & :is(small, code) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      & code {
+        font-size: 13px;
+        font-weight: 600;
+      }
+    }
+
+    & > .cron-says {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) - 1px);
+      color: var(--muted);
+      font-size: 13px;
+
+      & > .ic {
+        flex: none;
+      }
+
+      &.error {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+    }
+
+    @media (max-width: 599.98px) {
+      grid-template-columns: minmax(0, 1fr);
+
+      & > * {
+        grid-column: 1;
+        grid-row: auto;
+      }
+    }
+  }
+
   .setting-row .label small.plugin-status {
     color: var(--accent);
   }

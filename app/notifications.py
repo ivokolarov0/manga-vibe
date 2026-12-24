@@ -43,7 +43,8 @@ CATEGORIES = {
     "updates": (N_("Updates"), "download"),  # a new MangaVibe, plugin updates
     "plugins": (N_("Plugins"), "blocks"),  # a plugin failed, was switched off...
     "library": (N_("Library"), "books"),  # new series and books after a scan
-    "problems": (N_("Problems"), "alert"),  # duplicates, unreadable files, failed scans
+    "problems": (N_("Problems"), "alert"),  # duplicates, unreadable files, failed scans and backups
+    "backups": (N_("Backups"), "upload"),  # an automatic backup was made (#594)
 }
 KEEP_DAYS = 90  # read notifications older than this are removed
 MAX_TITLE = 200

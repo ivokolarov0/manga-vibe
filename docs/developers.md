@@ -234,6 +234,8 @@ app/main.py             startup, routes
 app/config.py           environment variables
 app/models.py, db.py    SQLite tables, first start, migrations
 app/times.py            now, and stored times (UTC without a time zone) to and from it
+app/backup.py           export and import; auto_backup.py makes exports at set times and cleans up old ones
+app/schedule.py         when something is due: a time on some days, or a cron expression
 app/sqlite_copy.py      a copy of the database while the app writes (backups, before an update)
 app/users.py            who is asking (the owner without accounts), admins-only routes (`manage`)
 app/passwords.py        password hashes and slowing down wrong guesses (libraries, accounts)

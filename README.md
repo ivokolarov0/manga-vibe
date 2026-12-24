@@ -288,6 +288,7 @@ itself.
 | A version needs a new download (the Mac app) | The message tells you so and links the download: drag MangaVibe from the new `.dmg` onto Applications again. Your library, progress and settings are kept. [Steps](docs/install/mac.md#when-a-version-needs-a-new-download-of-the-app) |
 | A version needs a new download (the Linux app) | The message tells you so and links the download: replace the AppImage with the new one, or run the new tarball's `install.sh`. Your library, progress and settings are kept. [Steps](docs/install/linux.md#when-a-version-needs-a-new-download-of-the-app) |
 | You want a backup, or to move to another server | **Settings → Backup → Export** downloads one file with the library's metadata and edits, everyone's progress, the accounts, the posters and all settings (not the manga files). **Import** on the other server puts it all back. It keeps a copy of the database it replaces in `/data/backups`. |
+| You want backups without thinking of them | **Settings → Backup → Automatic backups**: every day, week or month, or on a cron schedule. They're saved in `/data/backups`, and old ones can be deleted by age or number. That's the same disk as the rest of `/data`, so copy them somewhere else now and then. |
 
 </details>
 
