@@ -101,7 +101,7 @@ response model that way.
 - `python build.py` builds `mangavibe:latest` locally, `--run` starts it with `docker-compose.yml`,
   `--save` writes `mangavibe.tar` (import it elsewhere with `docker load -i mangavibe.tar`).
 - Releases: publish a GitHub release from `main`, e.g. `gh release create v1.4.0 --generate-notes`.
-  GitHub Actions publishes the image to Docker Hub and ghcr.io (`.github/workflows/image.yml`) and
+  GitHub Actions publishes the image to Docker Hub (`.github/workflows/image.yml`) and
   builds the Android app (`.github/workflows/android.yml`) and the Windows installer
   (`.github/workflows/windows.yml`), and running apps pick up the new code through auto-update. A
   pre-release (`--prerelease`) gets an image and an installer but is not offered to running apps. The
