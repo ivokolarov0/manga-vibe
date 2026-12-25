@@ -66,6 +66,14 @@ DEFAULT_SETTINGS = {
     "page_width_series": False,  # with page_width full: the series page fills the screen too
     # auto (from card_size) | a card's minimum width in px, with grid_columns auto (wide screens)
     "card_width": "auto",
+    # what a series card shows (#607; CARD_PARTS in js/app.js)
+    "card_title": True,
+    "card_line": "status",  # the line under the title: status (of reading) | author | year | score | none
+    "card_unread": True,  # the unread number
+    "card_progress": True,  # the progress bar
+    "card_marks": True,  # the Completed and Dropped marks, and their paler covers
+    "card_favorite": True,  # the favorite star
+    "card_incomplete": True,  # the "Incomplete" badge
     "nav_position": "bottom",  # bottom | top: where the Library / Continue bar sits
     "library_listing": "lazy",  # lazy (infinite scroll) | paged (numbered pages)
     "library_page_size": 80,  # series per page in paged mode: 40 | 80 | 120 (see PAGE_SIZES)
@@ -351,6 +359,14 @@ PERSONAL_SETTINGS = {
     "card_width",
     "page_width",
     "page_width_series",
+    # what the series cards show (#607)
+    "card_title",
+    "card_line",
+    "card_unread",
+    "card_progress",
+    "card_marks",
+    "card_favorite",
+    "card_incomplete",
     # the Home page's rows (#291)
     "home_layout",
 }

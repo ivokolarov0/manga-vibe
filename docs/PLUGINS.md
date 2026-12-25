@@ -1053,7 +1053,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `reader.autoScroll(on, speed)` | start (`on` true) or stop vertical mode's auto-scroll; `speed`, when given, is a step from 1 (slow) to 10 (fast), kept as the person's Auto-scroll speed (`reader_scroll_speed`). `false` in paged mode or with no book open. `state().auto_scroll` says whether it runs. For voice control. Plugin API 55 |
 | `screenCommand(pluginId, name, spec, fn)` | something the page can do for an assistant or voice control (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reloadSettings()` | load the settings again and show them, after they changed elsewhere. Plugin API 13 |
-| `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18 |
+| `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18. And `ui.card`, what the person wants on the series cards, which `ui.cardSub(s)` follows too: see [The view:card job](#the-viewcard-job). Plugin API 101 |
 | `series` | the series page's data and actions: see [The view:series job](#the-viewseries-job). Plugin API 18 |
 | `library`, `continue` | the library page's and Continue reading's: see [The view:library and view:continue jobs](#the-viewlibrary-and-viewcontinue-jobs). Plugin API 19 |
 | `home` | the Home page's rows: see [The view:home job](#the-viewhome-job). Plugin API 30 |
@@ -1454,11 +1454,30 @@ which opens the series and does the library's multi-select (hold a card). It get
 | | |
 |---|---|
 | `layout` | `"library"` or `"continue"` (a Jinja variable: `{% if layout == "continue" %}`). The library's list view is the same markup: `.grid.list` in `library.css` shows `.card-meta` and lays the card out in a row |
-| `s` (Alpine) | the series: `id`, `title`, `poster` (small), `poster_large`, `book_count`, `unread_count`, `progress` (0–1), `reading_status`, `favorite`, `publication_status`, `match_status`; in the library also `incomplete` (a finished series with something missing), `latest` (the newest book's label), `updated_at` (seconds); in Continue `continue`: `{ book_id, page, label, page_count }` |
+| `s` (Alpine) | the series: `id`, `title`, `poster` (small), `poster_large`, `book_count`, `unread_count`, `progress` (0–1), `reading_status`, `favorite`, `publication_status`, `match_status`, and since Plugin API 101 `author` (at most two names, `""` for none), `start_year`, `average_score` (0–100); in the library also `incomplete` (a finished series with something missing), `latest` (the newest book's label), `updated_at` (seconds); in Continue `continue`: `{ book_id, page, label, page_count }` |
 | `selecting` (Alpine) | in the library: multi-select is on (the built-in card shows a tick mark) |
 
 It must keep **`{{ slot("card-badges") }}`** in the poster, in both layouts. It may leave out the list
 view's details.
+
+**What the person wants on the cards** (Settings → Display → Series cards, Plugin API 101, issue #607) is in
+`MangaVibe.ui.card`: `title`, `unread`, `progress`, `marks` (Completed and Dropped), `favorite` and `incomplete`, each
+true or false, and `line`, the line under the title: `"status"`, `"author"`, `"year"`, `"score"` or `"none"`. It
+changes at once when they do, so use it right in the markup:
+
+```html
+<span class="badge" x-show="MangaVibe.ui.card.unread && s.unread_count" x-text="s.unread_count"></span>
+<div class="card-title" :class="{ off: !MangaVibe.ui.card.title }" x-text="s.title"></div>
+<div class="card-sub" x-show="MangaVibe.ui.card.line !== 'none'" x-text="MangaVibe.ui.cardSub(s)"></div>
+```
+
+- **Keep the title in the markup** with the class `off` rather than taking it out: it's the link's name for screen
+  readers, and the list view always shows it.
+- **`MangaVibe.ui.cardSub(s)` is the line that was picked**, `""` when there's none or the series has no such thing.
+- A card that extends the built-in one follows the settings in the blocks it doesn't change. In Continue reading only
+  `title` and `progress` count: the book and page always show.
+- Badges in the `card-badges` slot aren't part of this: they go with their plugin.
+- The sample cards in Settings are drawn by your view too, with made-up series whose `id` is negative.
 
 #### The view:series job
 
@@ -1827,7 +1846,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   |---|---|
   | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `Bookmark` (78: everyone's bookmarks and notes), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's). Change a series' metadata with `ctx.edit_metadata()` (Plugin API 75) and its poster with `ctx.set_poster()` (76), not by writing these |
   | posters (Plugin API 76) | `PosterError` (what `ctx.set_poster` raises for a picture it can't take), `MAX_POSTER_BYTES` (10 MB) |
-  | the libraries' own pictures (Plugin API 100, #608) | `library_pictures`, for a plugin that takes over from Libraries: `encode(data)` checks an upload and cuts it to the wide card (`PosterError`), `save(shelf, encoded)` keeps it with `lock` held (then commit and `clean(db)`), `path_of(shelf)` is its file or `None`. Backups take them along; whether the person may see one is yours to check |
+  | the libraries' own pictures (Plugin API 102, #608) | `library_pictures`, for a plugin that takes over from Libraries: `encode(data)` checks an upload and cuts it to the wide card (`PosterError`), `save(shelf, encoded)` keeps it with `lock` held (then commit and `clean(db)`), `path_of(shelf)` is its file or `None`. Backups take them along; whether the person may see one is yours to check |
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
   | times in your own tables (Plugin API 93) | a `DateTime` column keeps no time zone, so store UTC without one: `stored_now()`, and `stored_time(value)` for a `datetime` or an ISO text such as an event's `at` |
@@ -1864,7 +1883,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 100 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 102 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

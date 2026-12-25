@@ -2770,3 +2770,20 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **The name on a wide card has a shade of its own under it**: darkening the picture alone wasn't enough on a white one.
 - **What the person may see counts for the cover too**: an account with a content limit got a broken picture when the
   random cover was one above it.
+
+## What the series cards show (#607)
+
+- **The card view reads the settings itself** (`MangaVibe.ui.card`), instead of CSS that hides parts: a plugin's card can
+  follow them with its own markup, and one that doesn't keeps showing what it did.
+- **`ui.cardSub(s)` gives the line that was picked**, so a card of a plugin that already used it follows that setting
+  without a change.
+- **A title that's off is still in the markup**, hidden from sight only: it names the card's link for screen readers. On
+  hover the cover's own tooltip says it.
+- **In the list view every switch counts but the title's**: a row without a title says nothing. The latest book and
+  "Updated…" are the list's own and always there. Its small covers have no marks, so Completed and Dropped are an icon
+  by the star when the line under the title says something else.
+- **Without the Completed and Dropped marks the covers aren't paler either**: paler and no mark would look broken.
+- **An empty line keeps its height** in the grid and Home's rows, so cards without an author or a score line up.
+- **Author, year and score are always sent**: they're in the rows the cards are made from anyway, so there's no further
+  query, and changing the line needs no reload.
+- **The sample cards are the card view itself**, two of them: a series can't be both being read and completed.

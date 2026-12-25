@@ -1820,7 +1820,7 @@ class CompactCards(Plugin):
 ```html
 {# plugins/compact_cards/templates/views/card.html: the built-in card with just the title #}
 {% extends "@cards/views/card.html" %}
-{% block text %}<div class="card-title" x-text="s.title"></div>{% endblock %}
+{% block text %}<div class="card-title" :class="{ off: !MangaVibe.ui.card.title }" x-text="s.title"></div>{% endblock %}
 ```
 
 The views: `view:card` (`card.html`), `view:library` (`library.html`), `view:continue` (`continue.html`),
