@@ -2348,6 +2348,10 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   through the update rules, the window and the menu bar icon (as windows on the screen), a second open,
   Quit and the first-run page, on macOS 26 (Apple Silicon) and 15 (Intel), with screenshots. Since
   macOS 26 menu bar icons are Control Center's windows, not the app's.
+- **Apple Silicon is built by hand only, for now** (owner's call, 2026-12-25, #579): GitHub often had no
+  free arm64 Mac runner, so the job failed after 15 minutes, pull requests went red, and releases got no
+  Mac file at all. Releases and pull requests build Intel only; a run by hand of the Mac app workflow
+  builds both, and each `.dmg` is attached even if the other one failed.
 - **Not done:** notarization and a Developer ID (decided against, above), Homebrew, the Mac App Store, a frozen app, running with
   no one logged in (a LaunchDaemon).
 
@@ -2770,6 +2774,22 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **The name on a wide card has a shade of its own under it**: darkening the picture alone wasn't enough on a white one.
 - **What the person may see counts for the cover too**: an account with a content limit got a broken picture when the
   random cover was one above it.
+
+## A menu of your own (#606)
+
+- **An entry is a box in the `nav-items` slot, known by its plugin's id**, so the plugins there are need no change and a
+  group like the libraries moves as one. The nav asks for all of them with `nav_items()` (Plugin API 103).
+- **The server draws them in the person's order**, so nothing jumps while the page starts; the page then moves the same
+  boxes (not copies), in the DOM and not with CSS `order`: Tab and screen readers follow what's seen.
+- **Phones: five in the bar, the rest behind More.** Settings is never put there, whatever its place in the order: it has
+  the Needs attention count, and it's the way back. Plugins' entries, hidden on phones before, are now in the
+  bar or under More. The libraries stay out of both: the library page has their tabs there.
+- **A new entry is at the end, but over Settings** while Settings is the last, as it is until somebody moves it.
+- **Apart from `/api/settings`** (`/api/menu`), and nobody starts with the owner's, unlike other personal settings: a name or
+  a link could tell what that person may not see. For the same reason it's empty before the login, everyone's
+  links too: the page itself is public.
+- **"Use the default" keeps the links and the first page**, and can be undone: only order, names and hidden go back.
+- **Links are checked by the server** (http and https only, also when read back from a backup), not only in the dialog.
 
 ## Keyboard shortcuts in the reader (#610)
 

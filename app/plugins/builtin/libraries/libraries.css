@@ -31,9 +31,9 @@
 }
 
 /* the libraries in the sidebar (nav_libraries.html, the Sidebar plugin's column from 900px wide): the tabs
-   would say the same, so they're hidden there */
+   would say the same, so they're hidden there, unless the person hid the libraries in their menu (#606) */
 @media (min-width: 900px) {
-  :root:has(#bottomnav.sidebar .nav-libraries) .shelf-tabs {
+  :root:has(#bottomnav.sidebar .plugin-ui:not([hidden]) > .nav-libraries) .shelf-tabs {
     display: none;
   }
 }

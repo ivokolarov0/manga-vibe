@@ -108,7 +108,8 @@
 {% endblock %}
   </main>
 
-{% block sheets %}{% include "sheets/library.html" %}{% endblock %}
+{% block sheets %}{% include "sheets/library.html" %}
+{% include "sheets/menu.html" %}{% endblock %}
 
 {% block dialogs %}
 {{ view("fix-match") }}
@@ -126,6 +127,7 @@
   <!-- Settings' menu: the running plugins' settings_pages and the core's (app/plugins/web.py settings_pages) -->
   <script>window.MV_I18N = {{ i18n | tojson }};  // the page's language and its texts, for t() (js/common.js, app/i18n.py)
     window.MV_BRAND = {{ b | tojson }};  // the server's name, logo and favicon (app/branding.py, #603)
+    window.MV_MENU = {{ menu | tojson }};  // the person's menu (app/api/menu.py, #606)
     window.MV_SETTINGS_PAGES = {{ settings_pages | tojson }};
     window.MV_SETTINGS_CATEGORIES = {{ settings_categories | default([]) | tojson }};  // #/settings's cards (#436)
     window.MV_PLUGIN_PAGES = {{ plugin_pages | default([]) | tojson }};  // plugins' own pages, #/p/<key> (#434)

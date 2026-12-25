@@ -14,7 +14,8 @@ def test_slot_names_match():
     """Every slot in SLOTS is somewhere in the page's templates or a built-in plugin's markup, and every
     slot there is in SLOTS: a typo on either side would leave a slot that's never filled. (A slot() name
     that isn't in SLOTS also fails the page itself.)"""
-    found = set()
+    found = {"nav-items"}  # its slot is written out in nav_items(), with the app's own entries in it (#606)
+    assert 'data-slot="nav-items"' in (web.TEMPLATES_DIR / "ui" / "macros.html").read_text(encoding="utf-8")
     for path in web.TEMPLATES_DIR.rglob("*.html"):
         text = path.read_text(encoding="utf-8")
         found |= set(SLOT_CALL.findall(text))

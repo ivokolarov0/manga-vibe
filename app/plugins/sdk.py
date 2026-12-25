@@ -146,7 +146,7 @@ from app.metadata import rating as content_rating
 # (MAX_UPLOAD bytes at most)
 from app.posters import MAX_UPLOAD as MAX_POSTER_BYTES, PosterError
 
-# the libraries' own pictures (Plugin API 103, #608), the ones backups take along: encode() an upload, save() it for
+# the libraries' own pictures (Plugin API 104, #608), the ones backups take along: encode() an upload, save() it for
 # a library with `lock` held, commit and clean(); path_of() is its file
 from app import library_pictures
 

@@ -153,9 +153,10 @@ issue #375; why: DECISIONS.md, "Desktop apps for Mac and Linux"):
   update, going back, a broken version given up after 3 starts and quitting; then it opens the app as
   Finder does and checks its window, menu bar icon, a second open and the first-run page
   (screenshots in `mac/build/screens`). `python3 mac/try-app.py --dmg mac/build/MangaVibe-*.dmg`
-  installs from the `.dmg` first and tries that copy. The **Mac app** workflow (`.github/workflows/mac.yml`) does both on Apple
-  Silicon (macOS 26) and Intel (macOS 15) runners for pull requests that touch the Mac app, with the
-  app installed from its `.dmg`, and keeps each `.dmg` (with its `.sha256`) and the screenshots.
+  installs from the `.dmg` first and tries that copy. The **Mac app** workflow (`.github/workflows/mac.yml`) does both on an
+  Intel (macOS 15) runner for pull requests that touch the Mac app, with the app installed from its
+  `.dmg`, and keeps the `.dmg` (with its `.sha256`) and the screenshots. Run by hand, it does Apple
+  Silicon (macOS 26) too; that one isn't automatic because GitHub often has no free runner (#579).
 - The parts: `desktop/launcher.py`, `shared.py` and `building.py` (for all three apps),
   `desktop/mac.py` (the window and menu bar icon), `mac/make-app.py`, `mac/stub.c` (the app's program). A
   change to one of them means Mac users need the new app (`INSTALLER_FILES["mac"]`). `desktop/trying.py`
@@ -245,7 +246,8 @@ app/direction.py        how a series reads, paged or vertical (its own, a plugin
 app/scanner/            parser.py (file names), archives.py (reading), walker.py (scanning)
 app/api/                series.py, books.py, system.py, filters.py (what a list shows, with the plugins' say),
                         cards.py (a series' card, in the library and on Home), setting_rules.py (what each
-                        setting can be), home.py and home_rows.py (Home's rows, and the ones people make)
+                        setting can be), home.py and home_rows.py (Home's rows, and the ones people make),
+                        menu.py (each person's menu, links and first page)
 app/plugins/            plugin system; web.py: plugins' own API, UI (page slots, scripts) and middleware
 app/plugins/builtin/    plugins that come with the app, each doing a job another plugin can take over:
                         the views (cards, library_page, continue_page, series_page, nav, dialogs,

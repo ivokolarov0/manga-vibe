@@ -1,0 +1,54 @@
+{#- Settings → Display → Menu (#606): the sidebar's entries, everyone's own. The rows look like Home's
+    (css/home.css); menuSettings() in app.js. Included by settings-display.html. -#}
+{% from "ui/macros.html" import account_mark %}
+          <div class="settings-group home-settings" x-data="menuSettings()">
+            <h3>{{ t("Menu") }}</h3>
+            <div class="settings-card">
+              <div x-field class="setting-row"><span class="label"><span>{{ t("Open MangaVibe on") }}</span>{{ account_mark() }}
+                <small>{{ t("The page you see first. The logo always goes to Home.") }}</small></span>
+                <select @change="change({ start: $event.target.value })">
+                  <template x-for="[v, label] in starts" :key="v"><option :value="v" :selected="menu.start === v" x-text="label"></option></template>
+                </select>
+              </div>
+              <!-- a nav of a plugin's from before Plugin API 103 draws its own entries -->
+              <p class="muted" x-show="!$store.app.menuItems">{{ t("The menu you use now can't be arranged. Update its plugin, or pick the Sidebar in Settings → Plugins.") }}</p>
+              <div x-field class="setting-row" x-show="$store.app.menuItems"><span class="label"><span>{{ t("Entries") }}</span>{{ account_mark() }}
+                <small>{{ t("Drag them or use the arrows to change their order, untick one to hide it. On phones, what the bar has no room for is under More.") }}</small></span></div>
+              <div class="home-rows menu-rows" role="list" :aria-label="t('Entries in the menu')" x-show="$store.app.menuItems">
+                <template x-for="(s, i) in items" :key="s.id">
+                  <div x-field class="setting-row sub home-row-setting" role="listitem" :class="{ off: s.hidden, dragging: dragging === s.id }"
+                       draggable="true" @dragstart="dragStart($event, s)" @dragenter.prevent="dragOver(s)" @dragover.prevent @drop.prevent="dragEnd()" @dragend="dragEnd()">
+                    <svg class="ic grip" aria-hidden="true"><use href="#i-grip"/></svg>
+                    <span class="menu-row-icon" aria-hidden="true" x-html="navIcon(s.icon)"></span>
+                    <span class="label"><span x-text="s.name"></span><small x-text="hint(s)" x-show="hint(s)"></small></span>
+                    <span class="home-row-tools">
+                      <div class="menu" x-data="{ open: false }" x-menu="open">
+                        <button type="button" class="iconbtn" :aria-label="t('Change {row}', { row: s.name })" x-tooltip="t('More')">
+                          <svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button>
+                        <div class="menu-pop" x-show="open" x-transition.opacity x-cloak>
+                          <button type="button" x-show="!mayEdit(s)" @click="open = false; rename(s)">
+                            <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>{{ t("Rename") }}</button>
+                          <button type="button" x-show="mayEdit(s)" @click="open = false; editLink(s)">
+                            <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>{{ t("Change") }}</button>
+                          <button type="button" x-show="mayEdit(s)" @click="open = false; removeLink(s)">
+                            <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>{{ t("Remove") }}</button>
+                        </div>
+                      </div>
+                      <button type="button" class="iconbtn" :aria-disabled="String(i === 0)" @click="move(i, -1)"
+                              :aria-label="t('Move {row} up', { row: s.name })" x-tooltip="t('Up')"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+                      <button type="button" class="iconbtn" :aria-disabled="String(i === items.length - 1)" @click="move(i, 1)"
+                              :aria-label="t('Move {row} down', { row: s.name })" x-tooltip="t('Down')"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg></button>
+                      <input type="checkbox" class="switch" :checked="!s.hidden" :disabled="MENU_ALWAYS.includes(s.id)" @change="toggle(s)"
+                             :aria-label="t('Show {row} in the menu', { row: s.name })"
+                             :title="MENU_ALWAYS.includes(s.id) ? t('Always in the menu') : t('Show in the menu')">
+                    </span>
+                  </div>
+                </template>
+              </div>
+              <div class="home-rows-add" x-show="$store.app.menuItems">
+                <button type="button" class="btn small" @click="addLink()">
+                  <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>{{ t("Add a link") }}</button>
+                <button type="button" class="btn small" x-show="!usual" @click="useDefault()">{{ t("Use the default") }}</button>
+              </div>
+            </div>
+          </div>

@@ -63,7 +63,8 @@ def test_needs_attention_is_one_page_with_tabs(client):
 def test_every_template_is_used():
     """Each template is included, imported or is the page: a file nobody uses is markup that's lost."""
     used = {"page.html"}
-    for path in templates():
+    built_in = web.TEMPLATES_DIR.parent.parent / "plugins" / "builtin"
+    for path in [*templates(), *built_in.rglob("templates/**/*.html")]:
         used |= set(
             re.findall(
                 r"""\{%-?\s*(?:include|import|from|extends)\s+["']([^"']+)["']""", path.read_text(encoding="utf-8")
@@ -97,7 +98,8 @@ def test_account_specific_settings_have_the_icon(client):
     )
     # setting_rows(): Display and its Series cards, Reader, app
     assert len(re.findall(mark % r"r\.personal", page)) == 4
-    assert len(re.findall(mark % "true", page)) == 2  # Home's rows, and the Reader page's title for all its rows
+    # the menu's entries and first page, Home's rows, and the Reader page's title for all its rows
+    assert len(re.findall(mark % "true", page)) == 4
     app_js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
     assert "just for you" not in (page + app_js).lower()
 

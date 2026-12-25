@@ -36,6 +36,11 @@ On the **[releases page](https://github.com/ivokolarov0/manga-vibe/releases/late
 - **Apple M1, M2, M3, M4…** (Apple Silicon): **`MangaVibe-<version>-mac-arm64.dmg`**
 - **Intel**: **`MangaVibe-<version>-mac-intel.dmg`**
 
+> [!NOTE]
+> **Not every release has the Apple Silicon file**, because GitHub often has no free Mac to build it
+> on. If it's missing, take it from the newest one on
+> [all releases](https://github.com/ivokolarov0/manga-vibe/releases) that has it.
+
 Each is about 70 MB. To be sure the file is the one that was published, compare its checksum with
 the `.sha256` file next to it: in Terminal, `shasum -a 256 ~/Downloads/MangaVibe-*.dmg`.
 

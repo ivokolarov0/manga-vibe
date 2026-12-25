@@ -142,6 +142,10 @@ msgid "A plugin is still busy. Try again in a minute."
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "A plugin's page that isn't there now: Home opens"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "A row on Home with: {filters}"
 msgstr ""
 
@@ -249,7 +253,7 @@ msgstr ""
 msgid "Activity log"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/templates/sheets/menu.html
 msgid "Add"
 msgstr ""
 
@@ -267,6 +271,10 @@ msgstr ""
 
 #: app/web/templates/dialogs/folder-picker.html
 msgid "Add a library folder"
+msgstr ""
+
+#: app/web/templates/settings/menu.html app/web/templates/sheets/menu.html
+msgid "Add a link"
 msgstr ""
 
 #: app/web/static/js/reader.js
@@ -347,7 +355,7 @@ msgid_plural "Added {n} series to favorites"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/web/templates/sheets/menu.html
 msgid "Address"
 msgstr ""
 
@@ -429,6 +437,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Always"
+msgstr ""
+
+#: app/web/templates/settings/menu.html
+msgid "Always in the menu"
 msgstr ""
 
 #: app/web/static/js/common.js
@@ -513,8 +525,12 @@ msgstr ""
 msgid "At least 8 characters"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/api/menu.py app/web/static/js/app.js
 msgid "At most {n} characters"
+msgstr ""
+
+#: app/api/menu.py
+msgid "At most {n} links"
 msgstr ""
 
 #: app/api/home.py
@@ -629,6 +645,10 @@ msgstr ""
 msgid "Before"
 msgstr ""
 
+#: app/api/menu.py
+msgid "Bell"
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Bigger books are easier to read, smaller ones fit more on a row"
 msgstr ""
@@ -641,8 +661,16 @@ msgstr ""
 msgid "Blank template"
 msgstr ""
 
+#: app/api/menu.py
+msgid "Blocks"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Blue"
+msgstr ""
+
+#: app/api/menu.py
+msgid "Book"
 msgstr ""
 
 #: app/web/templates/settings/bookshelf.html
@@ -661,7 +689,7 @@ msgstr ""
 msgid "Book not in this series"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js
+#: app/api/menu.py app/plugins/builtin/libraries/libraries.js
 msgid "Bookmark"
 msgstr ""
 
@@ -681,7 +709,7 @@ msgstr ""
 msgid "Bookmarks"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/series_page/templates/views/series.html
+#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Books"
 msgstr ""
 
@@ -773,6 +801,10 @@ msgstr ""
 msgid "by {names}"
 msgstr ""
 
+#: app/api/menu.py
+msgid "Calendar"
+msgstr ""
+
 #: app/plugins/builtin/book_labels/__init__.py
 msgid "Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. Built in."
 msgstr ""
@@ -805,7 +837,7 @@ msgstr ""
 msgid "Can't tell if complete"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html app/web/templates/sheets/menu.html
 msgid "Cancel"
 msgstr ""
 
@@ -849,6 +881,10 @@ msgstr ""
 msgid "Ch {n}"
 msgstr ""
 
+#: app/web/templates/settings/menu.html
+msgid "Change"
+msgstr ""
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Change or remove…"
 msgstr ""
@@ -877,11 +913,15 @@ msgstr ""
 msgid "Change the filters and sort of “{row}”, then save"
 msgstr ""
 
+#: app/web/templates/sheets/menu.html
+msgid "Change the link"
+msgstr ""
+
 #: app/plugins/builtin/accounts/login.html
 msgid "Change your password"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/templates/settings/menu.html
 msgid "Change {row}"
 msgstr ""
 
@@ -1157,7 +1197,7 @@ msgstr ""
 msgid "Content rating: safe, suggestive or mature"
 msgstr ""
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
 msgid "Continue"
 msgstr ""
 
@@ -1507,11 +1547,11 @@ msgstr ""
 msgid "Don't skip"
 msgstr ""
 
-#: app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/web/static/js/kit.js app/web/templates/sheets/library.html app/web/templates/sheets/menu.html
 msgid "Done"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/settings/menu.html
 msgid "Down"
 msgstr ""
 
@@ -1519,7 +1559,7 @@ msgstr ""
 msgid "down"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/templates/settings/backup.html
+#: app/api/menu.py app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/templates/settings/backup.html
 msgid "Download"
 msgstr ""
 
@@ -1561,6 +1601,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Drag a file by its handle to move it, or press the arrow keys on the handle. Your order wins over the numbers."
+msgstr ""
+
+#: app/web/templates/settings/menu.html
+msgid "Drag them or use the arrows to change their order, untick one to hide it. On phones, what the bar has no room for is under More."
 msgstr ""
 
 #: app/plugins/builtin/continue_page/__init__.py
@@ -1623,12 +1667,20 @@ msgstr ""
 msgid "e.g. Comics"
 msgstr ""
 
+#: app/web/templates/sheets/menu.html
+msgid "e.g. Jellyfin"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "e.g. Unread horror"
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html
 msgid "e.g. Welcome to our library"
+msgstr ""
+
+#: app/web/templates/sheets/menu.html
+msgid "e.g. {address}"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -1703,8 +1755,12 @@ msgstr ""
 msgid "Enter the first chapter of the range"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/web/templates/settings/menu.html
 msgid "Entries"
+msgstr ""
+
+#: app/web/templates/settings/menu.html
+msgid "Entries in the menu"
 msgstr ""
 
 #: app/plugins/builtin/mangabaka.py
@@ -1991,7 +2047,7 @@ msgstr ""
 msgid "Fix match…"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Folder"
 msgstr ""
 
@@ -2033,6 +2089,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Font"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "For everyone"
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -2173,6 +2233,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/api.py
 msgid "Give the library a name"
+msgstr ""
+
+#: app/api/menu.py
+msgid "Give the link a name"
 msgstr ""
 
 #: app/api/home_rows.py
@@ -2343,7 +2407,7 @@ msgstr ""
 msgid "Highest first"
 msgstr ""
 
-#: app/plugins/builtin/nav_sidebar/templates/views/nav.html app/web/static/js/app.js
+#: app/plugins/web.py app/web/static/js/app.js
 msgid "Home"
 msgstr ""
 
@@ -2399,7 +2463,7 @@ msgstr ""
 msgid "How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/web/templates/sheets/menu.html
 msgid "Icon"
 msgstr ""
 
@@ -2463,6 +2527,10 @@ msgstr ""
 msgid "In a shorter month, its last day."
 msgstr ""
 
+#: app/web/templates/sheets/menu.html
+msgid "In everyone's menu; each person can hide it"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "In library"
 msgstr ""
@@ -2477,6 +2545,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "In the sidebar"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "In the sidebar only, not in the bar on phones"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
@@ -2571,6 +2643,10 @@ msgstr ""
 
 #: app/library_notices.py
 msgid "Is it mounted? Its series are kept until it's back."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "It goes from everyone's menu."
 msgstr ""
 
 #: app/update_notices.py
@@ -2750,6 +2826,10 @@ msgid "Leave"
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Leave it empty for the original name."
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Left"
 msgstr ""
 
@@ -2785,7 +2865,7 @@ msgstr ""
 msgid "Libraries"
 msgstr ""
 
-#: app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
+#: app/api/menu.py app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
 msgid "Library"
 msgstr ""
 
@@ -2853,11 +2933,15 @@ msgstr ""
 msgid "Line under the title"
 msgstr ""
 
+#: app/api/menu.py
+msgid "Link"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Links"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/api/menu.py app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "List"
 msgstr ""
 
@@ -3013,6 +3097,10 @@ msgstr ""
 msgid "MangaUpdates"
 msgstr ""
 
+#: app/api/menu.py
+msgid "MangaVibe can't open on that page"
+msgstr ""
+
 #: app/api/system.py
 msgid "MangaVibe can't update this plugin: it doesn't name a GitHub repo, or it isn't a file or folder of its own in the plugins folder"
 msgstr ""
@@ -3163,6 +3251,10 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
+#: app/web/templates/settings/menu.html
+msgid "Menu"
+msgstr ""
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "Message"
 msgstr ""
@@ -3235,7 +3327,7 @@ msgstr ""
 msgid "Moon"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js app/web/templates/settings/menu.html app/web/templates/sheets/menu.html app/web/templates/ui/macros.html
 msgid "More"
 msgstr ""
 
@@ -3297,11 +3389,11 @@ msgid_plural "Move {n} series to"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/templates/settings/menu.html
 msgid "Move {row} down"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/templates/settings/menu.html
 msgid "Move {row} up"
 msgstr ""
 
@@ -3375,7 +3467,7 @@ msgstr ""
 msgid "My reading"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js app/web/templates/sheets/menu.html
 msgid "Name"
 msgstr ""
 
@@ -3955,6 +4047,10 @@ msgstr ""
 msgid "Only add sources you trust: a plugin runs inside MangaVibe with full access to its data."
 msgstr ""
 
+#: app/api/menu.py
+msgid "Only an admin can change the links everyone has"
+msgstr ""
+
 #: app/api/series.py
 msgid "Only an admin can change the series' reading mode"
 msgstr ""
@@ -4023,6 +4119,10 @@ msgstr ""
 msgid "Open MangaVibe by its IP address to make the first account"
 msgstr ""
 
+#: app/web/templates/settings/menu.html
+msgid "Open MangaVibe on"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Open on {source}"
 msgstr ""
@@ -4037,6 +4137,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Opened the app in safe mode"
+msgstr ""
+
+#: app/web/templates/sheets/menu.html
+msgid "Opens in a new tab"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
@@ -4269,7 +4373,7 @@ msgstr ""
 msgid "Pause auto-scroll"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js
+#: app/api/menu.py app/plugins/builtin/libraries/libraries.js
 msgid "People"
 msgstr ""
 
@@ -4325,7 +4429,7 @@ msgstr ""
 msgid "Picking the right metadata for a series: search the sources, or paste a link. Built in."
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/settings.html
+#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/settings.html
 msgid "Picture"
 msgstr ""
 
@@ -4343,6 +4447,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Plan to read"
+msgstr ""
+
+#: app/api/menu.py
+msgid "Play"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4395,6 +4503,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Plugins from this source run inside MangaVibe with full access to its data. Only add sources you trust. Add it?"
+msgstr ""
+
+#: app/api/menu.py
+msgid "Plus"
 msgstr ""
 
 #: app/plugins/builtin/mangabaka.py
@@ -4729,7 +4841,7 @@ msgstr ""
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/menu.html app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -4771,6 +4883,10 @@ msgstr ""
 
 #: app/web/static/js/reader.js
 msgid "Remove the bookmark on page {n}"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Remove the link “{row}”?"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4833,12 +4949,16 @@ msgid_plural "Removed {n} series from favorites"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js app/web/templates/settings/menu.html
 msgid "Rename"
 msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Rename the row"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Rename “{row}”"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -5005,7 +5125,7 @@ msgstr ""
 msgid "Sample volume {n}"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/page.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/page.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html app/web/templates/sheets/menu.html
 msgid "Save"
 msgstr ""
 
@@ -5163,7 +5283,7 @@ msgstr ""
 msgid "Scroll up a screen"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/api/menu.py app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search"
 msgstr ""
 
@@ -5327,7 +5447,7 @@ msgstr ""
 msgid "Setting"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/app.js app/web/templates/ui/macros.html app/web/templates/views/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/templates/ui/macros.html app/web/templates/views/settings.html
 msgid "Settings"
 msgstr ""
 
@@ -5439,7 +5559,7 @@ msgstr ""
 msgid "Shelf options"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js
+#: app/api/menu.py app/plugins/builtin/libraries/libraries.js
 msgid "Shield"
 msgstr ""
 
@@ -5465,6 +5585,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/attention_note.html
 msgid "show all libraries"
+msgstr ""
+
+#: app/web/templates/settings/menu.html
+msgid "Show in the menu"
 msgstr ""
 
 #: app/web/templates/settings/plugin.html
@@ -5524,6 +5648,10 @@ msgid "Show {n} spoiler tag"
 msgid_plural "Show {n} spoiler tags"
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/web/templates/settings/menu.html
+msgid "Show {row} in the menu"
+msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Show {row} on Home"
@@ -5669,7 +5797,7 @@ msgstr ""
 msgid "Stable"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js
+#: app/api/menu.py app/plugins/builtin/libraries/libraries.js
 msgid "Star"
 msgstr ""
 
@@ -5853,6 +5981,18 @@ msgstr ""
 msgid "That isn't a language code (e.g. fr or pt-BR)"
 msgstr ""
 
+#: app/api/menu.py
+msgid "The address can't have spaces in it"
+msgstr ""
+
+#: app/api/menu.py
+msgid "The address is too long"
+msgstr ""
+
+#: app/api/menu.py
+msgid "The address must start with http:// or https://"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "The app"
 msgstr ""
@@ -6025,6 +6165,14 @@ msgstr ""
 msgid "The mark in the corner and the paler cover"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "The menu is as it was at first"
+msgstr ""
+
+#: app/web/templates/settings/menu.html
+msgid "The menu you use now can't be arranged. Update its plugin, or pick the Sidebar in Settings → Plugins."
+msgstr ""
+
 #: app/branding.py
 msgid "The message is too long"
 msgstr ""
@@ -6091,6 +6239,10 @@ msgstr ""
 
 #: app/web/templates/shell/toasts.html
 msgid "The page reloads by itself when the new version is running."
+msgstr ""
+
+#: app/web/templates/settings/menu.html
+msgid "The page you see first. The logo always goes to Home."
 msgstr ""
 
 #: app/spines.py
@@ -6253,6 +6405,10 @@ msgstr ""
 msgid "There is already an account called {name}"
 msgstr ""
 
+#: app/api/menu.py
+msgid "There is no such icon"
+msgstr ""
+
 #: app/web/templates/sheets/library.html
 msgid "These appear once series have metadata."
 msgstr ""
@@ -6355,6 +6511,10 @@ msgstr ""
 msgid "This isn't a MangaVibe export: pick a file made by Settings → Backup → Export."
 msgstr ""
 
+#: app/api/menu.py
+msgid "This isn't a web address"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js
 msgid "This library"
 msgstr ""
@@ -6365,6 +6525,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/unlock_dialog.html
 msgid "This library is locked. Its series show again in this browser after the password, until “Lock now” or a new tab."
+msgstr ""
+
+#: app/api/menu.py
+msgid "This link isn't there any more"
 msgstr ""
 
 #: app/web/static/js/app.js app/web/templates/page.html
@@ -6575,6 +6739,10 @@ msgstr ""
 msgid "Type the new password"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Undo"
+msgstr ""
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Undo a move: each follows its folder again"
 msgstr ""
@@ -6691,7 +6859,7 @@ msgstr ""
 msgid "Unsaved changes"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html app/web/templates/settings/menu.html
 msgid "Up"
 msgstr ""
 
@@ -6815,7 +6983,7 @@ msgstr ""
 msgid "Use file name again"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js app/web/templates/settings/look.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js app/web/templates/settings/look.html app/web/templates/settings/menu.html
 msgid "Use the default"
 msgstr ""
 
@@ -7429,6 +7597,10 @@ msgstr ""
 msgid "{name} (offline)"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "{name} ({n} need attention)"
+msgstr ""
+
 #: app/auto_backup.py
 msgid "{name} ({size})"
 msgstr ""
@@ -7722,7 +7894,15 @@ msgid "{plugin} {version} asks for new permissions:"
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "{row} is hidden in the menu"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "{row} is hidden on Home"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{row} shows in the menu"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -7811,6 +7991,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "“Incomplete” badge"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "“{name}” is in the menu now"
 msgstr ""
 
 #: app/plugins/builtin/series_page/series_page.js
