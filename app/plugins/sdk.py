@@ -135,8 +135,9 @@ from app.metadata.service import AllProvidersDown
 # what a folder name is searched as: (query, year), the metadata:matcher job's answer (Plugin API 68)
 from app.metadata.matcher import clean_query
 
-# Series.authors' writers and artists, each name once with its roles: [{"name", "roles"}] (Plugin API 58)
-from app.metadata.creators import creators
+# Series.authors' writers and artists, each name once with its roles: [{"name", "roles"}] (Plugin API 58), and
+# the roles, in lower case, of who drew it (Plugin API 105)
+from app.metadata.creators import ART_ROLES, creators
 
 # a series' content rating (Plugin API 60, #404): RATINGS (safe, suggestive, mature), effective() the one that
 # counts as SQL on Series, allowed(limit), strictest(...), refresh(db, series)
@@ -265,6 +266,7 @@ __all__ = [
     "SeriesRead",
     "SeriesTotal",
     "creators",
+    "ART_ROLES",
     "Progress",
     "Bookmark",
     "SeriesState",

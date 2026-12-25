@@ -93,7 +93,8 @@ def choice(key: str, label: str, options: Iterable[tuple[str, str]]) -> dict:
 
 SCHEMA = {
     "filters": [
-        {"key": "q", "label": N_("Search"), "kind": "text", "params": ["q"]},
+        # typed: the filters it reads in the search box, for the suggestions while typing (#622)
+        {"key": "q", "label": N_("Search"), "kind": "text", "params": ["q"], "typed": typed.suggestions()},
         choice("read", N_("Reading status"), READING),
         choice("pub", N_("Publication"), PUBLICATION),
         choice("match", N_("Metadata"), METADATA),

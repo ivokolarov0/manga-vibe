@@ -1387,6 +1387,7 @@ grid, the quick buttons, saved searches and `MangaVibe.filterLabels()` are all b
 | kind `dates` | from one day to another, both included: `params: [from, to]` (`added_from=2026-10-01&added_to=2026-11-15`, either may be left out), picked with the kit's date picker (UI-KIT.md, "Date"), a chip "Label: 1 Oct – 15 Nov". The page also sends its time zone (`tz=Europe/Sofia`, not kept in the URL or saved searches): `day_range()` below works out the days in it. The built-in Added filter. Plugin API 40 |
 | kind `toggle` | on or off (`fav=1`); `fav` is the Favorites quick button |
 | kind `letter`, `text` | the Starts with group (`letter=a`, `#` for the rest), the search box (`q`) |
+| `typed` on the `text` filter | the filters your `filter_query` reads inside the search (`tag:isekai year:>2015`), suggested under the box while typing: `[{word, label, aliases?, ...}]` with one of `source` (a URL giving `[{name, count}]`, called with the library's scope; the name is written in quotes; `only`: just the ones with this `kind`), `options: [[value, label], ...]` or `examples: [">2015"]` (a hint). Leave it out and nothing is suggested. The built-in ones are in `library_query/typed.py`; a plugin that extends the built-in one has them. Plugin API 105 |
 | `hidden: true` | read from links and assistants, not shown in the sheets (e.g. `year_min`) |
 | `sorts` | `{key, label, order, order_labels}`: `order` is the one it starts in (`asc`/`desc`), `order_labels` the order buttons' `[ascending, descending]`. `shuffle: true` (Plugin API 99) for a random order: the page sends `seed=<number>` with it, and the same seed must give the same order, or the pages don't fit together; it shows "Shuffle again" in place of the two orders |
 | `default_sort` | the sort without `sort=` |
@@ -1609,7 +1610,7 @@ whose plugins hear `edit-open`, `edit-changed` and `edit-save`.
 Plugin API 20. The app's navigation: Home, Library, Continue, the search box and Settings (built in: "Sidebar",
 `app/plugins/builtin/nav_sidebar/templates/views/nav.html`; a simpler one to start from is the
 [Top bar](https://github.com/ivokolarov0/manga-vibe-ext-top-bar) plugin's; the search box's component is
-`topbar()`). It **must
+`topbar()`, which also puts the suggestions under an `x-ref="search"` field). It **must
 keep `{{ settings_link() }}`**, the Settings button with the Needs attention count, which the page gives:
 a top bar without it isn't drawn, the built-in one is, so Settings → Plugins is always one tap away. It
 keeps the `topbar` slot (e.g. the account menu) and hides while reading (`$store.app.view === 'read'`).
@@ -1899,7 +1900,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | titles and numbers | `display_title(series, lang)`, `title_lang(db)`, `book_label(book)`, `numberings(db, series)`, `chapter_gaps`, `poster_version(series)` |
   | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see), `visible_series_for(db, user)` (Plugin API 72: the same for someone outside a request, a `users.User` or an account's id, e.g. in a thread or a job; no library counts as unlocked, the person is looked up again by id and an id nobody has sees nothing. It's only what they may see: run the rest of the query in `users.acting_as(...)` for their own reading), `get_visible_or_404(db, request, Series or Book, id)` (Plugin API 80: one row by id if the person asking may see it, else the same 404 as one that isn't there, so a locked library's series isn't given away. Only who's asking counts, not the request's list parameters like `?shelf=`. A series whose folder is gone, or a book whose file or series' folder is, counts as not there unless `missing=True`; a book the lists leave out (`Book.hidden`) unless `hidden=True`), `hidden_from(db, request, series_ids)` (80: whether any of these series is hidden from this request), `Route` (Plugin API 69: `APIRouter(route_class=Route)`, so a route's return annotation, `-> dict`, is a type for the checker and not a response model FastAPI checks every answer against) |
   | changing reading (Plugin API 62) | `raise_progress(db, user_id, book, page, completed)` moves someone's progress forward only (never marks a read book unread or a page back; `"read"`, `"page"` or `None`), `safety_copy()` copies the database to `/data/backups/before-import-<date>.db` before a big change (the built-in Import reading plugin does both) |
-  | metadata | `creators(authors)` (Plugin API 58: the writers and artists, each name once with its roles), `http` (also `ctx.http`; `http.ProviderError`), `AllProvidersDown` (Plugin API 77: what `ctx.auto_match` raises when no provider answered), `clean_query(folder_name)` (what a folder name is searched as: `(query, year)`, Plugin API 68), `normalize_title`, `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
+  | metadata | `creators(authors)` (Plugin API 58: the writers and artists, each name once with its roles), `ART_ROLES` (Plugin API 105: the roles, in lower case, of who drew it), `http` (also `ctx.http`; `http.ProviderError`), `AllProvidersDown` (Plugin API 77: what `ctx.auto_match` raises when no provider answered), `clean_query(folder_name)` (what a folder name is searched as: `(query, year)`, Plugin API 68), `normalize_title`, `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
   | languages | `N_`, `t`, `tn` (see [Translations](#translations)), `Nn_(singular, plural)` (Plugin API 85: `N_` for a text with a plural form, e.g. a notification's title) |
 
   Anything else in `app` is the app's inside and may change in any version. Check a plugin of yours with
@@ -1922,7 +1923,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 104 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 105 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

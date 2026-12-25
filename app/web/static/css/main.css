@@ -41,6 +41,7 @@
 @import url("match.css");
 @import url("edit.css");
 @import url("notifications.css");
+@import url("search.css");
 
 /* pages */
 @import url("library.css");

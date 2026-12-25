@@ -49,7 +49,7 @@ from app.users import manage
 from app.db import get_db
 from app.direction import MODES, reading_direction
 from app.metadata import service as metadata, worker as metadata_worker
-from app.metadata.creators import creators
+from app.metadata.creators import ART_ROLES, creators
 from app.metadata.http import ProviderError
 from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Tag
 from app.plugins import Context, action_result, implements, manager as plugins
@@ -179,13 +179,14 @@ def list_tags(request: Request, db: Session = Depends(get_db)) -> list[dict]:
 
 
 @router.get("/authors")
-def list_authors(request: Request, db: Session = Depends(get_db)) -> list[dict]:
+def list_authors(request: Request, art: bool = False, db: Session = Depends(get_db)) -> list[dict]:
     """Author names with the number of series by them (the filter panel's Author group), of the series
     the request may see. Only the creators (story, art), as on the series page: not translators and
-    other staff. A name listed twice on a series (Author and Artist) counts it once."""
+    other staff. A name listed twice on a series (Author and Artist) counts it once.
+    art=true: only who drew them (artist: in the search box)."""
     counts: Counter[str] = Counter()
     for (people,) in db.query(Series.authors).filter(Series.missing_since.is_(None), *visible_series(db, request)):
-        counts.update(p["name"] for p in creators(people))
+        counts.update(p["name"] for p in creators(people) if not art or any(r.lower() in ART_ROLES for r in p["roles"]))
     return [{"name": n, "count": counts[n]} for n in sorted(counts)]
 
 

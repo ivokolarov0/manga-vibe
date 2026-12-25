@@ -1,12 +1,18 @@
 """Filters typed into the search box: tag:isekai -tag:harem year:>2015 (library_query/typed.py)."""
 
+import json
+import shutil
+import subprocess
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from app.db import SessionLocal
 from app.models import Book, Series, SeriesTag, Tag
-from app.plugins.builtin.library_query.typed import MAX_VALUES, Typed, Value, split
+from app.plugins.builtin.library_query.typed import ALIASES, FIELDS, MAX_VALUES, Typed, Value, split
+
+SUGGEST = Path(__file__).parent.parent / "app" / "web" / "static" / "js" / "suggest.js"
 
 NOW = datetime.now(UTC).replace(tzinfo=None)
 FAR = "typed-search"  # their folders, to tell them from the test library's
@@ -39,7 +45,13 @@ SERIES = {
         "tags": ["Boys' Love", "Isekai", "Male Harem"],
         "pages": [20],
     },
-    "bare": {"title_english": None, "added_at": datetime(2020, 5, 10, 22, 30), "tags": ["Love"], "pages": []},
+    "bare": {
+        "title_english": None,
+        "authors": [{"name": "Tom Inker", "role": "Art (vol 1-3)"}, {"name": " Kai Norole ", "role": ""}],
+        "added_at": datetime(2020, 5, 10, 22, 30),
+        "tags": ["Love"],
+        "pages": [],
+    },
 }
 
 
@@ -124,7 +136,10 @@ def search(client, ids, q, **params):
         ('author:"mori hana"', {"saga"}),
         ("artist:mori", {"saga"}),
         ("artist:ito", {"love"}),
-        ("artist:tom", set()),
+        ("artist:tom", {"bare"}),  # a note in the role there; other staff in "saga"
+        ("author:tom", {"bare"}),
+        ('author:"Kai Norole"', {"bare"}),
+        ("artist:kai", set()),
         # options
         ("pub:finished", {"saga"}),
         ("pub:rel", {"love"}),
@@ -220,3 +235,53 @@ def test_too_many_filters_are_refused(client):
     many = "tag:" + ",".join(["x"] * MAX_VALUES)
     assert client.get("/api/series", params={"q": many}).status_code == 200
     assert client.get("/api/series", params={"q": many + ",x"}).status_code == 422
+
+
+# --- the suggestions ---
+
+
+def suggested(client):
+    filters = client.get("/api/library/schema").json()["filters"]
+    return next(f["typed"] for f in filters if f["kind"] == "text")
+
+
+def test_every_filter_is_suggested(client, ids):
+    fields = suggested(client)
+    assert {f["word"] for f in fields} == set(FIELDS) and len(fields) == len(FIELDS)
+    assert {a: f["word"] for f in fields for a in f["aliases"]} == ALIASES
+    everything = set(ids)
+    for f in fields:
+        assert f["label"]
+        for example in f.get("examples", []):  # each one is read: also "not" finds something else than all
+            q = f"{f['word']}:{example}"
+            assert not search(client, ids, q) & search(client, ids, f"-{q}"), q
+            assert search(client, ids, q) | search(client, ids, f"-{q}") == everything, q
+        for value, _ in f.get("options", []):
+            q = f"{f['word']}:{value}"
+            assert search(client, ids, q) | search(client, ids, f"-{q}") == everything, q
+
+
+def test_a_name_finds_as_many_as_its_suggestion_says(client, ids):
+    for f in suggested(client):
+        if "source" not in f:
+            continue
+        names = [n for n in client.get(f["source"]).json() if f.get("only") in (None, n.get("kind"))]
+        assert names, f["word"]
+        for n in names:
+            found = client.get("/api/series", params={"q": f'{f["word"]}:"{n["name"]}"', "ids_only": "true"})
+            assert len(found.json()["ids"]) == n["count"], (f["word"], n["name"])
+
+
+def test_artists(client, ids):
+    drew = {a["name"] for a in client.get("/api/authors", params={"art": True}).json()}
+    assert {"Mori Hana", "Ito Rin", "Tom Inker"} <= drew and not {"Mori Hanae", "Kai Norole"} & drew
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_what_is_suggested(client, tmp_path):
+    fields = tmp_path / "typed.json"
+    fields.write_text(json.dumps(suggested(client)), encoding="utf-8")
+    script = Path(__file__).with_name("search_suggest.js")
+    cmd = ["node", str(script), str(SUGGEST), str(fields)]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert r.returncode == 0, r.stderr

@@ -227,6 +227,10 @@ async function handle(request, url) {
     if (path === "/api/plugins") return json(S.plugins);
     if (path === "/api/settings") return json(S.settings);
     if (path === "/api/menu") return json(S.menu);
+    if (path === "/api/library/schema") {  // the search here is plain words (seriesList), so no filters to type in it
+      const schema = await recordedJson("GET /api/library/schema");
+      return json({ ...schema, filters: schema.filters.map(({ typed, ...f }) => f) });
+    }
     if (path === "/api/look/file") {  // the look as a file (#604); demo.js saves it
       const { look, accent_color, corners, ui_font } = S.settings;
       return json({ kind: "mangavibe-look", look, accent_color, corners, ui_font });

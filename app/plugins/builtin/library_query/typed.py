@@ -15,17 +15,14 @@ from datetime import date, datetime, time, timedelta, UTC
 from typing import NamedTuple
 
 from fastapi import HTTPException
-from sqlalchemy import ColumnElement, String, and_, cast, exists, false, func, literal, or_, select
+from sqlalchemy import ColumnElement, String, and_, cast, exists, false, func, or_, select
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import QueryParams
 
 from app.plugins.query import ListQuery, time_zone
-from app.plugins.sdk import Book, Series, SeriesTag, Tag, content_rating, t
+from app.plugins.sdk import ART_ROLES, N_, Book, Series, SeriesTag, Tag, content_rating, creators, t
 
 MAX_VALUES = 50  # in one search: SQLite refuses a query with too many conditions
-
-# roles in Series.authors of someone who drew it (app/metadata/creators.py has all the creators')
-ART_ROLES = ("story & art", "story and art", "art", "artist", "illustration", "illustrator")
 
 QUOTES = '"“”„'  # phones type the curly ones
 OPERATORS = {"≥": ">=", "≤": "<="}
@@ -92,24 +89,29 @@ def by_genre(asked: Asked, value: Value) -> ColumnElement[bool]:
     )
 
 
-def by_person(value: Value, roles: Iterable[str] = ()) -> ColumnElement[bool]:
-    """One of Series.authors ([{name, role}]), with one of these roles if any are given. A role can be
-    several: "Story & Art, Translator"."""
-    people = func.json_each(Series.authors).table_valued("value").alias("people")
-    name = func.json_extract(people.c.value, "$.name", type_=String)
-    role = literal(", ") + func.lower(func.coalesce(func.json_extract(people.c.value, "$.role"), "")) + ","
-    conds = [named(name, value)]
-    if roles:
-        conds.append(or_(*[role.contains(f", {r},") for r in roles]))
-    return exists().select_from(people).where(*conds)
+def by_person(asked: Asked, value: Value, art: bool = False) -> ColumnElement[bool]:
+    """One of the series' creators (Series.authors, [{name, role}], without translators and other staff), with
+    art only who drew it. creators() says what a role text ("Story & Art, Translator") makes someone, the
+    same as for the names suggested (GET /api/authors), so a name finds as many series as it says there."""
+    people = func.json_each(Series.authors).table_valued("value", joins_implicitly=True).alias("people")
+    name = named(func.trim(func.json_extract(people.c.value, "$.name"), type_=String), value)
+    role = func.coalesce(func.json_extract(people.c.value, "$.role"), "", type_=String)
+
+    def counts(text: str) -> bool:
+        found = creators([{"name": "-", "role": text}])
+        return bool(found) and (not art or any(r.lower() in ART_ROLES for r in found[0]["roles"]))
+
+    # the role texts these people have: a few, so checked here and not for each series in SQL
+    texts = asked.lq.db.scalars(select(role).select_from(Series, people).where(name).distinct())
+    return exists().select_from(people).where(name, role.in_([x for x in texts if counts(x)]))
 
 
 def by_author(asked: Asked, value: Value) -> ColumnElement[bool]:
-    return by_person(value)
+    return by_person(asked, value)
 
 
 def by_artist(asked: Asked, value: Value) -> ColumnElement[bool]:
-    return by_person(value, ART_ROLES)
+    return by_person(asked, value, art=True)
 
 
 def plain(text: str) -> str:
@@ -236,6 +238,40 @@ FIELDS: dict[str, Callable[[Asked, Value], ColumnElement[bool] | None]] = {
     "added": by_added,
 }
 ALIASES = {"category": "genre", "favorite": "fav", "favorites": "fav"}
+
+
+def suggestions() -> list[dict]:
+    """What the search box suggests while a filter is typed: the schema's `typed` (docs/PLUGINS.md, "The
+    library-query job"), one entry for each of FIELDS."""
+    from . import FORMAT, PUBLICATION, RATING, READING
+
+    def options(of: Iterable[tuple[str, str]]) -> list[list[str]]:
+        return [[plain(v), label] for v, label in of]
+
+    found = [
+        {"word": "tag", "label": N_("Genre or tag"), "source": "/api/tags"},
+        {"word": "genre", "label": N_("Genre"), "source": "/api/tags", "only": "genre"},
+        {"word": "author", "label": N_("Who made it"), "source": "/api/authors"},
+        {"word": "artist", "label": N_("Who drew it"), "source": "/api/authors?art=true"},
+        {"word": "title", "label": N_("Title"), "examples": ["berserk", '"one piece"']},
+        {"word": "jtitle", "label": N_("Original-language title")},
+        {"word": "status", "label": N_("Reading status"), "options": options(READING)},
+        {"word": "pub", "label": N_("Publication"), "options": options(PUBLICATION)},
+        {"word": "format", "label": N_("Format"), "options": options(FORMAT)},
+        {"word": "rating", "label": N_("Content rating"), "options": options(RATING)},
+        {"word": "fav", "label": N_("Favorites"), "options": [["yes", N_("Yes")], ["no", N_("No")]]},
+        {"word": "year", "label": N_("Year"), "examples": ["2015", ">2015", "2010-2015"]},
+        {"word": "score", "label": N_("Score"), "examples": [">80", "60-80"]},
+        {"word": "chapters", "label": N_("Chapters published"), "examples": ["<50", "100-200"]},
+        {"word": "volumes", "label": N_("Volumes published"), "examples": ["<10", "5-10"]},
+        {"word": "pages", "label": N_("Pages in your library"), "examples": [">500", "<200"]},
+        {"word": "added", "label": N_("When it was added"), "examples": ["7d", ">3m", ">2026-10-01"]},
+    ]
+    others: dict[str, list[str]] = {}
+    for other, word in ALIASES.items():
+        others.setdefault(word, []).append(other)
+    return [{**f, "aliases": others.get(f["word"], [])} for f in found]
+
 
 # --- reading the search -----------------------------------------------------------------------------------
 

@@ -995,6 +995,10 @@ msgstr ""
 msgid "Chapters in volumes…"
 msgstr ""
 
+#: app/plugins/builtin/library_query/typed.py
+msgid "Chapters published"
+msgstr ""
+
 #: app/web/templates/settings/plugin.html
 msgid "Check for updates"
 msgstr ""
@@ -1185,7 +1189,7 @@ msgstr ""
 msgid "Contained"
 msgstr ""
 
-#: app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/content_limits/series_panel.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py
+#: app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/content_limits/series_panel.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/plugins/builtin/mangabaka.py
 msgid "Content rating"
 msgstr ""
 
@@ -1907,7 +1911,7 @@ msgstr ""
 msgid "Favorite star"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js
 msgid "Favorites"
 msgstr ""
 
@@ -2099,6 +2103,10 @@ msgstr ""
 msgid "For example Manga, Comics, Manhwa. Then point a folder at it, or move series to it. Just a set of filters (e.g. only Isekai)? Filter the home screen and use “Save search”."
 msgstr ""
 
+#: app/web/static/js/suggest.js
+msgid "For example {examples}"
+msgstr ""
+
 #: app/web/templates/settings/backup.html
 msgid "For example, {example} is at 03:00 every Monday and Thursday."
 msgstr ""
@@ -2119,7 +2127,7 @@ msgstr ""
 msgid "Forgot it? Start MangaVibe once with {setting}. The app has no accounts, so this keeps the library from others using it; anyone who can open the files or the database still can."
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py
 msgid "Format"
 msgstr ""
 
@@ -2177,6 +2185,14 @@ msgstr ""
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "Gaps in the chapter numbers. Often fine (volumes may cover them)."
+msgstr ""
+
+#: app/plugins/builtin/library_query/typed.py
+msgid "Genre"
+msgstr ""
+
+#: app/plugins/builtin/library_query/typed.py
+msgid "Genre or tag"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/sheets/library.html
@@ -3607,7 +3623,7 @@ msgstr ""
 msgid "Next: {book}"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/typed.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "No"
 msgstr ""
 
@@ -4209,6 +4225,10 @@ msgstr ""
 msgid "Original size"
 msgstr ""
 
+#: app/plugins/builtin/library_query/typed.py
+msgid "Original-language title"
+msgstr ""
+
 #: app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Other"
 msgstr ""
@@ -4307,6 +4327,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Pages"
+msgstr ""
+
+#: app/plugins/builtin/library_query/typed.py
+msgid "Pages in your library"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4613,7 +4637,7 @@ msgstr ""
 msgid "Provider unavailable: {error}"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py
 msgid "Publication"
 msgstr ""
 
@@ -4745,7 +4769,7 @@ msgstr ""
 msgid "Reading speed"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Reading status"
 msgstr ""
 
@@ -5251,7 +5275,7 @@ msgstr ""
 msgid "Schedule"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js
 msgid "Score"
 msgstr ""
 
@@ -5285,6 +5309,10 @@ msgstr ""
 
 #: app/api/menu.py app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search"
+msgstr ""
+
+#: app/web/static/js/suggest.js
+msgid "Search filters"
 msgstr ""
 
 #: app/plugins/builtin/libraries/picture_dialog.html
@@ -6631,7 +6659,7 @@ msgstr ""
 msgid "Time (UTC)"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js
 msgid "Title"
 msgstr ""
 
@@ -7155,6 +7183,10 @@ msgstr ""
 msgid "Volumes"
 msgstr ""
 
+#: app/plugins/builtin/library_query/typed.py
+msgid "Volumes published"
+msgstr ""
+
 #: app/web/static/js/bookcase.js
 msgid "Walnut"
 msgstr ""
@@ -7223,6 +7255,10 @@ msgstr ""
 msgid "When"
 msgstr ""
 
+#: app/plugins/builtin/library_query/typed.py
+msgid "When it was added"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "When nothing is touched. Turning the page or a tap in the middle hides them at once"
 msgstr ""
@@ -7277,6 +7313,14 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Who did what, and when: logins, accounts, folders and scans, deleted series, plugins and settings. Only admins see this page. Reading is never logged."
+msgstr ""
+
+#: app/plugins/builtin/library_query/typed.py
+msgid "Who drew it"
+msgstr ""
+
+#: app/plugins/builtin/library_query/typed.py
+msgid "Who made it"
 msgstr ""
 
 #: app/web/templates/sheets/library.html
@@ -7341,7 +7385,7 @@ msgstr ""
 msgid "Wrong password"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/static/js/kit.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js app/web/static/js/kit.js
 msgid "Year"
 msgstr ""
 
@@ -7349,7 +7393,7 @@ msgstr ""
 msgid "Yellow"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/library_query/typed.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
 msgstr ""
 
@@ -7819,7 +7863,7 @@ msgstr[1] ""
 msgid "{n} selected"
 msgstr ""
 
-#: app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js
+#: app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js app/web/static/js/suggest.js
 msgid "{n} series"
 msgid_plural "{n} series"
 msgstr[0] ""
