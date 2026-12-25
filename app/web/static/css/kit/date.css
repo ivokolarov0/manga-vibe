@@ -192,7 +192,7 @@
     overflow-y: auto;
     padding: 12px 14px calc(16px + var(--safe-bottom));
     border-bottom: 0;
-    border-radius: var(--date-radius, 24px) var(--date-radius, 24px) 0 0;
+    border-radius: var(--date-radius, calc(24px * var(--round))) var(--date-radius, calc(24px * var(--round))) 0 0;
     animation: sheet-up 0.28s var(--ease);
 
     & > .date-title {

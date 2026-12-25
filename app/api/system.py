@@ -60,6 +60,11 @@ DEFAULT_SETTINGS = {
     "language": "auto",  # the app's language: auto (the browser's) | en | bg | de | ja ... (app/i18n.py)
     "title_language": "english",  # english | romaji | native
     "theme": "dark",  # dark | light | auto (follows the device)
+    # the look (#604; app/api/look.py, css/tokens.css), in both themes
+    "look": "default",  # default | black (pure black) | paper (warm paper) | contrast (high contrast)
+    "accent_color": "default",  # default (the look's own) | #rrggbb
+    "corners": "soft",  # square | soft | round
+    "ui_font": "default",  # default (MangaVibe's) | system (the device's) | readable (Atkinson Hyperlegible)
     "card_size": "medium",  # small | medium | large
     "grid_columns": "auto",  # auto (from the screen width and card size) | 4 | 5 | 6 | 8 | 10 | 12
     "page_width": "contained",  # contained (at most 1400px) | full: the Library and Continue grids fill the screen
@@ -321,6 +326,10 @@ def scan_status() -> dict:
 # owner's). The rest is the app's, changed by admins only.
 PERSONAL_SETTINGS = {
     "theme",
+    "look",
+    "accent_color",
+    "corners",
+    "ui_font",
     "language",
     "reader_mode",
     "reader_fit",

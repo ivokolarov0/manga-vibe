@@ -204,6 +204,8 @@ With a plugin, one press away in **Settings → Plugins → Get more**:
 <summary><b>🎨 Your way</b></summary>
 
 - **Dark or light theme**, card size, endless scrolling or numbered pages, and the title language.
+- **A look of your own**: pure black, warm paper or high contrast, any accent colour, square or round corners and an
+  easier to read font. Each account has its own, and it can be saved as a file to share.
 - **Cards with as much or as little as you like**: only the covers, or the title, the author, year or score, how much is
   unread, and more (Settings → Display).
 - **Your own name, logo and browser icon** instead of MangaVibe's (Settings → Display), and with Accounts on, your own

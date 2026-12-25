@@ -134,7 +134,7 @@
     margin-bottom: 8px;
     object-fit: cover;
     background: var(--surface2);
-    border-radius: 6px;
+    border-radius: calc(6px * var(--round));
 
     /* a picture and its button are equally wide, and two of them fit side by side on a phone */
     &,

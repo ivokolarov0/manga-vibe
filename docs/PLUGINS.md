@@ -1923,7 +1923,7 @@ Need a package MangaVibe doesn't have? Ask for it in an issue. A package added t
 
 All built-in CSS is in cascade layers (`app/web/static/css/`, one file per feature). Plugin CSS and
 your own `docker/mangavibe/custom.css` are loaded **after** it and **outside** the layers, so they
-always win, without `!important`. The order is: built-in → plugins → custom.css.
+always win, without `!important`. The order is: built-in → the person's look → plugins → custom.css.
 
 The easiest way to restyle is to change the design tokens from `css/tokens.css`
 (`--accent`, `--card`, `--poster-width`, `--radius`, colours…). See `examples/custom.css` and
@@ -1938,6 +1938,16 @@ gradient (`--accent-gradient`, from `--accent` to `--accent-2`). `--accent-2` is
 little lighter, the hue turned towards yellow), so a new accent gets a gradient of its own colour; set
 `--accent-2` for another end, or the same as `--accent` for no gradient. The fonts are `--font-ui` and
 `--font-display` (Plugin API 38).
+
+**The person's look** (Plugin API 100, issue #604): people pick colours, corners and a font in Settings → Display. It
+changes the same tokens, so a plugin that uses them follows by itself:
+
+- **Colours**: use the tokens, never fixed ones. Text on `--ok`, `--warn` and `--danger` is `--ok-text`, `--warn-text` and
+  `--danger-text`; the accent over something always dark (a picture) is `--accent-on-dark`.
+- **Corners**: `--radius`, `--radius-panel`, `--radius-cover` and `--radius-pill` follow. A size of your own takes
+  part with `--round` (0 square, 1 soft, 1.5 round): `border-radius: calc(9px * var(--round, 1))`.
+- `<html>` says what was picked, when it isn't the default: `data-look` (`black`, `paper`, `contrast`), `data-accent`,
+  `data-corners` (`square`, `round`) and `data-font` (`system`, `readable`).
 
 ### The UI kit
 

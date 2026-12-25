@@ -7,6 +7,9 @@
  * Two themes: dark (the default) and light. <html data-theme="dark|light"> is set by
  * applyTheme() in js/common.js from Settings → Display (Dark, Light or Match device) or the
  * sun/moon button in the top bar.
+ *
+ * Settings → Display → Look, Accent colour, Corners and Font (#604) are attributes on <html> as well
+ * (data-look, data-accent, data-corners, data-font; templates/shell/look.js), at the end of this file.
  */
 
 @layer tokens {
@@ -28,6 +31,9 @@
     --ok: #4cc38a;
     --warn: #f2b84b;
     --danger: #f06363;
+    --ok-text: #062014;  /* text on those three */
+    --warn-text: #000;
+    --danger-text: #fff;
 
     /* made from the colours above, so a custom --accent or --bg carries through */
     --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
@@ -42,6 +48,8 @@
 
     /* primary buttons, progress bars, switches: the accent fading into --accent-2 */
     --accent-gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
+    /* the accent as text where it's dark in both themes: over Home's big picture */
+    --accent-on-dark: #ffad5c;
     --hover: color-mix(in srgb, var(--text) 8%, transparent);
     --glass: color-mix(in srgb, var(--surface) 74%, transparent);  /* bars with the page blurred behind */
 
@@ -53,10 +61,14 @@
     --backdrop: rgb(8 6 5 / 0.62);
 
     /* shapes and sizes */
-    --radius: 12px;
-    --radius-panel: 20px;
-    --radius-cover: 15px;
-    --radius-pill: 999px;
+    /* how round the corners are (Settings → Display → Corners): 0 square, 1 soft, more is rounder. A corner with
+       a size of its own takes part as calc(9px * var(--round)); what is a circle (a radio button, a switch's
+       knob, a spinner) stays one with 50% */
+    --round: 1;
+    --radius: calc(12px * var(--round));
+    --radius-panel: calc(20px * var(--round));
+    --radius-cover: calc(15px * var(--round));
+    --radius-pill: calc(999px * var(--round));
     --control-height: 40px;
     --control-height-small: 32px;
 
@@ -151,6 +163,154 @@
 
     @media (min-width: 1300px) {
       --poster-width: 320px;
+    }
+  }
+
+  /* ---------------------------------------------------------------- the look (#604)
+     Each person's own from Settings → Display, else the server's; the attributes are set by
+     templates/shell/look.js, whose GROUND has the --surface2 of each (tests/test_look.py). A look has colours
+     for both themes. What isn't here stays MangaVibe's. */
+  :root {
+    /* pure black: a black page (its pixels are off on an OLED screen), greys without a tint */
+    &[data-look="black"][data-theme="dark"] {
+      --bg: #000000;
+      --surface: #0d0d0e;
+      --surface2: #19191b;
+      --surface3: #28282b;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --faint: #787880;
+      --border: rgb(255 255 255 / 0.1);
+      --backdrop: rgb(0 0 0 / 0.72);
+    }
+
+    &[data-look="black"][data-theme="light"] {
+      --bg: #f7f7f8;
+      --surface: #ffffff;
+      --surface2: #eeeef0;
+      --surface3: #e0e0e4;
+      --text: #161618;
+      --muted: #62626a;
+      --faint: #8c8c95;
+      --border: rgb(0 0 0 / 0.1);
+    }
+
+    /* warm paper: the yellowish white of a book's pages, brown ink */
+    &[data-look="paper"][data-theme="light"] {
+      --bg: #f3e9d6;
+      --surface: #fbf4e6;
+      --surface2: #ebdfc8;
+      --surface3: #ddcdb0;
+      --text: #35291b;
+      --muted: #695842;
+      --faint: #8a785e;
+      --border: rgb(80 55 20 / 0.17);
+    }
+
+    &[data-look="paper"][data-theme="dark"] {
+      --bg: #1c1712;
+      --surface: #262019;
+      --surface2: #312920;
+      --surface3: #3f3529;
+      --text: #f0e4d0;
+      --muted: #b8a78e;
+      --faint: #8b7b63;
+      --border: rgb(255 230 190 / 0.1);
+    }
+
+    /* high contrast: black and white, lines around everything, nothing see-through */
+    &[data-look="contrast"] {
+      --glass: var(--surface);
+      --hover: color-mix(in srgb, var(--text) 16%, transparent);
+    }
+
+    &[data-look="contrast"][data-theme="dark"] {
+      --bg: #000000;
+      --surface: #000000;
+      --surface2: #1a1a1a;
+      --surface3: #4d4d4d;
+      --text: #ffffff;
+      --muted: #dedede;
+      --faint: #c2c2c2;
+      --border: rgb(255 255 255 / 0.6);
+      --ok: #5fe3a4;
+      --warn: #ffd257;
+      --danger: #ff9a9a;
+      --danger-text: #000000;
+      --backdrop: rgb(0 0 0 / 0.8);
+    }
+
+    &[data-look="contrast"][data-theme="light"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface2: #f0f0f0;
+      --surface3: #b8b8b8;
+      --text: #000000;
+      --muted: #333333;
+      --faint: #4a4a4a;
+      --border: rgb(0 0 0 / 0.62);
+      --ok: #00603a;
+      --warn: #6e4a00;
+      --danger: #a8001c;
+      --ok-text: #ffffff;
+      --warn-text: #ffffff;
+    }
+
+    /* the accents of the looks that have their own, for both themes: the reader is dark in the light one too
+       (reader.css). An accent of the person's own takes their place: look.js sets the same properties on <html>,
+       made readable for each theme */
+    &[data-look="paper"] {
+      --look-accent-dark: #f08a4b;
+      --look-accent-dark-text: #1e0b03;
+      --look-accent-light: #a8430f;
+      --look-accent-light-text: #ffffff;
+    }
+
+    &[data-look="contrast"] {
+      --look-accent-dark: #ffa35c;
+      --look-accent-dark-text: #000000;
+      --look-accent-light: #9a3000;
+      --look-accent-light-text: #ffffff;
+    }
+
+    &[data-accent] {
+      --accent-on-dark: var(--look-accent-dark);
+    }
+
+    &:is([data-accent], [data-look="paper"], [data-look="contrast"])[data-theme="dark"] {
+      --accent: var(--look-accent-dark);
+      --accent-text: var(--look-accent-dark-text);
+    }
+
+    &:is([data-accent], [data-look="paper"], [data-look="contrast"])[data-theme="light"] {
+      --accent: var(--look-accent-light);
+      --accent-text: var(--look-accent-light-text);
+    }
+
+    /* the light theme's accents that are deep enough to be read as text have white text on them, which must
+       stay readable to the other end of the gradient: it gets only a little lighter */
+    &:is([data-accent], [data-look="paper"], [data-look="contrast"])[data-theme="light"] {
+      @supports (color: oklch(from red l c h)) {
+        --accent-2: oklch(from var(--accent) calc(l + 0.02) c calc(h + 12));
+      }
+    }
+
+    &[data-corners="square"] {
+      --round: 0;
+    }
+
+    &[data-corners="round"] {
+      --round: 1.5;
+    }
+
+    &[data-font="system"] {
+      --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      --font-display: var(--font-ui);
+    }
+
+    &[data-font="readable"] {
+      --font-ui: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      --font-display: var(--font-ui);
     }
   }
 }

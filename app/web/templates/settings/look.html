@@ -1,0 +1,27 @@
+{#- Settings → Display → Look, Accent colour and Share this look (#604): the rows of SETTING_ROWS with a `part`, in
+    their row of setting_rows() (ui/macros.html), after the row's name. pickLook(), setLook(), pickAccent(),
+    importLook() and resetLook() are in Settings' component (app.js). -#}
+<template x-if="r.part === 'look'"><div class="look-choices" x-choice data-own-fields :aria-label="r.label">
+  <template x-for="[v, text, bg, tile, ink, dot] in r.options" :key="v">
+    <button type="button" :class="{ on: st.look === v }" @click="pickLook(v)">
+      <span class="look-page" aria-hidden="true" :style="{ background: bg, color: ink }"><b>Aa</b><i :style="{ background: tile }"></i><i :style="{ background: dot }"></i></span>
+      <span x-text="text"></span></button>
+  </template></div></template>
+<template x-if="r.part === 'accent'"><div class="accent-choices" data-own-fields>
+  <div class="accent-dots" x-choice :aria-label="r.label">
+    <template x-for="[v, text] in r.options" :key="v">
+      <button type="button" :class="{ on: st.accent_color === v, usual: v === 'default' }" :style="v === 'default' ? null : { '--dot': v }"
+              @click="setLook({ accent_color: v })" :aria-label="text" x-tooltip="text"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>
+    </template></div>
+  <label class="accent-own" :class="{ on: ownAccent }" x-tooltip="t('Your own colour')"
+         :style="ownAccent ? { '--dot': st.accent_color, '--dot-check': MVLook.textOn(st.accent_color) } : null">
+    <input type="color" :value="ownAccent ? st.accent_color : '#ff7a45'" :aria-label="t('Your own colour')"
+           @click="startAccent($el)" @input="previewAccent($el.value)" @change="pickAccent($el.value)"
+           @cancel="endAccent()" @focus="endAccent()" @blur="endAccent()">
+    <svg class="ic" aria-hidden="true"><use :href="ownAccent ? '#i-check' : '#i-palette'"/></svg></label>
+</div></template>
+<template x-if="r.part === 'look-file'"><span class="btn-row" data-own-fields>
+  <a class="btn small" href="/api/look/file" download="mangavibe-look.json">{{ t("Export") }}</a>
+  <input type="file" hidden accept=".json,application/json" @change="importLook($event)">
+  <button type="button" class="btn small" @click="$el.previousElementSibling.click()">{{ t("Import") }}</button>
+  <button type="button" class="btn small" @click="resetLook()">{{ t("Use the default") }}</button></span></template>

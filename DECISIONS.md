@@ -2754,6 +2754,32 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Picking the filters is the library itself with a bar above it**, not a second filter form in Settings.
 - **Saved searches stays a plugin apart**: it can add a row with `MangaVibe.home.addRow()`.
 
+## A look of your own: colours, corners and font (#604)
+
+- **Four ordinary personal settings** (`look`, `accent_color`, `corners`, `ui_font`), so they're inherited like the
+  theme: who hasn't picked one gets the shared one, the owner's. That's the server's look, and the login page's.
+- **Attributes on `<html>`, and rules for them in the tokens layer** (`css/tokens.css`), not a stylesheet per person and
+  not inline tokens: an inline `--accent` would win over theme plugins and `custom.css`, which must keep winning.
+- **One script does it, in the page's `<head>`** (`templates/shell/look.js`) with the settings the server put there: the
+  first paint has them, and the same code runs when they change. The theme comes the same way now, not from what
+  this device used last, which at the login could be someone else's.
+- **Every look has colours for both themes**, so the theme stays a setting of its own and the sun/moon button keeps
+  working. Picking Pure black or Warm paper switches to the theme it's made for (not while the theme follows the
+  device), else picking "Warm paper" in the dark theme would show a brown page.
+- **An accent is mixed with white or black until it's readable** (4.5:1, 7:1 in High contrast) on the look's
+  `--surface2`, the hardest of its grounds. MangaVibe's own orange is left as it was. The light theme's gradient barely
+  gets lighter for these accents, so the white text on them is readable to its end.
+- **The reader is dark in both themes, so it takes the dark theme's accent** (a picked one's or the look's own), only
+  when that's what shows, not a theme plugin's or `custom.css`'s.
+- **Look changes show at once and are saved one after the other.** When the last is through, the page shows what the
+  server has, so one that fails takes back only itself.
+- **Corners are one number, `--round`**, that every radius is multiplied by. Books on the shelf, circles and corners of 4 px
+  or less keep theirs.
+- **Atkinson Hyperlegible Next** is the easier to read font: made for low vision, open (OFL), 50 KB, and variable like the
+  app's others. It has no Cyrillic or Japanese; those fall back to the device's fonts.
+- **A file has the four values and nothing else, never CSS**; each goes through its setting's rule on the server.
+- **Safe mode leaves the look out, not the theme.**
+
 ## What the series cards show (#607)
 
 - **The card view reads the settings itself** (`MangaVibe.ui.card`), instead of CSS that hides parts: a plugin's card can

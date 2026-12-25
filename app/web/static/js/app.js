@@ -1811,7 +1811,8 @@ async function addPluginUi(id) {
   const ui = await api(`/api/plugins/${encodeURIComponent(id)}/ui${Alpine.store("app").safe ? "?safe=1" : ""}`);
   if (ui.css && !document.querySelector(`link[href="${ui.css}"]`)) {
     // before the app's stylesheet: still outside its layers, and the owner's custom.css comes after it
-    const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: ui.css });
+    const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: ui.css,
+      onload: applyTheme });  // whose accent shows now, and the browser's bars in the page's colour
     document.querySelector('link[rel="stylesheet"]').before(link);
   }
   if (ui.js && !document.querySelector(`script[src="${ui.js}"]`)) {
@@ -2697,6 +2698,7 @@ const SETTINGS_NAV = (window.MV_SETTINGS_PAGES || [{ key: "plugins", label: t("P
    (a .segmented), the rest a dropdown. group: the title of the card it starts (the redesign, #303; the rows
    after it are in that card until the next group). personal: each account's own (with accounts, everyone sees
    the row, with a small person icon after its name: account_mark() in ui/macros.html, issue #580).
+   part: a control of its own, in templates/settings/look.html.
    Values are strings, like st's; save() turns them into numbers or booleans. The words in the page's
    language (t(), issue #263). */
 const SETTING_ROWS = {
@@ -2710,7 +2712,26 @@ const SETTING_ROWS = {
       options: [["auto", t("Browser's language")], ...(I18N.languages || ["en"]).map((c) => [c, languageName(c)])] },
     { key: "theme", label: t("Theme"), personal: true, inline: true,
       options: [["dark", t("Dark")], ["light", t("Light")], ["auto", t("Match device")]] },
-    { key: "card_size", label: t("Card size"), inline: true,
+    // the look (#604): these four are what Export saves; colours in css/tokens.css. A look's options have a
+    // little picture: its page, a tile on it, the text and the accent
+    { key: "look", label: t("Look"), personal: true, part: "look",
+      hint: t("Each has dark and light colours. Pure black is made for the dark theme and Warm paper for the light one, so picking them switches to it"),
+      options: [["default", "MangaVibe", "#0f0d0c", "#2d2825", "#f6f0ea", "#ff7a45"],
+        ["black", t("Pure black"), "#000000", "#28282b", "#f4f4f5", "#ff7a45"],
+        ["paper", t("Warm paper"), "#f3e9d6", "#ddcdb0", "#35291b", "#a8430f"],
+        ["contrast", t("High contrast"), "#000000", "#ffffff", "#ffffff", "#ffa35c"]] },
+    { key: "accent_color", label: t("Accent colour"), personal: true, part: "accent",
+      hint: t("Buttons, links and what's picked. A colour that would be hard to read is made a little lighter or darker"),
+      options: [["default", t("The look's own")], ["#e5484d", t("Red")], ["#ec5fa3", t("Pink")], ["#a673f1", t("Purple")],
+        ["#4f8cff", t("Blue")], ["#14b8b0", t("Teal")], ["#3fb868", t("Green")], ["#f2c037", t("Yellow")]] },
+    { key: "corners", label: t("Corners"), personal: true, inline: true,
+      options: [["square", t("Square")], ["soft", t("Soft")], ["round", t("Round")]] },
+    { key: "ui_font", label: t("Font"), personal: true,
+      hint: t("Easier to read: Atkinson Hyperlegible, whose letters are hard to mix up"),
+      options: [["default", t("MangaVibe's own")], ["system", t("The device's")], ["readable", t("Easier to read")]] },
+    { key: "look_file", label: t("Share this look"), personal: true, part: "look-file",
+      hint: t("The look, accent colour, corners and font as a small file, for someone else or another server") },
+    { key: "card_size", label: t("Card size"), group: t("Cards and pages"), inline: true,
       options: [["small", t("Small")], ["medium", t("Medium")], ["large", t("Large")]] },
     { key: "grid_columns", label: t("Grid columns"), personal: true,
       hint: t("Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"),
@@ -3207,6 +3228,12 @@ function shotView() {
   };
 }
 
+/* The theme and the look (#604) are shown at once and saved one after the other (settingsView's changeLook()).
+   saved: what the server has. Not in Alpine's data: a Promise can't be proxied. */
+const LOOK_KEYS = ["theme", "look", "accent_color", "corners", "ui_font"];
+const lookNow = () => Object.fromEntries(LOOK_KEYS.map((k) => [k, settings[k]]));
+const lookSaving = { queue: Promise.resolve(), pending: 0, failed: false, saved: {} };
+
 function settingsView() {
   let providerSaving = Promise.resolve();  // the sources' order saves, one after the other (moveProvider)
   let providerPending = 0;  // how many of them haven't answered yet
@@ -3470,6 +3497,7 @@ function settingsView() {
       let v = picked;
       if (v === "true" || v === "false") v = v === "true";
       else if (typeof v === "string" && /^\d+(\.\d+)?$/.test(v)) v = +v;  // e.g. 0.5 seconds
+      if (LOOK_KEYS.includes(key)) return this.setLook({ [key]: v });
       try {
         await api("/api/settings", { method: "PUT", body: { [key]: v } });
       } catch (e) {
@@ -3480,10 +3508,87 @@ function settingsView() {
       }
       // the page is drawn in its language on the server: draw it again, staying where we are
       if (key === "language") { location.reload(); return; }
-      if (key === "theme") setTheme(v);
       await loadSettings();
       if (["title_language", "library_listing", "library_page_size", "grid_columns"].includes(key)) this.$store.app.libraryDirty++;
       toast(t("Saved"));
+    },
+    /* ---- the look (#604): shown at once, then saved; when that fails it goes back to what's saved ---- */
+    get ownAccent() {
+      const v = this.st.accent_color;
+      return !!v && !SETTING_ROWS.display.find((r) => r.key === "accent_color").options.some(([x]) => x === v);
+    },
+    // a look made for one theme brings that theme along, unless the theme follows the device
+    withTheme(values) {
+      const theme = MVLook.HOME[values.look];
+      return theme && settings.theme !== "auto" && settings.theme !== theme ? { ...values, theme } : values;
+    },
+    pickLook(look) { return this.setLook(this.withTheme({ look })); },
+    showLook(values) {
+      Object.assign(settings, values);
+      for (const [k, v] of Object.entries(values)) this.st[k] = String(v);
+      setTheme(settings.theme);
+    },
+    /* The colour of one's own, in the browser's picker. It starts at the accent in use; while it's open a colour
+       is shown, not saved. Closing it with the colour it started at, or cancelling, is no pick: what's picked
+       shows again. Browsers say a cancel in their own ways, so the field getting or losing the focus does it
+       too: after a real pick that changes nothing, since the pick is in the settings by then. */
+    accentFrom: "",
+    startAccent(field) {
+      const v = settings.accent_color, shown = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      field.value = this.accentFrom = [v, shown, "#ff7a45"].find((c) => /^#[0-9a-f]{6}$/i.test(c)).toLowerCase();
+    },
+    previewAccent(accent_color) {
+      if (accent_color === this.accentFrom) this.endAccent();
+      else MVLook.apply({ ...settings, accent_color });
+    },
+    endAccent() { MVLook.apply(settings); },
+    pickAccent(accent_color) {
+      if (accent_color === this.accentFrom) this.endAccent();
+      else this.setLook({ accent_color });
+    },
+    /* One change of the look: its values show at once and `send` saves it, one after the other. When the last one
+       is through, what shows is what the server has: a change that failed is gone, the ones after it aren't.
+       Whether it was saved, and nothing before it in this row failed. */
+    changeLook(send, values = {}) {
+      if (!lookSaving.pending++) Object.assign(lookSaving, { saved: lookNow(), failed: false });
+      if (Object.keys(values).length) this.showLook(values);
+      const turn = lookSaving.queue.then(async () => {
+        try {
+          const now = await send();
+          for (const k of LOOK_KEYS) if (k in now) lookSaving.saved[k] = now[k];
+        } catch (e) {
+          lookSaving.failed = true;
+          toast(e.message, 6000, "error");
+        }
+        lookSaving.pending--;
+        const { saved, pending, failed } = lookSaving;
+        if (!pending && LOOK_KEYS.some((k) => settings[k] !== saved[k])) this.showLook(saved);
+        return !failed;
+      });
+      lookSaving.queue = turn;
+      return turn;
+    },
+    async setLook(values) {
+      const saved = await this.changeLook(() => api("/api/settings", { method: "PUT", body: values }).then(() => values), values);
+      if (saved && !lookSaving.pending) toast(t("Saved"));
+    },
+    async importLook(ev) {
+      const file = ev.target.files[0];
+      ev.target.value = "";  // picking the same file again is a change too
+      if (!file) return;
+      let look = null;
+      try { if (file.size < 10000) look = JSON.parse(await file.text()); } catch { /* not JSON: said below */ }
+      if (!look || typeof look !== "object" || Array.isArray(look)) {
+        return toast(t("This file isn't a look saved from MangaVibe"), 6000, "error");
+      }
+      // the server checks every value
+      if (!await this.changeLook(() => api("/api/look", { method: "PUT", body: look }))) return;
+      const more = this.withTheme({ look: settings.look });
+      if (more.theme) await this.setLook(more);
+      else toast(t("Saved"));
+    },
+    async resetLook() {
+      if (await this.changeLook(() => api("/api/look", { method: "DELETE" }))) toast(t("The default look is back"));
     },
     async rescan(lib) {
       const r = await api(lib ? `/api/libraries/${lib.id}/scan` : "/api/scan", { method: "POST" })

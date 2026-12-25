@@ -6,6 +6,7 @@ The choices here are the ones Settings offers (SETTING_ROWS in app.js; tests/tes
 them): a new choice goes in both. Values saved before there was a rule aren't touched."""
 
 import math
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -88,6 +89,18 @@ def _language(setting: str, v: Any) -> str:
     return str(one_of("auto", *i18n.languages())(setting, v))
 
 
+COLOR = re.compile(r"#[0-9a-f]{6}", re.I)
+
+
+def _accent_color(setting: str, v: Any) -> str:
+    """The look's own, or a colour as #rrggbb: nothing else, since it ends up in the page's styles."""
+    if v == "default":
+        return "default"
+    if not isinstance(v, str) or not COLOR.fullmatch(v):
+        raise SettingError(t("{setting}: default, or a colour like {example}", setting=setting, example="#ff7a45"))
+    return v.lower()
+
+
 def _home_layout(setting: str, v: Any) -> dict:
     from app.api.home import clean_layout  # it needs system.py, which needs this module
 
@@ -123,6 +136,10 @@ RULES: dict[str, Rule] = {
     "language": _language,
     "title_language": one_of("english", "romaji", "native"),
     "theme": one_of("dark", "light", "auto"),
+    "look": one_of("default", "black", "paper", "contrast"),
+    "accent_color": _accent_color,
+    "corners": one_of("square", "soft", "round"),
+    "ui_font": one_of("default", "system", "readable"),
     "card_size": one_of("small", "medium", "large"),
     "grid_columns": one_of("auto", 4, 5, 6, 8, 10, 12),
     "page_width": one_of("contained", "full"),
