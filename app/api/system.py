@@ -114,6 +114,8 @@ DEFAULT_SETTINGS = {
     "reader_split_order": "right",  # right | left | auto (the book's page order): a split page's first half (#418)
     "reader_scroll_speed": 5,  # vertical mode's auto-scroll (#399): step 1 (slow) ... 10 (fast)
     "reader_scroll_touch": "resume",  # resume | pause: auto-scroll after a touch or a scroll by hand
+    # the reader's keyboard shortcuts (#610): {action: [keys]}, only the ones changed (js/keys.js has the actions)
+    "reader_keys": {},
     "auto_match": True,  # match new series automatically
     "match_threshold": 90,  # auto-accept score (0-100)
     # the metadata sources' order (plugin ids, Settings → Metadata, #502): the first is the main source;
@@ -352,6 +354,7 @@ PERSONAL_SETTINGS = {
     "reader_split_order",
     "reader_scroll_speed",
     "reader_scroll_touch",
+    "reader_keys",
     # the library page's own "per page" picker and grid/list switch, there for everyone
     "library_page_size",
     "library_view",

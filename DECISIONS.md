@@ -2754,6 +2754,19 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Picking the filters is the library itself with a bar above it**, not a second filter form in Settings.
 - **Saved searches stays a plugin apart**: it can add a row with `MangaVibe.home.addRow()`.
 
+## Keyboard shortcuts in the reader (#610)
+
+- **One list of actions** (`app/web/static/js/keys.js`): the host turns a key into an action and gives the image reader
+  the action, so no reader names keys. A plugin's reader of its own keeps its own keys, and can ask for the action.
+- **Only the changed actions are saved** (`reader_keys`), so a new default reaches everyone who didn't pick otherwise. A
+  default key that someone gave to another action stays with that one.
+- **Two actions clash only when both can happen**: one key can be Next page in Pages mode and something else in Vertical
+  mode. While auto-scroll runs, its own keys go first, which is how ↑ and ↓ change the speed only then.
+- **Letters go by what the key writes, not by where it is**, so AZERTY and Dvorak keep their letters. Only a letter of
+  another alphabet is taken as the Latin one of that key.
+- **Esc, Tab, F5, F11, F12 and anything with Ctrl, Alt or Cmd can't be picked**: they close, move the focus or are the
+  browser's.
+
 ## A look of your own: colours, corners and font (#604)
 
 - **Four ordinary personal settings** (`look`, `accent_color`, `corners`, `ui_font`), so they're inherited like the

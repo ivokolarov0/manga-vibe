@@ -32,6 +32,7 @@ def test_a_wrong_value_is_refused_and_named(client, key):
             "reader_autohide": "Hide controls after",
             "home_layout": "Home page rows",
             "metadata_order": "Metadata sources' order",
+            "reader_keys": "Keyboard shortcuts",
         }.get(key, key)
         assert r.json()["detail"].startswith(named + ":")
     assert client.get("/api/settings").json() == before
