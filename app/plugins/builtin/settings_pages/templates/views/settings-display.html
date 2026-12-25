@@ -18,8 +18,23 @@
                        draggable="true" @dragstart="dragStart($event, s)" @dragenter.prevent="dragOver(s)" @dragover.prevent @drop.prevent="dragEnd()" @dragend="dragEnd()">
                     <svg class="ic grip" aria-hidden="true"><use href="#i-grip"/></svg>
                     <span class="label"><span x-text="s.title"></span>
-                      <small x-text="s.hidden ? t('Hidden') : (s.plugin ? t('From a plugin') : '')" x-show="s.hidden || s.plugin"></small></span>
+                      <small :class="{ warn: s.own?.problem }" x-text="hint(s)" x-show="hint(s)"></small></span>
                     <span class="home-row-tools">
+                      <!-- one's own row, from a library filter (#605) -->
+                      <template x-if="s.own">
+                        <div class="menu" x-data="{ open: false }" x-menu="open">
+                          <button type="button" class="iconbtn" :aria-label="t('Change {row}', { row: s.title })" x-tooltip="t('More')">
+                            <svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button>
+                          <div class="menu-pop" x-show="open" x-transition.opacity x-cloak>
+                            <button type="button" @click="open = false; renameRow(s)">
+                              <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>{{ t("Rename") }}</button>
+                            <button type="button" @click="open = false; editRow(s)">
+                              <svg class="ic" aria-hidden="true"><use href="#i-filter"/></svg>{{ t("Change the filters") }}</button>
+                            <button type="button" @click="open = false; removeRow(s)">
+                              <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>{{ t("Remove") }}</button>
+                          </div>
+                        </div>
+                      </template>
                       <button type="button" class="iconbtn" :aria-disabled="String(i === 0)" @click="move(i, -1)"
                               :aria-label="t('Move {row} up', { row: s.title })" x-tooltip="t('Up')"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
                       <button type="button" class="iconbtn" :aria-disabled="String(i === sections.length - 1)" @click="move(i, 1)"
@@ -28,6 +43,11 @@
                     </span>
                   </div>
                 </template>
+              </div>
+              <div class="home-rows-add">
+                <button type="button" class="btn small" @click="addRow()" aria-describedby="home-rows-add-hint">
+                  <svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>{{ t("Add a row") }}</button>
+                <small id="home-rows-add-hint" class="muted">{{ t("Opens the library: pick filters and a sort, and they become a row") }}</small>
               </div>
             </div>
           </div>

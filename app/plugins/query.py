@@ -37,8 +37,12 @@ __all__ = ["ListQuery", "values", "number", "day", "day_range", "time_zone", "fl
 class ListQuery:
     """The library list being built. Change `query` (filter, join); don't take conditions away."""
 
-    def __init__(self, db: Session, query: Query[Series], lang: str) -> None:
+    def __init__(self, db: Session, query: Query[Series], lang: str, shared: dict[str, Any] | None = None) -> None:
         self.db = db
+        # for something slow a filter works out that doesn't depend on its values (Plugin API 99): the rows of one
+        # Home load get the same dict, so it's worked out once; any other list gets an empty one. Start the
+        # key with the plugin's id
+        self.shared: dict[str, Any] = {} if shared is None else shared
         self.query = query  # on models.Series
         self.lang = lang  # the title language picked in Settings -> Display
         # the displayed title in lower case (as the cards show it), for sorting and the first letter

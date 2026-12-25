@@ -11,8 +11,8 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
-from sqlalchemy import and_, func, insert, or_, update
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, and_, func, insert, or_, update
+from sqlalchemy.orm import Query, Session
 
 from app.api import filters
 from app.contracts import LibraryQuery
@@ -109,6 +109,29 @@ def library_schema(db: Session = Depends(get_db)) -> dict:
     }
 
 
+def library_query(
+    db: Session, request: Request, *only: ColumnElement[bool], shared: dict[str, Any] | None = None
+) -> tuple[Query[Series], str]:
+    """The series the library lists for this request's query parameters (filters, sort, and what plugins add,
+    e.g. shelf=3), in order, and the title language it's in. The library page (GET /api/series) and people's own
+    rows on Home (app/api/home_rows.py) both ask this, so a row and its "See all" show the same. `only`: more
+    conditions of the caller's. `shared`: ListQuery.shared, the same dict for several queries of one request."""
+    # what may be seen at all: the core's, never the filter plugin's (e.g. a locked library)
+    core = [Series.missing_since.is_(None), *visible_series(db, request), *only]
+    base = db.query(Series).filter(*core)
+    lq = ListQuery(db, base, title_lang(db), shared)
+
+    def run(plugin: LibraryQuery, ctx: Context) -> list:
+        lq.query, lq._reading = base, None  # from the start again if the one before failed
+        plugin.filter_query(ctx, lq, request.query_params)
+        return list(plugin.sort_order(ctx, lq, request.query_params) or [])
+
+    order = _ask_query_plugin(db, "filter_query", run) or []
+    # the core's conditions again, in case the plugin built a new query; the last sorts keep the order
+    # stable for paging
+    return lq.result().filter(*core).order_by(*order, lq.title, Series.id), lq.lang
+
+
 @router.get("/series")
 def list_series(
     request: Request,
@@ -120,27 +143,12 @@ def list_series(
 ) -> dict:
     """Library grid. What it can be filtered and sorted by is the library-query plugin's (#204; the
     built-in one: q, genre, exclude, read, pub, match, format, have, fav, letter, chapters_min/max,
-    volumes_min/max, length_unknown, year_min/max, score_min, sort, order; GET /api/library/schema).
+    volumes_min/max, length_unknown, year_min/max, score_min, sort, order, seed; GET /api/library/schema).
     Plugins narrow it further (filters.visible_series), e.g. the libraries plugin's shelf=<id>.
     library=<id>: one library folder.
     ids_only=true: just {"ids": [...]} of every match, in order (multi-select's "Select all")."""
     limit = max(1, min(limit, 200))
-    # what may be seen at all: the core's, never the filter plugin's (e.g. a locked library)
-    core = [Series.missing_since.is_(None), *visible_series(db, request)]
-    if library:
-        core.append(Series.library_id == library)
-    base = db.query(Series).filter(*core)
-    lq = ListQuery(db, base, title_lang(db))
-
-    def run(plugin: LibraryQuery, ctx: Context) -> list:
-        lq.query, lq._reading = base, None  # from the start again if the one before failed
-        plugin.filter_query(ctx, lq, request.query_params)
-        return list(plugin.sort_order(ctx, lq, request.query_params) or [])
-
-    order = _ask_query_plugin(db, "filter_query", run) or []
-    # the core's conditions again, in case the plugin built a new query; the last sorts keep the order
-    # stable for paging
-    query = lq.result().filter(*core).order_by(*order, lq.title, Series.id)
+    query, lang = library_query(db, request, *([Series.library_id == library] if library else []))
     if ids_only:
         return {"ids": [sid for (sid,) in query.with_entities(Series.id)]}
     # Only ids are sorted (sorting whole rows, descriptions and all, was most of the time), and the
@@ -149,7 +157,7 @@ def list_series(
     ids = [sid for sid, _ in rows]
     total = rows[0][1] if rows else query.count()
     found = {s.id: s for s in db.query(Series).filter(Series.id.in_(ids))} if ids else {}
-    items = library_cards(db, [found[sid] for sid in ids], lq.lang)
+    items = library_cards(db, [found[sid] for sid in ids], lang)
     nxt = cursor + len(rows)
     return {"items": items, "next_cursor": nxt if nxt < total else None, "total": total}
 

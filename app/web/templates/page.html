@@ -54,6 +54,17 @@
 {% block library %}
     <!-- ============ library: the view:library plugin's (built in: Library page), from MangaVibe.library ============ -->
     <section id="library-view" class="view" x-show="$store.app.view === 'library'" x-cloak>
+      <!-- picking the filters for a row of one's own on Home (#605), from Settings → Display. Here, not in the
+           view: it's there whichever plugin draws the library -->
+      <div class="home-row-bar" x-show="$store.library.homeRow" x-cloak role="group" aria-label="{{ t('Your row on Home') }}">
+        <svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>
+        <span class="text" role="status" x-text="$store.library.homeRowText"></span>
+        <span class="btn-row">
+          <button type="button" class="btn small" @click="$store.library.cancelHomeRow()">{{ t("Cancel") }}</button>
+          <button type="button" class="btn small primary" @click="$store.library.saveHomeRow()"
+                  x-text="$store.library.homeRow?.id ? t('Save') : t('Add to Home')"></button>
+        </span>
+      </div>
       {{ view("library") }}
     </section>
 {% endblock %}

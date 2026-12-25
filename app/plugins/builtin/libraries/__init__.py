@@ -92,6 +92,21 @@ class Libraries(Plugin):
             conds.append(core.shelf_column() == shelf)
         return conds
 
+    list_params = ["shelf"]
+
+    def list_param(self, ctx: Context, request: Request, key: str, value: str, /) -> str:
+        """The library a row on Home is limited to: its name, "" while it's the only one (then the row is
+        for all of them, also the ones added later)."""
+        db = ctx.db
+        hidden = core.hidden_ids(db)
+        there = {s.id: s for s in db.query(Shelf) if s.id not in hidden}
+        shelf = there.get(int(value)) if value.isdecimal() else None
+        if shelf is None:
+            raise ValueError(t("Its library is gone, or this account may not see it"))
+        if shelf.id in core.locked_for(db, request):
+            raise ValueError(t("{library} is locked", library=shelf.name))
+        return shelf.name if len(there) > 1 else ""
+
     def series_info(self, ctx: Context, series: Series, /) -> dict | None:
         """The library it shows in: its own (moved by hand) or its folder's."""
         db = ctx.db
