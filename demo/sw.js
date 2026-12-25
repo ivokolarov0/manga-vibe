@@ -6,7 +6,7 @@
      each sort gave when the demo was built, combined here.
    - GET /api/home and /api/home/sections (the Home page) are the recorded rows, in the order and with
      the rows hidden that the visitor picked in Settings → Display.
-   - Plugin switches, settings, reading progress, favorites, reading status, bookmarks, New books'
+   - Plugin switches, settings, the menu's order, names and first page, reading progress, favorites, reading status, bookmarks, New books'
      "seen" and the series taken off Want to read are kept in this worker's memory only: they last
      until the browser stops the worker (closing the tab, or after a while). Nothing is saved anywhere.
    - Everything else that would change something (deleting, editing, installing, uploading...) is
@@ -38,6 +38,7 @@ function load() {
           marks: {}, seen: false, unwanted: [] };
     S.plugins = await recordedJson("GET /api/plugins");
     S.settings = await recordedJson("GET /api/settings");
+    S.menu = await recordedJson("GET /api/menu");
     return S;
   })().catch((e) => { loading = null; throw e; });
   return loading;
@@ -225,6 +226,7 @@ async function handle(request, url) {
     if (path === "/api/series") return seriesList(url);
     if (path === "/api/plugins") return json(S.plugins);
     if (path === "/api/settings") return json(S.settings);
+    if (path === "/api/menu") return json(S.menu);
     if (path === "/api/look/file") {  // the look as a file (#604); demo.js saves it
       const { look, accent_color, corners, ui_font } = S.settings;
       return json({ kind: "mangavibe-look", look, accent_color, corners, ui_font });
@@ -286,6 +288,10 @@ async function handle(request, url) {
     for (const k of Object.keys(b)) if (k in S.settings && k !== "me") S.settings[k] = b[k];
     return json(S.settings);
   }
+  if (method === "PUT" && path === "/api/menu") {  // Settings → Display → Menu; its links are refused below
+    Object.assign(S.menu, await body());
+    return json(S.menu);
+  }
   // the look as a whole (#604): a file's, or the default again
   if (path === "/api/look" && (method === "PUT" || method === "DELETE")) {
     const usual = { look: "default", accent_color: "default", corners: "soft", ui_font: "default" };
@@ -342,6 +348,9 @@ async function page() {
   const look = JSON.stringify(S.settings).replace(/</g, "\\u003c");
   html = html.replace("</head>", () => `<script>MVLook.apply(${look})</script>\n<link rel="stylesheet" href="${BASE}demo.css">\n</head>`)
              .replace("</body>", `<script src="${BASE}demo.js"></script>\n</body>`);
+  // the menu as the visitor arranged it, over the recorded one: read when Alpine starts, after the whole page
+  const menu = JSON.stringify(S.menu).replaceAll("<", "\\u003c");
+  html = html.replace("</body>", () => `<script>window.MV_MENU = ${menu};</script>\n</body>`);
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 

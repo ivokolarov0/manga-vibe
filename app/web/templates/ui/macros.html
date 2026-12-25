@@ -63,20 +63,49 @@
 {#- The Settings button with the Needs attention count: what a top bar (view:nav) must have, as
     settings_link() (the page gives it to the nav view and checks it's there). settings_link(nav=True): as
     an entry of the Library / Continue bar instead, its icon in a .nav-ic pill and "Settings" under it (the
-    sidebar's). -#}
-{% macro settings_link_markup(nav=False) -%}
+    sidebar's), where the person may have given it another name (`name`, #606). -#}
+{% macro settings_link_markup(nav=False, name=None) -%}
+{% set renamed = "$store.app.menu.names.settings ? $store.app.settingsName : " if nav else "" %}
 <a href="#/settings" id="settings-link"{% if not nav %} class="iconbtn"{% endif %} :class="{ active: $store.app.view === 'settings' }"
    :aria-current="$store.app.view === 'settings' ? 'page' : null"
-   :aria-label="$store.app.attentionCount ? t('Settings, {n} need attention', { n: $store.app.attentionCount }) : t('Settings')"
-   x-tooltip="$store.app.attentionCount ? t('Settings ({n} need attention)', { n: $store.app.attentionCount }) : t('Settings')">
+   :aria-label="{{ renamed }}$store.app.attentionCount ? t('Settings, {n} need attention', { n: $store.app.attentionCount }) : t('Settings')"
+   x-tooltip="{{ renamed }}$store.app.attentionCount ? t('Settings ({n} need attention)', { n: $store.app.attentionCount }) : t('Settings')">
 {% if nav %}
-  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="nav-label">{{ t("Settings") }}</span>
+  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="nav-label">{{ name or t("Settings") }}</span>
 {% else %}
   <svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg>
 {% endif %}
   <i id="att-count" x-show="$store.app.attentionCount" aria-hidden="true" x-cloak
      x-text="$store.app.attentionCount > 99 ? '99+' : $store.app.attentionCount"></i>
 </a>
+{%- endmacro %}
+
+{#- The person's menu (#606, app/api/menu.py), what a nav (view:nav) draws with nav_items(): `entries` are
+    nav_menu()'s (app/plugins/web.py), in their order. Each is in a box of its own (.nav-item, or a plugin's
+    .plugin-ui), which arrangeMenu() in app.js moves, hides and names when the person changes something, and puts
+    in the More sheet (sheets/menu.html) when a bar has no room for it: then the More button shows. -#}
+{% macro nav_items_markup(entries) -%}
+<div class="plugin-slot" data-slot="nav-items" data-menu>
+{% for e in entries %}
+{% if e.box %}
+{{ e.box }}
+{% else %}
+<div class="nav-item" data-nav-id="{{ e.id }}" data-name="{{ e.name }}" data-rank="{{ e.rank }}"{% if e.link %} data-link{% endif %}{% if e.hidden %} hidden{% endif %}>
+{% if e.id == "settings" %}
+{{ settings_link_markup(nav=True, name=e.shown) }}
+{% elif e.link %}
+<a href="{{ e.url }}" target="_blank" rel="noopener noreferrer"><span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-{{ e.icon }}"/></svg></span><span class="nav-label">{{ e.shown or e.name }}</span></a>
+{% else %}
+<a href="{{ e.href }}" :class="{ active: $store.app.view === '{{ e.id }}' }" :aria-current="$store.app.view === '{{ e.id }}' ? 'page' : null">
+  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-{{ e.icon }}"/></svg></span><span class="nav-label">{{ e.shown or e.name }}</span></a>
+{% endif %}
+</div>
+{% endif %}
+{% endfor %}
+</div>
+<button type="button" id="nav-more-btn" class="nav-entry" x-show="$store.app.menuMore" x-cloak aria-haspopup="dialog"
+        :aria-expanded="$store.app.sheet === 'menu'" @click="$store.app.sheet = 'menu'">
+  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></span><span class="nav-label">{{ t("More") }}</span></button>
 {%- endmacro %}
 
 {#- The notifications bell with the unread count, and its panel (#513): what a top bar (view:nav) should have, as

@@ -576,8 +576,8 @@ MangaVibe.onStart(() => {
 - **Getting there.** Link to `#/p/<key>`: an entry in the Sidebar (`nav-items`, with
   `:aria-current="MangaVibe.page() === '<key>' ? 'page' : null"` and the `active` class the same way), a Home
   row's `see_all`, a button. `category` (one of [Settings' categories](#settings-categories)) also lists it on
-  Settings' overview, as a row that opens the page: that's how it's found on phones, whose bar has no room
-  for more. `""` lists it nowhere.
+  Settings' overview, as a row that opens the page: there it's found with a nav that has no entry
+  for it. `""` lists it nowhere.
 - **Its old address.** A page that used to be a Settings page keeps working from bookmarks: `#/settings/<key>`
   goes to `#/p/<key>` while no Settings page has that key. So keep the key when you move one.
 - **Switched off or removed**, its address says the page isn't available (and how to get Home), never a blank
@@ -988,7 +988,7 @@ Settings. Plugin API 11.
 |---|---|
 | `home-top` | above Home, the library grid and Continue reading (the library tabs). Not inside a component: give your markup `x-data` |
 | `home-end` | the Home page, after its rows. Not inside a component of yours: give it `x-data`. For a row, [`home_sections`](#rows-on-the-home-page) is simpler. Plugin API 30 |
-| `nav-items` | the Sidebar's column, after Library and Continue (the libraries). Entries: `<a>` or `<button class="nav-entry">` with a `.nav-ic` and a `.nav-label`; a titled group: `.nav-section` with a `.nav-section-head`, shown in the column only. Give your markup `x-data`. A nav may leave this slot out (the top bar does). Plugin API 25 |
+| `nav-items` | the menu, after Library and Continue until the person moves it (Settings → Display → Menu, Plugin API 103): the Sidebar's column; on phones the bar, or its More sheet (the libraries: column only). All you put here is one entry. Entries: `<a>` or `<button class="nav-entry">` with a `.nav-ic` and a `.nav-label`; a titled group: `.nav-section` with a `.nav-section-head`, shown in the column only. Give your markup `x-data`. A nav may leave this slot out. Plugin API 25 |
 | `library-tools` | the library page's ⋯ menu, a row each (since Plugin API 97; before, in the bar after Filter / Sort / Letter): `<button class="tool">` with an icon and a `<span>`. A click closes the menu, unless it's in a `.menu` of your own there or you `preventDefault()` it; with `.on` the ⋯ button is marked too. Put a dialog it opens in `library-end` or `sheets`, not here: it would close with the menu |
 | `library-filters` | the row of filters on, after Clear all (the row shows while filters are on) |
 | `select-menu` | the ⋯ menu of the library's multi-select. `selCount`, `selMenu` and `bulk(action, msg, extra, url)` are there: `bulk` POSTs `{ ids, action, ...extra }` to your `url` and wants `{ done, skipped }` back |
@@ -1630,6 +1630,22 @@ Plugin API 86 (#513): **keep `{{ notifications_bell() }}`** too, the bell with t
 (`$store.app.unread`) and the panel of their notifications ([Notifications](#notifications)); both built-in
 navs have it in the top bar. Leaving it out isn't an error (the view is still drawn, and Settings → Plugins
 warns), but nobody can read their notifications then.
+Plugin API 103 (#606): **draw the entries with `{{ nav_items() }}`**, inside the `<nav>`. Each person arranges their
+menu in Settings → Display → Menu: the order, which entries are hidden, other names, links of their own. It gives
+all of them, already in that order: Home, Library, Continue, the `nav-items` slot's, the links and Settings (it
+counts as `settings_link()`; `nav_items(settings=False)` leaves Settings out, for a nav with that button
+elsewhere). Don't draw `slot("nav-items")` as well.
+- **An entry is a box with `display: contents`**, `.nav-item` or a plugin's `.plugin-ui`, with an `<a>` or a
+  `<button class="nav-entry">` in it (`.nav-ic`, `.nav-label`). What one plugin puts in `nav-items` is **one entry**,
+  known by the plugin's id: a group (`.nav-section`) moves as a whole. Its name in Settings is the text of its
+  `.nav-section-head span`, else its first `.nav-label`; a person's own name is written there.
+- **A nav whose `flex-direction` is `column` shows all of them; any other is a bar**, with room for five: what comes
+  after that is behind a **More** button (`#nav-more-btn`), in a sheet, though never Settings. Groups show in a
+  column only. A plugin's own CSS that hides its entry in `#bottomnav` on phones no longer does: what's in the bar has
+  room there.
+- The entries move between the bar and the sheet as they are, so don't rely on what's around yours.
+- A nav that still draws its own entries keeps working, but can't be arranged; Settings says so.
+
 Plugin API 98 (#603): the owner can have a name and a logo of their own. `{% from "ui/macros.html" import
 brand_mark %}`, then `{{ brand_mark() }}`, draws them as the link to Home (`a.brand`: `svg.logo` or
 `img.own-logo`, then a `span` with the name). In markup of your own they're `$store.app.brand`: `name` (may be
@@ -1905,7 +1921,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 102 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 103 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

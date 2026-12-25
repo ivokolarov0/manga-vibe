@@ -190,6 +190,7 @@ VIEWS = {
         "template": "views/nav.html",
         "slots": {"topbar": "buttons in the top bar (e.g. the account menu)"},
         "parts": {"settings_link": "the Settings button"},
+        "menu": True,  # given nav_items() too: the person's menu (#606, Plugin API 103), see part_functions()
         # given too, but leaving it out is only a warning: the notifications bell and its panel (Plugin API 86)
         "optional_parts": {"notifications_bell": "the notifications bell"},
     },
@@ -233,7 +234,8 @@ SLOTS = {
     "topbar": "the top bar, before the Settings button (e.g. the account menu)",
     "home-top": "above the library grid, Continue reading and Home (e.g. the library tabs)",
     "home-end": "the Home page, after its rows",
-    "nav-items": "the sidebar, after Library and Continue (e.g. the libraries); a nav may leave it out",
+    # drawn by nav_items() (nav_menu), where each plugin's is an entry the person can move and hide (#606)
+    "nav-items": "the menu, after Library and Continue (e.g. the libraries); a nav may leave it out",
     "library-tools": 'the library page\'s ⋯ menu, a row each (class="tool")',
     "library-filters": "the row of filters on, after Clear all (shown while filters are on)",
     "select-menu": "the ⋯ menu of the library's multi-select (can use bulk() and selCount)",
@@ -281,8 +283,11 @@ def render_index(safe: bool = False, template: str = "page.html") -> str:
             found.append(base)
     scripts = "\n".join(f'<script src="{script_url(p.id)}"></script>' for p in found if p.js)
     lists = attention_lists_of(plugins)
+    menu, nav_entries = nav_menu(plugins)
     return templates.get_template(template).render(
         slot=slot_function(plugins),
+        menu=menu,
+        nav_entries=nav_entries,
         safe=safe,
         view=view,
         plugin_scripts=Markup(scripts),
@@ -297,6 +302,34 @@ def render_index(safe: bool = False, template: str = "page.html") -> str:
         lang=i18n.current(),
         i18n={**i18n.catalog(i18n.current()).to_json(), "languages": i18n.languages()},
     )
+
+
+def nav_menu(plugins: list[Plugin]) -> tuple[dict, list[dict]]:
+    """The person's menu (app/api/menu.py state(), #606) and its entries in their order, for nav_items(): the
+    app's own, what each plugin has in the nav-items slot, and their links. An entry's `rank` is its place in the
+    default order, for app.js (arrangeMenu)."""
+    from app.api import menu
+
+    with SessionLocal() as db:
+        found = menu.state(db)
+    entries: list[dict] = [
+        {"id": "home", "name": i18n.t("Home"), "href": "#/", "icon": "home"},
+        {"id": "library", "name": i18n.t("Library"), "href": "#/library", "icon": "library"},
+        {"id": "continue", "name": i18n.t("Continue"), "href": "#/continue", "icon": "play"},
+        *({"id": f"plugin:{box[0]}", "plugin_box": box} for box in slot_boxes("nav-items", plugins)),
+        *({**link, "link": True} for link in found["links"]),
+        {"id": "settings", "name": i18n.t("Settings")},
+    ]
+    for rank, e in enumerate(entries):
+        e.update(rank=rank, hidden=e["id"] in found["hidden"], shown=found["names"].get(e["id"]))
+        e.setdefault("link", False)
+        e["box"] = None
+        if "plugin_box" in e:
+            pid, markup, order = e["plugin_box"]
+            more = f' data-rank="{rank}"' + (" hidden" if e["hidden"] else "")
+            e["box"] = Markup(ui_box(pid, markup, order, more))
+    by_id = {e["id"]: e for e in entries}
+    return found, [by_id[i] for i in menu.arranged(list(by_id), found["order"])]
 
 
 def attention_lists_of(plugins: Iterable[Plugin]) -> Attention:
@@ -563,8 +596,9 @@ def view_plugins(name: str, safe: bool = False) -> list[Plugin]:
     return [p for p in manager.doing(spec["job"]) if not safe or manager.is_builtin(p.id)]
 
 
-def part_functions(spec: dict, used: set[str]) -> dict[str, Callable[..., Any]]:
-    """The parts the page gives a view (e.g. settings_link()), each noting in `used` that it was drawn."""
+def part_functions(spec: dict, used: set[str], entries: list[dict]) -> dict[str, Callable[..., Any]]:
+    """The parts the page gives a view (e.g. settings_link()), each noting in `used` that it was drawn. A nav also
+    gets nav_items(): the person's menu (`entries`: nav_menu()'s), Settings in it unless settings=False."""
     macros = templates.get_template("ui/macros.html").module
 
     def part(name: str) -> Callable[..., Any]:
@@ -574,7 +608,13 @@ def part_functions(spec: dict, used: set[str]) -> dict[str, Callable[..., Any]]:
 
         return draw
 
-    return {name: part(name) for name in [*spec.get("parts", {}), *spec.get("optional_parts", {})]}
+    def nav_items(settings: bool = True) -> Any:
+        if settings:
+            used.add("settings_link")
+        return part("nav_items")([e for e in entries if settings or e["id"] != "settings"])
+
+    out = {name: part(name) for name in [*spec.get("parts", {}), *spec.get("optional_parts", {})]}
+    return {**out, "nav_items": nav_items} if spec.get("menu") else out
 
 
 def draw_view(plugin: Plugin, spec: dict, context: dict) -> tuple[Markup, set[str], set[str]]:
@@ -588,7 +628,7 @@ def draw_view(plugin: Plugin, spec: dict, context: dict) -> tuple[Markup, set[st
         return page_slot(name)
 
     markup = templates.get_template(f"@{plugin.id}/{spec['template']}").render(
-        {**context, "slot": slot, **part_functions(spec, parts)}
+        {**context, "slot": slot, **part_functions(spec, parts, context.get("nav_entries") or [])}
     )
     return Markup(markup), slots, parts
 
@@ -690,17 +730,22 @@ def slot_markup(slot: str, plugins: list[Plugin], nested: bool = True) -> str:
     (app.js), in their order. The slot stays in the page (display: contents), so a plugin switched on
     later can be added to it. A plugin's markup can hold slots for others (e.g. account-row): with
     `nested`, those are filled too (one level)."""
+    parts = [ui_box(*box) for box in slot_boxes(slot, plugins, nested)]
+    return f'<div class="plugin-slot" data-slot="{slot}">{"".join(parts)}</div>'
+
+
+def slot_boxes(slot: str, plugins: list[Plugin], nested: bool = True) -> list[tuple[str, str, int]]:
+    """What goes in a slot, in order: [(plugin id, its markup, its order)] (slot_markup)."""
     if slot == "pages":  # the plugins' own pages (Plugin API 66)
         owners = page_owners(plugins)
         entries = [(p.id, pages_markup(p, owners), DEFAULT_ORDER) for p in plugins]
     else:
         entries = [(p.id, *slot_entry(p.html[slot])) for p in plugins if slot in p.html]
-    parts = [
-        ui_box(pid, fill_slots(m, plugins) if nested else m, order)
+    return [
+        (pid, fill_slots(m, plugins) if nested else m, order)
         for pid, m, order in sorted(entries, key=lambda e: e[2])
         if m
     ]
-    return f'<div class="plugin-slot" data-slot="{slot}">{"".join(parts)}</div>'
 
 
 def fill_slots(markup: str, plugins: list[Plugin]) -> str:
@@ -712,9 +757,10 @@ def fill_slots(markup: str, plugins: list[Plugin]) -> str:
     return markup
 
 
-def ui_box(plugin_id: str, markup: str, order: int) -> str:
+def ui_box(plugin_id: str, markup: str, order: int, more: str = "") -> str:
+    """`more`: attributes of the box's own, as markup."""
     return (
-        f'\n<div class="plugin-ui" data-plugin="{html_lib.escape(plugin_id)}" data-order="{order}">'
+        f'\n<div class="plugin-ui" data-plugin="{html_lib.escape(plugin_id)}" data-order="{order}"{more}>'
         f"\n{markup.strip()}\n</div>"
     )
 

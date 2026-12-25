@@ -1,6 +1,6 @@
 /* The sidebar (nav-sidebar plugin, templates/views/nav.html). Loaded outside the layers, so it wins over
    layout.css's #topbar and #bottomnav. Phones and narrow windows: the usual Library / Continue bar (at the
-   bottom, or under the top bar), Settings its third entry. From 900px: a column on the left. */
+   bottom, or under the top bar), with a More button for what doesn't fit. From 900px: a column on the left. */
 
 :root:has(#bottomnav.sidebar) {
   --sidebar-width: 236px;
@@ -37,16 +37,6 @@
    in the bar on phones there's no room (the libraries keep their tabs there) */
 #bottomnav.sidebar .nav-section {
   display: none;
-}
-
-/* an entry that's a button (it does something rather than open a page): looks like the links (the bar's
-   sizes are layout.css's, the column's below) */
-#bottomnav.sidebar button.nav-entry {
-  background: none;
-  border: 0;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
 @media (min-width: 900px) {
@@ -261,9 +251,16 @@
       }
     }
 
-    /* Settings at the end of the column, under a line, its count on the right */
-    & #settings-link {
-      position: relative;
+    /* a long name (the person can give one, #606) is cut off before the + button */
+    & .nav-section-head span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Settings last (as it is until the person moves it): at the end of the column, under a line */
+    & .nav-item:not(:has(~ :not([hidden]))) > #settings-link {
       margin-top: auto;
 
       &::before {
@@ -275,7 +272,10 @@
         height: 1px;
         background: var(--border);
       }
+    }
 
+    /* its count on the right */
+    & #settings-link {
       & .nav-ic .ic {
         transition: transform 0.5s var(--ease);
       }

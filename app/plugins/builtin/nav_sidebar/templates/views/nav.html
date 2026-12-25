@@ -1,5 +1,5 @@
 {#- The sidebar (view:nav). The same contract as the top bar's (docs/PLUGINS.md, "The view:nav job"): keep
-    {{ settings_link() }}, here as a nav entry (nav=True), {{ notifications_bell() }} (in the top bar) and the
+    {{ settings_link() }}, here one of nav_items()'s entries, {{ notifications_bell() }} (in the top bar) and the
     topbar slot; hide while reading.
 
     The top bar is the built-in one's (#topbar, so its styles and the sticky offsets under it still apply),
@@ -21,16 +21,10 @@
     {{ notifications_bell() }}
   </header>
 
-  <!-- ============ the sidebar: Library, Continue, what plugins add and, at the end, Settings ============ -->
+  <!-- ============ the sidebar: the menu as the person arranged it (Settings → Display → Menu) ============ -->
   <nav id="bottomnav" class="sidebar" x-data x-show="$store.app.view !== 'read'" aria-label="{{ t('Main') }}">
-    <a href="#/" :class="{ active: $store.app.view === 'home' }" :aria-current="$store.app.view === 'home' ? 'page' : null">
-      <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg></span><span class="nav-label">{{ t('Home') }}</span></a>
-    <a href="#/library" :class="{ active: $store.app.view === 'library' }" :aria-current="$store.app.view === 'library' ? 'page' : null">
-      <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg></span><span class="nav-label">{{ t('Library') }}</span></a>
-    <a href="#/continue" :class="{ active: $store.app.view === 'continue' }" :aria-current="$store.app.view === 'continue' ? 'page' : null">
-      <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><span class="nav-label">{{ t('Continue') }}</span></a>
-    {#- what plugins add (e.g. the libraries): entries (<a> or <button class="nav-entry">, with .nav-ic and
-        .nav-label) and titled groups (.nav-section, shown in the column only). See sidebar.css -#}
-    {{ slot("nav-items") }}
-    {{ settings_link(nav=True) }}
+    {#- the app's entries, what plugins add (the nav-items slot: entries, <a> or <button class="nav-entry"> with
+        .nav-ic and .nav-label, and titled groups, .nav-section, shown in the column only), the person's links and
+        Settings, in the order they picked (#606). See sidebar.css -#}
+    {{ nav_items() }}
   </nav>

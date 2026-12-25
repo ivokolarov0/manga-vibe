@@ -46,6 +46,7 @@ from app.api import (
     edit,
     home,
     look,
+    menu,
     notifications,
     series,
     system,
@@ -360,6 +361,7 @@ app.include_router(edit.router)
 app.include_router(update.router)
 app.include_router(backup.router)
 app.include_router(home.router)
+app.include_router(menu.router)
 app.include_router(bookmarks.router)
 app.include_router(notifications.router)
 app.include_router(look.router)

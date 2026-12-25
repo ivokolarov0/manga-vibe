@@ -1,0 +1,38 @@
+  <!-- ============ the menu (#606): what the bar on phones has no room for, behind its More button.
+       arrangeMenu() in app.js moves the entries here and back, so they're the same ones ============ -->
+  <div class="sheet" x-data x-show="$store.app.sheet === 'menu'" x-cloak x-dialog="$store.app.sheet = null">
+    <div>
+      <div class="sheet-head"><b>{{ t("More") }}</b>
+        <button type="button" class="btn small" @click="$store.app.sheet = null">{{ t("Done") }}</button></div>
+      <nav id="nav-more-list" aria-label="{{ t('More') }}"
+           @click="$event.target.closest('a, button') && ($store.app.sheet = null)"></nav>
+    </div>
+  </div>
+
+  <!-- ============ a link of one's own in the menu: add or change one (Settings → Display → Menu).
+       menuLink() in app.js ============ -->
+  <div class="modal" x-data="menuLink()" x-show="link" x-cloak x-dialog="close()" data-kit-options="{ focus: 'field' }">
+    <div class="small-dialog"><form class="menu-link" novalidate @submit.prevent="save()">
+      <div class="sheet-head"><b x-text="link?.id ? t('Change the link') : t('Add a link')"></b>
+        <span class="btn-row"><button type="button" class="btn small" @click="close()">{{ t("Cancel") }}</button>
+          <button type="submit" class="btn small primary" :class="{ busy }" x-text="link?.id ? t('Save') : t('Add')"></button></span></div>
+      <div class="field" x-field>
+        <label>{{ t("Name") }}</label>
+        <input type="text" maxlength="40" autocomplete="off" x-model="name" placeholder="{{ t('e.g. Jellyfin') }}">
+      </div>
+      <div class="field" x-field>
+        <label>{{ t("Address") }}</label> <small class="hint">{{ t("Opens in a new tab") }}</small>
+        <input type="url" maxlength="2000" autocomplete="off" x-model="url" placeholder="{{ t('e.g. {address}', address='https://jellyfin.example.com') }}">
+        <p class="error" x-show="error" x-text="error"></p>
+      </div>
+      <h3 id="menu-link-icon">{{ t("Icon") }}</h3>
+      <div class="menu-icons" x-choice aria-labelledby="menu-link-icon">
+        <template x-for="i in $store.app.menu.icons" :key="i.key">
+          <button type="button" :class="{ on: icon === i.key }" @click="icon = i.key" :aria-label="i.label" :title="i.label"
+                  x-html="navIcon(i.key)"></button>
+        </template>
+      </div>
+      <label class="row" x-show="!link?.id && $store.app.admin && $store.app.accounts">
+        <input type="checkbox" class="switch" role="switch" x-model="everyone"> {{ t("In everyone's menu; each person can hide it") }}</label>
+    </form></div>
+  </div>
