@@ -50,25 +50,88 @@
 .shelf-icon {
   display: inline-flex;
 
-  #bottomnav & {
+  :is(#bottomnav, .look-entry) & {
     color: color-mix(in oklab, var(--dot) 62%, var(--text));
   }
 }
 
-/* Settings > Libraries: how a library looks (#608). The controls, and beside them its card on Home; under each
-   other where there's no room for both */
+/* Settings > Libraries: how a library looks (#608), a part per place it shows in. In each the controls, and beside
+   them that place as it is now; under each other where there's no room for both */
 .shelf-card {
   container-type: inline-size;
 }
 
 .shelf-look {
-  display: grid;
-  gap: 20px;
-  padding: 6px 16px 18px;
+  & .look-part {
+    display: grid;
+    gap: 14px 32px;
+    align-items: start;
+    padding: 16px;
+    border-top: 1px solid var(--border);
 
-  @container (width >= 660px) {
-    grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-    gap: 32px;
+    @container (width >= 660px) {
+      grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+    }
+  }
+
+  & .look-title {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 2px;
+
+    & b {
+      font-size: 15px;
+    }
+  }
+
+  /* the library as the sidebar shows it (nav_sidebar/sidebar.css) */
+  & .look-entry {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+
+  & .look-entry-ic {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+
+    & .ic {
+      width: 19px;
+      height: 19px;
+    }
+  }
+
+  & .look-entry-dot {
+    width: 9px;
+    height: 9px;
+    background: var(--dot);
+    border-radius: 3px;
+    forced-color-adjust: none;
+  }
+
+  & .look-entry-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & .look-entry-num {
+    margin-left: auto;
+    color: var(--faint);
+    font-size: 12.5px;
+    font-weight: 500;
   }
 
   & .look-controls {
@@ -78,8 +141,7 @@
     min-width: 0;
   }
 
-  & .look-control,
-  & .look-preview {
+  & .look-control {
     display: grid;
     align-content: start;
     justify-items: start;
@@ -175,10 +237,6 @@
       width: 18px;
       height: 18px;
     }
-  }
-
-  & .look-preview {
-    justify-items: stretch;
   }
 
   /* one card of the row on Home (css/home.css) */

@@ -145,7 +145,7 @@ class Libraries(Plugin):
                     "href": "#/library",
                     "subtitle": t("Locked") if s.id in locked else tn("{n} series", "{n} series", n.get(s.id, 0)),
                     "image": "" if s.id in locked else look.picture_url(db, s, seen),
-                    "icon": "lock" if s.id in locked else s.icon or "books",
+                    "icon": "lock" if s.id in locked else "books",
                 }
             )
         return out

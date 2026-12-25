@@ -19,9 +19,12 @@
           <button class="btn small danger" @click="remove(sh)" x-text="t('Delete')"></button>
         </div>
       </div>
-      <!-- how it looks (#608): what can be picked, and its card on Home as it is now. Not while it's locked -->
+      <!-- how it looks (#608), a part per place it shows in, each with that place as it is now: its card on Home
+           (the picture), and its entry in the sidebar (colour and icon). Not while it's locked -->
       <template x-if="sh.look">
         <div class="shelf-look">
+         <div class="look-part" role="group" :aria-label="t('Card on Home')">
+          <div class="look-title"><b x-text="t('Card on Home')"></b></div>
           <div class="look-controls">
             <div class="look-control">
               <span class="look-name" x-text="t('Picture')"></span>
@@ -42,6 +45,18 @@
               <small x-show="sh.look.picture === 'own'"><span x-text="t('Cut to the card\'s shape')"></span> ·
                 <button type="button" class="link-btn" :disabled="!!uploading[sh.id]" @click="pickFile($el)" x-text="t('Replace')"></button></small>
             </div>
+          </div>
+          <div class="home-track shape-wide" role="img" :aria-label="t('Preview of the card of {name}', { name: sh.name })">
+            <div class="home-tile"><div class="tile-cover">
+              <img x-show="cards[sh.id]" :src="cards[sh.id] || null" alt="">
+              <svg class="ic" x-show="!cards[sh.id]" aria-hidden="true"><use href="#i-books"/></svg>
+              <span class="tile-name" x-text="sh.name"></span></div></div>
+          </div>
+         </div>
+         <div class="look-part" role="group" :aria-label="t('In the sidebar')">
+          <div class="look-title"><b x-text="t('In the sidebar')"></b>
+            <small x-text="t('The icon also shows in the tabs above the library')"></small></div>
+          <div class="look-controls">
             <div class="look-control">
               <span class="look-name" x-text="t('Colour')"></span>
               <div class="look-choices">
@@ -72,15 +87,14 @@
               </div>
             </div>
           </div>
-          <div class="look-preview">
-            <span class="look-name" x-text="t('On Home')"></span>
-            <div class="home-track shape-wide" role="img" :aria-label="t('Preview of the card of {name}', { name: sh.name })">
-              <div class="home-tile"><div class="tile-cover">
-                <img x-show="cards[sh.id]" :src="cards[sh.id] || null" alt="">
-                <svg class="ic" x-show="!cards[sh.id]" aria-hidden="true"><use :href="'#i-' + (sh.icon || 'books')"/></svg>
-                <span class="tile-name" x-text="sh.name"></span></div></div>
-            </div>
+          <div class="look-entry" role="img" :aria-label="t('Preview of {name} in the sidebar', { name: sh.name })"
+               :style="`--dot: ${store.color(sh)}`">
+            <span class="look-entry-ic"><template x-if="!sh.icon"><span class="look-entry-dot"></span></template>
+              <template x-if="sh.icon"><span class="shelf-icon" x-html="icon(sh.icon)"></span></template></span>
+            <span class="look-entry-name" x-text="sh.name"></span>
+            <span class="look-entry-num" x-text="fmtNum(sh.series)"></span>
           </div>
+         </div>
         </div>
       </template>
       <label x-field class="lib-option">
