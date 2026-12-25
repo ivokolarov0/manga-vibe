@@ -165,12 +165,12 @@
     }
   }
 
-  & .look-choices {
+  & .shelf-look-choices {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
 
-    & > .look-choices {
+    & > .shelf-look-choices {
       display: contents;
     }
   }

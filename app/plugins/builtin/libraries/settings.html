@@ -59,8 +59,8 @@
           <div class="look-controls">
             <div class="look-control">
               <span class="look-name" x-text="t('Colour')"></span>
-              <div class="look-choices">
-                <div class="look-choices" x-choice :aria-label="t('Colour of {name}', { name: sh.name })">
+              <div class="shelf-look-choices">
+                <div class="shelf-look-choices" x-choice :aria-label="t('Colour of {name}', { name: sh.name })">
                   <button type="button" class="look-auto" :class="{ on: !sh.color }" @click="patch(sh, { color: 'auto' })">
                     <span class="look-dot" :style="`--dot: ${store.autoColor(sh)}`"></span><span x-text="t('Automatic')"></span></button>
                   <template x-for="[value, label] in colors" :key="value">
@@ -78,7 +78,7 @@
             </div>
             <div class="look-control">
               <span class="look-name" x-text="t('Icon')"></span>
-              <div class="look-choices" x-choice :aria-label="t('Icon of {name}', { name: sh.name })">
+              <div class="shelf-look-choices" x-choice :aria-label="t('Icon of {name}', { name: sh.name })">
                 <button type="button" class="look-auto" :class="{ on: !sh.icon }" @click="patch(sh, { icon: 'none' })" x-text="t('None')"></button>
                 <template x-for="[value, label] in icons" :key="value">
                   <button type="button" class="look-icon" :class="{ on: sh.icon === value }" :aria-label="label" :title="label"
