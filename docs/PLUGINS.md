@@ -988,7 +988,7 @@ Settings. Plugin API 11.
 |---|---|
 | `home-top` | above Home, the library grid and Continue reading (the library tabs). Not inside a component: give your markup `x-data` |
 | `home-end` | the Home page, after its rows. Not inside a component of yours: give it `x-data`. For a row, [`home_sections`](#rows-on-the-home-page) is simpler. Plugin API 30 |
-| `nav-items` | the menu, after Library and Continue until the person moves it (Settings → Display → Menu, Plugin API 101): the Sidebar's column; on phones the bar, or its More sheet (the libraries: column only). All you put here is one entry. Entries: `<a>` or `<button class="nav-entry">` with a `.nav-ic` and a `.nav-label`; a titled group: `.nav-section` with a `.nav-section-head`, shown in the column only. Give your markup `x-data`. A nav may leave this slot out. Plugin API 25 |
+| `nav-items` | the menu, after Library and Continue until the person moves it (Settings → Display → Menu, Plugin API 102): the Sidebar's column; on phones the bar, or its More sheet (the libraries: column only). All you put here is one entry. Entries: `<a>` or `<button class="nav-entry">` with a `.nav-ic` and a `.nav-label`; a titled group: `.nav-section` with a `.nav-section-head`, shown in the column only. Give your markup `x-data`. A nav may leave this slot out. Plugin API 25 |
 | `library-tools` | the library page's ⋯ menu, a row each (since Plugin API 97; before, in the bar after Filter / Sort / Letter): `<button class="tool">` with an icon and a `<span>`. A click closes the menu, unless it's in a `.menu` of your own there or you `preventDefault()` it; with `.on` the ⋯ button is marked too. Put a dialog it opens in `library-end` or `sheets`, not here: it would close with the menu |
 | `library-filters` | the row of filters on, after Clear all (the row shows while filters are on) |
 | `select-menu` | the ⋯ menu of the library's multi-select. `selCount`, `selMenu` and `bulk(action, msg, extra, url)` are there: `bulk` POSTs `{ ids, action, ...extra }` to your `url` and wants `{ done, skipped }` back |
@@ -1053,7 +1053,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `reader.autoScroll(on, speed)` | start (`on` true) or stop vertical mode's auto-scroll; `speed`, when given, is a step from 1 (slow) to 10 (fast), kept as the person's Auto-scroll speed (`reader_scroll_speed`). `false` in paged mode or with no book open. `state().auto_scroll` says whether it runs. For voice control. Plugin API 55 |
 | `screenCommand(pluginId, name, spec, fn)` | something the page can do for an assistant or voice control (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reloadSettings()` | load the settings again and show them, after they changed elsewhere. Plugin API 13 |
-| `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18 |
+| `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18. And `ui.card`, what the person wants on the series cards, which `ui.cardSub(s)` follows too: see [The view:card job](#the-viewcard-job). Plugin API 101 |
 | `series` | the series page's data and actions: see [The view:series job](#the-viewseries-job). Plugin API 18 |
 | `library`, `continue` | the library page's and Continue reading's: see [The view:library and view:continue jobs](#the-viewlibrary-and-viewcontinue-jobs). Plugin API 19 |
 | `home` | the Home page's rows: see [The view:home job](#the-viewhome-job). Plugin API 30 |
@@ -1454,11 +1454,30 @@ which opens the series and does the library's multi-select (hold a card). It get
 | | |
 |---|---|
 | `layout` | `"library"` or `"continue"` (a Jinja variable: `{% if layout == "continue" %}`). The library's list view is the same markup: `.grid.list` in `library.css` shows `.card-meta` and lays the card out in a row |
-| `s` (Alpine) | the series: `id`, `title`, `poster` (small), `poster_large`, `book_count`, `unread_count`, `progress` (0–1), `reading_status`, `favorite`, `publication_status`, `match_status`; in the library also `incomplete` (a finished series with something missing), `latest` (the newest book's label), `updated_at` (seconds); in Continue `continue`: `{ book_id, page, label, page_count }` |
+| `s` (Alpine) | the series: `id`, `title`, `poster` (small), `poster_large`, `book_count`, `unread_count`, `progress` (0–1), `reading_status`, `favorite`, `publication_status`, `match_status`, and since Plugin API 101 `author` (at most two names, `""` for none), `start_year`, `average_score` (0–100); in the library also `incomplete` (a finished series with something missing), `latest` (the newest book's label), `updated_at` (seconds); in Continue `continue`: `{ book_id, page, label, page_count }` |
 | `selecting` (Alpine) | in the library: multi-select is on (the built-in card shows a tick mark) |
 
 It must keep **`{{ slot("card-badges") }}`** in the poster, in both layouts. It may leave out the list
 view's details.
+
+**What the person wants on the cards** (Settings → Display → Series cards, Plugin API 101, issue #607) is in
+`MangaVibe.ui.card`: `title`, `unread`, `progress`, `marks` (Completed and Dropped), `favorite` and `incomplete`, each
+true or false, and `line`, the line under the title: `"status"`, `"author"`, `"year"`, `"score"` or `"none"`. It
+changes at once when they do, so use it right in the markup:
+
+```html
+<span class="badge" x-show="MangaVibe.ui.card.unread && s.unread_count" x-text="s.unread_count"></span>
+<div class="card-title" :class="{ off: !MangaVibe.ui.card.title }" x-text="s.title"></div>
+<div class="card-sub" x-show="MangaVibe.ui.card.line !== 'none'" x-text="MangaVibe.ui.cardSub(s)"></div>
+```
+
+- **Keep the title in the markup** with the class `off` rather than taking it out: it's the link's name for screen
+  readers, and the list view always shows it.
+- **`MangaVibe.ui.cardSub(s)` is the line that was picked**, `""` when there's none or the series has no such thing.
+- A card that extends the built-in one follows the settings in the blocks it doesn't change. In Continue reading only
+  `title` and `progress` count: the book and page always show.
+- Badges in the `card-badges` slot aren't part of this: they go with their plugin.
+- The sample cards in Settings are drawn by your view too, with made-up series whose `id` is negative.
 
 #### The view:series job
 
@@ -1608,7 +1627,7 @@ Plugin API 86 (#513): **keep `{{ notifications_bell() }}`** too, the bell with t
 (`$store.app.unread`) and the panel of their notifications ([Notifications](#notifications)); both built-in
 navs have it in the top bar. Leaving it out isn't an error (the view is still drawn, and Settings → Plugins
 warns), but nobody can read their notifications then.
-Plugin API 101 (#606): **draw the entries with `{{ nav_items() }}`**, inside the `<nav>`. Each person arranges their
+Plugin API 102 (#606): **draw the entries with `{{ nav_items() }}`**, inside the `<nav>`. Each person arranges their
 menu in Settings → Display → Menu: the order, which entries are hidden, other names, links of their own. It gives
 all of them, already in that order: Home, Library, Continue, the `nav-items` slot's, the links and Settings (it
 counts as `settings_link()`; `nav_items(settings=False)` leaves Settings out, for a nav with that button
@@ -1879,7 +1898,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 101 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 102 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

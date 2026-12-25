@@ -184,7 +184,20 @@ function editionOptions(s) {
   return out;
 }
 
+/* What a series card shows (Settings → Display → Series cards, #607), from the card_* settings: { title, unread,
+   progress, marks, favorite, incomplete } true or false, and line: status | author | year | score | none.
+   $store.app.card, for views MangaVibe.ui.card. All of it until the settings are loaded. */
+const CARD_PARTS = ["title", "unread", "progress", "marks", "favorite", "incomplete"];
+const cardShows = () => ({ line: settings.card_line || "status",
+  ...Object.fromEntries(CARD_PARTS.map((k) => [k, settings[`card_${k}`] !== false])) });
+
+// a card's line under the title, the one picked in Settings; "" when there's none, or the series has no such thing
 function cardSub(s) {
+  const line = Alpine.store("app").card.line;
+  if (line === "none") return "";
+  if (line === "author") return s.author || "";
+  if (line === "year") return s.start_year ? String(s.start_year) : "";
+  if (line === "score") return s.average_score ? `★ ${pct(s.average_score)}` : "";
   const st = s.reading_status, read = s.book_count - s.unread_count;
   if (st === "completed") return STATUS_LABELS.completed;  // the poster has the ✓ or ✕ badge
   if (st === "dropped") return STATUS_LABELS.dropped;
@@ -266,6 +279,11 @@ document.addEventListener("alpine:init", () => {
     updating: null,      // an install in progress: { state, message, error }
     updatingBack: false, // ...that goes back to an earlier version
     theme: document.documentElement.dataset.theme,  // "dark" | "light", as shown now (applyTheme)
+    card: cardShows(),   // what the series cards show, each person's own
+    // the classes of a card's link: a completed or dropped series' paler cover (library.css), part of its mark
+    cardMarks(s) {
+      return { done: this.card.marks && s.reading_status === "completed", dropped: this.card.marks && s.reading_status === "dropped" };
+    },
     inApp: !!androidApp, // running inside the Android app (android/)
     // /?safe=1: the page has no markup, scripts or styles of the owner's own plugins (app/main.py), only
     // the built-in ones, so a plugin that breaks the page can be switched off (Plugin API 15)
@@ -299,6 +317,7 @@ document.addEventListener("alpine:init", () => {
   Alpine.store("home", homeController());  // the Home page's rows (MangaVibe.home)
 
   window.addEventListener("mv-theme", (e) => (Alpine.store("app").theme = e.detail));
+  window.addEventListener("mv-settings", () => Object.assign(Alpine.store("app").card, cardShows()));
 
   let lastView = null, libraryScroll = 0, homeScroll = 0;
   history.scrollRestoration = "manual";  // we restore the library's and Home's positions ourselves
@@ -1569,7 +1588,10 @@ window.MangaVibe = {
   // what views and plugin markup can use to show things as the app does (Plugin API 17), e.g. a card of
   // your own: x-text="MangaVibe.ui.cardSub(s)"
   ui: {
-    cardSub,       // a card's line under the title: "Reading · 3/10", "Unread · 4 books", "Completed"
+    // what the person wants on the cards (Settings → Display → Series cards, Plugin API 101): { title, unread,
+    // progress, marks, favorite, incomplete } true or false, line: "status" | "author" | "year" | "score" | "none"
+    get card() { return Alpine.store("app").card; },
+    cardSub,       // a card's line under the title, the one picked: "Reading · 3/10", "Completed", the author...; "" for none
     updated: (s) => (s.updated_at ? t("Updated {when}", { when: ago(s.updated_at * 1000) }) : ""),  // a library card's last change
     ago,           // ago(ms): "today", "3 days ago", "2 months ago"
     status: (st) => STATUS_LABELS[st] || st,   // reading_status -> "Plan to read"
@@ -1755,7 +1777,7 @@ function arrangeMenu() {
   const app = Alpine.store("app"), { order, hidden, names, links } = app.menu;
   const host = document.querySelector("[data-menu]"), more = document.getElementById("nav-more-list");
   const nav = host?.closest("nav");
-  if (!nav || !more) return;  // a nav from before nav_items() (Plugin API 101): Settings says so
+  if (!nav || !more) return;  // a nav from before nav_items() (Plugin API 102): Settings says so
   const boxes = new Map([...host.children, ...more.children].map((box) => [menuId(box), box]));
   for (const [id, box] of boxes) {
     if (!("link" in box.dataset) || links.some((l) => l.id === id)) continue;
@@ -2924,6 +2946,21 @@ const SETTING_ROWS = {
     { key: "title_language", label: t("Title language"), hint: t("Falls back to the next one if missing"),
       inline: true, options: [["english", t("English")], ["romaji", t("Romaji")], ["native", t("Native")]] },
   ],
+  // Display → Series cards (#607), beside the sample cards (cardSamples() below)
+  cards: [
+    { key: "card_title", label: t("Title"), personal: true, check: true,
+      hint: t("Without it, the title shows when the mouse is over the cover. The list view always has it") },
+    { key: "card_line", label: t("Line under the title"), personal: true,
+      hint: t("Continue reading always shows the book and page you're on"),
+      options: [["status", t("Reading status")], ["author", t("Author")], ["year", t("Year")], ["score", t("Score")], ["none", t("Nothing")]] },
+    { key: "card_unread", label: t("Unread number"), personal: true, check: true },
+    { key: "card_progress", label: t("Progress bar"), personal: true, check: true },
+    { key: "card_marks", label: t("Completed and Dropped marks"), personal: true, check: true,
+      hint: t("The mark in the corner and the paler cover") },
+    { key: "card_favorite", label: t("Favorite star"), personal: true, check: true },
+    { key: "card_incomplete", label: t("“Incomplete” badge"), personal: true, check: true,
+      hint: t("On finished series with volumes or chapters missing") },
+  ],
   // all of them are each account's own: one icon by the page's title says so (settings-reader.html), not one a row
   reader: [
     { key: "reader_mode", label: t("Default reading mode"), group: t("Reading"), inline: true,
@@ -3267,6 +3304,22 @@ function brandSettings() {
       this.busy = "";
     },
     removeLogo() { this.send("/logo", { method: "DELETE" }); },
+  };
+}
+
+/* Settings → Display → Series cards (#607): two made-up series for the sample cards, which are the card view itself.
+   Between them they have everything there's a switch for. The covers are the Bookshelf preview's. */
+function cardSamples() {
+  const sample = (n, values) => ({ id: -n, poster: Bookcase.volumeCover(n).url, favorite: false, incomplete: false,
+    publication_status: "FINISHED", match_status: "auto", latest: null, updated_at: null, ...values });
+  return {
+    selecting: false,  // the card view asks
+    samples: [
+      sample(4, { title: "Kitsune Cafe", reading_status: "reading", book_count: 12, unread_count: 7, progress: 0.417,
+        favorite: true, author: "Hana Mori", start_year: 2019, average_score: 84 }),
+      sample(2, { title: "Kitsune Cafe: After Hours", reading_status: "completed", book_count: 5, unread_count: 0,
+        progress: 1, incomplete: true, author: "Hana Mori", start_year: 2023, average_score: 78 }),
+    ],
   };
 }
 
@@ -3709,10 +3762,18 @@ function settingsView() {
       this.statusTimer = setTimeout(() => this.pollPluginStatus(), this.statusSame >= 20 ? 15000 : 3000);
     },
     async save(key) {
-      let v = this.st[key];
+      const picked = this.st[key];
+      let v = picked;
       if (v === "true" || v === "false") v = v === "true";
       else if (typeof v === "string" && /^\d+(\.\d+)?$/.test(v)) v = +v;  // e.g. 0.5 seconds
-      await api("/api/settings", { method: "PUT", body: { [key]: v } });
+      try {
+        await api("/api/settings", { method: "PUT", body: { [key]: v } });
+      } catch (e) {
+        // not saved: say why and show what is, unless something else was picked meanwhile
+        if (this.st[key] === picked) this.st[key] = String(settings[key]);
+        toast(e.message, 6000, "error");
+        return;
+      }
       // the page is drawn in its language on the server: draw it again, staying where we are
       if (key === "language") { location.reload(); return; }
       if (key === "theme") setTheme(v);

@@ -774,6 +774,7 @@
   }
 
   .card {
+    position: relative;
     display: block;
     content-visibility: auto;
     contain-intrinsic-size: auto 220px;
@@ -1003,6 +1004,33 @@
     &.dropped {
       color: var(--danger);
     }
+
+    /* the author, however long the name */
+    &.one-line {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* a series without an author or a score: the line stays, empty, so rows of cards line up */
+    &:empty::before {
+      content: "\200b";
+    }
+
+    .card-title.off + & {
+      margin-top: 7px;
+    }
+  }
+
+  /* the title switched off (Settings → Display → Series cards, #607): for screen readers only, it's the name of
+     the card's link. A row of the list always has it */
+  .card-title.off:not(.grid.list *) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .grid.loading {
@@ -1087,6 +1115,14 @@
       -webkit-line-clamp: 1;
     }
 
+    & .card-sub {
+      margin-top: 1px;
+
+      &:empty {
+        display: none;
+      }
+    }
+
     & .card-meta {
       grid-area: meta;
       align-self: start;
@@ -1114,6 +1150,21 @@
         height: 14px;
         color: #ffc94d;
         stroke-width: 0;
+      }
+
+      & .mark {
+        flex: none;
+        width: 15px;
+        height: 15px;
+        stroke-width: 3;
+
+        &.done {
+          color: var(--ok);
+        }
+
+        &.dropped {
+          color: var(--danger);
+        }
       }
 
       & .missing {
@@ -1147,7 +1198,7 @@
 
       & .card-meta {
         display: grid;
-        grid-template-columns: 96px 84px 150px 130px;
+        grid-template-columns: 120px 84px 150px 130px;  /* the first: a mark, the star and Incomplete */
         grid-template-areas: "flags unread latest updated";
         align-self: center;
         gap: 16px;

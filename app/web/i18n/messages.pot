@@ -1101,6 +1101,10 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Completed and Dropped marks"
+msgstr ""
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "Computer"
 msgstr ""
@@ -1147,6 +1151,10 @@ msgstr ""
 
 #: app/api/home.py app/plugins/builtin/continue_page/templates/views/continue.html app/web/static/js/app.js
 msgid "Continue reading"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Continue reading always shows the book and page you're on"
 msgstr ""
 
 #: app/contracts/__init__.py app/plugins/builtin/continue_page/__init__.py
@@ -1813,6 +1821,10 @@ msgstr ""
 
 #: app/plugins/builtin/cards/templates/views/card.html
 msgid "Favorite"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Favorite star"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -2773,6 +2785,10 @@ msgstr ""
 msgid "Like Settings → Reader"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Line under the title"
+msgstr ""
+
 #: app/api/menu.py
 msgid "Link"
 msgstr ""
@@ -3651,6 +3667,10 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Nothing"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Nothing has happened yet."
 msgstr ""
@@ -3777,6 +3797,10 @@ msgstr ""
 
 #: app/plugins/builtin/offline_reading/__init__.py
 msgid "On a series' page: save books to this device, to read with no connection"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "On finished series with volumes or chapters missing"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -4330,6 +4354,10 @@ msgid "Problems"
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Progress bar"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Progress line"
 msgstr ""
 
@@ -4461,7 +4489,7 @@ msgstr ""
 msgid "Reading speed"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Reading status"
 msgstr ""
 
@@ -4821,6 +4849,10 @@ msgstr ""
 msgid "Sample books · tap one"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Sample cards"
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Sample volume {n}"
 msgstr ""
@@ -5047,7 +5079,7 @@ msgstr ""
 msgid "Series books view"
 msgstr ""
 
-#: app/contracts/__init__.py app/plugins/builtin/cards/__init__.py
+#: app/contracts/__init__.py app/plugins/builtin/cards/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Series cards"
 msgstr ""
 
@@ -5782,6 +5814,10 @@ msgid "The library: its filters' buttons, the cards, paging and multi-select, fr
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "The mark in the corner and the paler cover"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "The menu is as it was at first"
 msgstr ""
 
@@ -6235,7 +6271,7 @@ msgstr ""
 msgid "Time (UTC)"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Title"
 msgstr ""
 
@@ -6449,6 +6485,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Unread count"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Unread number"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -6880,6 +6920,10 @@ msgid "With this, {n} backup is deleted now."
 msgid_plural "With this, {n} backups are deleted now."
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/web/static/js/app.js
+msgid "Without it, the title shows when the mouse is over the cover. The list view always has it"
+msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "Without {job}"
@@ -7523,6 +7567,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "{when}, in {months}"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "“Incomplete” badge"
 msgstr ""
 
 #: app/web/static/js/app.js

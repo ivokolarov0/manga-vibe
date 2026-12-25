@@ -1,11 +1,21 @@
 {#- Settings → Display (settings:display). Markup in Settings' component: st, save(key), displayRows
     (the rows of SETTING_ROWS.display this person may change). -#}
-{% from "ui/macros.html" import account_mark, setting_groups %}
+{% from "ui/macros.html" import account_mark, sample_cards, setting_groups, setting_rows with context %}
         <!-- display: titled cards (the redesign, #303) -->
         <section class="settings-groups" x-show="section === 'display'">
           <h2>{{ t("Display") }}</h2>
           <!-- part of the page's settings, in cards by their group (SETTING_ROWS in app.js) -->
           {{ setting_groups("displayRows") }}
+          <!-- what the series cards show (#607), each account's own, with two sample cards beside the switches -->
+          <div class="settings-group cards-settings">
+            <h3>{{ t("Series cards") }}</h3>
+            <div class="settings-card">
+              <div class="cards-rows">{{ setting_rows("rows.cards") }}</div>
+              <template x-if="section === 'display'">
+                <div class="cards-samples" x-data="cardSamples()" role="group" aria-label="{{ t('Sample cards') }}">{{ sample_cards() }}</div>
+              </template>
+            </div>
+          </div>
           {% include "settings/menu.html" %}
           <!-- the Home page's rows (#291): everyone's own order and which show; homeSettings() in app.js -->
           <div class="settings-group home-settings" x-data="homeSettings()">

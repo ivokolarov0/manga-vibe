@@ -339,7 +339,9 @@ const Bookcase = (() => {
     ctx.beginPath(); ctx.ellipse(34, -5, 7, 11, -0.3, 0, 7); ctx.fill();
     ctx.beginPath(); ctx.arc(0, 86, 8, 0, 7); ctx.fill(); ctx.restore();
   }
-  function volumeCover(n) {
+  const drawn = {};  // each sample cover is drawn once
+  const volumeCover = (n) => (drawn[n] ??= drawCover(n));
+  function drawCover(n) {
     const W = 420, H = 600, c = canvas(W, H), ctx = c.getContext("2d"), h = HUES[(n - 1) % HUES.length], r = rng(n * 977);
     const g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, `hsl(${h} 62% 64%)`); g.addColorStop(1, `hsl(${h} 52% 26%)`);
@@ -434,5 +436,5 @@ const Bookcase = (() => {
   }
 
   return { DEFAULTS, LIMITS, KEYS, MARKS, WOODS, RIBBONS, TILE_W, look, sizes, watchWidth, woodNames, ribbonNames, woodKey, woodTextures,
-           caseStyle, thickness, slot, rowEnds, titleSize, sheets, samples, samplesIn, keepIn };
+           caseStyle, thickness, slot, rowEnds, titleSize, sheets, volumeCover, samples, samplesIn, keepIn };
 })();

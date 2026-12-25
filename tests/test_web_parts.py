@@ -33,7 +33,7 @@ def test_page_is_put_together(client):
         '<div x-field class="setting-row" :class="{ sub: r.sub, \'bookshelf-row\': r.bookshelf }"'
         ' x-show="!r.show || r.show(st)"'
     )
-    assert page.count(row) == 3  # Display, Reader, app
+    assert page.count(row) == 4  # Display and its Series cards, Reader, app
     for view in (
         "libraryPage()",
         "seriesPage()",
@@ -96,7 +96,8 @@ def test_account_specific_settings_have_the_icon(client):
         r'<template x-if="\$store\.app\.accounts && \(%s\)">'
         r'<button type="button" class="account-mark"\s+x-tooltip\.tap='
     )
-    assert len(re.findall(mark % r"r\.personal", page)) == 3  # setting_rows(): Display, Reader, app
+    # setting_rows(): Display and its Series cards, Reader, app
+    assert len(re.findall(mark % r"r\.personal", page)) == 4
     # the menu's entries and first page, Home's rows, and the Reader page's title for all its rows
     assert len(re.findall(mark % "true", page)) == 4
     app_js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")

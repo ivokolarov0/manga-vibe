@@ -10,7 +10,7 @@
                   <template x-for="[v, label] in starts" :key="v"><option :value="v" :selected="menu.start === v" x-text="label"></option></template>
                 </select>
               </div>
-              <!-- a nav of a plugin's from before Plugin API 101 draws its own entries -->
+              <!-- a nav of a plugin's from before Plugin API 102 draws its own entries -->
               <p class="muted" x-show="!$store.app.menuItems">{{ t("The menu you use now can't be arranged. Update its plugin, or pick the Sidebar in Settings → Plugins.") }}</p>
               <div x-field class="setting-row" x-show="$store.app.menuItems"><span class="label"><span>{{ t("Entries") }}</span>{{ account_mark() }}
                 <small>{{ t("Drag them or use the arrows to change their order, untick one to hide it. On phones, what the bar has no room for is under More.") }}</small></span></div>
