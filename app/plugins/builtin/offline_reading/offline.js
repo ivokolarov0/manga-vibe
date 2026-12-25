@@ -55,7 +55,7 @@ MangaVibe.onStart(() => {
     const needed = [...page.querySelectorAll('script[src], link[rel="stylesheet"][href]')]
       .map((el) => el.getAttribute("src") || el.getAttribute("href"));
     const loaded = performance.getEntriesByType("resource").map((r) => r.name)
-      .filter((name) => ["/static/", "/plugins/"].some((p) => new URL(name).pathname.startsWith(p)));
+      .filter((name) => ["/static/", "/plugins/", "/branding/"].some((p) => new URL(name).pathname.startsWith(p)));
     await Promise.all(["/api/settings", "/api/library/schema", ...needed].map((url) => keep(url, true)));
     await Promise.all(["/custom.css", "/manifest.json", ...loaded].map((url) => keep(url, false)));
   }

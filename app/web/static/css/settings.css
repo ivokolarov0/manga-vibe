@@ -431,6 +431,75 @@
     }
   }
 
+  /* Display > Name and logo (#603) */
+  .brand-settings {
+    & .setting-row {
+      flex-wrap: wrap;
+      row-gap: 10px;
+
+      & > .label {
+        flex: 1 1 260px;
+      }
+
+      & > .btn-row {
+        align-items: center;
+        max-width: 100%;
+      }
+    }
+
+    & .brand-preview {
+      max-width: min(200px, 100%);
+      height: 34px;
+      object-fit: contain;
+    }
+
+    /* "Use the logo" while there's none */
+    & .segmented button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    /* three choices with long names: on two lines each on a phone rather than wider than the screen */
+    @media (max-width: 599.98px) {
+      & .segmented button {
+        flex: 1 1 0;
+        height: auto;
+        min-height: var(--control-height-small);
+        padding: 4px 6px;
+        line-height: 1.25;
+        white-space: normal;
+      }
+    }
+
+    /* the tab goes on a line of its own under the choices */
+    & .brand-icon-row > .btn-row {
+      flex: 1 1 100%;
+    }
+
+    & .brand-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: 200px;
+      max-width: 100%;
+      padding: 8px 12px;
+      font-size: 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+
+      & img {
+        flex: none;
+      }
+
+      & span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+  }
+
   /* Settings > Library folders: each folder is its own card.
      Top: icon, name, path and its buttons. Bottom strip: the folder's settings. */
   .lib-card {

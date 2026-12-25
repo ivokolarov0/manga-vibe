@@ -1,6 +1,7 @@
 """MangaVibe entry point: `uvicorn app.main:app`."""
 
 import hashlib
+import json
 import logging
 import mimetypes
 import re
@@ -14,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader
 from sqlalchemy.orm import Session
@@ -25,6 +26,7 @@ from app import (
     activity,
     auto_backup,
     backup as export_import,
+    branding as own_branding,
     config,
     db as database,
     i18n,
@@ -35,7 +37,7 @@ from app import (
     update_notices,
     updater,
 )
-from app.api import attention, backup, bookmarks, books, edit, home, notifications, series, system, update
+from app.api import attention, backup, bookmarks, books, branding, edit, home, notifications, series, system, update
 from app.api.common import has_etag
 from app.guards import HostGuard
 from app.lanes import QuickLane
@@ -157,14 +159,17 @@ class _TooLarge(Exception):
 
 
 class UploadSizeLimit:
-    """Refuse oversized poster uploads before the multipart body is parsed and spooled to disk
-    (the handler's own size check only runs after Starlette has stored the whole upload)."""
+    """Refuse oversized picture uploads (posters, the server's logo and icon) before the multipart body is
+    parsed and spooled to disk (the handler's own size check only runs after Starlette has stored the whole
+    upload)."""
+
+    PATHS = ("/poster/upload", "/api/branding/logo", "/api/branding/icon")
 
     def __init__(self, app: ASGIApp, limit: int) -> None:
         self.app, self.limit = app, limit
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not scope["path"].endswith("/poster/upload"):
+        if scope["type"] != "http" or not scope["path"].endswith(self.PATHS):
             return await self.app(scope, receive, send)
         length = dict(scope["headers"]).get(b"content-length")
         try:
@@ -269,7 +274,9 @@ class Language:
     server's own calls on someone's behalf (an assistant: it gets the app's words, English), nor for
     files (static files, page images and thumbnails have no words)."""
 
-    SKIP = re.compile(r"^/static/|^/api/books/\d+/(pages|thumbnail)|^/api/series/\d+/poster|^/api/links/\d+/icon")
+    SKIP = re.compile(
+        r"^/static/|^/branding/|^/api/books/\d+/(pages|thumbnail)|^/api/series/\d+/poster|^/api/links/\d+/icon"
+    )
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -342,6 +349,8 @@ app.include_router(backup.router)
 app.include_router(home.router)
 app.include_router(bookmarks.router)
 app.include_router(notifications.router)
+app.include_router(branding.router)
+app.include_router(branding.pictures)  # /branding/…: the login page shows them too
 # a plugin's own API (Plugin.router), e.g. the built-in libraries
 app.mount("/api/plugins/{plugin_id}/api", plugin_web.PluginApi())
 
@@ -394,8 +403,12 @@ def checked_text(request: Request, body: str, media_type: str) -> Response:
 
 
 @app.get("/manifest.json")
-def manifest() -> FileResponse:
-    return FileResponse(config.STATIC_DIR / "manifest.json", media_type="application/manifest+json")
+def manifest(request: Request) -> Response:
+    """The installed web app: static/manifest.json, with the owner's name and icon (app/branding.py)."""
+    base = json.loads((config.STATIC_DIR / "manifest.json").read_text(encoding="utf-8"))
+    with database.SessionLocal() as db:
+        body = json.dumps(own_branding.manifest(db, base), ensure_ascii=False)
+    return checked_text(request, body, "application/manifest+json")
 
 
 # the UI kit page (app/web/kit/kit.html); it includes the app's icons from the page's templates

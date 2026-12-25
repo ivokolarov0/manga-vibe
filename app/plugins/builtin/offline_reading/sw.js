@@ -63,7 +63,8 @@ self.addEventListener("fetch", (e) => {
     }
     return;
   }
-  if (url.pathname.startsWith("/static/") || url.pathname.startsWith("/plugins/") || START.includes(url.pathname)) {
+  // /branding/: the server's own logo and icon (#603)
+  if (["/static/", "/plugins/", "/branding/"].some((p) => url.pathname.startsWith(p)) || START.includes(url.pathname)) {
     // under the address alone: a new version (?v=) takes the old one's place
     e.respondWith(fresh(req, SHELL, url.pathname, { copyFirst: isDown() }));
     return;

@@ -9,6 +9,7 @@ The file is a .zip:
 - covers/: the posters (downloaded, uploaded or picked from a page). An uploaded one exists nowhere else.
 - custom.css: the owner's own styles.
 - translations/: the owner's own translations, <lang>.po (app/i18n.py, #508).
+- branding/: the owner's own logo and favicon (app/branding.py, #603); the name is in the database.
 The manga files are not in it, nor the caches (thumbnails, resized pages: made again) or the plugins
 installed into /data/plugins (their settings are in the database; install them again).
 
@@ -42,7 +43,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, text
 
-from app import config
+from app import branding, config
 from app.i18n import N_
 from app.sqlite_copy import copy_db
 
@@ -56,6 +57,7 @@ DB_NAME = "mangavibe.db"
 COVERS = "covers/"
 CSS_NAME = "custom.css"
 TRANSLATIONS = "translations/"
+BRANDING = "branding/"
 KEEP_SAFETY_COPIES = 3
 ACTIVITY_LOG = "activity-log"  # the plugin `include_activity` (the old activity_log=true) includes
 # held by an export and by an import: an automatic backup made during an import would mix the two servers' files
@@ -236,7 +238,9 @@ def export_to(
             private = plugins.private_tables(session)
         included &= set(private)
         copy = work / DB_NAME
-        copy_db(database.db_file(), copy)
+        with branding.lock:  # the logo and icon the copied database names, not ones changed since
+            copy_db(database.db_file(), copy)
+            pictures = [(f.name, f.read_bytes()) for f in branding.files()]
         if check_database:
             _check_db(copy, {})
         emptied = _strip_private(copy, private, included)
@@ -272,6 +276,8 @@ def export_to(
                 z.write(config.CUSTOM_CSS, CSS_NAME)
             for f in _translation_files(config.TRANSLATIONS_DIR):
                 z.write(f, TRANSLATIONS + f.name)
+            for name, data in pictures:
+                z.writestr(BRANDING + name, data, compress_type=zipfile.ZIP_STORED)
     return manifest
 
 
@@ -371,15 +377,16 @@ def safety_copy(prefix: str = "before-import") -> Path:
 
 
 def _unpack_files(z: zipfile.ZipFile, work: Path) -> Path:
-    """The file's posters, custom.css and translations, unpacked into work/new before anything on the server
-    changes (a bad entry or a full disk stops the import here, with nothing replaced)."""
+    """The file's posters, custom.css, translations and branding, unpacked into work/new before anything on the
+    server changes (a bad entry or a full disk stops the import here, with nothing replaced)."""
     new = work / "new"
-    (new / "covers").mkdir(parents=True)
-    (new / "translations").mkdir()
+    wanted = {"covers": _SAFE_NAME, "translations": re.compile(r"^[\w.-]+\.po$", re.I), "branding": branding.FILE_RE}
+    for folder in wanted:
+        (new / folder).mkdir(parents=True)
     for n in z.namelist():
-        for prefix, folder in ((COVERS, "covers"), (TRANSLATIONS, "translations")):
+        for prefix, folder in ((COVERS, "covers"), (TRANSLATIONS, "translations"), (BRANDING, "branding")):
             name = n[len(prefix) :]
-            if n.startswith(prefix) and _SAFE_NAME.match(name) and (folder == "covers" or name.lower().endswith(".po")):
+            if n.startswith(prefix) and wanted[folder].match(name):
                 with z.open(n) as src, open(new / folder / name, "wb") as dst:
                     shutil.copyfileobj(src, dst)
     if CSS_NAME in z.namelist():
@@ -388,11 +395,12 @@ def _unpack_files(z: zipfile.ZipFile, work: Path) -> Path:
 
 
 def _swap_files(new: Path, old: Path) -> None:
-    """Put the posters, custom.css and translations from `new` in place; this server's go to `old`, for
-    _put_back(). The old posters go: series ids now mean the file's series. No custom.css (or translations)
-    in the file: none after. Other files in the translations folder (not .po) stay."""
+    """Put the posters, custom.css, translations and branding from `new` in place; this server's go to `old`,
+    for _put_back(). The old posters go: series ids now mean the file's series. No custom.css (or translations,
+    or logo) in the file: none after. Other files in the translations folder (not .po) stay."""
     (old / "covers").mkdir(parents=True)
     (old / "translations").mkdir()
+    (old / "branding").mkdir()
     config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     for f in list(config.COVERS_DIR.iterdir()):
         if f.is_file():
@@ -401,11 +409,20 @@ def _swap_files(new: Path, old: Path) -> None:
         shutil.move(config.CUSTOM_CSS, old / CSS_NAME)
     for f in _translation_files(config.TRANSLATIONS_DIR):
         shutil.move(f, old / "translations" / f.name)
+    for f in branding.files():
+        shutil.move(f, old / "branding" / f.name)
     for f in (new / "covers").iterdir():
         shutil.move(f, config.COVERS_DIR / f.name)
     if (new / CSS_NAME).is_file():
         shutil.move(new / CSS_NAME, config.CUSTOM_CSS)
     _move_translations(new / "translations")
+    _move_branding(new / "branding")
+
+
+def _move_branding(src: Path) -> None:
+    for f in src.iterdir():
+        branding.folder().mkdir(parents=True, exist_ok=True)
+        shutil.move(f, branding.folder() / f.name)
 
 
 def _move_translations(src: Path) -> None:
@@ -432,6 +449,10 @@ def _put_back(old: Path) -> None:
         for f in _translation_files(config.TRANSLATIONS_DIR):
             f.unlink(missing_ok=True)
         _move_translations(old / "translations")
+    if (old / "branding").is_dir():
+        for f in branding.files():
+            f.unlink(missing_ok=True)
+        _move_branding(old / "branding")
 
 
 def _clear_caches() -> None:
@@ -471,32 +492,33 @@ def import_from(src: Path) -> dict:
                     if not plugins.stop_all_threads(timeout=60):
                         raise Busy(N_("A plugin is still busy. Try again in a minute."))
                     live = database.db_file()
-                    saved = safety_copy()
-                    with database.SessionLocal() as db:
-                        backups_before = auto_backup.settings(db)
-                    try:
-                        database.dispose()
-                        copy_db(copy, live)
-                        database.dispose()  # no connection keeps what it read of the old one
-                        worker.clear()
-                        plugins.drop_queued()
-                        _swap_files(new, work / "old")
+                    with branding.lock:  # no new name or logo while its setting and its files are swapped
+                        saved = safety_copy()
                         with database.SessionLocal() as db:
-                            # read every file again: thumbnails, and this server's file dates
-                            db.execute(text("UPDATE book SET mtime = -1"))
-                            auto_backup.after_import(db, backups_before)
-                            db.commit()
-                            walker.ensure_libraries(db, config.LIBRARY_PATHS)  # this server's folders
-                        counts = _counts(live)
-                    except BaseException:
-                        # half done: this server's database, posters and custom.css again
-                        log.exception("The import failed; putting back the database from before it (%s)", saved)
-                        database.dispose()
-                        copy_db(saved, live)
-                        database.dispose()
-                        worker.clear()
-                        _put_back(work / "old")
-                        raise
+                            backups_before = auto_backup.settings(db)
+                        try:
+                            database.dispose()
+                            copy_db(copy, live)
+                            database.dispose()  # no connection keeps what it read of the old one
+                            worker.clear()
+                            plugins.drop_queued()
+                            _swap_files(new, work / "old")
+                            with database.SessionLocal() as db:
+                                # read every file again: thumbnails, and this server's file dates
+                                db.execute(text("UPDATE book SET mtime = -1"))
+                                auto_backup.after_import(db, backups_before)
+                                db.commit()
+                                walker.ensure_libraries(db, config.LIBRARY_PATHS)  # this server's folders
+                            counts = _counts(live)
+                        except BaseException:
+                            # half done: this server's database, posters and custom.css again
+                            log.exception("The import failed; putting back the database from before it (%s)", saved)
+                            database.dispose()
+                            copy_db(saved, live)
+                            database.dispose()
+                            worker.clear()
+                            _put_back(work / "old")
+                            raise
                     _clear_caches()  # thumbnails and pages are made again; nothing to put back
                 finally:
                     # the plugins start again on whichever database is in place now (their threads were stopped)

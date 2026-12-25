@@ -182,9 +182,10 @@ def session_user(cookie: str) -> users.User | None:
 
 # ---------------------------------------------------------------- the guard
 
-# what works without logging in: the page itself, its files, the UI kit page (no data on it), and logging in
+# what works without logging in: the page itself, its files (the server's own logo and icon too), the UI kit
+# page (no data on it), and logging in
 PUBLIC = re.compile(
-    r"^/(|kit|manifest\.json|custom\.css|static/.*|plugins/[^/]+\.(js|css)|api/health"
+    r"^/(|kit|manifest\.json|custom\.css|static/.*|branding/[^/]+|plugins/[^/]+\.(js|css)|api/health"
     r"|api/plugins/accounts/api/(me|setup|login|logout))$"
 )
 

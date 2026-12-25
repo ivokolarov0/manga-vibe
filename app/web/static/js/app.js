@@ -211,6 +211,8 @@ document.addEventListener("alpine:init", () => {
   alpineStarted = true;  // plugin scripts loaded from now on run MangaVibe.onStart() at once
   Alpine.store("app", {
     pluginSlots: filledSlots(),  // the page's slots plugins put something in (see window.MangaVibe)
+    // the server's name ("" for none), title (never empty), logo and favicon (app/branding.py, #603); showBrand()
+    brand: window.MV_BRAND,
     view: null,          // home | library | series | continue | settings | read | p (a plugin's page)
     id: null,            // series id for the series page
     params: {},          // query params of the current route
@@ -925,7 +927,7 @@ function libraryController() {
     },
     sync() {
       if (Alpine.store("app").view !== "library") return;
-      document.title = "MangaVibe";
+      document.title = Alpine.store("app").brand.title;
       const paged = settings.library_listing === "paged";
       const page = paged ? Math.max(1, parseInt(new URLSearchParams(Alpine.store("app").query).get("page")) || 1) : 1;
       this.layout = settings.library_view === "list" ? "list" : "grid";
@@ -2805,6 +2807,69 @@ function homeSettings() {
       if (!s) return;
       this.saveLayout(t("Moved: {row} is number {n} now", { row: s.title, n: fmtNum(this.sections.indexOf(s) + 1) }));
     },
+  };
+}
+
+/* The server's name, logo and favicon (GET /api/branding) in the open page. The icon's <link>s are replaced, not
+   changed: browsers look for a new icon when a link is added, not all of them when its address changes. */
+function showBrand(brand) {
+  Alpine.store("app").brand = brand;
+  for (const [rel, href, type] of [["icon", brand.icon_url, brand.icon_type], ["apple-touch-icon", brand.touch_icon_url]]) {
+    const old = document.querySelector(`link[rel="${rel}"]`);
+    if (old?.getAttribute("href") === href) continue;
+    const link = Object.assign(document.createElement("link"), { rel, href });
+    if (type) link.type = type;
+    old?.remove();
+    document.head.append(link);
+  }
+}
+
+/* Settings → Display → Name and logo (#603): the whole server's, for admins only. What's saved is
+   $store.app.brand; only the name being typed is here. */
+function brandSettings() {
+  let saving = Promise.resolve();  // one change after the other, so the last answer is the newest
+  return {
+    name: "",
+    busy: "",  // the picture being uploaded: "logo" | "icon"
+    init() { this.name = this.brand.name; },
+    get brand() { return this.$store.app.brand; },
+    // whether it was saved
+    send(path, options) {
+      saving = saving.then(async () => {
+        try {
+          showBrand(await api(`/api/branding${path}`, options));
+          toast(t("Saved"));
+          return true;
+        } catch (e) {
+          toast(e.message, 7000, "error");
+          return false;
+        }
+      });
+      return saving;
+    },
+    put(body) { return this.send("", { method: "PUT", body }); },
+    // null: MangaVibe again; "" is a name too: none, only the logo. The field shows what was saved, unless it
+    // wasn't, or something else was typed meanwhile
+    async saveName(name) {
+      const typed = this.name;
+      if (await this.put({ name }) && this.name === typed) this.name = this.brand.name;
+    },
+    pickIcon(icon) {
+      if (icon === "own" && !this.brand.own) return this.$refs.iconFile.click();  // nothing to show yet: ask for it
+      if (icon !== this.brand.icon) this.put({ icon });
+    },
+    async upload(kind, ev) {
+      const file = ev.target.files[0];
+      ev.target.value = "";  // picking the same file again is a change too
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) return toast(t("The image is larger than 10 MB"), 7000, "error");
+      const body = new FormData();
+      body.append("file", file);
+      this.busy = kind;
+      await this.send(`/${kind}`, { method: "POST", body });
+      this.busy = "";
+    },
+    removeLogo() { this.send("/logo", { method: "DELETE" }); },
   };
 }
 

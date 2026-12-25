@@ -41,7 +41,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app import config, i18n
+from app import branding, config, i18n
+from app.db import SessionLocal
 from app.i18n import N_  # written as N_( so `python -m app.i18n` finds the texts
 from app.plugins import Context, Page, Plugin, manager, plugin_jobs
 
@@ -111,6 +112,16 @@ def _tn(singular: str, plural: str, n: int, **values: object) -> Markup:
 # t(text) and tn(singular, plural, n) in every template: the text in the page's language (app/i18n.py, #263).
 # t(text, name=markup|safe) puts markup (e.g. a <code>) into a {name} of the sentence
 templates.globals.update(t=_t, tn=_tn)
+
+
+def _brand() -> dict[str, Any]:
+    with SessionLocal() as db:
+        return branding.state(db)
+
+
+# brand() in every template: the server's name, logo and favicon (app/branding.py state(), #603); in the page
+# it's $store.app.brand. A nav draws them with brand_mark() of ui/macros.html
+templates.globals.update(brand=_brand)
 
 # The views a plugin can replace (Plugin API 17): name -> the job, its template in the plugin's
 # templates/ folder, the slots it must keep (other plugins put things there) and what they're for.
@@ -735,8 +746,6 @@ def ui_of(plugin: Plugin, safe: bool = False) -> dict:
 
 def plugin_ctx(request: Request) -> Iterator[Context]:
     """FastAPI dependency for a plugin's own routes: its `ctx`, with a database session."""
-    from app.db import SessionLocal
-
     with SessionLocal() as db:
         yield Context(request.scope["mangavibe.plugin"], db)
 

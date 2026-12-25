@@ -129,6 +129,10 @@ msgstr ""
 msgid "A page from a book"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "A picture of any shape, up to 10 MB. A transparent background looks best."
+msgstr ""
+
 #: app/backup.py
 msgid "A plugin is still busy. Try again in a minute."
 msgstr ""
@@ -655,6 +659,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Brought over their reading from {source}: {read} books read"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Browser icon"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2191,6 +2199,10 @@ msgstr ""
 msgid "How much of a cover the book before it hides"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "How the Library page's tab looks"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
 msgstr ""
@@ -2255,8 +2267,16 @@ msgstr ""
 msgid "In library"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "In the browser's tab, and on the home screen when MangaVibe is installed there. An app that is already installed may keep its old name and icon until it's installed again."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "In the reader: volume down goes to the next page, volume up goes back"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "In the top bar, on the login page and in the Library page's browser tab. Empty: only the logo shows. For everyone on this server."
 msgstr ""
 
 #: app/web/templates/settings/plugins.html
@@ -2653,6 +2673,10 @@ msgstr ""
 msgid "Logged out"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Logo"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Look again"
 msgstr ""
@@ -2757,12 +2781,16 @@ msgstr ""
 msgid "MangaVibe {version} is out"
 msgstr ""
 
-#: app/web/templates/settings/plugins.html
-msgid "MangaVibe's own plugins"
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "MangaVibe's icon"
 msgstr ""
 
-#: app/plugins/builtin/nav_sidebar/templates/views/nav.html
-msgid "MangaVibe: Home"
+#: app/api/branding.py
+msgid "MangaVibe's own is in use"
+msgstr ""
+
+#: app/web/templates/settings/plugins.html
+msgid "MangaVibe's own plugins"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -3067,8 +3095,12 @@ msgstr ""
 msgid "My reading"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Name"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Name and logo"
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html
@@ -3305,6 +3337,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "No such account"
+msgstr ""
+
+#: app/api/branding.py
+msgid "No such icon"
 msgstr ""
 
 #: app/api/bookmarks.py app/api/books.py app/api/edit.py
@@ -3763,6 +3799,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Overlay text outline"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Own picture"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -4347,6 +4387,18 @@ msgstr ""
 
 #: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/libraries/libraries.js
 msgid "Renamed to {name}"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Replace"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Replace the logo"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Replace the picture"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
@@ -5405,6 +5457,10 @@ msgstr ""
 msgid "the mode of {library}"
 msgstr ""
 
+#: app/branding.py
+msgid "The name is too long"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "The new version did not start. MangaVibe went back to the previous one; see the container log."
 msgstr ""
@@ -6099,6 +6155,18 @@ msgstr ""
 msgid "Updating MangaVibe…"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Upload"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Upload a logo"
+msgstr ""
+
+#: app/branding.py
+msgid "Upload a picture first"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Upload an image"
 msgstr ""
@@ -6131,8 +6199,16 @@ msgstr ""
 msgid "Use file name again"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Use the default"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Use the file names again"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Use the logo"
 msgstr ""
 
 #: app/web/templates/dialogs/folder-picker.html
@@ -6515,6 +6591,10 @@ msgstr[1] ""
 msgid "Your library, progress and settings are kept. The app restarts by itself."
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Your logo"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Your own picture shows on the book’s front: an upright photo or scan of its cover, cropped to fit."
 msgstr ""
@@ -6727,6 +6807,10 @@ msgstr ""
 
 #: app/plugins/builtin/accounts/accounts.js
 msgid "{name}'s password is changed; they're logged out everywhere."
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "{name}: Home"
 msgstr ""
 
 #: app/web/static/js/app.js

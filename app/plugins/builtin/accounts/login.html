@@ -1,9 +1,11 @@
 <!-- the login over the whole page (or the first admin, while there is no account) -->
 <div class="account-gate" x-data="accountsLogin" x-show="$store.accounts.gate" x-cloak>
   <form class="account-login" @submit.prevent="submit()">
-    <div class="brand">
-      <svg class="logo" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" width="8" height="20" rx="2"/><rect x="11" width="8" height="20" rx="2"/></svg>
-      MangaVibe</div>
+    <!-- the server's own logo and name (#603); the name can be empty -->
+    <div class="brand" role="img" :aria-label="$store.app.brand.title">
+      <svg class="logo" x-show="!$store.app.brand.logo" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" width="8" height="20" rx="2"/><rect x="11" width="8" height="20" rx="2"/></svg>
+      <img class="own-logo" x-show="$store.app.brand.logo" :src="$store.app.brand.logo" alt="">
+      <span x-show="$store.app.brand.name" x-text="$store.app.brand.name"></span></div>
     <template x-if="$store.accounts.setup">
       <p class="muted" x-text="t('Accounts are on. Make the first account: an admin, who manages the app and the other accounts. It keeps everything read so far.')"></p>
     </template>

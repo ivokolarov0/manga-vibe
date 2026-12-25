@@ -2715,3 +2715,14 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Filter is a dialog at every width** (a sheet from the bottom on phones). A panel beside the cards on wide screens
   was tried and turned down too: opening it moved the whole grid.
 - **The sort and letter sheets stay in the page** for plugins' library pages that open them with `openSheet()`.
+
+## The server's own name, logo and favicon (#603)
+
+- **Apart from `/api/settings`** (`/api/branding`, `app/branding.py`): the login page and the manifest need them before
+  anyone is logged in, so they're in the page itself and the pictures under `/branding/` are public.
+- **An empty name is saved as empty**, and "MangaVibe" as nothing saved. Where a name is a must (the tab, the
+  installed app, screen readers) it's then "MangaVibe".
+- **One picture is kept per upload, and the icon's sizes are made from it when asked for**, so a backup has two files at
+  most. Their names have a hash of the picture: an address never shows an old one, and browsers keep it for good.
+- **An own favicon stays uploaded while another is picked**, so trying MangaVibe's icon doesn't lose it.
+- **Pictures only, no SVG**: an SVG can hold scripts, and the uploads are always encoded again.
