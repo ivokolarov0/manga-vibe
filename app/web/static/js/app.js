@@ -1655,7 +1655,10 @@ window.MangaVibe = {
     pan: (dx, dy, animate = false) => Reader.pan(dx, dy, animate),
     // Plugin API 55, e.g. voice control: autoScroll(on, speed) starts or stops vertical mode's
     // auto-scroll, speed a step 1 (slow) to 10 (fast), kept as the person's setting; state().auto_scroll
-    autoScroll: (on = true, speed = null) => Reader.autoScroll(on, speed) },
+    autoScroll: (on = true, speed = null) => Reader.autoScroll(on, speed),
+    // Plugin API 102, the person's own keyboard shortcuts (#610, js/keys.js): keyAction(event, mode) is what a key
+    // pressed does ("next", "bookmark"...) or null, keyHint(action) its key for a tooltip: " (F)", or ""
+    keyAction: (e, mode = "paged") => ReaderKeys.action(e, mode), keyHint: (action) => ReaderKeys.hint(action) },
   // something the page can do for an assistant or voice control (the MCP plugin offers it as a tool
   // named <plugin id>__<name>), Plugin API 13. spec: { description, params: { name: { type,
   // description } }, required: [names] }; fn(args) gives the answer (text, or anything JSON can hold)
@@ -2675,8 +2678,15 @@ const SETTINGS_NAV = (window.MV_SETTINGS_PAGES || [{ key: "plugins", label: t("P
    (a .segmented), the rest a dropdown. group: the title of the card it starts (the redesign, #303; the rows
    after it are in that card until the next group). personal: each account's own (with accounts, everyone sees
    the row, with a small person icon after its name: account_mark() in ui/macros.html, issue #580).
+   hint may be a function of st too, for one that names a key (keyedHint).
    Values are strings, like st's; save() turns them into numbers or booleans. The words in the page's
    language (t(), issue #263). */
+/* a hint with the key the person has for the action after it, when there's one (#610). Reads st.reader_keys, so
+   it's written again when the keys change (keyboardSettings()) */
+function keyedHint(st, text, action) {
+  const key = st.reader_keys === undefined ? "" : ReaderKeys.first(action);
+  return key ? `${text} ${t("On a keyboard: {key}", { key })}` : text;
+}
 const SETTING_ROWS = {
   display: [
     // the app's language: the browser's, or one picked (the page is drawn again in it)
@@ -2726,7 +2736,7 @@ const SETTING_ROWS = {
   // all of them are each account's own: one icon by the page's title says so (settings-reader.html), not one a row
   reader: [
     { key: "reader_mode", label: t("Default reading mode"), group: t("Reading"), inline: true,
-      hint: t("Pages: one at a time, the next one on the right (→, a tap on the right, a swipe to the left). For series whose library has no mode of its own (Settings → Libraries); each series can be set by hand"),
+      hint: t("Pages: one at a time, the next one on the right (a tap on the right, a swipe to the left). For series whose library has no mode of its own (Settings → Libraries); each series can be set by hand"),
       options: [["paged", t("Pages")], ["vertical", t("Vertical")]] },
     { key: "reader_fit", label: t("Fit"),
       options: [["screen", t("Fit screen")], ["width", t("Fit width")], ["height", t("Fit height")], ["original", t("Original")]] },
@@ -2746,9 +2756,9 @@ const SETTING_ROWS = {
     { key: "reader_split_order", label: t("Split order"), show: (st) => st.reader_wide === "split",
       hint: t("Which half of a split double page shows first. Manga: the right one. Follow page order: as each series' page order says (manhwa and comics: the left one)"),
       options: [["right", t("Right half first")], ["left", t("Left half first")], ["auto", t("Follow page order")]] },
-    // vertical mode's auto-scroll (#399): started with its button with the controls, or S
+    // vertical mode's auto-scroll (#399): started with its button with the controls, or a key (S)
     { key: "reader_scroll_speed", label: t("Auto-scroll speed"),
-      hint: t("Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"),
+      hint: (st) => keyedHint(st, t("Vertical mode: the play button with the controls scrolls by itself."), "auto_scroll"),
       options: Array.from({ length: 10 }, (_, k) => [String(k + 1), k === 0 ? t("{n} (slow)", { n: fmtNum(1) })
         : k === 9 ? t("{n} (fast)", { n: fmtNum(10) }) : fmtNum(k + 1)]) },
     { key: "reader_scroll_touch", label: t("Auto-scroll after a touch"),
@@ -2756,7 +2766,7 @@ const SETTING_ROWS = {
       inline: true, options: [["resume", t("Goes on")], ["pause", t("Stays paused")]] },
     // no fullscreen in the Android app: it already fills the screen between the phone's bars
     { key: "auto_fullscreen", label: t("Fullscreen on first tap"), check: true, show: () => !Alpine.store("app").inApp,
-      hint: t("Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button or F") },
+      hint: (st) => keyedHint(st, t("Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button."), "fullscreen") },
     { key: "preload", label: t("Pages to preload"), hint: t("More = smoother, uses more data"),
       options: ["2", "3", "4", "5", "8"].map((n) => [n, fmtNum(+n)]) },
     { key: "reader_autohide", label: t("Hide controls after"), group: t("Controls"),
@@ -2907,6 +2917,122 @@ function homeSettings() {
       this.dragging = null;
       if (!s) return;
       this.saveLayout(t("Moved: {row} is number {n} now", { row: s.title, n: fmtNum(this.sections.indexOf(s) + 1) }));
+    },
+  };
+}
+
+/* Settings → Reader → Keyboard (#610): every action of the reader with its keys (js/keys.js). A key is added by
+   pressing it, and taken from another action it would clash with only after asking. Saved at once as
+   reader_keys, only the actions that aren't as they come. Inside Settings' component (st). */
+function keyboardSettings() {
+  let saving = Promise.resolve(), pending = 0;  // the saves, one after the other
+  let onKey = null;
+  const names = (actions) => new Intl.ListFormat(LANG).format(actions.map((a) => `“${a.label}”`));
+  const where = (a) => (a.when.includes("paged") ? (a.when.includes("vertical") ? "" : t("Pages mode"))
+    : a.when.includes("vertical") ? t("Vertical mode") : t("Vertical mode, while it scrolls by itself"));
+  return {
+    own: {},      // reader_keys, with the changes still being saved
+    picking: "",  // the action the next key pressed is for
+    init() {
+      const load = () => { if (!pending) this.own = settings.reader_keys || {}; };
+      this.$watch("st", load);
+      load();
+      // another page: hiding a focused button doesn't always blur it (Firefox)
+      for (const page of ["view", "sub"]) this.$watch(`$store.app.${page}`, () => this.stop());
+    },
+    destroy() { this.stop(); },
+    get actions() {
+      const all = ReaderKeys.all(this.own);
+      return ReaderKeys.ACTIONS.map((a) => ({ ...a, keys: all[a.key], where: where(a),
+        // one that comes with no key: the × on its keys does the same
+        changed: a.keys.length > 0 && !ReaderKeys.isDefault(a.key, all[a.key]) }));
+    },
+    get changed() { return Object.keys(this.own).length > 0; },
+    keyText: (k) => ReaderKeys.text(k),
+    addButton(action) { return this.$root.querySelector(`[data-add-key="${action}"]`); },
+
+    // waits for a key; again, Esc, Tab or the focus going elsewhere: not any more
+    start(action) {
+      if (this.picking === action) return this.stop();
+      this.stop();
+      this.addButton(action).focus();  // Safari doesn't focus a clicked button
+      this.picking = action;
+      onKey = (e) => this.pressed(e);
+      window.addEventListener("keydown", onKey, true);
+    },
+    stop() {
+      this.picking = "";
+      window.removeEventListener("keydown", onKey, true);
+    },
+    pressed(e) {
+      if (!this.addButton(this.picking)?.getClientRects().length) return this.stop();  // hidden: not for here
+      if (e.key === "Tab" && !e.ctrlKey && !e.altKey) return;  // the focus moves on, which ends it
+      const picked = e.key === "Escape" ? { cancel: true } : ReaderKeys.pick(e);
+      // the browser still does what it does with one that can't be picked
+      if (picked?.why) return e.repeat ? undefined : toast(picked.why, 5000, "error");
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!picked || e.repeat) return;  // only Shift so far, or the Enter that started this still held
+      // Firefox clicks a focused button when Space is let go, whatever happened to the press. Until this key is
+      // let go, as with Shift+Space the Shift may be first
+      const letGo = (up) => {
+        if (up.code !== e.code) return;
+        up.preventDefault();
+        window.removeEventListener("keyup", letGo, true);
+      };
+      window.addEventListener("keyup", letGo, true);
+      const action = this.picking;
+      this.stop();
+      if (picked.key) this.add(action, picked.key);
+    },
+
+    async add(action, key) {
+      const shown = ReaderKeys.text(key), all = ReaderKeys.all(this.own);
+      const label = ReaderKeys.ACTIONS.find((a) => a.key === action).label;
+      if (all[action].includes(key)) return toast(t("{key} already does this", { key: shown }));
+      const users = ReaderKeys.usedBy(key, action, this.own);
+      if (users.length && !await kit.confirm({ title: t("Move {key} here?", { key: shown }), confirm: t("Move"),
+        text: t("{key} is the key for {actions}. Use it for “{action}” instead?", { key: shown, actions: names(users), action: label }) })) return;
+      this.save({ ...this.without([key], users), [action]: [...all[action], key] });
+    },
+    // the person's keys with these taken from these actions
+    without(keys, actions) {
+      const all = ReaderKeys.all(this.own);
+      return { ...this.own, ...Object.fromEntries(actions.map((a) => [a.key, all[a.key].filter((k) => !keys.includes(k))])) };
+    },
+    remove(action, key) {
+      this.addButton(action).focus();  // the button pressed goes away with its key
+      this.save({ ...this.own, [action]: ReaderKeys.all(this.own)[action].filter((k) => k !== key) });
+    },
+    async reset(action) {
+      const { keys, label } = ReaderKeys.ACTIONS.find((a) => a.key === action);
+      const users = ReaderKeys.ACTIONS.filter((a) => keys.some((k) => ReaderKeys.usedBy(k, action, this.own).includes(a)));
+      if (users.length && !await kit.confirm({ title: t("Use the default for “{action}”?", { action: label }), confirm: t("Use the default"),
+        text: t("Its keys ({keys}) are taken from {actions}.", { keys: keys.map(ReaderKeys.text).join(", "), actions: names(users) }) })) return;
+      const next = this.without(keys, users);
+      delete next[action];
+      this.addButton(action).focus();  // the button pressed goes away
+      this.save(next);
+    },
+    async resetAll() {
+      if (await kit.confirm({ title: t("Use the default keys?"), confirm: t("Use the defaults"),
+        text: t("Every shortcut goes back to the keys it came with.") })) this.save({});
+    },
+
+    save(own) {
+      this.own = ReaderKeys.tidy(own);
+      const reader_keys = this.own;
+      pending++;
+      saving = saving.then(async () => {
+        let error = null;
+        try { await api("/api/settings", { method: "PUT", body: { reader_keys } }); } catch (e) { error = e; }
+        await loadSettings().catch(() => {});
+        if (!--pending) this.own = settings.reader_keys || {};
+        this.st.reader_keys = JSON.stringify(settings.reader_keys);  // the hints that name a key
+        if (error) toast(error.message, 6000, "error");
+        else toast(t("Saved"));
+      });
+      return saving;
     },
   };
 }

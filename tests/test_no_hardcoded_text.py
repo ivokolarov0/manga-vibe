@@ -44,6 +44,7 @@ SCRIPTS = sorted(
         APP / "web" / "static" / "js" / "app.js",
         APP / "web" / "static" / "js" / "reader.js",
         APP / "web" / "static" / "js" / "common.js",
+        APP / "web" / "static" / "js" / "keys.js",
         *(APP / "plugins" / "builtin").rglob("*.js"),
     ]
 )

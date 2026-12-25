@@ -253,6 +253,10 @@ msgstr ""
 msgid "Add a folder"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Add a key for “{action}”"
+msgstr ""
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Add a library"
 msgstr ""
@@ -375,7 +379,7 @@ msgstr ""
 msgid "All changes on GitHub"
 msgstr ""
 
-#: app/web/static/js/reader.js
+#: app/web/static/js/keys.js app/web/static/js/reader.js
 msgid "All pages"
 msgstr ""
 
@@ -385,6 +389,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "All selected"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "All shortcuts"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -537,6 +545,14 @@ msgstr ""
 msgid "Auto-scroll after a touch"
 msgstr ""
 
+#: app/web/static/js/keys.js
+msgid "Auto-scroll faster"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Auto-scroll slower"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Auto-scroll speed"
 msgstr ""
@@ -645,7 +661,7 @@ msgstr ""
 msgid "Bookmark ribbon"
 msgstr ""
 
-#: app/web/static/js/reader.js
+#: app/web/static/js/keys.js app/web/static/js/reader.js
 msgid "Bookmark this page"
 msgstr ""
 
@@ -751,6 +767,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Can hide a library's series behind a password; connects to nothing"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Can't be changed"
 msgstr ""
 
 #: app/api/system.py
@@ -1023,6 +1043,10 @@ msgstr ""
 
 #: app/web/static/js/reader.js
 msgid "Close options"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Close or leave"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
@@ -1635,6 +1659,10 @@ msgstr ""
 msgid "Errors"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Esc"
+msgstr ""
+
 #: app/plugins/builtin/offline_reading/save_dialog.html
 msgid "Every book of the series"
 msgstr ""
@@ -1665,6 +1693,10 @@ msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Every series is optimized already"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Every shortcut goes back to the keys it came with."
 msgstr ""
 
 #: app/web/templates/settings/backup.html
@@ -1855,6 +1887,10 @@ msgstr ""
 msgid "Finished series with volumes or chapters missing"
 msgstr ""
 
+#: app/web/static/js/keys.js
+msgid "First page"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Fit"
 msgstr ""
@@ -1995,7 +2031,7 @@ msgstr ""
 msgid "Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr ""
 
-#: app/web/static/js/reader.js
+#: app/web/static/js/keys.js app/web/static/js/reader.js
 msgid "Fullscreen"
 msgstr ""
 
@@ -2469,6 +2505,10 @@ msgstr ""
 msgid "Its filters failed; the app's log says why"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Its keys ({keys}) are taken from {actions}."
+msgstr ""
+
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Its library is gone, or this account may not see it"
 msgstr ""
@@ -2537,6 +2577,26 @@ msgstr ""
 msgid "key"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Keyboard"
+msgstr ""
+
+#: app/api/setting_rules.py
+msgid "Keyboard shortcuts: a list of keys for each action"
+msgstr ""
+
+#: app/api/setting_rules.py
+msgid "Keyboard shortcuts: at most {n} keys for one action"
+msgstr ""
+
+#: app/api/setting_rules.py
+msgid "Keyboard shortcuts: {key} can't be picked"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Keys pressed together with Ctrl, Alt or Cmd are the browser's"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py
 msgid "Kind"
 msgstr ""
@@ -2563,6 +2623,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "last checked {when}"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Last page"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -3095,8 +3159,16 @@ msgstr ""
 msgid "Most first"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Move"
+msgstr ""
+
 #: app/plugins/builtin/libraries/select_menu.html
 msgid "Move to library…"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Move {key} here?"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -3299,6 +3371,10 @@ msgstr ""
 msgid "Next backup: {when} ({zone}, the server's time)"
 msgstr ""
 
+#: app/web/static/js/keys.js
+msgid "Next book"
+msgstr ""
+
 #: app/web/static/js/reader.js
 msgid "Next chapter"
 msgstr ""
@@ -3307,7 +3383,7 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/keys.js app/web/static/js/reader.js
 msgid "Next page"
 msgstr ""
 
@@ -3671,6 +3747,10 @@ msgstr ""
 msgid "On"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "On a keyboard: {key}"
+msgstr ""
+
 #: app/plugins/builtin/optimize/__init__.py
 msgid "On a series' page: make its books smaller (JPEG XL, AVIF or WebP pages)"
 msgstr ""
@@ -3941,12 +4021,20 @@ msgstr ""
 msgid "Page contrast"
 msgstr ""
 
+#: app/web/static/js/keys.js
+msgid "Page Down"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Page look"
 msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Page order"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Page Up"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -3974,6 +4062,10 @@ msgid "Pages"
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Pages mode"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Pages side by side, like an open book (in Pages mode). The cover and double-page pictures show alone. On wide screens: one page at a time while the screen is upright or narrow"
 msgstr ""
 
@@ -3982,7 +4074,7 @@ msgid "Pages to preload"
 msgstr ""
 
 #: app/web/static/js/app.js
-msgid "Pages: one at a time, the next one on the right (→, a tap on the right, a swipe to the left). For series whose library has no mode of its own (Settings → Libraries); each series can be set by hand"
+msgid "Pages: one at a time, the next one on the right (a tap on the right, a swipe to the left). For series whose library has no mode of its own (Settings → Libraries); each series can be set by hand"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4042,7 +4134,7 @@ msgid "Phone"
 msgstr ""
 
 #: app/web/static/js/app.js
-msgid "Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button or F"
+msgid "Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button."
 msgstr ""
 
 #: app/api/series.py
@@ -4157,6 +4249,14 @@ msgstr ""
 msgid "Preparing…"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Press a key for “{action}”, or Esc to cancel"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Press a key…"
+msgstr ""
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "Preview"
 msgstr ""
@@ -4177,6 +4277,10 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
+#: app/web/static/js/keys.js
+msgid "Previous book"
+msgstr ""
+
 #: app/web/static/js/reader.js
 msgid "Previous chapter"
 msgstr ""
@@ -4185,7 +4289,7 @@ msgstr ""
 msgid "Previous month"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/reader.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/keys.js app/web/static/js/reader.js
 msgid "Previous page"
 msgstr ""
 
@@ -4425,7 +4529,7 @@ msgstr ""
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -4491,6 +4595,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Remove {filter}"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Remove {key} from “{action}”"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4831,6 +4939,22 @@ msgstr ""
 msgid "Screenshots"
 msgstr ""
 
+#: app/web/static/js/keys.js
+msgid "Scroll down a little"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Scroll down a screen"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Scroll up a little"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Scroll up a screen"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search"
 msgstr ""
@@ -5099,6 +5223,10 @@ msgstr ""
 msgid "Shelf options"
 msgstr ""
 
+#: app/web/static/js/keys.js
+msgid "Shift + {key}"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Shift the pairs by one page"
 msgstr ""
@@ -5137,6 +5265,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Show on Home"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Show or hide the controls"
 msgstr ""
 
 #: app/plugins/builtin/home_page/templates/views/home.html
@@ -5269,6 +5401,10 @@ msgstr ""
 msgid "Sources & setup"
 msgstr ""
 
+#: app/web/static/js/keys.js
+msgid "Space"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Spine picture"
 msgstr ""
@@ -5307,6 +5443,10 @@ msgstr ""
 
 #: app/web/static/js/reader.js
 msgid "Start of book. Previous: {book}"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "Start or stop auto-scroll"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -6387,8 +6527,24 @@ msgstr ""
 msgid "Use file name again"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js
 msgid "Use the default"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
+msgid "Use the default for “{action}”"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Use the default for “{action}”?"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Use the default keys?"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js
+msgid "Use the defaults"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -6452,7 +6608,15 @@ msgid "Vertical (webtoons)"
 msgstr ""
 
 #: app/web/static/js/app.js
-msgid "Vertical mode: the play button with the controls (or S on a keyboard) scrolls by itself. Also + and − while it scrolls, or ↑ and ↓"
+msgid "Vertical mode"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Vertical mode, while it scrolls by itself"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Vertical mode: the play button with the controls scrolls by itself."
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
@@ -6875,6 +7039,18 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/series_page.js
 msgid "{have} of {of} chapters here"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{key} already does this"
+msgstr ""
+
+#: app/web/static/js/keys.js
+msgid "{key} can't be picked"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{key} is the key for {actions}. Use it for “{action}” instead?"
 msgstr ""
 
 #: app/plugins/query.py

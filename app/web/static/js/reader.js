@@ -519,10 +519,10 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
          chapter buttons are always there, so the others never move -->
     <div class="chrome bottom">
       <button id="r-prev" class="icon b-prev" aria-label="${L.prevChapter}"
-        ${book.prev ? `title="${esc(book.prev.label)}"` : "disabled"}>${ICONS.chPrev}</button>
+        ${book.prev ? `title="${esc(book.prev.label + ReaderKeys.hint("previous_book"))}"` : "disabled"}>${ICONS.chPrev}</button>
       <div class="b-pages">
         <!-- the page number opens the page grid (#401) -->
-        <button id="r-num" class="b-num" aria-haspopup="dialog" title="${esc(t("All pages"))} (G)"></button>
+        <button id="r-num" class="b-num" aria-haspopup="dialog" title="${esc(t("All pages") + ReaderKeys.hint("pages"))}"></button>
         <div class="b-slide">
           <input type="range" id="r-slider" min="1" max="${book.page_count}" value="${R.page + 1}" aria-label="${L.page}">
           <div class="slider-tip" id="r-tip" hidden aria-hidden="true"><img alt="" hidden><b></b></div>
@@ -530,7 +530,7 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
         <span>${book.page_count}</span>
       </div>
       <button id="r-next" class="icon b-next" aria-label="${L.nextChapter}"
-        ${book.next ? `title="${esc(book.next.label)}"` : "disabled"}>${ICONS.chNext}</button>
+        ${book.next ? `title="${esc(book.next.label + ReaderKeys.hint("next_book"))}"` : "disabled"}>${ICONS.chNext}</button>
       <button id="r-back2" class="icon b-back" aria-label="${L.back}">${ICONS.back}</button>
       <button id="r-bm" class="icon b-bm" hidden>${ICONS.bookmark}</button>
       <button id="r-menu" class="icon b-menu" aria-controls="r-drawer">${ICONS.burger}</button>
@@ -895,7 +895,7 @@ function bookmarkButton() {
   b.setAttribute("aria-pressed", on);
   const label = on ? t("Remove the bookmark") : t("Bookmark this page");
   b.setAttribute("aria-label", label);
-  b.title = `${label} (B)`;
+  b.title = label + ReaderKeys.hint("bookmark");
 }
 
 async function toggleBookmark() {
@@ -1872,7 +1872,7 @@ function updateFullscreenButtons() {
   if (!rail || !opt) return;
   rail.hidden = opt.hidden = document.fullscreenEnabled === false || !!androidApp;
   rail.innerHTML = on ? ICONS.fullscreenExit : ICONS.fullscreen;
-  rail.title = label;
+  rail.title = label + ReaderKeys.hint("fullscreen");
   rail.setAttribute("aria-label", label);
   opt.innerHTML = `${on ? ICONS.fullscreenExit : ICONS.fullscreen}<span>${esc(label)}</span>`;
 }
@@ -1921,22 +1921,36 @@ document.addEventListener("keydown", (e) => {
   if ($("#reader").hidden || !R.book || R.own) return;  // a plugin's reader takes its own keys
   if ($("#r-grid")) return;  // the page grid (#401) has its own keys; the kit closes it on Escape
   if (e.key === "Escape") return R.panel ? openPanel(null) : R.drawer ? setDrawer(false) : leaveReader();
-  if (e.ctrlKey || e.metaKey || e.altKey) return;  // the browser's own shortcuts
-  // the slider and dropdowns take their own keys; Space and Enter press a focused button
-  const t = e.target, own = t.tagName === "SELECT" || t.tagName === "INPUT";
-  if (own || (e.key === " " && t.closest?.("button, a"))) return;
-  if (e.key === "f" || e.key === "F") {
-    if (!$("#r-fs").hidden) toggleFullscreen();
+  // the slider, dropdowns and text fields take their own keys; Space and Enter press a focused button
+  const el = e.target;
+  if (/^(SELECT|INPUT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable) return;
+  if ((e.key === " " || e.key === "Enter") && el.closest?.("button, a")) return;
+  // what the key does: the person's own shortcuts (Settings → Reader → Keyboard, js/keys.js, #610)
+  const action = ReaderKeys.action(e, R.mode, R.mode === "vertical" && !!imgCall("state")?.auto_scroll);
+  const mine = KEY_ACTIONS[action];
+  if (mine) {
+    e.preventDefault();
+    if (!e.repeat) mine();
     return;
   }
-  if ((e.key === "b" || e.key === "B") && !e.repeat) return void toggleBookmark();  // #400
-  if ((e.key === "g" || e.key === "G") && !e.repeat) {  // #401
-    e.preventDefault();
-    return void openGrid();
-  }
-  // the rest (arrows, Page Up/Down, Space, Home, End) is the image reader's
-  if (imgCall("key", e) === true) e.preventDefault();  // else a focused scroll box would scroll a second time
+  // the rest (turning, scrolling, auto-scroll) is the image reader's. Keys that do nothing go to it too: one
+  // from before Plugin API 102 only looks at the key itself. Never with Ctrl, Cmd or Alt: the browser's
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (imgCall("key", e, action) === true) e.preventDefault();  // else a focused scroll box would scroll a second time
 });
+
+/* the shortcuts the host does itself, by the action's name in js/keys.js */
+const KEY_ACTIONS = {
+  fullscreen: () => { if (!$("#r-fs").hidden) toggleFullscreen(); },
+  bookmark: () => toggleBookmark(),  // #400
+  pages: () => openGrid(),  // #401
+  next_book: () => openBook("next"),
+  previous_book: () => openBook("previous"),
+  controls() {
+    if (R.drawer) setDrawer(false);
+    toggleMenu();
+  },
+};
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") saveProgress(true);
   else {
