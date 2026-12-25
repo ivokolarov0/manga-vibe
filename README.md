@@ -164,6 +164,8 @@ With a plugin, one press away in **Settings → Plugins → Get more**:
   one first, as manga is read; Split order switches to the left one, or to each series' page
   order) or turned to fill an upright
   phone, one page at a time.
+- **Your own keyboard shortcuts** (Settings → Reader → Keyboard): pick the keys for turning pages,
+  scrolling, bookmarks and the rest, also for a remote or a game pad that sends keys.
 - **Progress saved on every page**, and the next book offered at the end.
 - **Bookmarks** inside a book, with a note: the button by the options (or B) marks the page, the
   reading options list them, and the series page shows them all.
@@ -204,6 +206,8 @@ With a plugin, one press away in **Settings → Plugins → Get more**:
 <summary><b>🎨 Your way</b></summary>
 
 - **Dark or light theme**, card size, endless scrolling or numbered pages, and the title language.
+- **A look of your own**: pure black, warm paper or high contrast, any accent colour, square or round corners and an
+  easier to read font. Each account has its own, and it can be saved as a file to share.
 - **Cards with as much or as little as you like**: only the covers, or the title, the author, year or score, how much is
   unread, and more (Settings → Display).
 - **Your own name, logo and browser icon** instead of MangaVibe's (Settings → Display), and with Accounts on, your own

@@ -1051,6 +1051,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `reader.state()`, `.step(forward)`, `.goTo(page)`, `.openBook(which, page)`, `.setMode(mode)`, `.options(open)`, `.overlay(plugin, on)`, `.press(plugin, key)`, `.leave()`, `.refresh()` | the reader from a script, doing what its own buttons do (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reader.zoom(scale, x, y, animate)`, `reader.pan(dx, dy, animate)` | zoom the page around a point of the screen (`x`, `y` in pixels, the middle if left out; `scale` 1 is the fitted page), and move it by pixels: a zoomed page or one bigger than the screen, or the strip in vertical mode (it scrolls by `dy`). `pan` gives `{ x, y }`, how far the page really moved (0 at an edge), or `false`; `zoom` gives `false` in vertical mode or with the zoom locked. For eye or head control. `state().zoom` is the scale now. Plugin API 41 |
 | `reader.autoScroll(on, speed)` | start (`on` true) or stop vertical mode's auto-scroll; `speed`, when given, is a step from 1 (slow) to 10 (fast), kept as the person's Auto-scroll speed (`reader_scroll_speed`). `false` in paged mode or with no book open. `state().auto_scroll` says whether it runs. For voice control. Plugin API 55 |
+| `reader.keyAction(event, mode)`, `reader.keyHint(action)` | the person's own keyboard shortcuts ([Keyboard shortcuts](#keyboard-shortcuts)): what a key pressed does in this mode (`"paged"` if left out, or `"vertical"`), an action's name or `null`; and an action's key for the end of a tooltip, `" (F)"`, or `""` when it has none. Plugin API 102 |
 | `screenCommand(pluginId, name, spec, fn)` | something the page can do for an assistant or voice control (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reloadSettings()` | load the settings again and show them, after they changed elsewhere. Plugin API 13 |
 | `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18. And `ui.card`, what the person wants on the series cards, which `ui.cardSub(s)` follows too: see [The view:card job](#the-viewcard-job). Plugin API 101 |
@@ -1254,7 +1255,9 @@ MangaVibe.registerReader("light-novel", "epub-text", {
 | `ctl.fullscreen()` | fullscreen on or off |
 
 The app keeps the screen on and gives the plugin the Android volume keys (`step`) and back button
-(`back`). Keys are the reader's own: the page reader's shortcuts are off while it shows a book. Where
+(`back`). Keys are the reader's own: the page reader's shortcuts are off while it shows a book. To follow
+the ones the person picked, ask `MangaVibe.reader.keyAction(event)` (see
+[Keyboard shortcuts](#keyboard-shortcuts)). Where
 inside a section the reader is (a scroll position) is the plugin's own to keep, e.g. with
 `ctx.set_series_data()` from its API.
 
@@ -1793,7 +1796,7 @@ MangaVibe.registerReader("my-reader", "images", {
   step(forward, how) {},         // a page on or back (buttons, voice control); how "volume": the Android keys
   goTo(page) {},                 // the slider, the page list, MangaVibe.reader.goTo()
   pageBox(page) {},              // the element showing that page now (an <img>), or null if it isn't on screen
-  key(e) { return false; },      // optional: arrows, Page Up/Down, Space, Home, End; true if it used the key
+  key(e, action) { return false; },  // optional: a key; action: what it does (API 102, see below); true if used
   wheel(e) {},                   // optional: the wheel over the host's bottom strip
   drawer() { return { rows: "", panels: [] }; },  // optional: its options in the reading options (HTML)
   bindDrawer(root) {},           // optional: wire them up (root: the whole reader)
@@ -1834,6 +1837,26 @@ The pages' area (`#r-pages`) takes the classes the reader gives it; the built-in
 If the reader fails to open, the host opens the book in the built-in one, whose script is always in the
 page.
 
+#### Keyboard shortcuts
+
+Plugin API 102 (issue #610). People pick the reader's keys in Settings → Reader → Keyboard (the setting
+`reader_keys`; the actions and their default keys are in `app/web/static/js/keys.js`). So a reader is told
+what a key **does**, and shouldn't look at which key it is:
+
+| Actions | Who does them |
+|---|---|
+| `fullscreen`, `bookmark`, `pages` (the page grid), `next_book`, `previous_book`, `controls` | the host, for every `reader:images` reader |
+| `next`, `previous` (paged mode), `down`, `up`, `screen_down`, `screen_up`, `first`, `last` | the reader, in `key(e, action)` |
+| `auto_scroll` (vertical mode), `faster`, `slower` (only while `state().auto_scroll` is true) | the reader, in `key(e, action)` |
+
+- **A `reader:images` reader** gets the action as the second argument of `key`, `null` for a key that does
+  nothing. One made before Plugin API 102 only reads `e`: it keeps the fixed keys it has, but never sees the
+  ones the person gave to the host's actions.
+- **A reader of its own** (e.g. for light novels) keeps its own keys. It can follow the person's by asking
+  `MangaVibe.reader.keyAction(event, "paged")` or `"vertical"`. It does all of the actions itself then, or
+  leaves out those that mean nothing in it. Leave out keys pressed in a field, and Space and Enter on a button.
+- **Esc** closes or leaves. It's never one of the actions.
+
 ## The SDK
 
 Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only this (a test checks it,
@@ -1846,7 +1869,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   |---|---|
   | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `Bookmark` (78: everyone's bookmarks and notes), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's). Change a series' metadata with `ctx.edit_metadata()` (Plugin API 75) and its poster with `ctx.set_poster()` (76), not by writing these |
   | posters (Plugin API 76) | `PosterError` (what `ctx.set_poster` raises for a picture it can't take), `MAX_POSTER_BYTES` (10 MB) |
-  | the libraries' own pictures (Plugin API 102, #608) | `library_pictures`, for a plugin that takes over from Libraries: `encode(data)` checks an upload and cuts it to the wide card (`PosterError`), `save(shelf, encoded)` keeps it with `lock` held (then commit and `clean(db)`), `path_of(shelf)` is its file or `None`. Backups take them along; whether the person may see one is yours to check |
+  | the libraries' own pictures (Plugin API 103, #608) | `library_pictures`, for a plugin that takes over from Libraries: `encode(data)` checks an upload and cuts it to the wide card (`PosterError`), `save(shelf, encoded)` keeps it with `lock` held (then commit and `clean(db)`), `path_of(shelf)` is its file or `None`. Backups take them along; whether the person may see one is yours to check |
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
   | times in your own tables (Plugin API 93) | a `DateTime` column keeps no time zone, so store UTC without one: `stored_now()`, and `stored_time(value)` for a `datetime` or an ISO text such as an event's `at` |
@@ -1883,7 +1906,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 102 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 103 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 
@@ -1924,7 +1947,7 @@ Need a package MangaVibe doesn't have? Ask for it in an issue. A package added t
 
 All built-in CSS is in cascade layers (`app/web/static/css/`, one file per feature). Plugin CSS and
 your own `docker/mangavibe/custom.css` are loaded **after** it and **outside** the layers, so they
-always win, without `!important`. The order is: built-in → plugins → custom.css.
+always win, without `!important`. The order is: built-in → the person's look → plugins → custom.css.
 
 The easiest way to restyle is to change the design tokens from `css/tokens.css`
 (`--accent`, `--card`, `--poster-width`, `--radius`, colours…). See `examples/custom.css` and
@@ -1939,6 +1962,16 @@ gradient (`--accent-gradient`, from `--accent` to `--accent-2`). `--accent-2` is
 little lighter, the hue turned towards yellow), so a new accent gets a gradient of its own colour; set
 `--accent-2` for another end, or the same as `--accent` for no gradient. The fonts are `--font-ui` and
 `--font-display` (Plugin API 38).
+
+**The person's look** (Plugin API 100, issue #604): people pick colours, corners and a font in Settings → Display. It
+changes the same tokens, so a plugin that uses them follows by itself:
+
+- **Colours**: use the tokens, never fixed ones. Text on `--ok`, `--warn` and `--danger` is `--ok-text`, `--warn-text` and
+  `--danger-text`; the accent over something always dark (a picture) is `--accent-on-dark`.
+- **Corners**: `--radius`, `--radius-panel`, `--radius-cover` and `--radius-pill` follow. A size of your own takes
+  part with `--round` (0 square, 1 soft, 1.5 round): `border-radius: calc(9px * var(--round, 1))`.
+- `<html>` says what was picked, when it isn't the default: `data-look` (`black`, `paper`, `contrast`), `data-accent`,
+  `data-corners` (`square`, `round`) and `data-font` (`system`, `readable`).
 
 ### The UI kit
 

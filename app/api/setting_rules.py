@@ -6,6 +6,7 @@ The choices here are the ones Settings offers (SETTING_ROWS in app.js; tests/tes
 them): a new choice goes in both. Values saved before there was a rule aren't touched."""
 
 import math
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -88,6 +89,18 @@ def _language(setting: str, v: Any) -> str:
     return str(one_of("auto", *i18n.languages())(setting, v))
 
 
+COLOR = re.compile(r"#[0-9a-f]{6}", re.I)
+
+
+def _accent_color(setting: str, v: Any) -> str:
+    """The look's own, or a colour as #rrggbb: nothing else, since it ends up in the page's styles."""
+    if v == "default":
+        return "default"
+    if not isinstance(v, str) or not COLOR.fullmatch(v):
+        raise SettingError(t("{setting}: default, or a colour like {example}", setting=setting, example="#ff7a45"))
+    return v.lower()
+
+
 def _home_layout(setting: str, v: Any) -> dict:
     from app.api.home import clean_layout  # it needs system.py, which needs this module
 
@@ -100,6 +113,48 @@ def _metadata_order(setting: str, v: Any) -> list[str]:
     if not isinstance(v, list) or len(v) > 100 or any(not isinstance(x, str) or not 0 < len(x) <= 64 for x in v):
         raise SettingError(t("Metadata sources' order: a list of plugin ids"))
     return list(dict.fromkeys(v))  # each once
+
+
+# the reader's keyboard shortcuts (#610): what a key can do, ACTIONS in app/web/static/js/keys.js
+READER_ACTIONS = (
+    "next",
+    "previous",
+    "down",
+    "up",
+    "screen_down",
+    "screen_up",
+    "first",
+    "last",
+    "fullscreen",
+    "bookmark",
+    "pages",
+    "next_book",
+    "previous_book",
+    "controls",
+    "auto_scroll",
+    "faster",
+    "slower",
+)
+MAX_KEYS = 8  # for one action
+# as the browser names it (KeyboardEvent.key): one sign, or a name (ArrowRight), those also with Shift
+_KEY = re.compile(r"(?:Shift\+)?[A-Za-z][A-Za-z0-9]{1,29}|\S")
+_RESERVED_KEYS = {"Escape", "Tab", "F5", "F11", "F12", "Shift", "Control", "Alt", "Meta"}
+
+
+def _reader_key(k: Any) -> str:
+    if not isinstance(k, str) or not _KEY.fullmatch(k) or k.removeprefix("Shift+") in _RESERVED_KEYS:
+        raise SettingError(t("Keyboard shortcuts: {key} can't be picked", key=str(k)[:40]))
+    return k.upper() if len(k) == 1 and len(k.upper()) == 1 else k  # a letter is its capital
+
+
+def _reader_keys(setting: str, v: Any) -> dict[str, list[str]]:
+    """{action: [keys]}: only the actions the person changed, so the others follow the app's defaults. An empty
+    list: no key does it."""
+    if not isinstance(v, dict) or any(a not in READER_ACTIONS or not isinstance(keys, list) for a, keys in v.items()):
+        raise SettingError(t("Keyboard shortcuts: a list of keys for each action"))
+    if any(len(keys) > MAX_KEYS for keys in v.values()):
+        raise SettingError(t("Keyboard shortcuts: at most {n} keys for one action", n=MAX_KEYS))
+    return {a: list(dict.fromkeys(_reader_key(k) for k in keys)) for a, keys in v.items()}
 
 
 # --- the table ----------------------------------------------------------------------------------
@@ -123,6 +178,10 @@ RULES: dict[str, Rule] = {
     "language": _language,
     "title_language": one_of("english", "romaji", "native"),
     "theme": one_of("dark", "light", "auto"),
+    "look": one_of("default", "black", "paper", "contrast"),
+    "accent_color": _accent_color,
+    "corners": one_of("square", "soft", "round"),
+    "ui_font": one_of("default", "system", "readable"),
     "card_size": one_of("small", "medium", "large"),
     "grid_columns": one_of("auto", 4, 5, 6, 8, 10, 12),
     "page_width": one_of("contained", "full"),
@@ -166,6 +225,7 @@ RULES: dict[str, Rule] = {
     "reader_split_order": one_of("right", "left", "auto"),
     "reader_scroll_speed": one_of(*SCROLL_SPEEDS),
     "reader_scroll_touch": one_of("resume", "pause"),
+    "reader_keys": _reader_keys,
     "auto_match": on_off,
     "match_threshold": whole(0, 100),
     "metadata_order": _metadata_order,

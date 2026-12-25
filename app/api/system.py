@@ -60,6 +60,11 @@ DEFAULT_SETTINGS = {
     "language": "auto",  # the app's language: auto (the browser's) | en | bg | de | ja ... (app/i18n.py)
     "title_language": "english",  # english | romaji | native
     "theme": "dark",  # dark | light | auto (follows the device)
+    # the look (#604; app/api/look.py, css/tokens.css), in both themes
+    "look": "default",  # default | black (pure black) | paper (warm paper) | contrast (high contrast)
+    "accent_color": "default",  # default (the look's own) | #rrggbb
+    "corners": "soft",  # square | soft | round
+    "ui_font": "default",  # default (MangaVibe's) | system (the device's) | readable (Atkinson Hyperlegible)
     "card_size": "medium",  # small | medium | large
     "grid_columns": "auto",  # auto (from the screen width and card size) | 4 | 5 | 6 | 8 | 10 | 12
     "page_width": "contained",  # contained (at most 1400px) | full: the Library and Continue grids fill the screen
@@ -109,6 +114,8 @@ DEFAULT_SETTINGS = {
     "reader_split_order": "right",  # right | left | auto (the book's page order): a split page's first half (#418)
     "reader_scroll_speed": 5,  # vertical mode's auto-scroll (#399): step 1 (slow) ... 10 (fast)
     "reader_scroll_touch": "resume",  # resume | pause: auto-scroll after a touch or a scroll by hand
+    # the reader's keyboard shortcuts (#610): {action: [keys]}, only the ones changed (js/keys.js has the actions)
+    "reader_keys": {},
     "auto_match": True,  # match new series automatically
     "match_threshold": 90,  # auto-accept score (0-100)
     # the metadata sources' order (plugin ids, Settings → Metadata, #502): the first is the main source;
@@ -321,6 +328,10 @@ def scan_status() -> dict:
 # owner's). The rest is the app's, changed by admins only.
 PERSONAL_SETTINGS = {
     "theme",
+    "look",
+    "accent_color",
+    "corners",
+    "ui_font",
     "language",
     "reader_mode",
     "reader_fit",
@@ -343,6 +354,7 @@ PERSONAL_SETTINGS = {
     "reader_split_order",
     "reader_scroll_speed",
     "reader_scroll_touch",
+    "reader_keys",
     # the library page's own "per page" picker and grid/list switch, there for everyone
     "library_page_size",
     "library_view",

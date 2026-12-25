@@ -15,11 +15,14 @@
   <meta name="theme-color" content="#0f1115">
   {% set b = brand() %}
   <title>{{ b.title }}</title>
-  <!-- the theme and the nav bar's place used last on this device, before the first paint (no flash of the
-       other theme, no bar jumping from the bottom to the top); applyTheme() and loadSettings() in
-       js/common.js set them for real once the settings are loaded -->
-  <script>try {
-    if (localStorage.getItem("theme-last") === "light") document.documentElement.dataset.theme = "light";
+  <!-- the person's theme, colours, corners and font (#604; at the login the server's), and the nav bar's place
+       used last on this device, before the first paint: no flash of other colours, no bar jumping from the
+       bottom to the top. applyTheme() and loadSettings() in js/common.js set them again when they change -->
+  <script>{% include "shell/look.js" %}
+
+  MVLook.safe = {{ safe | tojson }};
+  MVLook.apply({{ look(safe) | tojson }});
+  try {
     const nav = localStorage.getItem("nav-last");
     if (nav) document.documentElement.dataset.nav = nav;
   } catch (e) {}</script>
@@ -129,6 +132,7 @@
     window.MV_ATTENTION_LISTS = {{ attention_lists | tojson }};  // the Needs attention lists (#219)</script>
   <script src="/static/js/common.js"></script>
   <script src="/static/js/kit.js"></script>
+  <script src="/static/js/keys.js"></script>
   <script src="/static/js/reader.js"></script>
   <script src="/static/js/bookcase.js"></script>
   <script src="/static/js/app.js"></script>

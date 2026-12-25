@@ -17,7 +17,7 @@
     margin-bottom: 26px;
     padding: 16px;
     overflow: hidden;
-    border-radius: 22px;
+    border-radius: calc(22px * var(--round));
     background: #1b120e;
     color: #fff;
 
@@ -44,7 +44,7 @@
       gap: 28px;
       margin-bottom: 34px;
       padding: 28px;
-      border-radius: 24px;
+      border-radius: calc(24px * var(--round));
     }
 
     @media (min-width: 1100px) {
@@ -57,12 +57,12 @@
     width: 92px;
     aspect-ratio: 2 / 3;
     object-fit: cover;
-    border-radius: 11px;
+    border-radius: calc(11px * var(--round));
     box-shadow: 0 14px 36px rgb(0 0 0 / 0.55);
 
     @media (min-width: 700px) {
       width: 150px;
-      border-radius: 14px;
+      border-radius: calc(14px * var(--round));
       transform: rotate(-2deg);
       transition: transform var(--slow) var(--ease);
     }
@@ -101,7 +101,7 @@
   }
 
   .hero-eyebrow {
-    color: #ffad5c;
+    color: var(--accent-on-dark);
     font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.12em;
@@ -139,7 +139,7 @@
 
     & .btn {
       --btn-height: 42px;
-      --btn-radius: 12px;
+      --btn-radius: calc(12px * var(--round));
       padding: 0 18px;
     }
 
@@ -186,7 +186,7 @@
     & .home-see-all {
       justify-self: start;
       margin: 0;
-      color: #ffad5c;
+      color: var(--accent-on-dark);
     }
   }
 
@@ -205,7 +205,7 @@
     gap: 12px;
     align-items: center;
     padding: 8px;
-    border-radius: 14px;
+    border-radius: calc(14px * var(--round));
     background: rgb(255 255 255 / 0.07);
     transition: background-color var(--fast);
 
@@ -213,7 +213,7 @@
       width: 46px;
       aspect-ratio: 2 / 3;
       object-fit: cover;
-      border-radius: 7px;
+      border-radius: calc(7px * var(--round));
     }
 
     & b {
@@ -430,7 +430,7 @@
       aspect-ratio: 2 / 3;
       overflow: hidden;
       background: var(--surface2);
-      border-radius: 12px;
+      border-radius: calc(12px * var(--round));
       box-shadow: var(--shadow-sm);
       color: var(--muted);
 
@@ -483,7 +483,7 @@
     & .tile-cover {
       aspect-ratio: 16 / 9;
       place-items: end start;
-      border-radius: 18px;
+      border-radius: calc(18px * var(--round));
 
       & img {
         position: absolute;
@@ -570,7 +570,7 @@
     padding: 8px 10px 8px 12px;
     background: var(--surface2);
     border: 0;
-    border-radius: 13px;
+    border-radius: calc(13px * var(--round));
 
     &:hover {
       background: color-mix(in srgb, var(--text) 5%, var(--surface2));
@@ -659,7 +659,7 @@
     padding: 10px 12px 10px 14px;
     background: color-mix(in srgb, var(--accent) 16%, var(--surface));
     border: 1px solid var(--accent);
-    border-radius: 13px;
+    border-radius: calc(13px * var(--round));
 
     & .text {
       flex: 1 1 220px;

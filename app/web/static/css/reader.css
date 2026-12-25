@@ -1,5 +1,17 @@
 /* The reader (fullscreen page viewer). */
 @layer reader {
+  /* an accent picked in Settings (#604), or a look's own, while the rest of the app is light: the one for the
+     dark theme, since the light theme's is too deep to see here. Only when it's the one that shows
+     (data-accent-shown, applyTheme() in common.js): a theme plugin's or custom.css's --accent is left alone.
+     What's made from it is made again */
+  :root[data-theme="light"][data-accent-shown] #reader {
+    --accent: var(--look-accent-dark);
+    --accent-text: var(--look-accent-dark-text);
+    --accent-soft: color-mix(in srgb, var(--accent) 15%, transparent);
+    --accent-2: color-mix(in oklab, var(--accent) 72%, #fff);
+    --accent-gradient: linear-gradient(135deg, var(--accent), var(--accent-2));
+  }
+
   #reader {
     position: fixed;
     inset: 0;
@@ -176,7 +188,7 @@
       padding: 0 16px;
       background: #14151a;
       border: 0;
-      border-radius: 12px;
+      border-radius: calc(12px * var(--round));
       color: #fff;
       font: inherit;
       clip-path: none;
@@ -256,7 +268,7 @@
       padding: 4px 12px;
       overflow: hidden;
       background: rgba(20, 21, 26, 0.85);
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       color: #e6e7ea;
       font-size: 13px;
       text-overflow: ellipsis;
@@ -403,7 +415,7 @@
         max-width: 760px;
         margin: 0 auto;
         padding: 6px;
-        border-radius: 18px;
+        border-radius: calc(18px * var(--round));
       }
 
       /* with a mouse: back at the top left and fullscreen at the top right, beside the title, where
@@ -470,7 +482,7 @@
         padding: 0;
         background: transparent;
         border: 0;
-        border-radius: 12px;
+        border-radius: calc(12px * var(--round));
         color: #fff;
         cursor: pointer;
         transition: background 0.15s;
@@ -502,7 +514,7 @@
       padding: 4px;
       background: rgba(24, 25, 31, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 26px;
+      border-radius: calc(26px * var(--round));
       box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
       backdrop-filter: blur(14px) saturate(1.4);
       -webkit-backdrop-filter: blur(14px) saturate(1.4);
@@ -561,7 +573,7 @@
       width: 48px;
       height: 48px;
       background: color-mix(in srgb, var(--accent) 22%, transparent);
-      border-radius: 14px;
+      border-radius: calc(14px * var(--round));
 
       & svg {
         width: 24px;
@@ -691,7 +703,7 @@
         padding: 0 8px;
         background: rgba(255, 255, 255, 0.08);
         border: 0;
-        border-radius: 8px;
+        border-radius: calc(8px * var(--round));
         color: #fff;
         font: inherit;
         font-weight: 600;
@@ -720,7 +732,7 @@
         padding: 6px;
         background: rgba(24, 25, 31, 0.95);
         border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 10px;
+        border-radius: calc(10px * var(--round));
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
         color: #fff;
         font-weight: 600;
@@ -764,7 +776,7 @@
       padding: 4px;
       background: transparent;
       border: 2px solid transparent;
-      border-radius: 10px;
+      border-radius: calc(10px * var(--round));
       color: inherit;
       font: inherit;
       font-size: 12px;
@@ -894,7 +906,7 @@
         padding: 0 12px;
         background-color: #2a2d35;  /* not "background": a select keeps its arrow (base.css) */
         border: 0;
-        border-radius: 6px;
+        border-radius: calc(6px * var(--round));
         color: #fff;
         font: inherit;
         cursor: pointer;
@@ -949,7 +961,7 @@
       max-height: 100%;
       padding-top: calc(12px + env(safe-area-inset-top, 0px));
       background: #1d1f26;
-      border-radius: 0 0 14px 14px;
+      border-radius: 0 0 calc(14px * var(--round)) calc(14px * var(--round));
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
       transform: translateY(-100%);
 
@@ -1071,7 +1083,7 @@
         padding: 0 10px;
         background: #15161b;
         border: 1px solid #3a3e48;
-        border-radius: 6px;
+        border-radius: calc(6px * var(--round));
         color: #fff;
         font: inherit;
       }
@@ -1105,11 +1117,11 @@
       gap: 4px;
       padding: 4px;
       background: #2a2d35;
-      border-radius: 10px;
+      border-radius: calc(10px * var(--round));
 
       & button {
         background: transparent;
-        border-radius: 7px;
+        border-radius: calc(7px * var(--round));
         color: #c8cad0;
         font-weight: 600;
 
@@ -1140,13 +1152,13 @@
         padding-top: 0;
         overscroll-behavior: contain;
         border-top: 1px solid #14151a;  /* what scrolls stops below it, or a hairline shows at the edge */
-        border-radius: 20px 20px 0 0;
+        border-radius: var(--radius-panel) var(--radius-panel) 0 0;
 
         & button,
         & select,
         & .d-opt {
           min-height: 48px;
-          border-radius: 10px;
+          border-radius: calc(10px * var(--round));
         }
 
         & button.icon {
@@ -1271,7 +1283,7 @@
 
         & button {
           min-height: 38px;
-          border-radius: 8px;
+          border-radius: calc(8px * var(--round));
           font-size: 14px;
         }
       }
@@ -1316,7 +1328,7 @@
       min-width: 0;
       padding: 4px 10px;
       background: #2a2d35;
-      border-radius: 6px;
+      border-radius: calc(6px * var(--round));
 
       & small {
         color: #9aa0ab;

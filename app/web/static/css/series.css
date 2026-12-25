@@ -233,7 +233,7 @@
       aspect-ratio: 2 / 3;
       object-fit: cover;
       background: var(--surface2);
-      border-radius: 18px;
+      border-radius: calc(18px * var(--round));
       box-shadow: 0 26px 60px rgb(0 0 0 / 0.5);
       outline: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
       outline-offset: -1px;
@@ -468,7 +468,7 @@
     aspect-ratio: 2 / 3;
     overflow: hidden;
     background: var(--surface2);
-    border-radius: 12px;
+    border-radius: calc(12px * var(--round));
     box-shadow: var(--shadow-cover);
 
     &::after {
@@ -504,7 +504,7 @@
       height: 26px;
       border-radius: 50%;
       background: var(--ok);
-      color: #062014;
+      color: var(--ok-text);
 
       & .ic {
         width: 15px;
@@ -573,7 +573,7 @@
     &[aria-pressed="true"] {
       background: var(--ok);
       border-color: var(--ok);
-      color: #062014;
+      color: var(--ok-text);
     }
 
     @media (hover: hover) {
@@ -587,7 +587,7 @@
       &:hover {
         background: var(--ok);
         border-color: var(--ok);
-        color: #062014;
+        color: var(--ok-text);
       }
     }
   }
@@ -853,7 +853,7 @@
       height: 20px;
       border-radius: 50%;
       background: var(--ok);
-      color: #04200f;
+      color: var(--ok-text);
       box-shadow: 0 0 0 2px var(--surface);
 
       & .ic {
@@ -879,7 +879,7 @@
       margin-left: 6px;
       padding: 0 6px;
       border: 1px solid var(--border);
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       color: var(--muted);
       font-size: 11px;
       font-weight: 500;
@@ -911,7 +911,7 @@
       height: 66px;
       object-fit: cover;
       background: var(--surface2);
-      border-radius: 6px;
+      border-radius: calc(6px * var(--round));
       box-shadow: var(--shadow-sm);
     }
 
