@@ -1,0 +1,20 @@
+<!-- Settings → Libraries: which series' cover a library shows on Home ($store.libraries.openPicture, #608) -->
+<div class="modal" x-data="libraryPicture" x-show="$store.libraries.picture.open" x-cloak x-dialog="close()">
+  <div class="picture-dialog">
+    <div class="sheet-head"><b x-text="t('Pick a cover')"></b>
+      <button class="btn small" type="button" @click="close()" x-text="t('Cancel')"></button></div>
+    <input type="search" x-model="q" @input.debounce.250ms="load()" autocomplete="off" :placeholder="t('Search in {library}', { library: name })"
+           :aria-label="t('Search in {library}', { library: name })">
+    <p class="load-failed" role="alert" x-show="failed"><span x-text="failed"></span>
+      <button type="button" class="btn small" @click="load()" x-text="t('Try again')"></button></p>
+    <p class="muted loading-line" role="status" x-show="items === null && !failed" x-text="t('Loading…')"></p>
+    <p class="muted" role="status" x-show="items?.length === 0" x-text="t('No series found')"></p>
+    <div class="picture-choices">
+      <template x-for="s in items || []" :key="s.id">
+        <button type="button" :aria-pressed="s.id === $store.libraries.picture.current" @click="pick(s)">
+          <img :src="s.poster" alt="" loading="lazy"><span x-text="s.title"></span></button>
+      </template>
+    </div>
+    <p class="muted" x-show="items && total > items.length" x-text="t('There are more: type to find one')"></p>
+  </div>
+</div>

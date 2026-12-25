@@ -54,7 +54,8 @@ MAX_DIM = 90  # percent: past it the picture can't be seen
 DEFAULT_DIM = 40
 MAX_MESSAGE = 200
 FILE_RE = re.compile(r"^(logo|own|login)-[0-9a-f]{16}\.webp$")
-# held while the setting and the files change together, and while a backup copies the two (app/backup.py)
+# held while the setting and the files change together (a library's own picture too, app/library_pictures.py), and
+# while a backup copies the two (app/backup.py)
 lock = threading.Lock()
 
 
@@ -222,22 +223,27 @@ def _srgb(im: Image.Image) -> Image.Image:
     return out
 
 
-def save_picture(db: Session, kind: str, data: bytes) -> None:
-    """Check, encode and keep `data` as one of PICTURES: the logo, the login page's background ("login"), or the own
-    favicon ("own"), which is then the one in use. Raises PosterError."""
+def read_picture(data: bytes) -> Image.Image:
+    """An upload as a picture: checked, the right way up, RGBA in sRGB. Raises PosterError."""
     im = _decode(data)
     try:
         im.seek(0)  # animated GIF/WebP: first frame
     except EOFError:
         pass
-    im = _srgb(ImageOps.exif_transpose(im))
+    return _srgb(ImageOps.exif_transpose(im))
+
+
+def save_picture(db: Session, kind: str, data: bytes) -> None:
+    """Check, encode and keep `data` as one of PICTURES: the logo, the login page's background ("login"), or the own
+    favicon ("own"), which is then the one in use. Raises PosterError."""
+    im = read_picture(data)
     im.thumbnail(PICTURES[kind], Image.Resampling.LANCZOS)
     out = io.BytesIO()
     im.save(out, "WEBP", quality=QUALITY.get(kind, 95))
     encoded = out.getvalue()
     version = hashlib.sha256(encoded).hexdigest()[:16]
     with _changing(db) as saved:
-        _write(_path(kind, version), encoded)
+        write_once(_path(kind, version), encoded)
         saved[kind] = version
         if kind == "own":
             saved["icon"] = "own"
@@ -249,7 +255,7 @@ def remove_picture(db: Session, kind: str) -> None:
         saved.pop(kind, None)
 
 
-def _write(path: Path, data: bytes) -> None:
+def write_once(path: Path, data: bytes) -> None:
     """Written then renamed: a failed save never leaves half a file."""
     if path.is_file():
         return  # the same picture again

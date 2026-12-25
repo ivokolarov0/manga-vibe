@@ -11,6 +11,7 @@ The file is a .zip:
 - translations/: the owner's own translations, <lang>.po (app/i18n.py, #508).
 - branding/: the owner's own logo, favicon and login background (app/branding.py, #603, #609); the name and the
   login page's message are in the database.
+- library-pictures/: the libraries' own pictures (app/library_pictures.py, #608).
 The manga files are not in it, nor the caches (thumbnails, resized pages: made again) or the plugins
 installed into /data/plugins (their settings are in the database; install them again).
 
@@ -44,7 +45,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, text
 
-from app import branding, config
+from app import branding, config, library_pictures
 from app.i18n import N_
 from app.sqlite_copy import copy_db
 
@@ -58,7 +59,8 @@ DB_NAME = "mangavibe.db"
 COVERS = "covers/"
 CSS_NAME = "custom.css"
 TRANSLATIONS = "translations/"
-BRANDING = "branding/"
+# the owner's own pictures: their folder's name (in the file, in DATA_DIR and while importing), and what knows them
+PICTURES = {"branding": branding, "library-pictures": library_pictures}
 KEEP_SAFETY_COPIES = 3
 ACTIVITY_LOG = "activity-log"  # the plugin `include_activity` (the old activity_log=true) includes
 # held by an export and by an import: an automatic backup made during an import would mix the two servers' files
@@ -239,9 +241,9 @@ def export_to(
             private = plugins.private_tables(session)
         included &= set(private)
         copy = work / DB_NAME
-        with branding.lock:  # the pictures the copied database names, not ones changed since
+        with branding.lock:  # (the libraries' too) the pictures the copied database names, not ones changed since
             copy_db(database.db_file(), copy)
-            pictures = [(f.name, f.read_bytes()) for f in branding.files()]
+            pictures = [(f"{d}/{f.name}", f.read_bytes()) for d, own in PICTURES.items() for f in own.files()]
         if check_database:
             _check_db(copy, {})
         emptied = _strip_private(copy, private, included)
@@ -278,7 +280,7 @@ def export_to(
             for f in _translation_files(config.TRANSLATIONS_DIR):
                 z.write(f, TRANSLATIONS + f.name)
             for name, data in pictures:
-                z.writestr(BRANDING + name, data, compress_type=zipfile.ZIP_STORED)
+                z.writestr(name, data, compress_type=zipfile.ZIP_STORED)
     return manifest
 
 
@@ -378,30 +380,31 @@ def safety_copy(prefix: str = "before-import") -> Path:
 
 
 def _unpack_files(z: zipfile.ZipFile, work: Path) -> Path:
-    """The file's posters, custom.css, translations and branding, unpacked into work/new before anything on the
+    """The file's posters, custom.css, translations and own pictures, unpacked into work/new before anything on the
     server changes (a bad entry or a full disk stops the import here, with nothing replaced)."""
     new = work / "new"
-    wanted = {"covers": _SAFE_NAME, "translations": re.compile(r"^[\w.-]+\.po$", re.I), "branding": branding.FILE_RE}
+    wanted = {"covers": _SAFE_NAME, "translations": re.compile(r"^[\w.-]+\.po$", re.I)}
+    wanted |= {folder: own.FILE_RE for folder, own in PICTURES.items()}
     for folder in wanted:
         (new / folder).mkdir(parents=True)
     for n in z.namelist():
-        for prefix, folder in ((COVERS, "covers"), (TRANSLATIONS, "translations"), (BRANDING, "branding")):
-            name = n[len(prefix) :]
-            if n.startswith(prefix) and wanted[folder].match(name):
-                with z.open(n) as src, open(new / folder / name, "wb") as dst:
-                    shutil.copyfileobj(src, dst)
+        folder, _, name = n.partition("/")
+        if folder in wanted and wanted[folder].match(name):
+            with z.open(n) as src, open(new / folder / name, "wb") as dst:
+                shutil.copyfileobj(src, dst)
     if CSS_NAME in z.namelist():
         (new / CSS_NAME).write_bytes(z.read(CSS_NAME))
     return new
 
 
 def _swap_files(new: Path, old: Path) -> None:
-    """Put the posters, custom.css, translations and branding from `new` in place; this server's go to `old`,
+    """Put the posters, custom.css, translations and own pictures from `new` in place; this server's go to `old`,
     for _put_back(). The old posters go: series ids now mean the file's series. No custom.css (or translations,
     or logo) in the file: none after. Other files in the translations folder (not .po) stay."""
     (old / "covers").mkdir(parents=True)
     (old / "translations").mkdir()
-    (old / "branding").mkdir()
+    for folder in PICTURES:
+        (old / folder).mkdir()
     config.COVERS_DIR.mkdir(parents=True, exist_ok=True)
     for f in list(config.COVERS_DIR.iterdir()):
         if f.is_file():
@@ -410,20 +413,22 @@ def _swap_files(new: Path, old: Path) -> None:
         shutil.move(config.CUSTOM_CSS, old / CSS_NAME)
     for f in _translation_files(config.TRANSLATIONS_DIR):
         shutil.move(f, old / "translations" / f.name)
-    for f in branding.files():
-        shutil.move(f, old / "branding" / f.name)
+    for folder, own in PICTURES.items():
+        for f in own.files():
+            shutil.move(f, old / folder / f.name)
     for f in (new / "covers").iterdir():
         shutil.move(f, config.COVERS_DIR / f.name)
     if (new / CSS_NAME).is_file():
         shutil.move(new / CSS_NAME, config.CUSTOM_CSS)
     _move_translations(new / "translations")
-    _move_branding(new / "branding")
+    for folder, own in PICTURES.items():
+        _move_pictures(new / folder, own.folder())
 
 
-def _move_branding(src: Path) -> None:
+def _move_pictures(src: Path, dest: Path) -> None:
     for f in src.iterdir():
-        branding.folder().mkdir(parents=True, exist_ok=True)
-        shutil.move(f, branding.folder() / f.name)
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.move(f, dest / f.name)
 
 
 def _move_translations(src: Path) -> None:
@@ -450,10 +455,11 @@ def _put_back(old: Path) -> None:
         for f in _translation_files(config.TRANSLATIONS_DIR):
             f.unlink(missing_ok=True)
         _move_translations(old / "translations")
-    if (old / "branding").is_dir():
-        for f in branding.files():
-            f.unlink(missing_ok=True)
-        _move_branding(old / "branding")
+    for folder, own in PICTURES.items():
+        if (old / folder).is_dir():
+            for f in own.files():
+                f.unlink(missing_ok=True)
+            _move_pictures(old / folder, own.folder())
 
 
 def _clear_caches() -> None:
@@ -493,7 +499,7 @@ def import_from(src: Path) -> dict:
                     if not plugins.stop_all_threads(timeout=60):
                         raise Busy(N_("A plugin is still busy. Try again in a minute."))
                     live = database.db_file()
-                    with branding.lock:  # no new name or logo while its setting and its files are swapped
+                    with branding.lock:  # no new name, logo or library picture while it and its files are swapped
                         saved = safety_copy()
                         with database.SessionLocal() as db:
                             backups_before = auto_backup.settings(db)

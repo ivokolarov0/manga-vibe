@@ -18,14 +18,26 @@ MangaVibe.onStart(() => {
   }
 
   Alpine.store("libraries", {
-    list: [],                // GET /shelves: [{ id, name, reader_mode, has_password, locked, series, folders }]
+    // GET /shelves: [{ id, name, reader_mode, has_password, locked, series, folders, color, icon, look }]
+    list: [],
     picked: saved(),         // the library the home screen shows: its id, or 0 for All
     unlock: { open: false, id: null, onDone: null },  // the password dialog
     moveOpen: false,         // the multi-select's Move dialog
     moveUrl: `${API}/move`,
     edit: { value: "0", orig: "0", info: null },  // the series Edit dialog's Library field ("0": its folder's)
 
+    picture: { open: false, id: null, current: null, onPick: null },  // the dialog to pick a series' cover (#608)
+
     name(id) { return this.list.find((s) => s.id === id)?.name || ""; },
+    // a library's colour (CSS): the owner's, else one by its place in the list
+    autoColor(s) {
+      const colors = ["var(--accent)", "#7c8cff", "#4cc38a", "#e879b9", "#f2b84b", "#38bdf8"];
+      return colors[Math.max(0, this.list.findIndex((x) => x.id === s.id)) % colors.length];
+    },
+    color(s) { return s.color || this.autoColor(s); },
+    openPicture(s, onPick) {
+      this.picture = { open: true, id: s.id, current: s.look?.picture_series?.id ?? null, onPick };
+    },
     get showAll() { return this.list.length > 1; },
     // unlocked libraries with a password: "Lock now" locks them again
     get anyOpen() { return this.list.some((s) => s.has_password && !s.locked); },
@@ -180,16 +192,121 @@ MangaVibe.onStart(() => {
     },
   }));
 
+  /* the series whose cover a library shows on Home (store.openPicture, #608) */
+  Alpine.data("libraryPicture", () => ({
+    q: "", items: null, total: 0, failed: "", seq: 0,
+    get name() { return store.name(store.picture.id); },
+    init() {
+      this.$watch("$store.libraries.picture.open", (open) => {
+        if (!open) return;
+        Object.assign(this, { q: "", items: null, total: 0 });
+        this.load();
+      });
+    },
+    close() { store.picture.open = false; },
+    async load() {
+      const seq = ++this.seq;  // only the newest search's answer shows
+      this.failed = "";
+      const p = new URLSearchParams({ shelf: store.picture.id, limit: 60, sort: "title" });
+      if (this.q.trim()) p.set("q", this.q.trim());
+      try {
+        const r = await MV.api(`/api/series?${p}`);
+        if (seq === this.seq) Object.assign(this, { items: r.items, total: r.total });
+      } catch (e) {
+        if (seq === this.seq) Object.assign(this, { items: null, failed: e.message });
+      }
+    },
+    pick(s) {
+      this.close();
+      store.picture.onPick?.(s.id);
+    },
+  }));
+
   /* Settings → Libraries */
+  let saving = Promise.resolve();  // one change after the other, so the last one picked is the one kept
+  let cardsAsked = {};  // library id -> its newest request for a card's picture; an older one's answer is dropped
   Alpine.data("librarySettings", () => ({
     get store() { return store; },
     pw: null,  // the password form of one library: { id, current, password, again }
-    async patch(s, body, msg = MV.t("Saved")) {
-      try {
-        await MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body });
-        MV.toast(msg);
-      } catch (e) { MV.toast(e.message, 6000, "error"); }
-      await store.load().catch(() => {});
+    // how a library looks (#608)
+    cards: {},   // library id -> the picture on its card on Home, for the preview
+    uploading: {},  // library id -> true while a picture is being uploaded for it
+    // where the browser's colour field starts while the colour is automatic: not a colour anyone is likely to want,
+    // because a field closed with the colour it started at says nothing (no change event)
+    noColor: "#7f8081",
+    colors: [["#e5484d", MV.t("Red")], ["#f0883e", MV.t("Orange")], ["#f2c037", MV.t("Yellow")], ["#3fb868", MV.t("Green")],
+      ["#14b8b0", MV.t("Teal")], ["#4f8cff", MV.t("Blue")], ["#a673f1", MV.t("Purple")], ["#ec5fa3", MV.t("Pink")]],
+    // look.ICONS
+    icons: [["books", MV.t("Books")], ["book-open", MV.t("Open book")], ["bookmark", MV.t("Bookmark")], ["star", MV.t("Star")],
+      ["heart", MV.t("Heart")], ["smile", MV.t("Smile")], ["bolt", MV.t("Lightning")], ["moon", MV.t("Moon")],
+      ["globe", MV.t("Globe")], ["palette", MV.t("Palette")], ["image", MV.t("Picture")], ["phone", MV.t("Phone")],
+      ["users", MV.t("People")], ["shield", MV.t("Shield")]],
+    init() {
+      // the page opens, or its libraries change (one unlocked, added): a card's picture only where there's none yet.
+      // Asked for again the next time the page opens
+      Alpine.effect(() => {
+        if (this.section !== "shelves") {
+          cardsAsked = {};
+          this.cards = {};
+        } else for (const s of store.list) if (s.look && !cardsAsked[s.id]) this.loadCard(s.id);
+      });
+    },
+    async loadCard(id) {
+      if (this.section !== "shelves") return;  // left meanwhile: asked for when the page opens again
+      const mine = cardsAsked[id] = {};
+      const r = await MV.api(`${API}/shelves/${id}/card`).catch(() => null);
+      if (r && cardsAsked[id] === mine) this.cards = { ...this.cards, [id]: r.image };
+    },
+    // not saved: the field goes back to what is, so the same colour can be picked again
+    async pickColor(s, field) {
+      if (!await this.patch(s, { color: field.value })) field.value = s.color || this.noColor;
+    },
+    ownColor(s) { return !!s.color && !this.colors.some(([c]) => c === s.color); },
+    // its picture changed: the preview, and Home the next time it shows
+    async pictureChanged(s) {
+      await this.loadCard(s.id);
+      MV.listsChanged();
+    },
+    async pickRandom(s) { if (await this.patch(s, { picture: "random" })) await this.pictureChanged(s); },
+    pickSeries(s) {
+      store.openPicture(s, async (id) => {
+        if (await this.patch(s, { picture: "series", picture_series: id })) await this.pictureChanged(s);
+      });
+    },
+    // the one uploaded before, else a new one
+    async pickOwn(s, el) {
+      if (!s.look.own) return this.pickFile(el);
+      if (await this.patch(s, { picture: "own" })) await this.pictureChanged(s);
+    },
+    pickFile(el) { el.closest(".look-control").querySelector('input[type="file"]').click(); },
+    async upload(s, file) {
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024) return MV.toast(MV.t("The image is larger than 10 MB"), 7000, "error");
+      const body = new FormData();
+      body.append("file", file);
+      this.uploading[s.id] = true;
+      const saved = await this.send(() => MV.api(`${API}/shelves/${s.id}/picture`, { method: "POST", body }));
+      this.uploading[s.id] = false;
+      if (saved) await this.pictureChanged(s);
+    },
+    patch(s, body, msg) {
+      return this.send(() => MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body }), msg);
+    },
+    // whether it was saved
+    send(ask, msg = MV.t("Saved")) {
+      saving = saving.then(async () => {
+        let ok = true;
+        try {
+          await ask();
+          MV.toast(msg);
+        } catch (e) {
+          ok = false;
+          MV.toast(e.message, 6000, "error");
+        }
+        await store.load().catch(() => {});
+        return ok;
+      });
+      return saving;
     },
     rename(s, v) {
       v = v.trim();
@@ -254,7 +371,7 @@ MangaVibe.onStart(() => {
   });
   MV.on(ID, "stop", () => {
     Object.assign(store, { list: [], moveOpen: false });
-    store.unlock.open = false;
+    store.unlock.open = store.picture.open = false;
   });
   // the series counts; with accounts, who sees which
   MV.on(ID, "settings-open", () => Promise.all([store.load().catch(() => {}), store.loadAccess()]));

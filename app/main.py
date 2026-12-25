@@ -159,17 +159,22 @@ class _TooLarge(Exception):
 
 
 class UploadSizeLimit:
-    """Refuse oversized picture uploads (posters, the server's own pictures) before the multipart body is
+    """Refuse oversized picture uploads (every route that takes an UploadFile) before the multipart body is
     parsed and spooled to disk (the handler's own size check only runs after Starlette has stored the whole
     upload)."""
 
-    PATHS = ("/poster/upload", "/api/branding/logo", "/api/branding/icon", "/api/branding/login")
+    PATHS = re.compile(
+        r".*/poster/upload"
+        r"|/api/branding/(logo|icon|login)"
+        r"|/api/books/[^/]+/(spine|cover)"
+        r"|/api/plugins/libraries/api/shelves/[^/]+/picture"
+    )
 
     def __init__(self, app: ASGIApp, limit: int) -> None:
         self.app, self.limit = app, limit
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not scope["path"].endswith(self.PATHS):
+        if scope["type"] != "http" or not self.PATHS.fullmatch(scope["path"]):
             return await self.app(scope, receive, send)
         length = dict(scope["headers"]).get(b"content-length")
         try:

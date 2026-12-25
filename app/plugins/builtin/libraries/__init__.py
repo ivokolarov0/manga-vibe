@@ -4,6 +4,7 @@ password per library. Switch it off in Settings -> Plugins (not while a library 
 one list of everything, or replace it with a plugin of your own.
 
 - core.py: libraries ("shelves" in the code), passwords, the unlock cookie and LockGuard
+- look.py: the picture on a library's card on Home, its colour and its icon (#608)
 - api.py: its API at /api/plugins/libraries/api/...
 - libraries.js, *.html, libraries.css: the tabs (and the same in the Sidebar plugin's column,
   nav_libraries.html), the password dialog, Settings -> Libraries, the library pickers (series Edit,
@@ -20,9 +21,9 @@ from sqlalchemy import ColumnElement, func
 
 from app import config
 from app.plugins import Context, HomeSection, Plugin, Screenshot
-from app.plugins.sdk import N_, Library, Series, Shelf, poster_version, t, tn
+from app.plugins.sdk import N_, Library, Series, Shelf, t, tn
 
-from . import api, core
+from . import api, core, look
 
 HERE = Path(__file__).parent
 _cleared = False  # CLEAR_LIBRARY_PASSWORD is applied once per start, not on every Reload plugins
@@ -76,7 +77,7 @@ class Libraries(Plugin):
         "folder-row": _read("folder_row.html"),
         "attention-note": _read("attention_note.html"),
         "account-row": _read("account_row.html"),  # with the accounts plugin
-        "sheets": _read("unlock_dialog.html"),
+        "sheets": _read("unlock_dialog.html") + _read("picture_dialog.html"),
     }
 
     # --- what a request may see -------------------------------------------------------------------
@@ -128,32 +129,23 @@ class Libraries(Plugin):
 
     def home_section(self, ctx: Context, request: Request, key: str, limit: int, /) -> list:
         """A card per library this person sees (with accounts, the ones an admin shares with them), with
-        the cover of one of its series (a random one, a different one each time) and how many it has; a
-        locked one without either. Opening one shows it in the Library (libraries.js, "home-tile"). Every
-        library, even when there's only one."""
+        its picture (look.py: a random cover, a different one each time, unless the owner picked one) and
+        how many series it has; a locked one without either. Opening one shows it in the Library
+        (libraries.js, "home-tile"). Every library, even when there's only one."""
         db = ctx.db
         locked, hidden = core.locked_for(db, request), core.hidden_ids(db)
         found = [s for s in db.query(Shelf).order_by(Shelf.id) if s.id not in hidden]
-        n, col = api.counts(db, locked), core.shelf_column()
+        n, seen = api.counts(db, locked), look.seen_by(db, request)
         out: list[dict] = []
         for s in found[:limit]:
-            # the cover of one of its series, picked at random each time Home loads
-            cover = (
-                None
-                if s.id in locked
-                else (
-                    db.query(Series).filter(col == s.id, Series.missing_since.is_(None)).order_by(func.random()).first()
-                )
-            )
             out.append(
                 {
                     "id": s.id,
                     "title": s.name,
                     "href": "#/library",
                     "subtitle": t("Locked") if s.id in locked else tn("{n} series", "{n} series", n.get(s.id, 0)),
-                    # the big poster: a wide card crops it, and is twice as wide as a series card
-                    "image": f"/api/series/{cover.id}/poster?v={poster_version(cover)}" if cover else "",
-                    "icon": "lock" if s.id in locked else "books",
+                    "image": "" if s.id in locked else look.picture_url(db, s, seen),
+                    "icon": "lock" if s.id in locked else s.icon or "books",
                 }
             )
         return out

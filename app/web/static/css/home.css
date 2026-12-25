@@ -502,12 +502,15 @@
       }
     }
 
+    /* its own shade under it: an own picture can be all white (#608) */
     & .tile-name {
       position: relative;
       display: block;
-      max-width: 100%;
-      padding: 14px 16px;
+      justify-self: stretch;
+      min-width: 0;
+      padding: 44px 16px 14px;
       overflow: hidden;
+      background: linear-gradient(to top, rgb(0 0 0 / 0.65), rgb(0 0 0 / 0.45) 55%, transparent);
       color: #fff;
       font-family: var(--font-display);
       font-size: clamp(17px, calc(var(--card) * 0.16), 26px);

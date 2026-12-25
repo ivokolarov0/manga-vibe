@@ -1,8 +1,11 @@
 """The libraries plugin's API, at /api/plugins/libraries/api/...: list, add, rename, delete, reading
-mode, password, unlock and lock (/shelves), and where series and folders show (/series, /move,
+mode, password, look, unlock and lock (/shelves), and where series and folders show (/series, /move,
 /folders). Libraries are shelves in the code, see core.py."""
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -10,20 +13,23 @@ from sqlalchemy.orm import Session
 from app import users
 from app.plugins import activity, manager
 from app.plugins.sdk import (
+    MAX_POSTER_BYTES,
     READING_MODES as MODES,
     Library,
+    PosterError,
     Route,
     Series,
     Shelf,
     get_db,
     get_login_cookie,
     get_or_404,
+    library_pictures,
     set_login_cookie,
     t,
 )
 from app.users import manage
 
-from . import core as shelves
+from . import core as shelves, look
 
 router = APIRouter(prefix="/shelves", route_class=Route)
 # where series and folders show: admins (with accounts)
@@ -47,11 +53,12 @@ def counts(db: Session, locked: set[int]) -> dict[int | None, int]:
 def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """Every library the user may see (with accounts, an admin picks them), in the order they were made.
     locked: it has a password and this browser hasn't unlocked it (its series count is then left out).
-    Folders are only listed for admins."""
+    Folders, and which picture is picked (look), are only listed for admins, the latter not for a locked library."""
     locked, hidden = shelves.locked_for(db, request), shelves.hidden_ids(db)
     n = counts(db, locked)
     folders: dict[int | None, list[dict]] = {}
-    if users.current().can_manage:
+    admin = users.current().can_manage
+    if admin:
         for f in db.query(Library).order_by(Library.id):
             folders.setdefault(f.shelf_id, []).append({"id": f.id, "name": f.name, "root_path": f.root_path})
     return [
@@ -63,6 +70,9 @@ def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
             "locked": s.id in locked,
             "series": None if s.id in locked else n.get(s.id, 0),
             "folders": folders.get(s.id, []),
+            "color": s.color,
+            "icon": s.icon,
+            "look": look.settings_of(db, s) if admin and s.id not in locked else None,
         }
         for s in db.query(Shelf).order_by(Shelf.id)
         if s.id not in hidden
@@ -99,27 +109,118 @@ def add_shelf(body: ShelfBody, db: Session = Depends(get_db)) -> dict:
 class ShelfPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=60)
     reader_mode: str | None = None  # paged | vertical, or "default" (Settings → Reader)
+    picture: Literal["random", "series", "own"] | None = None
+    picture_series: int | None = None  # with picture "series": the one whose cover it is
+    color: str | None = None  # "#rrggbb", or "auto": by its place in the list
+    icon: str | None = None  # one of look.ICONS, or "none": a dot in its colour
 
 
 @router.patch("/{shelf_id}", dependencies=[manage])
 def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session = Depends(get_db)) -> dict:
-    """Rename the library, or set the reading mode of its series that don't have their own. A locked
-    library must be unlocked first. Once changed it's the owner's: removing its folder keeps it."""
+    """Rename the library, set the reading mode of its series that don't have their own, or its look: the
+    picture on its card on Home (one already uploaded for "own"), its colour and its icon. A locked library must
+    be unlocked first. Once changed it's the owner's: removing its folder keeps it."""
     shelf = get_or_404(db, Shelf, shelf_id)
     _unlocked_or_403(db, request, shelf)
     shelf.made_for_folder = None
-    was = {"name": shelf.name, "reader_mode": shelf.reader_mode}
+    was = _logged(db, shelf)
     if body.name is not None:
         shelf.name = _check_name(db, body.name, shelf.id)
     if body.reader_mode is not None:
         if body.reader_mode != "default" and body.reader_mode not in MODES:
             raise HTTPException(400, "Unknown reading mode")
         shelf.reader_mode = None if body.reader_mode == "default" else body.reader_mode
+    _change_look(db, shelf, body)
     db.commit()
-    changes = {k: {"old": v, "new": getattr(shelf, k)} for k, v in was.items() if getattr(shelf, k) != v}
+    _log_changes(db, shelf, was)
+    return {"ok": True}
+
+
+def _change_look(db: Session, shelf: Shelf, body: ShelfPatch) -> None:
+    if body.color is not None:
+        color = body.color.lower()
+        if color != "auto" and not look.COLOR_RE.match(color):
+            raise HTTPException(400, "Unknown colour")
+        shelf.color = None if color == "auto" else color
+    if body.icon is not None:
+        if body.icon != "none" and body.icon not in look.ICONS:
+            raise HTTPException(400, "Unknown icon")
+        shelf.icon = None if body.icon == "none" else body.icon
+    if body.picture == "own" and library_pictures.path_of(shelf) is None:
+        raise HTTPException(400, "Upload a picture first")
+    if body.picture == "series":
+        series = look.series_of(db, shelf, body.picture_series) if body.picture_series is not None else None
+        if series is None:
+            raise HTTPException(400, "Pick a series of this library")
+        shelf.picture_series_id = series.id
+    if body.picture is not None:
+        shelf.picture = None if body.picture == "random" else body.picture
+
+
+def _logged(db: Session, shelf: Shelf) -> dict[str, str | None]:
+    """What the activity log tells about a library that changed."""
+    return {
+        "name": shelf.name,
+        "reader_mode": shelf.reader_mode,
+        "picture": look.for_log(db, shelf),
+        "color": shelf.color,
+        "icon": shelf.icon,
+    }
+
+
+def _log_changes(db: Session, shelf: Shelf, was: dict[str, str | None]) -> None:
+    now = _logged(db, shelf)
+    changes = {k: {"old": v, "new": now[k]} for k, v in was.items() if now[k] != v}
     if changes:
         activity.log("library.changed", shelf.name, target=("library", shelf.id), details=changes)
+
+
+@router.post("/{shelf_id}/picture", dependencies=[manage])
+def upload_picture(
+    shelf_id: int, request: Request, file: UploadFile = File(...), db: Session = Depends(get_db)
+) -> dict:
+    """An own picture for the library's card, which it then shows. Checked, cut to the card's shape and encoded
+    again; the original isn't kept."""
+    _unlocked_or_403(db, request, get_or_404(db, Shelf, shelf_id))
+    try:
+        encoded = library_pictures.encode(file.file.read(MAX_POSTER_BYTES + 1))  # never more into memory
+    except PosterError as e:
+        raise HTTPException(400, str(e)) from None
+    db.rollback()  # no connection is held while waiting for an import, and what it brought is read again
+    with library_pictures.lock:
+        shelf = get_or_404(db, Shelf, shelf_id)
+        _unlocked_or_403(db, request, shelf)
+        was = _logged(db, shelf)
+        library_pictures.save(shelf, encoded)
+        shelf.picture = "own"
+        shelf.made_for_folder = None  # set up by the owner: kept when its folder goes
+        db.commit()
+        library_pictures.clean(db)
+    _log_changes(db, shelf, was)
     return {"ok": True}
+
+
+@router.get("/{shelf_id}/picture")
+def own_picture(shelf_id: int, request: Request, v: str = "", db: Session = Depends(get_db)) -> Response:
+    """The library's own picture. Not a locked library's, nor one the account may not see: the same answer as for
+    a library without one. The browser asks again each time (it's told when nothing changed), so once the library
+    is locked the picture isn't shown from its cache either."""
+    shelf = db.get(Shelf, shelf_id)
+    path = library_pictures.path_of(shelf) if shelf and shelf.id not in shelves.locked_for(db, request) else None
+    if path is None:
+        raise HTTPException(404, "No picture")
+    headers = {"Cache-Control": "private, no-cache", "ETag": f'"{path.stem}"'}
+    if headers["ETag"] in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=headers)
+    return FileResponse(path, media_type="image/webp", headers=headers)
+
+
+@router.get("/{shelf_id}/card", dependencies=[manage])
+def card(shelf_id: int, request: Request, db: Session = Depends(get_db)) -> dict:
+    """The picture on the library's card on Home now, for the preview in Settings ("" without any)."""
+    shelf = get_or_404(db, Shelf, shelf_id)
+    _unlocked_or_403(db, request, shelf)
+    return {"image": look.picture_url(db, shelf, look.seen_by(db, request))}
 
 
 def _unlocked_or_403(db: Session, request: Request, shelf: Shelf) -> None:
@@ -139,10 +240,13 @@ def delete_shelf(shelf_id: int, request: Request, db: Session = Depends(get_db))
         raise HTTPException(400, "This is the only library. Add another one first.")
     db.query(Library).filter(Library.shelf_id == shelf.id).update({Library.shelf_id: other.id})
     db.query(Series).filter(Series.shelf_id == shelf.id).update({Series.shelf_id: None})
+    name = shelf.name
     db.delete(shelf)
     db.commit()
     shelves.invalidate()
-    activity.log("library.removed", shelf.name, target=("library", shelf_id), details={"moved_to": other.name})
+    with library_pictures.lock:
+        library_pictures.clean(db)
+    activity.log("library.removed", name, target=("library", shelf_id), details={"moved_to": other.name})
     return {"ok": True, "moved_to": {"id": other.id, "name": other.name}}
 
 

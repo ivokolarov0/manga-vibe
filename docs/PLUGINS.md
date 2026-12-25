@@ -1827,6 +1827,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   |---|---|
   | rows to read | `Series`, `SeriesExternalId`, `SeriesMeta`, `Book`, `Library`, `Shelf`, `Tag`, `SeriesTag`, `Link`, `PluginSeriesData`; each person's reading: `SeriesRead`, `SeriesTotal` (Plugin API 58), `Progress` (59), `Bookmark` (78: everyone's bookmarks and notes), `SeriesState` (63: every account's reading status and favorite; `Series.favorite` and `reading_status` are the current person's). Change a series' metadata with `ctx.edit_metadata()` (Plugin API 75) and its poster with `ctx.set_poster()` (76), not by writing these |
   | posters (Plugin API 76) | `PosterError` (what `ctx.set_poster` raises for a picture it can't take), `MAX_POSTER_BYTES` (10 MB) |
+  | the libraries' own pictures (Plugin API 100, #608) | `library_pictures`, for a plugin that takes over from Libraries: `encode(data)` checks an upload and cuts it to the wide card (`PosterError`), `save(shelf, encoded)` keeps it with `lock` held (then commit and `clean(db)`), `path_of(shelf)` is its file or `None`. Backups take them along; whether the person may see one is yours to check |
   | content rating | `content_rating` (Plugin API 60, #404): `RATINGS` (`safe`, `suggestive`, `mature`), `effective()` the one that counts as SQL on `Series` (the owner's own, else the metadata's; `None`: unrated), `allowed(limit)`, `strictest(...)`, `refresh(db, series)`. The library filters on it with `rating=safe,unrated`; with the Content rating limits plugin on, `visible_series()` already leaves out what the person's account may not see |
   | the database | `SessionLocal()`, `get_db` (a FastAPI dependency), `get_setting(db, key)`, `set_setting(db, key, value)`, `has_table(db, name)` (Plugin API 71: whether a table is there yet, e.g. your own before the plugin first ran) |
   | times in your own tables (Plugin API 93) | a `DateTime` column keeps no time zone, so store UTC without one: `stored_now()`, and `stored_time(value)` for a `datetime` or an ISO text such as an event's `at` |
@@ -1863,7 +1864,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 99 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 100 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

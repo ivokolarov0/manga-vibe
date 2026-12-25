@@ -146,6 +146,10 @@ from app.metadata import rating as content_rating
 # (MAX_UPLOAD bytes at most)
 from app.posters import MAX_UPLOAD as MAX_POSTER_BYTES, PosterError
 
+# the libraries' own pictures (Plugin API 100, #608), the ones backups take along: encode() an upload, save() it for
+# a library with `lock` held, commit and clean(); path_of() is its file
+from app import library_pictures
+
 # the app in other languages (Plugin API 27, issue #263): N_() marks a text (e.g. a Settings page's label)
 # that's translated where it's shown; t() / tn() translate into the language of the page being drawn
 from app.i18n import N_, t, tn
@@ -310,6 +314,7 @@ __all__ = [
     "has_script",
     "PosterError",
     "MAX_POSTER_BYTES",
+    "library_pictures",
     "N_",
     "t",
     "tn",
