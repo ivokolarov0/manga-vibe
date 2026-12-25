@@ -3,55 +3,65 @@
     - layout: "library" (the grid, and its list view: .grid.list in library.css shows .card-meta) or
       "continue" (Continue reading; s.continue is the book and page to go on with)
     - s: the card's series (id, title, poster, book_count, unread_count, progress, reading_status,
-      favorite, publication_status; in the library also incomplete, latest, updated_at)
+      favorite, publication_status, author, start_year, average_score; in the library also incomplete, latest,
+      updated_at)
     - in the library: selecting (multi-select is on)
+    - MangaVibe.ui.card: what the person wants on the cards (Settings → Display → Series cards, #607). The title
+      stays in the markup when it's off (.off, library.css): it's the link's name for screen readers, and the
+      list view shows it. The cover then says it on hover; aria-hidden, so it isn't read twice
     - keep {{ slot("card-badges") }} in the poster: other plugins' badges go there
     A plugin's card can {% extends "@cards/views/card.html" %} and change a block. -#}
 {% if layout == "continue" %}
-            <div class="poster">{% block continue_poster %}<img :src="s.poster" loading="lazy" alt="">
+            <div class="poster">{% block continue_poster %}<img :src="s.poster" loading="lazy" alt="" aria-hidden="true" :title="MangaVibe.ui.card.title ? null : s.title">
               {{ slot("card-badges") }}
               <!-- how far into the book to go on with: what the line under the card says (p8/12) -->
-              <div class="bar" aria-hidden="true"><i :style="`width:${Math.max((s.continue.page + 1) / Math.max(1, s.continue.page_count) * 100, 3)}%`"></i></div>{% endblock %}</div>
+              <div class="bar" x-show="MangaVibe.ui.card.progress" aria-hidden="true"><i :style="`width:${Math.max((s.continue.page + 1) / Math.max(1, s.continue.page_count) * 100, 3)}%`"></i></div>{% endblock %}</div>
             {% block continue_text %}
-            <div class="card-title" x-text="s.title"></div>
+            <div class="card-title" :class="{ off: !MangaVibe.ui.card.title }" x-text="s.title"></div>
             <div class="card-sub reading" x-text="s.continue.label + ' · ' + t('p{page}/{pages}', { page: s.continue.page + 1, pages: s.continue.page_count })"></div>
             {% endblock %}
 {% else %}
             <div class="poster">
               {% block poster %}
-              <img :src="s.poster" loading="lazy" alt="" draggable="false">
+              <img :src="s.poster" loading="lazy" alt="" aria-hidden="true" draggable="false" :title="MangaVibe.ui.card.title ? null : s.title">
               <span class="pick" x-show="selecting" aria-hidden="true"></span>
               {% block badges %}
               <!-- an icon or a bare number: role="img" with a label, so a screen reader says what it means -->
-              <span class="badge done" x-show="s.reading_status === 'completed'" title="{{ t('Completed') }}" role="img" aria-label="{{ t('Completed') }}">
+              <span class="badge done" x-show="MangaVibe.ui.card.marks && s.reading_status === 'completed'" title="{{ t('Completed') }}" role="img" aria-label="{{ t('Completed') }}">
                 <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>
-              <span class="badge dropped" x-show="s.reading_status === 'dropped'" title="{{ t('Dropped') }}" role="img" aria-label="{{ t('Dropped') }}">
+              <span class="badge dropped" x-show="MangaVibe.ui.card.marks && s.reading_status === 'dropped'" title="{{ t('Dropped') }}" role="img" aria-label="{{ t('Dropped') }}">
                 <svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></span>
-              <span class="badge" x-show="s.reading_status === 'reading' && s.unread_count" x-text="s.unread_count" role="img"
+              <span class="badge" x-show="MangaVibe.ui.card.unread && s.reading_status === 'reading' && s.unread_count" x-text="s.unread_count" role="img"
                     :title="t('{n} unread', { n: s.unread_count })" :aria-label="t('{n} unread', { n: s.unread_count })"></span>
-              <span class="badge status" x-show="s.favorite" title="{{ t('Favorite') }}" role="img" aria-label="{{ t('Favorite') }}">
+              <span class="badge status" x-show="MangaVibe.ui.card.favorite && s.favorite" title="{{ t('Favorite') }}" role="img" aria-label="{{ t('Favorite') }}">
                 <svg class="ic fill" aria-hidden="true"><use href="#i-star"/></svg></span>
-              <span class="badge missing" x-show="s.incomplete" title="{{ t('Finished series with volumes or chapters missing') }}">{{ t("Incomplete") }}</span>
+              <span class="badge missing" x-show="MangaVibe.ui.card.incomplete && s.incomplete" title="{{ t('Finished series with volumes or chapters missing') }}">{{ t("Incomplete") }}</span>
               {% endblock %}
               {{ slot("card-badges") }}
-              <div class="bar" x-show="s.reading_status === 'reading'" aria-hidden="true"><i :style="`width:${Math.max(s.progress * 100, 3)}%`"></i></div>
+              <div class="bar" x-show="MangaVibe.ui.card.progress && s.reading_status === 'reading'" aria-hidden="true"><i :style="`width:${Math.max(s.progress * 100, 3)}%`"></i></div>
               {% endblock %}
             </div>
             {% block text %}
             <div class="card-text">
-              <div class="card-title" x-text="s.title"></div>
-              <div class="card-sub" :class="{ read: s.reading_status === 'completed', reading: s.reading_status === 'reading', dropped: s.reading_status === 'dropped' }"
+              <div class="card-title" :class="{ off: !MangaVibe.ui.card.title }" x-text="s.title"></div>
+              <!-- the reading status in its colour; empty (no author, no score) it keeps its height in the grid -->
+              <div class="card-sub" x-show="MangaVibe.ui.card.line !== 'none'"
+                   :class="MangaVibe.ui.card.line !== 'status' ? 'one-line' : { read: s.reading_status === 'completed', reading: s.reading_status === 'reading', dropped: s.reading_status === 'dropped' }"
                    x-text="MangaVibe.ui.cardSub(s)"></div>
             </div>
             {% endblock %}
             {% block details %}
             <!-- list view only (library.css): what the poster's badges say, and the details -->
             <div class="card-meta">
-              <span class="flags" x-show="s.favorite || s.incomplete">
-                <svg class="ic fill fav" x-show="s.favorite" aria-label="{{ t('Favorite') }}"><use href="#i-star"/></svg>
-                <span class="missing" x-show="s.incomplete" title="{{ t('Finished series with volumes or chapters missing') }}">{{ t("Incomplete") }}</span>
+              <!-- Completed and Dropped only when the line under the title doesn't say it -->
+              <span class="flags" x-data="{ get mark() { return MangaVibe.ui.card.marks && MangaVibe.ui.card.line !== 'status' ? s.reading_status : '' } }"
+                    x-show="mark === 'completed' || mark === 'dropped' || (MangaVibe.ui.card.favorite && s.favorite) || (MangaVibe.ui.card.incomplete && s.incomplete)">
+                <svg class="ic mark done" x-show="mark === 'completed'" role="img" aria-label="{{ t('Completed') }}"><use href="#i-check"/></svg>
+                <svg class="ic mark dropped" x-show="mark === 'dropped'" role="img" aria-label="{{ t('Dropped') }}"><use href="#i-x"/></svg>
+                <svg class="ic fill fav" x-show="MangaVibe.ui.card.favorite && s.favorite" aria-label="{{ t('Favorite') }}"><use href="#i-star"/></svg>
+                <span class="missing" x-show="MangaVibe.ui.card.incomplete && s.incomplete" title="{{ t('Finished series with volumes or chapters missing') }}">{{ t("Incomplete") }}</span>
               </span>
-              <span class="unread" x-text="s.unread_count && s.unread_count < s.book_count ? t('{n} unread', { n: s.unread_count }) : ''"></span>
+              <span class="unread" x-text="MangaVibe.ui.card.unread && s.unread_count && s.unread_count < s.book_count ? t('{n} unread', { n: s.unread_count }) : ''"></span>
               <span class="latest" x-text="s.latest ? t('Latest: {book}', { book: s.latest }) : ''"></span>
               <span class="updated" x-text="MangaVibe.ui.updated(s)"></span>
             </div>
