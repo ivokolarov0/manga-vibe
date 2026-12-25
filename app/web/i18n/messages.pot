@@ -193,6 +193,10 @@ msgstr ""
 msgid "about {min} min left"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Accent colour"
+msgstr ""
+
 #: app/api/system.py
 msgid "accept_permissions must be a list"
 msgstr ""
@@ -609,6 +613,10 @@ msgstr ""
 msgid "Blank template"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Blue"
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Book height"
 msgstr ""
@@ -725,6 +733,10 @@ msgstr ""
 msgid "Built-in version (from the installer)"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Buttons, links and what's picked. A colour that would be hard to read is made a little lighter or darker"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "by {names}"
 msgstr ""
@@ -771,6 +783,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Card width"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Cards and pages"
 msgstr ""
 
 #: app/web/templates/ui/macros.html
@@ -1123,6 +1139,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Copy path"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Corners"
 msgstr ""
 
 #: app/plugins/builtin/home_page/templates/views/home.html
@@ -1535,6 +1555,10 @@ msgstr ""
 msgid "e.g. Unread horror"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Each has dark and light colours. Pure black is made for the dark theme and Warm paper for the light one, so picking them switches to it"
+msgstr ""
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Each library shows its own series, picked with the tabs on the home screen. A folder's series show in its library (Settings → Library folders); one series can be moved to another with Edit, or several at once by holding a card. Files never move."
 msgstr ""
@@ -1549,6 +1573,14 @@ msgstr ""
 
 #: app/web/templates/settings/plugin.html
 msgid "Earlier versions"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Easier to read"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Easier to read: Atkinson Hyperlegible, whose letters are hard to mix up"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -1675,7 +1707,7 @@ msgstr ""
 msgid "Exit fullscreen"
 msgstr ""
 
-#: app/web/templates/settings/backup.html
+#: app/web/templates/settings/backup.html app/web/templates/settings/look.html
 msgid "Export"
 msgstr ""
 
@@ -1907,6 +1939,10 @@ msgstr ""
 msgid "Follow the series"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Font"
+msgstr ""
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "For example Manga, Comics, Manhwa. Then point a folder at it, or move series to it. Just a set of filters (e.g. only Isekai)? Filter the home screen and use “Save search”."
 msgstr ""
@@ -2111,6 +2147,10 @@ msgstr ""
 msgid "gone"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Green"
+msgstr ""
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Grid"
 msgstr ""
@@ -2181,6 +2221,10 @@ msgstr ""
 
 #: app/plugins/builtin/content_limits/__init__.py
 msgid "Hides series above an account's limit everywhere, their books and pages too"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "High contrast"
 msgstr ""
 
 #: app/web/templates/settings/bookshelf.html
@@ -2275,7 +2319,7 @@ msgstr ""
 msgid "Image reader"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/backup.html
+#: app/web/static/js/app.js app/web/templates/settings/backup.html app/web/templates/settings/look.html
 msgid "Import"
 msgstr ""
 
@@ -2737,6 +2781,10 @@ msgstr ""
 msgid "Logo"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Look"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Look again"
 msgstr ""
@@ -2843,6 +2891,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "MangaVibe's icon"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "MangaVibe's own"
 msgstr ""
 
 #: app/api/branding.py
@@ -4033,6 +4085,10 @@ msgstr ""
 msgid "Picking the right metadata for a series: search the sources, or paste a link. Built in."
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Pink"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Placed by hand"
 msgstr ""
@@ -4167,6 +4223,14 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Published releases only."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Pure black"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Purple"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
@@ -4319,6 +4383,10 @@ msgstr ""
 
 #: app/api/home.py app/plugins/builtin/library_query/__init__.py
 msgid "Recently updated"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Red"
 msgstr ""
 
 #: app/web/templates/settings/plugins.html
@@ -4587,6 +4655,10 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Romaji title"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Round"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
@@ -5035,6 +5107,10 @@ msgstr ""
 msgid "Settings: Updates"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Share this look"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Shelf"
 msgstr ""
@@ -5157,6 +5233,10 @@ msgstr ""
 msgid "Small"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Soft"
+msgstr ""
+
 #: app/web/static/js/app.js app/web/static/js/reader.js
 msgid "Solid"
 msgstr ""
@@ -5235,6 +5315,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Split order"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Square"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
@@ -5385,6 +5469,10 @@ msgstr ""
 msgid "Target ID"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Teal"
+msgstr ""
+
 #: app/web/static/js/reader.js
 msgid "Text outline"
 msgstr ""
@@ -5467,6 +5555,14 @@ msgstr ""
 
 #: app/backup.py
 msgid "The database in this file is damaged."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The default look is back"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The device's"
 msgstr ""
 
 #: app/auto_backup.py
@@ -5555,6 +5651,14 @@ msgstr ""
 
 #: app/contracts/__init__.py
 msgid "The library: its filters' buttons, the cards, paging and multi-select, from MangaVibe.library"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The look's own"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The look, accent colour, corners and font as a small file, for someone else or another server"
 msgstr ""
 
 #: app/contracts/__init__.py
@@ -5853,6 +5957,10 @@ msgstr ""
 
 #: app/backup.py
 msgid "This file comes from a newer MangaVibe than this one. Update MangaVibe first, then import it."
+msgstr ""
+
+#: app/api/look.py app/web/static/js/app.js
+msgid "This file isn't a look saved from MangaVibe"
 msgstr ""
 
 #: app/web/static/js/reader.js
@@ -6315,7 +6423,7 @@ msgstr ""
 msgid "Use file name again"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/templates/settings/look.html
 msgid "Use the default"
 msgstr ""
 
@@ -6465,6 +6573,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Warm"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Warm paper"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -6641,6 +6753,10 @@ msgstr ""
 msgid "Year"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Yellow"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/app.js
 msgid "Yes"
 msgstr ""
@@ -6709,6 +6825,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Your logo"
+msgstr ""
+
+#: app/web/templates/settings/look.html
+msgid "Your own colour"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -7187,6 +7307,10 @@ msgstr ""
 
 #: app/api/setting_rules.py
 msgid "{setting}: a whole number from {min} to {max}"
+msgstr ""
+
+#: app/api/setting_rules.py
+msgid "{setting}: default, or a colour like {example}"
 msgstr ""
 
 #: app/api/setting_rules.py

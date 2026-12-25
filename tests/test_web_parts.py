@@ -114,8 +114,8 @@ def test_the_rows_marked_personal_are_the_servers():
     for row in re.split(r"\{ key: ", marked + app)[1:]:
         key = row[1 : row.index('"', 1)]
         found += 1
-        # Bookshelf is a panel of the shelf_* settings
-        assert ("personal: true" in row) == (key in PERSONAL_SETTINGS or key == "bookshelf"), key
+        # Bookshelf is a panel of the shelf_* settings, look_file the buttons for the look's four (#604)
+        assert ("personal: true" in row) == (key in PERSONAL_SETTINGS or key in ("bookshelf", "look_file")), key
     keys = re.findall(r'\{ key: "(\w+)"', reader)
     assert set(keys) <= PERSONAL_SETTINGS
     assert found >= 14 and len(keys) >= 15

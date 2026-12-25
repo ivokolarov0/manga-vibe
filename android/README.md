@@ -7,6 +7,7 @@ navigation bars. All the reading happens in the web app; the Android app adds wh
 - the screen stays on while the reader is open
 - the volume buttons turn pages (Settings → Android app, on by default)
 - the back button closes the reader's options, sheets and dialogs before going back
+- download links (a look, a backup, a translation) ask where to save the file
 
 It needs no Play Store and no HTTPS. On first start it asks for the server's address
 (e.g. `192.168.1.20:8090`). The easier way: open MangaVibe in the phone's browser and tap

@@ -37,7 +37,20 @@ from app import (
     update_notices,
     updater,
 )
-from app.api import attention, backup, bookmarks, books, branding, edit, home, notifications, series, system, update
+from app.api import (
+    attention,
+    backup,
+    bookmarks,
+    books,
+    branding,
+    edit,
+    home,
+    look,
+    notifications,
+    series,
+    system,
+    update,
+)
 from app.api.common import has_etag
 from app.guards import HostGuard
 from app.lanes import QuickLane
@@ -349,6 +362,7 @@ app.include_router(backup.router)
 app.include_router(home.router)
 app.include_router(bookmarks.router)
 app.include_router(notifications.router)
+app.include_router(look.router)
 app.include_router(branding.router)
 app.include_router(branding.pictures)  # /branding/…: the login page shows them too
 # a plugin's own API (Plugin.router), e.g. the built-in libraries

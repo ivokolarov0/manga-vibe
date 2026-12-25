@@ -15,6 +15,17 @@
     return appFetch(input, init);
   };
 
+  /* A download link goes past the service worker too: Settings → Display's Export (#604) is asked with a
+     request the worker answers, and saved from that. */
+  document.addEventListener("click", async (e) => {
+    const link = e.target.closest?.('a[href="/api/look/file"]');
+    if (!link) return;
+    e.preventDefault();
+    const file = URL.createObjectURL(await (await appFetch("/api/look/file")).blob());
+    Object.assign(document.createElement("a"), { href: file, download: link.download }).click();
+    setTimeout(() => URL.revokeObjectURL(file), 10000);
+  }, true);
+
   const badge = document.createElement("aside");
   badge.className = "mv-demo";
   badge.setAttribute("aria-label", "About this demo");
