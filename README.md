@@ -121,7 +121,8 @@ Open a drawer to see what's inside:
 <details>
 <summary><b>🔍 Finding something to read</b></summary>
 
-- **Search** titles, alternative names and authors.
+- **Search** titles, alternative names and authors, or type filters into the search box and combine them:
+  `tag:isekai -tag:harem status:unread year:>2015`. [All of them](docs/search.md).
 - **Filter** by genre and tag (include or exclude), reading status, format, favorites, first
   letter, length (e.g. under 10 volumes, at least 100 chapters), and complete or incomplete
   collections (finished series with volumes missing); **sort** by title, date added, last updated,
@@ -313,6 +314,7 @@ app and help on one page, and a section for developers.
 | | |
 |---|---|
 | 🌍 **[Reading away from home](docs/away-from-home.md)** | Why not to open a port, and how to use a VPN instead |
+| 🔍 **[Searching with filters](docs/search.md)** | Every filter you can type into the search box, and how to combine them |
 | 🧩 **[Plugins](docs/using-plugins.md)** | The available plugins, installing, updating and removing them, and replacing a part of the app |
 | 🛠️ **[Troubleshooting](docs/troubleshooting.md)** | Logs, permissions, more library folders |
 | ❓ **[Q&A](docs/qa.md)** | Why it's built the way it is, and the requests that are declined |

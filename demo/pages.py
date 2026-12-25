@@ -35,7 +35,7 @@ DEV_PAGES = [
 ]
 
 # Docs that are only on GitHub; the homepage links to them
-ON_GITHUB = ["docs/using-plugins.md", "docs/qa.md", "docs/translating.md"]
+ON_GITHUB = ["docs/search.md", "docs/using-plugins.md", "docs/qa.md", "docs/translating.md"]
 
 # Pages the site used to have, and where that is now (a path on the site, or a full address)
 REDIRECTS = {

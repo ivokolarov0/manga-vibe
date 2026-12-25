@@ -20,6 +20,8 @@ from app.plugins.sdk import N_, Series, SeriesTag, Tag, content_rating
 from app.plugins import Context, Plugin, Screenshot
 from app.plugins.query import ListQuery, day_range, flag, number, values
 
+from . import typed
+
 # The labels stay English in the schema (assistants read it too); N_() marks them, and the page shows them
 # in its language (t() in app.js, issue #263)
 READING = [
@@ -212,12 +214,15 @@ class LibraryQuery(Plugin):
     def filter_query(self, ctx: Context, lq: ListQuery, params: QueryParams) -> None:
         """The GET /api/series filters (q, genre, exclude, author, pub, read, match, format, have, fav, year_min,
         year_max, score_min, chapters_min/max, volumes_min/max, length_unknown, letter, added_from, added_to
-        with tz).
+        with tz). q can have filters typed in it: tag:isekai -tag:harem year:>2015 dragon (typed.py).
         The chapter/volume ranges are on the published totals (metadata), not the books here; a series
         with no known total (ongoing, no metadata) only matches them with length_unknown on."""
         q = lq.query
-        if params.get("q"):
-            like = f"%{params['q']}%"
+        typed_filters, words = typed.split(params.get("q") or "")  # tag:isekai year:>2015, and the rest
+        for cond in typed.conditions(lq, params, typed_filters):
+            q = q.filter(cond)
+        if words:
+            like = f"%{words}%"
             q = q.filter(
                 or_(
                     Series.folder_name.ilike(like),

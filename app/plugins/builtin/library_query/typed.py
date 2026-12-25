@@ -1,0 +1,287 @@
+"""Filters typed into the search box: tag:isekai -tag:harem year:>2015 dragon
+
+split() takes a search apart into its filters and the words left over; condition() is one filter as SQL.
+The rules:
+
+- everything has to match; a comma is "either one" (tag:isekai,fantasy), a minus in front is "not"
+- quotes hold a value with spaces together, and around a tag, a genre or a person they mean the whole name
+- only the words in FIELDS are filters, right before the value: "Re:Zero" and "Artist: A Story" are plain words
+- a filter still being typed (`tag:`, `year:>`) is left out, and one that can't be read (`year:soon`) finds nothing
+"""
+
+import re
+from collections.abc import Callable, Iterable
+from datetime import date, datetime, time, timedelta, UTC
+from typing import NamedTuple
+
+from fastapi import HTTPException
+from sqlalchemy import ColumnElement, String, and_, cast, exists, false, func, literal, or_, select
+from sqlalchemy.orm import InstrumentedAttribute
+from starlette.datastructures import QueryParams
+
+from app.plugins.query import ListQuery, time_zone
+from app.plugins.sdk import Book, Series, SeriesTag, Tag, content_rating, t
+
+MAX_VALUES = 50  # in one search: SQLite refuses a query with too many conditions
+
+# roles in Series.authors of someone who drew it (app/metadata/creators.py has all the creators')
+ART_ROLES = ("story & art", "story and art", "art", "artist", "illustration", "illustrator")
+
+QUOTES = '"“”„'  # phones type the curly ones
+OPERATORS = {"≥": ">=", "≤": "<="}
+DAYS = {"d": 1, "w": 7, "m": 30, "y": 365}
+
+
+class Value(NamedTuple):
+    text: str
+    whole: bool = False  # in quotes, closed: the whole name
+
+
+class Typed(NamedTuple):
+    field: str
+    values: list[Value]
+    exclude: bool = False
+
+
+class Asked(NamedTuple):
+    """What a field's condition is made from."""
+
+    lq: ListQuery
+    params: QueryParams
+
+
+# --- the fields: each makes the SQL condition of one value, None when the value can't be read -------------
+
+
+def contains(text: str) -> str:
+    """A LIKE pattern (with escape="\\") for text anywhere in a column."""
+    return "%" + re.sub(r"([\\%_])", r"\\\1", text) + "%"
+
+
+def named(col: ColumnElement[str] | InstrumentedAttribute[str], value: Value) -> ColumnElement[bool]:
+    """A name that has the value in it, or is exactly it when it was in quotes."""
+    if value.whole:
+        return func.lower(col) == func.lower(value.text)
+    return col.ilike(contains(value.text), escape="\\")
+
+
+def by_title(asked: Asked, value: Value) -> ColumnElement[bool]:
+    """Any of its titles; the folder's name only when that is the title shown."""
+    like = contains(value.text)
+    synonyms = func.json_each(Series.synonyms).table_valued("value").alias("synonyms")
+    return or_(
+        asked.lq.title.ilike(like, escape="\\"),
+        Series.title_english.ilike(like, escape="\\"),
+        Series.title_romaji.ilike(like, escape="\\"),
+        Series.title_native.ilike(like, escape="\\"),
+        exists().select_from(synonyms).where(cast(synonyms.c.value, String).ilike(like, escape="\\")),
+    )
+
+
+def by_native_title(asked: Asked, value: Value) -> ColumnElement[bool]:
+    return Series.title_native.ilike(contains(value.text), escape="\\")
+
+
+def by_tag(asked: Asked, value: Value) -> ColumnElement[bool]:
+    return exists().where(SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id, named(Tag.name, value))
+
+
+def by_genre(asked: Asked, value: Value) -> ColumnElement[bool]:
+    return exists().where(
+        SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id, Tag.kind == "genre", named(Tag.name, value)
+    )
+
+
+def by_person(value: Value, roles: Iterable[str] = ()) -> ColumnElement[bool]:
+    """One of Series.authors ([{name, role}]), with one of these roles if any are given. A role can be
+    several: "Story & Art, Translator"."""
+    people = func.json_each(Series.authors).table_valued("value").alias("people")
+    name = func.json_extract(people.c.value, "$.name", type_=String)
+    role = literal(", ") + func.lower(func.coalesce(func.json_extract(people.c.value, "$.role"), "")) + ","
+    conds = [named(name, value)]
+    if roles:
+        conds.append(or_(*[role.contains(f", {r},") for r in roles]))
+    return exists().select_from(people).where(*conds)
+
+
+def by_author(asked: Asked, value: Value) -> ColumnElement[bool]:
+    return by_person(value)
+
+
+def by_artist(asked: Asked, value: Value) -> ColumnElement[bool]:
+    return by_person(value, ART_ROLES)
+
+
+def plain(text: str) -> str:
+    """An option without what people type differently: "One-shot", "one_shot" and "oneshot" are the same."""
+    return re.sub(r"[\W_]", "", text.lower())
+
+
+def pick(options: Iterable[tuple[str, str]], text: str) -> list[str]:
+    """The options (value, label) meant by the text: that one, else those that start with it."""
+    options, text = list(options), plain(text)
+    if not text:
+        return []
+    same = [v for v, label in options if text in (plain(v), plain(label))]
+    return same or [v for v, label in options if plain(v).startswith(text) or plain(label).startswith(text)]
+
+
+def by_status(asked: Asked, value: Value) -> ColumnElement[bool] | None:
+    from . import READING
+
+    found = pick(READING, value.text)
+    return asked.lq.reading_status().in_(found) if found else None
+
+
+def by_publication(asked: Asked, value: Value) -> ColumnElement[bool] | None:
+    from . import PUBLICATION
+
+    found = pick(PUBLICATION, value.text)
+    return Series.publication_status.in_(found) if found else None
+
+
+def by_format(asked: Asked, value: Value) -> ColumnElement[bool] | None:
+    from . import FORMAT, FORMATS
+
+    found = pick(FORMAT, value.text)
+    return or_(*[FORMATS[f]() for f in found]) if found else None
+
+
+def by_rating(asked: Asked, value: Value) -> ColumnElement[bool] | None:
+    from . import RATING
+
+    found, rating = pick(RATING, value.text), content_rating.effective()
+    return or_(*[rating.is_(None) if r == "unrated" else rating == r for r in found]) if found else None
+
+
+def by_favorite(asked: Asked, value: Value) -> ColumnElement[bool] | None:
+    word = value.text.lower()
+    if word not in ("yes", "true", "on", "1", "no", "false", "off", "0"):
+        return None
+    mine = func.coalesce(asked.lq.my_state("favorite"), False)
+    return mine.is_(word in ("yes", "true", "on", "1"))
+
+
+def compare(col: ColumnElement[int] | InstrumentedAttribute[int | None], text: str) -> ColumnElement[bool] | None:
+    """2015, =2015, >2015, >=2015, <2015, <=2015, 2010-2015 or 2010..2015."""
+    between = re.fullmatch(r"([0-9]{1,9})(?:-|\.\.)([0-9]{1,9})", text)
+    if between:
+        low, high = sorted(int(n) for n in between.groups())
+        return col.between(low, high)
+    one = re.fullmatch(r"(>=|<=|>|<|=)?([0-9]{1,9})", text)
+    if not one:
+        return None
+    op, n = one[1], int(one[2])
+    return {">": col > n, ">=": col >= n, "<": col < n, "<=": col <= n}.get(op, col == n)
+
+
+def number_in(
+    col: InstrumentedAttribute[int | None],
+) -> Callable[[Asked, Value], ColumnElement[bool] | None]:
+    return lambda asked, value: compare(col, value.text)
+
+
+def by_pages(asked: Asked, value: Value) -> ColumnElement[bool] | None:
+    """The pages of all the books shown, added up."""
+    cond = compare(func.sum(Book.page_count), value.text)
+    if cond is None:
+        return None
+    shown = (Book.missing_since.is_(None), Book.hidden.is_(False))
+    return Series.id.in_(select(Book.series_id).where(*shown).group_by(Book.series_id).having(cond))
+
+
+def by_added(asked: Asked, value: Value) -> ColumnElement[bool] | None:
+    """How long ago (7d, <7d: in the last 7 days; >2w, >3m, >1y: before that), or a day (2026-10-01, and with
+    > >= < <= after or before it) in the person's time zone."""
+    ago = re.fullmatch(r"(>=|<=|>|<|=)?([0-9]{1,4})([dwmy])", text := value.text.lower())
+    try:
+        if ago:
+            # the column is in UTC and SQLite keeps no time zone, as in query.day_range()
+            since = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=int(ago[2]) * DAYS[ago[3]])
+            return Series.added_at < since if (ago[1] or "").startswith(">") else Series.added_at >= since
+        on = re.fullmatch(r"(>=|<=|>|<|=)?([0-9]{4}-[0-9]{2}-[0-9]{2})", text)
+        if not on:
+            return None
+        day, tz = date.fromisoformat(on[2]), time_zone(asked.params)
+        start, end = (
+            datetime.combine(d, time(), tz).astimezone(UTC).replace(tzinfo=None) for d in (day, day + timedelta(days=1))
+        )
+    except (ValueError, OverflowError):  # no such day, or before the year 1
+        return None
+    return {
+        ">": Series.added_at >= end,
+        ">=": Series.added_at >= start,
+        "<": Series.added_at < start,
+        "<=": Series.added_at < end,
+    }.get(on[1], and_(Series.added_at >= start, Series.added_at < end))
+
+
+FIELDS: dict[str, Callable[[Asked, Value], ColumnElement[bool] | None]] = {
+    "title": by_title,
+    "jtitle": by_native_title,
+    "tag": by_tag,
+    "genre": by_genre,
+    "author": by_author,
+    "artist": by_artist,
+    "status": by_status,
+    "pub": by_publication,
+    "format": by_format,
+    "rating": by_rating,
+    "fav": by_favorite,
+    "year": number_in(Series.start_year),
+    "score": number_in(Series.average_score),
+    "chapters": number_in(Series.chapters_total),
+    "volumes": number_in(Series.volumes_total),
+    "pages": by_pages,
+    "added": by_added,
+}
+ALIASES = {"category": "genre", "favorite": "fav", "favorites": "fav"}
+
+# --- reading the search -----------------------------------------------------------------------------------
+
+_VALUE = rf"[{QUOTES}][^{QUOTES}]*(?:[{QUOTES}]|$)|[^\s,{QUOTES}][^\s,]*"
+_TYPED = re.compile(rf"(?<!\S)(-?)({'|'.join([*FIELDS, *ALIASES])}):((?:{_VALUE})?(?:,(?:{_VALUE})?)*)", re.IGNORECASE)
+
+
+def _value(raw: str) -> Value:
+    if raw[0] not in QUOTES:
+        for sign, op in OPERATORS.items():
+            raw = raw.replace(sign, op)
+        return Value(raw)
+    closed = len(raw) > 1 and raw[-1] in QUOTES
+    return Value(raw.strip(QUOTES).strip(), whole=closed)
+
+
+def split(search: str) -> tuple[list[Typed], str]:
+    """The filters in a search, and the words left over for the plain search (the search as it is when there
+    are no filters in it)."""
+    typed: list[Typed] = []
+
+    def take(m: re.Match[str]) -> str:
+        minus, word, raw = m.groups()
+        if not raw and m.end() < len(search.rstrip()):
+            return m[0]  # "Artist: A Story": a title, not a filter
+        values = [_value(v) for v in re.findall(_VALUE, raw)]
+        # nothing to look for yet: `tag:`, `tag:"`, `year:>`
+        values = [v for v in values if v.text and v.text not in (">", "<", "=", ">=", "<=")]
+        name = word.lower()
+        typed.append(Typed(ALIASES.get(name, name), values, bool(minus)))
+        return " "
+
+    rest = _TYPED.sub(take, search)
+    return ([f for f in typed if f.values], " ".join(rest.split())) if typed else ([], search)
+
+
+def conditions(lq: ListQuery, params: QueryParams, typed: list[Typed]) -> list[ColumnElement[bool]]:
+    """SQL conditions on Series, one for each filter typed."""
+    if sum(len(f.values) for f in typed) > MAX_VALUES:
+        raise HTTPException(422, t("This search has too many filters"))
+    return [condition(Asked(lq, params), f) for f in typed]
+
+
+def condition(asked: Asked, f: Typed) -> ColumnElement[bool]:
+    found = [c for v in f.values if (c := FIELDS[f.field](asked, v)) is not None]
+    if not found:
+        return false()  # also with a minus: a filter that can't be read isn't "everything"
+    # not known (no year, no original title) isn't a match, so "not" lists it
+    return ~func.coalesce(or_(*found), False) if f.exclude else or_(*found)
