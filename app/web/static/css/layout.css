@@ -52,6 +52,26 @@
         transition: transform var(--slow) var(--ease);
       }
 
+      /* a long name gives way, not the logo */
+      & :is(.logo, .own-logo) {
+        flex: none;
+      }
+
+      /* the server's own logo (Settings → Display, #603) keeps its shape; a wide one, or a long name, stops
+         at a limit so the search field and the buttons keep their room */
+      & .own-logo {
+        max-width: min(160px, 28vw);
+        height: 30px;
+        object-fit: contain;
+      }
+
+      & span {
+        min-width: 0;
+        max-width: min(220px, 24vw);
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
       @media (hover: hover) {
         &:hover .logo {
           transform: rotate(-8deg) scale(1.06);

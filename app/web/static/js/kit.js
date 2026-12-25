@@ -463,8 +463,9 @@ own.set("tabs", {
    control(), name(), hint(), error() and wire() are methods, so a plugin can change one of them alone. */
 own.set("field", {
   options: {},
-  // a .segmented (choices right in a setting row) is named and described like a field
-  control: (el) => [...el.querySelectorAll("input:not([type='hidden']), select, textarea, .segmented")]
+  // a .segmented (choices right in a setting row) is named and described like a field; a hidden file input
+  // isn't one: the button that opens it is what people reach
+  control: (el) => [...el.querySelectorAll("input:not([type='hidden'], [type='file'][hidden]), select, textarea, .segmented")]
     .find((c) => !c.closest("[data-own-fields]")) || null,
   name: (el) => el.querySelector(":scope > label, :scope > :is(.label, .lib-option-text) > :first-child:not(small)"),
   hint: (el) => el.querySelector(":scope > .hint, :scope > :is(.label, .lib-option-text) > small"),

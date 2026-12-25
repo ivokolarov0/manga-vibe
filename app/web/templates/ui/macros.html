@@ -11,6 +11,17 @@
   <button type="button" class="btn small" @click="{{ retry }}">{{ t("Try again") }}</button></p>
 {%- endmacro %}
 
+{#- The top bar's logo and name, a link to Home (.brand): the server's own from Settings → Display (#603), else
+    MangaVibe's. Drawn by the server so nothing jumps while the page starts, then kept up to date from
+    $store.app.brand when an admin changes it. Plugin API 98. -#}
+{% macro brand_mark() -%}
+{% set b = brand() %}
+<a href="#/" class="brand" aria-label="{{ t('{name}: Home', name=b.title) }}" :aria-label="t('{name}: Home', { name: $store.app.brand.title })">
+  <svg class="logo" x-show="!$store.app.brand.logo"{% if b.logo %} style="display: none"{% endif %} viewBox="0 0 20 20" aria-hidden="true"><rect x="1" width="8" height="20" rx="2"/><rect x="11" width="8" height="20" rx="2"/></svg>
+  <img class="own-logo" x-show="$store.app.brand.logo" :src="$store.app.brand.logo"{% if b.logo %} src="{{ b.logo }}"{% else %} style="display: none"{% endif %} alt="">
+  <span x-show="$store.app.brand.name" x-text="$store.app.brand.name"{% if not b.name %} style="display: none"{% endif %}>{{ b.name }}</span></a>
+{%- endmacro %}
+
 {#- After the name of a setting that each account has its own of (#580): a small person icon whose tooltip says
     so, on hover, focus and a tap (x-tooltip.tap). Only with accounts on. `when`: an Alpine expression that must
     be true as well. In a .label, right after the name's own <span>, so it isn't read as part of the name; or

@@ -68,15 +68,17 @@ function languageName(code) {
 const LOAD_TIMEOUT = 30000;
 
 /* opts.timeout (ms): give up when the server hasn't answered by then (a request that hangs would
-   otherwise leave the page loading forever), with an error that says so */
+   otherwise leave the page loading forever), with an error that says so. opts.body is sent as JSON, a
+   FormData (an upload) as it is */
 async function api(path, opts = {}) {
   const { timeout, ...rest } = opts;
+  const json = opts.body && !(opts.body instanceof FormData);
   let res;
   try {
     res = await fetch(path, {
       ...rest,
-      headers: opts.body ? { "Content-Type": "application/json" } : {},
-      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      headers: json ? { "Content-Type": "application/json" } : {},
+      body: json ? JSON.stringify(opts.body) : opts.body || undefined,
       signal: rest.signal || (timeout ? AbortSignal.timeout(timeout) : undefined),
     });
   } catch (e) {

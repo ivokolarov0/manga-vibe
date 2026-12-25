@@ -6,11 +6,10 @@
     without Settings. The column is #bottomnav with .sidebar: the usual Library / Continue bar on phones
     (layout.css, which follows Settings → Display → Navigation bar), a column on the left from 900px wide
     (sidebar.css). -#}
+{% from "ui/macros.html" import brand_mark %}
   <!-- ============ top bar: logo, search, plugins' buttons ============ -->
   <header id="topbar" class="with-sidebar" x-data="topbar()" x-show="$store.app.view !== 'read'">
-    <a href="#/" class="brand" aria-label="{{ t('MangaVibe: Home') }}">
-      <svg class="logo" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" width="8" height="20" rx="2"/><rect x="11" width="8" height="20" rx="2"/></svg>
-      <span>MangaVibe</span></a>
+    {{ brand_mark() }}
     <label class="search-box">
       <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
       <input id="search" x-ref="search" type="search" placeholder="{{ t('Search your library') }}" autocomplete="off" aria-label="{{ t('Search') }}"

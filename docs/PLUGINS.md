@@ -1589,6 +1589,10 @@ Plugin API 86 (#513): **keep `{{ notifications_bell() }}`** too, the bell with t
 (`$store.app.unread`) and the panel of their notifications ([Notifications](#notifications)); both built-in
 navs have it in the top bar. Leaving it out isn't an error (the view is still drawn, and Settings → Plugins
 warns), but nobody can read their notifications then.
+Plugin API 98 (#603): the owner can have a name and a logo of their own. `{% from "ui/macros.html" import
+brand_mark %}`, then `{{ brand_mark() }}`, draws them as the link to Home (`a.brand`: `svg.logo` or
+`img.own-logo`, then a `span` with the name). In markup of your own they're `$store.app.brand`: `name` (may be
+`""`), `title` (never empty), `logo` (an address, or `null` for MangaVibe's).
 
 Settings → Plugins shows the plugins that do one exclusive job as one row, named after the job, once there
 are two or more of them: closed, it says which one is in use and how many there are; opened, each has a
@@ -1840,7 +1844,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 96 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 98 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

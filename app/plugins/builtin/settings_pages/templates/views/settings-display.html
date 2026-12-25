@@ -31,6 +31,48 @@
               </div>
             </div>
           </div>
+          <!-- the server's own name, logo and favicon (#603), for everyone who opens it: the admin's.
+               brandSettings() in app.js; saved through /api/branding (app/branding.py) -->
+          <div class="settings-group brand-settings" x-show="$store.app.admin" x-data="brandSettings()">
+            <h3>{{ t("Name and logo") }}</h3>
+            <div class="settings-card">
+              <div x-field class="setting-row">
+                <span class="label"><span>{{ t("Name") }}</span>
+                  <small>{{ t("In the top bar, on the login page and in the Library page's browser tab. Empty: only the logo shows. For everyone on this server.") }}</small></span>
+                <span class="btn-row">
+                  <input type="text" maxlength="60" autocomplete="off" x-model="name" @change="saveName(name)" @keydown.enter="$el.blur()">
+                  <button type="button" class="btn small" x-show="brand.name !== 'MangaVibe'" @click="saveName(null)">{{ t("Use the default") }}</button>
+                </span>
+              </div>
+              <div x-field class="setting-row">
+                <span class="label"><span>{{ t("Logo") }}</span>
+                  <small id="brand-logo-hint">{{ t("A picture of any shape, up to 10 MB. A transparent background looks best.") }}</small></span>
+                <span class="btn-row">
+                  <img class="brand-preview" x-show="brand.logo" :src="brand.logo" alt="{{ t('Your logo') }}">
+                  <input type="file" hidden x-ref="logoFile" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/jxl,.jxl" @change="upload('logo', $event)">
+                  <button type="button" class="btn small" :class="{ busy: busy === 'logo' }" :disabled="!!busy" @click="$refs.logoFile.click()" aria-describedby="brand-logo-hint"
+                          :aria-label="brand.logo ? t('Replace the logo') : t('Upload a logo')" x-text="brand.logo ? t('Replace') : t('Upload')"></button>
+                  <button type="button" class="btn small" x-show="brand.logo" :disabled="!!busy" @click="removeLogo()">{{ t("Use the default") }}</button>
+                </span>
+              </div>
+              <div x-field class="setting-row brand-icon-row">
+                <span class="label"><span>{{ t("Browser icon") }}</span>
+                  <small>{{ t("In the browser's tab, and on the home screen when MangaVibe is installed there. An app that is already installed may keep its old name and icon until it's installed again.") }}</small></span>
+                <div class="segmented" x-choice data-kit-options="{ manual: true }">
+                  <button type="button" :class="{ on: brand.icon === 'default' }" @click="pickIcon('default')">{{ t("MangaVibe's icon") }}</button>
+                  <button type="button" :class="{ on: brand.icon === 'logo' }" :disabled="!brand.logo" @click="pickIcon('logo')">{{ t("Use the logo") }}</button>
+                  <button type="button" :class="{ on: brand.icon === 'own' }" @click="pickIcon('own')">{{ t("Own picture") }}</button>
+                </div>
+                <!-- as big as in a real tab, so a wide logo that can't be read there is seen here -->
+                <span class="btn-row">
+                  <span class="brand-tab" role="img" :aria-label="t('How the Library page\'s tab looks')"><img :src="brand.icon_url" alt="" width="16" height="16"><span x-text="brand.title"></span></span>
+                  <input type="file" hidden x-ref="iconFile" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/jxl,.jxl" @change="upload('icon', $event)">
+                  <button type="button" class="btn small" :class="{ busy: busy === 'icon' }" :disabled="!!busy" x-show="brand.icon === 'own'"
+                          @click="$refs.iconFile.click()">{{ t("Replace the picture") }}</button>
+                </span>
+              </div>
+            </div>
+          </div>
           <!-- translations of your own (#508): .po files in the data folder's translations/ (app/i18n.py); the
                templates come from /api/translations/template. The data folder is the admin's -->
           <div class="settings-group" x-show="$store.app.admin">
