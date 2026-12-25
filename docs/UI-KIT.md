@@ -34,6 +34,8 @@ once (see [Styling](PLUGINS.md#styling-plugins-and-your-own-customcss)). The one
 | `--border` | hairlines (a see-through warm white in the dark theme) |
 | `--accent`, `--accent-2`, `--accent-gradient`, `--accent-soft`, `--accent-text` | the orange, the other end of its gradient (made from `--accent`), the gradient (primary buttons, progress, switches), a soft tint of it, text on it |
 | `--radius`, `--radius-panel`, `--radius-cover`, `--radius-pill` | buttons and fields, cards, covers, pills |
+| `--round` | how round all of those are, from Settings → Display → Corners: 0, 1 or 1.5 |
+| `--ok`, `--warn`, `--danger`, with `--ok-text`, `--warn-text`, `--danger-text` | the colours of a state, and text on them |
 | `--shadow-sm`, `--shadow`, `--shadow-lg`, `--shadow-cover` | shadows, and the one under a cover |
 | `--font-ui`, `--font-display` | Plus Jakarta Sans for everything, Bricolage Grotesque for titles (`h1`, `h2`, a dialog's title); both are served by MangaVibe (`static/fonts/`), so they work offline |
 

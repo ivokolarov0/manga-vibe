@@ -18,7 +18,7 @@
     color: var(--text);
     border: 1px solid var(--border);
     border-bottom: 0;
-    border-radius: var(--dialog-radius, 24px) var(--dialog-radius, 24px) 0 0;
+    border-radius: var(--dialog-radius, calc(24px * var(--round))) var(--dialog-radius, calc(24px * var(--round))) 0 0;
     box-shadow: var(--shadow-lg);
     animation: sheet-up 0.32s var(--ease);
 
@@ -94,7 +94,7 @@
     @media (min-width: 700px) {
       margin: auto;
       border-bottom: 1px solid var(--border);
-      border-radius: var(--dialog-radius, 24px);
+      border-radius: var(--dialog-radius, calc(24px * var(--round)));
       animation-name: pop-in;
       animation-duration: 0.24s;
 

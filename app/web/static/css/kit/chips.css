@@ -21,7 +21,7 @@
 
     &.warn {
       background: var(--warn);
-      color: #000;
+      color: var(--warn-text);
     }
 
     /* a plugin that can't be switched off: the only one doing a job MangaVibe needs (Settings → Plugins) */
@@ -40,7 +40,7 @@
 
     &.spoiler {
       background: var(--danger);
-      color: #fff;
+      color: var(--danger-text);
     }
   }
 

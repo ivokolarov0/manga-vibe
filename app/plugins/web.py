@@ -123,6 +123,17 @@ def _brand() -> dict[str, Any]:
 # it's $store.app.brand. A nav draws them with brand_mark() of ui/macros.html
 templates.globals.update(brand=_brand)
 
+
+def _look(safe: bool) -> dict[str, Any]:
+    from app.api.look import page_look  # it needs system.py, which needs this module
+
+    with SessionLocal() as db:
+        return page_look(db, safe)
+
+
+# look(safe) in page.html: the person's theme, colours, corners and font for the first paint (#604)
+templates.globals.update(look=_look)
+
 # The views a plugin can replace (Plugin API 17): name -> the job, its template in the plugin's
 # templates/ folder, the slots it must keep (other plugins put things there) and what they're for.
 VIEWS = {

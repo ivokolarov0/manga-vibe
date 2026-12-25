@@ -227,6 +227,10 @@ async function handle(request, url) {
     if (path === "/api/plugins") return json(S.plugins);
     if (path === "/api/settings") return json(S.settings);
     if (path === "/api/menu") return json(S.menu);
+    if (path === "/api/look/file") {  // the look as a file (#604); demo.js saves it
+      const { look, accent_color, corners, ui_font } = S.settings;
+      return json({ kind: "mangavibe-look", look, accent_color, corners, ui_font });
+    }
     if (path === "/api/home") return home();
     if (path === "/api/home/sections") return homeSections();
     if ((m = path.match(/^\/api\/plugins\/([^/]+)\/ui$/)) && S.switches[m[1]]?.ui) return json(S.switches[m[1]].ui);
@@ -288,6 +292,14 @@ async function handle(request, url) {
     Object.assign(S.menu, await body());
     return json(S.menu);
   }
+  // the look as a whole (#604): a file's, or the default again
+  if (path === "/api/look" && (method === "PUT" || method === "DELETE")) {
+    const usual = { look: "default", accent_color: "default", corners: "soft", ui_font: "default" };
+    const b = method === "PUT" ? await body() : usual;
+    if (method === "PUT" && b.kind !== "mangavibe-look") return refuse("This file isn't a look saved from MangaVibe", 400);
+    for (const k of Object.keys(usual)) S.settings[k] = String(b[k] ?? usual[k]);
+    return json(S.settings);
+  }
   if (method === "PUT" && (m = path.match(/^\/api\/books\/(\d+)\/progress$/))) {
     const b = await body();
     S.progress[m[1]] = { page: Math.max(0, b.page | 0), completed: !!b.completed };
@@ -332,7 +344,9 @@ async function page() {
   const file = changing.length ? S.switches[changing[changing.length - 1]].page : null;
   const r = file ? await fetch(`${REC}r/${file}`) : await recorded("GET /");
   let html = await r.text();
-  html = html.replace("</head>", `<link rel="stylesheet" href="${BASE}demo.css">\n</head>`)
+  // the theme and look the visitor picked, on the first paint (the page was recorded with the default ones)
+  const look = JSON.stringify(S.settings).replace(/</g, "\\u003c");
+  html = html.replace("</head>", () => `<script>MVLook.apply(${look})</script>\n<link rel="stylesheet" href="${BASE}demo.css">\n</head>`)
              .replace("</body>", `<script src="${BASE}demo.js"></script>\n</body>`);
   // the menu as the visitor arranged it, over the recorded one: read when Alpine starts, after the whole page
   const menu = JSON.stringify(S.menu).replaceAll("<", "\\u003c");

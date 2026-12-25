@@ -32,4 +32,6 @@
     <string name="connecting_text">Looking for MangaVibe at %1$s and your other saved servers.</string>
     <string name="switched_to">Connected through %1$s</string>
     <string name="no_app_for_link">No app can open this link.</string>
+    <string name="download_done">File saved</string>
+    <string name="download_failed">The file couldn\'t be saved.</string>
 </resources>

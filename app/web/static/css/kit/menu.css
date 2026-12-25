@@ -17,7 +17,7 @@
     padding: 6px;
     background: var(--menu-bg, var(--surface));
     border: 1px solid var(--border);
-    border-radius: var(--menu-radius, 16px);
+    border-radius: var(--menu-radius, calc(16px * var(--round)));
     box-shadow: var(--shadow-lg);
     transform-origin: top right;
     animation: menu-in 0.16s var(--ease);
@@ -34,7 +34,7 @@
       padding: 9px 10px;
       background: none;
       border: 0;
-      border-radius: 10px;
+      border-radius: calc(10px * var(--round));
       font-size: 14px;
       font-weight: 500;
       text-align: left;

@@ -17,9 +17,9 @@
   left: calc(50% + 10px);
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--round));
   background: var(--danger);
-  color: #fff;
+  color: var(--danger-text);
   font-size: 10px;
   font-style: normal;
   font-weight: 700;
@@ -83,7 +83,7 @@
     & .logo {
       width: 32px;
       height: 32px;
-      border-radius: 10px;
+      border-radius: calc(10px * var(--round));
     }
 
     /* the server's own logo and name share the column's width: the limits of narrower bars aren't needed */
@@ -139,7 +139,7 @@
       font-size: 14.5px;
       font-weight: 600;
       border: 0;
-      border-radius: 11px;
+      border-radius: calc(11px * var(--round));
       transition: background-color var(--fast), color var(--fast);
 
       &.active {
@@ -233,7 +233,7 @@
         padding: 0;
         background: none;
         border: 0;
-        border-radius: 8px;
+        border-radius: calc(8px * var(--round));
         color: var(--muted);
         cursor: pointer;
 

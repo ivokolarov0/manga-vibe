@@ -103,7 +103,7 @@
     appearance: none;
     background: var(--field-bg, var(--surface2));
     border: 1.5px solid color-mix(in srgb, var(--text) 35%, var(--field-border, var(--border)));
-    border-radius: 6px;
+    border-radius: min(6px * var(--round), 7px);  /* rounder would look like a radio button */
     cursor: pointer;
     transition: background-color var(--fast), border-color var(--fast);
 

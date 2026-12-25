@@ -45,6 +45,7 @@ from app.api import (
     branding,
     edit,
     home,
+    look,
     menu,
     notifications,
     series,
@@ -363,6 +364,7 @@ app.include_router(home.router)
 app.include_router(menu.router)
 app.include_router(bookmarks.router)
 app.include_router(notifications.router)
+app.include_router(look.router)
 app.include_router(branding.router)
 app.include_router(branding.pictures)  # /branding/…: the login page shows them too
 # a plugin's own API (Plugin.router), e.g. the built-in libraries
