@@ -237,6 +237,7 @@ async function loadSettings() {
   root.toggleAttribute("data-width-series", settings.page_width_series === true);  // ...and the series page
   root.dataset.nav = settings.nav_position;
   try { localStorage.setItem("nav-last", settings.nav_position); } catch {}  // templates/page.html uses it before the first paint
+  window.dispatchEvent(new CustomEvent("mv-settings"));  // what the page keeps of them in its store (app.js)
   return settings;
 }
 
