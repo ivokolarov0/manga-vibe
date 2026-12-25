@@ -28,6 +28,11 @@ def _read(name: str) -> str:
     return (HERE / name).read_text(encoding="utf-8")
 
 
+def _with_brand(name: str) -> str:
+    """A page with the login card's top (brand.html) in it: the login, and its preview in Settings."""
+    return _read(name).replace("<!-- brand.html -->", _read("brand.html"))
+
+
 class Accounts(Plugin):
     id = "accounts"
     category = "system"
@@ -61,8 +66,8 @@ class Accounts(Plugin):
     css = _read("accounts.css")
     html = {
         "topbar": (_read("menu.html"), 90),  # the account menu last, next to Settings
-        "settings": _read("settings.html"),
-        "sheets": _read("login.html"),
+        "settings": _with_brand("settings.html"),
+        "sheets": _with_brand("login.html"),
     }
 
     def find_user(self, ctx: Context, user_id: int, /) -> User | None:

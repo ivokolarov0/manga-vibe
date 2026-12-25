@@ -39,8 +39,80 @@
       <label><span x-text="t('Name')"></span> <input x-model="add.name" maxlength="40" autocomplete="off" required></label>
       <label><span x-text="t('Password')"></span> <input type="password" x-model="add.password" maxlength="200" minlength="8"
                              :placeholder="t('At least 8 characters')" autocomplete="new-password" required></label>
-      <label class="check"><input type="checkbox" x-model="add.admin"> <span x-text="t('Admin')"></span></label>
-      <button class="btn small primary" type="submit" :disabled="!add.name || add.password.length < 8" x-text="t('Add')"></button>
+    </div>
+    <div class="account-add-end">
+      <label class="account-add-admin"><input type="checkbox" x-model="add.admin">
+        <span><span x-text="t('Admin')"></span>
+          <small x-text="t('Manages the app and the accounts')"></small></span></label>
+      <button class="btn primary" type="submit" :disabled="!add.name || add.password.length < 8" x-text="t('Add account')"></button>
     </div>
   </form>
+
+  <!-- the login page's background and message (#609): the whole server's, kept with its name and logo
+       (/api/branding, app/branding.py), so they can be read before anyone is logged in -->
+  <div class="lib-card login-page-card" x-data="accountsLoginPage">
+    <div class="libcard-head"><span class="libcard-icon" aria-hidden="true"><svg class="ic"><use href="#i-image"/></svg></span>
+      <div class="libcard-title"><strong x-text="t('Login page')"></strong>
+        <small x-text="t('Anyone who can open this server sees the picture and the message, before logging in.')"></small></div></div>
+    <div class="login-page-body">
+      <div class="login-page-controls">
+        <!-- the background: a place to click or drop a picture on, which then shows the picture. Drops are taken here,
+             not on the button: it's disabled during an upload, and the browser would open the file instead -->
+        <div class="login-control" role="group" :aria-label="t('Background')" @dragover.prevent="dropping = !busy"
+             @dragleave="dropping = false" @drop.prevent="dropping = false; upload($event.dataTransfer.files[0])">
+          <span class="login-control-name" x-text="t('Background')"></span>
+          <input type="file" hidden x-ref="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/jxl,.jxl"
+                 @change="upload($event.target.files[0]); $event.target.value = ''">
+          <button type="button" class="login-drop" :class="{ filled: brand.login_picture, over: dropping, busy }" :disabled="busy"
+                  :style="brand.login_picture ? { backgroundImage: `url('${brand.login_picture}')` } : { backgroundImage: 'none' }"
+                  :aria-label="brand.login_picture ? t('Replace the background') : t('Upload a background')"
+                  @click="$refs.file.click()">
+            <span class="login-drop-text" x-show="!brand.login_picture">
+              <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>
+              <b x-text="t('Upload a picture')"></b>
+              <small x-text="t('or drop one here, up to 10 MB')"></small></span>
+          </button>
+          <div class="btn-row" x-show="brand.login_picture">
+            <button type="button" class="btn small" :disabled="busy" @click="$refs.file.click()"
+                    :aria-label="t('Replace the background')" x-text="t('Replace')"></button>
+            <button type="button" class="btn small" :disabled="busy" @click="removePicture()" x-text="t('Use the default')"></button>
+          </div>
+        </div>
+        <label class="login-control" x-show="brand.login_picture">
+          <span class="login-control-name"><span x-text="t('Dim the background')"></span> <output x-text="dimText"></output></span>
+          <input type="range" min="0" max="90" step="5" x-model.number="dim" @change.debounce.500ms="saveDim()" :aria-valuetext="dimText">
+        </label>
+        <div class="login-control">
+          <label class="login-control-name" for="login-message"><span x-text="t('Message')"></span>
+            <small aria-hidden="true" x-text="`${message.length} / 200`"></small></label>
+          <textarea id="login-message" rows="3" maxlength="200" x-model="message" @change="saveMessage()"
+                    :placeholder="t('e.g. Welcome to our library')" aria-describedby="login-message-hint"></textarea>
+          <small id="login-message-hint" x-text="t('Shown over the form, as plain text. Leave it empty for none.')"></small>
+        </div>
+      </div>
+      <!-- the page as a computer or a phone shows it: only a picture of it, nothing in it works -->
+      <div class="login-page-preview">
+        <div class="login-preview-head">
+          <span class="login-control-name" x-text="t('Preview')"></span>
+          <div class="segmented" x-choice :aria-label="t('Preview on')">
+            <button type="button" :class="{ on: device === 'computer' }" @click="device = 'computer'" x-text="t('Computer')"></button>
+            <button type="button" :class="{ on: device === 'phone' }" @click="device = 'phone'" x-text="t('Phone')"></button>
+          </div>
+        </div>
+        <div class="login-stage" :class="device" role="img" :aria-label="t('Preview of the login page')">
+          <div class="login-screen" inert>
+            <div class="account-gate" :class="{ 'with-picture': brand.login_picture }"
+                 :style="$store.accounts.backdrop(brand.login_picture, dim)">
+              <div class="account-login">
+                <!-- brand.html -->
+                <label><span x-text="t('Name')"></span> <input type="text" autocomplete="off" readonly></label>
+                <label><span x-text="t('Password')"></span> <input type="text" autocomplete="off" readonly></label>
+                <button class="btn primary" type="button" x-text="t('Log in')"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
