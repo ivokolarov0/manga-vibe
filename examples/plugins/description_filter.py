@@ -2,7 +2,7 @@
 library-query job (Plugin API 16, docs/PLUGINS.md "The library-query job").
 
 It does the whole job (provides = {"library-query": 1}), so switching it on switches off the built-in
-"Library filters and sorting"; switching that one on again brings it back. It starts from the built-in
+"Library search, filters and sorting"; switching that one on again brings it back. It starts from the built-in
 plugin and adds a filter: a "choice" in query_schema() shows up in the filter sheet, as a chip and in
 saved searches by itself, without any markup or script.
 """
@@ -12,7 +12,7 @@ from starlette.datastructures import QueryParams
 
 from app.models import Series
 from app.plugins import Context
-from app.plugins.builtin.library_query import SCHEMA, LibraryQuery, choice
+from app.plugins.builtin.library_query import LibraryQuery, choice
 from app.plugins.query import ListQuery, values
 
 DESCRIPTION = choice("desc", "Description", [("yes", "Has a description"), ("no", "No description")])
@@ -29,10 +29,11 @@ class DescriptionFilter(LibraryQuery):
 
     def query_schema(self, ctx: Context) -> dict:
         # the built-in filters, with ours after the other choice groups
-        filters = list(SCHEMA["filters"])
+        schema = super().query_schema(ctx)
+        filters = list(schema["filters"])
         last_choice = max(i for i, f in enumerate(filters) if f["kind"] == "choice")
         filters.insert(last_choice + 1, DESCRIPTION)
-        return {**SCHEMA, "filters": filters}
+        return {**schema, "filters": filters}
 
     def filter_query(self, ctx: Context, lq: ListQuery, params: QueryParams) -> None:
         super().filter_query(ctx, lq, params)

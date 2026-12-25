@@ -37,7 +37,7 @@ if TYPE_CHECKING:
 @dataclass(frozen=True)
 class Job:
     key: str  # e.g. "library-query", "view:series"
-    label: str  # shown in Settings -> Plugins, e.g. "Library filters and sorting"
+    label: str  # shown in Settings -> Plugins, e.g. "Library search, filters and sorting"
     versions: tuple = (1,)  # the contract versions this MangaVibe has
     exclusive: bool = True  # one plugin at a time
     required: bool = False  # the app needs a plugin doing it
@@ -61,7 +61,7 @@ def register(job: Job) -> Job:
 register(
     Job(
         "library-query",
-        N_("Library filters and sorting"),
+        N_("Library search, filters and sorting"),
         required=True,
         description=N_("What the library can be filtered and sorted by, and how"),
     )

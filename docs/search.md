@@ -58,3 +58,12 @@ Part of a name or an option is enough (`tag:isek`, `status:comp`), in upper or l
 - A value that makes no sense (`year:soon`) finds nothing.
 - The filters work together with those of the Filter window, and stay in saved searches, links and your own
   rows on Home.
+
+## Turning it off
+
+In **Settings → Plugins → Library search, filters and sorting**, **Search box** says how it works, for everyone:
+
+- **Suggest filters**: as above.
+- **No suggestions**: the same filters work, but there is no list under the box.
+- **Plain search**: only looks for the words in titles, authors and folder names. `tag:isekai` is then text like
+  any other, so saved searches and rows on Home that use typed filters find nothing until you change it back.
