@@ -164,10 +164,9 @@ const icon = (name, cls = "") =>
 const navIcon = (x) => (document.getElementById("i-" + x) ? icon(x) : esc(x));
 
 /* Theme. Settings → Display has it, each person's own: "dark", "light" or "auto" (follows the device).
-   <html data-theme> is always "dark" or "light": that is what the CSS and custom.css look at. */
+   <html data-theme> is always "dark" or "light": that is what the CSS and custom.css look at. With it goes the
+   look (#604): MVLook, in the page's <head> (templates/shell/look.js). */
 const lightDevice = window.matchMedia("(prefers-color-scheme: light)");
-// a theme setting as "dark" or "light"
-const themeOf = (choice) => (choice === "auto" ? (lightDevice.matches ? "light" : "dark") : choice === "light" ? "light" : "dark");
 // the top bar's old sun/moon button kept a choice per device: it would win over the setting forever
 try { localStorage.removeItem("theme"); } catch {}
 function applyTheme() {
@@ -175,12 +174,16 @@ function applyTheme() {
   const choice = settings.theme;
   // the settings aren't loaded yet (e.g. at the login): keep what the page put there
   if (!choice) return root.dataset.theme;
-  const theme = themeOf(choice);
-  if (root.dataset.theme !== theme) root.dataset.theme = theme;
+  const theme = MVLook.apply(settings);
+  const css = getComputedStyle(root);
+  // the accent picked in Settings, or the picked look's, is the one that shows, not a plugin theme's or
+  // custom.css's: only then the reader, dark in both themes, may take the dark theme's (reader.css)
+  const wanted = css.getPropertyValue(`--look-accent-${theme}`).trim();
+  root.toggleAttribute("data-accent-shown", !!wanted && css.getPropertyValue("--accent").trim() === wanted);
   // the browser's own bars get the page colour, also a custom.css or plugin theme's
-  const bg = getComputedStyle(root).getPropertyValue("--bg").trim();
+  const bg = css.getPropertyValue("--bg").trim();
   if (bg) $('meta[name="theme-color"]')?.setAttribute("content", bg);
-  try { localStorage.setItem("theme-last", theme); } catch {}  // templates/page.html uses it before the first paint
+  try { localStorage.setItem("theme-last", theme); } catch {}  // the UI kit page (/kit) starts with it
   window.dispatchEvent(new CustomEvent("mv-theme", { detail: theme }));
   return theme;
 }
@@ -237,6 +240,7 @@ async function loadSettings() {
   root.toggleAttribute("data-width-series", settings.page_width_series === true);  // ...and the series page
   root.dataset.nav = settings.nav_position;
   try { localStorage.setItem("nav-last", settings.nav_position); } catch {}  // templates/page.html uses it before the first paint
+  window.dispatchEvent(new CustomEvent("mv-settings"));  // what the page keeps of them in its store (app.js)
   return settings;
 }
 

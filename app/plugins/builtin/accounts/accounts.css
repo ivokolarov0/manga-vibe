@@ -30,7 +30,7 @@
   padding: 28px 24px 24px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow-lg);
   animation: pop-in 0.3s var(--ease);
 
@@ -61,7 +61,7 @@
       height: 52px;
       padding: 11px;
       background: var(--accent);
-      border-radius: 15px;
+      border-radius: calc(15px * var(--round));
       fill: var(--accent-text);
       box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 40%, transparent);
     }

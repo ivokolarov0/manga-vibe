@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
@@ -21,6 +22,7 @@ import android.view.inputmethod.InputMethodManager
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -33,6 +35,9 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlin.concurrent.thread
 import kotlin.math.max
 
@@ -77,10 +82,13 @@ class MainActivity : Activity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     /** a page's camera request, waiting for the user to answer Android's permission dialog */
     private var cameraRequest: PermissionRequest? = null
+    /** the address of the file being downloaded, while the user picks where it goes */
+    private var downloadUrl: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        downloadUrl = savedInstanceState?.getString(DOWNLOAD)
         setContentView(R.layout.activity_main)
         root = findViewById(R.id.root)
         web = findViewById(R.id.web)
@@ -110,6 +118,7 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Bridge(this), "MangaVibeAndroid")
         web.webViewClient = Client()
         web.webChromeClient = Chrome()
+        web.setDownloadListener { url, _, disposition, type, _ -> askWhereToSave(url, disposition, type) }
 
         connect.setOnClickListener { tryConnect() }
         address.setOnEditorActionListener { _, action, _ ->
@@ -162,6 +171,11 @@ class MainActivity : Activity() {
         web.onPause()
         pausedAt = System.currentTimeMillis()
         super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(DOWNLOAD, downloadUrl)  // Android may close the app behind its file picker
     }
 
     override fun onDestroy() {
@@ -475,6 +489,60 @@ class MainActivity : Activity() {
         return super.dispatchKeyEvent(event)
     }
 
+    /* ---------------- downloads (a WebView saves no files by itself) ---------------- */
+
+    /** A download link of the server's (a look, a backup, a translation): Android asks where it goes */
+    private fun askWhereToSave(url: String, disposition: String?, type: String?) {
+        if (page == null || Server.origin(Uri.parse(url)) != page) return
+        val plainType = type?.substringBefore(';')?.trim().takeUnless { it.isNullOrEmpty() } ?: "application/octet-stream"
+        val ask = Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(plainType)
+            .putExtra(Intent.EXTRA_TITLE, URLUtil.guessFileName(url, disposition, plainType))
+        downloadUrl = url
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(ask, SAVE_FILE)
+        } catch (e: ActivityNotFoundException) {
+            downloadUrl = null
+            Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /**
+     * Gets [url] and writes it to [to]. Here and not with Android's DownloadManager: that is another app,
+     * which the relay doesn't answer. With the WebView's cookies (the login, the relay's own).
+     */
+    private fun download(url: String, to: Uri) {
+        val cookies = CookieManager.getInstance().getCookie(url)
+        val agent = web.settings.userAgentString
+        thread {
+            val done = try {
+                val c = URL(url).openConnection() as HttpURLConnection
+                c.connectTimeout = 10_000
+                c.readTimeout = 5 * 60_000
+                c.instanceFollowRedirects = false  // the cookies are for this server only
+                c.setRequestProperty("User-Agent", agent)
+                if (cookies != null) c.setRequestProperty("Cookie", cookies)
+                try {
+                    if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
+                    val out = contentResolver.openOutputStream(to) ?: throw IOException("Can't write there")
+                    out.use { c.inputStream.copyTo(it) }
+                } finally {
+                    c.disconnect()
+                }
+                true
+            } catch (e: Exception) {
+                // no half a file left behind
+                try { DocumentsContract.deleteDocument(contentResolver, to) } catch (e: Exception) { /* not every place can */ }
+                false
+            }
+            runOnUiThread {
+                Toast.makeText(this, if (done) R.string.download_done else R.string.download_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     /* ---------------- back button ---------------- */
 
     @Deprecated("Deprecated in Java")
@@ -626,12 +694,26 @@ class MainActivity : Activity() {
         if (requestCode == PICK_FILE) {
             fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCallback = null
+        } else if (requestCode == SAVE_FILE) {
+            val url = downloadUrl
+            val to = data?.data
+            downloadUrl = null
+            if (resultCode != RESULT_OK || url == null || to == null) return
+            // only a document, as the picker gives it: a file:// path could be one of this app's own files
+            val place = to.toString()
+            if (place.startsWith("content://") && !place.contains("..")) {
+                download(url, to)
+            } else {
+                Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
     private companion object {
         const val PICK_FILE = 1
         const val ASK_CAMERA = 2
+        const val SAVE_FILE = 3
+        const val DOWNLOAD = "download"
         val LOOPBACK = Regex("127\\.\\d+\\.\\d+\\.\\d+")
     }
 }

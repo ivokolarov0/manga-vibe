@@ -63,7 +63,7 @@
         height: 36px;
         color: var(--accent);
         background: var(--accent-soft);
-        border-radius: 11px;
+        border-radius: calc(11px * var(--round));
 
         & .ic {
           width: 18px;
@@ -105,7 +105,7 @@
     list-style: none;
     background: color-mix(in srgb, var(--text) 4%, var(--surface));
     border: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
-    border-radius: 14px;
+    border-radius: calc(14px * var(--round));
 
     & > li ~ li {
       border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
@@ -176,7 +176,7 @@
   .settings-cat .count {
     min-width: 20px;
     padding: 1px 6px;
-    border-radius: 9px;
+    border-radius: calc(9px * var(--round));
     font-weight: 600;
     background: var(--surface2);
     color: var(--muted);
@@ -189,7 +189,7 @@
 
     &.alert:not(.zero) {
       background: var(--danger);
-      color: #fff;
+      color: var(--danger-text);
     }
   }
 
@@ -245,7 +245,7 @@
     & li > a {
       padding: 6px 4px;
       color: var(--muted);
-      border-radius: 8px;
+      border-radius: calc(8px * var(--round));
       text-decoration: none;
 
       &:hover {
@@ -281,7 +281,7 @@
       padding: 6px 8px;
       background: none;
       border: 0;
-      border-radius: 8px;
+      border-radius: calc(8px * var(--round));
       font: inherit;
       font-weight: 600;
 
@@ -464,7 +464,7 @@
     background: var(--surface2);
     border: 1px solid var(--border);
     border-bottom-width: 3px;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     cursor: default;
 
     & kbd {
@@ -506,6 +506,176 @@
   .key-add.picking {
     color: var(--accent);
     border-color: var(--accent);
+  }
+
+  /* Display > Look and Accent colour (#604, templates/settings/look.html): the choices under the name, across
+     the row. A look's little picture has the look's own colours (SETTING_ROWS in app.js) */
+  .setting-row:has(> :is(.look-choices, .accent-choices)) {
+    flex-wrap: wrap;
+    row-gap: 12px;
+
+    & > .label {
+      flex: 1 1 100%;
+    }
+  }
+
+  .look-choices {
+    display: grid;
+    flex: 1 1 100%;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+
+    & button {
+      display: grid;
+      gap: 8px;
+      padding: 8px 8px 9px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 600;
+      transition: border-color var(--fast), background-color var(--fast);
+
+      &.on {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+    }
+
+    & .look-page {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 46px;
+      padding: 0 12px;
+      border: 1px solid rgb(128 128 128 / 0.35);
+      border-radius: calc(var(--radius) - 4px);
+
+      & b {
+        margin-right: auto;
+        font-size: 15px;
+      }
+
+      & i {
+        width: 18px;
+        height: 18px;
+        border-radius: calc(6px * var(--round));
+      }
+    }
+  }
+
+  /* Display > Series cards (#607): the sample cards beside the switches, or over them where there's no room */
+  .cards-settings {
+    container: cards-settings / inline-size;
+
+    & > .settings-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    & .cards-samples {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 130px));
+      gap: 16px;
+      order: -1;
+      justify-content: center;
+      padding: 16px 0;
+    }
+
+    @container cards-settings (min-width: 680px) {
+      & > .settings-card {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 44px;
+      }
+
+      & .cards-samples {
+        grid-template-columns: repeat(2, 130px);
+        order: 0;
+        align-content: center;
+        padding-right: 8px;
+      }
+    }
+  }
+
+  .accent-choices {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .accent-dots {
+    display: contents;
+  }
+
+  .accent-dots button,
+  .accent-own {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: var(--dot, var(--surface2));
+    border: 1px solid rgb(128 128 128 / 0.4);
+    border-radius: 50%;
+    color: var(--dot-check, #000);  /* white on a dark colour of one's own */
+    cursor: pointer;
+
+    & .ic {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2.6;
+    }
+
+    /* the picked one: a ring around it */
+    &.on {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+  }
+
+  .accent-dots button {
+    &:not(.on) .ic {
+      visibility: hidden;
+    }
+
+    /* the look's own: MangaVibe's orange, deeper in half of it, as the two themes have it */
+    &.usual {
+      background: linear-gradient(135deg, #ff7a45 50%, #ec5a1e 50%);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .accent-own {
+    &:not(.on) {
+      background: var(--surface2);
+      color: var(--text);
+
+      & .ic {
+        stroke-width: 1.9;
+      }
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* the browser's own colour field, over the whole dot */
+    & input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      cursor: pointer;
+      opacity: 0;
+    }
   }
 
   /* Display > Name and logo (#603) */
@@ -563,7 +733,7 @@
       font-size: 12px;
       background: var(--surface2);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: calc(8px * var(--round));
 
       & img {
         flex: none;
@@ -616,7 +786,7 @@
       color: var(--accent);
       font-size: 20px;
       background: var(--accent-soft);
-      border-radius: 12px;
+      border-radius: calc(12px * var(--round));
 
       & .ic {
         width: 21px;
@@ -880,7 +1050,7 @@
     & .count {
       min-width: 20px;
       padding: 1px 6px;
-      border-radius: 9px;
+      border-radius: calc(9px * var(--round));
       background: var(--surface2);
       color: var(--muted);
       font-size: 11px;
@@ -1207,7 +1377,7 @@
 
     & .chip.err {
       background: var(--danger);
-      color: #fff;
+      color: var(--danger-text);
     }
   }
 
@@ -1237,7 +1407,7 @@
   .plugin-tag {
     padding: 0 8px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: calc(10px * var(--round));
     color: var(--muted);
     font-size: 11px;
     line-height: 18px;
@@ -1441,7 +1611,7 @@
 
     & .chip.warn {
       background: var(--warn);
-      color: #000;
+      color: var(--warn-text);
     }
 
     /* the chip, then the up/down arrows that change the sources' order (#502), as Home's rows have them */
@@ -1673,7 +1843,7 @@
         padding: 0;
         background: none;
         border: 0;
-        border-radius: 12px;
+        border-radius: calc(12px * var(--round));
         cursor: pointer;
         touch-action: manipulation;
 

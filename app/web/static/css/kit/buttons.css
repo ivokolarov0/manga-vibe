@@ -45,7 +45,7 @@
     &.primary.danger {
       background: var(--btn-danger, var(--danger));
       border-color: transparent;
-      color: #fff;
+      color: var(--danger-text);
       box-shadow: 0 8px 22px color-mix(in srgb, var(--btn-danger, var(--danger)) 30%, transparent);
     }
 
@@ -111,7 +111,7 @@
     padding: 0;
     background: var(--btn-bg, var(--surface2));
     border: 1px solid var(--btn-border, var(--border));
-    border-radius: 50%;
+    border-radius: var(--radius-pill);
 
     & .ic {
       width: 17px;

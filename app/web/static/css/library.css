@@ -43,7 +43,7 @@
     &.ex {
       background: var(--danger);
       border-color: var(--danger);
-      color: #fff;
+      color: var(--danger-text);
       text-decoration: line-through;
     }
   }
@@ -88,7 +88,7 @@
       padding: 8px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: calc(16px * var(--round));
     }
 
     & .lib-bar {
@@ -173,7 +173,7 @@
         padding: 0 10px;
         background: none;
         border: 0;
-        border-radius: 10px;
+        border-radius: calc(10px * var(--round));
         font-size: 14px;
         font-weight: 500;
         text-align: left;
@@ -375,7 +375,7 @@
         padding: 7px 14px;
         background: none;
         border-color: transparent;
-        border-radius: 11px;
+        border-radius: calc(11px * var(--round));
         color: var(--muted);
         font-weight: 650;
 
@@ -434,7 +434,7 @@
     & .count {
       min-width: 19px;
       padding: 1px 6px;
-      border-radius: 10px;
+      border-radius: calc(10px * var(--round));
       background: var(--accent);
       color: var(--accent-text);
       font-size: 11px;
@@ -549,7 +549,7 @@
       & .fcount {
         min-width: 22px;
         padding: 1px 7px;
-        border-radius: 11px;
+        border-radius: calc(11px * var(--round));
         background: var(--accent);
         color: var(--accent-text);
         font-size: 12px;
@@ -690,7 +690,7 @@
     white-space: nowrap;
     background: color-mix(in srgb, var(--accent) 13%, var(--surface2));
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
     cursor: pointer;
     transition: background-color 0.12s, border-color 0.12s, transform 0.08s;
     animation: pop-in var(--slow) var(--ease);
@@ -774,6 +774,7 @@
   }
 
   .card {
+    position: relative;
     display: block;
     content-visibility: auto;
     contain-intrinsic-size: auto 220px;
@@ -901,12 +902,12 @@
 
     &.done {
       background: var(--ok);
-      color: #04200f;
+      color: var(--ok-text);
     }
 
     &.dropped {
       background: var(--danger);
-      color: #fff;
+      color: var(--danger-text);
     }
 
     /* favorite: a yellow star on a dark, see-through disc */
@@ -931,7 +932,7 @@
       height: 20px;
       padding: 0 8px;
       background: var(--warn);
-      color: #000;
+      color: var(--warn-text);
       font-weight: 600;
     }
   }
@@ -1003,6 +1004,33 @@
     &.dropped {
       color: var(--danger);
     }
+
+    /* the author, however long the name */
+    &.one-line {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* a series without an author or a score: the line stays, empty, so rows of cards line up */
+    &:empty::before {
+      content: "\200b";
+    }
+
+    .card-title.off + & {
+      margin-top: 7px;
+    }
+  }
+
+  /* the title switched off (Settings → Display → Series cards, #607): for screen readers only, it's the name of
+     the card's link. A row of the list always has it */
+  .card-title.off:not(.grid.list *) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .grid.loading {
@@ -1050,7 +1078,7 @@
 
     & .poster {
       grid-area: poster;
-      border-radius: 6px;
+      border-radius: calc(6px * var(--round));
       box-shadow: none;
 
       /* the poster is too small for them: the row says the same in words */
@@ -1087,6 +1115,14 @@
       -webkit-line-clamp: 1;
     }
 
+    & .card-sub {
+      margin-top: 1px;
+
+      &:empty {
+        display: none;
+      }
+    }
+
     & .card-meta {
       grid-area: meta;
       align-self: start;
@@ -1116,11 +1152,26 @@
         stroke-width: 0;
       }
 
+      & .mark {
+        flex: none;
+        width: 15px;
+        height: 15px;
+        stroke-width: 3;
+
+        &.done {
+          color: var(--ok);
+        }
+
+        &.dropped {
+          color: var(--danger);
+        }
+      }
+
       & .missing {
         padding: 0 6px;
         border-radius: var(--radius-pill);
         background: var(--warn);
-        color: #000;
+        color: var(--warn-text);
         font-size: 11px;
         font-weight: 600;
         line-height: 18px;
@@ -1147,7 +1198,7 @@
 
       & .card-meta {
         display: grid;
-        grid-template-columns: 96px 84px 150px 130px;
+        grid-template-columns: 120px 84px 150px 130px;  /* the first: a mark, the star and Incomplete */
         grid-template-areas: "flags unread latest updated";
         align-self: center;
         gap: 16px;
@@ -1294,7 +1345,7 @@
       height: 24px;
       background: rgba(0, 0, 0, 0.45);
       border: 2px solid #fff;
-      border-radius: 7px;
+      border-radius: calc(7px * var(--round));
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
       z-index: 1;
       animation: pop-in var(--fast) var(--ease);

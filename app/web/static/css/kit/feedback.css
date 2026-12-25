@@ -18,7 +18,7 @@
     padding: 4px 6px;
     background: none;
     border: 0;
-    border-radius: 6px;
+    border-radius: calc(6px * var(--round));
     color: var(--accent);
     font-weight: 700;
   }
@@ -62,7 +62,7 @@
   .skeleton,
   .skeleton-card > * {
     background: var(--skeleton, color-mix(in srgb, var(--text) 9%, transparent));
-    border-radius: 8px;
+    border-radius: calc(8px * var(--round));
     animation: skeleton-pulse 1.4s ease-in-out infinite;
   }
 
@@ -100,7 +100,7 @@
     padding: 5px 9px;
     background: var(--toast-bg, var(--text));
     color: var(--toast-text, var(--bg));
-    border-radius: 7px;
+    border-radius: calc(7px * var(--round));
     box-shadow: var(--shadow);
     font-size: 12px;
     font-weight: 500;
@@ -126,7 +126,7 @@
     color: var(--toast-text, var(--bg));
     font-size: 14px;
     font-weight: 600;
-    border-radius: 16px;
+    border-radius: calc(16px * var(--round));
     box-shadow: var(--shadow-lg);
     opacity: 0;
     visibility: hidden;

@@ -89,6 +89,18 @@ def _language(setting: str, v: Any) -> str:
     return str(one_of("auto", *i18n.languages())(setting, v))
 
 
+COLOR = re.compile(r"#[0-9a-f]{6}", re.I)
+
+
+def _accent_color(setting: str, v: Any) -> str:
+    """The look's own, or a colour as #rrggbb: nothing else, since it ends up in the page's styles."""
+    if v == "default":
+        return "default"
+    if not isinstance(v, str) or not COLOR.fullmatch(v):
+        raise SettingError(t("{setting}: default, or a colour like {example}", setting=setting, example="#ff7a45"))
+    return v.lower()
+
+
 def _home_layout(setting: str, v: Any) -> dict:
     from app.api.home import clean_layout  # it needs system.py, which needs this module
 
@@ -166,11 +178,22 @@ RULES: dict[str, Rule] = {
     "language": _language,
     "title_language": one_of("english", "romaji", "native"),
     "theme": one_of("dark", "light", "auto"),
+    "look": one_of("default", "black", "paper", "contrast"),
+    "accent_color": _accent_color,
+    "corners": one_of("square", "soft", "round"),
+    "ui_font": one_of("default", "system", "readable"),
     "card_size": one_of("small", "medium", "large"),
     "grid_columns": one_of("auto", 4, 5, 6, 8, 10, 12),
     "page_width": one_of("contained", "full"),
     "page_width_series": on_off,
     "card_width": one_of("auto", 120, 140, 160, 180, 200, 240, 280, 320),
+    "card_title": on_off,
+    "card_line": one_of("status", "author", "year", "score", "none"),
+    "card_unread": on_off,
+    "card_progress": on_off,
+    "card_marks": on_off,
+    "card_favorite": on_off,
+    "card_incomplete": on_off,
     "nav_position": one_of("bottom", "top"),
     "library_listing": one_of("lazy", "paged"),
     "library_page_size": one_of(*PAGE_SIZES),

@@ -1054,7 +1054,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `reader.keyAction(event, mode)`, `reader.keyHint(action)` | the person's own keyboard shortcuts ([Keyboard shortcuts](#keyboard-shortcuts)): what a key pressed does in this mode (`"paged"` if left out, or `"vertical"`), an action's name or `null`; and an action's key for the end of a tooltip, `" (F)"`, or `""` when it has none. Plugin API 102 |
 | `screenCommand(pluginId, name, spec, fn)` | something the page can do for an assistant or voice control (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reloadSettings()` | load the settings again and show them, after they changed elsewhere. Plugin API 13 |
-| `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18 |
+| `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18. And `ui.card`, what the person wants on the series cards, which `ui.cardSub(s)` follows too: see [The view:card job](#the-viewcard-job). Plugin API 101 |
 | `series` | the series page's data and actions: see [The view:series job](#the-viewseries-job). Plugin API 18 |
 | `library`, `continue` | the library page's and Continue reading's: see [The view:library and view:continue jobs](#the-viewlibrary-and-viewcontinue-jobs). Plugin API 19 |
 | `home` | the Home page's rows: see [The view:home job](#the-viewhome-job). Plugin API 30 |
@@ -1457,11 +1457,30 @@ which opens the series and does the library's multi-select (hold a card). It get
 | | |
 |---|---|
 | `layout` | `"library"` or `"continue"` (a Jinja variable: `{% if layout == "continue" %}`). The library's list view is the same markup: `.grid.list` in `library.css` shows `.card-meta` and lays the card out in a row |
-| `s` (Alpine) | the series: `id`, `title`, `poster` (small), `poster_large`, `book_count`, `unread_count`, `progress` (0–1), `reading_status`, `favorite`, `publication_status`, `match_status`; in the library also `incomplete` (a finished series with something missing), `latest` (the newest book's label), `updated_at` (seconds); in Continue `continue`: `{ book_id, page, label, page_count }` |
+| `s` (Alpine) | the series: `id`, `title`, `poster` (small), `poster_large`, `book_count`, `unread_count`, `progress` (0–1), `reading_status`, `favorite`, `publication_status`, `match_status`, and since Plugin API 101 `author` (at most two names, `""` for none), `start_year`, `average_score` (0–100); in the library also `incomplete` (a finished series with something missing), `latest` (the newest book's label), `updated_at` (seconds); in Continue `continue`: `{ book_id, page, label, page_count }` |
 | `selecting` (Alpine) | in the library: multi-select is on (the built-in card shows a tick mark) |
 
 It must keep **`{{ slot("card-badges") }}`** in the poster, in both layouts. It may leave out the list
 view's details.
+
+**What the person wants on the cards** (Settings → Display → Series cards, Plugin API 101, issue #607) is in
+`MangaVibe.ui.card`: `title`, `unread`, `progress`, `marks` (Completed and Dropped), `favorite` and `incomplete`, each
+true or false, and `line`, the line under the title: `"status"`, `"author"`, `"year"`, `"score"` or `"none"`. It
+changes at once when they do, so use it right in the markup:
+
+```html
+<span class="badge" x-show="MangaVibe.ui.card.unread && s.unread_count" x-text="s.unread_count"></span>
+<div class="card-title" :class="{ off: !MangaVibe.ui.card.title }" x-text="s.title"></div>
+<div class="card-sub" x-show="MangaVibe.ui.card.line !== 'none'" x-text="MangaVibe.ui.cardSub(s)"></div>
+```
+
+- **Keep the title in the markup** with the class `off` rather than taking it out: it's the link's name for screen
+  readers, and the list view always shows it.
+- **`MangaVibe.ui.cardSub(s)` is the line that was picked**, `""` when there's none or the series has no such thing.
+- A card that extends the built-in one follows the settings in the blocks it doesn't change. In Continue reading only
+  `title` and `progress` count: the book and page always show.
+- Badges in the `card-badges` slot aren't part of this: they go with their plugin.
+- The sample cards in Settings are drawn by your view too, with made-up series whose `id` is negative.
 
 #### The view:series job
 
@@ -1927,7 +1946,7 @@ Need a package MangaVibe doesn't have? Ask for it in an issue. A package added t
 
 All built-in CSS is in cascade layers (`app/web/static/css/`, one file per feature). Plugin CSS and
 your own `docker/mangavibe/custom.css` are loaded **after** it and **outside** the layers, so they
-always win, without `!important`. The order is: built-in → plugins → custom.css.
+always win, without `!important`. The order is: built-in → the person's look → plugins → custom.css.
 
 The easiest way to restyle is to change the design tokens from `css/tokens.css`
 (`--accent`, `--card`, `--poster-width`, `--radius`, colours…). See `examples/custom.css` and
@@ -1942,6 +1961,16 @@ gradient (`--accent-gradient`, from `--accent` to `--accent-2`). `--accent-2` is
 little lighter, the hue turned towards yellow), so a new accent gets a gradient of its own colour; set
 `--accent-2` for another end, or the same as `--accent` for no gradient. The fonts are `--font-ui` and
 `--font-display` (Plugin API 38).
+
+**The person's look** (Plugin API 100, issue #604): people pick colours, corners and a font in Settings → Display. It
+changes the same tokens, so a plugin that uses them follows by itself:
+
+- **Colours**: use the tokens, never fixed ones. Text on `--ok`, `--warn` and `--danger` is `--ok-text`, `--warn-text` and
+  `--danger-text`; the accent over something always dark (a picture) is `--accent-on-dark`.
+- **Corners**: `--radius`, `--radius-panel`, `--radius-cover` and `--radius-pill` follow. A size of your own takes
+  part with `--round` (0 square, 1 soft, 1.5 round): `border-radius: calc(9px * var(--round, 1))`.
+- `<html>` says what was picked, when it isn't the default: `data-look` (`black`, `paper`, `contrast`), `data-accent`,
+  `data-corners` (`square`, `round`) and `data-font` (`system`, `readable`).
 
 ### The UI kit
 

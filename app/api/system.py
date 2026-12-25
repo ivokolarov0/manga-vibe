@@ -60,12 +60,25 @@ DEFAULT_SETTINGS = {
     "language": "auto",  # the app's language: auto (the browser's) | en | bg | de | ja ... (app/i18n.py)
     "title_language": "english",  # english | romaji | native
     "theme": "dark",  # dark | light | auto (follows the device)
+    # the look (#604; app/api/look.py, css/tokens.css), in both themes
+    "look": "default",  # default | black (pure black) | paper (warm paper) | contrast (high contrast)
+    "accent_color": "default",  # default (the look's own) | #rrggbb
+    "corners": "soft",  # square | soft | round
+    "ui_font": "default",  # default (MangaVibe's) | system (the device's) | readable (Atkinson Hyperlegible)
     "card_size": "medium",  # small | medium | large
     "grid_columns": "auto",  # auto (from the screen width and card size) | 4 | 5 | 6 | 8 | 10 | 12
     "page_width": "contained",  # contained (at most 1400px) | full: the Library and Continue grids fill the screen
     "page_width_series": False,  # with page_width full: the series page fills the screen too
     # auto (from card_size) | a card's minimum width in px, with grid_columns auto (wide screens)
     "card_width": "auto",
+    # what a series card shows (#607; CARD_PARTS in js/app.js)
+    "card_title": True,
+    "card_line": "status",  # the line under the title: status (of reading) | author | year | score | none
+    "card_unread": True,  # the unread number
+    "card_progress": True,  # the progress bar
+    "card_marks": True,  # the Completed and Dropped marks, and their paler covers
+    "card_favorite": True,  # the favorite star
+    "card_incomplete": True,  # the "Incomplete" badge
     "nav_position": "bottom",  # bottom | top: where the Library / Continue bar sits
     "library_listing": "lazy",  # lazy (infinite scroll) | paged (numbered pages)
     "library_page_size": 80,  # series per page in paged mode: 40 | 80 | 120 (see PAGE_SIZES)
@@ -315,6 +328,10 @@ def scan_status() -> dict:
 # owner's). The rest is the app's, changed by admins only.
 PERSONAL_SETTINGS = {
     "theme",
+    "look",
+    "accent_color",
+    "corners",
+    "ui_font",
     "language",
     "reader_mode",
     "reader_fit",
@@ -354,6 +371,14 @@ PERSONAL_SETTINGS = {
     "card_width",
     "page_width",
     "page_width_series",
+    # what the series cards show (#607)
+    "card_title",
+    "card_line",
+    "card_unread",
+    "card_progress",
+    "card_marks",
+    "card_favorite",
+    "card_incomplete",
     # the Home page's rows (#291)
     "home_layout",
 }

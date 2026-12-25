@@ -33,7 +33,7 @@ def test_page_is_put_together(client):
         '<div x-field class="setting-row" :class="{ sub: r.sub, \'bookshelf-row\': r.bookshelf }"'
         ' x-show="!r.show || r.show(st)"'
     )
-    assert page.count(row) == 3  # Display, Reader, app
+    assert page.count(row) == 4  # Display and its Series cards, Reader, app
     for view in (
         "libraryPage()",
         "seriesPage()",
@@ -95,7 +95,8 @@ def test_account_specific_settings_have_the_icon(client):
         r'<template x-if="\$store\.app\.accounts && \(%s\)">'
         r'<button type="button" class="account-mark"\s+x-tooltip\.tap='
     )
-    assert len(re.findall(mark % r"r\.personal", page)) == 3  # setting_rows(): Display, Reader, app
+    # setting_rows(): Display and its Series cards, Reader, app
+    assert len(re.findall(mark % r"r\.personal", page)) == 4
     assert len(re.findall(mark % "true", page)) == 2  # Home's rows, and the Reader page's title for all its rows
     app_js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
     assert "just for you" not in (page + app_js).lower()
@@ -114,8 +115,8 @@ def test_the_rows_marked_personal_are_the_servers():
     for row in re.split(r"\{ key: ", marked + app)[1:]:
         key = row[1 : row.index('"', 1)]
         found += 1
-        # Bookshelf is a panel of the shelf_* settings
-        assert ("personal: true" in row) == (key in PERSONAL_SETTINGS or key == "bookshelf"), key
+        # Bookshelf is a panel of the shelf_* settings, look_file the buttons for the look's four (#604)
+        assert ("personal: true" in row) == (key in PERSONAL_SETTINGS or key in ("bookshelf", "look_file")), key
     keys = re.findall(r'\{ key: "(\w+)"', reader)
     assert set(keys) <= PERSONAL_SETTINGS
     assert found >= 14 and len(keys) >= 15

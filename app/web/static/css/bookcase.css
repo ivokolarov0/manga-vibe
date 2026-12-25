@@ -615,7 +615,7 @@
       aspect-ratio: 2 / 3;
       object-fit: cover;
       background: var(--surface2);
-      border-radius: 8px;
+      border-radius: calc(8px * var(--round));
     }
 
     & .book-progress {
@@ -641,7 +641,7 @@
       gap: 12px;
       justify-content: space-between;
       padding: 5px 8px;
-      border-radius: 8px;
+      border-radius: calc(8px * var(--round));
       font-size: 13px;
     }
 

@@ -20,7 +20,7 @@
       right: -6px;
       min-width: 18px;
       padding: 0 5px;
-      border-radius: 9px;
+      border-radius: calc(9px * var(--round));
       background: var(--accent);
       color: var(--accent-text);
       font-size: 10px;
@@ -137,7 +137,7 @@
         flex: none;
         align-items: center;
         padding: 8px 10px 10px;
-        border-radius: 10px 10px 0 0;
+        border-radius: calc(10px * var(--round)) calc(10px * var(--round)) 0 0;
         font-size: 13px;
         font-weight: 650;
       }
@@ -164,7 +164,7 @@
     flex-wrap: wrap;  /* .notif-actions go on a line of their own */
     align-items: flex-start;
     gap: 4px;
-    border-radius: 12px;
+    border-radius: calc(12px * var(--round));
 
     /* a line between rows, never under the last one (#245) */
     & ~ .notif-row {
@@ -191,7 +191,7 @@
       text-align: start;
       background: none;
       border: 0;
-      border-radius: 10px;
+      border-radius: calc(10px * var(--round));
 
       @media (hover: hover) {
         &:hover {

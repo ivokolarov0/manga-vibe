@@ -37,6 +37,7 @@
     <label> (a click on a label would press the first of the inline choices); a click on the name does what
     a label's would: it flips the switch or opens the dropdown's focus. r.bookshelf: the Bookshelf row
     (#351, settings/bookshelf.html), which opens into a preview; a click on its name opens or closes it.
+    r.part: a control of its own in settings/look.html (the look's colours and file, #604).
     r.personal: each account's own, marked with account_mark(). -#}
 {% macro setting_rows(rows) -%}
 <template x-for="r in {{ rows }}" :key="r.key"><div x-field class="setting-row" :class="{ sub: r.sub, 'bookshelf-row': r.bookshelf }" x-show="!r.show || r.show(st)"
@@ -44,7 +45,8 @@
   <template x-if="r.bookshelf">{% include "settings/bookshelf.html" %}</template>
   <template x-if="r.check"><input type="checkbox" :checked="st[r.key] === 'true'" @change="st[r.key] = String($event.target.checked); save(r.key)"></template>
   <template x-if="r.inline"><div class="segmented" x-choice><template x-for="[v, text] in r.options" :key="v"><button type="button" :class="{ on: st[r.key] === v }" @click="st[r.key] = v; save(r.key)" x-text="text"></button></template></div></template>
-  <template x-if="!r.check && !r.inline && !r.bookshelf"><select x-model="st[r.key]" @change="save(r.key)"><template x-for="[v, text] in (r.choices ? r.choices(st[r.key]) : r.options)" :key="v"><option :value="v" :selected="st[r.key] === v" x-text="text"></option></template></select></template></div></template>
+  {% include "settings/look.html" %}
+  <template x-if="!r.check && !r.inline && !r.bookshelf && !r.part"><select x-model="st[r.key]" @change="save(r.key)"><template x-for="[v, text] in (r.choices ? r.choices(st[r.key]) : r.options)" :key="v"><option :value="v" :selected="st[r.key] === v" x-text="text"></option></template></select></template></div></template>
 {%- endmacro %}
 
 {#- The same rows in titled cards (the redesign, #303): a row with a `group` starts a card with that title
@@ -147,11 +149,21 @@
 </div>
 {%- endmacro %}
 
+{#- The sample cards of Settings → Display → Series cards (cardSamples() in app.js): the card view itself, so
+    another plugin's cards show here too. Import it `with context`. -#}
+{% macro sample_cards() -%}
+<template x-for="s in samples" :key="s.id">
+  <div class="card" :class="$store.app.cardMarks(s)">
+    {{ view("card", layout="library") }}
+  </div>
+</template>
+{%- endmacro %}
+
 {#- A series card in the library, inside an x-for over the series (`s`): the page's link, which opens the
     series and does multi-select (MangaVibe.library), with the card view (view:card) in it. Import it
     `with context` (it draws a view). -#}
 {% macro library_card() -%}
-<a class="card" :class="{ done: s.reading_status === 'completed', dropped: s.reading_status === 'dropped', picked: $store.library.isSel(s) }"
+<a class="card" :class="{ ...$store.app.cardMarks(s), picked: $store.library.isSel(s) }"
    :href="'#/series/' + s.id" :aria-pressed="$store.library.selecting ? String($store.library.isSel(s)) : null"
    @pointerdown="$store.library.press($event, s)" @pointermove="$store.library.pressMove($event)"
    @pointerup="$store.library.pressEnd()" @pointercancel="$store.library.pressCancel()"
@@ -179,7 +191,7 @@
     </a>
   </template>
   <template x-if="sec.layout !== 'continue'">
-    <a class="card" :class="{ done: s.reading_status === 'completed', dropped: s.reading_status === 'dropped' }" :href="'#/series/' + s.id">
+    <a class="card" :class="$store.app.cardMarks(s)" :href="'#/series/' + s.id">
       {{ view("card", layout="library") }}
     </a>
   </template>

@@ -2766,3 +2766,46 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   another alphabet is taken as the Latin one of that key.
 - **Esc, Tab, F5, F11, F12 and anything with Ctrl, Alt or Cmd can't be picked**: they close, move the focus or are the
   browser's.
+
+## A look of your own: colours, corners and font (#604)
+
+- **Four ordinary personal settings** (`look`, `accent_color`, `corners`, `ui_font`), so they're inherited like the
+  theme: who hasn't picked one gets the shared one, the owner's. That's the server's look, and the login page's.
+- **Attributes on `<html>`, and rules for them in the tokens layer** (`css/tokens.css`), not a stylesheet per person and
+  not inline tokens: an inline `--accent` would win over theme plugins and `custom.css`, which must keep winning.
+- **One script does it, in the page's `<head>`** (`templates/shell/look.js`) with the settings the server put there: the
+  first paint has them, and the same code runs when they change. The theme comes the same way now, not from what
+  this device used last, which at the login could be someone else's.
+- **Every look has colours for both themes**, so the theme stays a setting of its own and the sun/moon button keeps
+  working. Picking Pure black or Warm paper switches to the theme it's made for (not while the theme follows the
+  device), else picking "Warm paper" in the dark theme would show a brown page.
+- **An accent is mixed with white or black until it's readable** (4.5:1, 7:1 in High contrast) on the look's
+  `--surface2`, the hardest of its grounds. MangaVibe's own orange is left as it was. The light theme's gradient barely
+  gets lighter for these accents, so the white text on them is readable to its end.
+- **The reader is dark in both themes, so it takes the dark theme's accent** (a picked one's or the look's own), only
+  when that's what shows, not a theme plugin's or `custom.css`'s.
+- **Look changes show at once and are saved one after the other.** When the last is through, the page shows what the
+  server has, so one that fails takes back only itself.
+- **Corners are one number, `--round`**, that every radius is multiplied by. Books on the shelf, circles and corners of 4 px
+  or less keep theirs.
+- **Atkinson Hyperlegible Next** is the easier to read font: made for low vision, open (OFL), 50 KB, and variable like the
+  app's others. It has no Cyrillic or Japanese; those fall back to the device's fonts.
+- **A file has the four values and nothing else, never CSS**; each goes through its setting's rule on the server.
+- **Safe mode leaves the look out, not the theme.**
+
+## What the series cards show (#607)
+
+- **The card view reads the settings itself** (`MangaVibe.ui.card`), instead of CSS that hides parts: a plugin's card can
+  follow them with its own markup, and one that doesn't keeps showing what it did.
+- **`ui.cardSub(s)` gives the line that was picked**, so a card of a plugin that already used it follows that setting
+  without a change.
+- **A title that's off is still in the markup**, hidden from sight only: it names the card's link for screen readers. On
+  hover the cover's own tooltip says it.
+- **In the list view every switch counts but the title's**: a row without a title says nothing. The latest book and
+  "Updated…" are the list's own and always there. Its small covers have no marks, so Completed and Dropped are an icon
+  by the star when the line under the title says something else.
+- **Without the Completed and Dropped marks the covers aren't paler either**: paler and no mark would look broken.
+- **An empty line keeps its height** in the grid and Home's rows, so cards without an author or a score line up.
+- **Author, year and score are always sent**: they're in the rows the cards are made from anyway, so there's no further
+  query, and changing the line needs no reload.
+- **The sample cards are the card view itself**, two of them: a series can't be both being read and completed.
