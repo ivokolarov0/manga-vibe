@@ -4,14 +4,17 @@
 # starts, and stops on SIGTERM; then, opened as Finder opens it, its window and menu bar icon
 # (screenshots kept), and the first-run page.
 #
-# Every published GitHub release (pre-releases too) gets both .dmg files attached, with their sha256:
-# MangaVibe-<version>-mac-arm64.dmg and MangaVibe-<version>-mac-intel.dmg. The app's "Download for
-# Mac" link opens the release of the version it offers. The Development channel (commits on main)
-# has none.
+# Every published GitHub release (pre-releases too) gets the Intel .dmg attached, with its sha256:
+# MangaVibe-<version>-mac-intel.dmg. The app's "Download for Mac" link opens the release of the
+# version it offers. The Development channel (commits on main) has none.
+#
+# Apple Silicon (MangaVibe-<version>-mac-arm64.dmg) is only built by hand for now (issue #579):
+# GitHub is often short of arm64 Mac runners, and the job then fails after waiting 15 minutes.
 #
 # Pull requests that change the Mac app or the launcher run it too, and so does a run by hand
 # (workflow_dispatch): those keep the .dmg files as workflow artifacts. By hand with a release tag
-# (e.g. v1.10.0), it builds that tag and attaches them to that release instead (to redo a failed one).
+# (e.g. v1.10.0), it builds that tag and attaches them to that release instead (to add the Apple
+# Silicon one, or redo a failed one). A run by hand builds both.
 name: Mac app
 
 on:
@@ -44,11 +47,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-latest       # Apple Silicon
-            arch: arm64
-          - runner: macos-15-intel     # Intel
-            arch: x86_64
+        # Apple Silicon (macos-latest) only by hand, see the top; Intel (macos-15-intel) always
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch'
+          && '[{"runner":"macos-latest","arch":"arm64"},{"runner":"macos-15-intel","arch":"x86_64"}]'
+          || '[{"runner":"macos-15-intel","arch":"x86_64"}]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     env:
@@ -104,10 +106,11 @@ jobs:
             mac/build/MangaVibe-*.dmg.sha256
           retention-days: 14
 
-  # a release (or a run by hand with its tag): both .dmg files, once both were built and tried
+  # a release (or a run by hand with its tag): each .dmg that was built and tried, also when the
+  # other one failed
   attach:
     needs: app
-    if: github.event_name == 'release' || inputs.tag != ''
+    if: ${{ !cancelled() && (github.event_name == 'release' || inputs.tag != '') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

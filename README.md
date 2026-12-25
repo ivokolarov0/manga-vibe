@@ -70,7 +70,7 @@ itself after that.
 | Your system | How |
 |---|---|
 | 🪟 **[Windows](docs/install/windows.md)** | The MangaVibe app: download `MangaVibe-<version>-setup.exe` from the [latest release](https://github.com/ivokolarov0/manga-vibe/releases/latest) and run it. Or Docker Desktop. |
-| 🍎 **[Mac](docs/install/mac.md)** | The MangaVibe app: download `MangaVibe-<version>-mac-arm64.dmg` (Apple Silicon) or `-mac-intel.dmg` from the [latest release](https://github.com/ivokolarov0/manga-vibe/releases/latest) and drag it to Applications. Or Docker Desktop. |
+| 🍎 **[Mac](docs/install/mac.md)** | The MangaVibe app: download `MangaVibe-<version>-mac-arm64.dmg` (Apple Silicon) or `-mac-intel.dmg` from the [latest release](https://github.com/ivokolarov0/manga-vibe/releases/latest) and drag it to Applications ([no Apple Silicon file there?](docs/install/mac.md#1-download)). Or Docker Desktop. |
 | 🐧 **[Linux](docs/install/linux.md)** | Docker and one command. Or, on a desktop, the MangaVibe app: `MangaVibe-<version>-x86_64.AppImage` (`-aarch64` for a Raspberry Pi) from the [latest release](https://github.com/ivokolarov0/manga-vibe/releases/latest), or the `.tar.gz` with its `install.sh`. |
 | 🗄️ **[Synology NAS](docs/install/synology.md)** | Container Manager, step by step with clicks |
 | 🐳 **[Other servers](docs/install/docker.md)** | Unraid, Portainer, Docker Compose, environment variables |
