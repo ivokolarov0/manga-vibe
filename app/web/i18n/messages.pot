@@ -1987,14 +1987,6 @@ msgstr ""
 msgid "Filter, {n} on"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py
-msgid "Filters, with suggestions"
-msgstr ""
-
-#: app/plugins/builtin/library_query/__init__.py
-msgid "Filters, without suggestions"
-msgstr ""
-
 #: app/web/templates/sheets/library.html
 msgid "Find a tag"
 msgstr ""
@@ -2108,7 +2100,7 @@ msgid "For everyone"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py
-msgid "For everyone. Plain search looks for the words as they are in titles, authors and folder names: tag:isekai is then text like any other, also in saved searches and rows on Home."
+msgid "For everyone. With No suggestions, typed filters still work. Plain search looks for the words as they are in titles, authors and folder names: tag:isekai is then text like any other, also in saved searches and rows on Home."
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -3769,6 +3761,10 @@ msgstr ""
 
 #: app/api/system.py
 msgid "No such screenshot"
+msgstr ""
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "No suggestions"
 msgstr ""
 
 #: app/api/books.py app/api/edit.py
@@ -5927,6 +5923,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Stop selecting"
+msgstr ""
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "Suggest filters"
 msgstr ""
 
 #: app/plugins/builtin/content_limits/account_row.html app/plugins/builtin/content_limits/content_limits.js app/plugins/builtin/content_limits/edit_field.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/mangabaka.py

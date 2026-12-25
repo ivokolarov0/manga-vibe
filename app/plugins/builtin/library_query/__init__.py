@@ -200,12 +200,13 @@ class LibraryQuery(Plugin):
             "search",
             "Search box",
             options=[
-                ("suggest", "Filters, with suggestions"),
-                ("typed", "Filters, without suggestions"),
+                ("suggest", "Suggest filters"),
+                ("typed", "No suggestions"),
                 ("plain", "Plain search"),
             ],
             default="suggest",
-            help="For everyone. Plain search looks for the words as they are in titles, authors and folder names: "
+            help="For everyone. With No suggestions, typed filters still work. Plain search looks for the "
+            "words as they are in titles, authors and folder names: "
             "tag:isekai is then text like any other, also in saved searches and rows on Home.",
         ),
     ]
