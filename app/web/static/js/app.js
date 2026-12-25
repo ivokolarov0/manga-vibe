@@ -877,8 +877,11 @@ function withoutFilters(p) {
   for (const k of lib().params) if (k !== "q" && k !== "sort" && k !== "order") p.delete(k);
   return p;
 }
+// what a shuffled sort is shuffled by (sorts with `shuffle`, e.g. Random): another number, another order
+const newSeed = () => String(Math.floor(Math.random() * 2 ** 31));
+const VISIT_SEED = newSeed();
 // the first letter a search filters by, as LETTERS has it (a link may say letter=a); "" for none
-const letterOf = (p) => (p.get("letter") || "").trim().toUpperCase();
+const letterOf= (p) => (p.get("letter") || "").trim().toUpperCase();
 
 /* MangaVibe.library (Plugin API 19, issue #207): the library page's cards, filters, paging and
    multi-select, for the view that draws it (the view:library plugin's; built in:
@@ -899,6 +902,8 @@ function libraryController() {
       watchValue(() => app().query, () => { this.endSelect(); this.sync(); });
       watchValue(() => app().view, (v) => {
         if (v !== "library") this.endSelect();
+        // a look at a series on the way is fine; back on Home or Settings, nobody is picking filters any more
+        if (v === "home" || v === "settings") this.homeRow = null;
         this.sync();
         this.refresh();
       });
@@ -921,7 +926,13 @@ function libraryController() {
     get filters() {
       const p = new URLSearchParams(Alpine.store("app").query);
       p.delete("page");
-      for (const [k, v] of scopeEntries()) p.set(k, v);
+      // a shuffled list needs a seed, or its pages wouldn't fit together: the address's (setSort, a Home row's
+      // "See all"), else this visit's
+      if (lib().sortInfo[p.get("sort")]?.shuffle && !p.get("seed")) p.set("seed", VISIT_SEED);
+      // an address can say it itself (a Home row's "See all": shelf=3, or shelf= for every library) before the
+      // plugin has taken it over
+      for (const [k, v] of scopeEntries()) if (!p.has(k)) p.set(k, v);
+      for (const k of [...p.keys()]) if (!p.get(k)) p.delete(k);
       if (TIME_ZONE && lib().dates.some(([, , from, to]) => p.get(from) || p.get(to))) p.set("tz", TIME_ZONE);
       return p.toString();
     },
@@ -1135,7 +1146,7 @@ function libraryController() {
     },
     removeChip(c) {
       const p = libParams();
-      if (c.k === "sort") { p.delete("sort"); p.delete("order"); }
+      if (c.k === "sort") { p.delete("sort"); p.delete("order"); p.delete("seed"); }
       else if (c.k === "letter") p.delete("letter");
       else if (c.k === "length") {
         p.delete(`${c.v}_min`); p.delete(`${c.v}_max`);
@@ -1148,6 +1159,52 @@ function libraryController() {
     clearAll() {
       const q = this.params.get("q");
       navigateLibrary(new URLSearchParams(q ? { q } : {}));
+    },
+
+    /* ---- a row of one's own on Home from these filters (#605): ⋯ → Add to Home, or Settings → Display, which
+       opens the library to pick them. Then the page has a bar above the cards (page.html) to save or cancel ---- */
+    homeRow: null,  // picking filters for a row: { id, name } of the one being changed, { id: null } for a new one
+    get homeRowText() {
+      if (!this.homeRow) return "";
+      return this.homeRow.id ? t("Change the filters and sort of “{row}”, then save", { row: this.homeRow.name })
+        : t("Pick the filters and sort for your new row on Home");
+    },
+    // what a row keeps: the filters and sort, and what plugins add (the library picked)
+    get rowQuery() {
+      return [searchQuery(this.params), new URLSearchParams(scopeEntries()).toString()].filter(Boolean).join("&");
+    },
+    // the filters in words, for a name and the dialog. With one library picked of several: that one too
+    get rowParts() {
+      const libs = Alpine.store("libraries"), one = libs?.showAll && libs.picked ? libs.name(libs.picked) : "";
+      return [one, ...searchParts(searchQuery(this.params))].filter(Boolean);
+    },
+    // open the library to pick the filters: of a row ({ id, name, address: its filters }), or of a new one
+    pickForHome(row = null) {
+      location.hash = row?.address || "#/library";
+      this.homeRow = { id: row?.id || null, name: row?.name || "" };
+    },
+    cancelHomeRow() {
+      this.homeRow = null;
+      location.hash = "#/settings/display";
+    },
+    async addToHome() {
+      const parts = this.rowParts;
+      if (!parts.length) return toast(t("Pick some filters or a sort first"));
+      const query = this.rowQuery, picking = !!this.homeRow;
+      const name = await kit.prompt({ title: t("Add to Home"), label: t("Name"), confirm: t("Add"),
+        text: t("A row on Home with: {filters}", { filters: parts.join(" · ") }), placeholder: t("e.g. Unread horror"),
+        check: (v) => (v.trim().length > 60 ? t("At most {n} characters", { n: 60 }) : "") });
+      if (!name?.trim()) return;
+      if (await Alpine.store("home").addRow(query, name) && picking) this.cancelHomeRow();
+    },
+    async saveHomeRow() {
+      if (!this.homeRow?.id) return this.addToHome();
+      if (!this.rowParts.length) return toast(t("Pick some filters or a sort first"));
+      try {
+        await api(`/api/home/rows/${this.homeRow.id}`, { method: "PATCH", body: { query: this.rowQuery } });
+        toast(t("Saved"));
+        this.cancelHomeRow();
+      } catch (e) { toast(e.message, 6000, "error"); }
     },
 
     // any filter or sort on (a plugin can add to their row, e.g. Save search)
@@ -1409,6 +1466,7 @@ function sortSheet() {  // the sort sheet, and the library page's sort button wi
     // the library-query plugin's sorts: each says the order it starts in and its order buttons' labels
     get sorts() { return this.$store.app.lib.sorts; },
     get info() { return this.$store.app.lib.sortInfo[this.sort] || {}; },
+    get shuffle() { return !!this.info.shuffle; },  // Random: "Shuffle again" in place of the two orders
     get p() { return new URLSearchParams(this.$store.app.query); },
     get sort() { return this.p.get("sort") || this.$store.app.lib.defaultSort; },
     get asc() { return this.p.get("order") === "asc" || (!this.p.get("order") && this.info.order === "asc"); },
@@ -1417,6 +1475,8 @@ function sortSheet() {  // the sort sheet, and the library page's sort button wi
       const p = libParams();
       v === this.$store.app.lib.defaultSort ? p.delete("sort") : p.set("sort", v);
       p.delete("order");
+      // picked again, it's shuffled again. In the address, so Back and the next page keep the order
+      this.$store.app.lib.sortInfo[v]?.shuffle ? p.set("seed", newSeed()) : p.delete("seed");
       navigateLibrary(p);
       this.$store.app.sheet = null;  // like a menu: pick and close
       this.open = false;
@@ -1452,8 +1512,8 @@ function searchParts(qs) {
   for (const f of lib().dates) if (datesLabel(p, f)) out.push(datesLabel(p, f));
   if (p.get("fav")) out.push(t("Favorites"));
   if (letterOf(p)) out.push(t("Starts with {letter}", { letter: letterOf(p) }));
-  const sort = lib().sortInfo[p.get("sort")]?.label;
-  if (sort) out.push("↓ " + sort);
+  const sort = lib().sortInfo[p.get("sort")];
+  if (sort?.label) out.push(sort.shuffle ? sort.label : "↓ " + sort.label);
   return out;
 }
 
@@ -1810,7 +1870,8 @@ function homeController() {
       try {
         // everything the person may see, not the library picked on the Library page (no list scope): Home
         // is across the libraries, its Libraries row opens one (a locked one stays out all the same)
-        const r = await api("/api/home");
+        // (tz: a row of the person's own may filter by day, as the library does)
+        const r = await api("/api/home" + (TIME_ZONE ? `?tz=${encodeURIComponent(TIME_ZONE)}` : ""));
         if (mine !== this.asked) return;
         this.allHidden = !!r.all_hidden;
         // the same rows again (e.g. back from a series): left as they are, so nothing is drawn again
@@ -1822,6 +1883,18 @@ function homeController() {
       if (this.allHidden) return t("Every row of Home is hidden. Show them again in Settings → Display → Home page.");
       // a plugin may know why (e.g. libraries: this one is locked), as on the library page
       return collectPlugins("empty-library")[0] || t("No series yet. The first scan may still be running; see Settings.");
+    },
+    // a row of the person's own from a library query ("genre=Horror&read=unread"), Plugin API 99. Says so, or
+    // why not; whether it was added
+    async addRow(query, name) {
+      try {
+        const row = await api("/api/home/rows", { method: "POST", body: { query, name } });
+        toast(t("“{row}” is on Home now", { row: row.title }), 5000, "", { label: t("Show"), run: () => { location.hash = "#/"; } });
+        return true;
+      } catch (e) {
+        toast(e.message, 6000, "error");
+        return false;
+      }
     },
     // a tile of a plugin's row (e.g. a library): the plugin's "home-tile" handler opens it, else its link
     async openTile(e, sec, item) {
@@ -2782,6 +2855,34 @@ function homeSettings() {
       const [s] = this.sections.splice(i, 1);
       this.sections.splice(j, 0, s);
       this.saveLayout(t("Moved: {row} is number {n} now", { row: s.title, n: fmtNum(j + 1) }));
+    },
+    // the line under a row's name: why it isn't on Home, or what one's own row shows
+    hint(s) {
+      if (s.own?.problem) return t("Not on Home: {why}", { why: s.own.problem });
+      const what = s.own ? [...s.own.labels, ...searchParts(s.own.query)] : s.plugin && !s.hidden ? [t("From a plugin")] : [];
+      return [...(s.hidden ? [t("Hidden")] : []), ...what].join(" · ");
+    },
+    /* a row of one's own (#605) */
+    addRow() { this.$store.library.pickForHome(); },
+    editRow(s) { this.$store.library.pickForHome({ id: s.id, name: s.title, address: s.own.edit }); },
+    async renameRow(s) {
+      const name = await kit.prompt({ title: t("Rename the row"), label: t("Name"), value: s.title, confirm: t("Rename"),
+        check: (v) => (v.trim().length > 60 ? t("At most {n} characters", { n: 60 }) : "") });
+      if (!name?.trim() || name.trim() === s.title) return;
+      await this.changeRow(s, { method: "PATCH", body: { name } }, t("Saved"));
+    },
+    async removeRow(s) {
+      if (!await kit.confirm({ title: t("Remove the row “{row}”?", { row: s.title }), confirm: t("Remove"), danger: true,
+        text: t("Only the row goes: its series stay in the library.") })) return;
+      await this.changeRow(s, { method: "DELETE" }, t("Removed"));
+    },
+    async changeRow(s, options, message) {
+      try {
+        await api(`/api/home/rows/${s.id}`, options);
+        toast(message);
+      } catch (e) { toast(e.message, 6000, "error"); }
+      await saving;  // an order still being saved: loaded before it, the rows would jump back
+      await this.load();
     },
     toggle(s) {
       s.hidden = !s.hidden;

@@ -10,6 +10,7 @@ A copy of this file is a good start for your own: keep the parameter names you k
 links store them), and see docs/PLUGINS.md, "The library-query job".
 """
 
+import random
 from collections.abc import Iterable
 
 from sqlalchemy import ColumnElement, String, and_, cast, exists, func, or_
@@ -78,7 +79,10 @@ SORTS = [
     ("score", N_("Score"), "desc", [N_("Lowest first"), N_("Highest first")]),
     ("year", N_("Year"), "desc", OLDEST),
     ("unread", N_("Unread count"), "desc", [N_("Fewest first"), N_("Most first")]),
+    ("random", N_("Random"), "asc", [N_("Shuffled"), N_("Shuffled")]),
 ]
+SHUFFLE = {"random"}  # sorts shuffled by the seed=<number> the page sends: another number, another order
+PRIME = 2**31 - 1  # small enough that the products in shuffled() fit SQLite's 64-bit numbers
 
 
 def choice(key: str, label: str, options: Iterable[tuple[str, str]]) -> dict:
@@ -114,9 +118,20 @@ SCHEMA = {
         {"key": "year", "label": N_("Year"), "kind": "range", "params": ["year_min", "year_max"], "hidden": True},
         {"key": "score", "label": N_("Score"), "kind": "range", "params": ["score_min"], "hidden": True},
     ],
-    "sorts": [{"key": k, "label": label, "order": order, "order_labels": labels} for k, label, order, labels in SORTS],
+    "sorts": [
+        {"key": k, "label": label, "order": order, "order_labels": labels, "shuffle": k in SHUFFLE}
+        for k, label, order, labels in SORTS
+    ],
     "default_sort": "title",
 }
+
+
+def shuffled(seed: int) -> ColumnElement[int]:
+    """An order that looks random but is the same each time for the same seed, so the pages of a list fit
+    together (SQLite's random() would show a series twice and leave others out)."""
+    rnd = random.Random(seed)
+    mixed = (Series.id * rnd.randrange(1, PRIME) + rnd.randrange(PRIME)) % PRIME
+    return (mixed * mixed) % PRIME  # squared: else series added together would stay evenly spaced
 
 
 def by_author(name: str) -> ColumnElement[bool]:
@@ -127,9 +142,21 @@ def by_author(name: str) -> ColumnElement[bool]:
 
 
 def have_filter(lq: ListQuery, wanted: list[str]) -> ColumnElement[bool]:
-    """SQL condition for the Collection filter. Only finished series (and ones the owner marked
-    complete) can be complete or incomplete, so those are worked out (in Python, like the chapter-gap
-    check) and everything else is unknown."""
+    """SQL condition for the Collection filter: collection_states()."""
+    by_state = lq.shared.get("library-query:have")
+    if by_state is None:
+        by_state = lq.shared["library-query:have"] = collection_states(lq)
+    known = by_state["complete"] | by_state["incomplete"]
+    conds = [Series.id.in_(by_state[k]) for k in ("complete", "incomplete") if k in wanted]
+    if "unknown" in wanted:
+        conds.append(~Series.id.in_(known))
+    return or_(*conds)
+
+
+def collection_states(lq: ListQuery) -> dict[str, set[int]]:
+    """{state: series ids}. Only finished series (and ones the owner marked complete) can be complete or
+    incomplete, so those are worked out (in Python, like the chapter-gap check: slow on a big library) and
+    everything else is unknown."""
     cond = (
         or_(Series.publication_status == "FINISHED", Series.collection_complete.is_(True)),
         Series.missing_since.is_(None),
@@ -151,11 +178,7 @@ def have_filter(lq: ListQuery, wanted: list[str]) -> ColumnElement[bool]:
     by_state = {k: set() for k in HAVE}
     for sid, c in lq.collections(finished).items():
         by_state[c["state"]].add(sid)
-    known = by_state["complete"] | by_state["incomplete"]
-    conds = [Series.id.in_(by_state[k]) for k in ("complete", "incomplete") if k in wanted]
-    if "unknown" in wanted:
-        conds.append(~Series.id.in_(known))
-    return or_(*conds)
+    return by_state
 
 
 class LibraryQuery(Plugin):
@@ -269,7 +292,8 @@ class LibraryQuery(Plugin):
         lq.query = q
 
     def sort_order(self, ctx: Context, lq: ListQuery, params: QueryParams) -> list:
-        """sort=title|added|updated|read|score|year|unread, order=asc|desc (else the sort's own)."""
+        """sort=title|added|updated|read|score|year|unread|random, order=asc|desc (else the sort's own).
+        random: shuffled by seed=<number>."""
         sort = params.get("sort") or "title"
         found = next((s for s in SORTS if s[0] == sort), SORTS[0])
         cols = {
@@ -280,6 +304,7 @@ class LibraryQuery(Plugin):
             "score": lambda: Series.average_score,
             "year": lambda: Series.start_year,
             "unread": lq.unread_count,
+            "random": lambda: shuffled(number(params, "seed") or 0),
         }
         order = params.get("order") or found[2]
         by = lambda c: c.desc().nulls_last() if order == "desc" else c.asc().nulls_last()

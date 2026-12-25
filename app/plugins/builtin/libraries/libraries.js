@@ -229,6 +229,23 @@ MangaVibe.onStart(() => {
     folders(s) { return s.folders.map((f) => f.root_path).join(", ") || MV.t("No folders: only series moved here by hand"); },
   }));
 
+  /* A library address that says which library it's for (#605, "See all" of a row on Home: shelf=3, or shelf= for
+     all of them): pick that one and take it out of the address, so the tabs can switch it again. */
+  function pickFromAddress() {
+    if (Alpine.store("app").view !== "library" || !store.list.length) return;  // [] too while the plugin is off
+    const p = MV.libraryFilters();
+    if (!p.has("shelf")) return;
+    const id = +p.get("shelf") || 0;
+    p.delete("shelf");
+    if (id ? store.list.some((s) => s.id === id) : store.showAll) store.pick(id);
+    MV.showLibrary(p);
+  }
+  // whenever the library's address or the list of libraries changes: in a new tab either can come first
+  Alpine.effect(() => {
+    const app = Alpine.store("app");
+    if (app.view === "library" && store.list.length && MV.libraryFilters().has("shelf")) queueMicrotask(pickFromAddress);
+  });
+
   /* ---- what the app asks (MangaVibe.on): only while the plugin is on ---- */
   MV.on(ID, "start", async () => {
     await lockOnNewTab();

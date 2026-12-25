@@ -16,6 +16,7 @@ from app.users import manage
 
 router = APIRouter(prefix="/api/branding", route_class=Route)
 pictures = APIRouter(prefix="/branding", route_class=Route)
+SAVED_AS = {"logo": "logo", "icon": "own", "login": "login"}  # an upload's address: branding.PICTURES' name for it
 PICTURES = {"logo": ("logo", "app_logo"), "login": ("login_picture", "login_picture")}  # in state(), in the log
 
 
@@ -61,7 +62,7 @@ def upload_picture(
     before = branding.state(db)
     data = file.file.read(MAX_UPLOAD + 1)  # never read more than the limit into memory
     try:
-        branding.save_picture(db, "own" if kind == "icon" else kind, data)
+        branding.save_picture(db, SAVED_AS[kind], data)
     except PosterError as e:
         raise HTTPException(400, str(e)) from None
     after = branding.state(db)

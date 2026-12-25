@@ -2736,3 +2736,20 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   Dimming is black in both, and only makes the card stand out.
 - **One picture for every screen**, at most 1920 pixels on its longer side: a second one for phones would save little.
 - **The page that makes the first admin has neither**, also when they were set before (e.g. an imported backup).
+
+## Rows of your own on Home (#605)
+
+- **Only the library's query is kept** (`home_rows`, `app/api/home_rows.py`), and the same function lists the library
+  and fills the row (`library_query()`), so a row and its "See all" can't disagree.
+- **Apart from `home_layout`**, and with accounts nobody starts with the owner's rows, unlike other personal settings: a
+  row's name or library could tell what that person may not see.
+- **The library picked is part of the row**, and "See all" says it in the address, also "all of them" (`shelf=`): it's
+  picked with the tabs, not in the address, so a row for every library would else open on only the one picked before.
+  With a single library it isn't kept: one added later belongs in the row too.
+- **Random is a sort of the library**, not a setting of the row: shuffled by a seed in the address, so pages and Back
+  keep the order, and "See all" opens the shuffle the row showed. SQLite's `random()` would repeat series over pages.
+- **A row that can't be filled is left out, never filled with more** than it was made for (e.g. every library while the
+  Libraries plugin is off). Settings says why.
+- **At most 20 per person**, and the cards of all of them are made together: a further row costs its own lookup.
+- **Picking the filters is the library itself with a bar above it**, not a second filter form in Settings.
+- **Saved searches stays a plugin apart**: it can add a row with `MangaVibe.home.addRow()`.

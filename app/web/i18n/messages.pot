@@ -133,8 +133,20 @@ msgstr ""
 msgid "A picture of any shape, up to 10 MB. A transparent background looks best."
 msgstr ""
 
+#: app/api/home_rows.py
+msgid "A plugin failed; the app's log says why"
+msgstr ""
+
 #: app/backup.py
 msgid "A plugin is still busy. Try again in a minute."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "A row on Home with: {filters}"
+msgstr ""
+
+#: app/api/home_rows.py
+msgid "A row's name has at most {n} characters"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -233,6 +245,10 @@ msgstr ""
 msgid "Activity log"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Add"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Add a folder"
 msgstr ""
@@ -247,6 +263,10 @@ msgstr ""
 
 #: app/web/static/js/reader.js
 msgid "Add a note"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Add a row"
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html
@@ -279,6 +299,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Add to favorites"
+msgstr ""
+
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/page.html
+msgid "Add to Home"
 msgstr ""
 
 #: app/plugins/web.py
@@ -475,6 +499,14 @@ msgstr ""
 
 #: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html
 msgid "At least 8 characters"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "At most {n} characters"
+msgstr ""
+
+#: app/api/home.py
+msgid "At most {n} rows of your own"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
@@ -737,7 +769,7 @@ msgstr ""
 msgid "Can't tell if complete"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html
 msgid "Cancel"
 msgstr ""
 
@@ -793,8 +825,20 @@ msgstr ""
 msgid "Change server"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Change the filters"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Change the filters and sort of “{row}”, then save"
+msgstr ""
+
 #: app/plugins/builtin/accounts/login.html
 msgid "Change your password"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Change {row}"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -1507,6 +1551,10 @@ msgstr ""
 msgid "e.g. Comics"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "e.g. Unread horror"
+msgstr ""
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "e.g. Welcome to our library"
 msgstr ""
@@ -1915,7 +1963,7 @@ msgstr ""
 msgid "From"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/web/static/js/app.js
 msgid "From a plugin"
 msgstr ""
 
@@ -2023,6 +2071,10 @@ msgstr ""
 msgid "Give the library a name"
 msgstr ""
 
+#: app/api/home_rows.py
+msgid "Give the row a name"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js
 msgid "Go back"
 msgstr ""
@@ -2103,7 +2155,7 @@ msgstr ""
 msgid "Hiatus"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/app.js
 msgid "Hidden"
 msgstr ""
 
@@ -2407,6 +2459,18 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Its default (e.g. its library's), else Settings → Reader"
+msgstr ""
+
+#: app/api/home_rows.py
+msgid "Its filter “{filter}” isn't there any more: the plugin behind it is off or gone"
+msgstr ""
+
+#: app/api/home_rows.py
+msgid "Its filters failed; the app's log says why"
+msgstr ""
+
+#: app/plugins/builtin/libraries/__init__.py
+msgid "Its library is gone, or this account may not see it"
 msgstr ""
 
 #: app/plugins/builtin/image_reader/__init__.py
@@ -2991,7 +3055,7 @@ msgstr ""
 msgid "month"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
 msgid "More"
 msgstr ""
 
@@ -3123,7 +3187,7 @@ msgstr ""
 msgid "My reading"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
 msgid "Name"
 msgstr ""
 
@@ -3451,6 +3515,10 @@ msgstr ""
 msgid "Not needed for matching. A personal access token (mb-…) from your MangaBaka account lets the search find adult entries too, when Include adult titles is on."
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Not on Home: {why}"
+msgstr ""
+
 #: app/api/series.py
 msgid "Not one of the options"
 msgstr ""
@@ -3703,6 +3771,10 @@ msgstr ""
 msgid "Only needed when a plugin updates from a private repo. A fine-grained token with read-only Contents access is enough."
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Only the row goes: its series stay in the library."
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Only when covers show (Turn under 85°)"
 msgstr ""
@@ -3749,6 +3821,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Opens the app and connects it to this server. If it isn't installed, the app is downloaded instead"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+msgid "Opens the library: pick filters and a sort, and they become a row"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
@@ -3981,6 +4057,14 @@ msgstr ""
 msgid "Pick one or none"
 msgstr ""
 
+#: app/api/home_rows.py app/web/static/js/app.js
+msgid "Pick some filters or a sort first"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Pick the filters and sort for your new row on Home"
+msgstr ""
+
 #: app/contracts/__init__.py
 msgid "Picking the right metadata for a series, drawn with fixMatch()"
 msgstr ""
@@ -4167,6 +4251,10 @@ msgstr ""
 msgid "Queued for automatic matching"
 msgstr ""
 
+#: app/plugins/builtin/library_query/__init__.py
+msgid "Random"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Range"
 msgstr ""
@@ -4337,7 +4425,7 @@ msgstr ""
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/reader.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -4382,6 +4470,10 @@ msgid "Remove the bookmark on page {n}"
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Remove the row “{row}”?"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Remove the source {name}? Plugins you installed from it stay."
 msgstr ""
 
@@ -4403,6 +4495,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Remove “{name}” ({path}) from MangaVibe?"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Removed"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -4428,6 +4524,14 @@ msgid "Removed {n} series from favorites"
 msgid_plural "Removed {n} series from favorites"
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js
+msgid "Rename"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Rename the row"
+msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Renamed the account {old} to {new}"
@@ -4585,7 +4689,7 @@ msgstr ""
 msgid "Sample volume {n}"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/page.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html
 msgid "Save"
 msgstr ""
 
@@ -4999,7 +5103,7 @@ msgstr ""
 msgid "Shift the pairs by one page"
 msgstr ""
 
-#: app/web/templates/settings/plugins.html
+#: app/web/static/js/app.js app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr ""
 
@@ -5083,6 +5187,14 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/__init__.py
 msgid "Shows the pages of the book being read; connects to nothing"
+msgstr ""
+
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/sheets/library.html
+msgid "Shuffle again"
+msgstr ""
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "Shuffled"
 msgstr ""
 
 #: app/plugins/builtin/nav_sidebar/__init__.py
@@ -5737,6 +5849,10 @@ msgstr ""
 msgid "These are the folders inside the MangaVibe container. To see another folder here, first mount it into the container as a volume, then restart it."
 msgstr ""
 
+#: app/api/home_rows.py
+msgid "These are too many filters for one row"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "These chapters aren’t in a volume yet."
 msgstr ""
@@ -5845,6 +5961,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugin.html
 msgid "This plugin is not installed."
+msgstr ""
+
+#: app/api/home.py
+msgid "This row isn't there any more"
 msgstr ""
 
 #: app/api/edit.py
@@ -6683,6 +6803,10 @@ msgstr ""
 msgid "Your plugins"
 msgstr ""
 
+#: app/web/templates/page.html
+msgid "Your row on Home"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Zoom allowed (tap to lock)"
 msgstr ""
@@ -6797,7 +6921,7 @@ msgstr ""
 msgid "{level} contrast"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js
+#: app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/libraries.js
 msgid "{library} is locked"
 msgstr ""
 
@@ -7199,6 +7323,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/series_page.js
 msgid "“{part}” isn’t a chapter range like 1-6"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "“{row}” is on Home now"
 msgstr ""
 
 #: app/schedule.py
