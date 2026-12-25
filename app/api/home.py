@@ -7,16 +7,21 @@ it shows, not once per row.
 
 Home is always the first page (#/; the library is #/library). Each person picks, in Settings → Display, the
 rows' order and which are hidden (`home_layout`: {"order": [ids], "hidden": [ids]}), a personal setting.
-A row's id is its key for the app's own, "<plugin id>:<key>" for a plugin's.
+A row's id is its key for the app's own, "<plugin id>:<key>" for a plugin's, "own-…" for one the person made
+from a library filter (issue #605, app/api/home_rows.py): those are theirs to rename, change and remove here.
 """
 
 import logging
+import secrets
 from collections.abc import Iterable
+from dataclasses import dataclass
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.api import home_rows
 from app.api.cards import library_cards
 from app.api.common import Route, title_lang
 from app.api.filters import visible_series
@@ -38,6 +43,13 @@ CORE = [
 KINDS = ("series", "tiles")
 SHAPES = ("poster", "wide")  # how a tiles row's cards look: as tall as a series card, or 16:9 with the title on it
 TILE_KEYS = ("id", "title", "subtitle", "image", "href", "icon")
+
+
+@dataclass
+class OwnSection(HomeSection):
+    """A row the person made: its title is their text, never translated."""
+
+    row: home_rows.Row | None = None
 
 
 def all_sections() -> list[tuple[str, Plugin | None, HomeSection]]:
@@ -87,12 +99,13 @@ def clean_layout(value: Any) -> dict:
 
 def ordered(db: Session) -> list[tuple[str, Plugin | None, HomeSection, bool]]:
     """[(id, plugin, section, hidden)] in this person's order: the ones they put in order first, then the
-    rest (e.g. a plugin's switched on since) in the default order."""
+    rest (e.g. a plugin's switched on since) in the default order, their own new ones last."""
     from app.api.system import personal_setting
 
     layout = clean_layout(personal_setting(db, "home_layout"))
     rank = {sid: i for i, sid in enumerate(layout["order"])}
-    found = sorted(enumerate(all_sections()), key=lambda x: (rank.get(x[1][0], len(rank)), x[0]))
+    own = [(r["id"], None, OwnSection(r["id"], r["name"], row=r)) for r in home_rows.saved(db)]
+    found = sorted(enumerate([*all_sections(), *own]), key=lambda x: (rank.get(x[1][0], len(rank)), x[0]))
     hidden = set(layout["hidden"])
     return [(sid, p, s, sid in hidden) for _, (sid, p, s) in found]
 
@@ -103,7 +116,7 @@ def section_info(sid: str, plugin: Plugin | None, s: HomeSection) -> dict:
     return {
         "id": sid,
         "plugin": plugin.id if plugin else None,
-        "title": t(s.title),
+        "title": s.title if isinstance(s, OwnSection) else t(s.title),
         "kind": s.kind,
         "layout": "continue" if sid == "continue" else "library",
         "shape": s.shape,
@@ -175,8 +188,14 @@ def home(request: Request, db: Session = Depends(get_db)) -> dict:
     person hid every row (Settings → Display), so an empty Home says so instead of "no series"."""
     out: list[dict] = []
     rows = ordered(db)
+    mine = [s.row for _, _, s, hidden in rows if isinstance(s, OwnSection) and s.row and not hidden]
+    own = home_rows.Filler(db, request).fill(mine, LIMIT) if mine else {}
     for sid, plugin, s, hidden in rows:
         if hidden:
+            continue
+        if isinstance(s, OwnSection):
+            if sid in own:
+                out.append({**section_info(sid, plugin, s), **own[sid]})
             continue
         items = items_of(db, request, plugin, s)
         if items:
@@ -185,6 +204,94 @@ def home(request: Request, db: Session = Depends(get_db)) -> dict:
 
 
 @router.get("/home/sections")
-def home_sections(db: Session = Depends(get_db)) -> list[dict]:
-    """Every row there is, in this person's order, and whether they hid it (Settings → Display)."""
-    return [{**section_info(sid, plugin, s), "hidden": hidden} for sid, plugin, s, hidden in ordered(db)]
+def home_sections(request: Request, db: Session = Depends(get_db)) -> list[dict]:
+    """Every row there is, in this person's order, and whether they hid it (Settings → Display). One they made
+    also has `own`: own_info()."""
+    rows = ordered(db)
+    filler = home_rows.Filler(db, request) if any(isinstance(s, OwnSection) for _, _, s, _ in rows) else None
+    return [
+        {
+            **section_info(sid, plugin, s),
+            "hidden": hidden,
+            **({"own": own_info(filler, s.row)} if filler and isinstance(s, OwnSection) and s.row else {}),
+        }
+        for sid, plugin, s, hidden in rows
+    ]
+
+
+# --- a person's own rows (issue #605) ---------------------------------------------------------------
+
+
+def own_info(filler: home_rows.Filler, row: home_rows.Row) -> dict:
+    """What Settings shows of an own row: its query, the library's address with it, what plugins limit it to in
+    words (e.g. a library's name; the page words the filters itself) and why it can't be shown, "" if it can."""
+    problem = filler.problem(row)
+    return {
+        "query": row["query"],
+        "edit": filler.see_all(row["query"], {}),
+        "labels": [] if problem else filler.labels(row["query"]),
+        "problem": problem,
+    }
+
+
+class NewRow(BaseModel):
+    name: str
+    query: str  # the library page's, e.g. "genre=Horror&read=unread&shelf=3"
+
+
+class RowPatch(BaseModel):
+    name: str | None = None
+    query: str | None = None
+
+
+def _answer(db: Session, request: Request, row: home_rows.Row) -> dict:
+    return {"id": row["id"], "title": row["name"], "own": own_info(home_rows.Filler(db, request), row)}
+
+
+def _own_row(rows: list[home_rows.Row], row_id: str) -> home_rows.Row:
+    found = next((r for r in rows if r["id"] == row_id), None)
+    if found is None:
+        raise HTTPException(404, t("This row isn't there any more"))
+    return found
+
+
+@router.post("/home/rows")
+def add_row(body: NewRow, request: Request, db: Session = Depends(get_db)) -> dict:
+    """A row of this person's own from a library filter. It comes last; Settings → Display moves it."""
+    rows = home_rows.saved(db)
+    if len(rows) >= home_rows.MAX_ROWS:
+        raise HTTPException(400, t("At most {n} rows of your own", n=home_rows.MAX_ROWS))
+    try:
+        row = home_rows.Row(
+            id=f"own-{secrets.token_hex(4)}",
+            name=home_rows.clean_name(body.name),
+            query=home_rows.Filler(db, request).clean(body.query),
+        )
+    except home_rows.RowError as e:
+        raise HTTPException(400, str(e)) from None
+    home_rows.save(db, [*rows, row])
+    return _answer(db, request, row)
+
+
+@router.patch("/home/rows/{row_id}")
+def change_row(row_id: str, body: RowPatch, request: Request, db: Session = Depends(get_db)) -> dict:
+    """Another name and/or other filters; it stays where it is."""
+    rows = home_rows.saved(db)
+    row = _own_row(rows, row_id)
+    try:
+        if body.name is not None:
+            row["name"] = home_rows.clean_name(body.name)
+        if body.query is not None:
+            row["query"] = home_rows.Filler(db, request).clean(body.query)
+    except home_rows.RowError as e:
+        raise HTTPException(400, str(e)) from None
+    home_rows.save(db, rows)
+    return _answer(db, request, row)
+
+
+@router.delete("/home/rows/{row_id}")
+def delete_row(row_id: str, db: Session = Depends(get_db)) -> dict:
+    rows = home_rows.saved(db)
+    row = _own_row(rows, row_id)
+    home_rows.save(db, [r for r in rows if r is not row])
+    return {"ok": True}

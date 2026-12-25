@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 98
+API_VERSION = 99
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 
@@ -378,6 +378,9 @@ class Plugin:
     # app in i18n/<code>.po next to its __init__.py (app/i18n.py). Without this, a plugin's .po files only
     # translate its own texts
     languages: list[str] = []
+    # the query parameters its series_filter() reads that a person's own row on Home may keep (Plugin API 99,
+    # #605), e.g. ["shelf"]: the row then shows only that. list_param() says what a value of one is
+    list_params: list[str] = []
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
     def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> Any:
@@ -408,6 +411,13 @@ class Plugin:
         users.current() is that person and `request` is background_request(), with no cookies or query
         (request.scope.get(BACKGROUND) is True), so hide anything only a browser's request can unlock."""
         return []
+
+    def list_param(self, ctx: Context, request: Request, key: str, value: str, /) -> str:
+        """What a value of one of `list_params` stands for, for the person asking, e.g. shelf=3 -> "Comics"
+        (Settings shows it with a row's filters). "" when it narrows nothing: a new row doesn't keep it. Raise
+        ValueError with a text for people when it can't be shown (gone, locked): the row is left out of Home
+        and Settings says why. Plugin API 99."""
+        return value
 
     def series_info(self, ctx: Context, series: Series, /) -> dict | None:
         """Extra data for the series page, as `plugin_data[<plugin id>]` in GET /api/series/<id>."""

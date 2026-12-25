@@ -624,4 +624,44 @@
       margin-left: 4px;
     }
   }
+
+  /* the last row's ⋯ menu opens past the card's edge */
+  .home-settings > .settings-card {
+    overflow: visible;
+  }
+
+  .home-row-setting small.warn {
+    color: var(--danger);
+  }
+
+  .home-rows-add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding-bottom: 14px;
+  }
+
+  /* on the library page, while picking the filters for a row of one's own: what this is for, Save and Cancel.
+     It stays in view while the cards scroll, under the top bar */
+  .home-row-bar {
+    position: sticky;
+    top: calc(var(--header-height) + 8px);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+    padding: 10px 12px 10px 14px;
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    border: 1px solid var(--accent);
+    border-radius: 13px;
+
+    & .text {
+      flex: 1 1 220px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
 }

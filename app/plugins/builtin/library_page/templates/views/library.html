@@ -48,16 +48,18 @@
             <span>{{ t("Filter") }}</span><b class="count" x-show="filterTotal" x-text="filterTotal" x-cloak></b></button>
           <!-- the sort in use on the button; its menu isn't a list of actions but the order and the sorts -->
           <div class="menu lib-sort" x-data="sortSheet()" x-menu="open" data-kit-options="{ popover: true }">
-            <button class="tool" :aria-label="t('Sort: {sort}', { sort: label + ', ' + orderLabel })">
+            <button class="tool" :aria-label="t('Sort: {sort}', { sort: shuffle ? label : label + ', ' + orderLabel })">
               <svg aria-hidden="true"><use href="#i-sort"/></svg>
-              <span class="name" x-text="label"></span><span class="order" x-text="orderLabel"></span>
-              <i class="arrow" aria-hidden="true" x-text="asc ? '↑' : '↓'"></i>
+              <span class="name" x-text="label"></span><span class="order" x-show="!shuffle" x-text="orderLabel"></span>
+              <i class="arrow" aria-hidden="true" x-show="!shuffle" x-text="asc ? '↑' : '↓'"></i>
               <svg class="chev" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
             <div class="menu-pop" x-show="open" x-transition.opacity x-cloak aria-label="{{ t('Sort') }}" role="dialog">
-              <div class="segmented" x-choice aria-label="{{ t('Order') }}">
+              <div class="segmented" x-show="!shuffle" x-choice aria-label="{{ t('Order') }}">
                 <button :class="{ on: asc }" @click="setOrder(true)" x-text="orderLabels[0]"></button>
                 <button :class="{ on: !asc }" @click="setOrder(false)" x-text="orderLabels[1]"></button>
               </div>
+              <button type="button" class="btn small shuffle-again" x-show="shuffle" @click="setSort(sort)">
+                <svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg>{{ t("Shuffle again") }}</button>
               <!-- picking one closes the menu: the arrow keys only move, Enter picks -->
               <div class="sort-list" x-choice data-kit-options="{ manual: true }" aria-label="{{ t('Sort by') }}">
                 <template x-for="[v, name] in sorts" :key="v">
@@ -84,6 +86,11 @@
                 <select :value="pageSize" @change="setPageSize($event.target.value)">
                   <template x-for="n in pageSizes" :key="n"><option :value="n" x-text="n" :selected="n === pageSize"></option></template>
                 </select></label>
+              <!-- these filters as a row of one's own on Home (#605) -->
+              <div class="lib-tools">
+                <button type="button" class="tool" @click="open = false; addToHome()">
+                  <svg aria-hidden="true"><use href="#i-home"/></svg><span>{{ t("Add to Home") }}</span></button>
+              </div>
               <!-- not a click on what opens in here: a menu of the plugin's own, or a dialog -->
               <div class="lib-tools" x-show="$store.app.pluginSlots.includes('library-tools')"
                    @click="if (!$event.defaultPrevented && $event.target.closest('button, a') && !$event.target.closest('.menu-pop .menu, .modal, .sheet')) open = false">

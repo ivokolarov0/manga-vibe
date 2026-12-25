@@ -148,7 +148,7 @@ MCP_FILTERS = {
     "have": ["complete", "incomplete", "unknown"],
     "rating": ["safe", "suggestive", "mature", "unrated"],
 }
-MCP_SORTS = ["title", "added", "updated", "read", "score", "year", "unread"]
+MCP_SORTS = ["title", "added", "updated", "read", "score", "year", "unread", "random"]
 MCP_SETTINGS = [
     "language",
     "title_language",

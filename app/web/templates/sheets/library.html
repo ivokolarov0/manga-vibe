@@ -3,11 +3,13 @@
        x-dialog="$store.app.sheet = null">
     <div>
       <div class="sheet-head"><b>{{ t("Sort") }}</b><button class="btn small" @click="$store.app.sheet = null">{{ t("Done") }}</button></div>
-      <h3>{{ t("Order") }}</h3>
-      <div class="segmented" x-choice aria-label="{{ t('Order') }}">
+      <h3 x-show="!shuffle">{{ t("Order") }}</h3>
+      <div class="segmented" x-show="!shuffle" x-choice aria-label="{{ t('Order') }}">
         <button :class="{ on: asc }" @click="setOrder(true)" x-text="orderLabels[0]"></button>
         <button :class="{ on: !asc }" @click="setOrder(false)" x-text="orderLabels[1]"></button>
       </div>
+      <button type="button" class="btn small" x-show="shuffle" @click="setSort(sort)">
+        <svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg>{{ t("Shuffle again") }}</button>
       <h3>{{ t("Sort by") }}</h3>
       <!-- picking one closes the sheet: the arrow keys only move, Enter picks -->
       <div class="options" x-choice data-kit-options="{ manual: true }" aria-label="{{ t('Sort by') }}">

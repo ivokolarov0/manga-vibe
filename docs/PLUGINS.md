@@ -514,6 +514,21 @@ class Manhwa(Plugin):
   `home_layout`). Home is always there, at `#/`; the library is `#/library` (an old `#/?genre=…` address
   opens it too), so link to the library with `MangaVibe.ui.libraryUrl(params)`.
 
+### Rows people make
+
+Plugin API 99 (issue #605). People turn a library filter into a row of their own (the library's ⋯ → Add to
+Home, or Settings → Display → Home page). It's filled by the library's own query, so the
+[library-query plugin's](#the-library-query-job) filters and sorts work in it by themselves.
+
+- `MangaVibe.home.addRow(query, name)` adds one from a script, e.g. a saved search's:
+  `await MangaVibe.home.addRow("genre=Horror&read=unread", "Unread horror")`. It tells the person, also when it
+  can't be added, and gives whether it was. The query is what `MangaVibe.filterQuery()` gives.
+- A plugin that narrows every list with a parameter of its own (`setListScope()`, `series_filter()`) names it in
+  `list_params`, or rows don't keep it. A row's "See all" then has it in the address (`#/library?…&shelf=3`, or
+  `shelf=` with nothing when the row isn't limited): take it over from there and out of the address, as the
+  Libraries plugin's `pickFromAddress()` does.
+- With your plugin off, a row that uses its parameter or filter is left out of Home, and Settings says why.
+
 ## A page of its own
 
 Plugin API 66 (issue #434). Settings is for settings. A page you *read* or *use* day to day (a feed, a
@@ -1072,6 +1087,7 @@ files of their own and read them in (the saved searches plugin does).
 | Hook | |
 |---|---|
 | `series_filter(ctx, request)` | SQL conditions on `models.Series` for what this request may see, in every list and count. Read your own query parameters (`request.query_params`). Raise `HTTPException` to refuse. Not caught: if it fails, the request fails, so nothing shows by mistake. Keep it fast. Plugin API 72: `visible_series_for(db, user)` asks it for someone outside a request too, with `users.current()` that person and a request of nothing (`app.plugins.background_request()`: no cookies, headers or query, `request.client` is `None`; `request.scope.get(app.plugins.BACKGROUND)` is `True`, `request.app` is the app), so hide whatever only a browser's request can unlock (the Libraries plugin hides every library with a password) |
+| `list_params = ["shelf"]`, `list_param(ctx, request, key, value)` | which of the parameters your `series_filter()` reads a person's own row on Home may keep ([Rows people make](#rows-people-make)), and what a value stands for, e.g. a library's name; `""` when it narrows nothing. Raise `ValueError` with a text for people when it can't be shown (gone, locked). Plugin API 99 |
 | `middleware = SomeAsgiMiddleware` | put in front of every request while the plugin is on, e.g. to refuse a locked library's pages and images |
 | `reading_mode(ctx, series)` | a default reading mode for series without their own: `("vertical", "the mode of Webtoons")`, or `None` |
 | `book_neighbours(ctx, book, request)` | the books before and after `book` when the reader follows an order of yours (Plugin API 59): the reader opened with `#/read/<id>?list=5` asks with `request.query_params` holding `list=5`. Return `None` (the series' order) or `{ "prev": Book \| None, "next": Book \| None, "keep": "list=5", "label": "the reading list Monogatari" }`, only books this request may see (`visible_series(ctx.db, request)`): the reader's next and previous buttons and the end card go there, keep `keep` on those books' addresses, and the end card names `label`. `GET /api/books/<id>?<params>` gives them as `next`, `prev`, `keep` and `follows`. The built-in Collections plugin's reading lists use it |
@@ -1369,7 +1385,7 @@ grid, the quick buttons, saved searches and `MangaVibe.filterLabels()` are all b
 | kind `toggle` | on or off (`fav=1`); `fav` is the Favorites quick button |
 | kind `letter`, `text` | the Starts with group (`letter=a`, `#` for the rest), the search box (`q`) |
 | `hidden: true` | read from links and assistants, not shown in the sheets (e.g. `year_min`) |
-| `sorts` | `{key, label, order, order_labels}`: `order` is the one it starts in (`asc`/`desc`), `order_labels` the order buttons' `[ascending, descending]` |
+| `sorts` | `{key, label, order, order_labels}`: `order` is the one it starts in (`asc`/`desc`), `order_labels` the order buttons' `[ascending, descending]`. `shuffle: true` (Plugin API 99) for a random order: the page sends `seed=<number>` with it, and the same seed must give the same order, or the pages don't fit together; it shows "Shuffle again" in place of the two orders |
 | `default_sort` | the sort without `sort=` |
 
 `GET /api/library/schema` sends it, with `plugin` (who does the job) and `params` (every parameter the
@@ -1389,6 +1405,7 @@ each `None` when not given), `time_zone()` and `flag()` (`1`/`true`/`yes`/`on`).
 | `lq.reading_status()`, `lq.unread_count()`, `lq.reading()` | the person's reading status, unread books, and the per-series counts behind them, as SQL. The counts are stored (the database keeps them up to date as people read), and joined once your plugin is done, only if you used them |
 | `lq.my_state("favorite")` | the person's own favorite, `last_read_at` or hand-picked `reading_status` |
 | `lq.collections(rows)` | complete / incomplete / unknown per series |
+| `lq.shared` | a dict to keep something slow in that doesn't depend on the filter's values: the rows people made on Home are filled one after the other with the same dict, so it's worked out once (the built-in Collection filter does). Start the key with your plugin's id. Plugin API 99 |
 
 **The core does the rest**, and your plugin can't change it: what the person may see at all (other
 plugins' `series_filter()`, e.g. a locked library, applied again after yours), the last sorts on the
@@ -1518,6 +1535,7 @@ card plugin.
 | `layout`, `setLayout(v)` | `"grid"` or `"list"` |
 | `params`, `filters`, `chips`, `removeChip(c)`, `clearAll()`, `filterCount`, `filtersOn`, `customSort`, `letter`, `quick`, `quickOn(v)`, `setQuick(v)`, `lib` | the filters on (the address's query), as chips, and the quick buttons; `lib` is the [library-query](#the-library-query-job) plugin's filters and sorts |
 | `filterTotal`, `watchBar(el)`, `filterChips`, `clearFilters()`, `quickLabel` | Plugin API 97: `filterCount` with the letter, for the Filter button; `x-init="watchBar($el)"` on a `.lib-bar` gives it `.roomy` while its `.quick` buttons fit beside the rest; `chips` without the sort, and clearing the filters but not the sort (`clearAll()` clears both); the quick filters in one line ("Reading", "2 statuses") |
+| `addToHome()` | asks for a name and makes these filters a row on Home (the ⋯ menu's Add to Home). Plugin API 99 |
 | `openSheet(kind)` | the filter, sort or letter sheet: `"filter"`, `"sort"`, `"letter"` (the built-in page only uses the first). The sheets are the page's, built from the library-query plugin |
 | `emptyText` | what to say when nothing shows (a plugin may say why, e.g. a locked library) |
 | `selecting`, `selCount`, `isSel(s)`, `selTitles`, `selectAll()`, `endSelect()`, `selMenu`, `delOpen`, `working` | multi-select, started by holding a card |
@@ -1547,6 +1565,7 @@ are is the app's and the plugins' ([Rows on the Home page](#rows-on-the-home-pag
 | `failed`, `load()` | why the last load failed, and load again |
 | `emptyText` | what to say when there's nothing to show (a plugin may say why, as on the library page) |
 | `openTile(event, row, item)` | open a tile (`@click`): the row's plugin's `home-tile` handler, else its `href` |
+| `addRow(query, name)` | a row of the person's own from a library query ([Rows people make](#rows-people-make)): a Promise of whether it was added. Plugin API 99 |
 
 **The cards are the card view**: `{% from "ui/macros.html" import home_card with context %}`, then
 `{{ home_card() }}` inside an `x-for` over a row's `items` (`s`) with the row as `sec`. It draws Continue
@@ -1844,7 +1863,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 98 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 99 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 
