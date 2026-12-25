@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
-import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -515,11 +514,6 @@ class MainActivity : Activity() {
      * which the relay doesn't answer. With the WebView's cookies (the login, the relay's own).
      */
     private fun download(url: String, to: Uri) {
-        // a document, as the picker gives it: never a file:// path, which could be one of this app's own files
-        if (to.scheme != ContentResolver.SCHEME_CONTENT) {
-            Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show()
-            return
-        }
         val cookies = CookieManager.getInstance().getCookie(url)
         val agent = web.settings.userAgentString
         thread {
@@ -704,7 +698,14 @@ class MainActivity : Activity() {
             val url = downloadUrl
             val to = data?.data
             downloadUrl = null
-            if (resultCode == RESULT_OK && url != null && to != null) download(url, to)
+            if (resultCode != RESULT_OK || url == null || to == null) return
+            // only a document, as the picker gives it: a file:// path could be one of this app's own files
+            val place = to.toString()
+            if (place.startsWith("content://") && !place.contains("..")) {
+                download(url, to)
+            } else {
+                Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
