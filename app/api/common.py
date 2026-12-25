@@ -19,6 +19,7 @@ from app import users
 from app.db import get_setting
 from app.i18n import N_, t
 from app.metadata import editions
+from app.metadata.creators import creators
 from app.metadata.http import ProviderError
 from app.models import Book, Library, Progress, Series, SeriesRead, SeriesState, SeriesTotal
 from app.times import now
@@ -311,6 +312,10 @@ def series_card(series: Series, counts: Sequence[int], lang: str) -> dict:
         "poster": f"/api/series/{series.id}/poster?size=sm&v={v}",
         "poster_large": f"/api/series/{series.id}/poster?v={v}",
         "match_status": series.match_status,
+        # for the line under the title (the card_line setting, #607); in the row already, no query of their own
+        "author": ", ".join(p["name"] for p in creators(series.authors)[:2]),
+        "start_year": series.start_year,
+        "average_score": series.average_score,
     }
 
 

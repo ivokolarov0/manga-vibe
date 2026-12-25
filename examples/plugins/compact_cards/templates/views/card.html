@@ -3,12 +3,12 @@
 
 {% block text %}
             <div class="card-text compact-title">
-              <div class="card-title" x-text="s.title"></div>
+              <div class="card-title" :class="{ off: !MangaVibe.ui.card.title }" x-text="s.title"></div>
             </div>
 {% endblock %}
 
 {% block details %}{% endblock %}
 
 {% block continue_text %}
-            <div class="card-title compact-title" x-text="s.title"></div>
+            <div class="card-title compact-title" :class="{ off: !MangaVibe.ui.card.title }" x-text="s.title"></div>
 {% endblock %}
