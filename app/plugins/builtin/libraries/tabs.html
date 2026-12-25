@@ -8,6 +8,7 @@
   <template x-for="s in $store.libraries.list" :key="s.id">
     <button :class="{ active: $store.libraries.picked === s.id }"
             @click="$store.libraries.choose(s.id)" :title="s.locked ? t('Locked: asks for the password') : ''">
+      <template x-if="s.icon"><span class="shelf-icon" x-html="icon(s.icon)"></span></template>
       <span x-text="s.name"></span>
       <span class="lock" x-show="s.has_password" x-html="icon(s.locked ? 'lock' : 'unlock')"
             role="img" :aria-label="s.locked ? t('locked') : t('unlocked')"></span></button>

@@ -577,7 +577,7 @@ msgstr ""
 msgid "Auto-scroll speed"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/settings.html app/web/static/js/app.js
 msgid "Automatic"
 msgstr ""
 
@@ -665,7 +665,7 @@ msgstr ""
 msgid "Blocks"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Blue"
 msgstr ""
 
@@ -689,7 +689,7 @@ msgstr ""
 msgid "Book not in this series"
 msgstr ""
 
-#: app/api/menu.py
+#: app/api/menu.py app/plugins/builtin/libraries/libraries.js
 msgid "Bookmark"
 msgstr ""
 
@@ -709,7 +709,7 @@ msgstr ""
 msgid "Bookmarks"
 msgstr ""
 
-#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
+#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Books"
 msgstr ""
 
@@ -837,12 +837,16 @@ msgstr ""
 msgid "Can't tell if complete"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html app/web/templates/sheets/menu.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html app/web/templates/sheets/menu.html
 msgid "Cancel"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Cancelled"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Card on Home"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -1019,7 +1023,7 @@ msgstr ""
 msgid "Choose a screenshot"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Choose another"
 msgstr ""
 
@@ -1111,6 +1115,14 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py
 msgid "Collection"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "Colour"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Colour of {name}"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html
@@ -1299,6 +1311,10 @@ msgstr ""
 
 #: app/web/templates/settings/backup.html
 msgid "Custom (cron)"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Cut to the card's shape"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2227,6 +2243,10 @@ msgstr ""
 msgid "Give the row a name"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Globe"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js
 msgid "Go back"
 msgstr ""
@@ -2287,7 +2307,7 @@ msgstr ""
 msgid "gone"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Green"
 msgstr ""
 
@@ -2305,6 +2325,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Has metadata"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Heart"
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -2439,8 +2463,12 @@ msgstr ""
 msgid "How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
 msgstr ""
 
-#: app/web/templates/sheets/menu.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/web/templates/sheets/menu.html
 msgid "Icon"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Icon of {name}"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2513,6 +2541,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "In the reader: volume down goes to the next page, volume up goes back"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "In the sidebar"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2882,6 +2914,10 @@ msgid "Light novels (text EPUBs) are listed here until a reader for text books i
 msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
+msgid "Lightning"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
 msgid "Like its folder"
 msgstr ""
 
@@ -2925,7 +2961,7 @@ msgstr ""
 msgid "Loading the plugin sources…"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/backup.html app/web/templates/settings/shots.html app/web/templates/sheets/library.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/backup.html app/web/templates/settings/shots.html app/web/templates/sheets/library.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr ""
 
@@ -3287,6 +3323,10 @@ msgstr ""
 msgid "month"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Moon"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js app/web/templates/settings/menu.html app/web/templates/sheets/menu.html app/web/templates/ui/macros.html
 msgid "More"
 msgstr ""
@@ -3631,6 +3671,10 @@ msgstr ""
 msgid "No other release found"
 msgstr ""
 
+#: app/plugins/builtin/libraries/api.py
+msgid "No picture"
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "No plugin from the sources matches."
 msgstr ""
@@ -3653,6 +3697,10 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "No results. Try a different spelling or the English/Japanese title."
+msgstr ""
+
+#: app/plugins/builtin/libraries/picture_dialog.html
+msgid "No series found"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -3699,7 +3747,7 @@ msgstr ""
 msgid "No thumbnail"
 msgstr ""
 
-#: app/web/templates/settings/plugins.html
+#: app/plugins/builtin/libraries/settings.html app/web/templates/settings/plugins.html
 msgid "None"
 msgstr ""
 
@@ -3979,6 +4027,10 @@ msgstr ""
 msgid "one per line: Site | https://…"
 msgstr ""
 
+#: app/plugins/builtin/libraries/settings.html
+msgid "One series"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "One-handed"
 msgstr ""
@@ -4053,6 +4105,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/templates/shell/banners.html
 msgid "Open app"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Open book"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
@@ -4137,6 +4193,10 @@ msgstr ""
 msgid "Or paste a link"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Orange"
+msgstr ""
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/sheets/library.html
 msgid "Order"
 msgstr ""
@@ -4177,7 +4237,7 @@ msgstr ""
 msgid "Overlay text outline"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Own picture"
 msgstr ""
 
@@ -4273,6 +4333,10 @@ msgstr ""
 msgid "Painted white"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Palette"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Partly"
 msgstr ""
@@ -4309,7 +4373,7 @@ msgstr ""
 msgid "Pause auto-scroll"
 msgstr ""
 
-#: app/api/menu.py
+#: app/api/menu.py app/plugins/builtin/libraries/libraries.js
 msgid "People"
 msgstr ""
 
@@ -4321,12 +4385,20 @@ msgstr ""
 msgid "Permissions accepted"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/libraries.js
 msgid "Phone"
 msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button."
+msgstr ""
+
+#: app/plugins/builtin/libraries/picture_dialog.html
+msgid "Pick a cover"
+msgstr ""
+
+#: app/plugins/builtin/libraries/api.py
+msgid "Pick a series of this library"
 msgstr ""
 
 #: app/api/series.py
@@ -4357,11 +4429,15 @@ msgstr ""
 msgid "Picking the right metadata for a series: search the sources, or paste a link. Built in."
 msgstr ""
 
-#: app/api/menu.py
+#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/settings.html
 msgid "Picture"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/libraries/settings.html
+msgid "Picture of {name}"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Pink"
 msgstr ""
 
@@ -4473,8 +4549,16 @@ msgstr ""
 msgid "Preview (not saved yet)"
 msgstr ""
 
+#: app/plugins/builtin/libraries/settings.html
+msgid "Preview of the card of {name}"
+msgstr ""
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "Preview of the login page"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Preview of {name} in the sidebar"
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html
@@ -4541,7 +4625,7 @@ msgstr ""
 msgid "Pure black"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Purple"
 msgstr ""
 
@@ -4577,6 +4661,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Random"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Random cover"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -4697,7 +4785,7 @@ msgstr ""
 msgid "Recently updated"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Red"
 msgstr ""
 
@@ -4881,7 +4969,7 @@ msgstr ""
 msgid "Renamed to {name}"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Replace"
 msgstr ""
 
@@ -5199,6 +5287,10 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#: app/plugins/builtin/libraries/picture_dialog.html
+msgid "Search in {library}"
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "Search plugins"
 msgstr ""
@@ -5467,7 +5559,7 @@ msgstr ""
 msgid "Shelf options"
 msgstr ""
 
-#: app/api/menu.py
+#: app/api/menu.py app/plugins/builtin/libraries/libraries.js
 msgid "Shield"
 msgstr ""
 
@@ -5605,6 +5697,10 @@ msgstr ""
 msgid "Small"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Smile"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Soft"
 msgstr ""
@@ -5701,7 +5797,7 @@ msgstr ""
 msgid "Stable"
 msgstr ""
 
-#: app/api/menu.py
+#: app/api/menu.py app/plugins/builtin/libraries/libraries.js
 msgid "Star"
 msgstr ""
 
@@ -5853,7 +5949,7 @@ msgstr ""
 msgid "Target ID"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Teal"
 msgstr ""
 
@@ -5935,6 +6031,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The chapters of each volume, in order"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "The cover of one of its series, a different one each time"
 msgstr ""
 
 #: app/plugins/builtin/accounts/api.py
@@ -6021,7 +6121,11 @@ msgstr ""
 msgid "The GitHub token and the plugins' secret settings (API keys, logins). Leave this off for a file you'll keep somewhere others can see it."
 msgstr ""
 
-#: app/plugins/builtin/accounts/accounts.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/settings.html
+msgid "The icon also shows in the tabs above the library"
+msgstr ""
+
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "The image is larger than 10 MB"
 msgstr ""
 
@@ -6287,6 +6391,10 @@ msgstr ""
 
 #: app/plugins/builtin/accounts/api.py
 msgid "There are accounts already: log in"
+msgstr ""
+
+#: app/plugins/builtin/libraries/picture_dialog.html
+msgid "There are more: type to find one"
 msgstr ""
 
 #: app/plugins/builtin/libraries/api.py
@@ -6583,7 +6691,7 @@ msgstr ""
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/ui/macros.html
 msgid "Try again"
 msgstr ""
 
@@ -6669,6 +6777,14 @@ msgstr ""
 
 #: app/api/series.py
 msgid "Unknown books view"
+msgstr ""
+
+#: app/plugins/builtin/libraries/api.py
+msgid "Unknown colour"
+msgstr ""
+
+#: app/plugins/builtin/libraries/api.py
+msgid "Unknown icon"
 msgstr ""
 
 #: app/api/series.py
@@ -6831,7 +6947,7 @@ msgstr ""
 msgid "Upload a picture"
 msgstr ""
 
-#: app/branding.py
+#: app/branding.py app/plugins/builtin/libraries/api.py
 msgid "Upload a picture first"
 msgstr ""
 
@@ -7225,7 +7341,7 @@ msgstr ""
 msgid "Year"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Yellow"
 msgstr ""
 
@@ -7299,8 +7415,12 @@ msgstr ""
 msgid "Your logo"
 msgstr ""
 
-#: app/web/templates/settings/look.html
+#: app/plugins/builtin/libraries/settings.html app/web/templates/settings/look.html
 msgid "Your own colour"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Your own colour for {name}"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html

@@ -6,7 +6,7 @@
     <div class="lib-card shelf-card">
       <div class="libcard-head">
         <span class="libcard-icon" aria-hidden="true"
-              x-html="icon(sh.has_password ? (sh.locked ? 'lock' : 'unlock') : 'books')"></span>
+              x-html="icon(sh.has_password ? (sh.locked ? 'lock' : 'unlock') : sh.icon || 'books')"></span>
         <div class="libcard-title">
           <input type="text" class="shelf-name" :value="sh.name" maxlength="60" spellcheck="false"
                  :aria-label="t('Name of {name}', { name: sh.name })" @change="rename(sh, $event.target.value)"
@@ -19,6 +19,84 @@
           <button class="btn small danger" @click="remove(sh)" x-text="t('Delete')"></button>
         </div>
       </div>
+      <!-- how it looks (#608), a part per place it shows in, each with that place as it is now: its card on Home
+           (the picture), and its entry in the sidebar (colour and icon). Not while it's locked -->
+      <template x-if="sh.look">
+        <div class="shelf-look">
+         <div class="look-part" role="group" :aria-label="t('Card on Home')">
+          <div class="look-title"><b x-text="t('Card on Home')"></b></div>
+          <div class="look-controls">
+            <div class="look-control">
+              <span class="look-name" x-text="t('Picture')"></span>
+              <input type="file" hidden accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/jxl,.jxl"
+                     @change="upload(sh, $event.target.files[0]); $event.target.value = ''">
+              <!-- manual: two of them ask something first, so the arrows only move -->
+              <div class="segmented" x-choice data-kit-options="{ manual: true }" :aria-label="t('Picture of {name}', { name: sh.name })">
+                <button type="button" :class="{ on: sh.look.picture === 'random' }" :disabled="!!uploading[sh.id]"
+                        @click="pickRandom(sh)" x-text="t('Random cover')"></button>
+                <button type="button" :class="{ on: sh.look.picture === 'series' }" :disabled="!!uploading[sh.id]"
+                        @click="pickSeries(sh)" x-text="t('One series')"></button>
+                <button type="button" :class="{ on: sh.look.picture === 'own' }" :disabled="!!uploading[sh.id]"
+                        @click="pickOwn(sh, $el)" x-text="t('Own picture')"></button>
+              </div>
+              <small x-show="sh.look.picture === 'random'" x-text="t('The cover of one of its series, a different one each time')"></small>
+              <small x-show="sh.look.picture === 'series'"><span x-text="sh.look.picture_series?.title"></span> ·
+                <button type="button" class="link-btn" @click="pickSeries(sh)" x-text="t('Choose another')"></button></small>
+              <small x-show="sh.look.picture === 'own'"><span x-text="t('Cut to the card\'s shape')"></span> ·
+                <button type="button" class="link-btn" :disabled="!!uploading[sh.id]" @click="pickFile($el)" x-text="t('Replace')"></button></small>
+            </div>
+          </div>
+          <div class="home-track shape-wide" role="img" :aria-label="t('Preview of the card of {name}', { name: sh.name })">
+            <div class="home-tile"><div class="tile-cover">
+              <img x-show="cards[sh.id]" :src="cards[sh.id] || null" alt="">
+              <svg class="ic" x-show="!cards[sh.id]" aria-hidden="true"><use href="#i-books"/></svg>
+              <span class="tile-name" x-text="sh.name"></span></div></div>
+          </div>
+         </div>
+         <div class="look-part" role="group" :aria-label="t('In the sidebar')">
+          <div class="look-title"><b x-text="t('In the sidebar')"></b>
+            <small x-text="t('The icon also shows in the tabs above the library')"></small></div>
+          <div class="look-controls">
+            <div class="look-control">
+              <span class="look-name" x-text="t('Colour')"></span>
+              <div class="shelf-look-choices">
+                <div class="shelf-look-choices" x-choice :aria-label="t('Colour of {name}', { name: sh.name })">
+                  <button type="button" class="look-auto" :class="{ on: !sh.color }" @click="patch(sh, { color: 'auto' })">
+                    <span class="look-dot" :style="`--dot: ${store.autoColor(sh)}`"></span><span x-text="t('Automatic')"></span></button>
+                  <template x-for="[value, label] in colors" :key="value">
+                    <button type="button" class="look-dot" :class="{ on: sh.color === value }" :style="`--dot: ${value}`"
+                            :aria-label="label" :title="label" @click="patch(sh, { color: value })"></button>
+                  </template>
+                </div>
+                <!-- the browser's own colour field, over the whole dot -->
+                <label class="look-dot look-own" :class="{ on: ownColor(sh) }" :style="ownColor(sh) ? `--dot: ${sh.color}` : ''"
+                       :title="t('Your own colour')">
+                  <svg class="ic" aria-hidden="true" x-show="!ownColor(sh)"><use href="#i-plus"/></svg>
+                  <input type="color" :value="sh.color || noColor" :aria-label="t('Your own colour for {name}', { name: sh.name })"
+                         @change="pickColor(sh, $event.target)"></label>
+              </div>
+            </div>
+            <div class="look-control">
+              <span class="look-name" x-text="t('Icon')"></span>
+              <div class="shelf-look-choices" x-choice :aria-label="t('Icon of {name}', { name: sh.name })">
+                <button type="button" class="look-auto" :class="{ on: !sh.icon }" @click="patch(sh, { icon: 'none' })" x-text="t('None')"></button>
+                <template x-for="[value, label] in icons" :key="value">
+                  <button type="button" class="look-icon" :class="{ on: sh.icon === value }" :aria-label="label" :title="label"
+                          @click="patch(sh, { icon: value })" x-html="icon(value)"></button>
+                </template>
+              </div>
+            </div>
+          </div>
+          <div class="look-entry" role="img" :aria-label="t('Preview of {name} in the sidebar', { name: sh.name })"
+               :style="`--dot: ${store.color(sh)}`">
+            <span class="look-entry-ic"><template x-if="!sh.icon"><span class="look-entry-dot"></span></template>
+              <template x-if="sh.icon"><span class="shelf-icon" x-html="icon(sh.icon)"></span></template></span>
+            <span class="look-entry-name" x-text="sh.name"></span>
+            <span class="look-entry-num" x-text="fmtNum(sh.series)"></span>
+          </div>
+         </div>
+        </div>
+      </template>
       <label x-field class="lib-option">
         <span class="lib-option-text"><span x-text="t('Reading mode')"></span>
           <small x-text="t('For its series that don\'t set their own')"></small></span>

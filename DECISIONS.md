@@ -2758,6 +2758,23 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Picking the filters is the library itself with a bar above it**, not a second filter form in Settings.
 - **Saved searches stays a plugin apart**: it can add a row with `MangaVibe.home.addRow()`.
 
+## A library's own picture, colour and icon (#608)
+
+- **In the library's row, the picture's file in a folder of the app's** (`app/library_pictures.py`), not the plugin's:
+  backups take it along like the logo, and it stays while the plugin is off.
+- **A picked series that left isn't cleared, it's looked up each time**: gone, missing or in another library means a
+  random cover, and it's back when the series is (e.g. a drive that was off). Only a deleted series is forgotten, because
+  a later one can get its id.
+- **The own picture is cut on the server**, to 16:9 and mostly from the upper part, as covers are: a small file, and the
+  preview is the card itself. It's kept while another is picked, like the own favicon.
+- **Its address asks who's there each time** (`no-cache`, a 304 when nothing changed), unlike posters, which browsers keep
+  for a year: a library that's locked again doesn't show its picture from the browser's cache.
+- **A locked library's colour and icon still show**, like its name; only its picture doesn't.
+- **The icon is drawn in the library's colour**, mixed a little with the text's, so a very dark or pale one can be seen.
+- **The name on a wide card has a shade of its own under it**: darkening the picture alone wasn't enough on a white one.
+- **What the person may see counts for the cover too**: an account with a content limit got a broken picture when the
+  random cover was one above it.
+
 ## A menu of your own (#606)
 
 - **An entry is a box in the `nav-items` slot, known by its plugin's id**, so the plugins there are need no change and a

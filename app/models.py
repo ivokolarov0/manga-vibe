@@ -48,6 +48,13 @@ class Shelf(Base):
     # the folder this shelf was made for by the app (named like it); removing that folder removes the
     # shelf too while it's empty. None once the owner renames or sets it up, or if they made it.
     made_for_folder: Mapped[int | None] = mapped_column(Integer)
+    # how it looks (#608, builtin/libraries/look.py). The picture on its card on Home: None (a random cover),
+    # "series" (picture_series_id's cover) or "own" (picture_version, app/library_pictures.py)
+    picture: Mapped[str | None] = mapped_column(String)
+    picture_series_id: Mapped[int | None] = mapped_column(ForeignKey("series.id", ondelete="SET NULL"))
+    picture_version: Mapped[str | None] = mapped_column(String)
+    color: Mapped[str | None] = mapped_column(String)  # "#rrggbb"; None: by its place in the list
+    icon: Mapped[str | None] = mapped_column(String)  # one of look.ICONS; None: a coloured dot
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

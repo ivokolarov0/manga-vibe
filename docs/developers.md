@@ -253,12 +253,13 @@ app/plugins/builtin/    plugins that come with the app, each doing a job another
                         the views (cards, library_page, continue_page, series_page, nav, dialogs,
                         settings_pages), library_query, attention_lists, filename_parser,
                         title_matcher, book_labels, image_reader; plus AniList, MangaUpdates, optimize/,
-                        libraries/ (Manga, Comics...; "shelves" in the code, passwords, LockGuard),
+                        libraries/ (Manga, Comics...; "shelves" in the code, passwords, LockGuard, their look),
                         accounts/ (logins, AccountsGuard; off until switched on)
 app/plugins/sdk.py      the public SDK: all a plugin (built in or not) may import from the app
 app/contracts/          the jobs a plugin can do, and replace
 app/updater.py          auto-update from the newest GitHub release
 app/images.py           thumbnails, resized page cache
+app/library_pictures.py the libraries' own pictures for their cards on Home
 app/web/templates/      the page, as Jinja templates of Alpine markup (see "The page" below): page.html
                         includes shell/ (icons, banners, toasts), views/settings.html (the frame),
                         settings/ (Plugins, a plugin's page, Needs attention), sheets/, dialogs/ (the

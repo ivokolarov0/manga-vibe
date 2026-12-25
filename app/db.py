@@ -175,6 +175,20 @@ MIGRATIONS = [
     # 28: Home's Recently updated row takes the newest 10 by books_added_at: without an index every Home load
     # sorted the whole series table for them (#533)
     lambda conn: conn.execute(text("CREATE INDEX IF NOT EXISTS ix_series_books_added_at ON series (books_added_at)")),
+    # 29: a library's own picture, colour and icon (#608). A deleted series' id can be a new one's later, so the
+    # picked series is forgotten with it
+    lambda conn: add_columns(
+        conn,
+        {
+            "shelf": {
+                "picture": "VARCHAR",
+                "picture_series_id": "INTEGER REFERENCES series(id) ON DELETE SET NULL",
+                "picture_version": "VARCHAR",
+                "color": "VARCHAR",
+                "icon": "VARCHAR",
+            }
+        },
+    ),
 ]
 
 
