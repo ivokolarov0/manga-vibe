@@ -4470,6 +4470,10 @@ function settingsView() {
       try {
         const fresh = await api(`/api/plugins/${p.id}/settings`, { method: "PUT", body: { [f.key]: f.value } });
         Object.assign(p, fresh);
+        if (p.provides?.["library-query"]) {  // e.g. what the search box suggests, without a reload
+          await loadLibrarySchema();
+          this.$store.app.libraryDirty++;
+        }
         toast(t("Saved"));
       } catch (e) { toast(e.message, 6000, "error"); }
     },

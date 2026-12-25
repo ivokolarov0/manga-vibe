@@ -1,5 +1,5 @@
 """The library-query contract (Plugin API 16, issue #204), run against every plugin doing the job: the
-built-in "Library filters and sorting" and the example that extends it.
+built-in "Library search, filters and sorting" and the example that extends it.
 
 To check your own plugin: put its file in examples/plugins (or point PLUGINS at its path) and add it
 below. Each test runs with that plugin doing the job, through the app's own API.

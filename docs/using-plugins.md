@@ -213,7 +213,7 @@ These are the parts a plugin can do today, each done by a built-in plugin until 
 | Navigation | the built-in **Sidebar**, the default (Home, Library, Continue, your libraries and Settings on the left, the search box at the top; a floating bar on phones), or the [Top bar](https://github.com/ivokolarov0/manga-vibe-ext-top-bar) plugin (the search box and Settings at the top, Library and Continue in a bar) |
 | Edit dialog, Fix match dialog | editing a series' details and poster; picking the right metadata |
 | Settings: Library folders, Display, Reader, Metadata, Updates | Settings' pages (these can also just be switched off) |
-| Library filters and sorting | what the library can be filtered and sorted by |
+| Library search, filters and sorting | how the search box searches and what it suggests, and what the library can be filtered and sorted by. The search box can also be set to a plain search, on the built-in plugin's page |
 | Image reader | how pages are drawn while reading: paged or vertical, zoom, swipes, the fit |
 | File name parser | the volume and chapter read from a file's name |
 | Metadata matcher | which AniList / MangaUpdates result a folder is |

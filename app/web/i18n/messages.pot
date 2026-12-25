@@ -1987,6 +1987,14 @@ msgstr ""
 msgid "Filter, {n} on"
 msgstr ""
 
+#: app/plugins/builtin/library_query/__init__.py
+msgid "Filters, with suggestions"
+msgstr ""
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "Filters, without suggestions"
+msgstr ""
+
 #: app/web/templates/sheets/library.html
 msgid "Find a tag"
 msgstr ""
@@ -2097,6 +2105,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "For everyone"
+msgstr ""
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "For everyone. Plain search looks for the words as they are in titles, authors and folder names: tag:isekai is then text like any other, also in saved searches and rows on Home."
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -2889,10 +2901,6 @@ msgstr ""
 msgid "Library already exists"
 msgstr ""
 
-#: app/contracts/__init__.py app/plugins/builtin/library_query/__init__.py
-msgid "Library filters and sorting"
-msgstr ""
-
 #: app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Library folders"
 msgstr ""
@@ -2911,6 +2919,10 @@ msgstr ""
 
 #: app/contracts/__init__.py app/plugins/builtin/library_page/__init__.py
 msgid "Library page"
+msgstr ""
+
+#: app/contracts/__init__.py app/plugins/builtin/library_query/__init__.py
+msgid "Library search, filters and sorting"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4469,6 +4481,10 @@ msgstr ""
 msgid "Placed by hand"
 msgstr ""
 
+#: app/plugins/builtin/library_query/__init__.py
+msgid "Plain search"
+msgstr ""
+
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Plan to read"
 msgstr ""
@@ -5309,6 +5325,10 @@ msgstr ""
 
 #: app/api/menu.py app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search"
+msgstr ""
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "Search box"
 msgstr ""
 
 #: app/web/static/js/suggest.js
@@ -6321,6 +6341,10 @@ msgstr ""
 msgid "The screenshot can't be shown right now."
 msgstr ""
 
+#: app/plugins/builtin/library_query/__init__.py
+msgid "The search box, with the filters you can type in it (tag:isekai year:>2015) and their suggestions, and what the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job, e.g. for another kind of search."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"
 msgstr ""
@@ -7229,10 +7253,6 @@ msgstr ""
 
 #: app/contracts/__init__.py
 msgid "What the library can be filtered and sorted by, and how"
-msgstr ""
-
-#: app/plugins/builtin/library_query/__init__.py
-msgid "What the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job."
 msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py

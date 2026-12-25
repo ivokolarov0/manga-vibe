@@ -237,6 +237,39 @@ def test_too_many_filters_are_refused(client):
     assert client.get("/api/series", params={"q": many + ",x"}).status_code == 422
 
 
+# --- the plugin's Search box setting ---
+
+
+@pytest.fixture
+def search_box(client):
+    """Sets how the search box works; back to the default after the test."""
+
+    def pick(value):
+        r = client.put("/api/plugins/library-query/settings", json={"search": value})
+        assert r.status_code == 200, r.text
+
+    yield pick
+    pick("")
+
+
+def test_without_suggestions(client, ids, search_box):
+    search_box("typed")
+    filters = client.get("/api/library/schema").json()["filters"]
+    assert not any("typed" in f for f in filters)
+    assert search(client, ids, "tag:isekai") == {"saga", "love"}
+
+
+def test_plain_search(client, ids, search_box):
+    search_box("plain")
+    assert not any("typed" in f for f in client.get("/api/library/schema").json()["filters"])
+    assert search(client, ids, "tag:isekai") == set()  # words like any other
+    assert search(client, ids, "dragon") == {"saga", "love"}
+    assert search(client, ids, "Re:Dragon") == {"love"}
+    assert search(client, ids, "dragon", genre="Isekai", pub="FINISHED") == {"saga"}  # the Filter window still works
+    search_box("suggest")
+    assert suggested(client) and search(client, ids, "tag:isekai") == {"saga", "love"}
+
+
 # --- the suggestions ---
 
 

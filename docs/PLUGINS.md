@@ -1325,7 +1325,7 @@ is the place to start when you write a replacement:
 
 | Job | Part of the app | Kind | Built in (`app/plugins/builtin/`) | Contract |
 |---|---|---|---|---|
-| `library-query` | Library filters and sorting | exclusive, required | `library_query/` | [library-query](#the-library-query-job) |
+| `library-query` | Library search, filters and sorting | exclusive, required | `library_query/` | [library-query](#the-library-query-job) |
 | `view:card` | Series cards | exclusive, required | `cards/` | [view:card](#the-viewcard-job) |
 | `view:library` | Library page | exclusive, required | `library_page/` | [view:library](#the-viewlibrary-and-viewcontinue-jobs) |
 | `view:continue` | Continue reading page | exclusive, required | `continue_page/` | [view:continue](#the-viewlibrary-and-viewcontinue-jobs) |
@@ -1351,7 +1351,9 @@ replacement never leaves that part of the app empty.
 ### The library-query job
 
 Plugin API 16. **What the library can be filtered and sorted by**: exclusive and required. The built-in
-plugin is "Library filters and sorting" (`app/plugins/builtin/library_query/`); copy it to start, or
+plugin is "Library search, filters and sorting" (`app/plugins/builtin/library_query/`). The search box is
+part of the job: what is typed there comes to `filter_query` as `q`, so this is also where another kind of
+search goes. Copy it to start, or
 extend it like `examples/plugins/description_filter.py`, which adds a Description filter.
 
 ```python

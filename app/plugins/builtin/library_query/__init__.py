@@ -1,4 +1,4 @@
-"""Library filters and sorting (built-in plugin, issue #204): the `library-query` job.
+"""Library search, filters and sorting (built-in plugin, issue #204): the `library-query` job.
 
 What the library page can be filtered and sorted by, and how: the search box, reading status,
 publication, metadata, format, collection, when it was added, genres and tags, author, length, favorites, the
@@ -17,7 +17,7 @@ from sqlalchemy import ColumnElement, String, and_, cast, exists, func, or_
 from starlette.datastructures import QueryParams
 
 from app.plugins.sdk import N_, Series, SeriesTag, Tag, content_rating
-from app.plugins import Context, Plugin, Screenshot
+from app.plugins import Context, Plugin, Screenshot, SettingDef
 from app.plugins.query import ListQuery, day_range, flag, number, values
 
 from . import typed
@@ -186,14 +186,29 @@ def collection_states(lq: ListQuery) -> dict[str, set[int]]:
 
 class LibraryQuery(Plugin):
     id = "library-query"
-    name = "Library filters and sorting"
+    name = "Library search, filters and sorting"
     category = "library"
-    version = "1.0"
+    version = "1.1"
     description = (
-        "What the library can be filtered and sorted by: reading status, publication, genres "
-        "and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a "
-        "plugin that does the same job."
+        "The search box, with the filters you can type in it (tag:isekai year:>2015) and their suggestions, and "
+        "what the library can be filtered and sorted by: reading status, publication, genres and tags, author, "
+        "length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same "
+        "job, e.g. for another kind of search."
     )
+    settings_fields = [
+        SettingDef(
+            "search",
+            "Search box",
+            options=[
+                ("suggest", "Filters, with suggestions"),
+                ("typed", "Filters, without suggestions"),
+                ("plain", "Plain search"),
+            ],
+            default="suggest",
+            help="For everyone. Plain search looks for the words as they are in titles, authors and folder names: "
+            "tag:isekai is then text like any other, also in saved searches and rows on Home.",
+        ),
+    ]
     screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
         Screenshot(
             "shots/filters.webp",
@@ -210,7 +225,10 @@ class LibraryQuery(Plugin):
     provides = {"library-query": 1}
 
     def query_schema(self, ctx: Context) -> dict:
-        return SCHEMA
+        if ctx.setting("search") == "suggest":
+            return SCHEMA
+        # nothing to suggest in the search box
+        return {**SCHEMA, "filters": [{k: v for k, v in f.items() if k != "typed"} for f in SCHEMA["filters"]]}
 
     def filter_query(self, ctx: Context, lq: ListQuery, params: QueryParams) -> None:
         """The GET /api/series filters (q, genre, exclude, author, pub, read, match, format, have, fav, year_min,
@@ -219,7 +237,9 @@ class LibraryQuery(Plugin):
         The chapter/volume ranges are on the published totals (metadata), not the books here; a series
         with no known total (ongoing, no metadata) only matches them with length_unknown on."""
         q = lq.query
-        typed_filters, words = typed.split(params.get("q") or "")  # tag:isekai year:>2015, and the rest
+        typed_filters, words = [], params.get("q") or ""
+        if words and ctx.setting("search") != "plain":
+            typed_filters, words = typed.split(words)  # tag:isekai year:>2015, and the rest
         for cond in typed.conditions(lq, params, typed_filters):
             q = q.filter(cond)
         if words:
