@@ -6547,6 +6547,10 @@ msgstr ""
 msgid "This row isn't there any more"
 msgstr ""
 
+#: app/plugins/builtin/library_query/typed.py
+msgid "This search has too many filters"
+msgstr ""
+
 #: app/api/edit.py
 msgid "This series has no metadata source; use Fix match first"
 msgstr ""

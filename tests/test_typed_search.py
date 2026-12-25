@@ -1,0 +1,222 @@
+"""Filters typed into the search box: tag:isekai -tag:harem year:>2015 (library_query/typed.py)."""
+
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from app.db import SessionLocal
+from app.models import Book, Series, SeriesTag, Tag
+from app.plugins.builtin.library_query.typed import MAX_VALUES, Typed, Value, split
+
+NOW = datetime.now(UTC).replace(tzinfo=None)
+FAR = "typed-search"  # their folders, to tell them from the test library's
+
+SERIES = {
+    "saga": {
+        "title_english": "Dragon Saga",
+        "title_native": "竜の物語",
+        "synonyms": ["Tale of the Wyrm", "ドラゴン"],
+        "authors": [{"name": "Mori Hana", "role": "Story & Art"}, {"name": "Tom Inker", "role": "Touch-up Art"}],
+        "start_year": 2018,
+        "average_score": 85,
+        "chapters_total": 40,
+        "volumes_total": 5,
+        "publication_status": "FINISHED",
+        "content_rating": "safe",
+        "added_at": NOW - timedelta(days=3),
+        "tags": ["Isekai", "Slice of Life", "Action"],
+        "pages": [100, 60],
+    },
+    "love": {
+        "title_english": "Re:Dragon 100%",
+        "authors": [{"name": "Mori Hanae", "role": "Story"}, {"name": "Ito Rin", "role": "Art, Translator"}],
+        "start_year": 2010,
+        "average_score": 60,
+        "publication_status": "RELEASING",
+        "country_of_origin": "KR",
+        "content_rating": "mature",
+        "added_at": NOW - timedelta(days=40),
+        "tags": ["Boys' Love", "Isekai", "Male Harem"],
+        "pages": [20],
+    },
+    "bare": {"title_english": None, "added_at": datetime(2020, 5, 10, 22, 30), "tags": ["Love"], "pages": []},
+}
+
+
+@pytest.fixture(scope="module")
+def ids(client):
+    """{name: id} of three series with metadata, gone again after the tests."""
+    made = {}
+    with SessionLocal() as db:
+        library = db.query(Series.library_id).limit(1).scalar()
+        tags, new_tags = {}, []
+        for name in {n for s in SERIES.values() for n in s["tags"]}:
+            tags[name] = db.query(Tag).filter_by(name=name).one_or_none()
+            if tags[name] is None:
+                tags[name] = Tag(name=name, kind="genre" if name == "Action" else "tag")
+                db.add(tags[name])
+                new_tags.append(name)
+        db.flush()
+        for key, spec in SERIES.items():
+            fields = {k: v for k, v in spec.items() if k not in ("tags", "pages")}
+            folder = f"{FAR} {key}"
+            s = Series(library_id=library, folder_path=folder, folder_name=folder, sort_title=folder, **fields)
+            db.add(s)
+            db.flush()
+            db.add_all([SeriesTag(series_id=s.id, tag_id=tags[n].id) for n in spec["tags"]])
+            for i, pages in enumerate(spec["pages"]):
+                path = f"{folder}/{i}.zip"
+                db.add(Book(series_id=s.id, path=path, file_name=path, format="zip", page_count=pages))
+            made[key] = s.id
+        db.commit()
+    assert client.patch(f"/api/series/{made['saga']}", json={"favorite": True}).status_code == 200
+    yield made
+    with SessionLocal() as db:
+        for sid in made.values():
+            db.delete(db.get_one(Series, sid))
+        db.flush()
+        for name in new_tags:
+            db.delete(db.query(Tag).filter_by(name=name).one())
+        db.commit()
+
+
+def search(client, ids, q, **params):
+    """Which of the three the search finds."""
+    r = client.get("/api/series", params={"q": q, "ids_only": "true", **params})
+    assert r.status_code == 200, r.text
+    return {key for key, sid in ids.items() if sid in r.json()["ids"]}
+
+
+@pytest.mark.parametrize(
+    ("q", "expected"),
+    [
+        # plain words, as before
+        ("dragon", {"saga", "love"}),
+        ("mori", {"saga", "love"}),
+        ("Re:Dragon", {"love"}),
+        # titles
+        ("title:dragon", {"saga", "love"}),
+        ("title:mori", set()),
+        ("title:wyrm", {"saga"}),
+        ("title:ドラゴン", {"saga"}),
+        ('title:"dragon saga"', {"saga"}),
+        ('title:"dragon s"', {"saga"}),  # part of a title, also in quotes
+        ('title:"Re:Dragon"', {"love"}),
+        ("title:100%", {"love"}),
+        ("title:d%n", set()),  # not a wildcard
+        ("title:typed-search", {"bare"}),  # the folder's name is a title only when it's the one shown
+        ("jtitle:竜", {"saga"}),
+        ("jtitle:dragon", set()),
+        # tags and genres
+        ("tag:isekai", {"saga", "love"}),
+        ("TAG:ISEK", {"saga", "love"}),
+        ('tag:"slice of life"', {"saga"}),
+        ("tag:“slice of life”", {"saga"}),
+        ("tag:love", {"love", "bare"}),
+        ('tag:"love"', {"bare"}),
+        ('tag:"lov', {"love", "bare"}),  # still being typed
+        ("tag:action", {"saga"}),
+        ("genre:action", {"saga"}),
+        ("category:action", {"saga"}),
+        ("genre:isekai", set()),
+        # people
+        ("author:mori", {"saga", "love"}),
+        ('author:"mori hana"', {"saga"}),
+        ("artist:mori", {"saga"}),
+        ("artist:ito", {"love"}),
+        ("artist:tom", set()),
+        # options
+        ("pub:finished", {"saga"}),
+        ("pub:rel", {"love"}),
+        ("format:manhwa", {"love"}),
+        ("rating:safe", {"saga"}),
+        ("rating:unrated", {"bare"}),
+        ("rating:safe,unrated", {"saga", "bare"}),
+        ("status:unread", {"saga", "love", "bare"}),
+        ("status:completed", set()),
+        ("fav:yes", {"saga"}),
+        ("fav:no", {"love", "bare"}),
+        # numbers
+        ("year:2018", {"saga"}),
+        ("year:>2010", {"saga"}),
+        ("year:>=2010", {"saga", "love"}),
+        ("year:≥2010", {"saga", "love"}),
+        ("year:<2018", {"love"}),
+        ("year:<=2018", {"saga", "love"}),
+        ("year:2009-2012", {"love"}),
+        ("year:2009..2012,2018", {"saga", "love"}),
+        ("score:>80", {"saga"}),
+        ("chapters:<50", {"saga"}),
+        ("volumes:5", {"saga"}),
+        ("pages:160", {"saga"}),
+        ("pages:<50", {"love"}),
+        # when it was added
+        ("added:7d", {"saga"}),
+        ("added:<2w", {"saga"}),
+        ("added:>1m", {"love", "bare"}),
+        ("added:2020-05-10", {"bare"}),
+        ("added:<2020-05-10", set()),
+        ("added:<=2020-05-10", {"bare"}),
+        ("added:>2020-05-10", {"saga", "love"}),
+        # combined
+        ("tag:isekai tag:action", {"saga"}),
+        ("tag:action,harem", {"saga", "love"}),
+        ("tag:isekai -tag:harem", {"saga"}),
+        ("-tag:harem,action", {"bare"}),
+        ("-year:>2015", {"love", "bare"}),  # no year isn't after 2015
+        ("tag:isekai saga year:>2000", {"saga"}),
+        ("dragon tag:isekai saga", {"saga"}),  # the words around a filter are one search: "dragon saga"
+        # still being typed, or can't be read
+        ("tag:", {"saga", "love", "bare"}),
+        ("saga tag:", {"saga"}),
+        ("saga year:>", {"saga"}),
+        ('tag:"', {"saga", "love", "bare"}),
+        ("year:soon", set()),
+        ("-year:soon", set()),
+        ("status:whatever", set()),
+        ("added:2020-13-40", set()),
+        ("added:>9999y", set()),
+    ],
+)
+def test_search(client, ids, q, expected):
+    assert search(client, ids, q) == expected
+
+
+def test_a_day_is_the_persons_own(client, ids):
+    """22:30 UTC is already the next day in Sofia."""
+    assert search(client, ids, "added:2020-05-11", tz="Europe/Sofia") == {"bare"}
+    assert search(client, ids, "added:2020-05-11") == set()
+
+
+def test_together_with_the_filter_window(client, ids):
+    assert search(client, ids, "tag:isekai", pub="FINISHED") == {"saga"}
+
+
+def test_pages_are_those_of_the_books_shown(client, ids):
+    with SessionLocal() as db:
+        book = db.query(Book).filter_by(series_id=ids["saga"], page_count=60).one()
+        book.hidden = True
+        db.commit()
+        try:
+            assert search(client, ids, "pages:100") == {"saga"}
+        finally:
+            book.hidden = False
+            db.commit()
+
+
+@pytest.mark.parametrize("title", ["Re:Zero", "Artist: A Story", "mytag:x", "  two  spaces ", "Title : x", ""])
+def test_a_search_without_filters_stays_as_it_is(title):
+    assert split(title) == ([], title)
+
+
+def test_split():
+    assert split('one -tag:"a, b",c piece') == (
+        [Typed("tag", [Value("a, b", True), Value("c")], exclude=True)],
+        "one piece",
+    )
+
+
+def test_too_many_filters_are_refused(client):
+    many = "tag:" + ",".join(["x"] * MAX_VALUES)
+    assert client.get("/api/series", params={"q": many}).status_code == 200
+    assert client.get("/api/series", params={"q": many + ",x"}).status_code == 422
