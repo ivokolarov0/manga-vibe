@@ -2726,3 +2726,13 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   most. Their names have a hash of the picture: an address never shows an old one, and browsers keep it for good.
 - **An own favicon stays uploaded while another is picked**, so trying MangaVibe's icon doesn't lose it.
 - **Pictures only, no SVG**: an SVG can hold scripts, and the uploads are always encoded again.
+
+## The login page's background and message (#609)
+
+- **In Settings → Accounts, kept with the name and logo** (`app/branding.py`): the login page is that plugin's, so the
+  settings show only while it's on, but the picture and the message need what the logo has: readable before logging
+  in, in backups, checked and encoded again.
+- **The message is inside the card**, over the form, not on the picture: it can be read on any picture in both themes.
+  Dimming is black in both, and only makes the card stand out.
+- **One picture for every screen**, at most 1920 pixels on its longer side: a second one for phones would save little.
+- **The page that makes the first admin has neither**, also when they were set before (e.g. an imported backup).

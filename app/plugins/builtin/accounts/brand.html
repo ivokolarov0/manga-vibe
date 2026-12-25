@@ -1,0 +1,7 @@
+<!-- the top of the login card, on the login page and in its preview in Settings: the server's own logo and name (#603;
+     the name can be empty), and the owner's `message` (#609), always as plain text -->
+<div class="brand" role="img" :aria-label="$store.app.brand.title">
+  <svg class="logo" x-show="!$store.app.brand.logo" viewBox="0 0 20 20" aria-hidden="true"><rect x="1" width="8" height="20" rx="2"/><rect x="11" width="8" height="20" rx="2"/></svg>
+  <img class="own-logo" x-show="$store.app.brand.logo" :src="$store.app.brand.logo" alt="">
+  <span x-show="$store.app.brand.name" x-text="$store.app.brand.name"></span></div>
+<p class="login-message" dir="auto" x-show="message" x-text="message"></p>

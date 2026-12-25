@@ -233,10 +233,6 @@ msgstr ""
 msgid "Activity log"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html
-msgid "Add"
-msgstr ""
-
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Add a folder"
 msgstr ""
@@ -251,6 +247,10 @@ msgstr ""
 
 #: app/web/static/js/reader.js
 msgid "Add a note"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "Add account"
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html
@@ -433,6 +433,10 @@ msgstr ""
 msgid "AniList"
 msgstr ""
 
+#: app/plugins/builtin/accounts/settings.html
+msgid "Anyone who can open this server sees the picture and the message, before logging in."
+msgstr ""
+
 #: app/plugins/builtin/mangabaka.py
 msgid "API key (optional)"
 msgstr ""
@@ -551,6 +555,10 @@ msgstr ""
 
 #: app/web/static/js/reader.js
 msgid "Back to the reading options"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "Background"
 msgstr ""
 
 #: app/plugins/web.py app/web/templates/settings/backup.html
@@ -1005,6 +1013,10 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
+#: app/plugins/builtin/accounts/settings.html
+msgid "Computer"
+msgstr ""
+
 #: app/web/static/js/kit.js
 msgid "Confirm"
 msgstr ""
@@ -1347,6 +1359,10 @@ msgstr ""
 msgid "Device default"
 msgstr ""
 
+#: app/plugins/builtin/accounts/settings.html
+msgid "Dim the background"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Disabled"
 msgstr ""
@@ -1489,6 +1505,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
 msgid "e.g. Comics"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "e.g. Welcome to our library"
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -2653,7 +2673,7 @@ msgstr ""
 msgid "Locked: they disappear until it is unlocked"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html
 msgid "Log in"
 msgstr ""
 
@@ -2671,6 +2691,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Logged out"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "Login page"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
@@ -2897,6 +2921,10 @@ msgstr ""
 
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
 msgid "Medium"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "Message"
 msgstr ""
 
 #: app/plugins/__init__.py app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
@@ -3753,6 +3781,10 @@ msgstr ""
 msgid "Optional: keeps this library private from others using the app"
 msgstr ""
 
+#: app/plugins/builtin/accounts/settings.html
+msgid "or drop one here, up to 10 MB"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Or keep the newer database: {version} may not understand what newer versions added, and parts of it can break. Updating again fixes that."
 msgstr ""
@@ -3929,6 +3961,10 @@ msgstr ""
 msgid "Permissions accepted"
 msgstr ""
 
+#: app/plugins/builtin/accounts/settings.html
+msgid "Phone"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button or F"
 msgstr ""
@@ -4037,8 +4073,20 @@ msgstr ""
 msgid "Preparing…"
 msgstr ""
 
+#: app/plugins/builtin/accounts/settings.html
+msgid "Preview"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Preview (not saved yet)"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "Preview of the login page"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "Preview on"
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
@@ -4389,8 +4437,12 @@ msgstr ""
 msgid "Renamed to {name}"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Replace"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "Replace the background"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
@@ -4557,7 +4609,7 @@ msgstr ""
 msgid "Save {book} for offline"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Saved"
 msgstr ""
 
@@ -5021,6 +5073,10 @@ msgstr[1] ""
 msgid "Show {row} on Home"
 msgstr ""
 
+#: app/plugins/builtin/accounts/settings.html
+msgid "Shown over the form, as plain text. Leave it empty for none."
+msgstr ""
+
 #: app/plugins/builtin/image_reader/__init__.py
 msgid "Shows the pages of a book: page by page or one long strip (webtoons), with zoom, swipes, tap zones, the fit and the page look. Built in."
 msgstr ""
@@ -5421,7 +5477,7 @@ msgstr ""
 msgid "The GitHub token and the plugins' secret settings (API keys, logins). Leave this off for a file you'll keep somewhere others can see it."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/accounts/accounts.js app/web/static/js/app.js
 msgid "The image is larger than 10 MB"
 msgstr ""
 
@@ -5447,6 +5503,10 @@ msgstr ""
 
 #: app/contracts/__init__.py
 msgid "The library: its filters' buttons, the cards, paging and multi-select, from MangaVibe.library"
+msgstr ""
+
+#: app/branding.py
+msgid "The message is too long"
 msgstr ""
 
 #: app/contracts/__init__.py
@@ -6159,8 +6219,16 @@ msgstr ""
 msgid "Upload"
 msgstr ""
 
+#: app/plugins/builtin/accounts/settings.html
+msgid "Upload a background"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Upload a logo"
+msgstr ""
+
+#: app/plugins/builtin/accounts/settings.html
+msgid "Upload a picture"
 msgstr ""
 
 #: app/branding.py
@@ -6199,7 +6267,7 @@ msgstr ""
 msgid "Use file name again"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Use the default"
 msgstr ""
 

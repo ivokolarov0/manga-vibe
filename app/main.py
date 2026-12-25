@@ -159,11 +159,11 @@ class _TooLarge(Exception):
 
 
 class UploadSizeLimit:
-    """Refuse oversized picture uploads (posters, the server's logo and icon) before the multipart body is
+    """Refuse oversized picture uploads (posters, the server's own pictures) before the multipart body is
     parsed and spooled to disk (the handler's own size check only runs after Starlette has stored the whole
     upload)."""
 
-    PATHS = ("/poster/upload", "/api/branding/logo", "/api/branding/icon")
+    PATHS = ("/poster/upload", "/api/branding/logo", "/api/branding/icon", "/api/branding/login")
 
     def __init__(self, app: ASGIApp, limit: int) -> None:
         self.app, self.limit = app, limit

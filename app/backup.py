@@ -9,7 +9,8 @@ The file is a .zip:
 - covers/: the posters (downloaded, uploaded or picked from a page). An uploaded one exists nowhere else.
 - custom.css: the owner's own styles.
 - translations/: the owner's own translations, <lang>.po (app/i18n.py, #508).
-- branding/: the owner's own logo and favicon (app/branding.py, #603); the name is in the database.
+- branding/: the owner's own logo, favicon and login background (app/branding.py, #603, #609); the name and the
+  login page's message are in the database.
 The manga files are not in it, nor the caches (thumbnails, resized pages: made again) or the plugins
 installed into /data/plugins (their settings are in the database; install them again).
 
@@ -238,7 +239,7 @@ def export_to(
             private = plugins.private_tables(session)
         included &= set(private)
         copy = work / DB_NAME
-        with branding.lock:  # the logo and icon the copied database names, not ones changed since
+        with branding.lock:  # the pictures the copied database names, not ones changed since
             copy_db(database.db_file(), copy)
             pictures = [(f.name, f.read_bytes()) for f in branding.files()]
         if check_database:
