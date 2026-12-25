@@ -53,6 +53,11 @@ assert.equal(picked("tag:lo|,action"), 'tag:"Love"|,action');
 assert.equal(picked("tag:l|ove dragon"), 'tag:"Love" |dragon');  // the cursor inside the value
 assert.equal(picked('tag:"slice| of life" dragon'), 'tag:"Slice of Life" |dragon');
 assert.equal(picked('tag:"slice| dragon'), 'tag:"Slice of Life" |dragon');  // no closing quote: the rest stays
+// …nor is it another value's quote
+assert.equal(picked('tag:"sl| author:"Mori Hana"'), 'tag:"Slice of Life" |author:"Mori Hana"');
+assert.equal(picked('tag:"sl| -tag:x,"Mori Hana" y'), 'tag:"Slice of Life" |-tag:x,"Mori Hana" y');
+assert.equal(picked('tag:"sl| dragon "x"'), 'tag:"Slice of Life" |dragon "x"');
+assert.equal(picked('tag:"slice of life|",action'), 'tag:"Slice of Life"|,action');
 
 // fixed values, by the value or its label
 assert.deepEqual(offered("status:on|"), ["On hold"]);

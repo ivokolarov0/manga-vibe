@@ -15,12 +15,12 @@ from datetime import date, datetime, time, timedelta, UTC
 from typing import NamedTuple
 
 from fastapi import HTTPException
-from sqlalchemy import ColumnElement, String, and_, cast, exists, false, func, literal, or_, select
+from sqlalchemy import ColumnElement, String, and_, cast, exists, false, func, or_, select
 from sqlalchemy.orm import InstrumentedAttribute
 from starlette.datastructures import QueryParams
 
 from app.plugins.query import ListQuery, time_zone
-from app.plugins.sdk import ART_ROLES, N_, Book, Series, SeriesTag, Tag, content_rating, t
+from app.plugins.sdk import ART_ROLES, N_, Book, Series, SeriesTag, Tag, content_rating, creators, t
 
 MAX_VALUES = 50  # in one search: SQLite refuses a query with too many conditions
 
@@ -89,24 +89,29 @@ def by_genre(asked: Asked, value: Value) -> ColumnElement[bool]:
     )
 
 
-def by_person(value: Value, roles: Iterable[str] = ()) -> ColumnElement[bool]:
-    """One of Series.authors ([{name, role}]), with one of these roles if any are given. A role can be
-    several: "Story & Art, Translator"."""
-    people = func.json_each(Series.authors).table_valued("value").alias("people")
-    name = func.json_extract(people.c.value, "$.name", type_=String)
-    role = literal(", ") + func.lower(func.coalesce(func.json_extract(people.c.value, "$.role"), "")) + ","
-    conds = [named(name, value)]
-    if roles:
-        conds.append(or_(*[role.contains(f", {r},") for r in roles]))
-    return exists().select_from(people).where(*conds)
+def by_person(asked: Asked, value: Value, art: bool = False) -> ColumnElement[bool]:
+    """One of the series' creators (Series.authors, [{name, role}], without translators and other staff), with
+    art only who drew it. creators() says what a role text ("Story & Art, Translator") makes someone, the
+    same as for the names suggested (GET /api/authors), so a name finds as many series as it says there."""
+    people = func.json_each(Series.authors).table_valued("value", joins_implicitly=True).alias("people")
+    name = named(func.trim(func.json_extract(people.c.value, "$.name"), type_=String), value)
+    role = func.coalesce(func.json_extract(people.c.value, "$.role"), "", type_=String)
+
+    def counts(text: str) -> bool:
+        found = creators([{"name": "-", "role": text}])
+        return bool(found) and (not art or any(r.lower() in ART_ROLES for r in found[0]["roles"]))
+
+    # the role texts these people have: a few, so checked here and not for each series in SQL
+    texts = asked.lq.db.scalars(select(role).select_from(Series, people).where(name).distinct())
+    return exists().select_from(people).where(name, role.in_([x for x in texts if counts(x)]))
 
 
 def by_author(asked: Asked, value: Value) -> ColumnElement[bool]:
-    return by_person(value)
+    return by_person(asked, value)
 
 
 def by_artist(asked: Asked, value: Value) -> ColumnElement[bool]:
-    return by_person(value, ART_ROLES)
+    return by_person(asked, value, art=True)
 
 
 def plain(text: str) -> str:

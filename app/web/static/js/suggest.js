@@ -30,8 +30,10 @@ function spot(text, caret, fields) {
   const value = new RegExp(`(?:^|\\s)-?(${names}):(?:${VALUE},)*([${Q}][^${Q}]*|[^\\s,${Q}][^\\s,]*|)$`, "iu").exec(before);
   if (value) {
     const quoted = !!value[2] && Q.includes(value[2][0]);
-    // the rest of the value, when the cursor is inside it
-    const rest = (quoted ? new RegExp(`^[^${Q}]*[${Q}]`, "u") : /^[^\s,]*/).exec(after);
+    // the rest of the value, when the cursor is inside it: up to its closing quote, which ends a word (another
+    // value's opening quote doesn't) and has no other filter before it
+    let rest = (quoted ? new RegExp(`^(?:[^${Q}]*[^${Q}\\s])?[${Q}](?=[\\s,]|$)`, "u") : /^[^\s,]*/).exec(after);
+    if (quoted && rest && new RegExp(`\\s-?(?:${names}):`, "iu").test(rest[0])) rest = null;
     return { field: fields.find((f) => wordsOf(f).includes(value[1].toLowerCase())), quoted,
       part: quoted ? value[2].slice(1) : value[2], from: caret - value[2].length, to: caret + (rest ? rest[0].length : 0) };
   }
@@ -107,11 +109,14 @@ function attach({ bar, box, input, fields, load }) {
       el.scrollIntoView({ block: "nearest" });
     } else input.removeAttribute("aria-activedescendant");
   }
-  function close() {
-    asked++;  // names still on their way don't open it again
+  function hide() {
     pop.hidden = true;
     input.setAttribute("aria-expanded", "false");
     mark(-1);
+  }
+  function close() {
+    asked++;  // names still on their way don't open it again
+    hide();
   }
   // as wide as the field, and no taller than what's left of the screen (a phone's keyboard takes its part)
   function place() {
@@ -142,6 +147,7 @@ function attach({ bar, box, input, fields, load }) {
     at = document.activeElement === input ? spot(input.value, input.selectionStart ?? input.value.length, all) : null;
     if (!at) return close();
     if (!at.field?.source) return show(at.field && !at.field.options ? [] : choices(at, all), at.field ? example(at.field) : "");
+    hide();  // the choices there were for what was typed before. Names already here come before the next paint
     const names = await load(at.field.source);
     if (mine === asked) show(choices(at, all, names), "");
   }
@@ -154,7 +160,9 @@ function attach({ bar, box, input, fields, load }) {
   }
 
   input.addEventListener("input", refresh);
-  input.addEventListener("focus", refresh);
+  // a moment later: the clear button empties the search and gives the field the focus, and Alpine writes the
+  // empty text in it only after that
+  input.addEventListener("focus", () => setTimeout(refresh));
   input.addEventListener("click", refresh);
   input.addEventListener("blur", close);
   input.addEventListener("keyup", (e) => {

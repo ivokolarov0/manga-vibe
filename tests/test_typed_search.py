@@ -45,7 +45,13 @@ SERIES = {
         "tags": ["Boys' Love", "Isekai", "Male Harem"],
         "pages": [20],
     },
-    "bare": {"title_english": None, "added_at": datetime(2020, 5, 10, 22, 30), "tags": ["Love"], "pages": []},
+    "bare": {
+        "title_english": None,
+        "authors": [{"name": "Tom Inker", "role": "Art (vol 1-3)"}, {"name": " Kai Norole ", "role": ""}],
+        "added_at": datetime(2020, 5, 10, 22, 30),
+        "tags": ["Love"],
+        "pages": [],
+    },
 }
 
 
@@ -130,7 +136,10 @@ def search(client, ids, q, **params):
         ('author:"mori hana"', {"saga"}),
         ("artist:mori", {"saga"}),
         ("artist:ito", {"love"}),
-        ("artist:tom", set()),
+        ("artist:tom", {"bare"}),  # a note in the role there; other staff in "saga"
+        ("author:tom", {"bare"}),
+        ('author:"Kai Norole"', {"bare"}),
+        ("artist:kai", set()),
         # options
         ("pub:finished", {"saga"}),
         ("pub:rel", {"love"}),
@@ -265,7 +274,7 @@ def test_a_name_finds_as_many_as_its_suggestion_says(client, ids):
 
 def test_artists(client, ids):
     drew = {a["name"] for a in client.get("/api/authors", params={"art": True}).json()}
-    assert {"Mori Hana", "Ito Rin"} <= drew and not {"Mori Hanae", "Tom Inker"} & drew
+    assert {"Mori Hana", "Ito Rin", "Tom Inker"} <= drew and not {"Mori Hanae", "Kai Norole"} & drew
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
