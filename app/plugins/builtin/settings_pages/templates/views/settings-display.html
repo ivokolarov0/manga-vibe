@@ -6,6 +6,7 @@
           <h2>{{ t("Display") }}</h2>
           <!-- part of the page's settings, in cards by their group (SETTING_ROWS in app.js) -->
           {{ setting_groups("displayRows") }}
+          {% include "settings/menu.html" %}
           <!-- the Home page's rows (#291): everyone's own order and which show; homeSettings() in app.js -->
           <div class="settings-group home-settings" x-data="homeSettings()">
             <h3>{{ t("Home page") }}</h3>

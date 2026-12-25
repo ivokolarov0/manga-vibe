@@ -2753,3 +2753,19 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **At most 20 per person**, and the cards of all of them are made together: a further row costs its own lookup.
 - **Picking the filters is the library itself with a bar above it**, not a second filter form in Settings.
 - **Saved searches stays a plugin apart**: it can add a row with `MangaVibe.home.addRow()`.
+
+## A menu of your own (#606)
+
+- **An entry is a box in the `nav-items` slot, known by its plugin's id**, so the plugins there are need no change and a
+  group like the libraries moves as one. The nav asks for all of them with `nav_items()` (Plugin API 101).
+- **The server draws them in the person's order**, so nothing jumps while the page starts; the page then moves the same
+  boxes (not copies), in the DOM and not with CSS `order`: Tab and screen readers follow what's seen.
+- **Phones: five in the bar, the rest behind More.** Settings is never put there, whatever its place in the order: it has
+  the Needs attention count, and it's the way back. Plugins' entries, hidden on phones before, are now in the
+  bar or under More. The libraries stay out of both: the library page has their tabs there.
+- **A new entry is at the end, but over Settings** while Settings is the last, as it is until somebody moves it.
+- **Apart from `/api/settings`** (`/api/menu`), and nobody starts with the owner's, unlike other personal settings: a name or
+  a link could tell what that person may not see. For the same reason it's empty before the login, everyone's
+  links too: the page itself is public.
+- **"Use the default" keeps the links and the first page**, and can be undone: only order, names and hidden go back.
+- **Links are checked by the server** (http and https only, also when read back from a backup), not only in the dialog.

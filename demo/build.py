@@ -495,6 +495,7 @@ def record(rec: Recorder) -> None:
         "/custom.css",
         "/manifest.json",
         "/api/settings",
+        "/api/menu",
         "/api/plugins",
         "/api/library/schema",
         "/api/libraries",

@@ -37,7 +37,20 @@ from app import (
     update_notices,
     updater,
 )
-from app.api import attention, backup, bookmarks, books, branding, edit, home, notifications, series, system, update
+from app.api import (
+    attention,
+    backup,
+    bookmarks,
+    books,
+    branding,
+    edit,
+    home,
+    menu,
+    notifications,
+    series,
+    system,
+    update,
+)
 from app.api.common import has_etag
 from app.guards import HostGuard
 from app.lanes import QuickLane
@@ -347,6 +360,7 @@ app.include_router(edit.router)
 app.include_router(update.router)
 app.include_router(backup.router)
 app.include_router(home.router)
+app.include_router(menu.router)
 app.include_router(bookmarks.router)
 app.include_router(notifications.router)
 app.include_router(branding.router)

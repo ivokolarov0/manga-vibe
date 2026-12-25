@@ -1403,7 +1403,7 @@ the same as a string. The names are listed in [PLUGINS.md](PLUGINS.md#icons).
 | `folder-row` | each folder in Settings → Library folders |
 | `attention-note` | under a Needs attention list's explanation |
 | `topbar` | the top bar, before Settings |
-| `nav-items` | the Sidebar's column, after Library and Continue (give your markup `x-data`) |
+| `nav-items` | the menu, after Library and Continue (give your markup `x-data`): one entry, which each person can move, hide and rename |
 | `sheets` | the end of the page, for sheets and dialogs |
 
 ### A row on the Home page

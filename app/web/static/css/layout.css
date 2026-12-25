@@ -241,6 +241,174 @@
     }
   }
 
+  /* ---- the menu's entries (#606): nav_items() in ui/macros.html, arrangeMenu() in app.js ---- */
+  .nav-item {
+    display: contents;
+  }
+
+  /* plugins' titled groups (the libraries) are for a column, the Sidebar's */
+  #bottomnav .nav-section {
+    display: none;
+  }
+
+  /* plugins hide their entry in the bar on phones, from when it had no room for more: arrangeMenu() puts there
+     only what fits (!important: their CSS is outside the layers). One the plugin itself hides (x-show) stays so */
+  #bottomnav .plugin-ui.in-bar > :is(a, button.nav-entry):not([style*="display: none"]) {
+    display: grid !important;
+
+    [data-nav="top"] & {
+      display: flex !important;
+    }
+
+    @media (min-width: 900px) {
+      .sidebar & {
+        display: flex !important;
+      }
+    }
+  }
+
+  /* links wait for arrangeMenu() to say whether they fit in the bar, so it isn't too full at first */
+  @media (width < 900px) {
+    #bottomnav [data-link]:not(.in-bar) {
+      display: none;
+    }
+  }
+
+  /* an entry that's a button (it does something rather than open a page) looks like the links */
+  #bottomnav button.nav-entry {
+    background: none;
+    border: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* the open page is one of those under More */
+  :root:has(#nav-more-list .active) #nav-more-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* tabs under the top bar scroll sideways on a phone: More stays at the edge, only its icon */
+  @media (width < 700px) {
+    [data-nav="top"] #bottomnav #nav-more-btn {
+      position: sticky;
+      right: 0;
+      z-index: 1;  /* over the Settings count passing under it */
+      flex: none;
+      min-width: 44px;
+      padding: 0 8px;
+      background: var(--bg);
+
+      & .nav-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+      }
+    }
+  }
+
+  /* the More sheet: a row for each entry */
+  #nav-more-list {
+    display: grid;
+    gap: 4px;
+
+    & > [hidden] {
+      display: none;
+    }
+
+    & :is(a, button.nav-entry) {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 48px;
+      padding: 0 12px;
+      background: none;
+      border: 0;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+
+      &.active {
+        background: var(--accent-soft);
+      }
+
+      @media (hover: hover) {
+        &:not(.active):hover {
+          background: var(--hover);
+        }
+      }
+    }
+
+    & .nav-ic {
+      flex: none;
+      color: var(--muted);
+
+      & .ic {
+        display: block;
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    & .active .nav-ic {
+      color: var(--accent);
+    }
+
+    & .nav-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & .nav-num {
+      margin-left: auto;
+      color: var(--muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* the dialog for a link of one's own */
+  .menu-link {
+    display: grid;
+    gap: 12px;
+
+    & h3 {
+      margin: 0;
+    }
+  }
+
+  .menu-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 6px;
+
+    & button {
+      display: grid;
+      place-items: center;
+      height: 44px;
+      padding: 0;
+      background: var(--surface2);
+      border: 1px solid transparent;
+      border-radius: 12px;
+
+      &.on {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      & .ic {
+        width: 20px;
+        height: 20px;
+      }
+    }
+  }
+
   /* the bar at the bottom: a rounded glass bar floating over the page, clear of the edges (redesign #303) */
   #bottomnav {
     position: fixed;

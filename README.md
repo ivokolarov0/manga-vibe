@@ -127,6 +127,8 @@ Open a drawer to see what's inside:
   collections (finished series with volumes missing); **sort** by title, date added, last updated,
   last read, score, year or unread count, or shuffle them.
 - **Your own rows on Home**: turn any filter and sort into a row, e.g. "Unread horror" (⋯ → Add to Home).
+- **Your own menu**: put its entries in your order, hide or rename them, add links (e.g. to Jellyfin) and pick the page
+  MangaVibe opens on (Settings → Display → Menu).
 - **Continue**: everything you're in the middle of, to pick up where you left off.
 - **Reading status** worked out from your progress (reading, completed, …), or set by hand, plus
   favorites. Mark a book read or unread, or everything before it.

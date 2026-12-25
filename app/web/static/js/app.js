@@ -213,11 +213,22 @@ document.addEventListener("alpine:init", () => {
     pluginSlots: filledSlots(),  // the page's slots plugins put something in (see window.MangaVibe)
     // the server's name ("" for none), title (never empty), logo and favicon (app/branding.py, #603); showBrand()
     brand: window.MV_BRAND,
-    view: null,          // home | library | series | continue | settings | read | p (a plugin's page)
+    // the person's menu (#606, app/api/menu.py state()): { order, hidden, names, links, start, icons }. Change it
+    // with setMenu(), which arranges the nav's entries too
+    menu: window.MV_MENU,
+    menuItems: null,     // its entries as they are in the nav (arrangeMenu); null: the nav doesn't use nav_items()
+    menuMore: false,     // the bar has no room for all of them: the More button shows
+    menuLink: null,      // the link being added ({}) or changed (one of menu.links), in its dialog (menuLink())
+    // what screen readers and the tooltip say for Settings when it has another name in the menu
+    get settingsName() {
+      const name = this.menu.names.settings || t("Settings");
+      return this.attentionCount ? t("{name} ({n} need attention)", { name, n: this.attentionCount }) : name;
+    },
+    view: null,         // home | library | series | continue | settings | read | p (a plugin's page)
     id: null,            // series id for the series page
     params: {},          // query params of the current route
     query: "",           // raw query string (library filters)
-    sheet: null,         // which bottom sheet is open: "filter" | "sort" | "letter" | null
+    sheet: null,         // which bottom sheet is open: "filter" | "sort" | "letter" | "menu" (the bar's More) | null
     folderPicker: false,
     fix: { open: false, seriesId: null, onDone: null },
     edit: { open: false, seriesId: null, onDone: null, tab: "info" },
@@ -372,7 +383,10 @@ document.addEventListener("alpine:init", () => {
     else if (r.right > n.right) nav.scrollLeft += r.right - n.right + 16;
   }
   const bottomNav = document.getElementById("bottomnav");
-  if (bottomNav) new ResizeObserver(() => requestAnimationFrame(navTabInView)).observe(bottomNav);
+  // the menu's entries go where the person put them (arrangeMenu) before this: a bar that became smaller has
+  // room for fewer
+  if (bottomNav) new ResizeObserver(() => requestAnimationFrame(() => { arrangeMenu(); navTabInView(); })).observe(bottomNav);
+  watchMenu();
 
   /* the badge polls a cheap count; the full lists (all books, for gaps) only load inside Settings */
   async function refreshAttentionCount() {
@@ -402,6 +416,8 @@ document.addEventListener("alpine:init", () => {
     await emitPlugins("start");
     if (!Alpine.store("app").lib.plugin) await loadLibrarySchema();  // e.g. only now logged in (accounts)
     api("/api/providers").then((p) => (Alpine.store("app").providers = p)).catch(() => {});
+    // opened without an address: the page the person picked (#606). #/ is Home, for them too
+    if (location.hash.length < 2) history.replaceState(history.state, "", startAddress());
     route();
     refreshAttentionCount();
     setInterval(refreshAttentionCount, 60000);
@@ -1686,6 +1702,190 @@ window.MangaVibe = {
   },
 };
 
+/* ---------------- the menu (issue #606, app/api/menu.py) ----------------
+   The nav (view:nav) draws the entries with nav_items(), in the person's order, each in a box of its own: the
+   app's and the person's links in a .nav-item, a plugin's in its .plugin-ui. arrangeMenu() keeps them as
+   $store.app.menu says when that changes, a plugin is switched on or off, or an entry shows or hides itself; and
+   it moves what a bar (phones) has no room for into the More sheet. The boxes themselves move, so a plugin's
+   entry works the same wherever it is. */
+const BAR_ROOM = 5;  // entries in the bar at the bottom, the More button included
+const MENU_ALWAYS = ["home", "settings"];  // never hidden (ALWAYS in app/api/menu.py)
+const menuNames = new WeakMap();  // a plugin's entry's name element -> { own, shown }: what the plugin wrote, what's there
+
+const menuId = (box) => box.dataset.navId || `plugin:${box.dataset.plugin}`;
+// a plugin's entry that isn't there now (its x-show is off), e.g. the libraries while there are none
+const menuBlank = (box) => ![...box.children].some((el) =>
+  !el.matches("template, script, style, [x-cloak]") && el.style.display !== "none");
+
+// the entries there are (ids, in the default order) as the person ordered them: arranged() in app/api/menu.py
+function menuOrder(ids, order) {
+  const known = order.filter((id) => ids.includes(id)), fresh = ids.filter((id) => !known.includes(id));
+  return known.at(-1) === "settings" ? [...known.slice(0, -1), ...fresh, "settings"] : [...known, ...fresh];
+}
+
+// Alpine mustn't see these: it would take the entry down and set it up again. moveBefore() keeps the focus in it
+function putMenuBox(parent, box, before = null) {
+  Alpine.mutateDom(() => (parent.moveBefore && box.isConnected ? parent.moveBefore(box, before) : parent.insertBefore(box, before)));
+}
+
+function newMenuLink(id) {
+  const box = Object.assign(document.createElement("div"), { className: "nav-item",
+    innerHTML: `<a target="_blank" rel="noopener noreferrer"><span class="nav-ic">${icon("external")}</span><span class="nav-label"></span></a>` });
+  box.dataset.navId = id;
+  box.dataset.link = "";
+  return box;
+}
+
+// write the entry's name (the person's, else its own) and give back its own
+function nameMenuBox(box, name) {
+  const el = box.querySelector(".nav-section-head span, .nav-label");
+  if (!el) return box.dataset.name || box.dataset.plugin || "";
+  let own = box.dataset.name;
+  if (own === undefined) {  // a plugin's: what's in it, unless that's the name written here before
+    const before = menuNames.get(el);
+    own = before && el.textContent === before.shown ? before.own : el.textContent;
+  }
+  const shown = name || own;
+  if (el.textContent !== shown) el.textContent = shown;
+  menuNames.set(el, { own, shown });
+  return own;
+}
+
+function arrangeMenu() {
+  const app = Alpine.store("app"), { order, hidden, names, links } = app.menu;
+  const host = document.querySelector("[data-menu]"), more = document.getElementById("nav-more-list");
+  const nav = host?.closest("nav");
+  if (!nav || !more) return;  // a nav from before nav_items() (Plugin API 101): Settings says so
+  const boxes = new Map([...host.children, ...more.children].map((box) => [menuId(box), box]));
+  for (const [id, box] of boxes) {
+    if (!("link" in box.dataset) || links.some((l) => l.id === id)) continue;
+    box.remove();
+    boxes.delete(id);
+  }
+  links.forEach((l, i) => {
+    if (!boxes.has(l.id)) {
+      boxes.set(l.id, newMenuLink(l.id));
+      putMenuBox(host, boxes.get(l.id));
+    }
+    const box = boxes.get(l.id), a = box.querySelector("a"), use = box.querySelector("use");
+    if (a.getAttribute("href") !== l.url) a.setAttribute("href", l.url);
+    if (use.getAttribute("href") !== `#i-${l.icon}`) use.setAttribute("href", `#i-${l.icon}`);
+    box.dataset.name = l.name;
+    box.dataset.rank = i;
+  });
+  // the default order: the app's, the plugins' (by the order they ask for), the links, Settings
+  const place = (box) => {
+    const at = ["home", "library", "continue"].indexOf(box.dataset.navId);
+    const rank = +(box.dataset.rank ?? 999);
+    return at >= 0 ? [at, 0, 0] : box.dataset.plugin ? [3, +(box.dataset.order ?? 50), rank]
+      : "link" in box.dataset ? [4, 0, rank] : [5, 0, 0];
+  };
+  const byPlace = [...boxes].map(([id, box]) => [id, place(box)])
+    .sort(([, a], [, b]) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map(([id]) => id);
+  const ids = menuOrder(byPlace, order);
+  const items = ids.map((id) => {
+    const box = boxes.get(id), own = nameMenuBox(box, names[id]), group = !!box.querySelector(":scope > .nav-section");
+    const use = group ? null : box.querySelector(".nav-ic use");  // a group has none of its own, only its entries
+    return { id, own, name: names[id] || own, blank: menuBlank(box), group, plugin: box.dataset.plugin || "",
+      hidden: hidden.includes(id) && !MENU_ALWAYS.includes(id),
+      icon: use?.getAttribute("href")?.replace("#i-", "") || "list" };
+  });
+  // a bar has room for a few: the rest, but never Settings, goes behind More. Groups show in a column only. Not
+  // worked out while the nav is hidden (the reader): it's done when it shows again and so gets a size
+  let rest = [...more.children].map(menuId);
+  if (nav.clientWidth) {
+    const bar = getComputedStyle(nav).flexDirection !== "column";
+    const wide = document.documentElement.dataset.nav === "top" ? Math.floor(nav.clientWidth / 130) : 0;
+    const room = Math.max(BAR_ROOM, wide), inBar = items.filter((x) => !x.hidden && !x.blank && !x.group);
+    const fixed = inBar.some((x) => x.id === "settings") ? 2 : 1;  // More, and Settings
+    rest = bar && inBar.length > room
+      ? inBar.filter((x) => x.id !== "settings").slice(room - fixed).map((x) => x.id) : [];
+  }
+  const line = (parent, wanted) => wanted.forEach((id, i) => {
+    const box = boxes.get(id);
+    if (parent.children[i] !== box) putMenuBox(parent, box, parent.children[i] || null);
+    box.classList.toggle("in-bar", parent === host);  // layout.css: shown there, whatever the plugin's own CSS says
+  });
+  line(more, ids.filter((id) => rest.includes(id)));
+  line(host, ids.filter((id) => !rest.includes(id)));
+  for (const x of items) if (boxes.get(x.id).hidden !== x.hidden) boxes.get(x.id).hidden = x.hidden;
+  app.menuMore = rest.length > 0;
+  if (!rest.length && app.sheet === "menu") app.sheet = null;  // e.g. the window got wider
+  const shown = items.filter((x) => !x.blank);
+  if (JSON.stringify(shown) !== JSON.stringify(app.menuItems)) app.menuItems = shown;
+}
+
+// arrange them now, and again when an entry comes, goes, shows, hides or writes another name (a plugin's). What
+// arrangeMenu() itself changes brings it back here once, where it finds everything in place
+function watchMenu() {
+  arrangeMenu();
+  const watch = new MutationObserver(arrangeMenu);
+  for (const el of [document.querySelector("[data-menu]"), document.getElementById("nav-more-list")]) {
+    if (el) watch.observe(el, { subtree: true, childList: true, characterData: true, attributeFilter: ["style", "x-cloak"] });
+  }
+}
+
+function setMenu(menu) {
+  Alpine.store("app").menu = menu;
+  arrangeMenu();
+}
+
+// Every change to the menu goes to the server through here, one after the other. Each answer is the whole menu, so
+// only the newest change's is shown: an older one would undo what was changed since. A failed one shows what the
+// server has and throws. holdMenu(): no answer to what was asked before now is shown (a drag has begun)
+let menuSaves = Promise.resolve(), menuAsked = 0;
+const holdMenu = () => ++menuAsked;
+function saveMenu(ask) {
+  const mine = ++menuAsked;
+  const save = menuSaves.then(async () => {
+    try {
+      const menu = await ask();
+      if (mine === menuAsked) setMenu(menu);
+    } catch (e) {
+      const menu = await api("/api/menu").catch(() => null);
+      if (menu && mine === menuAsked) setMenu(menu);
+      throw e;
+    }
+  });
+  menuSaves = save.catch(() => {});  // the next one goes on after a failed one
+  return save;
+}
+
+// the page MangaVibe opens on: Home when the one picked is gone (its plugin is off)
+function startAddress() {
+  const app = Alpine.store("app"), start = app.menu.start;
+  if (start === "library" || start === "continue") return `#/${start}`;
+  return start.startsWith("p/") && app.pages.some((p) => p.key === start.slice(2)) ? `#/${start}` : "#/";
+}
+
+/* The dialog for a link in the menu (sheets/menu.html): $store.app.menuLink is the one being changed, or {} for a
+   new one. The server checks the address (clean_url in app/api/menu.py). */
+function menuLink() {
+  return {
+    name: "", url: "", icon: "external", everyone: false, error: "", busy: false,
+    get link() { return this.$store.app.menuLink; },
+    init() {
+      this.$watch("$store.app.menuLink", (l) => l && Object.assign(this, { name: l.name || "", url: l.url || "",
+        icon: l.icon || "external", everyone: false, error: "", busy: false }));
+    },
+    close() { this.$store.app.menuLink = null; },
+    async save() {
+      if (this.busy) return;
+      this.busy = true;
+      this.error = "";
+      const { id } = this.link, body = { name: this.name, url: this.url, icon: this.icon };
+      try {
+        const everyone = this.everyone;
+        await saveMenu(() => api(`/api/menu/links${id ? `/${id}` : ""}`, id ? { method: "PATCH", body }
+          : { method: "POST", body: { ...body, everyone } }));
+        this.close();
+        toast(id ? t("Saved") : t("“{name}” is in the menu now", { name: body.name.trim() }));
+      } catch (e) { this.error = e.message; }
+      this.busy = false;
+    },
+  };
+}
+
 /* ---------------- plugins' own pages (#/p/<key>, Plugin API 66, issue #434) ----------------
    Each running plugin's Plugin.pages, its markup in the "pages" slot (app/plugins/web.py pages_markup), shown
    while `page` is its key. An address no running plugin has says the page isn't available. */
@@ -1754,7 +1954,8 @@ function eachRoot(fn, root = document) {
 
 function filledSlots() {
   const out = new Set();
-  eachRoot((root) => root.querySelectorAll(".plugin-slot").forEach((s) => s.children.length && out.add(s.dataset.slot)));
+  // (.plugin-ui: the menu's slot has the app's own entries in it too)
+  eachRoot((root) => root.querySelectorAll(".plugin-slot").forEach((s) => s.querySelector(".plugin-ui") && out.add(s.dataset.slot)));
   return [...out];
 }
 
@@ -2907,6 +3108,101 @@ function homeSettings() {
       this.dragging = null;
       if (!s) return;
       this.saveLayout(t("Moved: {row} is number {n} now", { row: s.title, n: fmtNum(this.sections.indexOf(s) + 1) }));
+    },
+  };
+}
+
+/* Settings → Display → Menu (#606): each person's own. The rows are the nav's entries ($store.app.menuItems), so
+   the menu itself follows every change at once, also while a row is dragged; then it's saved (PUT /api/menu). */
+function menuSettings() {
+  return {
+    dragging: null,  // the id of the row being dragged
+    get menu() { return this.$store.app.menu; },
+    get items() { return this.$store.app.menuItems || []; },
+    get usual() { return !this.menu.order.length && !this.menu.hidden.length && !Object.keys(this.menu.names).length; },
+    link(s) { return this.menu.links.find((l) => l.id === s.id); },
+    mayEdit(s) { const l = this.link(s); return !!l && (!l.everyone || this.$store.app.admin); },
+    hint(s) {
+      const l = this.link(s);
+      return [s.hidden && t("Hidden"), s.name !== s.own && s.own, l && l.url, l?.everyone && this.$store.app.accounts && t("For everyone"),
+        s.plugin && t("From a plugin"), s.group && t("In the sidebar only, not in the bar on phones")].filter(Boolean).join(" · ");
+    },
+    async send(ask, message, action = null) {
+      try {
+        await saveMenu(ask);
+        toast(message, 3000, "", action);
+      } catch (e) { toast(e.message, 6000, "error"); }
+    },
+    change(patch, message = t("Saved"), action = null) {
+      setMenu({ ...this.menu, ...patch });
+      return this.send(() => api("/api/menu", { method: "PUT", body: patch }), message, action);
+    },
+    // the whole order with the rows in this one: an entry that isn't there now (its plugin is off) keeps its place
+    orderWith(ids) {
+      const next = [...ids], out = this.menu.order.map((id) => (ids.includes(id) ? next.shift() : id));
+      return [...out, ...next];
+    },
+    moved(id) {
+      const i = this.items.findIndex((x) => x.id === id);
+      return t("Moved: {row} is number {n} now", { row: this.items[i]?.name || "", n: fmtNum(i + 1) });
+    },
+    move(i, by) {
+      const ids = this.items.map((x) => x.id), j = i + by;
+      if (j < 0 || j >= ids.length) return;
+      const [id] = ids.splice(i, 1);
+      ids.splice(j, 0, id);
+      setMenu({ ...this.menu, order: this.orderWith(ids) });
+      this.change({ order: this.menu.order }, this.moved(id));
+    },
+    toggle(s) {
+      const hidden = this.menu.hidden.filter((id) => id !== s.id);
+      this.change({ hidden: s.hidden ? hidden : [...hidden, s.id] },
+        s.hidden ? t("{row} shows in the menu", { row: s.name }) : t("{row} is hidden in the menu", { row: s.name }));
+    },
+    async rename(s) {
+      const name = await kit.prompt({ title: t("Rename “{row}”", { row: s.own }), label: t("Name"), value: s.name, required: false,
+        text: t("Leave it empty for the original name."), confirm: t("Rename"),
+        check: (v) => (v.trim().length > 40 ? t("At most {n} characters", { n: 40 }) : "") });
+      if (name === null) return;
+      const { [s.id]: _, ...names } = this.menu.names, typed = name.trim();
+      await this.change({ names: typed && typed !== s.own ? { ...names, [s.id]: typed } : names });
+    },
+    addLink() { this.$store.app.menuLink = {}; },
+    editLink(s) { this.$store.app.menuLink = { ...this.link(s) }; },
+    async removeLink(s) {
+      if (!await kit.confirm({ title: t("Remove the link “{row}”?", { row: s.name }), confirm: t("Remove"), danger: true,
+        text: this.link(s)?.everyone ? t("It goes from everyone's menu.") : "" })) return;
+      await this.send(() => api(`/api/menu/links/${s.id}`, { method: "DELETE" }), t("Removed"));
+    },
+    // the links stay: they're at the end again. With Undo rather than a question
+    useDefault() {
+      const { order, hidden, names } = this.menu;
+      this.change({ order: [], hidden: [], names: {} }, t("The menu is as it was at first"),
+        { label: t("Undo"), run: () => this.change({ order, hidden, names }) });
+    },
+    // the first page: the app's three and the plugins' pages; one that's gone is still named, Home opens then
+    get starts() {
+      const pages = this.$store.app.pages.map((p) => [`p/${p.key}`, p.label]);
+      const all = [["home", t("Home")], ["library", t("Library")], ["continue", t("Continue")], ...pages];
+      const { start } = this.menu;
+      return all.some(([v]) => v === start) ? all : [...all, [start, t("A plugin's page that isn't there now: Home opens")]];
+    },
+    dragStart(e, s) {
+      this.dragging = s.id;
+      holdMenu();  // an answer on its way would put the old order back under the drag; dropping saves and shows it all
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", s.name);  // Firefox starts no drag without data
+    },
+    dragOver(s) {
+      const ids = this.items.map((x) => x.id), from = ids.indexOf(this.dragging), to = ids.indexOf(s.id);
+      if (from < 0 || from === to) return;
+      ids.splice(to, 0, ...ids.splice(from, 1));
+      setMenu({ ...this.menu, order: this.orderWith(ids) });
+    },
+    dragEnd() {
+      const id = this.dragging;
+      this.dragging = null;
+      if (id !== null) this.change({ order: this.menu.order }, this.moved(id));
     },
   };
 }

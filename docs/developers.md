@@ -245,7 +245,8 @@ app/direction.py        how a series reads, paged or vertical (its own, a plugin
 app/scanner/            parser.py (file names), archives.py (reading), walker.py (scanning)
 app/api/                series.py, books.py, system.py, filters.py (what a list shows, with the plugins' say),
                         cards.py (a series' card, in the library and on Home), setting_rules.py (what each
-                        setting can be), home.py and home_rows.py (Home's rows, and the ones people make)
+                        setting can be), home.py and home_rows.py (Home's rows, and the ones people make),
+                        menu.py (each person's menu, links and first page)
 app/plugins/            plugin system; web.py: plugins' own API, UI (page slots, scripts) and middleware
 app/plugins/builtin/    plugins that come with the app, each doing a job another plugin can take over:
                         the views (cards, library_page, continue_page, series_page, nav, dialogs,
