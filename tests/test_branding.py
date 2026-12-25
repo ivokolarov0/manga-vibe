@@ -7,10 +7,10 @@ import zipfile
 
 import pytest
 from fastapi.testclient import TestClient
-from PIL import Image
+from PIL import Image, ImageCms
 
 from app import backup, branding
-from app.db import SessionLocal
+from app.db import SessionLocal, get_setting
 from app.models import Setting
 from tests.conftest import found, pixel, png
 from tests.test_accounts import A, accounts_on  # noqa: F401 - a fixture
@@ -128,7 +128,9 @@ def test_only_real_pictures(client):
     for data in (b"", b"not a picture", svg, png((1, 2, 3))[:200]):
         assert upload(client, "logo", data).status_code == 400
         assert upload(client, "icon", data).status_code == 400
+        assert upload(client, "login", data).status_code == 400
     assert upload(client, "logo", b"x" * (11 * 1024 * 1024)).status_code == 413
+    assert upload(client, "login", b"x" * (11 * 1024 * 1024)).status_code == 413
     assert client.get(B).json()["logo"] is None and branding.files() == []
 
 
@@ -160,22 +162,105 @@ def test_only_admins_change_it_and_the_login_page_shows_it(client, accounts_on):
     assert client.get(B).json() == s
 
 
+def test_the_login_page_as_it_comes(client):
+    s = client.get(B).json()
+    assert (s["login_picture"], s["login_dim"], s["login_message"]) == (None, branding.DEFAULT_DIM, "")
+    assert client.get("/branding/login.webp").status_code == 404
+
+
+def test_a_login_background_is_made_smaller_and_can_be_taken_away(client):
+    logo = upload(client, "logo", png((200, 0, 0))).json()["logo"]
+    s = upload(client, "login", png((0, 0, 200), (4000, 2000))).json()
+    im = picture(client, s["login_picture"])
+    assert im.format == "WEBP" and im.size == (1920, 960)
+    assert "immutable" in client.get(s["login_picture"]).headers["cache-control"]
+    assert s["logo"] == logo and s["icon"] == "default"
+    s = client.delete(f"{B}/login").json()
+    assert s["login_picture"] is None and s["logo"] == logo
+    assert [f.name[:5] for f in branding.files()] == ["logo-"]
+    assert client.delete(f"{B}/icon").status_code == 422  # only these two
+
+
+def test_the_login_message_is_plain_text_with_its_line_breaks(client):
+    text = "  Welcome <b>to</b>  our library \r\n\r\n\r\n\r\nAsk Alex</script>\n"
+    s = client.put(B, json={"login_message": text}).json()
+    assert s["login_message"] == "Welcome <b>to</b> our library\n\nAsk Alex</script>"
+    page = client.get("/").text
+    assert "<b>to</b>" not in page and "Ask Alex</script>" not in page
+    assert client.put(B, json={"login_message": "x" * 201}).status_code == 400
+    assert client.put(B, json={"name": "Shelf"}).json()["login_message"] == s["login_message"]
+    assert client.put(B, json={"login_message": " \n "}).json()["login_message"] == ""
+
+
+def test_how_dark_the_login_background_is(client):
+    assert client.put(B, json={"login_dim": 0}).json()["login_dim"] == 0
+    for dim in (-1, 91, "dark"):
+        assert client.put(B, json={"login_dim": dim}).status_code == 422
+    assert client.get(B).json()["login_dim"] == 0
+
+
+def test_the_login_pages_defaults_are_saved_as_nothing(client):
+    client.put(B, json={"login_dim": 60, "login_message": "Hi"})
+    client.put(B, json={"login_dim": branding.DEFAULT_DIM, "login_message": ""})
+    with SessionLocal() as db:
+        assert get_setting(db, branding.KEY) == {}
+
+
+def test_a_pictures_colour_profile_is_used(client):
+    # a profile with sRGB's red and green the other way round, so using it can't be missed
+    swapped = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    swapped = swapped.replace(b"rXYZ", b"tmp_", 1).replace(b"gXYZ", b"rXYZ", 1).replace(b"tmp_", b"gXYZ", 1)
+    for mode, colour, alpha in (("RGB", (250, 0, 0), 255), ("RGBA", (250, 0, 0, 128), 128)):
+        out = io.BytesIO()
+        Image.new(mode, (64, 64), colour).save(out, "PNG", icc_profile=swapped)
+        im = picture(client, upload(client, "login", out.getvalue()).json()["login_picture"])
+        r, g, b, a = pixel(im.convert("RGBA"), (30, 30))
+        assert r < 30 and g > 220 and b < 30 and abs(a - alpha) < 3
+    # one that's damaged, or not for this kind of picture, doesn't stop the upload
+    for bad in (b"not a profile", swapped):
+        out = io.BytesIO()
+        Image.new("L", (64, 64), 200).save(out, "PNG", icc_profile=bad)
+        im = picture(client, upload(client, "login", out.getvalue()).json()["login_picture"])
+        assert abs(pixel(im.convert("RGB"), (30, 30))[0] - 200) < 4
+
+
+def test_only_admins_change_the_login_page_and_everyone_sees_it(client, accounts_on):
+    client.post(f"{A}/setup", json={"name": "Ivo", "password": "secret-1"})
+    client.post(f"{A}/accounts", json={"name": "Kid", "password": "secret-2"})
+    client.put(B, json={"login_message": "Ask Alex"})
+    s = upload(client, "login", png((0, 0, 200))).json()
+    nobody = TestClient(client.app)
+    assert "Ask Alex" in nobody.get("/").text
+    assert nobody.get(s["login_picture"]).status_code == 200
+    assert nobody.get(B).status_code == 401
+    assert nobody.put(B, json={"login_message": "x"}).status_code == 401
+    assert upload(nobody, "login", png((1, 2, 3))).status_code == 401
+    assert accounts_on.post(f"{A}/login", json={"name": "Kid", "password": "secret-2"}).status_code == 200
+    assert accounts_on.put(B, json={"login_message": "x"}).status_code == 403
+    assert upload(accounts_on, "login", png((1, 2, 3))).status_code == 403
+    assert accounts_on.delete(f"{B}/login").status_code == 403
+    assert client.get(B).json() == s
+
+
 def test_a_backup_has_them_and_an_import_puts_them_back(client):
-    client.put(B, json={"name": ""})
+    client.put(B, json={"name": "", "login_message": "Ask\nAlex", "login_dim": 70})
+    upload(client, "login", png((0, 0, 200), (400, 300)))
     upload(client, "logo", png((200, 0, 0), (300, 100)))
     before = upload(client, "icon", png((0, 0, 200), (64, 64))).json()
     data = export(client)
     names = [n for n in zipfile.ZipFile(io.BytesIO(data)).namelist() if n.startswith("branding/")]
-    assert sorted(names) == sorted(f"branding/{f.name}" for f in branding.files()) and len(names) == 2
+    assert sorted(names) == sorted(f"branding/{f.name}" for f in branding.files()) and len(names) == 3
 
-    client.put(B, json={"name": "Other"})
+    client.put(B, json={"name": "Other", "login_message": "Other"})
+    client.delete(f"{B}/login")
     upload(client, "logo", png((0, 200, 0)))
     r = import_(client, data)
     assert r.status_code == 200, r.text
     _wait_for_scan()
     assert client.get(B).json() == before
     assert picture(client, before["logo"]).size == (300, 100)
-    assert len(branding.files()) == 2  # the other server's logo is gone
+    assert picture(client, before["login_picture"]).size == (400, 300)
+    assert len(branding.files()) == 3  # the other server's logo is gone
 
 
 def test_apples_icon_has_a_background_the_logo_stands_out_on(client):
@@ -193,7 +278,7 @@ def test_apples_icon_has_a_background_the_logo_stands_out_on(client):
 def test_the_activity_log_tells_one_picture_from_another(client, monkeypatch):
     logged = []
     monkeypatch.setattr("app.api.branding.activity.log", lambda *a, details, **k: logged.append(details))
-    for kind, setting in (("logo", "app_logo"), ("icon", "app_icon")):
+    for kind, setting in (("logo", "app_logo"), ("icon", "app_icon"), ("login", "login_picture")):
         logged.clear()
         for colour in ((200, 0, 0), (0, 200, 0), (0, 200, 0)):  # the last: the same picture again
             upload(client, kind, png(colour))

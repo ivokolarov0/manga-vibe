@@ -159,13 +159,14 @@ def test_every_choice_has_its_styles_and_fonts_are_local():
 
 def test_corners_follow_the_setting():
     """A radius of 6 px or more is a token or multiplied by --round, so Square and Round reach it (the books on the
-    shelf are things of their own)."""
+    shelf are things of their own, and so is the phone drawn in Settings → Accounts, .login-screen)."""
+    drawn = {("accounts.css", "26px")}
     for path in [*(STATIC / "css").rglob("*.css"), *(web.TEMPLATES_DIR.parents[1] / "plugins").rglob("*.css")]:
         if path.name in ("tokens.css", "bookcase.css"):
             continue
         for value in re.findall(r"border-radius: ([^;]+);", path.read_text(encoding="utf-8")):
             sizes = [int(n) for n in re.findall(r"(?<![\w-])(\d+)px", value)]
-            if "--round" not in value and "var(--radius" not in value:
+            if "--round" not in value and "var(--radius" not in value and (path.name, value) not in drawn:
                 assert max(sizes, default=0) < 6, f"{path.name}: border-radius: {value}"
 
 

@@ -7,12 +7,22 @@
   inset: 0;
   z-index: 1000;
   display: grid;
-  place-items: center;
+  /* safe: a card taller than the screen (a phone with its keyboard open) starts at the top and scrolls */
+  place-items: safe center;
   padding: 20px;
+  overflow-y: auto;
   /* a soft glow of the accent colour behind the card */
   background:
     radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent),
     var(--bg);
+
+  /* the owner's picture (#609), dimmed; it stays in place while the card scrolls */
+  &.with-picture {
+    background:
+      linear-gradient(rgb(0 0 0 / var(--login-dim)), rgb(0 0 0 / var(--login-dim))),
+      var(--login-picture) center / cover no-repeat,
+      var(--bg);
+  }
 }
 
 /* the login is a card in the middle of the page */
@@ -80,6 +90,183 @@
   & p {
     margin: 0;
   }
+
+  /* the owner's message (#609): in the card, so it can be read on any picture */
+  & .login-message {
+    min-width: 0;
+    text-align: center;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Settings > Accounts > Login page (#609) */
+.login-page-card {
+  container-type: inline-size;
+
+  /* the controls beside the preview; under each other where there's no room for both */
+  & .login-page-body {
+    display: grid;
+    gap: 24px;
+    padding: 6px 16px 16px;
+
+    @container (width >= 720px) {
+      grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+      gap: 32px;
+
+      /* both columns' first line is as high, so the picture and the preview start level */
+      & .login-preview-head,
+      & .login-control:first-child > .login-control-name {
+        align-items: center;
+        height: 38px;
+      }
+
+      & .login-control:first-child,
+      & .login-page-preview {
+        row-gap: 8px;
+      }
+    }
+  }
+
+  & .login-page-controls {
+    display: grid;
+    align-content: start;
+    gap: 22px;
+    min-width: 0;
+  }
+
+  & .login-control {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+
+    & input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    & textarea {
+      width: 100%;
+      padding-block: 10px;
+      line-height: 1.45;
+      resize: vertical;
+    }
+  }
+
+  /* a name, with a value at the end of its line */
+  & .login-control-name {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+
+    & :is(output, small) {
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 400;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  & .login-drop {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 150px;
+    padding: 12px;
+    color: var(--text);
+    background: var(--surface2) center / cover no-repeat;
+    border: 1.5px dashed color-mix(in srgb, var(--text) 24%, transparent);
+    border-radius: var(--radius);
+    transition: border-color var(--fast);
+
+    &.filled {
+      border: 1px solid var(--border);
+    }
+
+    &:is(:hover, .over) {
+      border-color: var(--accent);
+    }
+
+    &.busy {
+      opacity: 0.6;
+      pointer-events: none;  /* a file dropped now goes to the box around it, which refuses it */
+    }
+  }
+
+  & .login-drop-text {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    pointer-events: none;
+
+    & .ic {
+      width: 24px;
+      height: 24px;
+      margin-bottom: 6px;
+      color: var(--accent);
+    }
+  }
+
+  & .login-page-preview {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  & .login-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+/* the login page at 55%: over the whole stage as on a computer, or in a phone in the middle of it */
+.login-stage {
+  display: grid;
+  justify-content: center;
+  height: 460px;
+  overflow: hidden;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  &.computer {
+    justify-content: stretch;
+  }
+
+  & .login-screen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  &.phone .login-screen {
+    width: 212px;
+    margin-block: 14px;
+    border: 5px solid #26211e;  /* the phone's own edge: dark in both themes */
+    border-radius: 26px;
+    box-shadow: var(--shadow);
+  }
+
+  & .account-gate {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: auto;
+    width: calc(100% / 0.55);
+    height: calc(100% / 0.55);
+    overflow: hidden;
+    transform: scale(0.55);
+    transform-origin: 0 0;
+  }
+
+  & .account-login {
+    animation: none;
+  }
 }
 
 /* the account menu in the top bar */
@@ -136,23 +323,51 @@
   }
 }
 
+/* Settings > Accounts > Add an account: the two fields side by side (under each other on a phone), then a line
+   with Admin and the button */
 .account-add-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 10px;
-  padding: 0 16px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+  padding: 6px 16px 16px;
 
   & label {
     display: grid;
-    gap: 4px;
-    font-size: 13px;
+    gap: 8px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
   }
 
-  & label.check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding-bottom: 8px;
+  & input {
+    width: 100%;
+    font-weight: 400;
+  }
+}
+
+.account-add-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 0 16px 16px;
+}
+
+.account-add-admin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+
+  & > span {
+    display: grid;
+    gap: 2px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  & small {
+    font-weight: 400;
   }
 }
