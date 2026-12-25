@@ -190,7 +190,7 @@ VIEWS = {
         "template": "views/nav.html",
         "slots": {"topbar": "buttons in the top bar (e.g. the account menu)"},
         "parts": {"settings_link": "the Settings button"},
-        "menu": True,  # given nav_items() too: the person's menu (#606, Plugin API 102), see part_functions()
+        "menu": True,  # given nav_items() too: the person's menu (#606, Plugin API 103), see part_functions()
         # given too, but leaving it out is only a warning: the notifications bell and its panel (Plugin API 86)
         "optional_parts": {"notifications_bell": "the notifications bell"},
     },

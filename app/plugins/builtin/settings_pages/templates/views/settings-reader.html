@@ -5,6 +5,38 @@
         <section class="settings-groups" x-show="section === 'reader'">
           <h2><span>{{ t("Reader") }}</span>{{ account_mark() }}</h2>
           {{ setting_groups("rows.reader") }}
+          <!-- the keyboard shortcuts (#610): keyboardSettings() in app.js, the actions are js/keys.js's -->
+          <div class="settings-group keyboard-settings" x-data="keyboardSettings()">
+            <h3>{{ t("Keyboard") }}</h3>
+            <span class="sr-only" role="status" x-text="picking && t('Press a key for “{action}”, or Esc to cancel', { action: actions.find((a) => a.key === picking).label })"></span>
+            <div class="settings-card">
+              <template x-for="a in actions" :key="a.key">
+                <div x-field class="setting-row key-row" role="group" :aria-labelledby="'key-of-' + a.key"
+                     @click="$event.target.closest('button, .key-cap') || start(a.key)">
+                  <span class="label"><span :id="'key-of-' + a.key" x-text="a.label"></span><small x-show="a.where" x-text="a.where"></small></span>
+                  <span class="key-list">
+                    <template x-for="k in a.keys" :key="k">
+                      <span class="key-cap"><kbd x-text="keyText(k)"></kbd><button type="button" @click="remove(a.key, k)"
+                        :aria-label="t('Remove {key} from “{action}”', { key: keyText(k), action: a.label })" x-tooltip="t('Remove')"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+                    </template>
+                    <button type="button" class="btn small key-add" :class="{ picking: picking === a.key }" :data-add-key="a.key"
+                            @click="start(a.key)" @blur="picking === a.key && stop()" :aria-label="t('Add a key for “{action}”', { action: a.label })">
+                      <svg class="ic" aria-hidden="true" x-show="picking !== a.key"><use href="#i-plus"/></svg><span x-show="picking === a.key">{{ t("Press a key…") }}</span></button>
+                    <button type="button" class="btn small" x-show="a.changed" @click="reset(a.key)"
+                            :aria-label="t('Use the default for “{action}”', { action: a.label })">{{ t("Use the default") }}</button>
+                  </span>
+                </div>
+              </template>
+              <div x-field class="setting-row">
+                <span class="label"><span>{{ t("Close or leave") }}</span><small>{{ t("Can't be changed") }}</small></span>
+                <span class="key-list"><span class="key-cap fixed"><kbd>{{ t("Esc") }}</kbd></span></span>
+              </div>
+              <div x-field class="setting-row" x-show="changed">
+                <span class="label"><span>{{ t("All shortcuts") }}</span></span>
+                <button type="button" class="btn small" @click="resetAll()">{{ t("Use the defaults") }}</button>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- Android app (only on Android: the page is registered with android: True) -->

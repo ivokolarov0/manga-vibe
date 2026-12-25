@@ -431,6 +431,83 @@
     }
   }
 
+  /* Reader > Keyboard (#610): an action, then its keys, each with an × of its own, and a + for another */
+  .key-row {
+    cursor: pointer;
+
+    @media (max-width: 599.98px) {
+      flex-wrap: wrap;
+      row-gap: 8px;
+
+      & > :is(.label, .key-list) {
+        flex: 1 1 100%;
+      }
+    }
+  }
+
+  .key-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+
+    @media (max-width: 599.98px) {
+      justify-content: flex-start;
+    }
+  }
+
+  .key-cap {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-bottom-width: 3px;
+    border-radius: calc(8px * var(--round));
+    cursor: default;
+
+    & kbd {
+      min-width: 14px;
+      padding-left: 10px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    & button {
+      display: grid;
+      place-items: center;
+      align-self: stretch;
+      width: 28px;
+      padding: 0;
+      color: var(--muted);
+      background: none;
+      border: 0;
+      cursor: pointer;
+
+      &:hover {
+        color: var(--text);
+      }
+
+      & .ic {
+        width: 14px;
+        height: 14px;
+      }
+    }
+
+    &.fixed kbd {
+      padding-right: 10px;
+    }
+  }
+
+  .key-add.picking {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
   /* Display > Look and Accent colour (#604, templates/settings/look.html): the choices under the name, across
      the row. A look's little picture has the look's own colours (SETTING_ROWS in app.js) */
   .setting-row:has(> :is(.look-choices, .accent-choices)) {

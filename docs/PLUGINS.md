@@ -988,7 +988,7 @@ Settings. Plugin API 11.
 |---|---|
 | `home-top` | above Home, the library grid and Continue reading (the library tabs). Not inside a component: give your markup `x-data` |
 | `home-end` | the Home page, after its rows. Not inside a component of yours: give it `x-data`. For a row, [`home_sections`](#rows-on-the-home-page) is simpler. Plugin API 30 |
-| `nav-items` | the menu, after Library and Continue until the person moves it (Settings → Display → Menu, Plugin API 102): the Sidebar's column; on phones the bar, or its More sheet (the libraries: column only). All you put here is one entry. Entries: `<a>` or `<button class="nav-entry">` with a `.nav-ic` and a `.nav-label`; a titled group: `.nav-section` with a `.nav-section-head`, shown in the column only. Give your markup `x-data`. A nav may leave this slot out. Plugin API 25 |
+| `nav-items` | the menu, after Library and Continue until the person moves it (Settings → Display → Menu, Plugin API 103): the Sidebar's column; on phones the bar, or its More sheet (the libraries: column only). All you put here is one entry. Entries: `<a>` or `<button class="nav-entry">` with a `.nav-ic` and a `.nav-label`; a titled group: `.nav-section` with a `.nav-section-head`, shown in the column only. Give your markup `x-data`. A nav may leave this slot out. Plugin API 25 |
 | `library-tools` | the library page's ⋯ menu, a row each (since Plugin API 97; before, in the bar after Filter / Sort / Letter): `<button class="tool">` with an icon and a `<span>`. A click closes the menu, unless it's in a `.menu` of your own there or you `preventDefault()` it; with `.on` the ⋯ button is marked too. Put a dialog it opens in `library-end` or `sheets`, not here: it would close with the menu |
 | `library-filters` | the row of filters on, after Clear all (the row shows while filters are on) |
 | `select-menu` | the ⋯ menu of the library's multi-select. `selCount`, `selMenu` and `bulk(action, msg, extra, url)` are there: `bulk` POSTs `{ ids, action, ...extra }` to your `url` and wants `{ done, skipped }` back |
@@ -1051,6 +1051,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `reader.state()`, `.step(forward)`, `.goTo(page)`, `.openBook(which, page)`, `.setMode(mode)`, `.options(open)`, `.overlay(plugin, on)`, `.press(plugin, key)`, `.leave()`, `.refresh()` | the reader from a script, doing what its own buttons do (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reader.zoom(scale, x, y, animate)`, `reader.pan(dx, dy, animate)` | zoom the page around a point of the screen (`x`, `y` in pixels, the middle if left out; `scale` 1 is the fitted page), and move it by pixels: a zoomed page or one bigger than the screen, or the strip in vertical mode (it scrolls by `dy`). `pan` gives `{ x, y }`, how far the page really moved (0 at an edge), or `false`; `zoom` gives `false` in vertical mode or with the zoom locked. For eye or head control. `state().zoom` is the scale now. Plugin API 41 |
 | `reader.autoScroll(on, speed)` | start (`on` true) or stop vertical mode's auto-scroll; `speed`, when given, is a step from 1 (slow) to 10 (fast), kept as the person's Auto-scroll speed (`reader_scroll_speed`). `false` in paged mode or with no book open. `state().auto_scroll` says whether it runs. For voice control. Plugin API 55 |
+| `reader.keyAction(event, mode)`, `reader.keyHint(action)` | the person's own keyboard shortcuts ([Keyboard shortcuts](#keyboard-shortcuts)): what a key pressed does in this mode (`"paged"` if left out, or `"vertical"`), an action's name or `null`; and an action's key for the end of a tooltip, `" (F)"`, or `""` when it has none. Plugin API 102 |
 | `screenCommand(pluginId, name, spec, fn)` | something the page can do for an assistant or voice control (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reloadSettings()` | load the settings again and show them, after they changed elsewhere. Plugin API 13 |
 | `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18. And `ui.card`, what the person wants on the series cards, which `ui.cardSub(s)` follows too: see [The view:card job](#the-viewcard-job). Plugin API 101 |
@@ -1254,7 +1255,9 @@ MangaVibe.registerReader("light-novel", "epub-text", {
 | `ctl.fullscreen()` | fullscreen on or off |
 
 The app keeps the screen on and gives the plugin the Android volume keys (`step`) and back button
-(`back`). Keys are the reader's own: the page reader's shortcuts are off while it shows a book. Where
+(`back`). Keys are the reader's own: the page reader's shortcuts are off while it shows a book. To follow
+the ones the person picked, ask `MangaVibe.reader.keyAction(event)` (see
+[Keyboard shortcuts](#keyboard-shortcuts)). Where
 inside a section the reader is (a scroll position) is the plugin's own to keep, e.g. with
 `ctx.set_series_data()` from its API.
 
@@ -1627,7 +1630,7 @@ Plugin API 86 (#513): **keep `{{ notifications_bell() }}`** too, the bell with t
 (`$store.app.unread`) and the panel of their notifications ([Notifications](#notifications)); both built-in
 navs have it in the top bar. Leaving it out isn't an error (the view is still drawn, and Settings → Plugins
 warns), but nobody can read their notifications then.
-Plugin API 102 (#606): **draw the entries with `{{ nav_items() }}`**, inside the `<nav>`. Each person arranges their
+Plugin API 103 (#606): **draw the entries with `{{ nav_items() }}`**, inside the `<nav>`. Each person arranges their
 menu in Settings → Display → Menu: the order, which entries are hidden, other names, links of their own. It gives
 all of them, already in that order: Home, Library, Continue, the `nav-items` slot's, the links and Settings (it
 counts as `settings_link()`; `nav_items(settings=False)` leaves Settings out, for a nav with that button
@@ -1809,7 +1812,7 @@ MangaVibe.registerReader("my-reader", "images", {
   step(forward, how) {},         // a page on or back (buttons, voice control); how "volume": the Android keys
   goTo(page) {},                 // the slider, the page list, MangaVibe.reader.goTo()
   pageBox(page) {},              // the element showing that page now (an <img>), or null if it isn't on screen
-  key(e) { return false; },      // optional: arrows, Page Up/Down, Space, Home, End; true if it used the key
+  key(e, action) { return false; },  // optional: a key; action: what it does (API 102, see below); true if used
   wheel(e) {},                   // optional: the wheel over the host's bottom strip
   drawer() { return { rows: "", panels: [] }; },  // optional: its options in the reading options (HTML)
   bindDrawer(root) {},           // optional: wire them up (root: the whole reader)
@@ -1849,6 +1852,26 @@ The pages' area (`#r-pages`) takes the classes the reader gives it; the built-in
 `reader.css` (`.img-reader`, `.fit-*`, `.stage`, `.vertical`). Bring your own with the plugin's `css`.
 If the reader fails to open, the host opens the book in the built-in one, whose script is always in the
 page.
+
+#### Keyboard shortcuts
+
+Plugin API 102 (issue #610). People pick the reader's keys in Settings → Reader → Keyboard (the setting
+`reader_keys`; the actions and their default keys are in `app/web/static/js/keys.js`). So a reader is told
+what a key **does**, and shouldn't look at which key it is:
+
+| Actions | Who does them |
+|---|---|
+| `fullscreen`, `bookmark`, `pages` (the page grid), `next_book`, `previous_book`, `controls` | the host, for every `reader:images` reader |
+| `next`, `previous` (paged mode), `down`, `up`, `screen_down`, `screen_up`, `first`, `last` | the reader, in `key(e, action)` |
+| `auto_scroll` (vertical mode), `faster`, `slower` (only while `state().auto_scroll` is true) | the reader, in `key(e, action)` |
+
+- **A `reader:images` reader** gets the action as the second argument of `key`, `null` for a key that does
+  nothing. One made before Plugin API 102 only reads `e`: it keeps the fixed keys it has, but never sees the
+  ones the person gave to the host's actions.
+- **A reader of its own** (e.g. for light novels) keeps its own keys. It can follow the person's by asking
+  `MangaVibe.reader.keyAction(event, "paged")` or `"vertical"`. It does all of the actions itself then, or
+  leaves out those that mean nothing in it. Leave out keys pressed in a field, and Space and Enter on a button.
+- **Esc** closes or leaves. It's never one of the actions.
 
 ## The SDK
 
@@ -1898,7 +1921,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 102 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 103 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

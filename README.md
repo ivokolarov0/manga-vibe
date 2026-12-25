@@ -166,6 +166,8 @@ With a plugin, one press away in **Settings → Plugins → Get more**:
   one first, as manga is read; Split order switches to the left one, or to each series' page
   order) or turned to fill an upright
   phone, one page at a time.
+- **Your own keyboard shortcuts** (Settings → Reader → Keyboard): pick the keys for turning pages,
+  scrolling, bookmarks and the rest, also for a remote or a game pad that sends keys.
 - **Progress saved on every page**, and the next book offered at the end.
 - **Bookmarks** inside a book, with a note: the button by the options (or B) marks the page, the
   reading options list them, and the series page shows them all.

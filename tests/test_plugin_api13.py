@@ -202,6 +202,7 @@ MCP_SETTINGS = [
     "reader_split_order",
     "reader_scroll_speed",
     "reader_scroll_touch",
+    "reader_keys",
     "auto_match",
     "match_threshold",
     "metadata_order",

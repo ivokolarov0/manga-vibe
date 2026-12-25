@@ -831,7 +831,7 @@ function autoScrollUi() {
   const play = bar.querySelector(".as-play");
   play.innerHTML = A.on ? ICONS.pause : ICONS.play;
   play.setAttribute("aria-label", A.on ? MV.t("Pause auto-scroll") : MV.t("Auto-scroll"));
-  play.title = `${play.getAttribute("aria-label")} (S)`;
+  play.title = play.getAttribute("aria-label") + MV.reader.keyHint("auto_scroll");
   play.setAttribute("aria-pressed", A.on);
   bar.querySelector(".as-speed").textContent = MV.fmtNum(speedStep());
   bar.querySelector(".as-slower").disabled = speedStep() <= 1;
@@ -840,9 +840,9 @@ function autoScrollUi() {
 
 function setupAutoScroll() {
   R.el.insertAdjacentHTML("beforeend", `<div class="chrome as-bar" role="group" aria-label="${escHtml(MV.t("Auto-scroll"))}">
-    <button class="icon as-slower" aria-label="${escHtml(MV.t("Slower"))}" title="${escHtml(MV.t("Slower"))}">−</button>
+    <button class="icon as-slower" aria-label="${escHtml(MV.t("Slower"))}" title="${escHtml(MV.t("Slower") + MV.reader.keyHint("slower"))}">−</button>
     <span class="as-speed" title="${escHtml(MV.t("Auto-scroll speed"))}"></span>
-    <button class="icon as-faster" aria-label="${escHtml(MV.t("Faster"))}" title="${escHtml(MV.t("Faster"))}">+</button>
+    <button class="icon as-faster" aria-label="${escHtml(MV.t("Faster"))}" title="${escHtml(MV.t("Faster") + MV.reader.keyHint("faster"))}">+</button>
     <button class="icon as-play"></button></div>`);
   const bar = R.el.querySelector(".as-bar");
   bar.querySelector(".as-play").onclick = () => setAutoScroll(!A.on);
@@ -1004,35 +1004,35 @@ function panBy(dx, dy, animate = false) {
   return { x: Z.x - from.x, y: Z.y - from.y };
 }
 
-/* the keys the host leaves to the reader; true: it used the key */
-function key(e) {
+/* a key the host leaves to the reader; true: it used it. action: what the key does, by the person's own
+   shortcuts (Settings → Reader → Keyboard, #610, js/keys.js), or null. The host only gives the actions that
+   are there in this mode, and faster and slower while auto-scroll (#399) runs. */
+const KEY_SCROLL = { down: 0.2, up: -0.2, screen_down: 0.85, screen_up: -0.85 };  // of the screen's height
+function key(e, action) {
   if (!R.book) return false;
-  if (R.mode === "vertical") {
-    // auto-scroll (#399): S starts and stops it; while it runs, ↑ ↓ + − change its speed
-    if (e.key === "s" || e.key === "S") return e.repeat || setAutoScroll(!A.on);
-    const faster = { ArrowUp: 1, ArrowDown: -1, "+": 1, "=": 1, "-": -1, "−": -1 }[e.key];
-    if (A.on && faster) {
-      changeSpeed(faster);
-      return true;
+  const by = KEY_SCROLL[action], vertical = R.mode === "vertical";
+  if (by) {
+    if (!vertical) keyScroll(by > 0, innerHeight * Math.abs(by), e.repeat);
+    else {
+      byHand();  // a page down by key while it runs: it holds a moment, so the smooth scroll isn't cut off
+      vbox()?.scrollBy({ top: by * innerHeight, behavior: "smooth" });
     }
-    const s = { ArrowDown: 0.2, ArrowUp: -0.2, PageDown: 0.85, PageUp: -0.85, " ": e.shiftKey ? -0.85 : 0.85 }[e.key];
-    if (!s) return false;
-    byHand();  // a page down by key while it runs: it holds a moment, so the smooth scroll isn't cut off
-    vbox()?.scrollBy({ top: s * innerHeight, behavior: "smooth" });
     return true;
   }
-  const keys = {
-    ArrowRight: () => next(), ArrowLeft: () => prev(),
-    ArrowDown: () => keyScroll(true, innerHeight * 0.2, e.repeat),
-    ArrowUp: () => keyScroll(false, innerHeight * 0.2, e.repeat),
-    PageDown: () => keyScroll(true, innerHeight * 0.85, e.repeat),
-    PageUp: () => keyScroll(false, innerHeight * 0.85, e.repeat),
-    " ": () => keyScroll(!e.shiftKey, innerHeight * 0.85, e.repeat),
-    Home: () => goTo(0), End: () => goTo(R.book.page_count - 1),
-  };
-  if (!keys[e.key]) return false;
-  keys[e.key]();
-  return true;
+  switch (action) {
+    case "next": next(); return true;
+    case "previous": prev(); return true;
+    case "first":
+    case "last":
+      if (vertical) byHand();
+      return goTo(action === "first" ? 0 : R.book.page_count - 1);
+    case "auto_scroll": return e.repeat || setAutoScroll(!A.on);
+    case "faster":
+    case "slower":
+      changeSpeed(action === "faster" ? 1 : -1);
+      return true;
+  }
+  return false;
 }
 
 /* the wheel over the host's own bars (the progress strip at the bottom) still scrolls the pages */
