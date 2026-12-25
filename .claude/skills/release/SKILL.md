@@ -8,8 +8,8 @@ description: Publish a new MangaVibe version as a GitHub release. Finds the last
 A GitHub release is what running apps update to (`app/updater.py`), and publishing it builds the
 Docker image (`.github/workflows/image.yml`), attaches the Android app as `MangaVibe.apk`
 (`.github/workflows/android.yml`), the Windows installer as `MangaVibe-<version>-setup.exe` with
-its `.sha256` (`.github/workflows/windows.yml`), the Mac app as `MangaVibe-<version>-mac-arm64.dmg`
-and `MangaVibe-<version>-mac-intel.dmg` with their `.sha256` (`.github/workflows/mac.yml`), and the
+its `.sha256` (`.github/workflows/windows.yml`), the Mac app for Intel as
+`MangaVibe-<version>-mac-intel.dmg` with its `.sha256` (`.github/workflows/mac.yml`), and the
 Linux app as `MangaVibe-<version>-x86_64.AppImage`, `-aarch64.AppImage`,
 `MangaVibe-<version>-linux-x86_64.tar.gz` and `-linux-aarch64.tar.gz` with their `.sha256`
 (`.github/workflows/linux.yml`).
@@ -19,9 +19,12 @@ Linux app as `MangaVibe-<version>-x86_64.AppImage`, `-aarch64.AppImage`,
   secrets are missing.
 - The Windows installer is built for every release, pre-releases too (about 3 minutes; it installs,
   starts and uninstalls the app once before attaching it).
-- The two Mac .dmg files are built for every release, pre-releases too, on Apple Silicon and Intel
-  runners (about 10 minutes; each is installed from its .dmg and tried, window and first-run page
-  included, before it is attached). They are ad-hoc signed, not notarized.
+- The Intel Mac .dmg is built for every release, pre-releases too (about 5 minutes; it is installed
+  from its .dmg and tried, window and first-run page included, before it is attached). It is ad-hoc
+  signed, not notarized.
+- The Apple Silicon .dmg is not built by itself (#579: GitHub often has no free runner for it). To add
+  `MangaVibe-<version>-mac-arm64.dmg` to a release, run the Mac workflow by hand with its tag (step 5).
+  If it finds no runner, it fails after 15 minutes; the Intel one is still attached.
 - The four Linux files are built for every release, pre-releases too, on Ubuntu 24.04 x86_64 and
   aarch64 runners (about 10 minutes; the AppImage is run and the tarball installed with its
   `install.sh`, window, tray and first-run page included, and the x86_64 ones are tried again on the
@@ -124,7 +127,8 @@ gh release create vX.Y.Z --target <origin/main sha> --title "vX.Y.Z" --generate-
   installer: download `MangaVibe-X.Y.Z-setup.exe` below and run it. Your library, progress and
   settings are kept." And for the Mac app: "On a Mac, this version needs the new app: download
   `MangaVibe-X.Y.Z-mac-arm64.dmg` (Apple Silicon) or `-mac-intel.dmg` (Intel) below and drag
-  MangaVibe to Applications again. Your library, progress and settings are kept." And for the Linux
+  MangaVibe to Applications again. Your library, progress and settings are kept." (Name the arm64
+  file only if it gets built by hand for this release, see above.) And for the Linux
   app: "On Linux (the AppImage or the tarball, not Docker), this version needs the new app: download
   `MangaVibe-X.Y.Z-x86_64.AppImage` (or `-aarch64` for a Raspberry Pi) below and use it instead of
   the old one, or unpack the `.tar.gz` and run its `install.sh` again. Your library, progress and

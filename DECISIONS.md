@@ -2348,6 +2348,10 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   through the update rules, the window and the menu bar icon (as windows on the screen), a second open,
   Quit and the first-run page, on macOS 26 (Apple Silicon) and 15 (Intel), with screenshots. Since
   macOS 26 menu bar icons are Control Center's windows, not the app's.
+- **Apple Silicon is built by hand only, for now** (owner's call, 2026-12-25, #579): GitHub often had no
+  free arm64 Mac runner, so the job failed after 15 minutes, pull requests went red, and releases got no
+  Mac file at all. Releases and pull requests build Intel only; a run by hand of the Mac app workflow
+  builds both, and each `.dmg` is attached even if the other one failed.
 - **Not done:** notarization and a Developer ID (decided against, above), Homebrew, the Mac App Store, a frozen app, running with
   no one logged in (a LaunchDaemon).
 
