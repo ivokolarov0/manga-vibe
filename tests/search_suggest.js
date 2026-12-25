@@ -13,10 +13,11 @@ const TAGS = [
   { name: 'The "Best"', kind: "tag", count: 1 },
 ];
 // "tag:mo|": | is the cursor
-const at = (s) => S.spot(s.replace("|", ""), s.indexOf("|"), FIELDS);
+const typed = (s) => s.split("|").join("");
+const at = (s) => S.spot(typed(s), s.indexOf("|"), FIELDS);
 const offered = (s) => { const a = at(s); return a && S.choices(a, FIELDS, TAGS).map((c) => c.text); };
 const picked = (s, i = 0) => {
-  const a = at(s), r = S.put(s.replace("|", ""), a, S.choices(a, FIELDS, TAGS)[i]);
+  const a = at(s), r = S.put(typed(s), a,S.choices(a, FIELDS, TAGS)[i]);
   return `${r.text.slice(0, r.caret)}|${r.text.slice(r.caret)}`;
 };
 
