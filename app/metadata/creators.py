@@ -21,6 +21,9 @@ CREATOR_ROLES = {
     "illustrator",
 }
 
+# the ones of them who drew it
+ART_ROLES = ("story & art", "story and art", "art", "artist", "illustration", "illustrator")
+
 
 def creator_roles(role: str | None) -> list[str] | None:
     """The creator roles in an author's role text ("Story & Art, Translator" -> ["Story & Art"]), or

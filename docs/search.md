@@ -10,6 +10,10 @@ tag:isekai -tag:harem status:unread year:>2015 dragon
 This finds unread isekai series from after 2015 without the Harem tag, with "dragon" in the name. Everything
 you type has to match.
 
+You don't have to remember them: click into the empty search box and it lists the filters. Pick one, and it
+suggests your own tags, authors or the possible values as you type. With the keyboard: the arrow keys to move,
+Enter or Tab to pick, Esc to close the list.
+
 ## The filters
 
 | Type | To find |

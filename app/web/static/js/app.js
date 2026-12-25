@@ -27,7 +27,7 @@ const COUNTRY = { JP: t("Manga"), KR: t("Manhwa"), CN: t("Manhua"), TW: t("Manhu
    - dates: from one day to another (its two params, 2026-10-01; either may be left out), with the kit's
      date picker; the API also gets the browser's time zone (tz)
    - toggle "fav" and the "read" choice also make the quick buttons; letter: the Starts with group
-   - text: the search box; anything "hidden" only comes through links and assistants
+   - text: the search box, with the filters that can be typed in it (typed); anything "hidden" only comes through links and assistants
    The schema's labels are English (assistants read it too): they're shown with t() (issue #263). */
 function deriveLib(s = {}) {
   const filters = (s.filters || []).map((f) => ({ ...f, label: t(f.label || ""),
@@ -59,6 +59,7 @@ function deriveLib(s = {}) {
     dates: dates.map((f) => [f.key, f.label, ...f.params]),  // [key, label, from param, to param]
     letter: filters.some((f) => f.kind === "letter" && !f.hidden),
     fav: filters.some((f) => f.kind === "toggle" && f.params?.[0] === "fav"),
+    typed: filters.find((f) => f.kind === "text")?.typed || [],  // what can be typed in the search box (js/suggest.js)
     readValues: read ? read.options.map(([v]) => v) : [],
     params: [...(s.params || []), "sort", "order"],  // what a search is (saved searches keep these)
   };
@@ -640,6 +641,22 @@ function topbar() {
       this.$watch("$store.app.query", () => {
         if (document.activeElement !== this.$refs.search) this.q = libParams().get("q") || "";
       });
+      // the filters that can be typed, suggested under the box (js/suggest.js, #622)
+      const bar = this.$el;
+      this.$nextTick(() => {
+        const input = this.$refs.search;
+        if (input) SearchSuggest.attach({ bar, box: input.closest(".search-box") || input, input,
+          fields: () => lib().typed, load: (url) => this.names(url) });
+      });
+    },
+    // the tags or people a filter offers, of the library picked; kept for a minute, not asked at each key
+    kept: {},
+    names(source) {
+      const url = `${source}${source.includes("?") ? "&" : "?"}${scopeParam()}`, had = this.kept[url];
+      if (had && Date.now() - had.at < 60000) return had.list;
+      const list = api(url).catch(() => { delete this.kept[url]; return []; });
+      this.kept[url] = { at: Date.now(), list };
+      return list;
     },
     search() {
       clearTimeout(this.timer);
