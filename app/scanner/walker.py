@@ -31,8 +31,10 @@ KEEP_MISSING_DAYS = 30
 status = {
     "running": False,
     "waiting": False,  # a scan starts after what holds the scanner now (scan_when_free)
+    "waiting_ids": [],  # …of these library folders
     "library_id": None,
     "library": None,
+    "scanning_id": None,  # the folder being read now, in a full scan too (`library` is its name)
     "current": None,
     "done": 0,
     "total": 0,
@@ -173,7 +175,7 @@ def scan_when_free(lib_id: int) -> None:
         if lib_id in _waiting:
             return  # that scan hasn't looked at the folder's settings yet
         _waiting.add(lib_id)
-        status["waiting"] = True
+        status.update(waiting=True, waiting_ids=sorted(_waiting))
     by = activity.in_request()
     if by:
         activity.log("scan.started", _library_name(lib_id), target=("folder", lib_id))
@@ -206,6 +208,7 @@ def scan_all(lib_id: int | None = None, by_person: bool = False, wait: bool = Fa
             running=True,
             library_id=lib_id,
             library=None,
+            scanning_id=lib_id,
             started_at=now().isoformat(),
             finished_at=None,
             done=0,
@@ -216,7 +219,7 @@ def scan_all(lib_id: int | None = None, by_person: bool = False, wait: bool = Fa
         if wait and lib_id is not None:  # before the folder's settings are read: a later change scans again
             with _waiting_lock:
                 _waiting.discard(lib_id)
-                status["waiting"] = bool(_waiting)
+                status.update(waiting=bool(_waiting), waiting_ids=sorted(_waiting))
         db = SessionLocal()
         try:
             _start_news(db)
@@ -274,7 +277,7 @@ def scan_all(lib_id: int | None = None, by_person: bool = False, wait: bool = Fa
 def scan_library(db: Session, lib: Library, files_are_news: bool = True) -> None:
     """files_are_news=False: new series that are one file (#628) aren't told about (on_books_added)."""
     root = Path(lib.root_path)
-    status["library"] = lib.name
+    status.update(library=lib.name, scanning_id=lib.id)
     if not root.is_dir():
         # don't mark anything missing: the share may just be unmounted for a moment
         log.warning("Library folder %s not found; is it mounted in the container?", root)

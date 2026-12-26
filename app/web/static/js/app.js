@@ -4056,10 +4056,12 @@ function settingsView() {
       if (!r.started) toast(t("A scan is already running. Try again when it has finished."), 5000);
       this.pollScan();
     },
-    // progress for one folder's row while that folder is being scanned
+    // progress for one folder's row while that folder is being scanned, or waits for another scan
     libScanText(l) {
       const st = this.scan;
-      if (!st.running || (st.library_id != null ? st.library_id !== l.id : st.library !== l.name)) return "";
+      if (!st.running || st.scanning_id !== l.id) {
+        return st.waiting_ids?.includes(l.id) ? t("Waiting for another scan to finish…") : "";
+      }
       return st.library_id != null ? t("Scanning {done}/{total}…", { done: st.done, total: st.total }) : t("Scanning…");
     },
     async setLibraryHostPath(l, v) {

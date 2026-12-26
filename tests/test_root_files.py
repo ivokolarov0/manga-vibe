@@ -97,12 +97,28 @@ def test_switched_while_a_scan_runs(client, lib):
     try:
         for value in (True, False, True):
             client.patch(f"/api/libraries/{lib}", json={"root_files": value})
-        assert client.get("/api/scan/status").json()["waiting"] is True
+        status = client.get("/api/scan/status").json()
+        assert status["waiting"] is True and status["waiting_ids"] == [lib]  # its card says it waits
         assert shown(lib).keys() == {"Berserk"}
     finally:
         walker._lock.release()
     wait_for_scan()
+    status = client.get("/api/scan/status").json()
+    assert status["waiting_ids"] == [] and status["scanning_id"] == lib
     assert "Some One-shot" in shown(lib)
+
+
+def test_a_full_scan_says_which_folder_it_reads(lib, monkeypatch):
+    """By id: two folders can have the same name."""
+    real, seen = walker.scan_series, []
+
+    def scan_series(db, library, folder, **kw):
+        seen.append((library.id, walker.status["scanning_id"]))
+        return real(db, library, folder, **kw)
+
+    monkeypatch.setattr(walker, "scan_series", scan_series)
+    walker.scan_all()
+    assert len({a for a, _ in seen}) > 1 and all(a == b for a, b in seen)
 
 
 def test_only_a_change_scans(client, lib, monkeypatch):
