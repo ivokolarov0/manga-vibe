@@ -7315,6 +7315,10 @@ msgstr ""
 msgid "Volumes published"
 msgstr ""
 
+#: app/web/static/js/app.js
+msgid "Waiting for another scan to finish…"
+msgstr ""
+
 #: app/web/static/js/bookcase.js
 msgid "Walnut"
 msgstr ""
