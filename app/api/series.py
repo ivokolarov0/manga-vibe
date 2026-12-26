@@ -891,6 +891,17 @@ def metadata_status() -> dict:
     return metadata_worker.status
 
 
+@router.post("/metadata/stop", dependencies=[manage])
+def stop_metadata() -> dict:
+    """Stop looking up metadata: what's still queued isn't done, the series being worked on is finished. What's
+    matched already stays. A scan queues the unmatched series again while auto_match is on. `stopped`: how many
+    were still waiting."""
+    stopped = metadata_worker.stop()
+    if stopped:
+        activity.log("metadata.stopped", "", details={"count": stopped})
+    return {"stopped": stopped}
+
+
 class SearchAgainBody(BaseModel):
     provider: str | None = None  # only this source; none: all of them, in their order
     library: int | None = None  # only this library's series (a Shelf's id); none: every library's

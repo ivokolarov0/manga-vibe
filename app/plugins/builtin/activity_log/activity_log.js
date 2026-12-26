@@ -50,6 +50,8 @@ MangaVibe.onStart(() => {
         "Searched again for the metadata of {n} series without a match in {library}", v.count || 0, v)
       : MV.tn("Searched again for the metadata of {n} series without a match",
         "Searched again for the metadata of {n} series without a match", v.count || 0)),
+    "metadata.stopped": (v) => MV.tn("Stopped looking up metadata, with {n} series still waiting",
+      "Stopped looking up metadata, with {n} series still waiting", v.count || 0),
     "library.added": (v) => MV.t("Added the library {name}", v),
     "library.changed": (v) => MV.t("Changed the library {name}", v),
     "library.removed": (v) => MV.t("Deleted the library {name}", v),

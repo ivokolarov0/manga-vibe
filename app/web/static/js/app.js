@@ -3880,7 +3880,7 @@ function settingsView() {
     adminError: "",      // why they couldn't be loaded the last time (their pages say so, with Try again)
     get safe() { return Alpine.store("app").safe; },
     scan: {}, scanText: "", scanTimer: null, metaText: "", timers: [],
-    metaWorking: false, metaTimer: null, searchingAgain: false,  // pollMeta(), searchAgain()
+    metaWorking: false, metaTimer: null, searchingAgain: false, stoppingMeta: false,  // pollMeta(), searchAgain(), stopMeta()
     searchWith: "",  // the source searchAgain() searches ("": all of them, in their order)
     // the ones to pick from: with a library picked, that library's
     get searchSources() {
@@ -4787,6 +4787,20 @@ function settingsView() {
       return [st?.providers_down_until && t("Metadata sources not reachable; retrying at {time}", { time: fmtTime(st.providers_down_until) }),
         st?.put_off && t("{source} not reachable; searched again at {time}",
           { source: st.put_off.sources.map(name).join(", "), time: fmtTime(st.put_off.until) })].filter(Boolean);
+    },
+    // stop looking up metadata, e.g. when something was set wrong: what's still waiting isn't searched. A scan starts
+    // it again while "Find metadata automatically" is on, so that can be turned off right there
+    async stopMeta() {
+      if (this.stoppingMeta) return;
+      this.stoppingMeta = true;
+      try {
+        const { stopped } = await api("/api/metadata/stop", { method: "POST" });
+        await this.pollMeta();
+        const auto = this.st.auto_match === "true";
+        toast([tn("Stopped, with {n} series still waiting.", "Stopped, with {n} series still waiting.", stopped),
+          auto && t("The next scan searches the unmatched ones again.")].filter(Boolean).join(" "), auto ? 12000 : 5000, "",
+        auto ? { label: t("Turn that off"), run: () => { this.st.auto_match = "false"; this.save("auto_match"); } } : null);
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.stoppingMeta = false; }
     },
     // search the sources again for every series without a match (#626; Settings → Metadata, Missing metadata)
     async searchAgain() {

@@ -1575,7 +1575,19 @@
       font-size: 14px;
     }
 
+    & .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+
+      & .btn {
+        flex: none;
+      }
+    }
+
     & small {
+      min-width: 0;
       overflow: hidden;
       color: var(--muted);
       font-size: 12px;

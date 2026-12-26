@@ -3,7 +3,10 @@
         <section x-show="section === 'metadata'">
           <h2>{{ t("Metadata") }}</h2>
           {{ meta_progress() }}
-          <p class="muted" x-show="metaText" x-text="metaText"></p>
+          <p class="muted" x-show="metaText"><span x-text="metaText"></span>
+            <!-- only searches that wait for their source to be back: no progress box, so no Stop there -->
+            <template x-if="$store.app.meta?.put_off && !$store.app.metaProgress"><span> ·
+              <button type="button" class="link-btn" :disabled="stoppingMeta" @click="stopMeta()">{{ t("Don't search them again") }}</button></span></template></p>
           <div class="meta-sources">
             <h3>{{ t("Sources") }}</h3>
             <p class="muted">{{ t("Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order.") }}</p>
