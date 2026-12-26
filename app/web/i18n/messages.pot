@@ -8069,7 +8069,7 @@ msgstr ""
 msgid "{n} (slow)"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{n} book"
 msgid_plural "{n} books"
 msgstr[0] ""
@@ -8171,7 +8171,7 @@ msgstr ""
 msgid "{n} of {count}"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] ""

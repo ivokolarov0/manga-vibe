@@ -15,7 +15,7 @@ import hashlib
 from collections.abc import Collection, Iterable
 
 from fastapi import Request
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
 
 from app.plugins import Context, Plugin, Screenshot
@@ -112,16 +112,18 @@ def _book_info(b: Book) -> dict:
     }
 
 
-def _book_counts(db: Session, series_ids: Collection[int]) -> dict[int, int]:
-    """{series id: books not hidden by the owner}"""
+def _book_counts(db: Session, series_ids: Collection[int]) -> dict[int, tuple[int, int]]:
+    """{series id: (books not hidden by the owner, their pages together)}. A text book has no pages to add:
+    its page_count is the number of its sections."""
     if not series_ids:
         return {}
+    pages = case((Book.format == TEXT_BOOK, 0), else_=Book.page_count)
     q = (
-        db.query(Book.series_id, func.count(Book.id))
+        db.query(Book.series_id, func.count(Book.id), func.sum(pages))
         .filter(Book.series_id.in_(series_ids), Book.missing_since.is_(None), Book.hidden_by_owner.is_not(True))
         .group_by(Book.series_id)
     )
-    return dict(q)
+    return {sid: (books, total or 0) for sid, books, total in q}
 
 
 def _series_ids(db: Session, shown: list) -> list[tuple[int, dict]]:
@@ -264,14 +266,18 @@ class Rows:
             )
         ]
         self.series(failed)  # in one query, not one per row
+        book_counts = _book_counts(self.db, failed)
         out: list[dict] = []
         for sid in failed:
             s = self.series([sid])[sid]
+            books, pages = book_counts.get(sid, (0, 0))
             out.append(
                 {
                     "series_id": sid,
                     "series": self.name(sid),
                     "folder": s.folder_name,
+                    "books": books,
+                    "pages": pages,
                     "cover": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}",
                     "candidates": (s.match_candidates or [])[:3],
                 }
@@ -299,7 +305,8 @@ class Rows:
                             "folder": s.folder_path,
                             "library": libraries.get(s.library_id, ""),
                             "match_status": s.match_status,
-                            "books": book_counts.get(s.id, 0),
+                            "books": book_counts.get(s.id, (0, 0))[0],
+                            "pages": book_counts.get(s.id, (0, 0))[1],
                         }
                         for s in members
                     ],
