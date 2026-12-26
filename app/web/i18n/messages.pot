@@ -2125,16 +2125,12 @@ msgstr ""
 msgid "Fit width"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Fix match"
 msgstr ""
 
 #: app/contracts/__init__.py app/plugins/builtin/dialogs/__init__.py
 msgid "Fix match dialog"
-msgstr ""
-
-#: app/plugins/builtin/dialogs/templates/views/fix-match.html
-msgid "Fix match · {folder}"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/__init__.py
@@ -3833,7 +3829,7 @@ msgstr ""
 msgid "No plugins match."
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "No preview"
 msgstr ""
 
@@ -7779,6 +7775,10 @@ msgstr ""
 
 #: app/plugins/builtin/attention_lists/templates/attention/matches.html
 msgid "Your copy · folder: {folder}"
+msgstr ""
+
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "Your copy: compare its cover with the results"
 msgstr ""
 
 #: app/web/static/js/app.js

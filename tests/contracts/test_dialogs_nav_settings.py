@@ -27,7 +27,7 @@ def test_the_built_in_ones(client):
     page = client.get("/").text
     assert 'id="settings-link"' in page and 'data-slot="topbar"' in page  # the top bar, with Settings
     assert 'x-data="editSeries()"' in page and 'data-slot="series-edit"' in page
-    assert 'x-data="fixMatch()"' in page
+    assert 'x-data="fixMatch()"' in page and ':src="ownCover"' in page  # with the series' own cover to compare
     for section in ("library", "display", "reader", "app", "metadata", "plugins", "updates", "backup"):
         assert f"section === '{section}'" in page, section
     assert settings_menu(page) == ["library", "display", "app", "reader", "metadata", "plugins", "updates", "backup"]
