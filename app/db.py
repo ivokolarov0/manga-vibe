@@ -189,6 +189,8 @@ MIGRATIONS = [
             }
         },
     ),
+    # 30: a library folder's option to make each book file directly in it a series (#628)
+    lambda conn: add_columns(conn, {"library": {"root_files": "BOOLEAN DEFAULT 0"}}),
 ]
 
 

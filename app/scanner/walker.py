@@ -30,6 +30,7 @@ KEEP_MISSING_DAYS = 30
 # library_id is set when only one library is scanned, None for a full scan
 status = {
     "running": False,
+    "waiting": False,  # a scan starts after what holds the scanner now (scan_when_free)
     "library_id": None,
     "library": None,
     "current": None,
@@ -47,6 +48,8 @@ status = {
 }
 CHANGE_COUNTS = ("new_series", "new_books", "changed_books", "missing_series", "missing_books")
 _lock = threading.Lock()
+_waiting: set[int] = set()  # the library folders scan_when_free() scans next
+_waiting_lock = threading.Lock()  # held while _waiting and status["waiting"] change together
 # What a scan added, for on_books_added (#395): the new books of series that were here before, and the books of
 # new series in libraries that had series before (a new library's first scan is no news). A series' books wait
 # in `_pending` [(Book, is_new_series)] until that series is saved (_keep_news), then are `_added` as plain ids
@@ -97,16 +100,42 @@ def _skip(name: str) -> bool:
     return name in SKIP_DIRS or name.startswith(".")
 
 
-def find_books(series_dir: Path) -> Iterator[tuple[Path, str]]:
-    """Yield (path, format) for every book inside a series folder (recursive)."""
-    for dirpath, dirnames, filenames in os.walk(series_dir):
+def book_format(name: str) -> str | None:
+    """The format of a book file by its name; None for other files and hidden ones."""
+    return None if name.startswith(".") else archives.ARCHIVE_FORMATS.get(Path(name).suffix.lower())
+
+
+def find_books(series_path: Path) -> Iterator[tuple[Path, str]]:
+    """Yield (path, format) for every book inside a series folder (recursive), or for the one file that is
+    the series (#628)."""
+    if series_path.is_file():
+        if fmt := book_format(series_path.name):
+            yield series_path, fmt
+        return
+    for dirpath, dirnames, filenames in os.walk(series_path):
         dirnames[:] = sorted(d for d in dirnames if not _skip(d))
         if any(archives.is_image(f) for f in filenames):
             yield Path(dirpath), "folder"
         for f in filenames:
-            fmt = archives.ARCHIVE_FORMATS.get(Path(f).suffix.lower())
-            if fmt and not f.startswith("."):
+            if fmt := book_format(f):
                 yield Path(dirpath) / f, fmt
+
+
+def is_series(lib: Library, path: Path) -> bool:
+    """Whether there is a series at this path now: a folder, or a book file directly in the library folder when
+    the folder's option says those are series (#628)."""
+    if path.is_dir():
+        return True
+    return bool(lib.root_files and path.parent == Path(lib.root_path) and book_format(path.name) and path.is_file())
+
+
+def is_file_series(db: Session, series: Series) -> bool:
+    """Whether the series is one book file, not a folder (#628). From the database, so also when it's gone. (A
+    folder with loose pages is a book at the series' own path too.)"""
+    own = db.query(Book.id).filter(
+        Book.series_id == series.id, Book.path == series.folder_path, Book.format != "folder"
+    )
+    return own.first() is not None
 
 
 def signature(path: Path, fmt: str) -> tuple[int, float]:
@@ -137,6 +166,20 @@ def start_scan_in_background(lib_id: int | None = None) -> bool:
     return True
 
 
+def scan_when_free(lib_id: int) -> None:
+    """Scan one library folder in the background, after the scan that runs now if there is one: a setting that
+    changes what it finds was changed (and committed)."""
+    with _waiting_lock:
+        if lib_id in _waiting:
+            return  # that scan hasn't looked at the folder's settings yet
+        _waiting.add(lib_id)
+        status["waiting"] = True
+    by = activity.in_request()
+    if by:
+        activity.log("scan.started", _library_name(lib_id), target=("folder", lib_id))
+    threading.Thread(target=scan_all, args=(lib_id, by, True), daemon=True, name="scanner").start()
+
+
 def _counts() -> dict:
     """The scan's counts, to put back after a scan of one series (they describe the last full scan)."""
     return {k: status[k] for k in (*CHANGE_COUNTS, "errors")}
@@ -151,8 +194,10 @@ def _library_name(lib_id: int | None) -> str:
         return lib.root_path if lib else ""
 
 
-def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
-    if not _lock.acquire(blocking=False):
+def scan_all(lib_id: int | None = None, by_person: bool = False, wait: bool = False) -> None:
+    """Scan every library folder, or one. While another scan runs: nothing, or with `wait` (scan_when_free)
+    after it."""
+    if not _lock.acquire(blocking=wait):
         return
     started = time.monotonic()
     ok = False
@@ -168,6 +213,10 @@ def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
             errors=0,
             **dict.fromkeys(CHANGE_COUNTS, 0),
         )
+        if wait and lib_id is not None:  # before the folder's settings are read: a later change scans again
+            with _waiting_lock:
+                _waiting.discard(lib_id)
+                status["waiting"] = bool(_waiting)
         db = SessionLocal()
         try:
             _start_news(db)
@@ -180,7 +229,9 @@ def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
                 checked[lib.id] = lib.name
                 if not Path(lib.root_path).is_dir():
                     missing.add(lib.id)
-                scan_library(db, lib)
+                # the option was just switched on, for this scan or (a full one that got here first) the next: the
+                # files it makes series were there all along
+                scan_library(db, lib, files_are_news=not (wait or lib.id in _waiting))
             from app import library_notices
 
             # a folder that isn't there: the admins (#513); all libraries scanned: a removed one's is taken back
@@ -220,7 +271,8 @@ def scan_all(lib_id: int | None = None, by_person: bool = False) -> None:
         log.exception("Could not queue metadata matching")
 
 
-def scan_library(db: Session, lib: Library) -> None:
+def scan_library(db: Session, lib: Library, files_are_news: bool = True) -> None:
+    """files_are_news=False: new series that are one file (#628) aren't told about (on_books_added)."""
     root = Path(lib.root_path)
     status["library"] = lib.name
     if not root.is_dir():
@@ -228,23 +280,37 @@ def scan_library(db: Session, lib: Library) -> None:
         log.warning("Library folder %s not found; is it mounted in the container?", root)
         return
     t0 = time.time()
-    dirs = sorted((e for e in os.scandir(root) if e.is_dir() and not _skip(e.name)), key=lambda e: natural_key(e.name))
-    status["total"] += len(dirs)
+    files_too = lib.root_files  # each book file in the folder is a series too (#628)
+    entries = sorted(
+        (
+            e
+            for e in os.scandir(root)
+            if not _skip(e.name) and (e.is_dir() or (files_too and book_format(e.name) and e.is_file()))
+        ),
+        key=lambda e: natural_key(e.name),
+    )
+    status["total"] += len(entries)
     seen = set()
     reparse = _parser_switched(db, lib)
-    for entry in dirs:
+    for entry in entries:
         status["current"] = entry.name
+        path = Path(entry.path)
         try:
-            s = scan_series(db, lib, Path(entry.path), reparse=reparse)
-            if s is not None:
-                seen.add(s.id)
-            db.commit()
-            _keep_news()
+            if is_series(lib, path):
+                s = scan_series(db, lib, path, reparse=reparse, news=files_are_news or path.is_dir())
+                if s is not None:
+                    seen.add(s.id)
+                db.commit()
+                _keep_news()
+            elif not root.is_dir():  # unmounted meanwhile: the rest isn't gone
+                log.warning("Library folder %s went away during its scan", root)
+                return
+            # else deleted since it was listed: not seen, so its series is hidden below
         except Exception:
             db.rollback()
             _drop_news()
             status["errors"] += 1
-            log.exception("Failed to scan series folder %s", entry.path)
+            log.exception("Failed to scan series %s", entry.path)
         status["done"] += 1
 
     for s in db.query(Series).filter(Series.library_id == lib.id):
@@ -255,7 +321,7 @@ def scan_library(db: Session, lib: Library) -> None:
     _parser_done(db, lib)
     db.commit()
     _remove_purged_files(*gone)
-    log.info("Scanned library %s: %d series in %.1fs", lib.name, len(dirs), time.time() - t0)
+    log.info("Scanned library %s: %d series in %.1fs", lib.name, len(entries), time.time() - t0)
 
 
 PARSER_USED = "jobs:scanner:parser-used"  # {library id: "plugin@version"} that read its books' numbers
@@ -302,10 +368,12 @@ def _settled(series: Series) -> bool:
 
 
 def scan_series(
-    db: Session, lib: Library, folder: Path, recheck_errors: bool = True, reparse: bool = False
+    db: Session, lib: Library, folder: Path, recheck_errors: bool = True, reparse: bool = False, news: bool = True
 ) -> Series | None:
-    """recheck_errors=False leaves unchanged broken books alone (scans after a change, see scan_folder).
-    reparse: read the numbers of unchanged books again too (the parser plugin was switched)."""
+    """`folder`: the series' folder, or the one file it is (#628).
+    recheck_errors=False leaves unchanged broken books alone (scans after a change, see scan_folder).
+    reparse: read the numbers of unchanged books again too (the parser plugin was switched).
+    news=False: a new series isn't told about (on_books_added)."""
     path_str = str(folder)
     series = db.query(Series).filter_by(folder_path=path_str).one_or_none()
     book_paths = list(find_books(folder))
@@ -313,13 +381,12 @@ def scan_series(
         return None  # empty folder: not a series (yet)
     is_new = series is None  # its first books are part of adding it, not an update
     if series is None:
-        series = Series(
-            library_id=lib.id, folder_path=path_str, folder_name=folder.name, sort_title=folder.name.lower()
-        )
+        name = folder.stem if folder.is_file() else folder.name
+        series = Series(library_id=lib.id, folder_path=path_str, folder_name=name, sort_title=name.lower())
         db.add(series)
         db.flush()
         status["new_series"] += 1
-        log.info("New series: %s", folder.name)
+        log.info("New series: %s", name)
     series.missing_since = None
 
     existing = {b.path: b for b in series.books}
@@ -362,7 +429,7 @@ def scan_series(
             if not is_new and _settled(series):
                 series.books_added_at = now()  # Home's Recently updated (#291)
                 _pending.append((book, False))  # news for plugins once the series is saved (#395)
-            elif is_new and lib.id in _settled_libs:
+            elif is_new and news and lib.id in _settled_libs:
                 _pending.append((book, True))  # a new series in a library that was here before
         elif book.mtime != -1 and (book.file_size, book.mtime) != (size, mtime):
             status["changed_books"] += 1  # the file changed (not a forced re-read, not a broken one re-checked)
@@ -718,15 +785,18 @@ def _rescan(series_id: int) -> tuple[int, dict]:
             raise KeyError(series_id)
         folder = Path(series.folder_path)
         lib = db.get_one(Library, series.library_id)  # a library's series go with it
-        if not folder.is_dir():
+        if not is_series(lib, folder):
             if not Path(lib.root_path).is_dir():
                 # the whole share is gone (e.g. not mounted): don't hide anything
                 raise FileNotFoundError(f"Library folder not found: {lib.root_path}")
-            # the series folder was deleted: hide it now, like a full scan would
+            # the series' folder (or file) was deleted: hide it now, like a full scan would
             if series.missing_since is None:
                 series.missing_since = now()
             db.commit()
-            return lib.id, {"removed": True, "books": 0, "errors": 0}
+            gone = {"removed": True, "books": 0, "errors": 0}
+            if folder.is_file():  # the file is there, but files aren't series any more (#628)
+                gone["option_off"] = True
+            return lib.id, gone
         for b in series.books:
             b.mtime = -1  # forces each file to be opened and parsed again
         archives._pages_cached.cache_clear()
@@ -747,8 +817,9 @@ def _rescan(series_id: int) -> tuple[int, dict]:
 
 
 def scan_folder(lib_id: int, folder: Path) -> bool:
-    """Scan one series folder of a library after its files changed (app/scanner/watcher.py). Like a
-    full scan, only new and changed files are opened. A deleted folder hides its series. Raises Busy
+    """Scan one series folder of a library after its files changed (app/scanner/watcher.py), or a file directly
+    in the library folder, which is only looked at when the folder's option makes it a series (#628). Like a
+    full scan, only new and changed files are opened. A deleted folder or file hides its series. Raises Busy
     while another scan is running; returns True when a new series was added."""
     if not _lock.acquire(blocking=False):
         raise Busy("A library scan is running")
@@ -761,7 +832,7 @@ def scan_folder(lib_id: int, folder: Path) -> bool:
             counts = _counts()  # they describe the last full scan
             _start_news(db)
             try:
-                if folder.is_dir():
+                if is_series(lib, folder):
                     known = db.query(Series.id).filter_by(folder_path=str(folder)).first() is not None
                     # broken books aren't reopened: on Windows reading a file is a change too, and
                     # each reopen would start the next scan

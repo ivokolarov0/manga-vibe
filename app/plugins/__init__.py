@@ -76,7 +76,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 105
+API_VERSION = 106
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 
@@ -955,8 +955,11 @@ class Context:
         return archives.text_sections(book.path)
 
     def read_series_file(self, series: Series, name: str) -> bytes | None:
-        """Read a sidecar file in the series folder (e.g. 'series.json'), or None."""
+        """Read a sidecar file in the series folder (e.g. 'series.json'), or None. A series that is one file
+        in the library folder (#628) has none: the files next to it aren't its own."""
         root = Path(series.folder_path).resolve()
+        if not root.is_dir():
+            return None
         p = (root / name).resolve()
         if root not in p.parents or not p.is_file():
             return None

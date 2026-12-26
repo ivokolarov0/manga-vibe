@@ -150,6 +150,7 @@ def libraries(request: Request, db: Session = Depends(get_db)) -> list[dict]:
             "series": counts.get(lib.id, 0),
             "available": Path(lib.root_path).is_dir(),
             "host_path": lib.host_path if paths else None,
+            "root_files": bool(lib.root_files),
         }
         for lib in db.query(Library)
     ]
@@ -157,24 +158,29 @@ def libraries(request: Request, db: Session = Depends(get_db)) -> list[dict]:
 
 class LibraryPatch(BaseModel):
     host_path: str | None = None  # the folder outside Docker; "" clears it
+    root_files: bool | None = None  # each book file directly in the folder is a series (#628)
 
 
 @router.patch("/libraries/{lib_id}", dependencies=[manage])
 def patch_library(lib_id: int, body: LibraryPatch, db: Session = Depends(get_db)) -> dict:
-    """The folder's path outside Docker (shown and copied on the series page)."""
+    """The folder's path outside Docker (shown and copied on the series page), and whether the files directly in
+    it are series: changing that scans the folder, which adds those series or hides them. available: whether the
+    folder is there now; one that isn't (not mounted) is left as it is until a scan finds it again."""
     lib = get_or_404(db, Library, lib_id)
-    was = lib.host_path
+    was = {"host_path": lib.host_path, "root_files": bool(lib.root_files)}
     if body.host_path is not None:
         lib.host_path = body.host_path.strip() or None
+    if body.root_files is not None:
+        lib.root_files = body.root_files
     db.commit()
-    if lib.host_path != was:
-        activity.log(
-            "folder.changed",
-            lib.root_path,
-            target=("folder", lib.id),
-            details={"host_path": {"old": was, "new": lib.host_path}},
-        )
-    return {"ok": True}
+    changed = {
+        k: {"old": v, "new": getattr(lib, k)} for k, v in was.items() if (getattr(lib, k) or None) != (v or None)
+    }
+    if changed:
+        activity.log("folder.changed", lib.root_path, target=("folder", lib.id), details=changed)
+    if "root_files" in changed:
+        walker.scan_when_free(lib.id)
+    return {"ok": True, "available": Path(lib.root_path).is_dir()}
 
 
 class LibraryBody(BaseModel):

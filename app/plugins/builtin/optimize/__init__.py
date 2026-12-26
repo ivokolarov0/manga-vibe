@@ -93,7 +93,7 @@ class Optimize(Plugin):
         if not books:
             return "This series has no books that can be optimized (EPUB and PDF aren't)"
         try:
-            core.writable(Path(series.folder_path))
+            core.writable(core.folder_of(series))
         except core.Skip as e:
             return str(e)
         recs = core.records(ctx, series)

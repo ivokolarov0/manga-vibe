@@ -17,6 +17,7 @@ In two ways, and only when you ask it to:
 - **Delete series** (the ⋯ menu on a series page) deletes a series' folder, after showing what it
   will remove. I added it because I wanted to get rid of series I don't care about without leaving
   the app. It can only delete a series folder directly inside a library folder, nothing above it.
+  A series that is a single file in the library folder loses only that file.
 - **Optimize** (a built-in plugin, off until you switch it on in Settings → Plugins) replaces books
   with smaller ones by converting their pages to JPEG XL, AVIF or WebP. It checks every new book
   before it replaces the old one, but the originals are gone afterwards. See

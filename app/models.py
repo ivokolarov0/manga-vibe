@@ -74,6 +74,8 @@ class Library(Base):
     # the same folder outside Docker (e.g. /volume1/manga or \\NAS\manga), typed by the owner:
     # the app only sees root_path, the mount inside the container
     host_path: Mapped[str | None] = mapped_column(String)
+    # each book file directly in the folder is a series of its own (#628), next to the folders
+    root_files: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -83,6 +85,8 @@ class Series(Base):
     library_id: Mapped[int] = mapped_column(ForeignKey("library.id", ondelete="CASCADE"), index=True)  # its folder
     # the library (shelf) the owner moved it to; None: its folder's. Never changed by a scan.
     shelf_id: Mapped[int | None] = mapped_column(ForeignKey("shelf.id", ondelete="SET NULL"), index=True)
+    # its folder, right inside the library folder; or its one book file there (Library.root_files), and
+    # folder_name is then the file's name without the extension
     folder_path: Mapped[str] = mapped_column(String, unique=True)
     folder_name: Mapped[str] = mapped_column(String)
     sort_title: Mapped[str] = mapped_column(String, index=True)

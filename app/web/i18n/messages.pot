@@ -1414,6 +1414,10 @@ msgid "Delete series"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Delete series and file"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Delete series and files"
 msgstr ""
 
@@ -1459,6 +1463,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Deleted the library {name}"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Deleted the series {name} and its file"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -1693,6 +1701,10 @@ msgstr ""
 
 #: app/web/templates/sheets/menu.html
 msgid "e.g. {address}"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-library.html
+msgid "Each file becomes a series of its own. For one-shots that aren't in a folder."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -1935,7 +1947,7 @@ msgstr ""
 msgid "Fields"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "File"
 msgstr ""
 
@@ -1973,6 +1985,18 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-updates.html
 msgid "Files alone are not enough for it. See {url}"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/settings_pages/templates/views/settings-library.html
+msgid "Files in the main folder are series"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Files in the main folder aren't series any more (Settings → Library folders), so the series was hidden. The file is still there."
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-library.html
+msgid "Files in the main folder of {name} are series"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -5250,7 +5274,19 @@ msgid "Saved. It's in {library} now, which is locked."
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Saved. Scanning…"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Saved. The folder isn't there now: this takes effect at the next scan once it's back."
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Saved. The list is re-ordered."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Saved. The series made from files are hidden, and their progress is kept for 30 days."
 msgstr ""
 
 #: app/web/templates/settings/plugins.html
@@ -6173,6 +6209,10 @@ msgstr ""
 msgid "The file changed since: the page may have moved"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "the file {file}, and nothing else in its folder"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "The files are back in their own order"
 msgstr ""
@@ -6431,6 +6471,10 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/__init__.py
 msgid "The series' Edit dialog: titles, description, numbers, tags, links and the poster. Built in."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The series' file is gone, so the series was removed from the library"
 msgstr ""
 
 #: app/web/static/js/app.js

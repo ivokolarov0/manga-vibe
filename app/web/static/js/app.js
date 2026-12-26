@@ -2318,7 +2318,7 @@ function seriesController() {
         // what only its metadata site has, e.g. MangaBaka's content rating (labels translated by the server)
         // (as text, so 0 and false show too)
         ...(s.extra || []).map((f) => [f.label, f.text ?? extraText(f.value)]),
-        [t("Folder"), s.folder_path],
+        [s.is_file ? t("File") : t("Folder"), s.folder_path],
       ].filter(([, v]) => v);
     },
     get genres() { return this.s.tags.filter((tag) => tag.kind === "genre"); },
@@ -2665,7 +2665,9 @@ function seriesController() {
       try {
         const r = await api(`/api/series/${this.s.id}/rescan`, { method: "POST" });
         if (r.removed) {
-          toast(t("The series folder is gone, so the series was removed from the library"));
+          toast(r.option_off ? t("Files in the main folder aren't series any more (Settings → Library folders), so the series was hidden. The file is still there.")
+            : this.s.is_file ? t("The series' file is gone, so the series was removed from the library")
+              : t("The series folder is gone, so the series was removed from the library"), r.option_off ? 8000 : undefined);
           Alpine.store("app").libraryDirty++;
           refreshAttentionCount();
           location.hash = "#/library";
@@ -2679,7 +2681,8 @@ function seriesController() {
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.rescanning = false; }
     },
     /* ---- delete the series and its folder: ask deleteInfo() first and show it, then delete() ---- */
-    async deleteInfo() {  // { folder, files, size, can_delete, reason }, or null (an error was shown)
+    // { folder, is_file (folder is its one file, #628), files, size, can_delete, reason }, or null (an error was shown)
+    async deleteInfo() {
       try { return await api(`/api/series/${this.s.id}/delete-info`); }
       catch (e) { toast(e.message, 6000, "error"); return null; }
     },
@@ -3872,7 +3875,7 @@ function settingsView() {
     adminLoaded: false,  // the folders, plugins and sources came once (until then their pages say "Loading…")
     adminError: "",      // why they couldn't be loaded the last time (their pages say so, with Try again)
     get safe() { return Alpine.store("app").safe; },
-    scan: {}, scanText: "", metaText: "", timers: [],
+    scan: {}, scanText: "", scanTimer: null, metaText: "", timers: [],
     metaWorking: false, metaTimer: null, searchingAgain: false,  // pollMeta(), searchAgain()
     searchWith: "",  // the source searchAgain() searches ("": all of them, in their order)
     get searchSources() { return this.providers.filter((p) => p.enabled); },
@@ -4043,7 +4046,7 @@ function settingsView() {
         .catch((e) => { toast(e.message, 6000); return null; });
       if (!r) return;
       if (!r.started) toast(t("A scan is already running. Try again when it has finished."), 5000);
-      this.stop(); this.pollScan();
+      this.pollScan();
     },
     // progress for one folder's row while that folder is being scanned
     libScanText(l) {
@@ -4059,6 +4062,19 @@ function settingsView() {
         l.host_path = v || null;
         toast(v ? t("Saved") : t("Cleared: the series page shows the path inside Docker"));
       } catch (e) { toast(e.message, 6000, "error"); }
+    },
+    // each file directly in the folder is a series (#628): the server scans the folder, which adds or hides them
+    async setLibraryRootFiles(l, on) {
+      try {
+        const r = await api(`/api/libraries/${l.id}`, { method: "PATCH", body: { root_files: on } });
+        l.root_files = on;
+        toast(!r.available ? t("Saved. The folder isn't there now: this takes effect at the next scan once it's back.")
+          : on ? t("Saved. Scanning…")
+            : t("Saved. The series made from files are hidden, and their progress is kept for 30 days."), 6000);
+        this.scan = { ...this.scan, waiting: true };  // a quick scan may be over at the first look
+        this.pollScan();
+        return true;
+      } catch (e) { toast(e.message, 6000, "error"); return false; }
     },
     async removeLibrary(l) {
       if (!await kit.confirm({ title: t("Remove this folder?"), danger: true, confirm: t("Remove folder"),
@@ -4720,14 +4736,22 @@ function settingsView() {
     async pollScan() {
       const st = await api("/api/scan/status").catch(() => null);
       if (!st || this.$store.app.view !== "settings") return;
-      const finished = this.scan.running && !st.running;
+      // also one that ran between two looks (after a scan that was waiting for its turn)
+      const finished = (this.scan.running || this.scan.waiting) && !st.running && !st.waiting;
       this.scan = st;
-      if (finished) this.libs = await api("/api/libraries").catch(() => this.libs);  // new series counts
+      if (finished) {  // new series counts, here and in what plugins show (e.g. the libraries in the menu)
+        this.libs = await api("/api/libraries").catch(() => this.libs);
+        emitPlugins("folders-changed");
+      }
       this.scanText = st.running ? t("Scanning {done}/{total}: {current}", { done: st.done, total: st.total, current: st.current || "" })
         : st.finished_at ? [t("Last scan finished {when}", { when: fmtDateTime(st.finished_at) }),
                             st.new_books && tn("{n} new book", "{n} new books", st.new_books),
                             st.errors && tn("{n} error", "{n} errors", st.errors)].filter(Boolean).join(" · ") : "";
-      if (st.running) { this.$store.app.libraryDirty++; this.timers.push(setTimeout(() => this.pollScan(), 1000)); }
+      clearTimeout(this.scanTimer);  // one round of asking at a time, also when a button started one
+      if (st.running || st.waiting) {
+        this.$store.app.libraryDirty++;
+        this.timers.push(this.scanTimer = setTimeout(() => this.pollScan(), 1000));
+      }
     },
     async pollMeta() {
       const st = await api("/api/metadata/status").catch(() => null);

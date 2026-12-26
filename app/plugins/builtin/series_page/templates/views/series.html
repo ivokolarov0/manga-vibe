@@ -116,7 +116,8 @@
                   <div>
                     <p>{{ t("Deletes {title} from the drive and from MangaVibe:", title='<b x-text="s.title"></b>'|safe) }}</p>
                     <ul class="delete-what">
-                      <li>{{ t("the folder {folder}", folder='<code class="break" x-text="del.info.folder"></code>'|safe) }}</li>
+                      <li x-show="!del.info.is_file">{{ t("the folder {folder}", folder='<code class="break" x-text="del.info.folder"></code>'|safe) }}</li>
+                      <li x-show="del.info.is_file">{{ t("the file {file}, and nothing else in its folder", file='<code class="break" x-text="del.info.folder"></code>'|safe) }}</li>
                       <li x-text="tn('{n} file', '{n} files', del.info.files) + ', ' + sizeText(del.info.size)"></li>
                       <li>{{ t("its reading progress, metadata and poster") }}</li>
                     </ul>
@@ -125,7 +126,7 @@
                     <p x-show="del.info.can_delete">{{ t("{warning} The files don't go to a recycle bin.", warning=undone) }}</p>
                     <div class="btn-row">
                       <button class="btn danger" :class="{ busy: del.busy }" :disabled="!del.info.can_delete || del.busy"
-                              @click="confirmDelete()" x-text="del.busy ? t('Deleting…') : t('Delete series and files')"></button>
+                              @click="confirmDelete()" x-text="del.busy ? t('Deleting…') : del.info.is_file ? t('Delete series and file') : t('Delete series and files')"></button>
                     </div>
                   </div>
                 </template>
@@ -160,7 +161,7 @@
                         </span>
                       </template>
                       <template x-if="k !== t('Author') || !authors.length">
-                        <span class="pre" :class="{ 'muted break': k === t('Folder') }" x-text="v"></span>
+                        <span class="pre" :class="{ 'muted break': v === s.folder_path }" x-text="v"></span>
                       </template>
                     </div>
                   </template>
@@ -196,7 +197,7 @@
                   </div>
                 </section>
                 <section class="panel" x-show="$store.app.admin">
-                  <h2>{{ t("Folder") }}</h2>
+                  <h2 x-text="s.is_file ? t('File') : t('Folder')"></h2>
                   <div class="path-field">
                     <svg class="ic" aria-hidden="true"><use href="#i-folder"/></svg>
                     <code class="path" x-text="s.host_path || s.folder_path"

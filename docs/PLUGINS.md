@@ -221,7 +221,7 @@ installed), plus `categories` at the top: every category key with its label, in 
 | `ctx.list_pages(book)` | page names inside a book |
 | `ctx.list_entries(book)` | all names inside a zip/cbz (not only images) |
 | `ctx.read_entry(book, name)` | bytes of one entry, e.g. `"ComicInfo.xml"` |
-| `ctx.read_series_file(series, name)` | bytes of a sidecar file in the series folder (e.g. `series.json`), or `None` |
+| `ctx.read_series_file(series, name)` | bytes of a sidecar file in the series folder (e.g. `series.json`), or `None`. A series can also be one book file in the library folder (Plugin API 106, #628; the folder's option, off by default): `series.folder_path` is then the file's path, `folder_name` its name without the extension, and this always gives `None`. So check `Path(series.folder_path).is_dir()` before you list or write files there. In the page, `is_file` of `GET /api/series/<id>` says which it is |
 | `ctx.db` | the database session (advanced; MangaVibe commits after hooks) |
 | `ctx.reading_direction(series)` | `paged` or `vertical` (webtoons): the way the reader shows the series. Paged always turns forward to the right (there is no right to left). Set on the series, else a plugin's default (e.g. its library's, Settings → Libraries), else Settings → Reader. Plugin API 5 |
 | `ctx.reading_status(series)` | the status the app shows: `unread`, `reading`, `completed`, `plan_to_read`, `on_hold`, `dropped` |
@@ -296,7 +296,8 @@ refused as busy, a series whose library folder isn't mounted, a folder of a libr
 `kind`. A `"full"` scan (Settings → Scan, the one every few hours, `scan_library()`) has `ok` (`false`:
 it failed halfway, so the counts are partial), `new_series`, `new_books`, `changed_books`,
 `missing_series`, `missing_books`, `errors`, `series` and `seconds`. `"series"` (a series' Rescan, `rescan_series()`) has
-`series_id`, `removed`, `books` and `errors`. `"folder"` (one series folder after its files changed: the
+`series_id`, `removed`, `books` and `errors`, and `option_off` (`true`) when it was removed because files in the
+library folder aren't series any more, though its file is still there (Plugin API 106). `"folder"` (one series folder after its files changed: the
 folder watcher, `scan_folder()`) has `folder` and `new_series`.
 
 **`on_bookmark_changed(ctx, event)`** (Plugin API 78, issue #485) comes for **every account** when someone
@@ -1074,7 +1075,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `edit-save (series)` | Save, after the metadata: save your fields, return `{ message }`, or `{ message, leave: true }` when the series can't be shown any more (the app goes back to the library). Throw to show an error |
 | `settings-open ()` | Settings opened: refresh what you show there |
 | `book-action (key, at)` | one of your `book_actions` buttons was pressed in the reader; `at` is `MangaVibe.reader.where()`. Return `true` if your script does it (e.g. opens an editor): then `run_book_action` isn't called. Plugin API 12 |
-| `folders-changed ()` | a library folder was added or removed |
+| `folders-changed ()` | a library folder was added or removed, or a scan ended while Settings was open (Plugin API 106) |
 | `home-tile (item, row)` | a card of one of your `"tiles"` rows on Home was opened (only your own rows'): return `true` if you open it yourself (the libraries plugin picks that library and shows it); else its `href` opens. Plugin API 30 |
 
 Switching the plugin on or off in Settings adds or takes out its markup in place, without reloading the
@@ -1894,7 +1895,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | times in your own tables (Plugin API 93) | a `DateTime` column keeps no time zone, so store UTC without one: `stored_now()`, and `stored_time(value)` for a `datetime` or an ISO text such as an event's `at` |
   | the app (Plugin API 68) | `app_version()` (e.g. `"1.12.0"`, `"dev"` from a checkout), `asgi_app()` (the app itself, to send it a request of your own: the MCP server calls the app's API this way), `DEFAULT_SETTINGS` (every setting of Settings with its default), `PERSONAL_SETTINGS` (the ones each person has of their own), `READING_STATUSES` (the ones a person can pick) |
   | people (Plugin API 73) | `all_users(db)`: every account as a `users.User` (`id`, `name`, `can_manage`), from the accounts plugin; only the owner without accounts, `[]` before the first account is made |
-  | files in a library (Plugin API 68) | `scan_folder(library_id, folder)` shows files you added at once (raises `ScanBusy` while a full scan runs, which picks them up), `read_only_mount(folder)` (nothing can be written there). Plugin API 79: `scan_library(library_id=None)` scans every folder (or one `Library`) in the background like Settings → Scan, and `rescan_series(series_id)` reads one series' files again like its Rescan button, waiting for it and giving `{removed, books, errors}`. That takes seconds to minutes: call it from `ctx.run_in_thread`, never a hook (they all wait on one worker). Both raise `ScanBusy` while a scan runs and `KeyError` for an id that isn't there; `rescan_series` raises `FileNotFoundError` while the series' library folder isn't mounted. `on_scan_finished` says when a scan ended |
+  | files in a library (Plugin API 68) | `scan_folder(library_id, folder)` shows files you added at once (raises `ScanBusy` while a full scan runs, which picks them up; Plugin API 106: `folder` can be a book file directly in the library folder, a series when `Library.root_files` is on and ignored otherwise), `read_only_mount(folder)` (nothing can be written there). Plugin API 79: `scan_library(library_id=None)` scans every folder (or one `Library`) in the background like Settings → Scan, and `rescan_series(series_id)` reads one series' files again like its Rescan button, waiting for it and giving `{removed, books, errors}`. That takes seconds to minutes: call it from `ctx.run_in_thread`, never a hook (they all wait on one worker). Both raise `ScanBusy` while a scan runs and `KeyError` for an id that isn't there; `rescan_series` raises `FileNotFoundError` while the series' library folder isn't mounted. `on_scan_finished` says when a scan ended |
   | passwords | `hash_password`, `check_password`, `Throttle`, `TooManyTries`, `MAX_TRIES` |
   | guards (Plugin API 91) | `ItemGuard`: subclass it for a `middleware` that keeps some series from someone. `refusal(kind, item_id, request)` gets `"series"`, `"books"` or `"links"` and the id, and gives the 403's detail (`{"message": ...}`) or `None`; `active()` says whether there's anything to check now. Don't match the address yourself. `own_host(host)`: whether a request's `Host` can only be this server, to ask before something anyone may do without a login |
   | cookies that let someone in (Plugin API 91) | `set_login_cookie(request, response, name, value, max_age=None)` (`None` as the value takes it out) and `get_login_cookie(request, name)`: `HttpOnly`, and over HTTPS (behind a reverse proxy too) `Secure`, under a name of its own there. Read it with `get_login_cookie`, not `request.cookies` |
@@ -1925,7 +1926,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 105 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 106 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

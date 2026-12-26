@@ -198,6 +198,12 @@ def writable(folder: Path) -> None:
         raise Blocked(NO_PERMISSION)
 
 
+def folder_of(series: Series) -> Path:
+    """The folder the series' files are in: its own, or the library folder for a series that is one file (#628)."""
+    path = Path(series.folder_path)
+    return path.parent if path.is_file() else path
+
+
 def _plan(book: Book, fmt: str) -> tuple[list[str], dict[str, str]]:
     """(pages, {old name: new name}) for the pages that may be converted. Raises Skip."""
     try:
@@ -313,7 +319,8 @@ def swap_in(
             _discard(result)
             raise Skip("Stopped")
     try:
-        old = Path(book.path)
+        old, series = Path(book.path), book.series
+        one_file = result["format"] != "folder" and series.folder_path == book.path  # the series is this file (#628)
         try:
             same = walker.signature(old, book.format) == before
         except OSError:
@@ -321,6 +328,12 @@ def swap_in(
         if not same:
             _discard(result)
             raise Skip("The file changed while it was being converted")
+        if (
+            one_file
+            and db.query(Series.id).filter(Series.folder_path == str(result["path"]), Series.id != series.id).first()
+        ):  # one whose file is gone, kept for a while in case it comes back
+            _discard(result)
+            raise Skip(f"Another series was {result['path'].name}")
         if result["format"] == "folder":
             _swap_pages(db, book, old, result)
         else:
@@ -335,6 +348,8 @@ def swap_in(
         new_path = result["path"]
         book.path, book.file_name, book.format = str(new_path), new_path.name, result["format"]
         book.file_size, book.mtime = walker.signature(new_path, book.format)
+        if one_file:
+            series.folder_path = str(new_path)  # its .cbr may be a .cbz now: still the same series
         db.commit()  # the scan that the change starts finds the book unchanged
     finally:
         walker._lock.release()
@@ -386,9 +401,13 @@ def _discard(result: Result) -> None:
         result["temp"].unlink(missing_ok=True)
 
 
-def clean_leftovers(folder: Path) -> None:
-    """Hidden files a crash left behind in a series folder."""
-    for dirpath, _, files in os.walk(folder):
+def clean_leftovers(path: Path) -> None:
+    """Hidden files a crash left behind in a series folder, or of the one file that is the series (#628)."""
+    if path.is_file():
+        for name in {path.name, path.with_suffix(".cbz").name}:
+            (path.parent / f"{TEMP}{name}").unlink(missing_ok=True)
+        return
+    for dirpath, _, files in os.walk(path):
         for f in files:
             if f.startswith(TEMP):
                 Path(dirpath, f).unlink(missing_ok=True)
@@ -537,12 +556,10 @@ def _optimize_series(ctx: Context, series_id: int, should_stop: Stop) -> bool:
     from app.plugins.builtin.optimize import settings_of
 
     series = ctx.db.get(Series, series_id)
-    if series is None:
+    if series is None or series.missing_since is not None:  # hidden since it was queued: its files stay as they are
         return False
     fmt, quality = settings_of(ctx)
-    folder = Path(series.folder_path)
-    if folder.is_dir():
-        clean_leftovers(folder)
+    clean_leftovers(Path(series.folder_path))
     recs = records(ctx, series)
     retry = bool(ctx.get_series_data(series, "retry"))  # "Optimize this series" retries failed books
     books = [b for b in series.books if todo(b, recs.get(str(b.id)), retry)]
