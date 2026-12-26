@@ -51,7 +51,7 @@ from app.direction import MODES, reading_direction
 from app.metadata import service as metadata, worker as metadata_worker
 from app.metadata.creators import ART_ROLES, creators
 from app.metadata.http import ProviderError
-from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Tag
+from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Shelf, Tag
 from app.plugins import Context, action_result, implements, manager as plugins
 from app.plugins.query import ListQuery, schema_params
 from app.scanner.walker import OrderChanged, apply_order, older_revisions, place_books, unplace_books
@@ -886,6 +886,42 @@ def metadata_providers(db: Session = Depends(get_db)) -> list[dict]:
 @router.get("/metadata/status")
 def metadata_status() -> dict:
     return metadata_worker.status
+
+
+class SearchAgainBody(BaseModel):
+    provider: str | None = None  # only this source; none: all of them, in their order
+    library: int | None = None  # only this library's series (a Shelf's id); none: every library's
+
+
+def _library_conditions(db: Session, request: Request, shelf: Shelf) -> list:
+    """SQL conditions on Series: one library's, asked of the plugin that knows them, as the lists do with
+    shelf=<id> (a library locked for this browser is refused)."""
+    if not any("shelf" in p.list_params for p in plugins.enabled()):
+        raise HTTPException(400, t("The Libraries plugin is switched off."))
+    return visible_series(db, Request({**request.scope, "query_string": f"shelf={shelf.id}".encode()}))
+
+
+@router.post("/metadata/search-again", dependencies=[manage])
+def search_metadata_again(request: Request, body: SearchAgainBody | None = None, db: Session = Depends(get_db)) -> dict:
+    """Search the sources again for every series without a match (#626), in all libraries and all sources, or
+    in the ones given. `queued`: how many were added to the queue now; `waiting`: how many were in it already."""
+    if metadata.main_provider(db) is None:
+        raise HTTPException(400, t("No metadata sources are enabled. Turn one on in Plugins."))
+    only = (body.provider if body else None) or None
+    if only and metadata.provider(only) is None:
+        raise HTTPException(400, t("This metadata source is not installed, or it's switched off."))
+    shelf = get_or_404(db, Shelf, body.library) if body and body.library is not None else None
+    queued, waiting = metadata_worker.enqueue_search_again(
+        only, _library_conditions(db, request, shelf) if shelf else ()
+    )
+    if queued:
+        details: dict[str, object] = {"count": queued}
+        if only:
+            details["provider"] = only
+        if shelf:
+            details["library"] = shelf.name
+        activity.log("metadata.searched_again", "", details=details)
+    return {"queued": queued, "waiting": waiting}
 
 
 class SearchBody(BaseModel):

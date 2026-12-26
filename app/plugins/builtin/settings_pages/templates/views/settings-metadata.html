@@ -1,4 +1,4 @@
-{% from "ui/macros.html" import meta_progress, loading_line %}
+{% from "ui/macros.html" import meta_progress, loading_line, search_again %}
         <!-- metadata -->
         <section x-show="section === 'metadata'">
           <h2>{{ t("Metadata") }}</h2>
@@ -39,4 +39,7 @@
             <select x-model="st.match_threshold" @change="save('match_threshold')"><option value="80" x-text="pct(80)"></option><option value="85" x-text="pct(85)"></option><option value="90" x-text="t('{value} (default)', { value: pct(90) })"></option><option value="95" x-text="pct(95)"></option></select></label>
           <label x-field class="setting-row"><span class="label"><span>{{ t("Include adult titles") }}</span></span>
             <select x-model="st.include_adult" @change="save('include_adult')"><option value="false">{{ t("No") }}</option><option value="true">{{ t("Yes") }}</option></select></label>
+          <template x-if="$store.app.admin">
+            <div class="search-again">{{ search_again() }}</div>
+          </template>
         </section>

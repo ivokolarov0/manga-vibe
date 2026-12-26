@@ -3873,6 +3873,15 @@ function settingsView() {
     adminError: "",      // why they couldn't be loaded the last time (their pages say so, with Try again)
     get safe() { return Alpine.store("app").safe; },
     scan: {}, scanText: "", metaText: "", timers: [],
+    metaWorking: false, metaTimer: null, searchingAgain: false,  // pollMeta(), searchAgain()
+    searchWith: "",  // the source searchAgain() searches ("": all of them, in their order)
+    get searchSources() { return this.providers.filter((p) => p.enabled); },
+    searchIn: "",    // ...and the library's id ("": all of them)
+    // the libraries to pick from (the libraries plugin's); [] when there's nothing to pick
+    get searchLibraries() {
+      const list = Alpine.store("libraries")?.list || [];
+      return list.length > 1 ? list.filter((l) => !l.locked) : [];
+    },
     init() {
       this.$watch("$store.app.view", (v) => (v === "settings" ? this.load() : this.stop()));
       // #/settings/category-<key>: scrolled to that category's card
@@ -4726,10 +4735,42 @@ function settingsView() {
       this.$store.app.meta = st;  // the progress bar (Metadata, Missing metadata)
       const parts = [];
       if (st.matched || st.failed) parts.push(t("{matched} matched, {failed} need attention", { matched: st.matched, failed: st.failed }));
-      if (st.providers_down_until) parts.push(t("Metadata sources not reachable; retrying at {time}", { time: fmtTime(st.providers_down_until) }));
+      parts.push(...this.metaDown(st));
       this.metaText = parts.join(" · ") || (st.current || st.queued ? ""
         : t("Idle. New series are matched automatically after each scan."));
-      if (st.current || st.queued) { this.$store.app.libraryDirty++; this.timers.push(setTimeout(() => this.pollMeta(), 2000)); }
+      const working = !!(st.current || st.queued);
+      if (this.metaWorking && !working) refreshAttentionCount();  // done: Missing metadata shows what's left
+      this.metaWorking = working;
+      clearTimeout(this.metaTimer);  // one round of asking at a time, also when searchAgain() started one
+      if (working) {
+        this.$store.app.libraryDirty++;
+        this.timers.push(this.metaTimer = setTimeout(() => this.pollMeta(), 2000));
+      }
+    },
+    // what can't be searched now: any source at all, or the ones picked for a search of their own (searchAgain)
+    metaDown(st) {
+      const name = (id) => this.providers.find((p) => p.id === id)?.name || id;
+      return [st?.providers_down_until && t("Metadata sources not reachable; retrying at {time}", { time: fmtTime(st.providers_down_until) }),
+        st?.put_off && t("{source} not reachable; searched again at {time}",
+          { source: st.put_off.sources.map(name).join(", "), time: fmtTime(st.put_off.until) })].filter(Boolean);
+    },
+    // search the sources again for every series without a match (#626; Settings → Metadata, Missing metadata)
+    async searchAgain() {
+      if (this.searchingAgain) return;
+      this.searchingAgain = true;
+      try {
+        const one = this.searchSources.find((p) => p.id === this.searchWith);
+        const library = this.searchLibraries.find((l) => String(l.id) === this.searchIn);
+        const r = await api("/api/metadata/search-again",
+          { method: "POST", body: { provider: one?.id || null, library: library?.id ?? null } });
+        await this.pollMeta();
+        toast([library?.name, r.queued && one ? tn("Searching {source} for {n} series", "Searching {source} for {n} series", r.queued, { source: one.name })
+          : r.queued ? tn("Searching again for {n} series", "Searching again for {n} series", r.queued)
+          : r.waiting ? t("Every series without a match is waiting to be searched already")
+            : t("Nothing to search for: no series is without a match"),
+        ...(r.queued || r.waiting ? this.metaDown(this.$store.app.meta) : []),
+        ].filter(Boolean).join(" · "), 5000);
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.searchingAgain = false; }
     },
   };
 }

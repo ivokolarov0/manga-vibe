@@ -1,7 +1,8 @@
 {#- Missing metadata: each series with the closest candidates, Use / Fix match / Don't match. -#}
-{% from "ui/macros.html" import meta_progress %}
+{% from "ui/macros.html" import meta_progress, search_again %}
             <div>
               {{ meta_progress() }}
+              <div class="search-again boxed" x-show="rows.length">{{ search_again() }}</div>
               <template x-for="x in rows" :key="x.series_id">
                 <div class="item">
                   <div class="cand own">

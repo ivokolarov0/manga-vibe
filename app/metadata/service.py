@@ -6,6 +6,7 @@ import time
 from collections.abc import Iterable
 from typing import Any
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app import config
@@ -364,16 +365,45 @@ def _candidate_dict(pid: str, sc: int, c: Candidate) -> dict:
     }
 
 
-def auto_match(db: Session, series: Series) -> bool:
-    """Search providers in order; accept a confident result, otherwise mark 'failed' with candidates.
-    Raises AllProvidersDown when no provider answered."""
+SEARCHABLE = ("unmatched", "failed")  # the series automatic matching may match: no match yet, not ignored
+MAX_CANDIDATES = 5  # kept for the owner to pick from when none was confident
+
+
+def _claim(db: Session, series: Series) -> bool:
+    """Before automatic matching writes, after its time on the network: False when the owner matched or
+    ignored the series meanwhile (their choice stays). One UPDATE checks and takes the write lock, so nobody
+    gets in between it and the commit. The series is then read again, with what was changed meanwhile."""
+    db.flush()
+    free = update(Series).where(Series.id == series.id, Series.match_status.in_(SEARCHABLE))
+    done = db.execute(
+        free.values(match_status="failed").returning(Series.id), execution_options={"synchronize_session": False}
+    ).first()
+    db.expire(series)
+    if done is None:
+        log.info("%s was matched or ignored by hand meanwhile: left as it is", series.folder_name)
+    return done is not None
+
+
+def _best_candidates(db: Session, series: Series, found: dict[str, list[dict]]) -> list[dict]:
+    """The best of what each source found. `found`: by provider id, of the sources that answered now; one that
+    wasn't searched, or was down, keeps the ones saved before."""
+    before = series.match_candidates or []
+    out: list[dict] = []
+    for p in ordered_providers(db):
+        out += found[p.id] if p.id in found else [c for c in before if c.get("provider") == p.id]
+    return sorted(out, key=lambda c: -(c.get("score") or 0))[:MAX_CANDIDATES]
+
+
+def auto_match(db: Session, series: Series, only: str | None = None) -> bool | None:
+    """Search providers in order; accept a confident result, otherwise mark 'failed' with the best candidates
+    of them all. `only`: search just this provider (its id). None: the owner matched or ignored the series
+    while it was searched, so nothing was written. Raises AllProvidersDown when no provider answered."""
     query, year = matcher.clean_query(series.folder_name)
     threshold = int(get_setting(db, "match_threshold", 90))
     novel = _is_novel(db, series)
-    saved: list[dict] = []
-    reached = False
+    found: dict[str, list[dict]] = {}  # by the sources that answered
     down: list[str] = []
-    order = ordered_providers(db)
+    order = [p for p in ordered_providers(db) if only in (None, p.id)]
     for p in order:
         if _is_down(p.id):
             down.append(p.id)
@@ -384,22 +414,25 @@ def auto_match(db: Session, series: Series) -> bool:
             _mark_down(p, e)
             down.append(p.id)
             continue
-        reached = True
         scored = _scored(cands, query, year, novel)
         best = matcher.pick(scored, threshold)
         if best:
             data = best.data or p.fetch(Context(p, db), best.provider_id)
             extras = prepare(db, series, data, p.id)
+            if not _claim(db, series):
+                return None
             apply(db, series, data, p.id, best.provider_id, "auto", scored[0][0], extras)
             if order[0].id in down:
                 # matched with a fallback only because the main source was down: try that again later
                 series.metadata_source = {**(series.metadata_source or {}), "retry_primary": True}
             log.info("Matched %s -> %s (%s, %d%%)", series.folder_name, best.title, p.name, scored[0][0])
             return True
-        if not saved:
-            saved = [_candidate_dict(p.id, sc, c) for sc, c in scored[:5]]
-    if not reached:
+        found[p.id] = [_candidate_dict(p.id, sc, c) for sc, c in scored[:MAX_CANDIDATES]]
+    if not found:
         raise AllProvidersDown()
+    if not _claim(db, series):
+        return None
+    saved = _best_candidates(db, series, found)
     series.match_status = "failed"
     series.match_candidates = saved
     series.match_confidence = saved[0]["score"] if saved else 0

@@ -44,6 +44,11 @@ MangaVibe.onStart(() => {
     "metadata.refetched": (v) => (v.count
       ? MV.tn("Refreshed the metadata of {n} series", "Refreshed the metadata of {n} series", v.count)
       : MV.t("Refreshed the metadata of {name}", v)),
+    "metadata.searched_again": (v) => (v.library
+      ? MV.tn("Searched again for the metadata of {n} series without a match in {library}",
+        "Searched again for the metadata of {n} series without a match in {library}", v.count || 0, v)
+      : MV.tn("Searched again for the metadata of {n} series without a match",
+        "Searched again for the metadata of {n} series without a match", v.count || 0)),
     "library.added": (v) => MV.t("Added the library {name}", v),
     "library.changed": (v) => MV.t("Changed the library {name}", v),
     "library.removed": (v) => MV.t("Deleted the library {name}", v),

@@ -871,7 +871,7 @@ class Context:
         if series.match_status not in ("unmatched", "failed"):
             raise ValueError(f"Only an unmatched series is matched automatically (this one is {series.match_status})")
         keep_poster_files(self.db, series)
-        ok = service.auto_match(self.db, series)
+        ok = bool(service.auto_match(self.db, series))
         if ok:
             src = series.metadata_source or {}
             title = series.title_english or series.title_romaji
