@@ -1,5 +1,5 @@
-{#- Missing metadata: each series with the closest candidates, Use / Fix match / Don't match. -#}
-{% from "ui/macros.html" import meta_progress, search_again %}
+{#- Missing metadata: each series with the closest candidates, Use / Fix match / Don't match / Delete series. -#}
+{% from "ui/macros.html" import delete_series, meta_progress, search_again %}
             <div>
               {{ meta_progress() }}
               <div class="search-again boxed" x-show="rows.length">{{ search_again() }}</div>
@@ -17,13 +17,14 @@
                         <span x-text="[c.year, c.format].filter(Boolean).join(' · ')"></span> ·
                         <span class="score" :class="scoreCls(c.score)" x-text="pct(c.score)"></span> ·
                         <span x-text="$store.app.providerName(c.provider)"></span></div>
-                      <button class="btn small" :class="{ busy: isMatching(x, c) }" :disabled="isMatching(x)"
+                      <button class="btn small" :class="{ busy: isMatching(x, c) }" :disabled="rowBusy(x)"
                               @click="use(x, c)" x-text="isMatching(x, c) ? t('Matching…') : t('Use')"></button>
                     </div>
                   </template>
                   <div class="row">
-                    <button class="btn small" :disabled="isMatching(x)" @click="fix(x)">{{ t("Fix match…") }}</button>
-                    <button class="btn small" :disabled="isMatching(x)" @click="dontMatch(x)">{{ t("Don't match") }}</button>
+                    <button class="btn small" :disabled="rowBusy(x)" @click="fix(x)">{{ t("Fix match…") }}</button>
+                    <button class="btn small" :disabled="rowBusy(x)" @click="dontMatch(x)">{{ t("Don't match") }}</button>
+                    {{ delete_series("x") }}
                   </div>
                 </div>
               </template>

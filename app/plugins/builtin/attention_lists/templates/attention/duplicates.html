@@ -1,4 +1,5 @@
 {#- Duplicates: one card per chapter, the files side by side. -#}
+{% from "ui/macros.html" import delete_series %}
             <div class="dup-list">
               <template x-for="d in rows" :key="d.key">
                 <div class="dup-group" :class="{ ignored: d.ignored }">
@@ -9,12 +10,13 @@
                         <span class="chip" x-text="d.label"></span></div>
                     </div>
                     <div class="btn-row">
-                      <button class="btn small" :class="{ busy: !!rescanning[d.series_id] }" :disabled="!!rescanning[d.series_id]" @click="rescan(d.series_id)"
+                      <button class="btn small" :class="{ busy: !!rescanning[d.series_id] }" :disabled="rowBusy(d)" @click="rescan(d.series_id)"
                               title="{{ t("Re-read this series' folder after fixing the files on disk") }}">
                         <svg class="ic" x-show="!rescanning[d.series_id]" aria-hidden="true"><use href="#i-refresh"/></svg>
                         <span x-text="rescanning[d.series_id] ? t('Rescanning…') : t('Rescan')"></span></button>
-                      <button class="btn small" @click="ignore(d.key, !d.ignored)"
+                      <button class="btn small" :disabled="rowBusy(d)" @click="ignore(d.key, !d.ignored)"
                               x-text="d.ignored ? t('Restore') : t('Not a duplicate')"></button>
+                      {{ delete_series("d") }}
                     </div>
                   </div>
                   <div class="dup-files">
@@ -25,7 +27,7 @@
                         <div class="muted" x-text="[tn('{n} page', '{n} pages', f.page_count), MangaVibe.ui.fileSize(f.file_size)].join(' · ') + (f.revision > 1 ? ` · v${f.revision}` : '')"></div>
                         <div class="btn-row">
                           <a class="btn small" :href="'#/read/' + f.book_id">{{ t("Open") }}</a>
-                          <button class="btn small" @click="hideFile(f)" x-text="f.hidden ? t('Show again') : t('Hide this one')"></button>
+                          <button class="btn small" :disabled="rowBusy(d)" @click="hideFile(f)" x-text="f.hidden ? t('Show again') : t('Hide this one')"></button>
                         </div>
                       </div>
                     </template>

@@ -1,13 +1,17 @@
 {#- Errors and Not supported: the files, grouped by series (attentionView's groups(kind)). An error is shown
     in the page's language when it's one the app knows (t() of any other text is that text). -#}
+{% from "ui/macros.html" import delete_series %}
             <div class="att-list">
               <template x-for="g in groups(kind)" :key="g.series_id">
                 <div class="att-card">
                   <div class="att-card-head">
                     <a :href="'#/series/' + g.series_id"><b x-text="g.series"></b></a>
                     <span class="muted" x-text="tn('{n} file', '{n} files', g.files.length)"></span>
-                    <button class="btn small push" x-show="g.files.length > 1 && g.files.some((f) => !f.ignored)"
-                            @click="ignoreAll(g)" x-text="t('Ignore all {n}', { n: g.files.length })"></button>
+                    <div class="btn-row push">
+                      <button class="btn small" x-show="g.files.length > 1 && g.files.some((f) => !f.ignored)"
+                              :disabled="rowBusy(g)" @click="ignoreAll(g)" x-text="t('Ignore all {n}', { n: g.files.length })"></button>
+                      {{ delete_series("g") }}
+                    </div>
                   </div>
                   <div class="err" x-show="g.sameError" x-text="t(g.files[0].error)"></div>
                   <details :open="g.files.length <= 4">
@@ -19,7 +23,7 @@
                             <span class="name" x-text="f.file"></span>
                             <span class="err" x-show="!g.sameError" x-text="t(f.error)"></span>
                           </div>
-                          <button class="btn small" @click="ignore(f.key, !f.ignored)" x-text="f.ignored ? t('Restore') : t('Ignore')"></button>
+                          <button class="btn small" :disabled="rowBusy(g)" @click="ignore(f.key, !f.ignored)" x-text="f.ignored ? t('Restore') : t('Ignore')"></button>
                         </div>
                       </template>
                     </div>

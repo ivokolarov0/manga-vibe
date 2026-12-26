@@ -2899,6 +2899,44 @@ function attentionView() {
         this.rescanning = rest;
       }
     },
+    /* ---- delete a row's series and its folder, after asking (the delete_series() macro's button) ---- */
+    deleting: {},  // series id -> "asking" from the click, "deleting" once confirmed
+    // the row's series is being matched, rescanned or deleted: its buttons are off. "asking" too, but not for
+    // Delete series itself (deleteBusy): the dialog gives the focus back to it
+    deleteBusy(x) { return this.isMatching(x) || !!this.rescanning[x.series_id] || this.deleting[x.series_id] === "deleting"; },
+    rowBusy(x) { return this.deleteBusy(x) || !!this.deleting[x.series_id]; },
+    async deleteSeries(x) {
+      const { series_id: id, series: title } = x, list = this.kind;
+      if (this.rowBusy(x)) return;
+      this.deleting = { ...this.deleting, [id]: "asking" };
+      try {
+        const info = await api(`/api/series/${id}/delete-info`);
+        if (!this.open || this.kind !== list) return;  // left while a big folder was being counted
+        if (!info.can_delete) return toast(info.reason, 10000, "error");
+        if (!await kit.confirm({ title: t("Delete the series “{name}”?", { name: title }), danger: true,
+            confirm: info.is_file ? t("Delete series and file") : t("Delete series and files"),
+            text: t("This is deleted from the drive and from MangaVibe:"),
+            list: [info.is_file ? t("the file {file}, and nothing else in its folder", { file: info.folder })
+                : t("the folder {folder}", { folder: info.folder }),
+              `${tn("{n} file", "{n} files", info.files)}, ${MangaVibe.ui.fileSize(info.size)}`,
+              t("its reading progress, metadata and poster")],
+            note: t("{warning} The files don't go to a recycle bin.", { warning: t("This can't be undone.") }) })) return;
+        this.deleting = { ...this.deleting, [id]: "deleting" };
+        try {
+          await api(`/api/series/${id}`, { method: "DELETE" });
+          toast(t("Deleted: {title}", { title }));
+        } catch (e) { toast(e.message, 8000, "error"); }
+        // after an error too: some of its files may be gone. Awaited: the buttons stay off until the row is gone
+        this.$store.app.libraryDirty++;
+        await refreshAttentionCount();
+      } catch (e) {
+        toast(e.message, 8000, "error");
+        if (e.status === 404) this.afterChange();  // deleted somewhere else: its row goes too
+      } finally {
+        const { [id]: _, ...rest } = this.deleting;
+        this.deleting = rest;
+      }
+    },
     afterChange() { refreshAttentionCount(); this.$store.app.libraryDirty++; },
     scoreCls,
   };

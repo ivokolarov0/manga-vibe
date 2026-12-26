@@ -60,6 +60,17 @@ def test_needs_attention_is_one_page_with_tabs(client):
     assert '["attention", t("Needs attention"), "alert", "", false, settingsCategory("library")]' in js
 
 
+def test_needs_attention_can_delete_a_series(client):
+    """Every built-in list has Delete series, and it asks before it deletes."""
+    page = client.get("/").text
+    # files.html (Errors and Not supported), matches, same, duplicates, gaps
+    for row, lists in (("g", 2), ("x", 2), ("m", 1), ("d", 1)):
+        assert page.count(f'@click="deleteSeries({row})"') == lists, row
+    js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    body = js[js.index("async deleteSeries(") :]
+    assert -1 < body.index("await kit.confirm(") < body.index('method: "DELETE"')
+
+
 def test_every_template_is_used():
     """Each template is included, imported or is the page: a file nobody uses is markup that's lost."""
     used = {"page.html"}

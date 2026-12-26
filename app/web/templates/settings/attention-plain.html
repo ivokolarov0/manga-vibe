@@ -1,5 +1,7 @@
-{#- A Needs attention list without a template of its own: each row's series (a link), its `text`, and
-    Ignore when it has a `key`. A row: { key, series_id, series, text, url }. -#}
+{#- A Needs attention list without a template of its own: each row's series (a link), its `text`,
+    Ignore when it has a `key`, and Delete series when it has a `series_id`.
+    A row: { key, series_id, series, text, url }. -#}
+{% from "ui/macros.html" import delete_series %}
             <div class="att-rows">
               <template x-for="x in rows" :key="x.key || x.series_id">
                 <div class="att-row" :class="{ ignored: x.ignored }">
@@ -7,7 +9,10 @@
                     <a :href="x.url || ('#/series/' + x.series_id)"><b x-text="x.series"></b></a>
                     <span class="muted" x-show="x.text" x-text="x.text"></span>
                   </div>
-                  <button class="btn small" x-show="x.key" @click="ignore(x.key, !x.ignored)" x-text="x.ignored ? t('Restore') : t('Ignore')"></button>
+                  <div class="btn-row">
+                    <button class="btn small" x-show="x.key" :disabled="rowBusy(x)" @click="ignore(x.key, !x.ignored)" x-text="x.ignored ? t('Restore') : t('Ignore')"></button>
+                    {{ delete_series("x") }}
+                  </div>
                 </div>
               </template>
             </div>
