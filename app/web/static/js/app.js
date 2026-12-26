@@ -2718,11 +2718,18 @@ function fixMatch() {
     s: null, provider: null, q: "", results: null, error: "", searching: false, url: "", busy: false,
     // the sources of its library (all of them unless the owner picked some); a pasted link can be any source's
     get sources() { return this.$store.app.providers.filter((p) => this.s?.metadata_sources.includes(p.id)); },
+    noCover: false,  // there's no picture of its own to show
+    // the cover to compare the results with: the poster if the owner chose it, else the files' first page. One
+    // from the match or a plugin may be the wrong series'
+    get ownCover() {
+      return ["upload", "page"].includes(this.s.poster_source) ? this.s.poster
+        : `/api/series/${this.s.id}/poster/preview?source=first_page`;
+    },
     init() {
       this.$watch("$store.app.fix.open", (open) => open && this.start());
     },
     async start() {
-      Object.assign(this, { s: null, results: null, error: "", url: "" });
+      Object.assign(this, { s: null, results: null, error: "", url: "", noCover: false });
       const id = this.$store.app.fix.seriesId, still = () => this.$store.app.fix.open && this.$store.app.fix.seriesId === id;
       let s, providers;
       try {

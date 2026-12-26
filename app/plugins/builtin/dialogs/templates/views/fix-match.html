@@ -4,7 +4,14 @@
     <div>
       <template x-if="s">
         <div>
-          <div class="sheet-head"><b x-text="t('Fix match · {folder}', { folder: s.folder_name })"></b><button class="btn small" @click="close()">{{ t("Close") }}</button></div>
+          <div class="sheet-head"><b>{{ t("Fix match") }}</b><button class="btn small" @click="close()">{{ t("Close") }}</button></div>
+          <div class="cand own">
+            <!-- a series without a picture answers with an error, or with an empty one of 1 pixel -->
+            <img :src="ownCover" x-show="!noCover" alt="" @load="noCover = $el.naturalWidth < 2" @error="noCover = true">
+            <div class="info"><b x-text="s.folder_name"></b>
+              <span class="muted" x-show="!noCover">{{ t("Your copy: compare its cover with the results") }}</span>
+              <span class="muted" x-show="noCover">{{ t("No preview") }}</span></div>
+          </div>
           <!-- picking a source searches it: the arrow keys only move, Enter picks -->
           <p class="muted" x-show="!$store.app.providers.length">{{ t("No metadata sources are enabled. Turn one on in Plugins.") }}</p>
           <p class="muted" x-show="$store.app.providers.length && !sources.length">{{ t("Its library doesn't use any metadata source. You can still paste a link.") }}</p>
