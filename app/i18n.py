@@ -529,7 +529,7 @@ def extract() -> dict[tuple[str, str | None], list[str]]:
 # shows in Settings -> Plugins: its name, description and permissions, and the labels of its settings,
 # buttons, fields and dropdowns (translated in app/api/system.py and app/api/series.py)
 PLUGIN_TEXTS = {"name", "description", "permissions", "overlay_label"}
-LABELLED = {"SettingDef": ("help",), "Action": ("confirm",), "FieldDef": (), "Choice": ()}
+LABELLED = {"SettingDef": ("help",), "Action": ("confirm", "options_label"), "FieldDef": (), "Choice": ()}
 
 
 def python_texts(text: str) -> list[tuple[str | None, str | None]]:

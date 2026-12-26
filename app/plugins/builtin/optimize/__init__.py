@@ -1,16 +1,18 @@
 """Optimize (built-in plugin): makes books smaller by converting their PNG, JPEG, BMP and TIFF pages to
-JPEG XL (or AVIF, WebP), lossy. "Optimize this series" on a series page, or "Optimize all series"
-in Settings -> Plugins -> Optimize. Starts switched off: it replaces the owner's files.
+JPEG XL (or AVIF, WebP), lossy. "Optimize this series" on a series page, or "Optimize all series" (or
+one library's) in Settings -> Plugins -> Optimize. Starts switched off: it replaces the owner's files.
 
-How it converts and swaps files safely is in core.py. MangaVibe shows every format in any browser
+How it converts and swaps files safely is in core.py, the notification at the end in notices.py.
+
+MangaVibe shows every format in any browser
 (pages are sent to the reader as WebP), but other comic apps may not open JPEG XL or AVIF.
 """
 
 from pathlib import Path
 
-from app.plugins import Action, ActionResult, Context, Plugin, Screenshot, SettingDef
-from app.plugins.sdk import N_, Book, Series, t, tn
-from app.plugins.builtin.optimize import core
+from app.plugins import Action, ActionOption, ActionResult, Context, Plugin, Screenshot, SettingDef
+from app.plugins.sdk import N_, Book, Library, Series, Shelf, display_title, t, title_lang, tn
+from app.plugins.builtin.optimize import core, notices
 
 FORMAT_OPTIONS = [("jxl", "JPEG XL (smallest)"), ("avif", "AVIF"), ("webp", "WebP (opens in the most apps)")]
 QUALITY_OPTIONS = [("high", "High (bigger files)"), ("normal", "Normal"), ("small", "Small (smaller files)")]
@@ -80,6 +82,7 @@ class Optimize(Plugin):
             "all",
             "Optimize all series",
             confirm=REPLACES.format(fmt="the format picked above") + " This can take hours; reading works meanwhile.",
+            options_label="Library to optimize",
         ),
         Action("stop", "Stop"),
     ]
@@ -101,9 +104,52 @@ class Optimize(Plugin):
             return "This series is optimized already"
         ctx.set_series_data(series, "retry", True)
         ctx.db.commit()  # before the worker looks (it may be optimizing this series right now)
-        core.add_to_queue([series.id], first=True)
+        name = display_title(series, title_lang(ctx.db))
+        core.add_to_queue([series.id], core.new_job("series", series.id, name), first=True)
         core.start(ctx)
         return "Optimizing started. Each book shows how much it saved"
+
+    def action_progress(self, ctx: Context, series: Series, /) -> dict[str, str]:
+        """What the button says while the series is being optimized, whoever started it, or waits after it was
+        pressed. One that only waits as part of Optimize all can still be pressed: that puts it first."""
+        s = core.state
+        if not core.running():  # whatever is still queued: the button must work, it starts the worker again
+            return {}
+        if s["series_id"] == series.id:
+            if s["book"]:
+                return {"optimize": t("Optimizing… {book} of {books}", book=s["book"], books=s["books"])}
+            return {"optimize": t("Optimizing…")}
+        if core.asked_for(ctx.db, series.id):
+            busy = s["series_id"] is not None  # else it's about to start
+            return {"optimize": t("Waiting to optimize") if busy else t("Optimizing…")}
+        return {}
+
+    @staticmethod
+    def _libraries(ctx: Context) -> list[Shelf]:
+        """The libraries one can be picked from: none when there's only one, or the Libraries plugin is off."""
+        if core.plugins_manager().get("libraries") is None:
+            return []
+        shelves = ctx.db.query(Shelf).order_by(Shelf.id).all()
+        return shelves if len(shelves) > 1 else []
+
+    def action_options(self, ctx: Context, action_key: str, /) -> list[ActionOption]:
+        shelves = self._libraries(ctx) if action_key == "all" else []
+        if not shelves:
+            return []
+        return [ActionOption("", t("All libraries"))] + [
+            ActionOption(
+                str(s.id),
+                s.name,
+                t(
+                    "Optimize the library {library}? Pages are converted to the format picked above and the old "
+                    "files are replaced. The original pages can't be brought back. This can take hours; reading "
+                    "works meanwhile.",
+                    library=s.name,
+                ),
+                t("Optimize this library"),
+            )
+            for s in shelves
+        ]
 
     def run_global_action(self, ctx: Context, action_key: str, /) -> ActionResult:
         if action_key == "stop":
@@ -111,13 +157,19 @@ class Optimize(Plugin):
                 return "Nothing is being optimized"
             core.stop()
             return "Stopping after the page being converted"
-        ids = core.series_to_optimize(ctx.db)
+        shelf = ctx.db.get(Shelf, int(ctx.option)) if ctx.option else None  # one of action_options()
+        ids = core.series_to_optimize(ctx.db, shelf.id if shelf else None)
+        if not ids and shelf:
+            return t("Every series in {library} is optimized already", library=shelf.name)
         if not ids:
             return t("Every series is optimized already")
-        ids, blocked = self._writable(ctx, ids)
+        ids, why = self._writable(ctx, ids)
+        blocked = " ".join(why)
         if not ids:
             return blocked
-        added = core.add_to_queue(ids)
+        reason = why[0] if why else ""
+        job = core.new_job("library", shelf.id, shelf.name, reason) if shelf else core.new_job("all", blocked=reason)
+        added = core.add_to_queue(ids, job)
         core.start(ctx)
         if not added:
             return t("Optimizing is running already")
@@ -125,10 +177,8 @@ class Optimize(Plugin):
         return t("{started}. Left out: {blocked}", started=started, blocked=blocked) if blocked else started
 
     @staticmethod
-    def _writable(ctx: Context, ids: list[int]) -> tuple[list[int], str]:
-        """The series whose library folder can be written, and why the others can't (or "")."""
-        from app.plugins.sdk import Library
-
+    def _writable(ctx: Context, ids: list[int]) -> tuple[list[int], list[str]]:
+        """The series whose library folder can be written, and why the others can't."""
         roots = dict(
             ctx.db.query(Series.id, Library.root_path)
             .join(Library, Series.library_id == Library.id)
@@ -141,14 +191,14 @@ class Optimize(Plugin):
             except core.Skip as e:
                 why[root] = str(e)
         ok = [i for i in ids if roots.get(i) not in why]
-        return ok, " ".join(sorted(set(why.values())))
+        return ok, sorted(set(why.values()))
 
     def status(self, ctx: Context, /) -> str:
         """In the language of the person asking (#263)."""
         totals = core.totals(ctx.db)
         saved = totals.get("before", 0) - totals.get("after", 0)
         done = (
-            tn("Saved {size} in {n} book", "Saved {size} in {n} books", totals["books"], size=core._size(saved))
+            tn("Saved {size} in {n} book", "Saved {size} in {n} books", totals["books"], size=notices.size(saved))
             if totals.get("books")
             else t("Nothing optimized yet")
         )

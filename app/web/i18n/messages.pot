@@ -161,6 +161,26 @@ msgstr ""
 msgid "A scan is running"
 msgstr ""
 
+#: app/plugins/builtin/optimize/notices.py
+msgid "A series couldn't be optimized"
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "A series is only partly optimized: {n} book, {size} saved"
+msgid_plural "A series is only partly optimized: {n} books, {size} saved"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "A series is optimized: no book could be made smaller"
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "A series is optimized: {n} book, {size} saved"
+msgid_plural "A series is optimized: {n} books, {size} saved"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/web/static/js/app.js
 msgid "A series shows its books this way unless you pick another view on its page"
 msgstr ""
@@ -391,7 +411,7 @@ msgstr ""
 msgid "All changes on GitHub"
 msgstr ""
 
-#: app/web/templates/ui/macros.html
+#: app/plugins/builtin/optimize/__init__.py app/web/templates/ui/macros.html
 msgid "All libraries"
 msgstr ""
 
@@ -406,6 +426,16 @@ msgstr ""
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "All selected"
 msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "All series are optimized: no book could be made smaller"
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "All series are optimized: {n} book, {size} saved"
+msgid_plural "All series are optimized: {n} books, {size} saved"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "All shortcuts"
@@ -735,6 +765,14 @@ msgstr ""
 
 #: app/plugins/builtin/offline_reading/settings.html
 msgid "Books saved on this device, to read with no connection (e.g. on a flight). What you read offline is saved when you are back online. Save books from a series page."
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "Books that couldn't be optimized: {failed}"
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "Books that couldn't be optimized: {failed}. Others weren't tried, because of a folder that can't be written, a full drive or an error."
 msgstr ""
 
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
@@ -1845,6 +1883,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Every row of Home is hidden. Show them again in Settings → Display → Home page."
+msgstr ""
+
+#: app/plugins/builtin/optimize/__init__.py
+msgid "Every series in {library} is optimized already"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
@@ -2985,6 +3027,10 @@ msgstr ""
 msgid "Library search, filters and sorting"
 msgstr ""
 
+#: app/plugins/builtin/optimize/__init__.py
+msgid "Library to optimize"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Library view"
 msgstr ""
@@ -3231,6 +3277,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "MangaVibe's own plugins"
+msgstr ""
+
+#: app/plugins/builtin/optimize/core.py
+msgid "MangaVibe's user can't write in this folder. Give it write access to the manga folder, or set PUID/PGID to the user that owns it, and restart the container."
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
@@ -3883,12 +3933,22 @@ msgstr ""
 msgid "Not a whole expression yet"
 msgstr ""
 
+#: app/plugins/builtin/optimize/notices.py
+msgid "Not all series could be optimized: {n} book, {size} saved"
+msgid_plural "Not all series could be optimized: {n} books, {size} saved"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/web/static/js/app.js
 msgid "Not checked yet"
 msgstr ""
 
 #: app/web/static/js/app.js
 msgid "not checked yet"
+msgstr ""
+
+#: app/plugins/builtin/optimize/core.py
+msgid "Not enough free space on the drive for the new file"
 msgstr ""
 
 #: app/api/system.py
@@ -3923,7 +3983,7 @@ msgstr ""
 msgid "Not on Home: {why}"
 msgstr ""
 
-#: app/api/series.py
+#: app/api/series.py app/api/system.py
 msgid "Not one of the options"
 msgstr ""
 
@@ -4276,6 +4336,14 @@ msgid "Optimize all series"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
+msgid "Optimize the library {library}? Pages are converted to the format picked above and the old files are replaced. The original pages can't be brought back. This can take hours; reading works meanwhile."
+msgstr ""
+
+#: app/plugins/builtin/optimize/__init__.py
+msgid "Optimize this library"
+msgstr ""
+
+#: app/plugins/builtin/optimize/__init__.py
 msgid "Optimize this series"
 msgstr ""
 
@@ -4291,6 +4359,14 @@ msgstr[1] ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Optimizing {series}, book {book} of {books}"
+msgstr ""
+
+#: app/plugins/builtin/optimize/__init__.py
+msgid "Optimizing…"
+msgstr ""
+
+#: app/plugins/builtin/optimize/__init__.py
+msgid "Optimizing… {book} of {books}"
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -5905,6 +5981,10 @@ msgstr ""
 msgid "Someone not logged in"
 msgstr ""
 
+#: app/plugins/builtin/optimize/core.py
+msgid "Something went wrong. MangaVibe's log says what."
+msgstr ""
+
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/sheets/library.html
 msgid "Sort"
 msgstr ""
@@ -6357,6 +6437,26 @@ msgstr ""
 msgid "The Library folders page of Settings"
 msgstr ""
 
+#: app/plugins/builtin/optimize/notices.py
+msgid "The library {name} couldn't be optimized"
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "The library {name} is only partly optimized: {n} book, {size} saved"
+msgid_plural "The library {name} is only partly optimized: {n} books, {size} saved"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "The library {name} is optimized: no book could be made smaller"
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "The library {name} is optimized: {n} book, {size} saved"
+msgid_plural "The library {name} is optimized: {n} books, {size} saved"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/plugins/builtin/library_page/__init__.py
 msgid "The library: its buttons and filters, the cards and pages"
 msgstr ""
@@ -6375,6 +6475,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "The look, accent colour, corners and font as a small file, for someone else or another server"
+msgstr ""
+
+#: app/plugins/builtin/optimize/core.py
+msgid "The manga folder is mounted read-only, so MangaVibe can't change files. To allow it, remove `:ro` from the manga folder in the container's settings and recreate the container."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -6523,6 +6627,10 @@ msgstr ""
 
 #: app/plugins/builtin/cards/__init__.py
 msgid "The series cards of the library and Continue reading: poster, badges, title and progress"
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "The series couldn't be optimized"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -7407,6 +7515,10 @@ msgstr ""
 msgid "Waiting for another scan to finish…"
 msgstr ""
 
+#: app/plugins/builtin/optimize/__init__.py
+msgid "Waiting to optimize"
+msgstr ""
+
 #: app/web/static/js/bookcase.js
 msgid "Walnut"
 msgstr ""
@@ -7881,6 +7993,10 @@ msgstr ""
 msgid "{name} can log in now."
 msgstr ""
 
+#: app/plugins/builtin/optimize/notices.py
+msgid "{name} couldn't be optimized"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "{name} failed to start"
 msgstr ""
@@ -7904,6 +8020,22 @@ msgstr ""
 #: app/web/templates/settings/plugins.html
 msgid "{name} is no longer built in. MangaVibe is installing it from {url}; your settings and data are kept."
 msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "{name} is only partly optimized: {n} book, {size} saved"
+msgid_plural "{name} is only partly optimized: {n} books, {size} saved"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "{name} is optimized: no book could be made smaller"
+msgstr ""
+
+#: app/plugins/builtin/optimize/notices.py
+msgid "{name} is optimized: {n} book, {size} saved"
+msgid_plural "{name} is optimized: {n} books, {size} saved"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/accounts/settings.html
 msgid "{name} isn't an admin any more"

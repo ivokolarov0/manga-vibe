@@ -113,6 +113,7 @@ more.
 | **Keep a table out of backups** | `private = Private(["my_table"], N_("Include my plugin's data"), N_("What it is, and why it stays out"))` (from `app.plugins`): a backup copies those tables empty unless the admin turns on that row on Settings → Backup, while the plugin runs (`GET /api/backup/export?private=<plugin id>,...`; the manifest's `private` lists whose went along). The app remembers the tables, so they stay out after the plugin is gone too. Plain names of your own tables only: one of the app's (`series`, `progress`...) is left out with a warning. Plugin API 74 |
 | **Clean up when an account is removed** | `on_user_removed(ctx, user_id)`: delete the person's rows in your own tables. Called in the same session as the app's own clean-up, before the commit (don't commit; each plugin's call is a savepoint, undone if it raises), for every loaded plugin (switched off too: it may still have their data). A table you make in `on_start` may not be there yet: `if has_table(ctx.db, "my_table")` (`app.plugins.sdk`). Plugin API 71 |
 | **Buttons on the series page** | `actions = [Action("key", "Label", confirm=None)]` and `run_action(ctx, key, series)` returning a message; with `confirm="Sure?"` the app asks first in its own dialog, the button's label as its title |
+| **Progress on such a button**, for work that goes on in the background | `action_progress(ctx, series)` returning `{"key": "Syncing… 3 of 12"}`: the button shows that with a spinner and can't be pressed, until the key is left out. Also in `GET /api/series/<id>/badges` (`actions`), which the series page asks every 3 seconds. Plugin API 110 |
 | **Dropdowns on the series page** | `choices = [Choice("key", "Label", options=[("value", "Label"), ...])]`, `get_choice(ctx, key, series)` and `set_choice(ctx, key, series, value)` (see [Dropdowns](#dropdowns)) |
 | **Change how the app looks** | `css = """ :root { --accent: #ff6fa8; } """` (loaded after the built-in styles, so it wins) |
 | **Metadata provider** | `is_provider = True`, implement `search(ctx, query, year)` → `list[Candidate]` and `fetch(ctx, provider_id)` → dict of series fields, with `"ids": {"<site>": "<id>"}` for its ids on other sites (any site, e.g. `"anilist"`, `"mal"`, `"kitsu"`; kept in `series.ids`, the source's own id too), and `"extra": {"<key>": <any JSON value>}` for what only this site has (`series.meta`; a refresh replaces the provider's, unmatching removes them). `extra_fields = [FieldDef("content_rating", "Content rating", options=[("safe", "Safe")])]` shows those keys on the series page, with a label for each value given in `options` (Plugin API 43). Optional `url = "https://..."` links the site on the Metadata settings page |
@@ -121,6 +122,7 @@ more.
 | **Tell people something** (an inbox each, with a bell) | `ctx.notify("library", N_("New chapters"), link="#/series/3", to="all", key="chapters:3")`, and `notification_categories = [{"key": "releases", "label": N_("Releases"), "icon": "calendar"}]` for categories of its own (see [Notifications](#notifications)). Plugin API 85 |
 | **Settings boxes** on the plugin's page (Settings → Plugins → the plugin) | `settings_fields = [SettingDef("client_id", "Client ID", help="...", secret=False)]`; the value is in `ctx.settings["client_id"]`. `secret=True` values are never sent back to the browser. With `options=[("auto", "Automatic"), ("manual", "Manual")]` and `default="auto"` it's a dropdown instead; `ctx.setting("key")` gives the saved value or the default |
 | **Buttons on the plugin's page** (Settings → Plugins → the plugin) | `global_actions = [Action("sync", "Sync all")]` and `run_global_action(ctx, key)` returning a message |
+| **A dropdown for such a button** (e.g. one library or all), a row above the buttons | `Action(..., options_label="Library")` and `action_options(ctx, key)` returning `[ActionOption("", "All"), ActionOption("3", "Manga", confirm="Only Manga?")]`; `run_global_action` finds the picked value in `ctx.option`. Over the API: `POST /api/plugins/<id>/actions/<key>` with `{"option": "3"}`. Plugin API 110 |
 | **Status line** under the plugin in Settings | `status(ctx)` returning a short text, e.g. `"Connected as Ivo"` |
 | **Open a page** (e.g. a login) from a button | return `OpenUrl(url, message="")` from `run_action` or `run_global_action` |
 | **A web address of its own** (e.g. an OAuth callback) | `handle_web(ctx, path, params)` answers `GET /api/plugins/<id>/web/<path>`. Return a message (shown on a small page with a link back) or `OpenUrl(url)` to redirect; `None` = 404 |
@@ -1523,7 +1525,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `bookView`, `setBookView(v)` | how the books show, `"grid"`, `"list"` or `"shelf"` (Plugin API 45): each person's own per series (`s.book_view`, `null` when not picked), else their Settings → Display → Series books view (`s.book_view_default`). Picking the default clears the series' own. Over the API: `PATCH /api/series/<id>` with `book_view` (`"default"` clears it) |
 | `setReadingMode(v)`, `readerModes`, `readerModeLabel`, `autoHint` | `"paged"`, `"vertical"`, `""` (automatic) |
 | `setChoice(choice, value)`, `choiceBusy` | a plugin's dropdown (`s.choices`) |
-| `runAction(action)`, `actionBusy` | a plugin's button (`s.actions`) |
+| `runAction(action)`, `actionBusy` | a plugin's button (`s.actions`). While its `progress` isn't `""` (Plugin API 110, kept live) it's working in the background: show that text instead of `label`, and disable it |
 | `edit(tab)`, `fixMatch()`, `refreshMetadata()`, `refreshing` | the Edit dialog (`"info"`, `"poster"`), Fix match, refresh from the metadata site |
 | `markAll(read)`, `toggleBook(book)`, `readUpTo(book)`, `markBooks(books, read)`, `unreadBefore(i)`, `bookState(book)`, `bookProgress(book)` | reading: every book, one book, a book and the ones before it, some books at once (one reload); "Page 5 of 20"; % read |
 | `bookcaseError` | `true` when the bookcase (`shelf`) couldn't be loaded: say so instead of "Loading…" |
@@ -1930,7 +1932,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 109 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 110 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

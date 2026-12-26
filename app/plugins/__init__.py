@@ -77,7 +77,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 109
+API_VERSION = 110
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 
@@ -135,6 +135,20 @@ class Action:
     key: str
     label: str
     confirm: str | None = None  # optional "Are you sure?" text
+    options_label: str = ""  # what its dropdown picks, e.g. "Library" (action_options(), Plugin API 110)
+
+
+@dataclass
+class ActionOption:
+    """One entry of the dropdown above a button of global_actions (action_options(), Plugin API 110, #638),
+    e.g. a library. The texts are shown as they are: t() the ones that are yours. While this one is picked,
+    `confirm` is asked instead of the button's own, and `button` is what the button (and the question's title)
+    says instead of its label."""
+
+    value: str
+    label: str
+    confirm: str | None = None
+    button: str | None = None
 
 
 @dataclass
@@ -547,6 +561,13 @@ class Plugin:
         """Run a button action on the series page. Return a short message, or OpenUrl."""
         return "Not implemented"
 
+    def action_progress(self, ctx: Context, series: Series, /) -> dict[str, str]:
+        """For `actions` that go on in the background after run_action() returned: {action key: what its button
+        says meanwhile}, e.g. {"sync": t("Syncing… {n} of {total}", n=3, total=12)}, in the language of the person
+        asking. That button shows it with a spinner and can't be pressed; one that's left out is as usual. Asked
+        for with the series page and every 3 seconds while it's open, so keep it fast. Plugin API 110."""
+        return {}
+
     # --- dropdowns on the series page --------------------------------------
     def get_choice(self, ctx: Context, key: str, series: Series, /) -> str | bool | None:
         """The selected value of dropdown `key` for this series: one of its option values,
@@ -562,8 +583,16 @@ class Plugin:
 
     def run_global_action(self, ctx: Context, action_key: str, /) -> ActionResult:
         """Run a button from the plugin's page in Settings. Return a short message, or OpenUrl.
-        For long work, start it with ctx.run_in_background() and return right away."""
+        For long work, start it with ctx.run_in_background() and return right away. With action_options(),
+        ctx.option is the one picked."""
         return "Not implemented"
+
+    def action_options(self, ctx: Context, action_key: str, /) -> list[ActionOption]:
+        """The dropdown for a button of `global_actions`, e.g. which library to do: a row above the buttons, named
+        by the Action's options_label. The first one is picked at
+        first. [] for none. Asked for with the plugin's page, and again when the button is pressed: run_global_action()
+        gets one of these values in ctx.option, or "" when the request had none. Plugin API 110."""
+        return []
 
     # --- settings page ------------------------------------------------------
     def setting_defs(self, /) -> list[SettingDef]:
@@ -682,6 +711,7 @@ class Context:
         self.db = db
         self.log = logging.getLogger(f"mangavibe.plugin.{plugin.id}")
         self.http = http  # http.request/get_json/...: throttled, retries; raises http.ProviderError
+        self.option = ""  # in run_global_action(): what was picked in the button's dropdown (action_options())
 
     def web_url(self, path: str = "") -> str:
         """Full address of this plugin's handle_web() page as the browser reaches the app

@@ -22,16 +22,28 @@ import time
 import warnings
 import zipfile
 from collections.abc import Callable
+from copy import deepcopy
 from pathlib import Path, PurePosixPath
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 from PIL import Image, ImageChops, ImageCms, ImageOps
-from sqlalchemy import Row
+from sqlalchemy import Row, func
 from sqlalchemy.orm import Session
 
 from app import config
 from app.plugins import Context, PluginManager
-from app.plugins.sdk import Book, Series, SessionLocal, get_setting, natural_key, read_only_mount, set_setting
+from app.plugins.builtin.optimize import notices
+from app.plugins.sdk import (
+    N_,
+    Book,
+    Library,
+    Series,
+    SessionLocal,
+    get_setting,
+    natural_key,
+    read_only_mount,
+    set_setting,
+)
 from app.scanner import archives, walker
 
 
@@ -40,6 +52,8 @@ type Stop = Callable[[], bool]  # whether to stop now
 # what optimize_book made, for swap_in: {"pages": {old name: (temp, new name)}, "path", "format": "folder"} or
 # {"temp", "path", "format": "zip"}
 type Result = dict[str, Any]
+# what the owner started with one press of a button, kept until its last series is done (new_job)
+type Job = dict[str, Any]
 
 FORMATS = {"jxl": ("JXL", ".jxl"), "avif": ("AVIF", ".avif"), "webp": ("WEBP", ".webp")}
 QUALITY = {  # each encoder's own scale: these give pages of about the same look
@@ -51,17 +65,21 @@ CONVERT = {".png", ".jpg", ".jpeg", ".jpe", ".jfif", ".bmp", ".tif", ".tiff"}
 BOOK_FORMATS = {"zip", "rar", "7z", "folder"}
 KEEP_BELOW = 0.9  # a converted page is used only if it's under 90% of the original's size
 TEMP = ".mvopt-"  # hidden: the scanner and the folder watcher skip names starting with a dot
-QUEUE_KEY, TOTALS_KEY = "optimize_queue", "optimize_totals"
+QUEUE_KEY, JOBS_KEY, TOTALS_KEY = "optimize_queue", "optimize_jobs", "optimize_totals"
+TRY_AGAIN = 5.0  # seconds until the queue is tried again after a database error
 THREADS = max(1, (os.cpu_count() or 2) // 2)  # leave the rest for reading
 
-READ_ONLY = (
+# why nothing can be written (Blocked); also the text of the notification at the end
+READ_ONLY = N_(
     "The manga folder is mounted read-only, so MangaVibe can't change files. To allow it, "
     "remove `:ro` from the manga folder in the container's settings and recreate the container."
 )
-NO_PERMISSION = (
+NO_PERMISSION = N_(
     "MangaVibe's user can't write in this folder. Give it write access to the manga folder, "
     "or set PUID/PGID to the user that owns it, and restart the container."
 )
+NO_SPACE = N_("Not enough free space on the drive for the new file")
+BROKE = N_("Something went wrong. MangaVibe's log says what.")  # an error of our own, not the folder's
 
 # what the worker is doing, for status() and the badges; one worker at a time
 state: dict[str, Any] = {
@@ -71,6 +89,7 @@ state: dict[str, Any] = {
     "book_id": None,
     "book": 0,
     "books": 0,
+    "counted": {},  # the series' books done so far: {book id: its record}, changed under _queue_lock (_count)
     "stop": False,
     "restart": False,
     "starter": None,
@@ -241,7 +260,7 @@ def optimize_book(
     # an archive is written whole; a folder's converted pages all wait as hidden files until the swap
     need = before[0] * 1.1 if book.format != "folder" else sum((path / p).stat().st_size for p in names)
     if shutil.disk_usage(path if book.format == "folder" else path.parent).free < need:
-        raise Blocked("Not enough free space on the drive for the new file")
+        raise Blocked(NO_SPACE)
 
     if book.format == "folder":
         return _convert_folder(path, names, fmt, quality, should_stop), before
@@ -437,37 +456,130 @@ def queue() -> list[int]:
         return list(get_setting(db, QUEUE_KEY, []) or [])
 
 
-def _edit_queue(change: Callable[[list[int]], list[int]]) -> list[int]:
-    """Change the queue in one step: the worker and the buttons both change it, so each reads it
-    fresh and writes it back under one lock (no change of the other is lost)."""
+def _edit_queue(
+    change: Callable[[list[int], list[Job]], tuple[list[int], list[Job]]], counted: dict[int, dict] | None = None
+) -> None:
+    """Change the queue and the jobs in one step: the worker and the buttons both change them, so each
+    reads them fresh and writes them back under one lock (no change of the other is lost). `counted`:
+    state["counted"] from then on, set only once the change is saved."""
     with _queue_lock, SessionLocal() as db:
-        q = change(list(get_setting(db, QUEUE_KEY, []) or []))
+        # copies: a value changed in place isn't seen as changed, so it wouldn't be saved
+        q, jobs = change(list(get_setting(db, QUEUE_KEY, []) or []), deepcopy(get_setting(db, JOBS_KEY, []) or []))
         set_setting(db, QUEUE_KEY, q)
+        set_setting(db, JOBS_KEY, jobs)
         db.commit()
-        return q
+        if counted is not None:
+            state["counted"] = counted
 
 
-def add_to_queue(series_ids: list[int], first: bool = False) -> int:
-    """Queue series (first: before the others). Returns how many weren't queued yet."""
+def _keep_trying[T](step: Callable[[], T], should_stop: Stop) -> T | None:
+    """step(), again every few seconds while the database refuses it (e.g. locked by a long write elsewhere): the
+    worker mustn't end with series still queued. None when it's stopped before that works."""
+    while True:
+        try:
+            return step()
+        except Exception as e:  # noqa: BLE001 - whatever it is, the queue is still there to go on with
+            log.warning("Optimize can't use its queue, trying again: %s: %s", type(e).__name__, e)
+        until = time.monotonic() + TRY_AGAIN
+        while time.monotonic() < until:
+            if should_stop():
+                return None
+            time.sleep(0.1)
+
+
+def new_job(kind: str, target: int | None = None, name: str = "", blocked: str = "") -> Job:
+    """One press of a button, for the notification at its end. `kind`: "series" (`target` its id), "library"
+    (its id) or "all"; `name`: the series' or library's; `blocked`: why some series were left out from the start."""
+    return {
+        "kind": kind,
+        "target": target,
+        "name": name,
+        "left": [],  # its series that aren't done yet
+        "books": 0,  # made smaller
+        "saved": 0,  # bytes
+        "failed": [],  # ids of the books that couldn't be: one that's retried (also after a restart) counts once
+        "blocked": blocked,  # why nothing could be written, the first reason
+    }
+
+
+def add_to_queue(series_ids: list[int], job: Job, first: bool = False) -> int:
+    """Queue series (first: before the others) for `job`. Returns how many weren't queued yet. When all of
+    them were, there's a new job only for a series' own button: it gets its notification although Optimize
+    all would come to it too."""
     added: list[int] = []
 
-    def change(q: list[int]) -> list[int]:
+    def change(q: list[int], jobs: list[Job]) -> tuple[list[int], list[Job]]:
         added.extend(s for s in series_ids if s not in q)
+        mine = next((j for j in jobs if (j["kind"], j["target"]) == (job["kind"], job["target"])), None)
+        if mine is None and (added or job["kind"] == "series"):
+            mine = job
+            jobs.append(mine)
+            if job["kind"] == "series" and state["series_id"] == job["target"]:
+                for book_id, rec in state["counted"].items():  # Optimize all did some of its books already
+                    _add(mine, book_id, rec)
+        if mine is not None:  # pressed again while it runs: still one job, one notification
+            mine["left"] += [s for s in series_ids if s not in mine["left"]]
+            mine["blocked"] = mine["blocked"] or job["blocked"]
         if first:
-            return list(series_ids) + [s for s in q if s not in series_ids]
-        return q + added
+            return list(series_ids) + [s for s in q if s not in series_ids], jobs
+        return q + added, jobs
 
     _edit_queue(change)
     return len(added)
+
+
+def asked_for(db: Session, series_id: int) -> bool:
+    """Whether the series was started with its own button and isn't done (not one Optimize all will come to:
+    its button still works, and puts it first)."""
+    return any(j["kind"] == "series" and series_id in j["left"] for j in get_setting(db, JOBS_KEY, []) or [])
+
+
+def _add(job: Job, book_id: int, rec: dict) -> None:
+    """Add what happened to a book to a job."""
+    job["failed"] = [b for b in job["failed"] if b != book_id]
+    if "error" in rec:
+        job["failed"].append(book_id)
+    elif rec["before"] != rec["after"]:
+        job["books"] += 1
+        job["saved"] += rec["before"] - rec["after"]
+
+
+def _count(series_id: int, book_id: int, rec: dict) -> None:
+    """Add what happened to a book to the jobs its series is in, and keep it for one that starts meanwhile."""
+
+    def change(q: list[int], jobs: list[Job]) -> tuple[list[int], list[Job]]:
+        for j in jobs:
+            if series_id in j["left"]:
+                _add(j, book_id, rec)
+        return q, jobs
+
+    _edit_queue(change, counted=state["counted"] | {book_id: rec})
+
+
+def _finish(series_id: int, blocked: str) -> list[Job]:
+    """Take the series off the queue and its jobs. Returns the jobs that are done with it."""
+    done: list[Job] = []
+
+    def change(q: list[int], jobs: list[Job]) -> tuple[list[int], list[Job]]:
+        for j in jobs:
+            if series_id in j["left"]:
+                j["left"].remove(series_id)
+                j["blocked"] = j["blocked"] or blocked
+                if not j["left"]:
+                    done.append(j)
+        return [s for s in q if s != series_id], [j for j in jobs if j["left"]]
+
+    _edit_queue(change, counted={})
+    return done
 
 
 def totals(db: Session) -> dict[str, int]:
     return get_setting(db, TOTALS_KEY, {"books": 0, "before": 0, "after": 0}) or {}
 
 
-def series_to_optimize(db: Session) -> list[int]:
+def series_to_optimize(db: Session, shelf_id: int | None = None) -> list[int]:
     """Ids of series with books that may still be optimized (not done at their current file), in
-    title order. Two queries, however big the library."""
+    title order; with `shelf_id` only that library's (a Shelf). Two queries, however big the library."""
     from app.plugins.sdk import PluginSeriesData
 
     recs = dict(
@@ -481,6 +593,10 @@ def series_to_optimize(db: Session) -> list[int]:
         .filter(Series.missing_since.is_(None))
         .order_by(Series.sort_title, Series.id)
     )
+    if shelf_id is not None:  # the library a series shows in: the one it was moved to, else its folder's
+        rows = rows.join(Library, Series.library_id == Library.id).filter(
+            func.coalesce(Series.shelf_id, Library.shelf_id) == shelf_id
+        )
     out: list[int] = []
     seen: set[int] = set()
     for b in rows:
@@ -507,7 +623,7 @@ def start(plugin_ctx: Context) -> None:
 def stop() -> None:
     with _state_lock:
         state["stop"], state["restart"] = True, False
-    _edit_queue(lambda q: [])
+    _edit_queue(lambda q, jobs: ([], []))  # the jobs too: the owner stopped them, so nothing to tell
 
 
 def running() -> bool:
@@ -519,22 +635,35 @@ def _work(ctx: Context) -> None:
     should_stop = lambda: state["stop"] or ctx.should_stop()
     try:
         while not should_stop():
-            q = queue()
+            q = _keep_trying(queue, should_stop)
             if not q:
                 break
             sid = q[0]
-            again = False
             try:
-                again = _optimize_series(ctx, sid, should_stop)
-            except Exception:
+                outcome = _optimize_series(ctx, sid, should_stop)
+            except Exception as e:
                 ctx.db.rollback()
-                log.exception("Optimizing series %s failed", sid)
+                if _keep_trying(lambda sid=sid: _gone(sid), should_stop):  # its rows went while it was worked on
+                    log.info("Series %s went while it was being optimized (%s)", sid, type(e).__name__)
+                else:
+                    log.exception("Optimizing series %s failed", sid)
+                outcome = Outcome(blocked=BROKE)
             if should_stop():
                 break
-            if not again:
-                _edit_queue(lambda q, sid=sid: [x for x in q if x != sid])
+            if outcome.again:
+                continue
+            # deleted or hidden, before it or meanwhile: nothing went wrong with it, and there's nothing to link to
+            gone = _keep_trying(lambda sid=sid: _gone(sid), should_stop)
+            if gone is None:  # stopped
+                break
+            blocked = "" if gone else outcome.blocked
+            done = _keep_trying(lambda sid=sid, blocked=blocked: _finish(sid, blocked), should_stop)
+            for job in done or []:
+                if not (gone and job["kind"] == "series"):
+                    notices.send(ctx, job)
     finally:
-        state.update(series=None, series_id=None, book_id=None, book=0, books=0)
+        with _queue_lock:
+            state.update(series=None, series_id=None, book_id=None, book=0, books=0, counted={})
         with _state_lock:
             starter, restart = state.get("starter"), state["restart"]
             state["restart"] = False
@@ -550,46 +679,62 @@ def plugins_manager() -> PluginManager:
     return manager
 
 
-def _optimize_series(ctx: Context, series_id: int, should_stop: Stop) -> bool:
-    """Optimize the series' books that need it. True when the owner asked for it again while it ran
-    (Optimize this series, to retry failed books): it is then done once more."""
+class Outcome(NamedTuple):
+    """How a series went, once it wasn't stopped."""
+
+    again: bool = False  # the owner asked for it again while it ran (to retry failed books): do it once more
+    blocked: str = ""  # why its (other) books couldn't be written
+
+
+def _gone(series_id: int) -> bool:
+    """Whether the series was deleted or hidden (its folder is gone), read fresh."""
+    with SessionLocal() as db:
+        return not db.query(Series.id).filter(Series.id == series_id, Series.missing_since.is_(None)).first()
+
+
+def _optimize_series(ctx: Context, series_id: int, should_stop: Stop) -> Outcome:
+    """Optimize the series' books that need it."""
     from app.plugins.builtin.optimize import settings_of
 
     series = ctx.db.get(Series, series_id)
     if series is None or series.missing_since is not None:  # hidden since it was queued: its files stay as they are
-        return False
+        return Outcome()
     fmt, quality = settings_of(ctx)
     clean_leftovers(Path(series.folder_path))
     recs = records(ctx, series)
     retry = bool(ctx.get_series_data(series, "retry"))  # "Optimize this series" retries failed books
     books = [b for b in series.books if todo(b, recs.get(str(b.id)), retry)]
     books.sort(key=lambda b: b.sort_index)
-    state.update(series=series.folder_name, series_id=series.id, books=len(books), book=0)
+    with _queue_lock:  # add_to_queue reads which series it is and what's counted together
+        if state["series_id"] != series.id:  # else once more (Outcome.again)
+            state["counted"] = {}
+        state.update(series=series.folder_name, series_id=series.id, books=len(books), book=0)
+    blocked = ""
     for i, book in enumerate(books, start=1):
         if should_stop():
-            return False
+            return Outcome()
         state.update(book=i, book_id=book.id)
-        rec = _optimize_one(ctx, book, fmt, quality, should_stop)
-        if rec is None:  # stopped: try it again next time
-            return False
-        if rec is BLOCKED:  # read-only, no permission, drive full: the other books won't do better
+        try:
+            rec = _optimize_one(ctx, book, fmt, quality, should_stop)
+        except Blocked as e:  # read-only, no permission, drive full: the other books won't do better
+            blocked = str(e)
             break
+        if rec is None:  # stopped: try it again next time
+            return Outcome()
         recs[str(book.id)] = rec
         ctx.set_series_data(series, "books", dict(recs))
         ctx.db.commit()
+        _keep_trying(lambda book_id=book.id, rec=rec: _count(series_id, book_id, rec), should_stop)
     ctx.db.commit()  # a fresh read: the button may have asked again meanwhile
     if ctx.get_series_data(series, "retry") and not retry:
-        return True
+        return Outcome(again=True)
     ctx.set_series_data(series, "retry", None)
     ctx.db.commit()
-    return False
-
-
-BLOCKED: dict = {}  # a record of its own, told apart by `is`
+    return Outcome(blocked=blocked)
 
 
 def _optimize_one(ctx: Context, book: Book, fmt: str, quality: int, should_stop: Stop) -> dict | None:
-    """Optimize a book and say what happened, as its record. None when it was stopped, BLOCKED when
+    """Optimize a book and say what happened, as its record. None when it was stopped. Raises Blocked when
     nothing can be written there now (not remembered, so it's tried again later)."""
     t0 = time.monotonic()
     try:
@@ -598,7 +743,7 @@ def _optimize_one(ctx: Context, book: Book, fmt: str, quality: int, should_stop:
     except Blocked as e:
         ctx.db.rollback()
         log.warning("Not optimized: %s: %s", book.path, e)
-        return BLOCKED
+        raise
     except Skip as e:
         if str(e) == "Stopped":
             return None
@@ -623,12 +768,6 @@ def _optimize_one(ctx: Context, book: Book, fmt: str, quality: int, should_stop:
         TOTALS_KEY,
         {"books": t.get("books", 0) + 1, "before": t.get("before", 0) + old, "after": t.get("after", 0) + new},
     )
-    log.info("Optimized %s: %s -> %s in %.0fs", book.file_name, _size(old), _size(new), time.monotonic() - t0)
+    size = notices.size
+    log.info("Optimized %s: %s -> %s in %.0fs", book.file_name, size(old), size(new), time.monotonic() - t0)
     return {"size": book.file_size, "mtime": book.mtime, "before": old, "after": new}
-
-
-def _size(n: float) -> str | None:
-    for unit in ("B", "KB", "MB", "GB"):
-        if n < 1024 or unit == "GB":
-            return f"{n:.0f} {unit}" if unit in ("B", "KB") else f"{n:.1f} {unit}"
-        n /= 1024

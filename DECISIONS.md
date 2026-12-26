@@ -774,6 +774,16 @@ JPEG pages are converted too.
   is kept as the plugin's series data at the file's size and mtime: a done book (or one with nothing
   to convert) isn't tried again until its file changes; a failed one is retried by "Optimize this
   series", not by "Optimize all".
+- **One notification per press of a button** (#638), not per series. Next to the queue there's a job for each
+  (`optimize_jobs`: its series that aren't done, the books, bytes and failures so far), changed in the same step as
+  the queue, so it survives a restart too. A series can be in two jobs (its own button and Optimize all) and counts
+  in both. Stop drops the jobs with the queue, so nothing is sent.
+- **A series in a locked library isn't named in the notification** ("A series is optimized: …"), also when it was unlocked
+  as the button was pressed: the inbox shows without the password. A library's own name is shown, as its tab is.
+- **A series that only waits as part of Optimize all keeps its button**: pressing it puts the series first. "Waiting to
+  optimize" is for one whose button was pressed. While a series is being worked on, its button says so whoever started it.
+- **"One library" is what the app calls a library** (a Shelf), not a scanned folder: a series moved by hand goes with the
+  library it shows in. Without the Libraries plugin there's one list, so no picker.
 
 ## Design refresh: two themes, icons, motion
 

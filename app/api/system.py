@@ -35,6 +35,7 @@ from app.db import get_db, get_setting, prefetch_settings, set_setting
 from app.models import Book, Library, Series
 from app.plugins import (
     CATEGORIES,
+    ActionOption,
     Context,
     OpenUrl,
     Plugin,
@@ -505,6 +506,26 @@ def _plugin_status(p: Plugin, db: Session) -> str:
         return f"Error: {error_text(e)}"
 
 
+def _action_options(p: Plugin, db: Session, key: str) -> list[ActionOption]:
+    """The dropdown for the button `key` of the plugin's page; none while the plugin is off."""
+    if plugins.get(p.id) is None or not implements(p, "action_options"):
+        return []
+    try:
+        # copied here, so one that isn't an ActionOption fails here too, not where they're used
+        return [
+            ActionOption(
+                str(o.value),
+                str(o.label),
+                None if o.confirm is None else str(o.confirm),
+                None if o.button is None else str(o.button),
+            )
+            for o in p.action_options(Context(p, db), key) or []
+        ]
+    except Exception as e:  # noqa: BLE001 - a broken dropdown must not break the Settings page
+        log_failure(p, "action_options()", e)
+        return []
+
+
 def _plugin_folder(p: Plugin) -> Path | None:
     """A folder plugin's folder (where its screenshots are); None for a single-file plugin."""
     path = plugins.paths.get(p.id)
@@ -556,7 +577,17 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
             for f in p.setting_defs()
         ],
         "global_actions": [
-            {"key": a.key, "label": t(a.label), "confirm": t(a.confirm) if a.confirm else a.confirm}
+            {
+                "key": a.key,
+                "label": t(a.label),
+                "confirm": t(a.confirm) if a.confirm else a.confirm,
+                # its dropdown, a row above the buttons (Plugin API 110)
+                "options_label": t(a.options_label) if a.options_label else "",
+                "options": [
+                    {"value": o.value, "label": o.label, "confirm": o.confirm, "button": o.button}
+                    for o in _action_options(p, db, a.key)
+                ],
+            }
             for a in p.global_actions
         ],
         "permissions": [t(x) for x in plugin_updates.permissions_of(p)],
@@ -669,13 +700,24 @@ def save_plugin_settings(plugin_id: str, body: dict, db: Session = Depends(get_d
     return _plugin_dict(p, db)
 
 
+class GlobalActionBody(BaseModel):
+    option: str = ""  # what was picked in the button's dropdown (action_options())
+
+
 @router.post("/plugins/{plugin_id}/actions/{action_key}", dependencies=[manage])
-def run_global_action(plugin_id: str, action_key: str, db: Session = Depends(get_db)) -> dict:
+def run_global_action(
+    plugin_id: str, action_key: str, body: GlobalActionBody | None = None, db: Session = Depends(get_db)
+) -> dict:
     p = _enabled_plugin(plugin_id)
     if action_key not in {a.key for a in p.global_actions}:
         raise HTTPException(404, "Action not found")
+    option = body.option if body else ""
+    if option and option not in {o.value for o in _action_options(p, db, action_key)}:
+        raise HTTPException(400, "Not one of the options")
+    ctx = Context(p, db)
+    ctx.option = option
     try:
-        result = p.run_global_action(Context(p, db), action_key)
+        result = p.run_global_action(ctx, action_key)
         db.commit()
     except Exception as e:
         db.rollback()

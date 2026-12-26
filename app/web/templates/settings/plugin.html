@@ -64,11 +64,23 @@
                       </template>
                     </label>
                   </template>
+                  <!-- what a button below is for, e.g. one library (Plugin API 110): a row like the settings', so the
+                       buttons' row has only buttons. Options carry a "=", so one may be "" -->
+                  <template x-for="a in plugin.global_actions.filter((x) => x.options.length)" :key="a.key">
+                    <label x-field class="setting-row">
+                      <span class="label"><span x-text="a.options_label || a.label"></span></span>
+                      <select @change="actionPicks[plugin.id + a.key] = $event.target.value.slice(1)">
+                        <template x-for="o in a.options" :key="o.value">
+                          <option :value="'=' + o.value" :selected="actionOption(plugin, a).value === o.value" x-text="o.label"></option></template>
+                      </select>
+                    </label>
+                  </template>
                   <div class="btn-row plugin-actions" x-show="plugin.global_actions.length">
                     <template x-for="a in plugin.global_actions" :key="a.key">
                       <button class="btn small" :class="{ busy: busyAction === plugin.id + a.key }"
                               :disabled="busyAction === plugin.id + a.key"
-                              @click="runGlobalAction(plugin, a)" x-text="a.label"></button>
+                              @click="runGlobalAction(plugin, a)"
+                              x-text="actionOption(plugin, a)?.button || a.label"></button>
                     </template>
                   </div>
                 </div>
