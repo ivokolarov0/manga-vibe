@@ -220,8 +220,8 @@
                 <section class="panel" x-show="s.actions.length && $store.app.admin">
                   <h2>{{ t("Plugin tools") }}</h2>
                   <div class="btn-row">
-                    <template x-for="a in s.actions"><button class="btn" :data-plugin="a.plugin" :class="{ busy: actionBusy === a.plugin + a.key }"
-                      :disabled="actionBusy === a.plugin + a.key" @click="runAction(a)" x-text="a.label"></button></template>
+                    <template x-for="a in s.actions"><button class="btn" :data-plugin="a.plugin" :class="{ busy: a.progress || actionBusy === a.plugin + a.key }"
+                      :disabled="!!a.progress || actionBusy === a.plugin + a.key" @click="runAction(a)" x-text="a.progress || a.label"></button></template>
                   </div>
                 </section>
                 {% endblock %}

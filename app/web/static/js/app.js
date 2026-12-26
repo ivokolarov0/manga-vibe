@@ -2268,9 +2268,10 @@ function seriesController() {
       else location.replace(libraryAt(app.query));
     },
     get backLabel() { return Alpine.store("app").seriesBack ? t("Back") : t("Library"); },
-    // the plugins' labels on the books (e.g. "Translated 12/40") stay live while the page is open:
-    // asked every 3 s, every 30 s after a minute without a change; a load (e.g. after a plugin
-    // button) makes it quick again. Nothing is asked while the tab is hidden or no plugin labels books.
+    // the plugins' labels on the books (e.g. "Translated 12/40") and what their buttons say while they work
+    // (a.progress, e.g. "Optimizing… 3 of 12") stay live while the page is open: asked every 3 s, every 30 s
+    // after a minute without a change and no button working; a load (e.g. after a plugin button) makes it
+    // quick again. Nothing is asked while the tab is hidden or no plugin has either.
     watchBadges(quick) {
       clearTimeout(this.badgeTimer);
       if (quick) this.badgeSame = 0;
@@ -2288,6 +2289,10 @@ function seriesController() {
       for (const b of r ? this.books : []) {
         const fresh = r.badges[b.id] || [];
         if (JSON.stringify(fresh) !== JSON.stringify(b.badges || [])) { b.badges = fresh; changed = true; }
+      }
+      for (const a of r ? this.s.actions : []) {
+        a.progress = r.actions.find((x) => x.plugin === a.plugin && x.key === a.key)?.progress || "";
+        if (a.progress) changed = true;  // until it's done: its button must come back soon after
       }
       this.badgeSame = changed ? 0 : this.badgeSame + 1;
       this.watchBadges();
@@ -4763,10 +4768,18 @@ function settingsView() {
       } catch (e) { toast(e.message, 8000, "error"); } finally { this.availInstalling = ""; }
     },
     busyAction: "",
+    actionPicks: {},  // plugin id + action key -> what's picked in that button's dropdown
+    actionOption(p, a) {  // the picked one (the first at first, or once the picked one is gone), or undefined
+      return a.options.find((o) => o.value === this.actionPicks[p.id + a.key]) || a.options[0];
+    },
     async runGlobalAction(p, a) {
-      if (a.confirm && !await confirmAction(a)) return;
+      const picked = this.actionOption(p, a), confirm = picked?.confirm || a.confirm;
+      if (confirm && !await confirmAction({ label: picked?.button || a.label, confirm })) return;
       this.busyAction = p.id + a.key;
-      try { await showActionResult(await api(`/api/plugins/${p.id}/actions/${a.key}`, { method: "POST" })); }
+      try {
+        await showActionResult(await api(`/api/plugins/${p.id}/actions/${a.key}`,
+          { method: "POST", body: { option: picked?.value || "" } }));
+      }
       catch (e) { toast(e.message, 6000, "error"); }
       finally { this.busyAction = ""; }
       this.refreshPlugins();

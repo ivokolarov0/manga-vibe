@@ -82,10 +82,14 @@ Makes your books smaller by converting their PNG, JPEG, BMP and TIFF pages to **
 or WebP). Often half the size or less, and PNG pages far more. It's off until you switch it on in
 **Settings → Plugins**.
 
-- **One series:** **Optimize this series** on its page. Each book then shows what it saved (e.g. *−53%*).
+- **One series:** **Optimize this series** on its page. The button shows how far it is (*Optimizing… 3 of
+  12*), and each book then shows what it saved (e.g. *−53%*).
 - **Everything:** **Settings → Plugins → Optimize → Optimize all series**. It works through the
   library in the background (it carries on after a restart), and the line under the plugin shows
   how far it is and how much it has saved. **Stop** stops after the page it's on.
+- **One library:** with more than one library, pick it under **Library to optimize** first.
+- **When it's done** you get a notification: how many books, how much was saved, and what couldn't be
+  optimized. One for each time you started it, not one per series; none when you stop it.
 - **Settings:** the format (JPEG XL by default) and the quality (*Normal* looks like the original
   when reading; *Small* saves more; *High* saves less).
 

@@ -295,6 +295,28 @@ class Tracker(Plugin):
         return "Forgotten"
 ```
 
+### A dropdown for a button
+
+`action_options` gives a button of `global_actions` a dropdown (Plugin API 110), e.g. which library it's for:
+a row above the buttons, under the settings, named by the action's `options_label`. The first one is picked at first; `run_global_action` gets the picked value in `ctx.option` (`""` when the
+request had none). While an option is picked, its own `confirm` is asked instead of the button's, and its
+`button` is what the button says. No options, no dropdown.
+
+```python
+# "Sync" for everything or one list
+from app.plugins import Action, ActionOption, Plugin
+
+class Tracker(Plugin):
+    id = "tracker"
+    global_actions = [Action("sync", "Sync", options_label="List to sync")]
+
+    def action_options(self, ctx, action_key):
+        return [ActionOption("", "All lists"), ActionOption("manga", "Manga", confirm="Sync only Manga?")]
+
+    def run_global_action(self, ctx, action_key):
+        return f"Syncing {ctx.option or 'everything'}"
+```
+
 ### Opening a web page from a button
 
 Return `OpenUrl` from a button to open a page, e.g. a website's login.
@@ -507,6 +529,30 @@ class Counter(Plugin):
 
     def run_action(self, ctx, action_key, series):
         return f"{len(series.books)} books"
+```
+
+### A button that shows its progress
+
+For work that goes on in the background after `run_action` returned, `action_progress` says what the button
+shows meanwhile (Plugin API 110): `{action key: text}`. The button has a spinner and can't be pressed until the
+key is left out again. It's asked for with the series page and every few seconds while that's open, so keep it
+fast.
+
+```python
+# "Syncing… 3 of 12" on the button
+from app.plugins import Action, Plugin
+
+working = {}  # series id -> (done, total), kept up to date by the thread that does it
+
+class Tracker(Plugin):
+    id = "tracker"
+    actions = [Action("sync", "Sync this series")]
+
+    def action_progress(self, ctx, series):
+        if series.id not in working:
+            return {}
+        done, total = working[series.id]
+        return {"sync": f"Syncing… {done} of {total}"}
 ```
 
 ### A dropdown on the series page

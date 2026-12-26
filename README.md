@@ -220,7 +220,7 @@ With a plugin, one press away in **Settings → Plugins → Get more**:
 - **An Android app**: fullscreen, the screen kept on, volume buttons and the phone's voice. See
   [Phone and Android app](docs/phone.md).
 - **Make books smaller** (Optimize, in Settings → Plugins): converts PNG and JPEG pages to JPEG XL (or
-  AVIF, WebP), for one series or all of them. Often half the size or less. It replaces your files.
+  AVIF, WebP), for one series, one library or all of them, and tells you when it's done. Often half the size or less. It replaces your files.
 - **Remote control** (MCP, a plugin): an assistant like Claude can search, read, turn pages, change
   settings and press any button for you, and say what is on the screen. The base for voice control.
   See [manga-vibe-mcp](https://github.com/ivokolarov0/manga-vibe-mcp).

@@ -1556,6 +1556,11 @@
     & .plugin-actions {
       margin: 8px 0 6px;
     }
+
+    /* the dropdowns under each other are equally wide, whatever is picked in them */
+    & .setting-row select {
+      min-width: min(260px, 100%);
+    }
   }
 
   /* automatic matching in progress (Settings > Metadata, Missing metadata) */

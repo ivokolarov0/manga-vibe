@@ -223,6 +223,7 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     folder = db.get(Library, s.library_id)
     paths = users.current().can_manage  # where the files are is the admins' to know
     mode, source, why = reading_direction(db, s)
+    working = _action_progress(db, s)
 
     return {
         **series_card(s, counts, lang),
@@ -279,7 +280,13 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         "poster_source": s.poster_source,
         "plugin_fields": [{"plugin": f.plugin, "key": f.key, "label": t(f.label), "value": f.value} for f in fields],
         "actions": [
-            {"plugin": p.id, "key": a.key, "label": t(a.label), "confirm": t(a.confirm) if a.confirm else a.confirm}
+            {
+                "plugin": p.id,
+                "key": a.key,
+                "label": t(a.label),
+                "confirm": t(a.confirm) if a.confirm else a.confirm,
+                "progress": working.get((p.id, a.key), ""),  # what it says while it works on the series
+            }
             for p in plugins.enabled()
             for a in p.actions
         ],
@@ -507,16 +514,38 @@ def patch_bookcase(series_id: int, body: BookcasePatch, db: Session = Depends(ge
 
 @router.get("/series/{series_id}/badges")
 def series_badges(series_id: int, all: bool = False, db: Session = Depends(get_db)) -> dict:
-    """Only the plugins' labels on the books, so the series page can keep them live (e.g. a translation
-    going "Translated 12/40", "13/40", …) without reloading the whole list. `live` is False when no
-    plugin labels books, so there's nothing to keep asking for."""
-    get_or_404(db, Series, series_id)
+    """Only the plugins' labels on the books and what their buttons say while they work (`actions`), so the
+    series page can keep them live (e.g. a translation going "Translated 12/40", "13/40", …) without
+    reloading the whole list. `live` is False when no plugin has either, so there's nothing to keep asking for."""
+    series = get_or_404(db, Series, series_id)
     q = db.query(Book).filter(Book.series_id == series_id, Book.missing_since.is_(None))
     if not all:
         q = q.filter(Book.hidden.is_(False))
-    live = any(implements(p, "book_badges") for p in plugins.enabled())
-    badges = _book_badges(db, q.all()) if live else {}
-    return {"live": live, "badges": {str(k): v for k, v in badges.items()}}
+    labels = any(implements(p, "book_badges") for p in plugins.enabled())
+    badges = _book_badges(db, q.all()) if labels else {}
+    return {
+        "live": labels or any(p.actions and implements(p, "action_progress") for p in plugins.enabled()),
+        "badges": {str(k): v for k, v in badges.items()},
+        "actions": [
+            {"plugin": plugin, "key": key, "progress": text}
+            for (plugin, key), text in _action_progress(db, series).items()
+        ],
+    }
+
+
+def _action_progress(db: Session, series: Series) -> dict[tuple[str, str], str]:
+    """{(plugin id, action key): text} for the plugins' buttons that are working on the series or waiting to
+    (action_progress(), Plugin API 110). A broken one shows its buttons as usual."""
+    out: dict[tuple[str, str], str] = {}
+    for p in plugins.enabled():
+        if not p.actions or not implements(p, "action_progress"):
+            continue
+        try:
+            found = p.action_progress(Context(p, db), series) or {}
+            out |= {(p.id, a.key): str(found[a.key]) for a in p.actions if found.get(a.key)}
+        except Exception:
+            log.exception("Plugin %s failed in action_progress", p.id)
+    return out
 
 
 def _book_badges(db: Session, books: list[Book]) -> dict[int, list[dict]]:
