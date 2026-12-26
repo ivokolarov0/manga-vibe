@@ -391,6 +391,10 @@ msgstr ""
 msgid "All changes on GitHub"
 msgstr ""
 
+#: app/web/templates/ui/macros.html
+msgid "All libraries"
+msgstr ""
+
 #: app/web/static/js/keys.js app/web/static/js/reader.js
 msgid "All pages"
 msgstr ""
@@ -405,6 +409,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "All shortcuts"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "All sources, in order"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -1816,6 +1824,10 @@ msgid "Every series is optimized already"
 msgstr ""
 
 #: app/web/static/js/app.js
+msgid "Every series without a match is waiting to be searched already"
+msgstr ""
+
+#: app/web/static/js/app.js
 msgid "Every shortcut goes back to the keys it came with."
 msgstr ""
 
@@ -2101,6 +2113,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "For everyone. With No suggestions, typed filters still work. Plain search looks for the words as they are in titles, authors and folder names: tag:isekai is then text like any other, also in saved searches and rows on Home."
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "For example after turning on another source. Matched series and those set to “Don't match” stay as they are."
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -2885,7 +2901,7 @@ msgstr ""
 msgid "Libraries"
 msgstr ""
 
-#: app/api/menu.py app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
+#: app/api/menu.py app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js app/web/templates/ui/macros.html
 msgid "Library"
 msgstr ""
 
@@ -3683,7 +3699,7 @@ msgstr ""
 msgid "No metadata"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/api/series.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "No metadata sources are enabled. Turn one on in Plugins."
 msgstr ""
 
@@ -3905,6 +3921,10 @@ msgstr ""
 
 #: app/api/series.py
 msgid "Nothing to change"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Nothing to search for: no series is without a match"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -5323,6 +5343,14 @@ msgstr ""
 msgid "Search"
 msgstr ""
 
+#: app/web/templates/ui/macros.html
+msgid "Search again"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Search again for series without a match"
+msgstr ""
+
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Search box"
 msgstr ""
@@ -5346,6 +5374,30 @@ msgstr ""
 #: app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search your library"
 msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Searched again for the metadata of {n} series without a match"
+msgid_plural "Searched again for the metadata of {n} series without a match"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Searched again for the metadata of {n} series without a match in {library}"
+msgid_plural "Searched again for the metadata of {n} series without a match in {library}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/app.js
+msgid "Searching again for {n} series"
+msgid_plural "Searching again for {n} series"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/app.js
+msgid "Searching {source} for {n} series"
+msgid_plural "Searching {source} for {n} series"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "Searching {source}…"
@@ -5781,7 +5833,7 @@ msgstr ""
 msgid "Sort: {sort}"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/web/templates/ui/macros.html
 msgid "Source"
 msgstr ""
 
@@ -6185,6 +6237,10 @@ msgstr ""
 msgid "The last chapter must be after the first one"
 msgstr ""
 
+#: app/api/series.py
+msgid "The Libraries plugin is switched off."
+msgstr ""
+
 #: app/contracts/__init__.py
 msgid "The Library folders page of Settings"
 msgstr ""
@@ -6581,6 +6637,10 @@ msgstr ""
 
 #: app/api/menu.py
 msgid "This link isn't there any more"
+msgstr ""
+
+#: app/api/series.py
+msgid "This metadata source is not installed, or it's switched off."
 msgstr ""
 
 #: app/web/static/js/app.js app/web/templates/page.html
@@ -8007,6 +8067,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "{source} is the main source now"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "{source} not reachable; searched again at {time}"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py

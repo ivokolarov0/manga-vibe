@@ -227,6 +227,34 @@
 </div>
 {%- endmacro %}
 
+{#- Search again for the series without a match (#626): in which library (asked when there are several; a locked
+    one isn't listed) and source, all of them or one, and the button. In Settings → Metadata and the Missing
+    metadata list; searchAgain() is Settings' own (app.js). -#}
+{% macro search_again() -%}
+<h3>{{ t("Search again for series without a match") }}</h3>
+<p class="muted">{{ t("For example after turning on another source. Matched series and those set to “Don't match” stay as they are.") }}</p>
+<div class="search-again-fields">
+  <div class="field" x-field x-show="searchLibraries.length">
+    <label>{{ t("Library") }}</label>
+    <select x-model="searchIn"
+            x-effect="if (searchIn && !searchLibraries.some((l) => String(l.id) === searchIn)) searchIn = ''">
+      <option value="">{{ t("All libraries") }}</option>
+      <template x-for="l in searchLibraries" :key="l.id"><option :value="l.id" x-text="l.name"></option></template>
+    </select>
+  </div>
+  <div class="field" x-field>
+    <label>{{ t("Source") }}</label>
+    <select x-model="searchWith"
+            x-effect="if (adminLoaded && searchWith && !searchSources.some((p) => p.id === searchWith)) searchWith = ''">
+      <option value="">{{ t("All sources, in order") }}</option>
+      <template x-for="p in searchSources" :key="p.id"><option :value="p.id" x-text="p.name"></option></template>
+    </select>
+  </div>
+  <button type="button" class="btn primary" :class="{ busy: searchingAgain }" :disabled="searchingAgain"
+          @click="searchAgain()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>{{ t("Search again") }}</button>
+</div>
+{%- endmacro %}
+
 {#- Metadata matching in progress (Settings → Metadata and the Needs attention lists). -#}
 {% macro meta_progress() -%}
 <template x-if="$store.app.metaProgress">

@@ -442,6 +442,46 @@ def test_a_password_removal_that_isnt_saved_unlocks_nothing(client, comics, monk
     assert shelf_named(client, "comics")["locked"] and "Comic One" not in names(client)
 
 
+def test_search_metadata_again_in_one_library(client, comics, monkeypatch):
+    """#626: only the picked library's series are queued, one moved to it by hand too; never a locked one's."""
+    import queue
+
+    from app import activity
+    from app.metadata import worker
+
+    monkeypatch.setattr(worker, "_q", queue.Queue())
+    monkeypatch.setattr(worker, "_pending", set())
+    monkeypatch.setattr(worker, "status", {**worker.status, "current": None})
+    logged = []
+    url, cid, ids = "/api/metadata/search-again", shelf_named(client, "comics")["id"], names(client)
+    moved = next(sid for title, sid in ids.items() if not title.startswith("Comic"))
+    move(client, moved, cid)
+    with SessionLocal() as db:
+        before = db.get_one(Series, moved).match_status
+        db.get_one(Series, moved).match_status = "failed"
+        db.commit()
+    monkeypatch.setattr(activity, "log", lambda kind, summary="", target=None, details=None: logged.append(details))
+    try:
+        # one source: a "match" job the scan may have queued for the new series doesn't stand in for it
+        one = {"library": cid, "provider": "anilist"}
+        assert client.post(url, json=one).json() == {"queued": 3, "waiting": 0}
+        queued = {sid for kind, sid in worker._q.queue if kind == "search-again:anilist"}
+        assert queued == {moved, ids["Comic One"], ids["Comic Two"]}
+        assert logged == [{"count": 3, "provider": "anilist", "library": "comics"}]
+        assert client.post(url, json={"library": 99999}).status_code == 404
+
+        client.put(f"{L}/shelves/{cid}/password", json={"password": "secret"})
+        client.post(f"{L}/shelves/{cid}/lock")
+        assert client.post(url, json={"library": cid}).status_code == 403
+        client.put(f"{L}/shelves/{cid}/password", json={"current": "secret", "password": ""})
+        client.put("/api/plugins/libraries", json={"enabled": False})
+        assert client.post(url, json={"library": cid}).status_code == 400  # not every library's series instead
+    finally:
+        with SessionLocal() as db:
+            db.get_one(Series, moved).match_status = before
+            db.commit()
+
+
 def test_a_wrong_clear_library_password_isnt_logged(client, caplog):
     with SessionLocal() as db:
         shelves.clear_from_env(db, "my-real-password")

@@ -882,3 +882,252 @@ def test_one_pause_while_providers_are_down(monkeypatch):
     worker._resume.set()
     t.join(5)
     assert not t.is_alive() and worker.status["providers_down_until"] is None
+
+
+@pytest.fixture
+def idle_worker(monkeypatch):
+    """The worker's queue, empty and with no thread taking from it."""
+    import queue
+    from app.metadata import worker
+
+    monkeypatch.setattr(worker, "_q", queue.Queue())
+    monkeypatch.setattr(worker, "_pending", set())
+    monkeypatch.setattr(worker, "_working", None)
+    monkeypatch.setattr(worker, "_put_off", set())
+    monkeypatch.setattr(worker, "status", {**worker.status, "current": None, "queued": 0, "put_off": None})
+    return worker
+
+
+@pytest.fixture
+def unmatched_series(client):
+    """Series in every state a match can be in: {name: id}. Only these are in play: the others are ignored."""
+    from app.db import SessionLocal
+    from app.models import Library, Series
+    from app.times import now
+
+    states = {"failed": "failed", "new": "unmatched", "auto": "auto", "manual": "manual", "ignored": "ignored"}
+    with SessionLocal() as db:
+        before = {s.id: s.match_status for s in db.query(Series)}
+        db.query(Series).update({"match_status": "ignored"})
+        lib = db.query(Library).first()
+        assert lib is not None
+        made = {
+            name: Series(
+                library_id=lib.id,
+                folder_name=f"Hana {name}",
+                folder_path=f"/x/{name}",
+                sort_title=name,
+                match_status=st,
+            )
+            for name, st in {**states, "gone": "failed"}.items()
+        }
+        made["gone"].missing_since = now()
+        db.add_all(made.values())
+        db.commit()
+        ids = {name: s.id for name, s in made.items()}
+    yield ids
+    with SessionLocal() as db:
+        for sid in ids.values():
+            db.delete(db.get_one(Series, sid))
+        for sid, st in before.items():
+            db.get_one(Series, sid).match_status = st
+        db.commit()
+
+
+def test_search_again_queues_the_series_without_a_match(client, idle_worker, unmatched_series, monkeypatch):
+    """#626: failed and unmatched ones, once each, also with automatic matching off; one log entry."""
+    from app import activity
+    from app.db import SessionLocal
+    from app.models import Series
+
+    ids, logged = unmatched_series, []
+    client.put("/api/settings", json={"auto_match": False})
+    monkeypatch.setattr(
+        activity, "log", lambda kind, summary="", target=None, details=None: logged.append((kind, details))
+    )
+    try:
+        assert client.post("/api/metadata/search-again").json() == {"queued": 2, "waiting": 0}
+        assert list(idle_worker._q.queue) == [("search-again", ids["failed"]), ("search-again", ids["new"])]
+        assert client.post("/api/metadata/search-again").json() == {"queued": 0, "waiting": 2}
+        assert idle_worker._q.qsize() == 2
+        assert logged == [("metadata.searched_again", {"count": 2})]
+        with SessionLocal() as db:  # it stays in Needs attention until it's searched
+            assert db.get_one(Series, ids["failed"]).match_status == "failed"
+    finally:
+        client.put("/api/settings", json={"auto_match": True})
+
+
+def test_search_again_counts_what_the_worker_has_already(client, idle_worker, unmatched_series, monkeypatch):
+    ids = unmatched_series
+    idle_worker.enqueue("match", ids["new"])  # e.g. after a scan
+    monkeypatch.setattr(idle_worker, "_working", ("search-again", ids["failed"]))  # being searched now
+    assert client.post("/api/metadata/search-again").json() == {"queued": 0, "waiting": 2}
+    # a "match" job skips a failed series, so that one doesn't count
+    monkeypatch.setattr(idle_worker, "_working", None)
+    idle_worker.enqueue("match", ids["failed"])
+    assert client.post("/api/metadata/search-again").json() == {"queued": 1, "waiting": 1}
+
+
+def test_search_again_job(client, idle_worker, unmatched_series, monkeypatch):
+    """It searches failed and unmatched series, and leaves alone what changed while it waited."""
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series
+
+    searched = []
+
+    def auto_match(db, s, only=None):
+        searched.append((s.id, only))
+        s.match_status = "failed"
+        s.match_candidates = [{"title": "New"}]
+        return False
+
+    monkeypatch.setattr(service, "auto_match", auto_match)
+    for sid in unmatched_series.values():
+        idle_worker._handle("search-again", sid)
+    assert searched == [(unmatched_series["failed"], None), (unmatched_series["new"], None)]
+    searched.clear()
+    idle_worker._handle("search-again:mangabaka", unmatched_series["failed"])
+    idle_worker._handle("search-again:gone", unmatched_series["failed"])  # switched off meanwhile: no pause
+    assert searched == [(unmatched_series["failed"], "mangabaka")]
+    with SessionLocal() as db:
+        s = db.get_one(Series, unmatched_series["failed"])
+        assert s.match_status == "failed" and s.match_candidates == [{"title": "New"}]
+
+
+def test_search_again_in_one_source(client, idle_worker, unmatched_series):
+    """The owner picks the source: only that one is searched, and it's a search of its own in the queue."""
+    ids = unmatched_series
+    idle_worker.enqueue("match", ids["new"])  # searches all of them, so it doesn't stand in for one source
+    one = {"provider": "mangaupdates"}
+    assert client.post("/api/metadata/search-again", json=one).json() == {"queued": 2, "waiting": 0}
+    assert client.post("/api/metadata/search-again", json=one).json() == {"queued": 0, "waiting": 2}
+    assert list(idle_worker._q.queue)[1:] == [("search-again:mangaupdates", ids[n]) for n in ("failed", "new")]
+    assert client.post("/api/metadata/search-again", json={"provider": "gone"}).status_code == 400
+
+
+def test_auto_match_with_only_one_source(client, unmatched_series, monkeypatch):
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series
+
+    with SessionLocal() as db:
+        s = db.get_one(Series, unmatched_series["failed"])
+        s.folder_name = "Something Else Entirely"
+        old = {"provider": "anilist", "provider_id": "1", "title": "Old", "score": 88}
+        s.match_candidates, s.match_confidence = [old], 88
+        state["calls"].clear()
+        assert service.auto_match(db, s, "mangaupdates") is False
+        assert set(state["calls"]) == {"api.mangaupdates.com"}
+        # the better one another source found before stays, first
+        assert [c["provider"] for c in s.match_candidates or []] == ["anilist", "mangaupdates"]
+        assert s.match_confidence == 88
+
+        s.folder_name = "Hana to Akuma"
+        assert service.auto_match(db, s, "mangaupdates") is True
+        assert s.metadata_source is not None and s.metadata_source["provider"] == "mangaupdates"
+        db.rollback()
+
+
+def test_no_confident_match_keeps_the_best_of_every_source(client, unmatched_series, monkeypatch):
+    """The candidates of all the sources that answered, best first; one that's down keeps its old ones."""
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series
+
+    old = {"provider": "anilist", "provider_id": "1", "title": "Old", "score": 88}
+    with SessionLocal() as db:
+        s = db.get_one(Series, unmatched_series["failed"])
+        s.folder_name = "Something Else Entirely"
+        s.match_candidates = [old]
+        assert service.auto_match(db, s) is False
+        now = s.match_candidates or []
+        assert old not in now and {c["provider"] for c in now} == {"anilist", "mangaupdates"}
+        assert [c["score"] for c in now] == sorted((c["score"] for c in now), reverse=True)
+        assert s.match_confidence == now[0]["score"]
+
+        s.match_candidates = [old]
+        monkeypatch.setitem(state, "anilist_up", False)
+        assert service.auto_match(db, s) is False
+        assert (s.match_candidates or [])[0] == old and s.match_confidence == 88
+        db.rollback()
+
+
+@pytest.mark.parametrize("folder", ["Hana to Akuma", "Something Else Entirely"])
+def test_the_owners_choice_during_a_search_stays(client, unmatched_series, monkeypatch, folder):
+    """Ignored (or matched) by hand while the worker waits for the sources: nothing is written over it."""
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series
+
+    sid = unmatched_series["failed"]
+    with SessionLocal() as db:
+        db.get_one(Series, sid).folder_name = folder
+        db.commit()
+    pick = matcher.pick
+
+    def pick_while_the_owner_ignores(*args):
+        with SessionLocal() as other:
+            other.get_one(Series, sid).match_status = "ignored"
+            other.commit()
+        return pick(*args)
+
+    with SessionLocal() as db:
+        s = db.get_one(Series, sid)
+        monkeypatch.setattr(matcher, "pick", pick_while_the_owner_ignores)
+        assert service.auto_match(db, s) is None
+        db.commit()
+    with SessionLocal() as db:
+        s = db.get_one(Series, sid)
+        assert s.match_status == "ignored" and s.metadata_source is None
+
+
+def test_one_source_down_doesnt_stop_the_others(client, idle_worker, unmatched_series, monkeypatch):
+    """A search in a source that's down is put off by itself; the worker goes on with the rest."""
+    import threading
+    import time
+
+    def wait_for(done):
+        deadline = time.monotonic() + 10
+        while not done() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert done()
+
+    w, ids = idle_worker, unmatched_series
+    monkeypatch.setitem(state, "mu_up", False)
+    monkeypatch.setitem(w.status, "done", 0)
+    w.enqueue("search-again:mangaupdates", ids["failed"])
+    w.enqueue("search-again:anilist", ids["new"])
+    threading.Thread(target=w._run, daemon=True).start()
+    wait_for(lambda: w.status["done"] == 1)  # AniList's
+    assert w.status["put_off"]["sources"] == ["mangaupdates"] and w.status["providers_down_until"] is None
+    assert w._put_off == {("search-again:mangaupdates", ids["failed"])}
+    # asked for once more: it's waiting already
+    r = client.post("/api/metadata/search-again", json={"provider": "mangaupdates"}).json()
+    assert r["waiting"] >= 1 and w._put_off == {("search-again:mangaupdates", ids["failed"])}
+
+    from app.metadata import service
+
+    state["mu_up"] = True
+    service._down_until.clear()
+    done = w.status["done"]
+    w._take_up(w._generation)
+    wait_for(lambda: w.status["done"] > done and not w._put_off)
+    assert w.status["put_off"] is None
+
+    w._put_off_job("search-again:mangaupdates", ids["failed"], w._generation - 1)  # from before an import
+    assert not w._put_off
+
+
+def test_search_again_with_nothing_to_do(client, idle_worker, unmatched_series, monkeypatch):
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series
+
+    with SessionLocal() as db:
+        for name in ("failed", "new"):
+            db.get_one(Series, unmatched_series[name]).match_status = "ignored"
+        db.commit()
+    assert client.post("/api/metadata/search-again").json() == {"queued": 0, "waiting": 0}
+    monkeypatch.setattr(service, "main_provider", lambda db: None)
+    assert client.post("/api/metadata/search-again").status_code == 400

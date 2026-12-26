@@ -1650,6 +1650,56 @@
     font-size: 13px;
   }
 
+  /* search again for the series without a match (#626): a part of its own after the settings' rows, with a
+     line above it, or a box (.boxed) over the Missing metadata list */
+  .search-again {
+    margin: 0 -16px;
+    padding: 16px 16px 8px;
+
+    .setting-row ~ & {
+      border-top: 1px solid var(--border);
+    }
+
+    &.boxed {
+      --field-bg: var(--surface);
+
+      margin: 0 0 12px;
+      padding: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    & h3 {
+      margin: 0 0 4px;
+      font-size: 15px;
+    }
+
+    & .muted {
+      margin: 0 0 14px;
+      font-size: 13px;
+      text-wrap: pretty;
+    }
+  }
+
+  /* the fields share the width, the button stands in line with them; on a phone one under the other */
+  .search-again-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+
+    & .field {
+      flex: 1 1 200px;
+    }
+
+    @media (max-width: 599.98px) {
+      & > * {
+        flex: 1 1 100%;
+      }
+    }
+  }
+
   /* folder picker */
   .folder-path {
     padding: 8px 10px;

@@ -2846,3 +2846,15 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Author, year and score are always sent**: they're in the rows the cards are made from anyway, so there's no further
   query, and changing the line needs no reload.
 - **The sample cards are the card view itself**, two of them: a series can't be both being read and completed.
+
+## Search again for the series without a match (#626)
+
+- **A job kind of its own**, `search-again`, instead of setting the series back to unmatched: they stay in Needs attention
+  until they're searched, also when the app restarts midway. With one source picked the kind names it, so searches in
+  several sources can wait side by side.
+- **One source that's down is put off by itself** and tried again 30 minutes later. The pause of all metadata work is only
+  for when no source answers.
+- **The candidates to pick from are the best of every source**, for new series too. A source that wasn't searched or didn't
+  answer keeps the ones it found before.
+- **What the owner does by hand wins**: just before it writes, automatic matching checks that the series still has no match,
+  in the same UPDATE that takes the database's write lock.
