@@ -280,6 +280,10 @@ any way you like:
     └── Solo Leveling c001.epub
 ```
 
+One-shots that aren't in a folder can be series too: switch on **Files in the main folder are series** for
+the folder in **Settings → Library folders**. Each book file next to the folders is then a series of its
+own, named after the file. It's off by default, and those files are ignored.
+
 <a name="updating"></a>
 
 ## Chapter 5: New versions

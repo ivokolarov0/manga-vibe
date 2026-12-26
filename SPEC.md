@@ -326,6 +326,7 @@ A list of: series with failed/low-confidence matches (with "Fix match"), series 
 
 ### 8.2 Scanning
 - On startup and on demand (button), plus a periodic rescan (default every 6 hours). The library folders are watched with `watchdog`: a changed series folder is scanned once it has been quiet for a few seconds (polling on NAS shares and Docker Desktop folders, which report no changes).
+- Each folder directly inside a library folder is a series. With the library folder's `root_files` option, so is each book file there (`folder_path` is then the file's path, `folder_name` its name without the extension).
 - **Incremental:** compare path + size + mtime; only open new or changed files. Removed files are marked missing (keep progress for 30 days in case they come back, e.g. a temporarily unmounted share).
 - Opening an archive only to count pages and generate a thumbnail. Large libraries must scan in the background with progress shown in the UI.
 - After scanning a series: run the parser, apply overrides, compute `sort_index`, set duplicate/revision flags, queue metadata matching for new series.

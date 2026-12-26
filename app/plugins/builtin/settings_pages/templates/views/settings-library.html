@@ -21,6 +21,12 @@
               <!-- what plugins add for each folder (they can use l), e.g. its library -->
               {{ slot("folder-row") }}
               <label x-field class="lib-option">
+                <span class="lib-option-text"><span>{{ t("Files in the main folder are series") }}</span>
+                  <small>{{ t("Each file becomes a series of its own. For one-shots that aren't in a folder.") }}</small></span>
+                <input type="checkbox" :checked="l.root_files"
+                       @change="setLibraryRootFiles(l, $event.target.checked).then((ok) => { if (!ok) $el.checked = l.root_files; })"
+                       :aria-label="t('Files in the main folder of {name} are series', { name: l.name })"></label>
+              <label x-field class="lib-option">
                 <span class="lib-option-text"><span>{{ t("Path outside Docker") }}</span>
                   <small>{{ t("What {path} is on your NAS or computer, e.g. {example1} or {example2}. The series page shows and copies it.",
                               path='<code x-text="l.root_path"></code>'|safe, example1='<code class="ex">/volume1/manga</code>'|safe,

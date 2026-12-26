@@ -54,7 +54,7 @@ from app.metadata.http import ProviderError
 from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Shelf, Tag
 from app.plugins import Context, action_result, implements, manager as plugins
 from app.plugins.query import ListQuery, schema_params
-from app.scanner.walker import OrderChanged, apply_order, older_revisions, place_books, unplace_books
+from app.scanner.walker import OrderChanged, apply_order, is_file_series, older_revisions, place_books, unplace_books
 from app.times import now
 
 router = APIRouter(prefix="/api", route_class=Route)
@@ -229,6 +229,7 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         "folder_name": s.folder_name,
         "folder_path": s.folder_path if paths else None,
         "host_path": host_path(folder, s.folder_path) if paths else None,
+        "is_file": is_file_series(db, s),  # folder_path is its one book file, not a folder (#628)
         # what plugins add, e.g. the library it shows in: {"libraries": {"shelf": {...}, ...}}
         "plugin_data": _series_info(db, s),
         "titles": {"english": s.title_english, "romaji": s.title_romaji, "native": s.title_native},

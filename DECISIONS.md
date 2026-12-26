@@ -2858,3 +2858,16 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   answer keeps the ones it found before.
 - **What the owner does by hand wins**: just before it writes, automatic matching checks that the series still has no match,
   in the same UPDATE that takes the database's write lock.
+
+## Files in the main folder as series (#628)
+
+- **The series' `folder_path` is the file's own path**, no new column on the series. Whether a series is a file is read from
+  its book (same path, not a folder of pages), so it's known when the file is gone too.
+- **Turning the option on or off always scans**: when another scan runs, this one waits for it instead of being refused.
+- **Turned off, the series are hidden like ones whose files are gone**: turning it on again within 30 days brings them back
+  with their progress; after that they're forgotten.
+- **Every file is a series of its own**, also `Title v01.cbz` and `Title v02.cbz`: books that belong together need a folder.
+  Its name counts as the title, so numbers in it don't give the book a volume or chapter.
+- **Renaming the file, or moving it into a folder, makes a new series**, as renaming a folder does.
+- **Optimize changes the series' path with the book's** when a .cbr becomes a .cbz. When another series had that path (its
+  file is gone, but it's still kept), the file is left as it is.

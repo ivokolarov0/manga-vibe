@@ -64,7 +64,8 @@ def file_system(path: str | os.PathLike[str]) -> str | None:
 
 def series_folder(root: Path, path: str) -> Path | None:
     """The series folder (a folder right inside the library folder) a changed path belongs to,
-    or None for the library folder itself and for folders and files the scanner skips."""
+    or None for the library folder itself and for folders and files the scanner skips. A file right
+    inside the library folder is its own: scan_folder() knows whether it's a series (#628)."""
     try:
         parts = Path(path).relative_to(root).parts
     except ValueError:

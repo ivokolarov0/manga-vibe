@@ -3,7 +3,8 @@
 This is the only place the app removes the owner's files (besides the Optimize plugin, which
 replaces books with smaller ones), and only when the owner asks for one series. It refuses anything
 that isn't a series folder directly inside a library folder, and it needs the manga folder mounted
-read-write (a `:ro` mount makes deleting impossible on purpose).
+read-write (a `:ro` mount makes deleting impossible on purpose). A series that is one book file in the
+library folder (#628) loses exactly that file.
 """
 
 import logging
@@ -50,26 +51,47 @@ class CannotDelete(Exception):
 
 
 def series_folder(db: Session, series: Series) -> Path:
-    """The folder to delete, or raise CannotDelete."""
+    """The folder to delete (or the one file the series is), or raise CannotDelete."""
     lib = db.get(Library, series.library_id)
     if lib is None:
         raise CannotDelete("This series' library folder was removed from MangaVibe.")
     raw = Path(series.folder_path)
+    one_file = walker.is_file_series(db, series)
     if raw.is_symlink():
+        if one_file:
+            raise CannotDelete("The series' file is a link to another place. Delete it by hand.")
         raise CannotDelete("The series folder is a link to another place. Delete it by hand.")
-    if not raw.is_dir():
+    if not (raw.is_file() if one_file else raw.is_dir()):
+        if one_file:
+            raise CannotDelete("The series' file isn't there any more. Use Rescan this series to remove it.")
         raise CannotDelete("The series folder isn't there any more. Use Rescan this series to remove it.")
     folder, root = raw.resolve(), Path(lib.root_path).resolve()
-    if folder.parent != root:  # series are always folders directly inside a library folder
+    if folder.parent != root:  # series are always directly inside a library folder
         raise CannotDelete("Only a series folder directly inside a library folder can be deleted.")
     if read_only_mount(folder):
         raise CannotDelete(READ_ONLY)
-    if not (os.access(root, os.W_OK) and os.access(folder, os.W_OK)):
+    # deleting a file takes write access to the folder it's in, not to the file
+    if not (os.access(root, os.W_OK) and (one_file or os.access(folder, os.W_OK))):
         raise CannotDelete(NO_PERMISSION)
     return folder
 
 
+def _remove(path: Path) -> list[str]:
+    """Delete the series folder with everything in it, or the one file. Returns what went wrong."""
+    errors: list[str] = []
+    if path.is_dir():
+        shutil.rmtree(path, onexc=lambda f, p, e: _collect(errors, f, p, e))
+        return errors
+    try:
+        os.unlink(path)
+    except OSError as e:
+        _collect(errors, os.unlink, str(path), e)
+    return errors
+
+
 def _size(folder: Path) -> tuple[int, int]:
+    if folder.is_file():
+        return 1, folder.stat().st_size
     files = size = 0
     for dirpath, _, filenames in os.walk(folder):
         for f in filenames:
@@ -82,13 +104,21 @@ def _size(folder: Path) -> tuple[int, int]:
 
 
 def info(db: Session, series: Series) -> dict:
-    """What the confirmation shows: the folder, its files and size, and whether it can be deleted."""
-    out = {"folder": series.folder_path, "files": 0, "size": 0, "can_delete": True, "reason": None}
+    """What the confirmation shows: the folder (is_file: the one file the series is), its files and size, and
+    whether it can be deleted."""
+    out = {
+        "folder": series.folder_path,
+        "is_file": walker.is_file_series(db, series),
+        "files": 0,
+        "size": 0,
+        "can_delete": True,
+        "reason": None,
+    }
     try:
         folder = series_folder(db, series)
     except CannotDelete as e:
         out.update(can_delete=False, reason=str(e))
-        if Path(series.folder_path).is_dir():
+        if Path(series.folder_path).exists():
             out["files"], out["size"] = _size(Path(series.folder_path))
         return out
     out["files"], out["size"] = _size(folder)
@@ -96,7 +126,7 @@ def info(db: Session, series: Series) -> dict:
 
 
 def delete_series(series_id: int) -> dict:
-    """Delete the series' folder, then the series from the database.
+    """Delete the series' folder (or its one file), then the series from the database.
     Returns {"deleted": True} or, when some files couldn't be removed, {"deleted": False, "left": n,
     "error": "..."}: the series then stays, rescanned, so what is left still shows up."""
     if not walker._lock.acquire(timeout=2):
@@ -109,11 +139,11 @@ def delete_series(series_id: int) -> dict:
                 raise KeyError(series_id)
             folder = series_folder(db, series)
             name = series.folder_name
+            where = {"file" if folder.is_file() else "folder": str(folder)}  # for the activity log
             # plugins see the series (and their own data for it) one last time
             plugins.run_hook(db, "on_series_deleted", series)
             db.commit()
-            errors: list[str] = []
-            shutil.rmtree(folder, onexc=lambda f, p, e: _collect(errors, f, p, e))
+            errors = _remove(folder)
             if folder.exists():
                 left, _ = _size(folder)
                 log.warning("Deleting %s left %d files: %s", folder, left, errors[0] if errors else "?")
@@ -122,7 +152,7 @@ def delete_series(series_id: int) -> dict:
                     "series.deleted",
                     name,
                     target=("series", series_id),
-                    details={"folder": str(folder), "partly": True, "files_left": left},
+                    details={**where, "partly": True, "files_left": left},
                 )
                 return {
                     "deleted": False,
@@ -134,12 +164,12 @@ def delete_series(series_id: int) -> dict:
             db.delete(series)  # books, progress, tags, links and plugin data go with it (ON DELETE CASCADE)
             db.commit()
             remove_cached_files(series_id, book_ids)
-            log.info("Deleted series %s (%s) and its folder", name, folder)
+            log.info("Deleted series %s and its files (%s)", name, folder)
             activity.log(
                 "series.deleted",
                 name,
                 target=("series", series_id),
-                details={"folder": str(folder), "books": len(book_ids)},
+                details={**where, "books": len(book_ids)},
             )
             return {"deleted": True}
     finally:
@@ -152,8 +182,9 @@ def delete_series(series_id: int) -> dict:
 
 
 def _collect(errors: list[str], func: Callable[[str], object], path: str, exc: BaseException) -> None:
-    """rmtree error handler: a file marked read-only (common on Windows shares) is made writable
-    and tried once more; anything else is noted and the rest of the folder is still deleted."""
+    """rmtree error handler, for a series that is one file too: a file marked read-only (common on Windows
+    shares) is made writable and tried once more; anything else is noted and the rest of the folder is still
+    deleted."""
     if isinstance(exc, PermissionError):
         try:
             os.chmod(path, stat.S_IREAD | stat.S_IWRITE | (stat.S_IEXEC if os.path.isdir(path) else 0))

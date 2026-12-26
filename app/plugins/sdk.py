@@ -113,7 +113,8 @@ from app.api.system import DEFAULT_SETTINGS, PERSONAL_SETTINGS
 
 # Files a plugin adds to a library folder (e.g. downloaded chapters; Plugin API 68): scan_folder(library_id,
 # folder) shows them at once, raising ScanBusy while a full scan runs (it picks them up); read_only_mount(folder)
-# is True for a folder mounted read-only, where nothing can be written
+# is True for a folder mounted read-only, where nothing can be written. With Library.root_files on (Plugin API 106,
+# #628) a book file directly in the library folder is a series too: scan_folder() takes its path
 from app.scanner.walker import Busy as ScanBusy, scan_folder
 from app.scanner.deleting import read_only_mount
 

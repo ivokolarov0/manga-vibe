@@ -29,7 +29,8 @@ MangaVibe.onStart(() => {
     "folder.changed": (v) => MV.t("Changed the folder {name}", v),
     "scan.started": (v) => (v.name ? MV.t("Started a scan of {name}", v) : MV.t("Started a scan of every folder")),
     "scan.finished": (v) => (v.name ? MV.t("Scan of {name} finished", v) : MV.t("Scan finished")),
-    "series.deleted": (v) => MV.t("Deleted the series {name} and its folder", v),
+    "series.deleted": (v) => (v.file ? MV.t("Deleted the series {name} and its file", v)
+      : MV.t("Deleted the series {name} and its folder", v)),
     "series.moved": (v) => (v.count > 1
       ? (v.to ? MV.tn("Moved {n} series to {to}", "Moved {n} series to {to}", v.count, v)
         : MV.tn("Moved {n} series back to their folders' libraries", "Moved {n} series back to their folders' libraries", v.count, v))
@@ -93,6 +94,7 @@ MangaVibe.onStart(() => {
     old: MV.t("Before"), new: MV.t("After"), from: MV.t("From"), to: MV.t("To"), version: MV.t("Version"),
     folder: MV.t("Folder"), books: MV.t("Books"), series: MV.t("Series"), count: MV.t("How many"),
     partly: MV.t("Partly"), files_left: MV.t("Files left"), host_path: MV.t("Path outside Docker"),
+    root_files: MV.t("Files in the main folder are series"),
     library: MV.t("Library"), libraries: MV.t("Libraries"), moved_to: MV.t("Moved to"), admin: MV.t("Admin"),
     first: MV.t("The first account"), setting: MV.t("Setting"), plugin: MV.t("Plugin"), secret: MV.t("Secret"),
     cleared: MV.t("Cleared"), provider: MV.t("Provider"), id: "ID", url: MV.t("Address"), title: MV.t("Title"),
