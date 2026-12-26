@@ -132,6 +132,22 @@
       flex: none;
     }
 
+    /* a phone: several buttons go under the text, not beside it */
+    @media (max-width: 599.98px) {
+      &:has(> .btn-row) {
+        flex-wrap: wrap;
+
+        & .what {
+          flex: 1 1 100%;
+        }
+
+        & .btn-row {  /* no wider than the row, so its buttons wrap */
+          flex: 0 1 auto;
+          min-width: 0;
+        }
+      }
+    }
+
     &.ignored {
       border-style: dashed;
     }

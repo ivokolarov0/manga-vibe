@@ -1737,8 +1737,11 @@ class NoCover(Plugin):
   cheaper than the rows. The badge is asked for every minute.
 - **Its markup**: `view: "files"` draws `templates/attention/files.html` of the plugin, in Settings'
   attention component (`rows` is the open list's rows, `ignore(key, on)`, `fix(row)`, `rescan(seriesId)`…);
-  without one, a plain list: the row's `series` (a link to the series, or its `url`), its `text`, and
-  Ignore when it has a `key`.
+  without one, a plain list: the row's `series` (a link to the series, or its `url`), its `text`,
+  Ignore when it has a `key`, and Delete series when it has a `series_id`. Plugin API 109:
+  `deleteSeries(row)` asks, then deletes the row's series (its `series_id`, named by its `series`) and its
+  folder; `{% from "ui/macros.html" import delete_series %}` and `{{ delete_series("x") }}` draw the button
+  for it, `x` being the row's name in your markup.
 
 The core keeps the rest: ignoring and "Show ignored", the counts, the frame and the `attention-note` slot.
 Only admins get the lists (the page and the API).
@@ -1927,7 +1930,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 108 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 109 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

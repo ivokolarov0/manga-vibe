@@ -1,4 +1,5 @@
 {#- Same match: one card per group of series matched to the same entry. -#}
+{% from "ui/macros.html" import delete_series %}
             <div class="att-list">
               <template x-for="g in rows" :key="g.key">
                 <div class="att-card" :class="{ ignored: g.ignored }">
@@ -17,7 +18,8 @@
                         </div>
                         <div class="btn-row">
                           <a class="btn small" :href="'#/series/' + m.series_id">{{ t("Open") }}</a>
-                          <button class="btn small" @click="fix(m)">{{ t("Fix match…") }}</button>
+                          <button class="btn small" :disabled="rowBusy(m)" @click="fix(m)">{{ t("Fix match…") }}</button>
+                          {{ delete_series("m") }}
                         </div>
                       </div>
                     </template>

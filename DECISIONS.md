@@ -2446,6 +2446,10 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   the address (Back leaves the page). The old `#/settings/att-<list>` and `#/attention?tab=` redirect.
 - `attention` is one of Settings' own page keys now, like `overview` and `att-…` (still reserved, for
   the redirect).
+- **Delete series on every list** (Plugin API 109): a series listed there is often one the owner doesn't
+  want, and deleting it took a trip to its page. The button says "series" because some lists' rows are files.
+  It asks first with the same facts as the series page (folder, files, size), and when the series can't be
+  deleted it says why instead of asking.
 
 ## Plugin pages of their own, outside Settings (issue #434, Plugin API 66)
 

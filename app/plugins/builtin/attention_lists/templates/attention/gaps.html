@@ -1,4 +1,5 @@
 {#- Missing chapters: one row per series. -#}
+{% from "ui/macros.html" import delete_series %}
             <div class="att-rows">
               <template x-for="x in rows" :key="x.key">
                 <div class="att-row" :class="{ ignored: x.ignored }">
@@ -7,7 +8,10 @@
                     <span class="muted" x-text="x.gaps.length === 1 && !x.gaps[0].includes('–')
                       ? t('Missing chapter {chapters}', { chapters: x.gaps[0] }) : t('Missing chapters {chapters}', { chapters: x.gaps.join(', ') })"></span>
                   </div>
-                  <button class="btn small" @click="ignore(x.key, !x.ignored)" x-text="x.ignored ? t('Restore') : t('Ignore')"></button>
+                  <div class="btn-row">
+                    <button class="btn small" :disabled="rowBusy(x)" @click="ignore(x.key, !x.ignored)" x-text="x.ignored ? t('Restore') : t('Ignore')"></button>
+                    {{ delete_series("x") }}
+                  </div>
                 </div>
               </template>
             </div>

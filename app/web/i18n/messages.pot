@@ -1421,15 +1421,15 @@ msgstr ""
 msgid "Delete series"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Delete series and file"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "Delete series and files"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/templates/ui/macros.html
 msgid "Delete series…"
 msgstr ""
 
@@ -1443,6 +1443,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Delete the library “{name}”?"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Delete the series “{name}”?"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -1515,7 +1519,7 @@ msgstr ""
 msgid "Deleting {done} of {total}…"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/templates/ui/macros.html
 msgid "Deleting…"
 msgstr ""
 
@@ -2773,7 +2777,7 @@ msgstr ""
 msgid "Its reading progress, favorites and saved searches are deleted too. The series and files stay."
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "its reading progress, metadata and poster"
 msgstr ""
 
@@ -6269,7 +6273,7 @@ msgstr ""
 msgid "The file changed since: the page may have moved"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "the file {file}, and nothing else in its folder"
 msgstr ""
 
@@ -6309,7 +6313,7 @@ msgstr ""
 msgid "The folder of {library} isn't there"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "the folder {folder}"
 msgstr ""
 
@@ -6689,7 +6693,7 @@ msgstr ""
 msgid "This browser can't save books here: offline reading needs the newest MangaVibe Android app, or MangaVibe opened over HTTPS (or on this computer as localhost)."
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "This can't be undone."
 msgstr ""
 
@@ -6717,6 +6721,10 @@ msgstr ""
 
 #: app/web/static/js/reader.js
 msgid "This is a text book (a light novel). Add a reader for text books in Settings → Plugins to read it."
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "This is deleted from the drive and from MangaVibe:"
 msgstr ""
 
 #: app/plugins/builtin/libraries/api.py app/plugins/builtin/libraries/libraries.js
@@ -8225,7 +8233,7 @@ msgstr ""
 msgid "{version} is older than your database: newer versions have changed it since."
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
 msgid "{warning} The files don't go to a recycle bin."
 msgstr ""
 

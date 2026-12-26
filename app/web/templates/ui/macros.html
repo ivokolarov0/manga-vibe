@@ -255,6 +255,14 @@
 </div>
 {%- endmacro %}
 
+{#- Needs attention: the button that deletes a row's series and its folder, after asking (attentionView's
+    deleteSeries() in app.js). `row` is the row's name in the markup; it has `series_id` and `series`. -#}
+{% macro delete_series(row) -%}
+<button type="button" class="btn small danger" x-show="{{ row }}.series_id" :class="{ busy: deleting[{{ row }}.series_id] === 'deleting' }"
+        :disabled="deleteBusy({{ row }})" @click="deleteSeries({{ row }})"
+        x-text="deleting[{{ row }}.series_id] === 'deleting' ? t('Deleting…') : t('Delete series…')"></button>
+{%- endmacro %}
+
 {#- Metadata matching in progress (Settings → Metadata and the Needs attention lists). -#}
 {% macro meta_progress() -%}
 <template x-if="$store.app.metaProgress">
