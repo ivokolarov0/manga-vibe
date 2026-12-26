@@ -1847,6 +1847,31 @@ class NoYear(Plugin):
                 for s in rows]
 ```
 
+A list that can get long gives its rows in two steps as well (Plugin API 111): `attention_index` all of them in
+short, `attention_details` the ones on the page shown in full.
+
+```python
+# A "No year" list that stays fast with thousands of series
+from app.plugins import Plugin
+from app.plugins.sdk import Series, visible_series
+
+class NoYearPages(Plugin):
+    id = "no-year-pages"
+    provides = {"attention:list": 1}
+    attention_lists = [{"key": "noyear", "label": "No year", "help": "Series without a year.", "alert": False}]
+
+    def attention_rows(self, ctx, key, request):
+        return self.attention_details(ctx, key, request, self.attention_index(ctx, key, request))
+
+    def attention_index(self, ctx, key, request):
+        rows = ctx.db.query(Series.id, Series.folder_name).filter(
+            Series.start_year.is_(None), *visible_series(ctx.db, request))
+        return [{"key": f"noyear:{id}", "series_id": id, "series": name} for id, name in rows]
+
+    def attention_details(self, ctx, key, request, rows):
+        return [{**r, "text": ctx.db.get(Series, r["series_id"]).folder_path} for r in rows]
+```
+
 ### Saved searches: `saved-searches`
 
 The searches are kept in the setting `jobs:saved-searches` (each account's under its personal key), so a

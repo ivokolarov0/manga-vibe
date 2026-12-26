@@ -128,7 +128,7 @@ def attention_news(db: "Session") -> None:
     MAX_KEPT; a row past that window is never told (else it would be "new" after every scan). Only the admins of now
     are kept: one made admin again later starts with a silent first look."""
     from app import users
-    from app.api.attention import _ignored, _rows, attention_lists
+    from app.api.attention import _ignored, attention_index, attention_lists
     from app.db import get_setting, set_setting
     from app.plugins import background_request, manager
 
@@ -145,7 +145,7 @@ def attention_news(db: "Session") -> None:
                 mine = dict(state.get(str(uid)) or {})
                 with users.acting_as(who):
                     for p, spec in lists:
-                        rows = _rows(p, spec, db, background_request(who))
+                        rows = attention_index(p, spec, db, background_request(who))
                         names = {str(r["key"]): str(r.get("series") or "") for r in rows if r.get("key")}
                         window = sorted(names)[:MAX_KEPT]
                         before = mine.get(spec["key"])

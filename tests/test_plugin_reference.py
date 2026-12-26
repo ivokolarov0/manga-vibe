@@ -35,6 +35,8 @@ JOB_HOOKS = {
     "sort_order",
     "attention_rows",
     "attention_count",
+    "attention_index",
+    "attention_details",
 }
 JOB_ATTRS = {"attention_lists"}
 # a method named like this is meant as a hook, so it must be one (helpers have other names)

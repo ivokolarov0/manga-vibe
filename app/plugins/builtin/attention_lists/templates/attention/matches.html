@@ -2,7 +2,7 @@
 {% from "ui/macros.html" import delete_series, meta_progress, search_again %}
             <div>
               {{ meta_progress() }}
-              <div class="search-again boxed" x-show="rows.length">{{ search_again() }}</div>
+              <div class="search-again boxed" x-show="count(kind)">{{ search_again() }}</div>
               <template x-for="x in rows" :key="x.series_id">
                 <div class="item">
                   <div class="cand own">

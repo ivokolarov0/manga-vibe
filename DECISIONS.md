@@ -2460,6 +2460,15 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   want, and deleting it took a trip to its page. The button says "series" because some lists' rows are files.
   It asks first with the same facts as the series page (folder, files, size), and when the series can't be
   deleted it says why instead of asking.
+- **One page of the open list at a time** (issue #647, Plugin API 111): only its rows are loaded, with the counts of
+  all the lists in the same answer, so a fixed row and its count change together. The rest of Settings loads counts.
+- **A plugin gives all its rows in short, the core cuts them**: ignoring, sorting, "Show ignored" and keeping a series
+  together need the whole list, and stay the same for every plugin that way. Only the page's rows are made in full. A
+  plugin without the two hooks still works; its whole list is made and cut.
+- **A page is about 50 rows, not exactly**: it ends early when the next series doesn't fit, and is longer when one
+  series alone has more.
+- **Page buttons are a step back, tabs aren't**, as on the library page. A page past the end shows the last one.
+- **`GET /api/attention` without the new parameters answers as before**, for other clients.
 
 ## Plugin pages of their own, outside Settings (issue #434, Plugin API 66)
 

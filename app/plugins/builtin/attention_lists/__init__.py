@@ -13,10 +13,12 @@ the same way: attention_lists, attention_rows(), and a template of their own or 
 import hashlib
 
 from collections.abc import Collection, Iterable
+from itertools import batched
+from typing import Any
 
 from fastapi import Request
-from sqlalchemy import case, func
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, Subquery, case, func
+from sqlalchemy.orm import Session, load_only
 
 from app.plugins import Context, Plugin, Screenshot
 from app.plugins.sdk import (
@@ -40,6 +42,24 @@ from app.plugins.sdk import (
 )
 
 type SameGroup = tuple[str, list[int], list[tuple[str, str]]]  # (key, series ids, the (site, id)s they share)
+
+IDS_AT_ONCE = 5000
+TITLES = (Series.title_english, Series.title_romaji, Series.title_native, Series.folder_name)  # display_title()'s
+NUMBERS = (  # duplicate_groups()'s
+    Book.series_id,
+    Book.duplicate_flag,
+    Book.sort_index,
+    Book.volume,
+    Book.chapter,
+    Book.chapter_end,
+    Book.override_volume,
+    Book.override_chapter,
+    Book.override_chapter_end,
+)
+NO_READER = N_(
+    "A text book (a light novel). Add a reader for text books in "
+    "Settings → Plugins to read it (e.g. Light novel reader)."
+)
 
 
 def _site_order(site: str) -> tuple[int, str]:
@@ -112,18 +132,24 @@ def _book_info(b: Book) -> dict:
     }
 
 
-def _book_counts(db: Session, series_ids: Collection[int]) -> dict[int, tuple[int, int]]:
+def _chunks[T](ids: Iterable[T]) -> Iterable[tuple[T, ...]]:
+    """The ids in parts that fit in one IN (...): SQLite refuses a query with more than 32,766 values."""
+    return batched(ids, IDS_AT_ONCE)
+
+
+def _book_counts(db: Session, series_ids: Iterable[int]) -> dict[int, tuple[int, int]]:
     """{series id: (books not hidden by the owner, their pages together)}. A text book has no pages to add:
     its page_count is the number of its sections."""
-    if not series_ids:
-        return {}
     pages = case((Book.format == TEXT_BOOK, 0), else_=Book.page_count)
-    q = (
-        db.query(Book.series_id, func.count(Book.id), func.sum(pages))
-        .filter(Book.series_id.in_(series_ids), Book.missing_since.is_(None), Book.hidden_by_owner.is_not(True))
-        .group_by(Book.series_id)
-    )
-    return {sid: (books, total or 0) for sid, books, total in q}
+    out: dict[int, tuple[int, int]] = {}
+    for part in _chunks(series_ids):
+        q = (
+            db.query(Book.series_id, func.count(Book.id), func.sum(pages))
+            .filter(Book.series_id.in_(part), Book.missing_since.is_(None), Book.hidden_by_owner.is_not(True))
+            .group_by(Book.series_id)
+        )
+        out.update({sid: (books, total or 0) for sid, books, total in q})
+    return out
 
 
 def _series_ids(db: Session, shown: list) -> list[tuple[int, dict]]:
@@ -138,170 +164,212 @@ def _series_ids(db: Session, shown: list) -> list[tuple[int, dict]]:
     return list(rows.items())
 
 
-def _live(db: Session, shown: list) -> set[int]:
-    return {sid for (sid,) in db.query(Series.id).filter(Series.missing_since.is_(None), *shown)}
-
-
-def _flagged(db: Session, live: set[int]) -> dict[int, list[Book]]:
-    out: dict[int, list[Book]] = {}
-    for b in db.query(Book).filter(Book.duplicate_flag.is_(True), Book.missing_since.is_(None)):
-        if b.series_id in live:
-            out.setdefault(b.series_id, []).append(b)
-    return out
-
-
 class Rows:
-    """Works out the rows of one list, for one request (what it may see: `shown`). Only flagged rows are
-    loaded in full; on a big library almost every series and book is fine."""
+    """Works out one list for one request (what it may see: `shown`), in two steps (Plugin API 111, issue
+    #647): index() finds every row, reading only ids, numbers and titles; details() loads the series and
+    books in full for the few rows of a page. An index row has what details() needs to go on from it.
+    titles=False: only to count the files or duplicates; their index rows have no name."""
 
-    def __init__(self, db: Session, shown: list) -> None:
+    def __init__(self, db: Session, shown: list, titles: bool = True) -> None:
         self.db, self.shown, self.lang = db, shown, title_lang(db)
-        self._series: dict[int, Series] = {}
+        self.titles = TITLES if titles else ()
+
+    def index(self, key: str) -> list[dict]:
+        if key in ("unreadable", "unsupported"):
+            return self.files_index(key)
+        return getattr(self, f"{key}_index")()
+
+    def details(self, key: str, rows: Iterable[dict]) -> list[dict]:
+        """The rows in full. One whose series or book has gone since the index is left out."""
+        make = self.files if key in ("unreadable", "unsupported") else getattr(self, key)
+        return [row for part in _chunks(rows) for row in make(part)]
+
+    def live(self, *conditions: ColumnElement[bool]) -> Subquery:
+        """The ids and titles of the series this request may see. A subquery, so a plugin's condition that
+        looks at the books itself doesn't get mixed up with a query of books joined to it."""
+        q = self.db.query(Series.id, *self.titles).filter(Series.missing_since.is_(None), *self.shown, *conditions)
+        return q.subquery()
+
+    def name(self, series: Any) -> str:  # a Series, or a row with its TITLES
+        return display_title(series, self.lang) if self.titles else ""
+
+    def names(self, ids: Iterable[int]) -> dict[int, str]:
+        return {
+            s.id: self.name(s)
+            for part in _chunks(ids)
+            for s in self.db.query(Series.id, *TITLES).filter(Series.id.in_(part))
+        }
 
     def series(self, ids: Iterable[int]) -> dict[int, Series]:
-        missing = set(ids) - set(self._series)
-        if missing:
-            self._series.update({s.id: s for s in self.db.query(Series).filter(Series.id.in_(missing))})
-        return self._series
+        return {s.id: s for part in _chunks(ids) for s in self.db.query(Series).filter(Series.id.in_(part))}
 
-    def name(self, sid: int) -> str:
-        return display_title(self.series([sid])[sid], self.lang)
-
-    def files(self, kind: str) -> list[dict]:
+    def files_index(self, kind: str) -> list[dict]:
         """unreadable: files that can't be opened. unsupported: formats not read yet, and text books (light
         novels) while no plugin has a reader for them."""
         from app.plugins import manager
 
-        live = _live(self.db, self.shown)
-        errors = [
-            b
-            for b in self.db.query(Book).filter(Book.error.is_not(None), Book.missing_since.is_(None))
-            if b.series_id in live
-        ]
-        self.series({b.series_id for b in errors})  # their names, in one query
-        out: list[dict] = []
-        for b in errors:
-            not_yet = b.format not in SUPPORTED or (b.error or "").startswith(TEXT_EPUB)
+        live = self.live()
+        columns = [live.c[c.key] for c in self.titles]
+        files = (
+            self.db.query(Book.id, Book.series_id, Book.format, Book.error, *columns)
+            .join(live, live.c.id == Book.series_id)
+            .filter(Book.missing_since.is_(None))
+        )
+        out: dict[int, dict] = {}
+        for b in files.filter(Book.error.is_not(None)):
+            not_yet = b.format not in SUPPORTED or b.error.startswith(TEXT_EPUB)
             if ("unsupported" if not_yet else "unreadable") == kind:
-                out.append(
-                    {
-                        "key": f"err:{b.id}",
-                        "series_id": b.series_id,
-                        "series": self.name(b.series_id),
-                        "book_id": b.id,
-                        "file": b.file_name,
-                        "path": b.path,
-                        "error": b.error,
-                        "format": b.format,
-                    }
-                )
+                out[b.id] = {"key": f"err:{b.id}", "series_id": b.series_id, "series": self.name(b), "book_id": b.id}
         if kind == "unsupported" and not manager.reader_for(TEXT_BOOK):
-            texts = [
-                b
-                for b in self.db.query(Book).filter(Book.format == TEXT_BOOK, Book.missing_since.is_(None))
-                if b.series_id in live
-            ]
-            self.series({b.series_id for b in texts})
-            for b in texts:
-                out.append(
-                    {
-                        "key": f"err:{b.id}",
-                        "series_id": b.series_id,
-                        "series": self.name(b.series_id),
-                        "book_id": b.id,
-                        "file": b.file_name,
-                        "path": b.path,
-                        "format": b.format,
-                        "error": N_(
-                            "A text book (a light novel). Add a reader for text books in "
-                            "Settings → Plugins to read it (e.g. Light novel reader)."
-                        ),
-                    }
-                )
-        return out
+            for b in files.filter(Book.format == TEXT_BOOK):
+                row = {"key": f"err:{b.id}", "series_id": b.series_id, "series": self.name(b), "book_id": b.id}
+                out.setdefault(b.id, {**row, "text_book": True})
+        return list(out.values())
 
-    def duplicates(self) -> list[dict]:
+    def files(self, rows: Collection[dict]) -> list[dict]:
+        books = {b.id: b for b in self.db.query(Book).filter(Book.id.in_([r["book_id"] for r in rows]))}
+        return [
+            {
+                "key": r["key"],
+                "series_id": r["series_id"],
+                "series": r["series"],
+                "book_id": b.id,
+                "file": b.file_name,
+                "path": b.path,
+                "error": NO_READER if r.get("text_book") else b.error,
+                "format": b.format,
+            }
+            for r in rows
+            if (b := books.get(r["book_id"]))
+        ]
+
+    def duplicates_index(self) -> list[dict]:
+        live = self.live()
+        q = (
+            self.db.query(Book, live.c.id, *[live.c[c.key] for c in self.titles])
+            .join(live, live.c.id == Book.series_id)
+            .filter(Book.duplicate_flag.is_(True), Book.missing_since.is_(None))
+            .options(load_only(*NUMBERS))
+        )
+        flagged: dict[int, list[Book]] = {}
+        names: dict[int, str] = {}
+        for row in q:
+            b = row[0]
+            flagged.setdefault(b.series_id, []).append(b)
+            if b.series_id not in names:
+                names[b.series_id] = self.name(row)
+        return [
+            {
+                "key": f"dup:{sid}:{part}",
+                "series_id": sid,
+                "series": names[sid],
+                "book_ids": [b.id for b in group],
+            }
+            for sid, books in flagged.items()
+            for part, group in duplicate_groups(books)
+        ]
+
+    def duplicates(self, rows: Collection[dict]) -> list[dict]:
+        series = self.series({r["series_id"] for r in rows})
+        books: dict[int, Book] = {}
+        for part in _chunks(bid for r in rows for bid in r["book_ids"]):
+            books.update({b.id: b for b in self.db.query(Book).filter(Book.id.in_(part))})
         out: list[dict] = []
-        flagged = _flagged(self.db, _live(self.db, self.shown))
-        self.series(flagged)
-        for sid, books in flagged.items():
-            s = self.series([sid])[sid]
-            for part, group in duplicate_groups(books):
+        for r in rows:
+            s, group = series.get(r["series_id"]), [books[bid] for bid in r["book_ids"] if bid in books]
+            if s and group:
                 out.append(
                     {
-                        "key": f"dup:{sid}:{part}",
-                        "series_id": sid,
-                        "series": self.name(sid),
-                        "cover": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}",
+                        "key": r["key"],
+                        "series_id": s.id,
+                        "series": r["series"],
+                        "cover": f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}",
                         "label": book_label(group[0]),
                         "files": [_book_info(b) for b in group],
                     }
                 )
         return out
 
-    def gaps(self) -> list[dict]:
-        # a series marked complete by hand (omnibus editions) has no missing chapters to report
+    def gaps_index(self) -> list[dict]:
+        # one run of chapters has no gap: only the others are read (and those with no numbering stored yet)
+        runs = func.coalesce(func.json_array_length(Series.numbering, "$.chapters"), 2)
         rows = (
             self.db.query(Series.id, Series.numbering)
-            .filter(Series.missing_since.is_(None), *self.shown, Series.collection_complete.is_not(True))
+            # a series marked complete by hand (omnibus editions) has no missing chapters to report
+            .filter(Series.missing_since.is_(None), *self.shown, Series.collection_complete.is_not(True), runs > 1)
             .all()
         )
         found = {sid: g for sid, num in numberings(self.db, rows).items() if (g := chapter_gaps(num))}
-        self.series(found)
+        names = self.names(found)
         return [
             {
                 "key": f"gap:{sid}",
                 "series_id": sid,
-                "series": self.name(sid),
+                "series": names[sid],
                 "gaps": [str(a + 1) if b - a == 2 else f"{a + 1}–{b - 1}" for a, b in g],
             }
             for sid, g in found.items()
+            if sid in names
         ]
 
-    def matches(self) -> list[dict]:
-        failed = [
-            sid
-            for (sid,) in self.db.query(Series.id).filter(
-                Series.match_status == "failed", Series.missing_since.is_(None), *self.shown
-            )
-        ]
-        self.series(failed)  # in one query, not one per row
-        book_counts = _book_counts(self.db, failed)
+    def gaps(self, rows: Iterable[dict]) -> list[dict]:
+        return list(rows)  # the index has it all
+
+    def matches_index(self) -> list[dict]:
+        live = self.live(Series.match_status == "failed")
+        return [{"series_id": s.id, "series": self.name(s)} for s in self.db.query(live)]
+
+    def matches(self, rows: Collection[dict]) -> list[dict]:
+        ids = [r["series_id"] for r in rows]
+        series, book_counts = self.series(ids), _book_counts(self.db, ids)
         out: list[dict] = []
-        for sid in failed:
-            s = self.series([sid])[sid]
-            books, pages = book_counts.get(sid, (0, 0))
+        for r in rows:
+            if not (s := series.get(r["series_id"])):
+                continue
+            books, pages = book_counts.get(s.id, (0, 0))
             out.append(
                 {
-                    "series_id": sid,
-                    "series": self.name(sid),
+                    "series_id": s.id,
+                    "series": r["series"],
                     "folder": s.folder_name,
                     "books": books,
                     "pages": pages,
-                    "cover": f"/api/series/{sid}/poster?size=sm&v={poster_version(s)}",
+                    "cover": f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}",
                     "candidates": (s.match_candidates or [])[:3],
                 }
             )
         return out
 
-    def same(self) -> list[dict]:
+    def same_index(self) -> list[dict]:
         groups = same_match_groups(_series_ids(self.db, self.shown))
-        ids = {sid for _, sids, _ in groups for sid in sids}
-        series = self.series(ids)
+        names = self.names({sid for _, sids, _ in groups for sid in sids})
+        return [
+            {
+                "key": key,
+                "series": min((names.get(sid, "") for sid in sids), key=str.lower),
+                "series_ids": sids,
+                "shared": [{"site": f, "id": v} for f, v in shared],
+            }
+            for key, sids, shared in groups
+        ]
+
+    def same(self, rows: Collection[dict]) -> list[dict]:
+        ids = {sid for r in rows for sid in r["series_ids"]}
+        series, book_counts = self.series(ids), _book_counts(self.db, ids)
         libraries = {lib.id: lib.name for lib in self.db.query(Library)}
-        book_counts = _book_counts(self.db, ids)
         out: list[dict] = []
-        for key, sids, shared in groups:
-            members = sorted((series[sid] for sid in sids), key=lambda s: self.name(s.id).lower())
+        for r in rows:
+            found = [series[sid] for sid in r["series_ids"] if sid in series]
+            members = sorted(found, key=lambda s: self.name(s).lower())
             out.append(
                 {
-                    "key": key,
-                    "series": self.name(members[0].id),
-                    "shared": [{"site": f, "id": v} for f, v in shared],
+                    "key": r["key"],
+                    "series": r["series"],
+                    "shared": r["shared"],
                     "members": [
                         {
                             "series_id": s.id,
-                            "series": self.name(s.id),
+                            "series": self.name(s),
                             "folder": s.folder_path,
                             "library": libraries.get(s.library_id, ""),
                             "match_status": s.match_status,
@@ -388,36 +456,22 @@ class AttentionLists(Plugin):
 
     def attention_rows(self, ctx: Context, key: str, request: Request) -> list[dict]:
         rows = Rows(ctx.db, visible_series(ctx.db, request))
-        if key in ("unreadable", "unsupported"):
-            return rows.files(key)
-        return getattr(rows, key)()
+        return rows.details(key, rows.index(key))
+
+    def attention_index(self, ctx: Context, key: str, request: Request) -> list[dict]:
+        return Rows(ctx.db, visible_series(ctx.db, request)).index(key)
+
+    def attention_details(self, ctx: Context, key: str, request: Request, rows: list[dict]) -> list[dict]:
+        return Rows(ctx.db, visible_series(ctx.db, request)).details(key, rows)
 
     def attention_count(self, ctx: Context, key: str, request: Request, ignored: set[str]) -> int:
-        """The badge's share, cheaper than the rows: only ids and keys are loaded."""
+        """The badge's share, asked for every minute: only ids, numbers and keys, no titles."""
         db, shown = ctx.db, visible_series(ctx.db, request)
-        if key == "unreadable":
-            live = _live(db, shown)
-            return sum(
-                1
-                for bid, fmt, err, sid in db.query(Book.id, Book.format, Book.error, Book.series_id).filter(
-                    Book.error.is_not(None), Book.missing_since.is_(None)
-                )
-                if sid in live
-                and fmt in SUPPORTED
-                and not (err or "").startswith(TEXT_EPUB)
-                and f"err:{bid}" not in ignored
-            )
-        if key == "duplicates":
-            return sum(
-                1
-                for sid, books in _flagged(db, _live(db, shown)).items()
-                for part, _ in duplicate_groups(books)
-                if f"dup:{sid}:{part}" not in ignored
-            )
-        if key == "matches":
+        if key == "matches":  # they have no key, so none is ignored
             return (
                 db.query(Series).filter(Series.match_status == "failed", Series.missing_since.is_(None), *shown).count()
             )
         if key == "same":
             return sum(1 for k, _, _ in same_match_groups(_series_ids(db, shown)) if k not in ignored)
-        return 0
+        rows = Rows(db, shown, titles=key == "gaps")  # its index looks the names up by themselves
+        return sum(1 for r in rows.index(key) if r["key"] not in ignored)

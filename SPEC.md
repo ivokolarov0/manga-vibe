@@ -368,7 +368,7 @@ GET    /api/books/{id}/pages/{n}
 GET    /api/books/{id}/progress             PUT /api/books/{id}/progress
 POST   /api/series/{id}/mark-read           POST /api/series/{id}/mark-unread
 GET    /api/continue-reading
-GET    /api/attention
+GET    /api/attention                       (?counts=true: counts only; ?list=&page=: one page of a list)
 GET    /api/tags                            GET /api/settings  PUT /api/settings
 GET    /api/backup/auto                     PUT /api/backup/auto?delete=   (automatic backups: settings, next one, files)
 GET    /api/backup/auto/files/{name}        DELETE /api/backup/auto/files/{name}

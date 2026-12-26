@@ -4,7 +4,7 @@ import functools
 import math
 import os
 from collections.abc import Callable, Collection, Iterable, Sequence
-from itertools import pairwise
+from itertools import batched, pairwise
 from pathlib import Path
 from typing import Any, Literal, NamedTuple
 
@@ -149,7 +149,8 @@ def raise_progress(db: Session, user_id: int, book: Book, page: int = 0, complet
     return "read" if completed else "page"
 
 
-def display_title(series: Series, lang: str = "english") -> str:
+def display_title(series: Any, lang: str = "english") -> str:
+    """The title to show for a Series (or a row with its title columns and folder_name)."""
     for f in TITLE_FIELDS.get(lang, TITLE_FIELDS["english"]):
         if getattr(series, f):
             return getattr(series, f)
@@ -569,9 +570,9 @@ def numberings(db: Session, series: Iterable[Any]) -> dict[int, dict]:
     one, or worked out now for a series that has none yet."""
     out = {s.id: s.numbering for s in series if s.numbering is not None}
     todo = [s.id for s in series if s.numbering is None]
-    if todo:
-        books = book_numbers(db, Book.series_id.in_(todo))
-        out.update({sid: numbering(books.get(sid, [])) for sid in todo})
+    for part in batched(todo, 5000):  # SQLite takes at most 32,766 values in a query
+        books = book_numbers(db, Book.series_id.in_(part))
+        out.update({sid: numbering(books.get(sid, [])) for sid in part})
     return out
 
 

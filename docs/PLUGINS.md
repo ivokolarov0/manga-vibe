@@ -1737,8 +1737,18 @@ class NoCover(Plugin):
   same problem, since ignored keys are saved. `series` sorts the list.
 - **Optionally `attention_count(ctx, key, request, ignored)`**: the badge's share (rows not in `ignored`),
   cheaper than the rows. The badge is asked for every minute.
+- **Optionally pages** (Plugin API 111), for a list that can get long. The page shows about 50 rows at a time and
+  never splits a series (rows with the same `series_id`) over two pages. Without these two hooks (give both or
+  neither) the core asks for all the rows and cuts them; with them the full rows are only made for the page shown:
+  - `attention_index(ctx, key, request)`: **every** row in short: `key`, `series_id` and `series`, the same as in
+    the full row, plus anything your `attention_details` can use. It gives the counts and the order too, and is
+    asked for every minute while Settings is open.
+  - `attention_details(ctx, key, request, rows)`: these rows of the index (one page's) in full, as
+    `attention_rows` gives them. Leave out one that's gone.
+
+  A query takes at most 32,766 values, so don't put the ids of a whole list in one `IN (...)`.
 - **Its markup**: `view: "files"` draws `templates/attention/files.html` of the plugin, in Settings'
-  attention component (`rows` is the open list's rows, `ignore(key, on)`, `fix(row)`, `rescan(seriesId)`…);
+  attention component (`rows` is the rows of the open list's page, `ignore(key, on)`, `fix(row)`, `rescan(seriesId)`…);
   without one, a plain list: the row's `series` (a link to the series, or its `url`), its `text`,
   Ignore when it has a `key`, and Delete series when it has a `series_id`. Plugin API 109:
   `deleteSeries(row)` asks, then deletes the row's series (its `series_id`, named by its `series`) and its
@@ -1747,7 +1757,13 @@ class NoCover(Plugin):
 
 The core keeps the rest: ignoring and "Show ignored", the counts, the frame and the `attention-note` slot.
 Only admins get the lists (the page and the API).
-The owner can only ignore a row they can see (`POST /api/attention/ignore` looks it up: `{key, ignore, list}`).
+The owner can only ignore a row they can see (`POST /api/attention/ignore` looks it up: `{key, ignore, list}`,
+or `keys` for several at once).
+
+`GET /api/attention` gives every list with all its rows. With `?counts=true` it gives only `counts` (each list's
+rows without the ignored ones), `ignored_counts` and `count` (the badge); with `?list=<key>&page=2` those and one
+page of that list: `rows`, `page`, `pages` and `total` (`size=` sets about how many rows a page has, at most 200;
+`ignored=true` includes the ignored ones; `error` says why when its rows could not be made).
 
 ### The saved-searches job
 
@@ -1932,7 +1948,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 110 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 111 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

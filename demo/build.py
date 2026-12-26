@@ -559,10 +559,15 @@ def record(rec: Recorder) -> None:
             f"/api/tags?{q}",
             f"/api/continue-reading?{q}",
             f"/api/attention/count?{q}",
-            f"/api/attention?{q}",
-            f"/api/attention?{q}ignored=true",
         ):
             rec.get(url, must=True)
+        # what refreshAttentionCount() (app.js) asks: the counts, and with them a page of the open list
+        counts = f"/api/attention?{q}counts=true"
+        for one in rec.json(counts)["lists"]:
+            for ignored in ("", "&ignored=true"):
+                url = f"{counts}&list={one['key']}{ignored}"
+                for n in range(1, rec.json(f"{url}&page=1")["pages"] + 1):
+                    rec.get(f"{url}&page={n}", must=True)
     for sid in ok(c.get("/api/series", params={"ids_only": "true"})).json()["ids"]:
         for url in (
             f"/api/series/{sid}",

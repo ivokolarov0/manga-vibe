@@ -255,6 +255,23 @@
 </div>
 {%- endmacro %}
 
+{#- Page buttons under a list: Previous, the numbers, Next (.pager in library.css). `shown`: an Alpine
+    expression, when there are any. The component around it has page, pages(), pageNums (pageList() in app.js)
+    and goPage(n). -#}
+{% macro pager(shown="pages() > 1") -%}
+<nav class="pager" x-show="{{ shown }}" x-cloak aria-label="{{ t('Pages') }}">
+  <button class="pager-step" :disabled="page <= 1" @click="goPage(page - 1)" aria-label="{{ t('Previous page') }}"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg><span> {{ t("Previous") }}</span></button>
+  <template x-for="(n, i) in pageNums" :key="i + '-' + n">
+    <span class="pager-item">
+      <span class="pager-gap" x-show="n === '…'">…</span>
+      <button x-show="n !== '…'" :class="{ on: n === page }" :aria-current="n === page ? 'page' : null"
+              @click="goPage(n)" x-text="n"></button>
+    </span>
+  </template>
+  <button class="pager-step" :disabled="page >= pages()" @click="goPage(page + 1)" aria-label="{{ t('Next page') }}"><span>{{ t("Next") }} </span><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+</nav>
+{%- endmacro %}
+
 {#- Needs attention: the button that deletes a row's series and its folder, after asking (attentionView's
     deleteSeries() in app.js). `row` is the row's name in the markup; it has `series_id` and `series`. -#}
 {% macro delete_series(row) -%}

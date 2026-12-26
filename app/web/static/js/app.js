@@ -106,12 +106,12 @@ const quickButtons = () => QUICK.filter(([v]) => v === "" || (v === "fav" ? lib(
 // the Needs attention lists: [key, label, help, alert], the plugins' (attention:list, Plugin API 21: the page
 // gets them as MV_ATTENTION_LISTS). alert: its rows count towards the red numbers
 const ATT_TABS = (window.MV_ATTENTION_LISTS || []).map((l) => [l.key, l.label, l.help, !!l.alert]);
-// how many rows a list has (not the ignored ones), from the lists loaded inside Settings ($store.app.att):
-// one count for the overview's row and the page's tabs, so they never disagree
 // pages of plugins (built in then, in repos of their own now) that were Settings pages before they had their own (#434): #/settings/<key>
 // goes to #/p/<key> whether or not their plugin is on
 const MOVED_PAGES = ["new-books", "collections", "stats", "releases", "want"];
-const attCount = (k) => Alpine.store("app").att?.[k]?.filter((x) => !x.ignored).length || 0;
+// how many rows a list has (not the ignored ones), from the counts loaded inside Settings ($store.app.att):
+// one count for the overview's row and the page's tabs, so they never disagree
+const attCount = (k) => Alpine.store("app").att?.counts?.[k] || 0;
 
 // a provider's extra value (series_meta) as text for the series page: yes/no, a list joined, objects as JSON
 const extraText = (v) => typeof v === "boolean" ? (v ? t("Yes") : t("No"))
@@ -251,8 +251,9 @@ document.addEventListener("alpine:init", () => {
     unread: 0,           // the person's unread notifications: the bell's count (refreshUnread, notifBell)
     notifDirty: 0,       // bumped when the notifications changed: an open panel or page loads them again
     notifVersion: null,  // GET /api/notifications' version as last seen (refreshUnread compares it)
-    att: null,           // the Needs attention lists (loaded by refreshAttentionCount)
-    attError: "",        // why they couldn't be loaded (Needs attention says so while `att` is null)
+    att: null,           // the Needs attention lists' counts (loaded by refreshAttentionCount inside Settings)
+    attPage: null,       // the open list's page: { list, page, pages, rows, ignored: with the ignored ones }
+    attError: "",        // why they couldn't be loaded (Needs attention says so while its page isn't here)
     showIgnored: false,
     sub: null,           // second part of the route, e.g. "display" in #/settings/display
     sub2: null,          // and the third, e.g. "gaps" in #/settings/attention/gaps
@@ -367,15 +368,19 @@ document.addEventListener("alpine:init", () => {
     if (view === "series" && lastView !== "read" && (lastView !== "series" || newId !== app.id)) {
       app.seriesBack = lastView !== null;
     }
+    const attBefore = JSON.stringify(attentionAsk(app));
     app.view = view;
     app.id = newId;
     app.sub = newSub;
     app.sub2 = parts[2] || null;
-    // Settings loads the full lists; outside it they're dropped, so coming back never works from old ones
-    // (Needs attention would pick its tab from counts that are no longer true)
-    if (view !== "settings") Object.assign(app, { att: null, attError: "" });
-    else if (lastView !== "settings") refreshAttentionCount();  // sidebar counts
     app.params = Object.fromEntries(params);
+    // Settings loads the lists' counts; outside it they're dropped, so coming back never works from old ones
+    // (Needs attention would pick its tab from counts that are no longer true). Needs attention also loads
+    // the page the address asks for
+    const attNow = attentionAsk(app);
+    if (!attNow) app.attPage = null;
+    if (view !== "settings") Object.assign(app, { att: null, attError: "" });
+    else if (lastView !== "settings" || JSON.stringify(attNow) !== attBefore) refreshAttentionCount();
     app.query = view === "library" ? params.toString() : app.query;
     lastView = view;
     if (scrollTarget !== null) {
@@ -408,24 +413,50 @@ document.addEventListener("alpine:init", () => {
   if (bottomNav) new ResizeObserver(() => requestAnimationFrame(() => { arrangeMenu(); navTabInView(); })).observe(bottomNav);
   watchMenu();
 
-  /* the badge polls a cheap count; the full lists (all books, for gaps) only load inside Settings */
+  /* the badge polls a cheap count; every list's count only loads inside Settings, and rows only on Needs
+     attention: the open list's page (issue #647) */
+  let attAsked = 0;  // the newest request: an older one's answer (another tab, another page) is dropped
+  let attLoading = null;
+  // done once the newest answer is in, also when that's a later call's: a row's buttons stay off until it's gone
   async function refreshAttentionCount() {
+    let mine = attLoading = loadAttention();
+    await mine;
+    while (mine !== attLoading) await (mine = attLoading);
+  }
+  async function loadAttention() {
     const app = Alpine.store("app");
     if (!app.admin) return (app.attentionCount = 0);  // accounts: only admins fix what needs attention
     // a tab in the background asks nothing (the next minute's check in view brings it up to date)
     if (document.hidden) return;
+    const asked = ++attAsked;
     try {
       if (app.view === "settings") {
-        const att = await api(`/api/attention?${scopeParam()}${app.showIgnored ? "ignored=true" : ""}`);
-        if (app.view === "settings") app.att = att;  // not if Settings was left while it loaded
         app.attError = "";
-        app.attentionCount = att.count;
+        const ask = attentionAsk(app), ignored = app.showIgnored;
+        const { rows, page, pages, error, ...counts } = await api(`/api/attention?${scopeParam()}counts=true`
+          + (ask ? `&list=${ask.list}&page=${ask.page}${ignored ? "&ignored=true" : ""}` : ""), { timeout: LOAD_TIMEOUT });
+        if (asked !== attAsked || app.view !== "settings") return;  // Settings was left while it loaded, or asked again
+        app.att = counts;
+        app.attentionCount = counts.count;
+        if (!ask) return;
+        if (error) {  // only this list's plugin failed: the counts are fine
+          app.attPage = null;
+          app.attError = error;
+          return;
+        }
+        if (page !== ask.page) {  // past the end (e.g. its last row was fixed): the last page, in the address too
+          history.replaceState(history.state, "", attentionAddress(ask.list, page));
+          app.params = page > 1 ? { page: String(page) } : {};
+          app.sub2 = ask.list;  // the address may have had it as ?tab=
+        }
+        app.attPage = { list: ask.list, page, pages, rows, ignored };
       } else {
-        app.attentionCount = (await api(`/api/attention/count?${scopeParam()}`)).count;
+        const { count } = await api(`/api/attention/count?${scopeParam()}`);
+        if (asked === attAsked) app.attentionCount = count;
       }
     } catch (e) {
-      // Needs attention is waiting for its lists: it says why, with Try again (not "Loading…" for a minute)
-      if (app.view === "settings") app.attError = e.message || String(e);
+      // Needs attention is waiting for its page: it says why, with Try again (not "Loading…" for a minute)
+      if (asked === attAsked && app.view === "settings") app.attError = e.message || String(e);
     }
   }
   queueMicrotask(async () => {
@@ -2803,6 +2834,15 @@ function fixMatch() {
 // One Settings page (#/settings/attention, issue #435) with a tab for each list: #/settings/attention/<list>
 // (or ?tab=<list>) opens one. Without one (or with a list that isn't there, e.g. its plugin is off), the
 // first list with rows, alerts first, once the counts are in; all empty: the first list.
+// ?page=2 is a page of the list (issue #647): only that page's rows are loaded ($store.app.attPage), with the
+// counts of all the lists ($store.app.att), by refreshAttentionCount().
+const attentionAddress = (list, page = 1) => `#/settings/attention/${list}${page > 1 ? `?page=${page}` : ""}`;
+// the list and page the address asks for, { list, page }; null outside this page, or with no list there is
+function attentionAsk(app) {
+  if (app.view !== "settings" || app.sub !== "attention" || !app.admin) return null;
+  const list = [app.sub2, app.params.tab].find((k) => k && ATT_TABS.some(([key]) => key === k));
+  return list ? { list, page: Math.min(Math.max(1, parseInt(app.params.page) || 1), 1e6) } : null;
+}
 function attentionView() {
   return {
     get a() { return this.$store.app.att; },
@@ -2810,9 +2850,19 @@ function attentionView() {
     get here() { return this.$store.app.view === "settings" && this.$store.app.sub === "attention"; },
     get open() { return this.here && this.lists.length > 0; },
     // the list the address asks for, if there is one (the path's, else ?tab=; one that isn't there is skipped)
-    get asked() {
-      const app = this.$store.app;
-      return [app.sub2, app.params.tab].find((k) => k && this.lists.some(([key]) => key === k)) || null;
+    get asked() { return attentionAsk(this.$store.app)?.list || null; },
+    // the page of it: the address's (?page=)
+    get page() { return attentionAsk(this.$store.app)?.page || 1; },
+    pages() { return this.$store.app.attPage?.list === this.kind ? this.$store.app.attPage.pages : 1; },
+    get pageNums() { return pageList(this.page, this.pages()); },
+    goPage(n) {  // a new history entry, so Back returns to the last page
+      location.hash = attentionAddress(this.kind, Math.min(Math.max(1, n), this.pages()));
+      scrollTo(0, 0);
+    },
+    // the page asked for is here (else it's on its way, or couldn't be loaded: attError)
+    get ready() {
+      const p = this.$store.app.attPage;
+      return !!p && p.list === this.kind && p.page === this.page && p.ignored === this.$store.app.showIgnored;
     },
     // the open list: the one asked for, else (while the counts load: none) the one to start with
     get kind() {
@@ -2830,7 +2880,7 @@ function attentionView() {
       if (this.here && !this.open) return location.replace("#/settings");
       if (this.open && !this.asked && this.kind) this.pick(this.kind);
     },
-    pick(k) { location.replace(`#/settings/attention/${k}`); },  // a tab isn't a step back
+    pick(k) { location.replace(attentionAddress(k)); },  // its first page; a tab isn't a step back
     count: attCount,
     // the open tab in sight in a row of tabs that scrolls sideways (a narrow screen)
     // (scrollLeft, not scrollIntoView: that would scroll the page too). .att-tabs is the buttons' offsetParent
@@ -2843,11 +2893,13 @@ function attentionView() {
       });
     },
     get help() { return ATT_TABS.find(([k]) => k === this.kind)?.[2] || ""; },
-    get rows() { return this.a?.[this.kind] || []; },
+    get rows() { return this.ready ? this.$store.app.attPage.rows : []; },  // the open page's
     get ignoredCount() { return this.a?.ignored_counts?.[this.kind] || 0; },
-    groups(kind) {  // files of one series together, with one shared message if all are the same
+    // files of one series together (a series is never split over two pages), with one shared message if all
+    // are the same. kind: the open list; another one has no rows here
+    groups(kind = this.kind) {
       const map = new Map();
-      for (const x of this.a[kind]) {
+      for (const x of kind === this.kind ? this.rows : []) {
         if (!map.has(x.series_id)) map.set(x.series_id, { series_id: x.series_id, series: x.series, files: [] });
         map.get(x.series_id).files.push(x);
       }
@@ -2863,15 +2915,15 @@ function attentionView() {
       refreshAttentionCount();
     },
     async ignoreAll(g) {
-      for (const f of g.files) {
-        if (!f.ignored) await api("/api/attention/ignore", { method: "POST", body: { key: f.key, ignore: true, list: this.kind } });
-      }
+      const keys = g.files.filter((f) => !f.ignored).map((f) => f.key);
+      await api("/api/attention/ignore", { method: "POST", body: { keys, ignore: true, list: this.kind } });
       toast(tn("{n} file hidden from this list", "{n} files hidden from this list", g.files.length));
       refreshAttentionCount();
     },
     toggleIgnored() {
       this.$store.app.showIgnored = !this.$store.app.showIgnored;
-      refreshAttentionCount();
+      if (this.page > 1) this.pick(this.kind);  // from page 1 again; the new address loads it
+      else refreshAttentionCount();
     },
     async hideFile(f) {
       await api(`/api/books/${f.book_id}`, { method: "PATCH", body: { hidden: !f.hidden } });

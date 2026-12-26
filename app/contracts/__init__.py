@@ -265,6 +265,16 @@ class AttentionCounter(Protocol):
     def attention_count(self, ctx: Context, key: str, request: Request, ignored: set[str]) -> int: ...
 
 
+@runtime_checkable
+class AttentionPager(Protocol):
+    """attention:list, optional (Plugin API 111, both or neither): every row in short (key, series_id, series),
+    then the few rows of one page in full."""
+
+    def attention_index(self, ctx: Context, key: str, request: Request) -> Iterable[dict]: ...
+
+    def attention_details(self, ctx: Context, key: str, request: Request, rows: list[dict]) -> Iterable[dict]: ...
+
+
 def job_label(key: str) -> str:
     job = JOBS.get(key)
     return job.label if job else key
