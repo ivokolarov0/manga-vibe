@@ -77,7 +77,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 107
+API_VERSION = 108
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 
@@ -873,7 +873,8 @@ class Context:
         was confident (the series is then "failed", with candidates, for the owner to pick). Only a series
         that's unmatched or failed: unmatch a matched one first (ValueError otherwise), and one the owner
         ignored stays so. ValueError too when no metadata source is used for it (metadata_sources(), e.g. its
-        library has none). Raises sdk.AllProvidersDown when no provider answered."""
+        library has none). Raises sdk.AllProvidersDown when no provider answered, and its subclass
+        sdk.AllProvidersRefused when none is down but none wanted to search (trying later is no use)."""
         from app.api.edit import keep_poster_files
         from app.metadata import service
 

@@ -894,7 +894,10 @@ def idle_worker(monkeypatch):
     monkeypatch.setattr(worker, "_pending", set())
     monkeypatch.setattr(worker, "_working", None)
     monkeypatch.setattr(worker, "_put_off", set())
-    monkeypatch.setattr(worker, "status", {**worker.status, "current": None, "queued": 0, "put_off": None})
+    monkeypatch.setattr(worker, "_asked", set())
+    monkeypatch.setattr(worker, "_logged", set())
+    idle = {"current": None, "queued": 0, "put_off": None, "refused": []}
+    monkeypatch.setattr(worker, "status", {**worker.status, **idle})
     return worker
 
 
@@ -976,7 +979,7 @@ def test_search_again_job(client, idle_worker, unmatched_series, monkeypatch):
 
     searched = []
 
-    def auto_match(db, s, only=None):
+    def auto_match(db, s, only=None, refused=None):
         searched.append((s.id, only))
         s.match_status = "failed"
         s.match_candidates = [{"title": "New"}]
@@ -1117,6 +1120,85 @@ def test_one_source_down_doesnt_stop_the_others(client, idle_worker, unmatched_s
 
     w._put_off_job("search-again:mangaupdates", ids["failed"], w._generation - 1)  # from before an import
     assert not w._put_off
+
+
+REASON = "Turn it on first"
+
+
+@pytest.fixture
+def refusing(monkeypatch):
+    """MangaUpdates doesn't want to search (http.SearchRefused); it's the only source. Gives it."""
+    from app.metadata import http, service
+
+    def refuse(*args):
+        raise http.SearchRefused(REASON)
+
+    mu = service.provider("mangaupdates")
+    assert mu is not None
+    monkeypatch.setattr(mu, "search", refuse)
+    monkeypatch.setattr(service, "ordered_providers", lambda *a: [mu])
+    monkeypatch.setattr(service, "_down_until", {})
+    return mu
+
+
+def test_a_source_that_refuses_isnt_down(client, idle_worker, unmatched_series, refusing):
+    """Not tried again later, the series keeps its status, and the page says why."""
+    from app.db import SessionLocal
+    from app.metadata import service
+    from app.models import Series
+    from app.plugins import sdk
+
+    w, sid = idle_worker, unmatched_series["new"]
+    assert w._handle("search-again:mangaupdates", sid) is None  # not "down"
+    assert client.get("/api/metadata/status").json()["refused"] == [REASON]
+    r = client.post(f"/api/series/{sid}/match/search", json={"provider": "mangaupdates", "query": "x"})
+    assert r.status_code == 409 and r.json()["detail"] == REASON  # without "Provider unavailable"
+    assert not service._is_down("mangaupdates")
+    with SessionLocal() as db:
+        s = db.get_one(Series, sid)
+        assert s.match_status == "unmatched"
+        with pytest.raises(sdk.AllProvidersRefused, match=REASON):
+            service.auto_match(db, s)
+
+
+def test_the_reason_is_told_whatever_the_other_sources_say(
+    client, idle_worker, unmatched_series, refusing, monkeypatch
+):
+    from app.metadata import service
+
+    w, ids = idle_worker, unmatched_series
+    anilist = service.provider("anilist")
+    assert anilist is not None
+    monkeypatch.setattr(service, "ordered_providers", lambda *a: [anilist, refusing])
+    monkeypatch.setattr(anilist, "search", lambda *a: [])
+    assert w._handle("search-again", ids["failed"]) is None and w.status["refused"] == [REASON]
+    w.status["refused"] = []
+    service._down_until["anilist"] = float("inf")
+    assert w._handle("search-again", ids["new"]) == "down" and w.status["refused"] == [REASON]
+
+
+def test_the_reason_stays_until_the_next_search_again(client, idle_worker, unmatched_series, refusing):
+    """Also when the worker is done with the first series before the last is queued; and a new Search again
+    forgets it while other work is still queued."""
+    w, ids = idle_worker, unmatched_series
+    w._handle("search-again:mangaupdates", ids["new"])
+    w.enqueue("search-again:mangaupdates", ids["failed"])  # the worker was idle, the same Search again goes on
+    assert w.status["refused"] == [REASON]
+    assert client.post("/api/metadata/search-again", json={"provider": "mangaupdates"}).status_code == 200
+    assert w.status["refused"] == []
+
+
+def test_the_reason_for_series_a_scan_queued(client, idle_worker, unmatched_series, refusing, caplog):
+    """After a scan it's only logged, once; when the owner then asks for the same series, it's told."""
+    w, ids = idle_worker, unmatched_series
+    w.enqueue("match", ids["new"])
+    w._handle("match", ids["new"])
+    w._handle("match", ids["new"])
+    assert w.status["refused"] == [] and caplog.text.count(REASON) == 1
+    r = client.post("/api/metadata/search-again").json()
+    assert r["waiting"] == 1  # the "match" job is still queued
+    w._handle("match", ids["new"])
+    assert w.status["refused"] == [REASON] and not w._asked
 
 
 def test_stop(client, idle_worker, unmatched_series, monkeypatch):
