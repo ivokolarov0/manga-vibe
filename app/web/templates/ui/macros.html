@@ -265,7 +265,10 @@
     <div class="progress" role="progressbar" :aria-valuenow="p.done" aria-valuemin="0" :aria-valuemax="p.total"
          :aria-labelledby="$id('meta-head')" :aria-valuetext="fmtNum(p.pct / 100, { style: 'percent' })">
       <i :style="`width:${Math.max(p.pct, 1)}%`"></i></div>
-    <small x-text="[p.current && t('Now: {title}', { title: p.current }), p.left].filter(Boolean).join(' · ')"></small>
+    <!-- stopMeta() is Settings' own (app.js); the last series is just finished -->
+    <div class="foot"><small x-text="[p.current && t('Now: {title}', { title: p.current }), p.left].filter(Boolean).join(' · ')"></small>
+      <button type="button" class="btn small" x-show="$store.app.meta?.queued" :class="{ busy: stoppingMeta }" :disabled="stoppingMeta"
+              @click="stopMeta()" aria-label="{{ t('Stop matching metadata') }}">{{ t("Stop") }}</button></div>
   </div>
 </template>
 {%- endmacro %}

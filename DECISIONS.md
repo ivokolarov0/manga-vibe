@@ -2884,3 +2884,12 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **It also limits the extra MangaUpdates lookup** (link and editions) for a series matched elsewhere.
 - **What's matched already stays**, and is refreshed from its own source: it may be the owner's pick. Fix match offers the
   library's sources, but takes a link of any.
+
+## Stop looking up metadata
+
+- **Stop empties the queue**, also of searches put off because their source is down, and ends the wait when no source
+  answered. The one series being worked on is finished, so its cover and data are never half written.
+- **Nothing is undone**: what's matched stays matched, and the others keep their status.
+- **It isn't a switch.** A scan, or a change of a library's sources, queues the unmatched series again: after putting the
+  settings right that's what's wanted. The message after stopping says so, and offers to turn off "Find metadata
+  automatically".

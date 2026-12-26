@@ -1119,6 +1119,54 @@ def test_one_source_down_doesnt_stop_the_others(client, idle_worker, unmatched_s
     assert not w._put_off
 
 
+def test_stop(client, idle_worker, unmatched_series, monkeypatch):
+    """Nothing that's queued or put off is done any more; the series keep their status and can be queued again."""
+    from app import activity
+    from app.db import SessionLocal
+    from app.models import Series
+
+    w, ids, logged = idle_worker, unmatched_series, []
+    monkeypatch.setattr(
+        activity, "log", lambda kind, summary="", target=None, details=None: logged.append((kind, details))
+    )
+    assert client.post("/api/metadata/stop").json() == {"stopped": 0} and logged == []
+    w.enqueue("match", ids["new"])
+    w.enqueue("refresh", ids["auto"])
+    monkeypatch.setattr(w, "_put_off", {("search-again:anilist", ids["failed"])})
+    w.status["put_off"] = {"sources": ["anilist"], "until": "later"}
+    taken = w._generation  # of a job the worker has taken already
+    assert client.post("/api/metadata/stop").json() == {"stopped": 3}
+    assert logged == [("metadata.stopped", {"count": 3})]
+    now = client.get("/api/metadata/status").json()
+    assert now["queued"] == 0 and now["put_off"] is None and w._q.empty()
+    # a job under way whose source didn't answer isn't put back, and doesn't start a wait
+    w._pause("match", ids["new"], taken)
+    w._put_off_job("search-again:anilist", ids["failed"], taken)
+    assert w._q.empty() and not w._put_off and not w.status["providers_down_until"]
+    with SessionLocal() as db:
+        assert [db.get_one(Series, ids[n]).match_status for n in ("new", "failed")] == ["unmatched", "failed"]
+    assert client.post("/api/metadata/search-again").json() == {"queued": 2, "waiting": 0}
+
+
+def test_stop_ends_the_wait_for_the_sources(client, idle_worker, monkeypatch):
+    import threading
+    import time
+
+    w = idle_worker
+    monkeypatch.setitem(w.status, "providers_down_until", None)
+    for _ in range(2):  # the second wait isn't cut short by the first stop
+        t = threading.Thread(target=w._pause, args=("match", 1, w._generation), daemon=True)
+        t.start()
+        deadline = time.monotonic() + 5
+        while w._q.empty() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        t.join(0.1)
+        assert t.is_alive() and w.status["providers_down_until"]
+        assert client.post("/api/metadata/stop").json() == {"stopped": 1}
+        t.join(5)
+        assert not t.is_alive() and w.status["providers_down_until"] is None and w._q.empty()
+
+
 def test_search_again_with_nothing_to_do(client, idle_worker, unmatched_series, monkeypatch):
     from app.db import SessionLocal
     from app.metadata import service

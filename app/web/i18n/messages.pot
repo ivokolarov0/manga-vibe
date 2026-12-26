@@ -1567,6 +1567,10 @@ msgstr ""
 msgid "Don't match this series"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Don't search them again"
+msgstr ""
+
 #: app/web/templates/shell/banners.html
 msgid "Don't show again"
 msgstr ""
@@ -6045,13 +6049,29 @@ msgstr ""
 msgid "Still on this PC, no download"
 msgstr ""
 
-#: app/plugins/builtin/optimize/__init__.py
+#: app/plugins/builtin/optimize/__init__.py app/web/templates/ui/macros.html
 msgid "Stop"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Stop matching metadata"
 msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Stop selecting"
 msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Stopped looking up metadata, with {n} series still waiting"
+msgid_plural "Stopped looking up metadata, with {n} series still waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/app.js
+msgid "Stopped, with {n} series still waiting."
+msgid_plural "Stopped, with {n} series still waiting."
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Suggest filters"
@@ -6395,6 +6415,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "The next scan searches the unmatched ones again."
 msgstr ""
 
 #: app/plugins/builtin/offline_reading/save_dialog.html
@@ -6913,6 +6937,10 @@ msgstr ""
 
 #: app/web/static/js/reader.js
 msgid "Turn pages by itself"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Turn that off"
 msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js

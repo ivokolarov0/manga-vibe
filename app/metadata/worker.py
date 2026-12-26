@@ -39,15 +39,18 @@ status = {
 }
 
 
-def enqueue(kind: str, series_id: int) -> None:
+def enqueue(kind: str, series_id: int, generation: int | None = None) -> None:
+    """Queue a job, once. `generation`: only if nothing was cleared (see clear()) since that one."""
     with _lock:
+        if generation is not None and generation != _generation:
+            return
         if (kind, series_id) in _pending:
             return
         _pending.add((kind, series_id))
         if status["current"] is None and _q.empty():  # idle: a new run starts
             status["batch_done"], status["batch_started"] = 0, time.time()
-    _q.put((kind, series_id))
-    status["queued"] = _q.qsize()
+        _q.put((kind, series_id))
+        status["queued"] = _q.qsize()
 
 
 def enqueue_unmatched() -> None:
@@ -137,20 +140,36 @@ def _run() -> None:
             if kind.startswith(f"{SEARCH_AGAIN}:"):
                 _put_off_job(kind, sid, generation)
             else:
-                _pause(kind, sid)
+                _pause(kind, sid, generation)
 
 
 busy = threading.Lock()  # held while a job runs; an import (app/backup.py) waits for it
-# bumped by clear(): a job taken from the queue before it (and waiting for `busy` while an import ran)
-# holds an id of the old database, so it's dropped
+# bumped by clear(): a job taken from the queue before it is dropped if it hasn't begun (it waited for `busy`
+# while an import ran, so it holds an id of the old database), and isn't put back when no source answered
 _generation = 0
 
 
-def clear() -> None:
-    """Forget everything queued (an import replaced the database: the ids point at other series)."""
+def stop() -> int:
+    """The owner stops the work: nothing queued or put off is done, and a pause ends. The series being worked on
+    is finished, so nothing is left half written. The series keep their status; what queues them (a scan, Search
+    again) can do so again. Returns how many jobs were dropped."""
+    dropped = clear()
+    with _lock:
+        if status["providers_down_until"]:
+            status["providers_down_until"] = None
+            _resume.set()
+    if dropped:
+        log.info("Metadata work stopped: %d jobs dropped", dropped)
+    return dropped
+
+
+def clear() -> int:
+    """Forget everything queued (an import replaced the database: the ids point at other series; or stop()).
+    Returns how many jobs that were."""
     global _generation
     with _lock:
         _generation += 1
+        dropped = len(_pending | _put_off)
         while True:
             try:
                 _q.get_nowait()
@@ -159,14 +178,15 @@ def clear() -> None:
         _pending.clear()
         _put_off.clear()
         status["put_off"] = None
-    status["queued"] = 0
+        status["queued"] = 0
+    return dropped
 
 
 def _handle(kind: str, sid: int, generation: int | None = None) -> str | None:
     """Do one queued job. "down" when no provider could be reached."""
     with busy:
         if generation is not None and generation != _generation:
-            return None  # queued before an import: the id now means another series
+            return None  # stopped, or queued before an import: the id now means another series
         return _handle_now(kind, sid)
 
 
@@ -216,19 +236,21 @@ def _handle_now(kind: str, sid: int) -> str | None:
     return None
 
 
-_resume = threading.Event()  # set to end a pause early (tests)
+_resume = threading.Event()  # set to end a pause early (stop())
 
 
-def _pause(kind: str, sid: int) -> None:
+def _pause(kind: str, sid: int, generation: int | None = None) -> None:
     """No provider answered: put the series back and wait before trying anything again. The worker
     is the only thread doing this work, so while it waits, everything queued meanwhile (e.g. after
     a scan) just stays in the queue, once each, instead of failing and starting pauses of its own."""
-    enqueue(kind, sid)
-    until = now() + timedelta(minutes=RETRY_MINUTES)
-    status["providers_down_until"] = until.isoformat()
+    with _lock:
+        if generation is not None and generation != _generation:
+            return  # stopped (or an import) while it was searched
+        _resume.clear()
+        status["providers_down_until"] = (now() + timedelta(minutes=RETRY_MINUTES)).isoformat()
+    enqueue(kind, sid, generation)
     log.warning("No metadata provider reachable; retrying in %d minutes", RETRY_MINUTES)
     _resume.wait(RETRY_MINUTES * 60)
-    _resume.clear()
     status["providers_down_until"] = None
 
 
@@ -241,7 +263,7 @@ def _put_off_job(kind: str, sid: int, generation: int) -> None:
     this isn't a pause. The first one put off starts the wait for all of them."""
     with _lock:
         if generation != _generation:
-            return  # an import came in between: the id means another series now
+            return  # stopped, or an import came in between: the id means another series now
         _put_off.add((kind, sid))
         sources = sorted({k.partition(":")[2] for k, _ in _put_off})
         if status["put_off"]:

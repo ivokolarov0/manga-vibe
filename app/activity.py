@@ -63,6 +63,7 @@ KINDS = {
     "metadata.unmatched": "library",
     "metadata.refetched": "library",
     "metadata.searched_again": "library",  # every series without a match, at once (#626)
+    "metadata.stopped": "library",  # looking up metadata, with series still waiting
     "books.changed": "library",  # the numbers of several files of a series, at once (the Files tab)
     "books.reordered": "library",  # books of a series placed by hand, or back in the file names' order (#530)
     "reading.imported": "library",  # reading brought over from Komga, Kavita or Mihon (#405)
