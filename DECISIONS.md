@@ -2893,3 +2893,12 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **It isn't a switch.** A scan, or a change of a library's sources, queues the unmatched series again: after putting the
   settings right that's what's wanted. The message after stopping says so, and offers to turn off "Find metadata
   automatically".
+
+## A source that refuses a search
+
+- **Refusing isn't being down** (`http.SearchRefused`): the source isn't left alone for a while, and the search isn't
+  tried again every half hour, as nothing changes until the owner changes a setting.
+- **The series keeps its status**: it wasn't searched, so "no match found" would be wrong. Other sources that answer
+  count as usual.
+- **The reason is shown only after Search again**, which the owner asked for, also when other sources answered. After a
+  scan it's only in the log.

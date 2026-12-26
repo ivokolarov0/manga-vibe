@@ -32,11 +32,17 @@ status = {
     "providers_down_until": None,
     # searches in one source that's down (_put_off): {"sources": [provider ids], "until": when they're tried again}
     "put_off": None,
+    # why sources didn't want to do the owner's last Search again (http.SearchRefused), each reason once
+    "refused": [],
     # the current run of work (e.g. 2000 new series), for a progress bar: series handled
     # since the queue was last empty, and when that run started (unix time)
     "batch_done": 0,
     "batch_started": None,
 }
+MAX_REASONS = 3  # the most of status["refused"]: a plugin may word it differently for each series
+# series a Search again found waiting as a "match" job already: that job's refusals are told to the owner too
+_asked: set[int] = set()
+_logged: set[str] = set()  # the reasons logged since the last scan or Search again
 
 
 def enqueue(kind: str, series_id: int, generation: int | None = None) -> None:
@@ -61,6 +67,10 @@ def enqueue_unmatched() -> None:
             return
         rows = db.query(Series).filter(Series.match_status == "unmatched", Series.missing_since.is_(None))
         ids = [s.id for s in rows if service.uses(db, s)]
+    with _lock:
+        _logged.clear()
+        if not _pending and _working is None:  # no Search again under way: what the last one said is old
+            status["refused"] = []
     for sid in ids:
         enqueue("match", sid)
     if ids:
@@ -96,6 +106,12 @@ def enqueue_search_again(
         raise SourceNotUsed()
     with _lock:
         waiting = _pending | _put_off | ({_working} if _working else set())
+        # here, not as each job is queued: a refusal takes no time, so the first ones are done before the last
+        # is queued. Also while other work is running: the owner may have changed the setting it was about
+        status["refused"] = []
+        _logged.clear()
+        if provider is None:
+            _asked.update(sid for sid, _ in rows if ("match", sid) in waiting)
     # a "match" job searches an unmatched series in all sources just the same (a failed one it would skip)
     ids = [
         sid
@@ -178,8 +194,23 @@ def clear() -> int:
         _pending.clear()
         _put_off.clear()
         status["put_off"] = None
+        status["refused"] = []
+        _asked.clear()
         status["queued"] = 0
     return dropped
+
+
+def _note_refused(kind: str, sid: int, reasons: list[str]) -> None:
+    """Log why sources didn't want this search, once each, and tell the owner if they asked for it."""
+    with _lock:
+        for reason in dict.fromkeys(reasons):
+            if reason not in _logged:
+                _logged.add(reason)
+                log.warning("A metadata source didn't search: %s", reason)
+            told = status["refused"]
+            asked = kind.partition(":")[0] == SEARCH_AGAIN or sid in _asked
+            if asked and reason not in told and len(told) < MAX_REASONS:
+                status["refused"] = [*told, reason]
 
 
 def _handle(kind: str, sid: int, generation: int | None = None) -> str | None:
@@ -191,6 +222,18 @@ def _handle(kind: str, sid: int, generation: int | None = None) -> str | None:
 
 
 def _handle_now(kind: str, sid: int) -> str | None:
+    refused: list[str] = []
+    result = _do(kind, sid, refused)
+    if refused:
+        _note_refused(kind, sid, refused)
+    if kind == "match" and result != "down":  # one that's down is put back, and still asked for
+        with _lock:
+            _asked.discard(sid)
+    return result
+
+
+def _do(kind: str, sid: int, refused: list[str]) -> str | None:
+    """_handle_now()'s work; `refused` gets the reasons of the sources that didn't want to search."""
     db = SessionLocal()
     try:
         s = db.get(Series, sid)
@@ -200,7 +243,7 @@ def _handle_now(kind: str, sid: int) -> str | None:
         if kind == "match":
             if s.match_status != "unmatched":
                 return None  # matched by hand meanwhile, or ignored
-            ok = service.auto_match(db, s)
+            ok = service.auto_match(db, s, refused=refused)
             if ok is not None:
                 status["matched" if ok else "failed"] += 1
         elif kind.partition(":")[0] == SEARCH_AGAIN:
@@ -209,7 +252,7 @@ def _handle_now(kind: str, sid: int) -> str | None:
                 return None  # matched meanwhile, ignored, or its folder went missing
             if only and service.provider(only) is None:
                 return None  # the source was switched off meanwhile
-            ok = service.auto_match(db, s, only)
+            ok = service.auto_match(db, s, only, refused)
             if ok is not None:
                 status["matched" if ok else "failed"] += 1
         elif kind == "refresh":
@@ -220,6 +263,8 @@ def _handle_now(kind: str, sid: int) -> str | None:
             service.fill_editions(db, s)
         db.commit()
         status["done"] += 1
+    except service.AllProvidersRefused:
+        db.rollback()  # the series keeps its status; the next scan or Search again asks once more
     except service.AllProvidersDown:
         db.rollback()
         return "down"

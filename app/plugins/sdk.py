@@ -130,8 +130,9 @@ from app.metadata import editions, http
 from app.metadata.service import ID_FIELDS, ID_SITES  # ID_FIELDS: the old id columns (deprecated, API 42)
 from app.metadata.text import clean_html, has_script, normalize_title
 
-# what ctx.auto_match raises when no provider answered (Plugin API 77, #484)
-from app.metadata.service import AllProvidersDown
+# what ctx.auto_match raises when no provider answered (Plugin API 77, #484); AllProvidersRefused, one of those,
+# when none is down but none wanted to search (http.SearchRefused): later is no better (Plugin API 108)
+from app.metadata.service import AllProvidersDown, AllProvidersRefused
 
 # search the series that were never matched, in the background, as after a scan (only with "Find metadata
 # automatically" on): after your commit, when your metadata_sources() gives other sources now (Plugin API 107)
@@ -336,6 +337,7 @@ __all__ = [
     "read_only_mount",
     "clean_query",
     "AllProvidersDown",
+    "AllProvidersRefused",
     "enqueue_unmatched",
     "app_version",
     "all_users",

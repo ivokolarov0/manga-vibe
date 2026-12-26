@@ -50,7 +50,7 @@ from app.db import get_db
 from app.direction import MODES, reading_direction
 from app.metadata import service as metadata, worker as metadata_worker
 from app.metadata.creators import ART_ROLES, creators
-from app.metadata.http import ProviderError
+from app.metadata.http import ProviderError, SearchRefused
 from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Shelf, Tag
 from app.plugins import Context, action_result, implements, manager as plugins
 from app.plugins.query import ListQuery, schema_params
@@ -956,6 +956,8 @@ def match_search(series_id: int, body: SearchBody, db: Session = Depends(get_db)
     s = get_or_404(db, Series, series_id)
     try:
         return metadata.search(db, s, body.provider, body.query.strip() or s.folder_name)
+    except SearchRefused as e:  # not down: its own words say what to do
+        raise HTTPException(409, e.message) from None
     except ProviderError as e:
         metadata._mark_down(metadata.provider(body.provider), e)
         raise HTTPException(503, t("Provider unavailable: {error}", error=e)) from None

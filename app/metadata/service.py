@@ -70,7 +70,7 @@ def _is_down(pid: str) -> bool:
 
 
 def _mark_down(p: Plugin | None, err: Exception) -> None:
-    if p is None:
+    if p is None or isinstance(err, http.SearchRefused):
         return
     if not _is_down(p.id):
         log.warning("%s is not reachable (%s); skipping it for %d minutes", p.name, err, DOWN_MINUTES)
@@ -79,6 +79,11 @@ def _mark_down(p: Plugin | None, err: Exception) -> None:
 
 class AllProvidersDown(Exception):
     """No provider could be reached; try again later instead of marking the series failed."""
+
+
+class AllProvidersRefused(AllProvidersDown):
+    """None is down, but none wanted to search either (http.SearchRefused): trying again later is no use. Its
+    text is the first one's reason."""
 
 
 def provider(pid: str | None) -> Plugin | None:
@@ -409,11 +414,12 @@ def _best_candidates(db: Session, series: Series, found: dict[str, list[dict]]) 
     return sorted(out, key=lambda c: -(c.get("score") or 0))[:MAX_CANDIDATES]
 
 
-def auto_match(db: Session, series: Series, only: str | None = None) -> bool | None:
+def auto_match(db: Session, series: Series, only: str | None = None, refused: list[str] | None = None) -> bool | None:
     """Search the series' providers in order; accept a confident result, otherwise mark 'failed' with the best
     candidates of them all. `only`: search just this provider (its id). None: nothing was written, because the
     owner matched or ignored the series while it was searched, or its library doesn't use these sources.
-    Raises AllProvidersDown when no provider answered."""
+    Raises AllProvidersDown when no provider answered (AllProvidersRefused when none is down either).
+    `refused`: a list that gets the reasons of the sources that didn't want to search, whatever the others say."""
     if not uses(db, series, only):
         return None
     query, year = matcher.clean_query(series.folder_name)
@@ -421,6 +427,7 @@ def auto_match(db: Session, series: Series, only: str | None = None) -> bool | N
     novel = _is_novel(db, series)
     found: dict[str, list[dict]] = {}  # by the sources that answered
     down: list[str] = []
+    refused = [] if refused is None else refused
     order = [p for p in ordered_providers(db, series) if only in (None, p.id)]
     for p in order:
         if _is_down(p.id):
@@ -428,6 +435,9 @@ def auto_match(db: Session, series: Series, only: str | None = None) -> bool | N
             continue
         try:
             cands = p.search(Context(p, db), query, year)
+        except http.SearchRefused as e:
+            refused.append(e.message)
+            continue
         except http.ProviderError as e:
             _mark_down(p, e)
             down.append(p.id)
@@ -447,6 +457,8 @@ def auto_match(db: Session, series: Series, only: str | None = None) -> bool | N
             return True
         found[p.id] = [_candidate_dict(p.id, sc, c) for sc, c in scored[:MAX_CANDIDATES]]
     if not found:
+        if refused and not down:
+            raise AllProvidersRefused(refused[0])
         raise AllProvidersDown()
     if not _claim(db, series, only):
         return None

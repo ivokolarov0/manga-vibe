@@ -4781,12 +4781,14 @@ function settingsView() {
         this.timers.push(this.metaTimer = setTimeout(() => this.pollMeta(), 2000));
       }
     },
-    // what can't be searched now: any source at all, or the ones picked for a search of their own (searchAgain)
+    // what can't be searched now: any source at all, or the ones picked for a search of their own (searchAgain);
+    // or why a source didn't want to search, in its own words
     metaDown(st) {
       const name = (id) => this.providers.find((p) => p.id === id)?.name || id;
       return [st?.providers_down_until && t("Metadata sources not reachable; retrying at {time}", { time: fmtTime(st.providers_down_until) }),
         st?.put_off && t("{source} not reachable; searched again at {time}",
-          { source: st.put_off.sources.map(name).join(", "), time: fmtTime(st.put_off.until) })].filter(Boolean);
+          { source: st.put_off.sources.map(name).join(", "), time: fmtTime(st.put_off.until) }),
+        ...(st?.refused || [])].filter(Boolean);
     },
     // stop looking up metadata, e.g. when something was set wrong: what's still waiting isn't searched. A scan starts
     // it again while "Find metadata automatically" is on, so that can be turned off right there

@@ -42,6 +42,11 @@ class ProviderError(Exception):
         self.status = status  # the HTTP status code, or None when the site couldn't be reached
 
 
+class SearchRefused(ProviderError):
+    """A provider won't do this search, whether its site is up or not (e.g. a setting of its own is off). Asking
+    again later doesn't help, so it isn't taken for down. The message is shown to people. Plugin API 108."""
+
+
 def run_in_background() -> None:
     """Mark the calling thread as background work: its requests give way to the owner's."""
     _thread.background = True
