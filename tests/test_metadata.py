@@ -547,6 +547,10 @@ def test_all_providers_down_keeps_unmatched(client):
 
 
 def test_ambiguous_goes_to_needs_attention_then_fix(client):
+    from app.db import SessionLocal
+    from app.models import Book
+    from app.scanner.archives import TEXT_BOOK
+
     sid = hana(client)
     client.post(f"/api/series/{sid}/unmatch")
     state["al_results"] = [OTHER_AL]  # only a poor match on AniList
@@ -557,6 +561,20 @@ def test_ambiguous_goes_to_needs_attention_then_fix(client):
     assert item["candidates"][0]["title"] == "Hanako-kun"
     assert item["cover"].startswith(f"/api/series/{sid}/poster?size=sm&v=")  # your copy, to compare with
     assert client.get(item["cover"]).status_code == 200
+    with SessionLocal() as db:
+        shown = (Book.series_id == sid, Book.missing_since.is_(None), Book.hidden_by_owner.is_not(True))
+        books = db.query(Book).filter(*shown).order_by(Book.id).all()
+        assert item["books"] == len(books) and item["pages"] == sum(b.page_count for b in books) > 0
+        # a text book counts as a book, but its page_count is sections, not pages
+        first, was = books[0], books[0].format
+        first.format = TEXT_BOOK
+        db.commit()
+        try:
+            text = next(m for m in client.get("/api/attention").json()["matches"] if m["series_id"] == sid)
+        finally:
+            first.format = was
+            db.commit()
+        assert text["books"] == item["books"] and text["pages"] == item["pages"] - first.page_count
 
     r = client.post(f"/api/series/{sid}/match", json={"url": "https://anilist.co/manga/30002/Hana-to-Akuma"})
     assert r.status_code == 200 and r.json()["match_status"] == "manual"

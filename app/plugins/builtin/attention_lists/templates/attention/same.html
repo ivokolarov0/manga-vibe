@@ -13,7 +13,7 @@
                       <div class="att-row">
                         <div class="what">
                           <a :href="'#/series/' + m.series_id"><b x-text="m.series"></b></a>
-                          <span class="muted" x-text="[m.library, tn('{n} book', '{n} books', m.books)].filter(Boolean).join(' · ')"></span>
+                          <span class="muted" x-text="[m.library, tn('{n} book', '{n} books', m.books), m.pages && tn('{n} page', '{n} pages', m.pages)].filter(Boolean).join(' · ')"></span>
                           <span class="muted break folder" x-text="m.folder"></span>
                         </div>
                         <div class="btn-row">

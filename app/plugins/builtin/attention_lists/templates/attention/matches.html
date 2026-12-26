@@ -8,7 +8,8 @@
                   <div class="cand own">
                     <a :href="'#/series/' + x.series_id" :title="x.series"><img :src="x.cover" loading="lazy" alt=""></a>
                     <div class="info"><a :href="'#/series/' + x.series_id"><b x-text="x.series"></b></a>
-                      <span class="muted" x-text="t('Your copy · folder: {folder}', { folder: x.folder })"></span></div>
+                      <span class="muted" x-text="t('Your copy · folder: {folder}', { folder: x.folder })"></span>
+                      <div class="muted" x-text="[tn('{n} book', '{n} books', x.books), x.pages && tn('{n} page', '{n} pages', x.pages)].filter(Boolean).join(' · ')"></div></div>
                   </div>
                   <template x-for="c in x.candidates" :key="c.provider + c.provider_id">
                     <div class="cand">

@@ -739,6 +739,7 @@ def test_same_match_attention_list(client):
         assert g["shared"] == [{"site": "anilist", "id": "777"}]
         assert {m["series_id"] for m in g["members"]} == {a, b}
         assert {"folder", "library", "books"} <= set(g["members"][0])
+        assert all(m["pages"] > 0 for m in g["members"])
         assert client.get("/api/attention/count").json()["count"] == att["count"]
         assert client.post("/api/attention/ignore", json={"key": g["key"]}).json() == {"ok": True}
         after = client.get("/api/attention").json()
