@@ -249,6 +249,8 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         "match_status": s.match_status,
         "match_confidence": s.match_confidence,
         "metadata_source": s.metadata_source,
+        # the ids of the sources it's searched in, in order (its library may have its own); [] when in none
+        "metadata_sources": [p.id for p in metadata.ordered_providers(db, s)],
         "match_candidates": s.match_candidates or [],
         "ids": s.ids,  # its id on other sites: {"anilist": "30013", "mangabaka": "123", ...}
         # what only one site has: all of it ({source: {key: value}}), and the ones its provider labels, to show
@@ -905,16 +907,24 @@ def _library_conditions(db: Session, request: Request, shelf: Shelf) -> list:
 @router.post("/metadata/search-again", dependencies=[manage])
 def search_metadata_again(request: Request, body: SearchAgainBody | None = None, db: Session = Depends(get_db)) -> dict:
     """Search the sources again for every series without a match (#626), in all libraries and all sources, or
-    in the ones given. `queued`: how many were added to the queue now; `waiting`: how many were in it already."""
+    in the ones given. A library with its own sources is only searched in those. `queued`: how many were added
+    to the queue now; `waiting`: how many were in it already."""
     if metadata.main_provider(db) is None:
         raise HTTPException(400, t("No metadata sources are enabled. Turn one on in Plugins."))
     only = (body.provider if body else None) or None
     if only and metadata.provider(only) is None:
         raise HTTPException(400, t("This metadata source is not installed, or it's switched off."))
     shelf = get_or_404(db, Shelf, body.library) if body and body.library is not None else None
-    queued, waiting = metadata_worker.enqueue_search_again(
-        only, _library_conditions(db, request, shelf) if shelf else ()
-    )
+    conditions = _library_conditions(db, request, shelf) if shelf else ()
+    try:
+        queued, waiting = metadata_worker.enqueue_search_again(only, conditions)
+    except metadata_worker.SourceNotUsed:
+        raise HTTPException(
+            400,
+            t("The libraries of the series without a match don't use this source.")
+            if only
+            else t("The libraries of the series without a match don't use any metadata source."),
+        ) from None
     if queued:
         details: dict[str, object] = {"count": queued}
         if only:
@@ -1001,6 +1011,8 @@ def ignore_match(series_id: int, db: Session = Depends(get_db)) -> dict:
 def retry_auto_match(series_id: int, db: Session = Depends(get_db)) -> dict:
     """Queue an automatic match again (e.g. after 'Unmatch')."""
     s = get_or_404(db, Series, series_id)
+    if not metadata.uses(db, s):
+        raise HTTPException(400, t("Its library doesn't use any metadata source."))
     s.match_status = "unmatched"
     db.commit()
     metadata_worker.enqueue("match", s.id)

@@ -106,6 +106,16 @@
           <option value="paged" x-text="t('Pages')"></option>
           <option value="vertical" x-text="t('Vertical (webtoons)')"></option>
         </select></label>
+      <div class="lib-option" x-show="sources.length" role="group" :aria-label="t('Metadata sources of {name}', { name: sh.name })">
+        <span class="lib-option-text"><span x-text="t('Metadata sources')"></span>
+          <small x-text="sourcesHint(sh)"></small></span>
+        <div class="tick-list">
+          <template x-for="p in sources" :key="p.id">
+            <label><input type="checkbox" :checked="usesSource(sh, p.id)" @change="setSource(sh, p.id, $event.target.checked)">
+              <span x-text="p.name"></span></label>
+          </template>
+        </div>
+      </div>
       <div class="lib-option">
         <span class="lib-option-text"><span x-text="t('Password')"></span>
           <small x-text="sh.has_password ? t('Asked for when the library is opened. Its series are hidden everywhere until then.')

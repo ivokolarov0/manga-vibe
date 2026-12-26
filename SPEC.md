@@ -205,6 +205,7 @@ Rate limits: respect them. AniList allows roughly 90 requests/minute but may be 
 5. After an AniList match, query MangaUpdates by title to add its link/ID (accept only high-confidence matches there too).
 6. Download the poster into `/data/covers/{series_id}.jpg` (resize to a reasonable max width, e.g. 600 px; keep a smaller grid version, e.g. 300 px, as WebP or JPEG).
 7. Unmatched series still work: title = folder name, poster = first page of the first book.
+8. Each library can pick the sources its series are searched in (Settings → Libraries; all of them by default, none is possible).
 
 ### 6.3 Manual "Fix match" (must be one click away)
 On every series page: **Fix match** button opens a dialog:

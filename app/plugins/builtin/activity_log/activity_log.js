@@ -107,16 +107,19 @@ MangaVibe.onStart(() => {
     activity_log: MV.t("With the activity log"), entries: MV.t("Entries"),
     volume: MV.t("Volume"), extra: MV.t("Extra"), hidden: MV.t("Hidden"), reset: MV.t("Back to the file names"),
     removed: MV.t("Old backups deleted"), picture: MV.t("Picture"), color: MV.t("Colour"), icon: MV.t("Icon"),
+    metadata_sources: MV.t("Metadata sources"),
   };
   const VALUES = {
     wrong_password: MV.t("Wrong password"), no_such_account: MV.t("No such account"),
-    too_many_tries: MV.t("Too many tries"),
+    too_many_tries: MV.t("Too many tries"), all_sources: MV.t("All sources"), no_sources: MV.t("No sources"),
   };
   const rtf = new Intl.RelativeTimeFormat(MV.lang, { numeric: "auto" });
   const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
   const shown = (v) => (v === null || v === undefined || v === "" ? "—" : typeof v === "boolean" ? (v ? MV.t("Yes") : MV.t("No"))
     : Array.isArray(v) ? (v.length ? v.map(shown).join(", ") : "—")
       : typeof v === "object" ? ("old" in v || "new" in v ? `${shown(v.old)} → ${shown(v.new)}` : JSON.stringify(v)) : String(v));
+  // only for details with words of ours, never for a name the owner typed
+  const said = (v) => (typeof v === "string" && Object.hasOwn(VALUES, v) ? VALUES[v] : v);
 
   Alpine.data("activityLog", () => ({
     entries: [], people: [], more: false, loading: false, failed: "", loaded: false,
@@ -282,7 +285,8 @@ MangaVibe.onStart(() => {
       if (e.via === "key") out.push([MV.t("How"), MV.t("With a key (e.g. an assistant)")]);
       for (const [k, v] of Object.entries(e.details || {})) {
         if (k === "size" && typeof v === "number") out.push([LABELS.size, MV.fmtNum(v / 1048576, { maximumFractionDigits: 1 }) + " MB"]);
-        else out.push([LABELS[k] || k, typeof v === "string" && VALUES[v] ? VALUES[v] : shown(v)]);
+        else if (k === "metadata_sources" && v) out.push([LABELS[k], shown({ old: said(v.old), new: said(v.new) })]);
+        else out.push([LABELS[k] || k, shown(k === "reason" ? said(v) : v)]);
       }
       out.push([MV.t("Kind"), e.kind]);
       return out;

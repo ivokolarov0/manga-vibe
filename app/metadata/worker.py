@@ -51,14 +51,13 @@ def enqueue(kind: str, series_id: int) -> None:
 
 
 def enqueue_unmatched() -> None:
-    """Queue every series that was never matched (called after scans and on startup)."""
+    """Queue every series that was never matched (called after scans and on startup), but not those whose
+    library uses no metadata source."""
     with SessionLocal() as db:
         if not get_setting(db, "auto_match", True):
             return
-        ids = [
-            sid
-            for (sid,) in db.query(Series.id).filter(Series.match_status == "unmatched", Series.missing_since.is_(None))
-        ]
+        rows = db.query(Series).filter(Series.match_status == "unmatched", Series.missing_since.is_(None))
+        ids = [s.id for s in rows if service.uses(db, s)]
     for sid in ids:
         enqueue("match", sid)
     if ids:
@@ -68,6 +67,10 @@ def enqueue_unmatched() -> None:
 SEARCH_AGAIN = "search-again"  # the job's kind; with one source only: "search-again:<provider id>"
 
 
+class SourceNotUsed(Exception):
+    """There are series without a match, but none of their libraries uses the source(s) asked for."""
+
+
 def enqueue_search_again(
     provider: str | None = None, conditions: Iterable[ColumnElement[bool]] = ()
 ) -> tuple[int, int]:
@@ -75,15 +78,19 @@ def enqueue_search_again(
     asked, #626: whatever "Find metadata automatically" says). They keep their status until they're searched,
     so they stay in Needs attention, also when the app restarts midway. `provider`: search only this source,
     else all of them in their order. `conditions` (SQL, on Series): only these series, e.g. one library's.
+    A series whose library doesn't use the source is left out; SourceNotUsed when that leaves none.
     Returns (queued now, waiting in the queue already)."""
     kind = f"{SEARCH_AGAIN}:{provider}" if provider else SEARCH_AGAIN
     with SessionLocal() as db:
-        rows = (
-            db.query(Series.id, Series.match_status)
+        found = (
+            db.query(Series)
             .filter(Series.match_status.in_(service.SEARCHABLE), Series.missing_since.is_(None), *conditions)
             .order_by(Series.id)
             .all()
         )
+        rows = [(s.id, s.match_status) for s in found if service.uses(db, s, provider)]
+    if found and not rows:
+        raise SourceNotUsed()
     with _lock:
         waiting = _pending | _put_off | ({_working} if _working else set())
     # a "match" job searches an unmatched series in all sources just the same (a failed one it would skip)

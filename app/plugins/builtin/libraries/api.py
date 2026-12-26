@@ -20,6 +20,7 @@ from app.plugins.sdk import (
     Route,
     Series,
     Shelf,
+    enqueue_unmatched,
     get_db,
     get_login_cookie,
     get_or_404,
@@ -66,6 +67,7 @@ def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
             "id": s.id,
             "name": s.name,
             "reader_mode": s.reader_mode,
+            "metadata_sources": s.metadata_sources,  # None: all of them
             "has_password": bool(s.password_hash),
             "locked": s.id in locked,
             "series": None if s.id in locked else n.get(s.id, 0),
@@ -113,13 +115,16 @@ class ShelfPatch(BaseModel):
     picture_series: int | None = None  # with picture "series": the one whose cover it is
     color: str | None = None  # "#rrggbb", or "auto": by its place in the list
     icon: str | None = None  # one of look.ICONS, or "none": a dot in its colour
+    # the sources its series are searched in (provider plugin ids; []: none), or "all", also ones added later
+    metadata_sources: list[str] | Literal["all"] | None = None
 
 
 @router.patch("/{shelf_id}", dependencies=[manage])
 def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session = Depends(get_db)) -> dict:
-    """Rename the library, set the reading mode of its series that don't have their own, or its look: the
-    picture on its card on Home (one already uploaded for "own"), its colour and its icon. A locked library must
-    be unlocked first. Once changed it's the owner's: removing its folder keeps it."""
+    """Rename the library, set the reading mode of its series that don't have their own, the metadata sources
+    they're searched in (what's matched already stays), or its look: the picture on its card on Home (one already
+    uploaded for "own"), its colour and its icon. A locked library must be unlocked first. Once changed it's
+    the owner's: removing its folder keeps it."""
     shelf = get_or_404(db, Shelf, shelf_id)
     _unlocked_or_403(db, request, shelf)
     shelf.made_for_folder = None
@@ -131,9 +136,25 @@ def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session =
             raise HTTPException(400, "Unknown reading mode")
         shelf.reader_mode = None if body.reader_mode == "default" else body.reader_mode
     _change_look(db, shelf, body)
+    if body.metadata_sources is not None:
+        _change_sources(db, shelf, body.metadata_sources)
     db.commit()
+    if body.metadata_sources is not None:
+        enqueue_unmatched()
     _log_changes(db, shelf, was)
     return {"ok": True}
+
+
+def _change_sources(db: Session, shelf: Shelf, picked: list[str] | Literal["all"]) -> None:
+    if picked == "all":
+        shelf.metadata_sources = None
+        return
+    # one picked before may be uninstalled now: it stays picked, for when it's back
+    known = {p.id for p in manager.plugins.values() if p.is_provider} | set(shelf.metadata_sources or [])
+    if not set(picked) <= known:
+        raise HTTPException(400, "Unknown metadata source")
+    shelf.metadata_sources = list(dict.fromkeys(picked))
+    shelves.forget_failed_searches(db)
 
 
 def _change_look(db: Session, shelf: Shelf, body: ShelfPatch) -> None:
@@ -159,7 +180,10 @@ def _change_look(db: Session, shelf: Shelf, body: ShelfPatch) -> None:
 
 def _logged(db: Session, shelf: Shelf) -> dict[str, str | None]:
     """What the activity log tells about a library that changed."""
+    ids = shelf.metadata_sources
+    names = [p.name if (p := manager.plugins.get(pid)) else pid for pid in ids or []]
     return {
+        "metadata_sources": "all_sources" if ids is None else ", ".join(names) or "no_sources",
         "name": shelf.name,
         "reader_mode": shelf.reader_mode,
         "picture": look.for_log(db, shelf),
@@ -242,7 +266,9 @@ def delete_shelf(shelf_id: int, request: Request, db: Session = Depends(get_db))
     db.query(Series).filter(Series.shelf_id == shelf.id).update({Series.shelf_id: None})
     name = shelf.name
     db.delete(shelf)
+    shelves.forget_failed_searches(db)
     db.commit()
+    enqueue_unmatched()
     shelves.invalidate()
     with library_pictures.lock:
         library_pictures.clean(db)
@@ -360,7 +386,9 @@ def move_series(series_id: int, body: PlaceBody, request: Request, db: Session =
     if shelves.shelf_id_of(db, s) in locked:
         raise HTTPException(403, "This library is locked")
     s.shelf_id = _shelf_choice(db, body.shelf_id)
+    shelves.forget_failed_searches(db)
     db.commit()
+    enqueue_unmatched()  # its new library may have sources its old one didn't
     shelves.invalidate()  # LockGuard's idea of where it is
     activity.log("series.moved", s.folder_name, target=("series", s.id), details={"to": _shelf_name(db, s.shelf_id)})
     return {"ok": True}
@@ -387,9 +415,11 @@ def move_many(body: MoveBody, request: Request, db: Session = Depends(get_db)) -
     found = db.query(Series).filter(Series.id.in_(ids), visible).all() if ids else []
     for s in found:
         s.shelf_id = shelf_id
+    shelves.forget_failed_searches(db)
     db.commit()
     shelves.invalidate()
     if found:
+        enqueue_unmatched()
         activity.log(
             "series.moved",
             found[0].folder_name if len(found) == 1 else "",
@@ -413,7 +443,9 @@ def folder_shelf(folder_id: int, body: PlaceBody, request: Request, db: Session 
         if folder.shelf_id in shelves.locked_for(db, request):
             raise HTTPException(403, "Unlock the folder's library first")
         folder.shelf_id = body.shelf_id
+        shelves.forget_failed_searches(db)
         db.commit()
+        enqueue_unmatched()
         shelves.invalidate()
         activity.log(
             "folder.changed",

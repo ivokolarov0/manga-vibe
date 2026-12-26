@@ -44,8 +44,8 @@ class Libraries(Plugin):
     category = ["library", "system"]  # listed under Library; tagged System (passwords, who sees what)
     version = "1.0"
     description = (
-        "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode "
-        "and an optional password each. Built in."
+        "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode, "
+        "metadata sources and an optional password each. Built in."
     )
     screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
         Screenshot(
@@ -157,6 +157,12 @@ class Libraries(Plugin):
         if shelf is not None and shelf.reader_mode:
             return shelf.reader_mode, t("the mode of {library}", library=shelf.name)
         return None
+
+    def metadata_sources(self, ctx: Context, series: Series, /) -> list[str] | None:
+        """The sources picked for its library; None: all of them."""
+        shelf_id = core.shelf_id_of(ctx.db, series)
+        shelf = ctx.db.get(Shelf, shelf_id) if shelf_id is not None else None
+        return shelf.metadata_sources if shelf is not None else None
 
     # --- folders and switching on/off ----------------------------------------------------------------
     def on_start(self, ctx: Context, /) -> None:

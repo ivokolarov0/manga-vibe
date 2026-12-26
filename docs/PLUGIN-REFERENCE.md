@@ -891,6 +891,23 @@ class Webtoons(Plugin):
         return None
 ```
 
+### Which metadata sources a series uses
+
+`metadata_sources` gives the ids of the sources a series is looked up in, `[]` for none, or `None` for all.
+
+```python
+# Folders ending in "(doujin)" are only looked up on MangaUpdates
+from app.plugins import Plugin
+
+class DoujinSources(Plugin):
+    id = "doujin-sources"
+
+    def metadata_sources(self, ctx, series):
+        if series.folder_name.endswith("(doujin)"):
+            return ["mangaupdates"]
+        return None
+```
+
 ### How a series is read
 
 `ctx.reading_direction(series)` says how the reader shows a series: `paged` or `vertical`.

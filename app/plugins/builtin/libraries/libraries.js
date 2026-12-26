@@ -18,7 +18,7 @@ MangaVibe.onStart(() => {
   }
 
   Alpine.store("libraries", {
-    // GET /shelves: [{ id, name, reader_mode, has_password, locked, series, folders, color, icon, look }]
+    // GET /shelves: [{ id, name, reader_mode, metadata_sources, has_password, locked, series, folders, color, icon, look }]
     list: [],
     picked: saved(),         // the library the home screen shows: its id, or 0 for All
     unlock: { open: false, id: null, onDone: null },  // the password dialog
@@ -291,6 +291,30 @@ MangaVibe.onStart(() => {
     },
     patch(s, body, msg) {
       return this.send(() => MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body }), msg);
+    },
+    /* the metadata sources its series are searched in: metadata_sources, null for all of them. `providers` is
+       Settings' own list, in the order they're tried */
+    get sources() { return this.providers.filter((p) => p.enabled); },
+    usesSource(s, id) { return !s.metadata_sources || s.metadata_sources.includes(id); },
+    sourcesHint(s) {
+      if (!s.metadata_sources) return MV.t("Where its series are looked up. All are ticked, so new sources are used too.");
+      return this.sources.some((p) => this.usesSource(s, p.id)) ? MV.t("Its series are only looked up in the ticked ones")
+        : MV.t("None: its series aren't looked up. Fix match still takes a link.");
+    },
+    async setSource(s, id, on) {
+      const saved = await this.send(() => {
+        const now = store.list.find((x) => x.id === s.id) || s;  // with the ticks saved just before this one
+        // the ones switched off now count too: a picked one stays picked, and one that was left out isn't
+        // brought back by "all"
+        const every = this.providers.map((p) => p.id);
+        const picked = new Set(now.metadata_sources || every);
+        on ? picked.add(id) : picked.delete(id);
+        const metadata_sources = every.every((x) => picked.has(x)) ? "all" : [...picked];
+        return MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body: { metadata_sources } });
+      });
+      if (!saved) return;
+      MV.listsChanged();  // Needs attention's count: without any source its series leave it
+      Alpine.store("series").loadedFor = null;  // the series page says where it's looked up: loaded again
     },
     // whether it was saved
     send(ask, msg = MV.t("Saved")) {

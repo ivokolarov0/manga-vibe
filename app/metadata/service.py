@@ -97,15 +97,24 @@ def in_order(db: Session, ps: Iterable[Plugin]) -> list[Plugin]:
     return sorted(ps, key=lambda p: (mine.index(p.id), 0) if p.id in mine else (len(mine), default(p.id)))
 
 
-def ordered_providers(db: Session) -> list[Plugin]:
+def ordered_providers(db: Session, series: Series | None = None) -> list[Plugin]:
     """The enabled provider plugins in the order they are tried: the first is the main source, the rest
-    fallbacks (see in_order)."""
-    return in_order(db, plugins.providers())
+    fallbacks (see in_order). `series`: only the ones used for it (its library may have its own sources)."""
+    wanted = plugins.metadata_sources(db, series) if series is not None else None
+    return in_order(db, [p for p in plugins.providers() if wanted is None or p.id in wanted])
 
 
-def main_provider(db: Session) -> Plugin | None:
+def main_provider(db: Session, series: Series | None = None) -> Plugin | None:
     """The source tried first (see ordered_providers)."""
-    return next(iter(ordered_providers(db)), None)
+    return next(iter(ordered_providers(db, series)), None)
+
+
+def uses(db: Session, series: Series, pid: str | None = None) -> bool:
+    """Whether this source may be searched for the series by itself; without `pid`: whether any may."""
+    wanted = plugins.metadata_sources(db, series)
+    if wanted is None:
+        return True
+    return pid in wanted if pid else any(p.id in wanted for p in plugins.providers())
 
 
 # ---------------------------------------------------------------- applying
@@ -148,7 +157,7 @@ def fetch_editions(db: Session, series: Series, mu_id: str | None) -> list[dict]
     """The editions MangaUpdates lists for the series (regular, kanzenban, omnibus...), or None
     when there's no MangaUpdates entry or it can't be reached (the ones found before are kept)."""
     mu = provider("mangaupdates")
-    if mu is None or not mu_id:
+    if mu is None or not mu_id or not uses(db, series, mu.id):
         return None
     try:
         return mu.fetch(Context(mu, db), mu_id).get("editions")
@@ -369,19 +378,25 @@ SEARCHABLE = ("unmatched", "failed")  # the series automatic matching may match:
 MAX_CANDIDATES = 5  # kept for the owner to pick from when none was confident
 
 
-def _claim(db: Session, series: Series) -> bool:
+def _claim(db: Session, series: Series, pid: str | None = None) -> bool:
     """Before automatic matching writes, after its time on the network: False when the owner matched or
-    ignored the series meanwhile (their choice stays). One UPDATE checks and takes the write lock, so nobody
-    gets in between it and the commit. The series is then read again, with what was changed meanwhile."""
+    ignored the series meanwhile (their choice stays), or this source (`pid`; None: any at all) isn't used for
+    it any more. One UPDATE checks and takes the write lock, so nobody gets in between it and the commit; it
+    changes nothing itself. Everything is then read again, with what was changed meanwhile."""
     db.flush()
     free = update(Series).where(Series.id == series.id, Series.match_status.in_(SEARCHABLE))
     done = db.execute(
-        free.values(match_status="failed").returning(Series.id), execution_options={"synchronize_session": False}
+        free.values(match_status=Series.match_status).returning(Series.id),
+        execution_options={"synchronize_session": False},
     ).first()
-    db.expire(series)
+    db.expire_all()  # the series, and what says its sources (e.g. its library)
     if done is None:
         log.info("%s was matched or ignored by hand meanwhile: left as it is", series.folder_name)
-    return done is not None
+        return False
+    if not uses(db, series, pid):
+        log.info("%s isn't looked up there any more: left as it is", series.folder_name)
+        return False
+    return True
 
 
 def _best_candidates(db: Session, series: Series, found: dict[str, list[dict]]) -> list[dict]:
@@ -389,21 +404,24 @@ def _best_candidates(db: Session, series: Series, found: dict[str, list[dict]]) 
     wasn't searched, or was down, keeps the ones saved before."""
     before = series.match_candidates or []
     out: list[dict] = []
-    for p in ordered_providers(db):
+    for p in ordered_providers(db, series):
         out += found[p.id] if p.id in found else [c for c in before if c.get("provider") == p.id]
     return sorted(out, key=lambda c: -(c.get("score") or 0))[:MAX_CANDIDATES]
 
 
 def auto_match(db: Session, series: Series, only: str | None = None) -> bool | None:
-    """Search providers in order; accept a confident result, otherwise mark 'failed' with the best candidates
-    of them all. `only`: search just this provider (its id). None: the owner matched or ignored the series
-    while it was searched, so nothing was written. Raises AllProvidersDown when no provider answered."""
+    """Search the series' providers in order; accept a confident result, otherwise mark 'failed' with the best
+    candidates of them all. `only`: search just this provider (its id). None: nothing was written, because the
+    owner matched or ignored the series while it was searched, or its library doesn't use these sources.
+    Raises AllProvidersDown when no provider answered."""
+    if not uses(db, series, only):
+        return None
     query, year = matcher.clean_query(series.folder_name)
     threshold = int(get_setting(db, "match_threshold", 90))
     novel = _is_novel(db, series)
     found: dict[str, list[dict]] = {}  # by the sources that answered
     down: list[str] = []
-    order = [p for p in ordered_providers(db) if only in (None, p.id)]
+    order = [p for p in ordered_providers(db, series) if only in (None, p.id)]
     for p in order:
         if _is_down(p.id):
             down.append(p.id)
@@ -419,7 +437,7 @@ def auto_match(db: Session, series: Series, only: str | None = None) -> bool | N
         if best:
             data = best.data or p.fetch(Context(p, db), best.provider_id)
             extras = prepare(db, series, data, p.id)
-            if not _claim(db, series):
+            if not _claim(db, series, p.id):
                 return None
             apply(db, series, data, p.id, best.provider_id, "auto", scored[0][0], extras)
             if order[0].id in down:
@@ -430,7 +448,7 @@ def auto_match(db: Session, series: Series, only: str | None = None) -> bool | N
         found[p.id] = [_candidate_dict(p.id, sc, c) for sc, c in scored[:MAX_CANDIDATES]]
     if not found:
         raise AllProvidersDown()
-    if not _claim(db, series):
+    if not _claim(db, series, only):
         return None
     saved = _best_candidates(db, series, found)
     series.match_status = "failed"
@@ -444,7 +462,7 @@ def auto_match(db: Session, series: Series, only: str | None = None) -> bool | N
 def find_secondary(db: Session, series: Series, titles: list[str], year: int | None) -> Candidate | None:
     """After an AniList match: the MangaUpdates entry for the link/ID, if it's a confident match."""
     mu = provider("mangaupdates")
-    if mu is None or not titles:
+    if mu is None or not titles or not uses(db, series, mu.id):
         return None
     try:
         cands = mu.search(Context(mu, db), titles[0], year)
@@ -515,6 +533,8 @@ def fill_editions(db: Session, series: Series) -> None:
     """A series matched before editions were stored: look them up once (a background job)."""
     if series.editions is not None or not series.external_id("mangaupdates"):
         return
+    if not uses(db, series, "mangaupdates"):
+        return
     found = fetch_editions(db, series, series.external_id("mangaupdates"))
     if found is None:
         raise http.ProviderError("MangaUpdates is not reachable")  # tried again at the next start
@@ -524,7 +544,7 @@ def fill_editions(db: Session, series: Series) -> None:
 def upgrade_to_primary(db: Session, series: Series) -> bool:
     """Series matched via a fallback while the main source was down: switch to the main source (the one
     first now) if it now matches."""
-    p = main_provider(db)
+    p = main_provider(db, series)
     src = series.metadata_source or {}
     if p is None or not src.get("retry_primary") or series.match_status != "auto":
         return False

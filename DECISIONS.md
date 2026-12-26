@@ -2871,3 +2871,16 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Renaming the file, or moving it into a folder, makes a new series**, as renaming a folder does.
 - **Optimize changes the series' path with the book's** when a .cbr becomes a .cbz. When another series had that path (its
   file is gone, but it's still kept), the file is left as it is.
+
+## Metadata sources per library
+
+- **The library (shelf) has the choice, not the folder**: a series moved to Comics by hand is looked up like a comic.
+- **What's kept is the sources that are used, or nothing for "all"**. With all of them ticked a source installed later is
+  used too; once one is unticked, a new source is only used where it's ticked, so a comics source doesn't search the manga.
+- **The order stays the one in Settings → Metadata**; a library's main source is the first of its own in that order.
+- **No source at all is a choice**: its series aren't searched, and those a search had found nothing for leave Needs
+  attention (they're unmatched again, and searched as soon as the library gets a source). A library with only sources
+  that are switched off counts as one without. A search that was under way when its source was taken away writes nothing.
+- **It also limits the extra MangaUpdates lookup** (link and editions) for a series matched elsewhere.
+- **What's matched already stays**, and is refreshed from its own source: it may be the owner's pick. Fix match offers the
+  library's sources, but takes a link of any.

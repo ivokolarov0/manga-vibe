@@ -133,6 +133,10 @@ from app.metadata.text import clean_html, has_script, normalize_title
 # what ctx.auto_match raises when no provider answered (Plugin API 77, #484)
 from app.metadata.service import AllProvidersDown
 
+# search the series that were never matched, in the background, as after a scan (only with "Find metadata
+# automatically" on): after your commit, when your metadata_sources() gives other sources now (Plugin API 107)
+from app.metadata.worker import enqueue_unmatched
+
 # what a folder name is searched as: (query, year), the metadata:matcher job's answer (Plugin API 68)
 from app.metadata.matcher import clean_query
 
@@ -332,6 +336,7 @@ __all__ = [
     "read_only_mount",
     "clean_query",
     "AllProvidersDown",
+    "enqueue_unmatched",
     "app_version",
     "all_users",
     "personal_setting",

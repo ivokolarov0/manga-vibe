@@ -34,6 +34,7 @@ from sqlalchemy import ColumnElement, func, or_, select, true
 from sqlalchemy.orm import Session
 from starlette.requests import Request
 
+from app.plugins import manager
 from app.plugins.sdk import (
     MAX_TRIES,
     Book,
@@ -271,6 +272,21 @@ def shelf_id_of(db: Session, series: Series) -> int | None:
     if series.shelf_id is not None:
         return series.shelf_id
     return db.query(Library.shelf_id).filter(Library.id == series.library_id).scalar()
+
+
+def forget_failed_searches(db: Session) -> None:
+    """In a library without metadata sources (none picked, or only ones that are switched off) a search that
+    found nothing isn't something to fix: its series leave Needs attention, and are searched once the library
+    has a source again. Call it when a library's sources, or where series show, changed. Not committed:
+    enqueue_unmatched() after the commit searches the ones that have a source now."""
+    db.flush()
+    enabled = {p.id for p in manager.providers()}
+    none = [s.id for s in db.query(Shelf) if s.metadata_sources is not None and not enabled & set(s.metadata_sources)]
+    if none:
+        db.query(Series).filter(Series.match_status == "failed", shelf_column().in_(none)).update(
+            {Series.match_status: "unmatched", Series.match_candidates: None, Series.match_confidence: None},
+            synchronize_session=False,
+        )
 
 
 def shelf_for_folder(db: Session, folder: Library) -> Shelf:

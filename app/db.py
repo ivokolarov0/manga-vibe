@@ -191,6 +191,8 @@ MIGRATIONS = [
     ),
     # 30: a library folder's option to make each book file directly in it a series (#628)
     lambda conn: add_columns(conn, {"library": {"root_files": "BOOLEAN DEFAULT 0"}}),
+    # 31: the metadata sources a library's series are searched in
+    lambda conn: add_columns(conn, {"shelf": {"metadata_sources": "JSON"}}),
 ]
 
 

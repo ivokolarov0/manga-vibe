@@ -6,12 +6,14 @@
         <div>
           <div class="sheet-head"><b x-text="t('Fix match · {folder}', { folder: s.folder_name })"></b><button class="btn small" @click="close()">{{ t("Close") }}</button></div>
           <!-- picking a source searches it: the arrow keys only move, Enter picks -->
-          <div class="tabs small" x-tabs data-kit-options="{ manual: true }">
-            <template x-for="p in $store.app.providers" :key="p.id">
+          <p class="muted" x-show="!$store.app.providers.length">{{ t("No metadata sources are enabled. Turn one on in Plugins.") }}</p>
+          <p class="muted" x-show="$store.app.providers.length && !sources.length">{{ t("Its library doesn't use any metadata source. You can still paste a link.") }}</p>
+          <div class="tabs small" x-tabs data-kit-options="{ manual: true }" x-show="sources.length">
+            <template x-for="p in sources" :key="p.id">
               <button :class="{ active: provider === p.id }" @click="setProvider(p.id)" x-text="p.available ? p.name : t('{name} (offline)', { name: p.name })"></button>
             </template>
           </div>
-          <div class="row"><input x-model="q" style="flex:1" @keydown.enter="search()" aria-label="{{ t('Search') }}"><button class="btn primary" @click="search()">{{ t("Search") }}</button></div>
+          <div class="row" x-show="sources.length"><input x-model="q" style="flex:1" @keydown.enter="search()" aria-label="{{ t('Search') }}"><button class="btn primary" @click="search()">{{ t("Search") }}</button></div>
           <p class="muted loading-line" role="status" x-show="searching" x-text="t('Searching {source}…', { source: $store.app.providerName(provider) })"></p>
           <p class="err" role="alert" x-show="error" x-text="error"></p>
           <p class="muted" x-show="results && !results.length && !searching">{{ t("No results. Try a different spelling or the English/Japanese title.") }}</p>
@@ -29,13 +31,13 @@
                       @click="use(c)" x-text="busy === c.provider_id ? t('Matching…') : t('Use')"></button>
             </div>
           </template>
-          <h3>{{ t("Or paste a link") }}</h3>
-          <div class="row"><input x-model="url" style="flex:1" placeholder="{{ t('A link to the series on AniList, MangaUpdates or MangaBaka') }}">
+          <h3 x-show="$store.app.providers.length">{{ t("Or paste a link") }}</h3>
+          <div class="row" x-show="$store.app.providers.length"><input x-model="url" style="flex:1" placeholder="{{ t('A link to the series on AniList, MangaUpdates or MangaBaka') }}">
             <button class="btn" :class="{ busy: busy === 'url' }" :disabled="!!busy" @click="applyUrl()"
                     x-text="busy === 'url' ? t('Matching…') : t('Apply')"></button></div>
           <h3>{{ t("Other") }}</h3>
           <div class="row">
-            <button class="btn small" @click="post('auto-match', t('Queued for automatic matching'))">{{ t("Try automatic match again") }}</button>
+            <button class="btn small" x-show="sources.length" @click="post('auto-match', t('Queued for automatic matching'))">{{ t("Try automatic match again") }}</button>
             <button class="btn small" @click="post('unmatch', t('Metadata removed'))">{{ t("Unmatch (use folder name)") }}</button>
             <button class="btn small" @click="post('ignore-match', t('This series won\'t be matched'))">{{ t("Don't match this series") }}</button>
           </div>

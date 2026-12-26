@@ -231,8 +231,11 @@ def test_a_failed_backup_is_told_and_removes_nothing(auto, logged, monkeypatch, 
 
     def damaged(dest, **k):
         manifest = real(dest, **k)
+        with zipfile.ZipFile(dest) as z:
+            info = z.getinfo("mangavibe.db")
         data = bytearray(dest.read_bytes())
-        data[len(data) // 2] ^= 0xFF
+        # inside the database's own bytes: the check doesn't cover every byte of the zip's headers
+        data[info.header_offset + 30 + len(info.filename) + info.compress_size // 2] ^= 0xFF
         dest.write_bytes(data)
         return manifest
 

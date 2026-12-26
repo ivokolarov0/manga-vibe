@@ -2327,7 +2327,9 @@ function seriesController() {
       const s = this.s;
       return { auto: t("Matched automatically · {score}", { score: s.match_confidence != null ? pct(s.match_confidence) : "?" }),
         manual: t("Matched by you"), failed: t("No confident match"), ignored: t("Not matched (your choice)"),
-        unmatched: t("Looking for metadata…") }[s.match_status] || "";
+        // its library may use no metadata source: then nobody is looking
+        unmatched: s.metadata_sources?.length === 0 ? t("Not looked up: no metadata source is used for it") : t("Looking for metadata…"),
+      }[s.match_status] || "";
     },
     tagUrl(name) { return libraryUrl({ genre: name }); },
 
@@ -2709,6 +2711,8 @@ function seriesController() {
 function fixMatch() {
   return {
     s: null, provider: null, q: "", results: null, error: "", searching: false, url: "", busy: false,
+    // the sources of its library (all of them unless the owner picked some); a pasted link can be any source's
+    get sources() { return this.$store.app.providers.filter((p) => this.s?.metadata_sources.includes(p.id)); },
     init() {
       this.$watch("$store.app.fix.open", (open) => open && this.start());
     },
@@ -2728,8 +2732,8 @@ function fixMatch() {
       this.$store.app.providers = providers;
       this.s = s;
       this.q = s.folder_name;
-      this.provider = (providers.find((p) => p.available) || providers[0])?.id;
-      this.search();
+      this.provider = (this.sources.find((p) => p.available) || this.sources[0])?.id;
+      if (this.provider) this.search();
     },
     close() { this.$store.app.fix.open = false; },
     done(msg) {
@@ -2750,7 +2754,7 @@ function fixMatch() {
         this.results = null;
         this.error = e.message;
         // provider offline (e.g. AniList down): try the next one once
-        const other = this.$store.app.providers.find((p) => p.id !== this.provider);
+        const other = this.sources.find((p) => p.id !== this.provider);
         if (fallback && e.status === 503 && other) {  // the message is in the page's language: not by its words
           this.$store.app.providers = await api("/api/providers");
           this.provider = other.id;
@@ -3878,7 +3882,11 @@ function settingsView() {
     scan: {}, scanText: "", scanTimer: null, metaText: "", timers: [],
     metaWorking: false, metaTimer: null, searchingAgain: false,  // pollMeta(), searchAgain()
     searchWith: "",  // the source searchAgain() searches ("": all of them, in their order)
-    get searchSources() { return this.providers.filter((p) => p.enabled); },
+    // the ones to pick from: with a library picked, that library's
+    get searchSources() {
+      const own = this.searchLibraries.find((l) => String(l.id) === this.searchIn)?.metadata_sources;
+      return this.providers.filter((p) => p.enabled && (!own || own.includes(p.id)));
+    },
     searchIn: "",    // ...and the library's id ("": all of them)
     // the libraries to pick from (the libraries plugin's); [] when there's nothing to pick
     get searchLibraries() {

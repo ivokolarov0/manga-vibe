@@ -55,6 +55,8 @@ class Shelf(Base):
     picture_version: Mapped[str | None] = mapped_column(String)
     color: Mapped[str | None] = mapped_column(String)  # "#rrggbb"; None: by its place in the list
     icon: Mapped[str | None] = mapped_column(String)  # one of look.ICONS; None: a coloured dot
+    # the metadata sources (provider plugin ids) its series are searched in; None: all of them, []: none
+    metadata_sources: Mapped[list | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
