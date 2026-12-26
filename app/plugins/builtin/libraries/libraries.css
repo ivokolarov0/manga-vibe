@@ -307,8 +307,9 @@
   }
 }
 
-/* Settings > Accounts (accounts plugin): the libraries an account sees */
-.account-libraries .access-list {
+/* Settings > Accounts (accounts plugin): the libraries an account sees; Settings > Libraries: the metadata
+   sources of one */
+:is(.account-libraries .access-list, .shelf-card .tick-list) {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;

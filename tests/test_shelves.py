@@ -482,6 +482,183 @@ def test_search_metadata_again_in_one_library(client, comics, monkeypatch):
             db.commit()
 
 
+@pytest.fixture
+def searches(monkeypatch):
+    """The metadata worker's queue with nothing taking from it, and the sources that are searched (no network):
+    (worker, [source ids searched])."""
+    import queue
+
+    from app.metadata import service, worker
+
+    monkeypatch.setattr(worker, "_q", queue.Queue())
+    monkeypatch.setattr(worker, "_pending", set())
+    monkeypatch.setattr(worker, "status", {**worker.status, "current": None})
+    monkeypatch.setattr(service, "_down_until", {})
+    searched: list[str] = []
+
+    def search_as(pid):
+        return lambda ctx, query, year=None: searched.append(pid) or []
+
+    for p in service.plugins.providers():
+        monkeypatch.setattr(p, "search", search_as(p.id))
+    return worker, searched
+
+
+def set_sources(client, shelf_id, sources):
+    return client.patch(f"{L}/shelves/{shelf_id}", json={"metadata_sources": sources})
+
+
+def test_a_library_has_its_own_metadata_sources(client, comics, searches):
+    from app.metadata import service
+
+    worker, searched = searches
+    cid, one = shelf_named(client, "comics")["id"], names(client)["Comic One"]
+    every = [p["id"] for p in client.get("/api/providers").json()]
+    assert shelf_named(client, "comics")["metadata_sources"] is None
+    assert client.get(f"/api/series/{one}").json()["metadata_sources"] == every
+
+    assert set_sources(client, cid, ["nope"]).status_code == 400
+    assert set_sources(client, cid, ["mangaupdates"]).status_code == 200
+    assert shelf_named(client, "comics")["metadata_sources"] == ["mangaupdates"]
+    assert client.get(f"/api/series/{one}").json()["metadata_sources"] == ["mangaupdates"]
+    with SessionLocal() as db:
+        s = db.get_one(Series, one)
+        s.match_status = "unmatched"
+        assert service.auto_match(db, s) is False
+        assert searched == ["mangaupdates"]
+        assert service.auto_match(db, s, "anilist") is None and searched == ["mangaupdates"]
+        manga = db.query(Series).filter(Series.library_id != comics).first()
+        assert manga is not None
+        assert [p.id for p in service.ordered_providers(db, manga)] == every  # the other library's: as before
+        db.rollback()
+
+    # Search again leaves out the libraries that don't use the source; when that's all of them it says so
+    url = "/api/metadata/search-again"
+    assert client.post(url, json={"library": cid, "provider": "anilist"}).status_code == 400
+    assert client.post(url, json={"library": cid, "provider": "mangaupdates"}).json()["queued"] == 2
+    assert client.post(url, json={"provider": "anilist"}).status_code in (200, 400)
+    assert one not in {sid for kind, sid in worker._q.queue if kind == "search-again:anilist"}
+
+    assert set_sources(client, cid, "all").status_code == 200
+    assert shelf_named(client, "comics")["metadata_sources"] is None
+    # with the plugin off there are no libraries, so nothing is limited
+    set_sources(client, cid, [])
+    client.put("/api/plugins/libraries", json={"enabled": False})
+    assert client.get(f"/api/series/{one}").json()["metadata_sources"] == every
+
+
+def test_a_library_without_metadata_sources(client, comics, searches):
+    """Its series aren't searched, and aren't something to fix in Needs attention."""
+    from app.metadata import service
+
+    worker, searched = searches
+    cid, ids = shelf_named(client, "comics")["id"], names(client)
+    one, two = ids["Comic One"], ids["Comic Two"]
+    moved = next(sid for title, sid in ids.items() if not title.startswith("Comic"))
+
+    def status(sid):
+        with SessionLocal() as db:
+            return db.get_one(Series, sid).match_status
+
+    def set_status(sid, value):
+        with SessionLocal() as db:
+            db.get_one(Series, sid).match_status = value
+            db.commit()
+
+    before = status(moved)
+    set_status(one, "failed")
+    set_status(two, "manual")
+    set_status(moved, "failed")
+    try:
+        assert set_sources(client, cid, []).status_code == 200
+        assert (status(one), status(two), status(moved)) == ("unmatched", "manual", "failed")
+        move(client, moved, cid)  # one moved there leaves the list too
+        assert status(moved) == "unmatched"
+
+        worker.clear()  # what the scan of the new folder queued before
+        worker.enqueue_unmatched()
+        assert not {one, moved} & {sid for _, sid in worker._q.queue}
+        worker._handle("match", one)  # queued before the sources were taken away
+        assert status(one) == "unmatched" and searched == []
+        assert client.post(f"/api/series/{one}/auto-match").status_code == 400
+        with SessionLocal() as db:  # nor MangaUpdates' link and editions for one matched by hand
+            s = db.get_one(Series, two)
+            assert service.find_secondary(db, s, ["Comic Two"], None) is None
+            assert service.fetch_editions(db, s, "1") is None
+        assert searched == []
+
+        worker.clear()
+        set_sources(client, cid, ["anilist"])  # queued right away, not only after the next scan
+        assert {one, moved} <= {sid for _, sid in worker._q.queue}
+        set_sources(client, cid, [])
+        worker.clear()
+        move(client, moved, 0)  # back to a library with sources
+        queued = {sid for _, sid in worker._q.queue}
+        assert moved in queued and one not in queued
+
+        # the only source picked is switched off: as good as none
+        set_status(one, "failed")
+        client.put("/api/plugins/mangabaka", json={"enabled": False})
+        try:
+            assert set_sources(client, cid, ["mangabaka"]).status_code == 200
+            assert status(one) == "unmatched"
+        finally:
+            client.put("/api/plugins/mangabaka", json={"enabled": True})
+    finally:
+        set_status(moved, before)
+
+
+@pytest.mark.parametrize("confident", [True, False])
+@pytest.mark.parametrize("was", ["unmatched", "failed"])
+def test_sources_taken_away_during_a_search(client, comics, searches, monkeypatch, confident, was):
+    """The answer that comes in afterwards isn't written, neither a match nor "failed"."""
+    from app.metadata import service
+    from app.plugins import Candidate
+
+    cid, one = shelf_named(client, "comics")["id"], names(client)["Comic One"]
+    with SessionLocal() as db:
+        db.get_one(Series, one).match_status = was
+        db.commit()
+
+    def search(ctx, query, year=None):
+        assert set_sources(client, cid, []).status_code == 200
+        title = "Comic One" if confident else "Something Else"
+        return [Candidate(provider_id="1", title=title, data={"title_english": title})]
+
+    anilist = service.provider("anilist")
+    assert anilist is not None
+    monkeypatch.setattr(anilist, "search", search)
+    with SessionLocal() as db:
+        s = db.get_one(Series, one)
+        assert service.auto_match(db, s, "anilist") is None
+        db.commit()
+    with SessionLocal() as db:
+        s = db.get_one(Series, one)
+        assert s.match_status == "unmatched" and s.metadata_source is None and s.title_english is None
+
+
+def test_metadata_sources_hook(client, comics, monkeypatch, caplog):
+    """A plugin's wrong answer is left out; ctx.auto_match says when a series isn't looked up anywhere."""
+    from app.plugins import Context, manager
+
+    one = names(client)["Comic One"]
+    every = client.get(f"/api/series/{one}").json()["metadata_sources"]
+    libraries = manager.get("libraries")
+    assert libraries is not None and every
+    for wrong in (True, "mangaupdates", [1]):
+        caplog.clear()
+        monkeypatch.setattr(libraries, "metadata_sources", lambda ctx, series, wrong=wrong: wrong)
+        assert client.get(f"/api/series/{one}").json()["metadata_sources"] == every
+        assert "metadata_sources gave" in caplog.text
+    monkeypatch.setattr(libraries, "metadata_sources", lambda ctx, series: [])
+    with SessionLocal() as db:
+        s = db.get_one(Series, one)
+        s.match_status = "unmatched"
+        with pytest.raises(ValueError, match="No metadata source"):
+            Context(libraries, db).auto_match(s)
+        db.rollback()
+
+
 def test_a_wrong_clear_library_password_isnt_logged(client, caplog):
     with SessionLocal() as db:
         shelves.clear_from_env(db, "my-real-password")

@@ -31,7 +31,8 @@
               </div>
             </template>
             <p class="muted" x-show="adminLoaded && !providers.some((p) => p.enabled)">{{ t("No metadata sources are enabled. Turn one on in Plugins.") }}</p>
-            <p class="meta-sources-manage"><a href="#/settings/plugins" @click.prevent="go('plugins')">{{ t("Manage in Plugins") }}</a></p>
+            <p class="meta-sources-manage"><a href="#/settings/plugins" @click.prevent="go('plugins')">{{ t("Manage in Plugins") }}</a><template x-if="$store.app.admin && $store.libraries?.list.length"><span> ·
+              <a href="#/settings/shelves" @click.prevent="go('shelves')">{{ t("Choose the sources of each library") }}</a></span></template></p>
           </div>
           <label x-field class="setting-row"><span class="label"><span>{{ t("Find metadata automatically") }}</span><small>{{ t("For new series after each scan") }}</small></span>
             <select x-model="st.auto_match" @change="save('auto_match')"><option value="true">{{ t("On") }}</option><option value="false">{{ t("Off") }}</option></select></label>

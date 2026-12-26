@@ -411,6 +411,10 @@ msgstr ""
 msgid "All shortcuts"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "All sources"
+msgstr ""
+
 #: app/web/templates/ui/macros.html
 msgid "All sources, in order"
 msgstr ""
@@ -1037,6 +1041,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/series_page/templates/views/series.html
 msgid "Choose another"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Choose the sources of each library"
 msgstr ""
 
 #: app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
@@ -2741,6 +2749,14 @@ msgstr ""
 msgid "Its keys ({keys}) are taken from {actions}."
 msgstr ""
 
+#: app/api/series.py
+msgid "Its library doesn't use any metadata source."
+msgstr ""
+
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "Its library doesn't use any metadata source. You can still paste a link."
+msgstr ""
+
 #: app/plugins/builtin/libraries/__init__.py
 msgid "Its library is gone, or this account may not see it"
 msgstr ""
@@ -2755,6 +2771,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "its reading progress, metadata and poster"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Its series are only looked up in the ticked ones"
 msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
@@ -3335,8 +3355,16 @@ msgstr ""
 msgid "Metadata removed"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "Metadata sources"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Metadata sources not reachable; retrying at {time}"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Metadata sources of {name}"
 msgstr ""
 
 #: app/api/setting_rules.py
@@ -3723,7 +3751,7 @@ msgstr ""
 msgid "No metadata"
 msgstr ""
 
-#: app/api/series.py app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/api/series.py app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "No metadata sources are enabled. Turn one on in Plugins."
 msgstr ""
 
@@ -3775,6 +3803,10 @@ msgstr ""
 msgid "No series yet. The first scan may still be running; see Settings."
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "No sources"
+msgstr ""
+
 #: app/spines.py
 msgid "No spine picture"
 msgstr ""
@@ -3819,6 +3851,10 @@ msgstr ""
 msgid "None in use"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "None: its series aren't looked up. Fix match still takes a link."
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
 msgid "Normal"
 msgstr ""
@@ -3861,6 +3897,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "Not installed"
+msgstr ""
+
+#: app/web/static/js/app.js
+msgid "Not looked up: no metadata source is used for it"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -5488,7 +5528,7 @@ msgid "Separate libraries (Manga, Comics...) on Home and in the sidebar"
 msgstr ""
 
 #: app/plugins/builtin/libraries/__init__.py
-msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode and an optional password each. Built in."
+msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode, metadata sources and an optional password each. Built in."
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -6278,6 +6318,14 @@ msgid "The last chapter must be after the first one"
 msgstr ""
 
 #: app/api/series.py
+msgid "The libraries of the series without a match don't use any metadata source."
+msgstr ""
+
+#: app/api/series.py
+msgid "The libraries of the series without a match don't use this source."
+msgstr ""
+
+#: app/api/series.py
 msgid "The Libraries plugin is switched off."
 msgstr ""
 
@@ -6947,6 +6995,10 @@ msgstr ""
 msgid "Unknown icon"
 msgstr ""
 
+#: app/plugins/builtin/libraries/api.py
+msgid "Unknown metadata source"
+msgstr ""
+
 #: app/api/series.py
 msgid "Unknown reader mode"
 msgstr ""
@@ -7393,6 +7445,10 @@ msgstr ""
 
 #: app/web/static/js/bookcase.js
 msgid "Where it shows more"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Where its series are looked up. All are ticked, so new sources are used too."
 msgstr ""
 
 #: app/web/static/js/app.js
