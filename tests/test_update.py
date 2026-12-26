@@ -2,7 +2,10 @@
 
 import io
 import json
+import os
 import sqlite3
+import subprocess
+import sys
 import tarfile
 from pathlib import Path
 
@@ -70,6 +73,35 @@ def downloader(files):
         updater._extract(buf.getvalue(), dest)
 
     return download
+
+
+def test_run_while_stdin_is_being_read(tmp_path):
+    """The desktop apps read the launcher's pipe on stdin all the time. On Windows a Python that inherited it
+    hung while starting, so every update failed after 120 seconds."""
+    script = tmp_path / "app_like.py"
+    script.write_text(
+        "import sys, threading, time\n"
+        "from pathlib import Path\n"
+        "from app import updater\n"
+        "threading.Thread(target=sys.stdin.readline, daemon=True).start()\n"
+        "time.sleep(0.5)\n"
+        "print(updater._run([sys.executable, '-c', 'print(\"started\")'], cwd=Path.cwd(), timeout=15), flush=True)\n"
+        "import os; os._exit(0)\n"
+    )
+    env = {**os.environ, "PYTHONPATH": str(ROOT), "DATA_DIR": str(tmp_path / "data")}
+    p = subprocess.Popen(
+        [sys.executable, str(script)],
+        cwd=tmp_path,
+        env=env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    assert p.stdin and p.stdout
+    with p:  # stdin stays open until the output has ended, as the launcher's does
+        out = p.stdout.read()
+    assert out.strip() == "started"
 
 
 def test_needs_new_image(image):

@@ -608,7 +608,9 @@ def _extract(data: bytes, dest: Path) -> None:
 
 
 def _run(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, timeout: float = 900) -> str:
-    p = subprocess.run(cmd, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)
+    # No stdin: in the desktop apps ours is the launcher's pipe, which a thread is always reading
+    # (_stop_when_asked in main.py). On Windows a Python that inherits it hangs while it starts.
+    p = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout)
     if p.returncode != 0:
         tail = "\n".join((p.stderr or p.stdout).strip().splitlines()[-8:])
         raise RuntimeError(tail or f"exit code {p.returncode}")
