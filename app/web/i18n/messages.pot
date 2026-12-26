@@ -3713,7 +3713,7 @@ msgstr ""
 msgid "Newest first"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/web/templates/ui/macros.html
 msgid "Next"
 msgstr ""
 
@@ -3733,7 +3733,7 @@ msgstr ""
 msgid "Next month"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/keys.js app/web/static/js/reader.js
+#: app/web/static/js/keys.js app/web/static/js/reader.js app/web/templates/ui/macros.html
 msgid "Next page"
 msgstr ""
 
@@ -4497,7 +4497,7 @@ msgstr ""
 msgid "Page {page} of {pages}"
 msgstr ""
 
-#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/libraries/settings.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/ui/macros.html
 msgid "Pages"
 msgstr ""
 
@@ -4765,7 +4765,7 @@ msgstr ""
 msgid "Preview on"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html
+#: app/web/templates/ui/macros.html
 msgid "Previous"
 msgstr ""
 
@@ -4781,7 +4781,7 @@ msgstr ""
 msgid "Previous month"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/keys.js app/web/static/js/reader.js
+#: app/web/static/js/keys.js app/web/static/js/reader.js app/web/templates/ui/macros.html
 msgid "Previous page"
 msgstr ""
 
@@ -6741,6 +6741,10 @@ msgstr ""
 msgid "There is no such icon"
 msgstr ""
 
+#: app/api/attention.py
+msgid "There's no such list"
+msgstr ""
+
 #: app/web/templates/sheets/library.html
 msgid "These appear once series have metadata."
 msgstr ""
@@ -6865,6 +6869,10 @@ msgstr ""
 
 #: app/api/menu.py
 msgid "This link isn't there any more"
+msgstr ""
+
+#: app/api/attention.py
+msgid "This list couldn't be loaded. The log says why."
 msgstr ""
 
 #: app/api/series.py

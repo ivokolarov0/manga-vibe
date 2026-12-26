@@ -4,7 +4,7 @@
     {{ library_card() }} (the card view inside the page's link, which does multi-select). Keep the slots
     library-tools, library-filters, select-menu and library-end. A plugin's page can
     {% extends "@library-page/views/library.html" %} and change a block. -#}
-{% from "ui/macros.html" import library_card with context %}
+{% from "ui/macros.html" import library_card, pager with context %}
     <div class="library-page-view" x-data="libraryPage()">
       {% block head %}
       <!-- the redesign (#303): a big title (the library picked in the sidebar, with the Libraries plugin) and
@@ -185,17 +185,7 @@
         <span x-text="t('Could not load the library: {error}', { error: failed })"></span>
         <button class="btn small" @click="retry()">{{ t("Try again") }}</button>
       </div>
-      <nav class="pager" x-show="paged && pages() > 1" x-cloak aria-label="{{ t('Pages') }}">
-        <button class="pager-step" :disabled="page <= 1" @click="goPage(page - 1)" aria-label="{{ t('Previous page') }}"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg><span> {{ t("Previous") }}</span></button>
-        <template x-for="(n, i) in pageNums" :key="i + '-' + n">
-          <span class="pager-item">
-            <span class="pager-gap" x-show="n === '…'">…</span>
-            <button x-show="n !== '…'" :class="{ on: n === page }" :aria-current="n === page ? 'page' : null"
-                    @click="goPage(n)" x-text="n"></button>
-          </span>
-        </template>
-        <button class="pager-step" :disabled="page >= pages()" @click="goPage(page + 1)" aria-label="{{ t('Next page') }}"><span>{{ t("Next") }} </span><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
-      </nav>
+      {{ pager("paged && pages() > 1") }}
       <div class="empty" x-show="total === 0" x-cloak>
         <svg class="ic" aria-hidden="true"><use :href="params.toString() ? '#i-search' : '#i-books'"/></svg>
         <span x-text="emptyText"></span>
