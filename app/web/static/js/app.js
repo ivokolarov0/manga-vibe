@@ -347,7 +347,7 @@ document.addEventListener("alpine:init", () => {
     const view = parts[0] || "home";
     if (view === "read") Reader.open(+parts[1], params.get("page"),
       lastView === "read" ? undefined : lastView !== null);  // next book: keep where the reader was opened from
-    else Reader.close()?.then(() => app.progressDirty++);  // pages refresh once the server has the progress
+    else readerClosed(Reader.close());
     if (view !== lastView) {  // filter changes stay on the library: keep the sheet open
       app.sheet = null;
       app.folderPicker = false;
@@ -530,6 +530,27 @@ window.MangaVibeApp = {
   /* the app is back on screen after `away` ms (it doesn't always say so to the page itself) */
   resumed: (away) => cameBack(away),
 };
+
+/* The reader closed (#643): the pages show the places it got to at once (ReadPlaces, js/places.js), and load
+   again once every save is answered. What the server says then stays, e.g. a newer place from another device.
+   The places it didn't take (a save failed, or it kept another device's) are taken back first: that load may
+   fail too.
+   unsaved: the places while their saves are on their way. The page the reader closes onto may load meanwhile,
+   and get an answer from before a save: it shows them on top of that. A new array each time it changes, so a
+   load that was under way then can tell its answer is old (another one follows). */
+let unsaved = [], placeKey = 0;
+function readerClosed(left) {
+  if (!left) return;  // it wasn't open
+  const mine = unsaved = left.places;
+  for (const p of mine) p.key = ++placeKey;
+  const pages = ["series", "home", "continue"].map((k) => Alpine.store(k));
+  if (mine.length) pages.forEach((p) => p.showPlaces(mine));
+  left.lost.then((lost) => {
+    if (unsaved === mine) unsaved = [];
+    if (lost.length) pages.forEach((p) => p.dropPlaces(lost));
+    Alpine.store("app").progressDirty++;
+  });
+}
 
 /* Back on screen (#430): another device may have read on meanwhile. The open reader checks where (and goes
    there); other pages load their progress again after a while away, so Continue opens the right book. */
@@ -2106,6 +2127,8 @@ async function removePluginUi(id) {
 /* MangaVibe.continue (Plugin API 19): what's in progress, for the Continue reading view (the view:continue
    plugin's; built in: app/plugins/builtin/continue_page). Loads by itself while that page is shown. */
 function continueController() {
+  const layer = ReadPlaces.layer(ReadPlaces.cards, (items) => items);  // with the reader's places on top (readerClosed)
+  let asked = 0;  // the number of the newest load: an older one's answer is dropped
   return {
     items: null,  // GET /api/continue-reading: the series in progress, the last read first; null until loaded
     init() {
@@ -2118,8 +2141,13 @@ function continueController() {
     async load() {
       if (Alpine.store("app").view !== "continue") return;
       document.title = t("Continue reading");
-      this.items = await api(`/api/continue-reading?${scopeParam()}`).catch(() => this.items);
+      const mine = ++asked, saving = unsaved;
+      const items = await api(`/api/continue-reading?${scopeParam()}`).catch(() => null);
+      if (!items || mine !== asked || saving !== unsaved) return;
+      this.items = layer.loaded(items, unsaved);
     },
+    showPlaces(places) { this.items = layer.add(places); },
+    dropPlaces(lost) { this.items = layer.drop(lost); },
   };
 }
 
@@ -2130,6 +2158,8 @@ function continueController() {
    newest 10 each; the empty ones are left out. Loads by itself while Home is shown, and again when what it
    shows may have changed (the reader closed, another library, a series matched). */
 function homeController() {
+  const layer = ReadPlaces.layer(ReadPlaces.sections,  // with the reader's places on top (readerClosed)
+    (rows) => rows.filter((r) => r.kind === "series").flatMap((r) => r.items));
   return {
     sections: null,  // [{ id, plugin, title, kind ("series" | "tiles"), layout, see_all, items }]; null until loaded
     failed: "",      // why the last load failed, else ""
@@ -2146,19 +2176,25 @@ function homeController() {
     async load() {
       if (Alpine.store("app").view !== "home") return;
       document.title = t("Home");
+      const saving = unsaved;
       const mine = ++this.asked;  // e.g. two library tabs picked quickly: only the last one's answer counts
       try {
         // everything the person may see, not the library picked on the Library page (no list scope): Home
         // is across the libraries, its Libraries row opens one (a locked one stays out all the same)
         // (tz: a row of the person's own may filter by day, as the library does)
         const r = await api("/api/home" + (TIME_ZONE ? `?tz=${encodeURIComponent(TIME_ZONE)}` : ""));
-        if (mine !== this.asked) return;
+        if (mine !== this.asked || saving !== unsaved) return;
         this.allHidden = !!r.all_hidden;
-        // the same rows again (e.g. back from a series): left as they are, so nothing is drawn again
-        if (JSON.stringify(r.sections) !== JSON.stringify(this.sections)) this.sections = r.sections;
+        this.show(layer.loaded(r.sections, unsaved));
         this.failed = "";
       } catch (e) { if (mine === this.asked && this.sections === null) this.failed = e.message; }
     },
+    show(sections) {
+      // the same rows again (e.g. back from a series): left as they are, so nothing is drawn again
+      if (JSON.stringify(sections) !== JSON.stringify(this.sections)) this.sections = sections;
+    },
+    showPlaces(places) { this.show(layer.add(places)); },
+    dropPlaces(lost) { this.show(layer.drop(lost)); },
     get emptyText() {
       if (this.allHidden) return t("Every row of Home is hidden. Show them again in Settings → Display → Home page.");
       // a plugin may know why (e.g. libraries: this one is locked), as on the library page
@@ -2250,10 +2286,18 @@ function seriesController() {
       if (seq !== loadSeq) return;
       // null on the Files tab and when it couldn't be loaded: never an older one, maybe another series'
       Object.assign(this, { s, books, tab, bookcase, bookcaseError });
+      this.showPlaces(unsaved);
       this.watchVolumes(seq);
       this.watchBadges(true);
       document.title = s.title;
       this.loads++;
+    },
+    // where the reader got to, before the server has it (readerClosed)
+    showPlaces(places) { if (this.s) ReadPlaces.series(this.s, this.books, places); },
+    // the server doesn't have these. On the page, the load that follows shows the truth, or why it can't; elsewhere
+    // nothing loads until it's opened again, which then starts from "Loading…", not from the wrong progress
+    dropPlaces(lost) {
+      if (Alpine.store("app").view !== "series" && lost.some((p) => p.series_id === this.s?.id)) Object.assign(this, { s: null, books: [], bookcase: null });
     },
     reload() { this.loadedFor = null; return this.load(); },
     // the bookcase's items with their books in place of the ids (the books as `books` has them, so

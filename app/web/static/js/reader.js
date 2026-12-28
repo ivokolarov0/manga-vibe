@@ -20,7 +20,11 @@ const R = { book: null, page: 0, from: 0, mode: "paged", saveTimer: null, wake: 
   // reading on several devices (#430): the newest place saved in the series this reader knows of (sent with
   // its saves), staying on an older page another device read past (saves then only move forward), the book
   // to open that way next, and the check for another device's reading while it runs
-  since: null, stay: false, stayNext: null, checking: null, checkedAt: 0 };
+  since: null, stay: false, stayNext: null, checking: null, checkedAt: 0,
+  // for the pages behind the reader when it closes (#643): the open book's place as it was opened, whether a
+  // save has changed it since, the places reached in the books read before it, and each book's newest saves
+  // (keepSave)
+  was: null, changed: false, places: [], saves: new Map() };
 // this tab's (or app's) id, saved with its progress: another device's place isn't overwritten by an old page
 // (#430). One per tab, so two tabs of one browser keep each other's place too; kept for the tab's life
 // (sessionStorage), so a reload is still the same one.
@@ -303,16 +307,18 @@ function openPluginReader(el, book, startPage) {
       R.page = Math.max(0, Math.min(+page || 0, book.page_count - 1));
       if (completed === null) return saveProgress();
       cancelSave();
-      return api(`/api/books/${book.id}/progress`, { method: "PUT",
-        body: { page: R.page, completed, reader: true, device: DEVICE, since: R.since } })
-        .then((p) => {
-          book.completed = p.completed;
-          // marked unread, the place is gone (no updated_at): the newest one left in the series instead. Never
-          // nothing: with no `since`, every other device's place would count as new (#430)
-          const since = p.updated_at || p.read_at;
-          if (p.saved && since && R.book === book) R.since = since;
-          return p;
-        });
+      book.completed = completed;  // already now: the reader may close before the answer (placeRead)
+      const sent = api(`/api/books/${book.id}/progress`, { method: "PUT",
+        body: { page: R.page, completed, reader: true, device: DEVICE, since: R.since } });
+      keepSave(book, sent.catch(() => null), true);
+      return sent.then((p) => {
+        book.completed = p.completed;
+        // marked unread, the place is gone (no updated_at): the newest one left in the series instead. Never
+        // nothing: with no `since`, every other device's place would count as new (#430)
+        const since = p.updated_at || p.read_at;
+        if (p.saved && R.book === book) savedAt(since);
+        return p;
+      });
     },
     leave: () => leaveReader(),
     openBook: (which, page = null) => openBook(which, page),
@@ -440,10 +446,12 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   const panel = again ? R.panel : null;
   const focused = again && inChrome(document.activeElement) ? document.activeElement.id : "";
   R.panel = null;
+  if (R.own) { ownCall("close"); R.own = null; }  // another book after one a plugin's reader showed
   // a page turned a moment ago (a chapter button right after) is still saved for the book before
   if (R.saveTimer) saveProgress(true);
-  if (R.own) { ownCall("close"); R.own = null; }  // another book after one a plugin's reader showed
   if (R.img) { imgCall("close"); R.img = null; }
+  const place = placeRead();
+  if (place) R.places.push(place);
   // no book shown while it loads (or if it can't be shown): what's still on its way for the one before (a
   // save, the check for another device's reading) is dropped, and doesn't take the reader back there (#430)
   R.book = null;
@@ -472,7 +480,8 @@ async function openReader(bookId, startPage, cameFromApp = R.cameFromApp) {
   if (book.error) { el.innerHTML = `<div class="endcard"><p>${esc(t(book.error))}</p>
     <a class="btn" href="#/series/${book.series_id}">${esc(t("Back"))}</a></div>`; return; }
   // the newest place in the series as of now; staying on an older page than another device's (#430)
-  Object.assign(R, { since: book.read_at, stay, checkedAt: performance.now() });
+  Object.assign(R, { since: book.read_at, stay, checkedAt: performance.now(),
+    was: { page: book.page, completed: book.completed }, changed: false });
   if (book.reader || PLUGIN_FORMATS.includes(book.format)) return openPluginReader(el, book, startPage);
   Object.assign(R, { book, mode: book.reader_mode === "vertical" ? "vertical" : "paged",
     page: startPage !== null ? +startPage : (book.completed ? 0 : book.page) });
@@ -1758,28 +1767,76 @@ document.addEventListener("pointerout", (e) => {
   restartHideTimer();
 }, true);
 
-/* with `now`, returns a promise that settles once the server has the page (never rejects) */
+/* a save was kept: its time is the newest place's now. One that changed nothing has the time it had before */
+function savedAt(at) {
+  if (!at) return;
+  if (!R.since || at > R.since) R.changed = true;
+  R.since = at;
+}
+
+/* the place reached in the open book, for the pages behind the reader to show before the server has it
+   (ReadPlaces, js/places.js, #643). Null when they have nothing new to show: nothing was read, or it isn't
+   where reading goes on (staying on an older page than another device's, or that device's place is elsewhere) */
+function placeRead() {
+  const { book, was, page } = R;
+  if (!book || !was || R.stay) return null;
+  // as the server has it: the last page finishes a book, but a text book's reader says when it's read
+  const completed = book.completed
+    || (!PLUGIN_FORMATS.includes(book.format) && book.page_count > 0 && page >= book.page_count - 1);
+  if (page === was.page && completed === was.completed && !R.changed) return null;
+  return { series_id: book.series_id, book_id: book.id, label: book.label, page, page_count: book.page_count,
+           completed, done: completed - was.completed,  // 1: finished just now, -1: unread again
+           hidden: book.hidden, after: book.after };
+}
+
+/* a save on its way (a promise: the server's answer, null when it failed), for lostPlaces() when the reader
+   closes: the newest of each book, and the newest that marked it read or unread (`mark`), as a save of a page
+   after that doesn't make up for it */
+function keepSave(book, sent, mark = false) {
+  const s = R.saves.get(book.id) || { series: book.series_id, last: null, mark: null };
+  R.saves.set(book.id, { ...s, last: sent, mark: mark ? sent : s.mark });
+  return sent;
+}
+
+/* once all the books' saves are answered: which of these places the server doesn't have. Those of a book whose
+   save failed, and a whole series' when it kept another device's place there: reading goes on elsewhere */
+async function lostPlaces(places, saves) {
+  const failed = new Set(), kept = new Set();
+  await Promise.all([...saves].map(async ([id, s]) => {
+    const [last, mark] = await Promise.all([s.last, s.mark]);
+    if (!last || (s.mark && !mark)) failed.add(id);
+    if (last?.kept) kept.add(s.series);
+  }));
+  return places.filter((p) => failed.has(p.book_id) || kept.has(p.series_id));
+}
+
+/* with `now`, returns a promise that settles once the server has the page: its answer, or null when the save
+   failed (never rejects) */
 function saveProgress(now = false) {
   cancelSave();
   const book = R.book, page = R.page;
-  if (!book) return Promise.resolve();
+  if (!book) return Promise.resolve({});
   // keepalive: the save survives the page closing. Only then, with a service worker: Firefox doesn't pass
   // keepalive requests to it, and it keeps reading done with no connection (or the server out of reach)
   // until it's back (Offline reading, #406)
   // device and since: a page older than one another device saved meanwhile isn't kept (#430); staying on
   // such a page (R.stay), only further pages are
   const body = JSON.stringify({ page, reader: true, device: DEVICE, since: R.since, only_forward: R.stay });
-  const send = () => fetch(`/api/books/${book.id}/progress`, { method: "PUT",
+  const send = () => keepSave(book, fetch(`/api/books/${book.id}/progress`, { method: "PUT",
     keepalive: document.visibilityState === "hidden" || !navigator.serviceWorker?.controller,
     headers: { "Content-Type": "application/json" }, body })
     .then((r) => (r.ok ? r.json() : null))
     .then((p) => {
-      if (!p || R.book !== book) return;
+      if (!p || R.book !== book) return p;
       // its own save: the newest place now (and read past the other device's: pages back are saved again)
-      if (p.saved && p.updated_at) Object.assign(R, { since: p.updated_at, stay: false });
-      else if (p.kept) goElsewhere(book, p);  // another device read further: go there
+      if (p.saved && p.updated_at) {
+        savedAt(p.updated_at);
+        R.stay = false;
+        book.completed ||= p.completed;  // a page never makes a book unread; only a text book's reader does
+      } else if (p.kept) goElsewhere(book, p);  // another device read further: go there
+      return p;
     })
-    .catch(() => {});
+    .catch(() => null));
   if (now) return send();
   R.saveTimer = setTimeout(() => { R.saveTimer = null; send(); }, 700);
 }
@@ -1816,13 +1873,19 @@ function goElsewhere(book, r) {
   const m = r.moved;
   if (!m) return;
   cancelSave();  // the old page here isn't saved
+  // nor do the books read before it say where reading goes on in the series (placeRead)
+  R.places = R.places.filter((p) => p.series_id !== book.series_id);
+  R.saves.delete(book.id);  // the refused save is dealt with: what's read after this counts (lostPlaces)
   const from = R.page;
   const here = m.book_id === book.id;
   const stay = { label: here ? t("Stay on page {page}", { page: from + 1 })
                              : t("Stay on {book}, page {page}", { book: book.label, page: from + 1 }),
                  run: () => (R.book?.id === book.id ? jumpTo(book, from, true) : reopenAt(book, from, true)) };
   if (here) jumpTo(book, m.page, false);
-  else reopenAt({ id: m.book_id, keep: book.keep }, m.page, false);
+  else {
+    R.was = null;  // the old page here isn't a place to show either (placeRead)
+    reopenAt({ id: m.book_id, keep: book.keep }, m.page, false);
+  }
   toast(here ? t("Moved to page {page}: read on another device", { page: m.page + 1 })
              : t("Moved to {book}, page {page}: read on another device", { book: m.label, page: m.page + 1 }),
         10000, "", stay);
@@ -1895,15 +1958,21 @@ function leaveReader() {
   else location.replace(R.book ? `#/series/${R.book.series_id}` : "#/");
 }
 
-/* returns the final progress save (a promise), or nothing if the reader wasn't open */
+/* nothing if the reader wasn't open, else { places, lost } (#643): the places reached in the books read since the
+   reader opened, in that order, and a promise that settles once every save is answered (never rejects): the
+   ones of them the server doesn't have (lostPlaces) */
 function closeReader() {
   if ($("#reader").hidden) return;
-  const saved = saveProgress(true);
+  if (R.own) { ownCall("close"); R.own = null; }  // first: it may save where it was, or that the book is read
+  saveProgress(true);
+  const last = placeRead();
+  const places = last ? [...R.places, last] : R.places;
+  const lost = lostPlaces(places, R.saves);
+  Object.assign(R, { places: [], was: null, saves: new Map() });
   R.wake?.release?.().catch(() => {});
   androidApp?.readerState(false, false);
   sayStop();
   S.key = null;
-  if (R.own) { ownCall("close"); R.own = null; }
   if (R.img) { imgCall("close"); R.img = null; }
   ovReset(null);
   R.book = null;
@@ -1915,7 +1984,7 @@ function closeReader() {
   $("#reader").innerHTML = "";
   document.body.style.overflow = "";
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  return saved;
+  return { places, lost };
 }
 
 document.addEventListener("keydown", (e) => {
