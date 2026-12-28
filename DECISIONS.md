@@ -668,7 +668,7 @@ Choices made where the spec was open. Newest at the bottom.
   paused, then `Alpine.initTree` box by box. With the watcher, one failing x-for stopped every other box
   from being set up. Slots inside a repeated part (a folder's row) are filled in the shown copies and in
   their `<template>`.
-- **The grid's load key includes `listsDirty`** instead of clearing the key to force a reload: clearing
+- **The grid's load key includes how often the lists changed** (`changes.lists`) instead of clearing the key to force a reload: clearing
   it let two loads of the same page run at once and add the same series twice.
 
 ## Accounts (Plugin API 9)
@@ -1061,7 +1061,7 @@ Plugin API version, and the app works after every one.
 
 - **The logic moved out first.** `seriesView()` mixed loading, actions and display. Now
   `MangaVibe.series` (an Alpine store, `seriesController()` in app.js) has the data and every action, and
-  loads what the route shows by itself (an `Alpine.effect` on the route and `progressDirty`). A page of
+  loads what the route shows by itself (an `Alpine.effect` on the route, and `onDataChanged()`). A page of
   one's own can't get marking read or deleting a folder wrong: it calls them.
 - **Actions return, they don't open things.** What's on screen (the ⋯ menu, dialogs, "show more", the
   number form) is the view's: `deleteInfo()` then `delete()`, `numbersForm()` then `saveNumbers()` (true
@@ -3002,6 +3002,15 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **A failed load over cards that are already there says nothing**, as on Home: they're still right, or nearly.
   Another library's aren't, so those go as soon as it's picked (or locked), as on the library page.
 - **The error stays while it's tried again**, with a spinner on its button: hidden, the button would lose the focus.
+- **Who changes something says what, not who should reload** (`dataChanged()`, `js/changes.js`: series, progress, lists,
+  settings). Before, each place had to know which page's flag to set, and the series page was forgotten: matched in
+  Needs attention, it still showed the old match when opened again.
+- **The library has the changes in its load key**, so an answer from before one is dropped, and a setting that doesn't
+  change the list doesn't reload it.
+- **An open series page doesn't reload for "series"**: that's nearly always its own doing (e.g. the favorite button,
+  which shows at once), and it loads again itself where that's needed.
+- **`$store.app.libraryDirty` and `progressDirty` still work**: the Remote control plugin counts them up. Notifications
+  keep their own counter (`notifDirty`), as nothing but their panel and page shows them.
 
 ## Where an unlocked library stays hidden (#636)
 

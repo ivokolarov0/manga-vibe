@@ -1049,6 +1049,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `setListScope(pluginId, params)` | query parameters for every list's API call (grid, tags, Continue), e.g. `{ shelf: 3 }`, for your `series_filter()` to read. The lists reload. Taken away when the plugin is switched off. Needs attention and its count don't have them since Plugin API 114: see `attention_part()` |
 | `listScope()` | what every plugin adds to the lists' API calls (above), as `URLSearchParams`, e.g. `shelf=3`: send it with a call of your own that should see the same series (the Random manga plugin picks from the library shown). Plugin API 28 |
 | `listsChanged()` | the same lists show something else now (e.g. a library was unlocked): they reload |
+| `changed(kind)` | your plugin changed something on the server, so the pages that show it load it again: `"series"` (series or books added, deleted, matched, edited or marked read), `"progress"` (reading went on somewhere else), `"settings"` (the app's settings or a library's) or `"lists"` (the same as `listsChanged()`). A series page that's open loads again for `"progress"` and `"settings"`; for the others call `MangaVibe.series.reload()` if it shows what you changed. Plugin API 117 |
 | `settingsPage(pluginId, key, label, icon, at, { personal, category })` | a page of your own in Settings at `#/settings/<key>`, at place `at` among the pages (0: first). `icon` is the name of a built-in icon (`"users"`, see Icons below) or any character, e.g. an emoji. `category`: the card on Settings' overview it's listed in (see [Settings' categories](#settings-categories)), Plugins when left out. Call it in `start`; it goes away when the plugin is switched off |
 | `page()` | the key of your page that's open (`#/p/<key>`, see [A page of its own](#a-page-of-its-own)), or `null`; reactive in markup, e.g. a Sidebar entry's `:aria-current="MangaVibe.page() === 'notes' ? 'page' : null"`. Plugin API 66 |
 | `denied(error, retry)` | used by the app when the server answered 403: the `denied` event gets the answer's `detail` |
@@ -2004,7 +2005,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 116 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 117 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 
