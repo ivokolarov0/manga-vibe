@@ -2955,6 +2955,18 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   metadata, also for a selection in the library). Not all at once after the update: that would be hours of requests and
   would change every series' tags unasked.
 
+## Genres, tags and authors in lower case (Plugin API 123)
+
+- **Kept in lower case, not only shown so**: sites write "Isekai", "isekai" and "ISEKAI", and each was a filter of its
+  own. The models do it (`Tag.name`, `Series.authors`), so a match, the Edit dialog and a plugin all get the same.
+- **Authors too**, the owner's choice: one rule for every name in the filters. Roles and titles stay as given.
+- **Migration 35 puts the existing ones together**: the oldest tag of a name keeps its row and gets the others' series.
+  One that was both the owner's own (custom) and a site's becomes the site's, or no refresh could take it off again.
+- **A filter says that its names are in lower case** (`lower_case` in the library-query schema), so a plugin doing that
+  job with names of its own keeps its capitals.
+- **Older links and saved searches still work**: the filters' names are read in lower case, on the page and the server.
+- **Only the case**: "Hisamu Oto" and "OTO Hisamu" stay two people, as nothing says which part is the family name.
+
 ## Plugins per library
 
 - **What's kept is the plugins that are off** (`shelf.plugins_off`, #649), so a new plugin and a new library start with

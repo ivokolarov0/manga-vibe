@@ -13,7 +13,7 @@ from app import config
 from app.db import get_setting
 from app.i18n import t
 from app.metadata import combine, http, matcher, rating
-from app.models import Link, Series, SeriesMeta, SeriesSource, SeriesTag, Tag
+from app.models import Link, Series, SeriesMeta, SeriesSource, SeriesTag, Tag, lower_names
 from app.plugins import Candidate, Context, Plugin, manager as plugins
 from app.posters import PosterError, remove_poster, save_poster_bytes
 from app.times import now
@@ -322,7 +322,7 @@ def _forget_filled(series: Series, main: dict, other: dict) -> None:
             continue
         if f == "synonyms":
             series.synonyms = [x for x in series.synonyms or [] if x not in other[f]]
-        elif getattr(series, f) == other[f]:
+        elif getattr(series, f) == (lower_names(other[f]) if f == "authors" else other[f]):
             setattr(series, f, _blank(f))
             if f in ("title_romaji", "title_english"):
                 series.sort_title = (series.title_romaji or series.title_english or series.folder_name).lower()
@@ -498,7 +498,7 @@ def set_meta(series: Series, source: str | None, extra: Any) -> None:
 
 
 def set_tags(db: Session, series: Series, genres: Iterable[str], tags: Iterable[dict]) -> None:
-    """Replace provider genres/tags; the owner's custom tags are kept."""
+    """Replace provider genres/tags; the owner's custom tags are kept. Names are kept in lower case."""
     custom = {tid for (tid,) in db.query(Tag.id).filter_by(kind="custom")}
     old = db.query(SeriesTag).filter(SeriesTag.series_id == series.id)
     if custom:
@@ -506,14 +506,14 @@ def set_tags(db: Session, series: Series, genres: Iterable[str], tags: Iterable[
     old.delete()
     db.flush()
     items = [("genre", {"name": g}) for g in genres] + [("tag", t) for t in tags]
-    names = {item["name"].strip() for _, item in items} - {""}
+    names = {item["name"].strip().lower() for _, item in items} - {""}
     existing = {t.name: t for t in db.query(Tag).filter(Tag.name.in_(names))} if names else {}
     seen: set[str] = set()
     for kind, item in items:
-        name = item["name"].strip()
-        if not name or name.lower() in seen:
+        name = item["name"].strip().lower()
+        if not name or name in seen:
             continue
-        seen.add(name.lower())
+        seen.add(name)
         tag = existing.get(name)
         if tag is None:
             tag = Tag(name=name, kind=kind)

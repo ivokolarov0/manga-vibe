@@ -1042,7 +1042,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `kit` | the UI kit's pieces: `kit.extend(pluginId, name, fn)` and `kit.define(pluginId, name, piece)` change one (e.g. every dialog) while your plugin is on, `kit.get(name)`, `kit.names()`. See [UI-KIT.md](UI-KIT.md). Plugin API 31 |
 | `libraryFilters()` | the library page's query (filters, sort, page) as `URLSearchParams`; reactive in Alpine |
 | `filterQuery(params)` | just its filters and sort, in a fixed order (`""` when none are on), to compare two. Which parameters count is the [library-query plugin's](#the-library-query-job) (Plugin API 16) |
-| `filterLabels(query)` | short labels for them: `["Isekai", "not Horror", "Reading"]` |
+| `filterLabels(query)` | short labels for them: `["isekai", "not horror", "Reading"]`. Genres, tags and authors are in lower case since Plugin API 123, here and in `filterQuery()` |
 | `showLibrary(params)` | show the library page with these filters |
 | `on(pluginId, event, fn)` | listen to the app (events below); only while your plugin is on |
 | `worksOn(pluginId, item)` | whether the plugin is on for this series' library (see [Off for some libraries](#off-for-some-libraries)). `item`: a series (the page's or a card's), a book (`GET /api/books/<id>`) or `reader.where()`. Plugin API 113 |
@@ -1442,6 +1442,7 @@ grid, the quick buttons, saved searches and `MangaVibe.filterLabels()` are all b
 | kind `letter`, `text` | the Starts with group (`letter=a`, `#` for the rest), the search box (`q`) |
 | `typed` on the `text` filter | the filters your `filter_query` reads inside the search (`tag:isekai year:>2015`), suggested under the box while typing: `[{word, label, aliases?, ...}]` with one of `source` (a URL giving `[{name, count}]`, called with the library's scope; the name is written in quotes; `only`: just the ones with this `kind`), `options: [[value, label], ...]` or `examples: [">2015"]` (a hint). Leave it out and nothing is suggested. The built-in ones are in `library_query/typed.py`; a plugin that extends the built-in one has them. Plugin API 105 |
 | `hidden: true` | read from links and assistants, not shown in the sheets (e.g. `year_min`) |
+| `lower_case: true` | the filter's values are names kept in lower case, as genres, tags and authors are: the page reads `genre=Isekai` in an older link as `isekai`. Leave it out when your names have capitals. Plugin API 123 |
 | `sorts` | `{key, label, order, order_labels}`: `order` is the one it starts in (`asc`/`desc`), `order_labels` the order buttons' `[ascending, descending]`. `shuffle: true` (Plugin API 99) for a random order: the page sends `seed=<number>` with it, and the same seed must give the same order, or the pages don't fit together; it shows "Shuffle again" in place of the two orders |
 | `default_sort` | the sort without `sort=` |
 
@@ -2007,7 +2008,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js`, `common.js` and its other scripts
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 122 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 123 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

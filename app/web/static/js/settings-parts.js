@@ -585,9 +585,9 @@ function cardSamples() {
     selecting: false,  // the card view asks
     samples: [
       sample(4, { title: "Kitsune Cafe", reading_status: "reading", book_count: 12, unread_count: 7, progress: 0.417,
-        favorite: true, author: "Hana Mori", start_year: 2019, average_score: 84 }),
+        favorite: true, author: "hana mori", start_year: 2019, average_score: 84 }),
       sample(2, { title: "Kitsune Cafe: After Hours", reading_status: "completed", book_count: 5, unread_count: 0,
-        progress: 1, incomplete: true, author: "Hana Mori", start_year: 2023, average_score: 78 }),
+        progress: 1, incomplete: true, author: "hana mori", start_year: 2023, average_score: 78 }),
     ],
   };
 }

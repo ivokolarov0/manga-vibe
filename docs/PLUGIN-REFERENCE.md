@@ -1140,6 +1140,9 @@ class MyProvider(Plugin):
 `volumes_total`, `average_score`, `authors`, plus `genres`, `tags` (`[{"name": ...}]`), `links`,
 `cover_url` and `ids`: the series' id on other sites, any site (`{"anilist": 30002, "kitsu": "42"}`).
 
+Genres, tags and authors' names are kept in lower case (Plugin API 123), however your site writes them: a query on
+`Tag.name` or a name in `Series.authors` has to look for `"slice of life"`, not `"Slice of Life"`.
+
 Fix match shows how long a result is, next to the copy in the library: `Candidate(pages=24)` (Plugin API 122), and
 `chapters_total` and `volumes_total` of a result whose `data` has them (the same fields as `fetch` gives).
 

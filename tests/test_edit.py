@@ -57,7 +57,7 @@ def test_edit_fields_are_locked_against_refresh(client, mock_http):
     assert r.status_code == 200
     s = client.get(f"/api/series/{sid}").json()
     assert s["title"] == "My Own Title" and s["description"] == "Mine." and s["start_year"] == 2008
-    assert {t["name"] for t in s["tags"]} == {"Romance", "Fantasy", "Butler"}
+    assert {t["name"] for t in s["tags"]} == {"romance", "fantasy", "butler"}
     assert [link["site"] for link in s["links"]] == ["Official"]
     assert {"title_english", "description", "tags", "links", "authors"} <= set(s["locked_fields"])
 
@@ -98,7 +98,7 @@ def test_filter_by_author(client):
         assert ids("Zoë Ångström") == [second]
         assert ids(" Zoë Ångström ") == [second]  # spaces around it are dropped
         assert ids("Hisamu Oto", "Zoë Ångström") == [second]  # by both
-        assert ids("Oto") == [] and ids("hisamu oto") == []  # the whole name, as written
+        assert ids("Oto") == [] and ids("hisamu oto") == [first, second]  # the whole name, capitals or not
         assert ids("Story") == []  # a role is not a name
         assert len(ids("")) == client.get("/api/series").json()["total"]  # empty: no filter
         schema = client.get("/api/library/schema").json()
@@ -107,8 +107,8 @@ def test_filter_by_author(client):
         assert "author" in schema["params"]
         # the filter sheet's Author group: each name once, with how many series
         found = {a["name"]: a["count"] for a in client.get("/api/authors").json()}
-        assert found["Hisamu Oto"] == 2 and found["尾田 栄一郎"] == 1 and found["Zoë Ångström"] == 1
-        assert "Story" not in found
+        assert found["hisamu oto"] == 2 and found["尾田 栄一郎"] == 1 and found["zoë ångström"] == 1
+        assert "story" not in found
     finally:
         with SessionLocal() as db:
             for sid, authors in before.items():
@@ -144,14 +144,14 @@ def test_creators_only(client):
     try:
         s = client.get(f"/api/series/{sid}").json()
         assert s["creators"] == [
-            {"name": "Hisamu Oto", "roles": ["Story & Art", "Artist"]},
-            {"name": "Ann Writer", "roles": ["Original Story"]},
-            {"name": "Zoë Ångström", "roles": []},
+            {"name": "hisamu oto", "roles": ["Story & Art", "Artist"]},
+            {"name": "ann writer", "roles": ["Original Story"]},
+            {"name": "zoë ångström", "roles": []},
         ]
-        assert s["authors"] == people  # everyone, for the editor
+        assert s["authors"] == [{**p, "name": p["name"].lower()} for p in people]  # everyone, for the editor
         found = {a["name"] for a in client.get("/api/authors").json()}
-        assert {"Hisamu Oto", "Ann Writer", "Zoë Ångström"} <= found
-        assert not found & {"Tom Translator", "Lee Letters"}
+        assert {"hisamu oto", "ann writer", "zoë ångström"} <= found
+        assert not found & {"tom translator", "lee letters"}
     finally:
         with SessionLocal() as db:
             db.get_one(Series, sid).authors = before

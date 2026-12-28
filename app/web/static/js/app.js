@@ -62,6 +62,7 @@ function deriveLib(s = {}) {
     sortInfo: Object.fromEntries(sorts.map((x) => [x.key, x])),
     defaultSort: s.default_sort || sorts[0]?.key || "",
     repeated: [...(tags ? tags.params : []), ...names.map((f) => f.params[0])],  // one URL parameter per value
+    lowerCase: filters.filter((f) => f.lower_case).flatMap((f) => f.params || []),  // the values are in lower case
     tags: !!tags,
     names: names.map((f) => [f.params[0], f.label, f.source || ""]),  // [param, label, source] of each names filter
     listKeys: [...choices.map((f) => f.params[0]), ...(tags ? tags.params : []), ...names.map((f) => f.params[0])],
@@ -134,8 +135,11 @@ const ID_NAMES = { anilist: "AniList", mal: "MyAnimeList", mangaupdates: "MangaU
 
 // genre/exclude (the tags filter's parameters) hold free-text tag names (may contain commas): one URL
 // param per value. The other filters use fixed values, joined with commas.
-const getList = (p, k) => lib().repeated.includes(k) ? p.getAll(k).filter(Boolean)
-  : (p.get(k) || "").split(",").filter(Boolean);
+// Names kept in lower case (genres, tags, authors) are read so: an older link or saved search may have capitals
+function getList(p, k) {
+  const values = (lib().repeated.includes(k) ? p.getAll(k) : (p.get(k) || "").split(",")).filter(Boolean);
+  return lib().lowerCase.includes(k) ? [...new Set(values.map((v) => v.toLowerCase()))] : values;
+}
 function setList(p, k, values) {
   p.delete(k);
   if (lib().repeated.includes(k)) values.forEach((v) => p.append(k, v));

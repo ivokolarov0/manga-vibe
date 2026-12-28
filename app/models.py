@@ -21,9 +21,18 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, object_session, relationship
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, object_session, relationship, validates
 
 from app.times import now
+
+
+def lower_names(people: Iterable[dict] | None) -> list[dict]:
+    """Series.authors as it's kept: every name in lower case, the rest as given (also an entry that isn't
+    {name, role}, a plugin's mistake)."""
+    return [
+        {**p, "name": p["name"].lower()} if isinstance(p, dict) and isinstance(p.get("name"), str) else p
+        for p in people or []
+    ]
 
 
 class Base(DeclarativeBase):
@@ -166,6 +175,10 @@ class Series(Base):
     external_ids: Mapped[list["SeriesExternalId"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
     meta_rows: Mapped[list["SeriesMeta"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
     source_rows: Mapped[list["SeriesSource"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
+    @validates("authors")
+    def _lower_authors(self, _key: str, people: list[dict] | None) -> list[dict]:
+        return lower_names(people)  # sites write them differently: one spelling, whoever sets them
 
     # --- what only one site has (series_meta, #332): {"mangabaka": {"content_rating": "safe"}, ...}
     @property
@@ -443,8 +456,12 @@ class Book(Base):
 class Tag(Base):
     __tablename__ = "tag"
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String, unique=True)
+    name: Mapped[str] = mapped_column(String, unique=True)  # in lower case, whoever sets it
     kind: Mapped[str] = mapped_column(String, default="tag")  # genre, tag, custom
+
+    @validates("name")
+    def _lower_name(self, _key: str, name: str) -> str:
+        return name.lower()
 
 
 class SeriesTag(Base):

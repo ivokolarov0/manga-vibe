@@ -56,10 +56,12 @@ def contains(text: str) -> str:
 
 
 def named(col: ColumnElement[str] | InstrumentedAttribute[str], value: Value) -> ColumnElement[bool]:
-    """A name that has the value in it, or is exactly it when it was in quotes."""
+    """A name (kept in lower case) that has the value in it, or is exactly it when it was in quotes. Lower case
+    by Python: SQLite's only knows A to Z."""
+    wanted = value.text.lower()
     if value.whole:
-        return func.lower(col) == func.lower(value.text)
-    return col.ilike(contains(value.text), escape="\\")
+        return col == wanted
+    return col.like(contains(wanted), escape="\\")
 
 
 def by_title(asked: Asked, value: Value) -> ColumnElement[bool]:

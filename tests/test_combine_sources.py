@@ -128,8 +128,8 @@ def test_a_match_gets_the_other_sources_tags_and_links(client, sid):
     assert s["metadata_source"] == {"provider": "anilist", "id": "30002"}
     assert others(s) == [("mangaupdates", MU_ID), ("mangabaka", "10776")]
     # AniList's, then MangaUpdates' Fantasy, then MangaBaka's Slice of Life; Romance once
-    assert set(names(s, "genre")) == {"Romance", "Comedy", "Fantasy", "Slice of Life"}
-    assert set(names(s, "tag")) == {"Shoujo", "Demons", "Twist Ending", "Adopted Protagonist"}
+    assert set(names(s, "genre")) == {"romance", "comedy", "fantasy", "slice of life"}
+    assert set(names(s, "tag")) == {"shoujo", "demons", "twist ending", "adopted protagonist"}
     assert len(names(s)) == len(set(names(s)))
     assert sites(s) == ["AniList", "MyAnimeList", "Official Site", "MangaUpdates", "MangaBaka"]
     assert s["description"] == "Vivi, a demon...\n\n(Source)" and s["average_score"] == 77  # the main source's
@@ -154,7 +154,7 @@ def test_a_locked_field_stays(client, sid):
     client.put(f"/api/series/{sid}/metadata", json={"tags": ["Mine"], "genres": []})
     assert run_auto_match(sid) is True
     s = client.get(f"/api/series/{sid}").json()
-    assert names(s) == ["Mine"] and "MangaUpdates" in sites(s)
+    assert names(s) == ["mine"] and "MangaUpdates" in sites(s)
 
 
 def test_an_entry_that_names_another_id_is_another_series(client, sid, monkeypatch):
@@ -198,7 +198,7 @@ def test_a_source_not_for_combining_is_only_added_by_hand(client, sid, special):
     assert client.post(f"/api/series/{sid}/match", json=ANILIST).status_code == 200
     r = client.put(f"/api/series/{sid}/sources/special", json={"provider_id": "5"})
     assert r.status_code == 200
-    assert ("special", "5") in others(r.json()) and "Special genre" in names(r.json())
+    assert ("special", "5") in others(r.json()) and "special genre" in names(r.json())
     assert r.json()["description"].startswith("Vivi")
     assert ("special", "5") in others(client.post(f"/api/series/{sid}/refresh").json())  # it stays
 
@@ -215,15 +215,15 @@ def test_a_bug_in_another_source_does_not_stop_the_match(client, sid, special):
 def test_a_source_taken_away_stays_away_until_added(client, sid):
     client.post(f"/api/series/{sid}/match", json=ANILIST)
     s = client.delete(f"/api/series/{sid}/sources/mangaupdates").json()
-    assert others(s) == [] and "Fantasy" not in names(s) and "MangaUpdates" not in sites(s)
+    assert others(s) == [] and "fantasy" not in names(s) and "MangaUpdates" not in sites(s)
     assert "mangaupdates" not in s["ids"] and s["editions"] == []
-    assert "Romance" in names(s) and s["metadata_source"] == {"provider": "anilist", "id": "30002"}
+    assert "romance" in names(s) and s["metadata_source"] == {"provider": "anilist", "id": "30002"}
     assert s["match_status"] == "manual"
     s = client.post(f"/api/series/{sid}/refresh").json()
-    assert others(s) == [] and "Fantasy" not in names(s)
+    assert others(s) == [] and "fantasy" not in names(s)
 
     s = client.put(f"/api/series/{sid}/sources/mangaupdates", json={"provider_id": MU_ID}).json()
-    assert others(s) == [("mangaupdates", MU_ID)] and "Fantasy" in names(s) and "MangaUpdates" in sites(s)
+    assert others(s) == [("mangaupdates", MU_ID)] and "fantasy" in names(s) and "MangaUpdates" in sites(s)
     assert [e["volumes"] for e in s["editions"]] == [10, 5]
 
     # matched anew: a source taken away from the entry before counts again
@@ -256,13 +256,13 @@ def test_what_cannot_be_added(client, sid):
     state["mu_up"] = False
     assert put("mangaupdates") == 503
     s = client.get(f"/api/series/{sid}").json()
-    assert others(s) == [("mangaupdates", MU_ID)] and "Fantasy" in names(s)  # as it was
+    assert others(s) == [("mangaupdates", MU_ID)] and "fantasy" in names(s)  # as it was
 
 
 @pytest.mark.parametrize("used", [True, False])
 def test_an_added_tag_is_written_as_other_series_have_it(client, sid, used):
     with SessionLocal() as db:
-        tag = Tag(name="FANTASY", kind="genre")
+        tag = Tag(name="fan-tasy", kind="genre")
         db.add(tag)
         db.flush()
         if used:
@@ -274,7 +274,7 @@ def test_an_added_tag_is_written_as_other_series_have_it(client, sid, used):
     try:
         client.post(f"/api/series/{sid}/match", json=ANILIST)
         found = names(client.get(f"/api/series/{sid}").json())
-        assert [n for n in found if n.lower() == "fantasy"] == ["FANTASY" if used else "Fantasy"]
+        assert [n for n in found if combine.tag_key(n) == "fantasy"] == ["fan-tasy" if used else "fantasy"]
     finally:
         client.post(f"/api/series/{sid}/unmatch")
         with SessionLocal() as db:
@@ -293,7 +293,7 @@ def test_an_automatic_match_again_keeps_nothing_of_the_one_before(client, sid, s
     assert run_auto_match(sid) is True  # its metadata is still there, as after "Try automatic match again"
     s = client.get(f"/api/series/{sid}").json()
     assert others(s) == [("mangaupdates", MU_ID)]  # looked up anew, and Special's entry is gone
-    assert "Special genre" not in names(s) and "special" not in s["ids"]
+    assert "special genre" not in names(s) and "special" not in s["ids"]
 
 
 @pytest.mark.parametrize("change", ["remove", "replace"])
@@ -354,7 +354,7 @@ def bare(client, sid, monkeypatch):
 
 def test_what_a_source_filled_in_goes_with_it(client, sid, bare):
     s = client.put(f"/api/series/{sid}/sources/rich", json={"provider_id": "1"}).json()
-    assert (s["description"], s["authors"], s["synonyms"]) == ("Rich's", [{"name": "Rich", "role": ""}], ["Richer"])
+    assert (s["description"], s["authors"], s["synonyms"]) == ("Rich's", [{"name": "rich", "role": ""}], ["Richer"])
     assert (s["poster_source"], s["publication_status"]) == ("provider", "FINISHED")  # its cover too
     s = client.delete(f"/api/series/{sid}/sources/rich").json()
     assert (s["description"], s["authors"], s["synonyms"], s["titles"]["english"]) == (None, [], [], None)

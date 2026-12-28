@@ -62,10 +62,10 @@ def ids(client):
     with SessionLocal() as db:
         library = db.query(Series.library_id).limit(1).scalar()
         tags, new_tags = {}, []
-        for name in {n for s in SERIES.values() for n in s["tags"]}:
+        for name in {n for s in SERIES.values() for n in map(str.lower, s["tags"])}:
             tags[name] = db.query(Tag).filter_by(name=name).one_or_none()
             if tags[name] is None:
-                tags[name] = Tag(name=name, kind="genre" if name == "Action" else "tag")
+                tags[name] = Tag(name=name, kind="genre" if name == "action" else "tag")
                 db.add(tags[name])
                 new_tags.append(name)
         db.flush()
@@ -75,7 +75,7 @@ def ids(client):
             s = Series(library_id=library, folder_path=folder, folder_name=folder, sort_title=folder, **fields)
             db.add(s)
             db.flush()
-            db.add_all([SeriesTag(series_id=s.id, tag_id=tags[n].id) for n in spec["tags"]])
+            db.add_all([SeriesTag(series_id=s.id, tag_id=tags[n.lower()].id) for n in spec["tags"]])
             for i, pages in enumerate(spec["pages"]):
                 path = f"{folder}/{i}.zip"
                 db.add(Book(series_id=s.id, path=path, file_name=path, format="zip", page_count=pages))
@@ -307,7 +307,7 @@ def test_a_name_finds_as_many_as_its_suggestion_says(client, ids):
 
 def test_artists(client, ids):
     drew = {a["name"] for a in client.get("/api/authors", params={"art": True}).json()}
-    assert {"Mori Hana", "Ito Rin", "Tom Inker"} <= drew and not {"Mori Hanae", "Kai Norole"} & drew
+    assert {"mori hana", "ito rin", "tom inker"} <= drew and not {"mori hanae", "kai norole"} & drew
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
