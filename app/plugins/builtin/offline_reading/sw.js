@@ -273,11 +273,12 @@ async function progress(req, url) {
   }
 }
 
-/* send what `user` read offline, only forward; what fails stays for next time, other accounts' wait for them */
+/* send what `user` read offline, only forward; what fails stays for next time, other accounts' wait for them.
+   { flushed: how many were saved, left: whether some of this account's still wait } */
 async function flush(user) {
-  const all = await run("progress", (store) => store.getAll());
+  const waiting = async () => ((await run("progress", (store) => store.getAll())) || []).filter((x) => x.user === user);
   let sent = 0;
-  for (const p of (all || []).filter((x) => x.user === user)) {
+  for (const p of await waiting()) {
     try {
       const r = await fetch(`/api/books/${p.book}/progress`, { method: "PUT", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ page: p.page, completed: p.completed || null, reader: true, only_forward: true,
@@ -291,11 +292,11 @@ async function flush(user) {
       break;  // still offline
     }
   }
-  return sent;
+  return { flushed: sent, left: (await waiting()).length > 0 };
 }
 
 self.addEventListener("message", (e) => {
   const m = e.data || {};
   if (m.user !== undefined) e.waitUntil(run("me", (s) => s.put(m.user, "user")));
-  if (m.flush != null) e.waitUntil(flush(m.flush).then((n) => e.source && e.source.postMessage({ flushed: n })));
+  if (m.flush != null) e.waitUntil(flush(m.flush).then((done) => e.source && e.source.postMessage(done)));
 });

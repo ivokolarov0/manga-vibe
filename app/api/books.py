@@ -71,6 +71,7 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
     p = db.query(Progress).filter_by(book_id=b.id, user_id=users.current_id()).one_or_none()
     latest = _latest_in_series(db, b.series_id)
     after, after_page = next_unread(db, b)
+    going_on, going_on_page = continue_target(db, b.series_id)
     off = plugins.off_for(db, [b.series_id]).get(b.series_id, set())  # the ones off for its library (#649)
     here = [p for p in plugins.enabled() if p.id not in off]
     return {
@@ -88,6 +89,9 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
         }
         if after
         else None,
+        # where Continue goes in the series now, None: all is read. A Continue link may be from a page that's out
+        # of date: the reader opens this place instead (#644)
+        "continue": {"book_id": going_on.id, "page": going_on_page} if going_on else None,
         "reader_mode": reading_direction(db, s)[0],  # the series' own, or worked out (app/direction.py)
         # two pages side by side (#276): printed right to left (Japanese manga, and when it isn't known)
         # or left to right (Korean and Chinese books). The reader can swap it per series.

@@ -1,6 +1,9 @@
 """Reading on several devices (#430): a reader left open on an older page doesn't overwrite the place another
 device read to, and, back on screen, it hears where that is."""
 
+import re
+from pathlib import Path
+
 import pytest
 
 
@@ -167,3 +170,29 @@ def test_the_last_book_finished_elsewhere_isnt_turned_back_by_an_old_page(client
     r = client.put(url, json={"page": 1, "reader": True, "device": "phone", "since": phone}).json()
     assert r["kept"] and r["moved"] == {"book_id": book["id"], "label": book["label"], "page": last}
     assert client.get(url).json()["page"] == last
+
+
+def test_a_book_says_where_continue_goes_now(client, books):
+    """A Continue link from a page that's out of date names an old page, or an old book (#644): the reader asks
+    for that book, and hears the newest place in the series."""
+    first, second = books[0], books[1]
+
+    def goes_on(book):
+        return client.get(f"/api/books/{book['id']}").json()["continue"]
+
+    client.put(f"/api/books/{first['id']}/progress", json={"page": 4, "reader": True, "device": "pc"})
+    assert goes_on(first) == {"book_id": first["id"], "page": 4}
+    client.put(f"/api/books/{second['id']}/progress", json={"page": 1, "reader": True, "device": "pc"})
+    assert goes_on(first) == goes_on(second) == {"book_id": second["id"], "page": 1}
+
+
+def test_continue_links_ask_for_the_newest_place():
+    """Every link with Continue's page built in says it's one (continue=), or the reader opens that old page."""
+    builtin = Path(__file__).parent.parent / "app" / "plugins" / "builtin"
+    links = [
+        link
+        for f in builtin.rglob("*.html")
+        for link in re.findall(r"#/read/\$\{\w+\.continue\.book_id\}[^`\"]*", f.read_text(encoding="utf-8"))
+    ]
+    assert len(links) >= 3
+    assert all("&continue=1" in link for link in links), links

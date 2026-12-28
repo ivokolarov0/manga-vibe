@@ -268,6 +268,7 @@ async function handle(request, url) {
       const own = S.series[book.series_id];
       if (own && "reader_mode" in own) book.reader_mode = own.reader_mode || S.settings.reader_mode || "paged";
       if (S.progress[m[1]]) Object.assign(book, S.progress[m[1]]);
+      delete book.continue;  // as it was when recorded: the Continue links know this visit's
       return json(book);
     }
     if ((m = path.match(/^\/api\/series\/(\d+)$/)) && S.series[m[1]]) {

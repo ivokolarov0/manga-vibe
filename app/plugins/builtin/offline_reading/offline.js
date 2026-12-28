@@ -87,8 +87,8 @@ MangaVibe.onStart(() => {
         const r = await fetch(`/api/books/${id}`);
         if (!r.ok) throw new Error(MV.t("The book couldn't be loaded"));
         const book = await r.json();
-        // without `after`, where Continue goes once it's finished (#643): by the time it's read that's old
-        await cache.put(`/api/books/${id}`, new Response(JSON.stringify({ ...book, after: undefined }),
+        // without `after` and `continue`, where Continue goes (#643, #644): by the time it's read that's old
+        await cache.put(`/api/books/${id}`, new Response(JSON.stringify({ ...book, after: undefined, continue: undefined }),
           { headers: { "Content-Type": "application/json" } }));
         const thumb = await fetch(book.thumbnail);
         if (thumb.ok) await cache.put(`/api/books/${id}/thumbnail`, thumb);

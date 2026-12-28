@@ -61,7 +61,7 @@
             <div class="sp-actions">
               <template x-if="s.continue">
                 <!-- one Continue that says where: the book, and the page under it -->
-                <a class="btn primary ctl sp-continue" :href="`#/read/${s.continue.book_id}?page=${s.continue.page}`"
+                <a class="btn primary ctl sp-continue" :href="`#/read/${s.continue.book_id}?page=${s.continue.page}&continue=1`"
                    :title="(s.continue.started ? t('Continue') : t('Start')) + ' · ' + s.continue.label">
                   <svg class="ic fill" aria-hidden="true"><use href="#i-play"/></svg>
                   <span class="sp-continue-text"><span class="ellipsis" x-text="(s.continue.started ? t('Continue') : t('Start')) + ' · ' + s.continue.label"></span>

@@ -109,5 +109,14 @@ const ReadPlaces = (() => {
     };
   }
 
-  return { cards, sections, series, layer };
+  /* Where a Continue link goes (#644), by what the server says of its book (GET /api/books/<id>): the page the
+     link is on may be out of date, and another device have read on since. how: the link's continue=, "book" to go
+     on in that book (a volume's Continue; finished meanwhile: the one after it), else in the series. { book_id,
+     page }, null when nothing is left to read, or undefined when it isn't known (a copy saved for offline reading) */
+  function goesOn(book, how) {
+    if (book.continue === undefined || how !== "book") return book.continue;
+    return book.completed ? book.after : { book_id: book.id, page: book.page };
+  }
+
+  return { cards, sections, series, layer, goesOn };
 })();

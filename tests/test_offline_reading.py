@@ -33,6 +33,7 @@ def test_service_worker_when_only_the_server_is_gone():
     # reading is kept to be sent; Mark unread fails, as only forward is sent later
     assert json.loads(got["read"].removeprefix("200 "))["offline"] is True
     assert got["unread"] == got["unreadInReader"] == "error" and got["waiting"] == [4]
+    assert got["flushDown"] == {"flushed": 0, "left": True} and got["flushUp"] == {"flushed": 1, "left": False}
     assert got["unreadBack"] == "200 new" and got["askedFirst"] == "/api/health"
     assert got["waitingAfter"] == 0  # what waited is from before Mark unread
     assert got["proxy404"] == []  # a proxy's 404 removes nothing
