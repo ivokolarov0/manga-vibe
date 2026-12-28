@@ -2770,9 +2770,9 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   and fills the row (`library_query()`), so a row and its "See all" can't disagree.
 - **Apart from `home_layout`**, and with accounts nobody starts with the owner's rows, unlike other personal settings: a
   row's name or library could tell what that person may not see.
-- **The library picked is part of the row**, and "See all" says it in the address, also "all of them" (`shelf=`): it's
-  picked with the tabs, not in the address, so a row for every library would else open on only the one picked before.
-  With a single library it isn't kept: one added later belongs in the row too.
+- **The library picked is part of the row**, and "See all" says it in the address, also "all of them" (`shelf=`): an
+  address that says none opens the one picked last, so a row for every library would else show only that one. With
+  a single library it isn't kept: one added later belongs in the row too.
 - **Random is a sort of the library**, not a setting of the row: shuffled by a seed in the address, so pages and Back
   keep the order, and "See all" opens the shuffle the row showed. SQLite's `random()` would repeat series over pages.
 - **A row that can't be filled is left out, never filled with more** than it was made for (e.g. every library while the
@@ -2965,3 +2965,14 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **A failed save is taken back** before the reload, as that may fail too. Reading kept offline counts as saved.
 - **Nothing is shown early when it isn't sure**: staying on an older page than another device's, a refused page, or a
   series that isn't in Continue reading yet. Those wait for the reload.
+
+## The picked library is in the address (#645)
+
+- **The library and Continue both have it** (`#/library?shelf=3`, `#/continue?shelf=3`): the same tabs are on both, so
+  Back works the same on both. All is `shelf=`. With a single library there's nothing to say, so it's left out.
+- **Picking one is a history entry; filters still aren't.** They stay when another library is picked.
+- **An address that says none gets the last pick put in, in place.** Left bare, Back to it would show whichever library
+  was picked since.
+- **A locked one is only in the address once it's open.** Until then the page and its address stay on what's shown, so
+  Cancel leaves nothing half open. Locking the one shown goes to All, without asking for its password right away.
+- **A library that's gone, or not shared, is All**. Falling back to it doesn't count as a pick.
