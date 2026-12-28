@@ -2816,9 +2816,13 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   group like the libraries moves as one. The nav asks for all of them with `nav_items()` (Plugin API 103).
 - **The server draws them in the person's order**, so nothing jumps while the page starts; the page then moves the same
   boxes (not copies), in the DOM and not with CSS `order`: Tab and screen readers follow what's seen.
-- **Phones: five in the bar, the rest behind More.** Settings is never put there, whatever its place in the order: it has
+- **Phones, the bar at the bottom: five in it, the rest behind More.** Settings is never put there, whatever its place in the order: it has
   the Needs attention count, and it's the way back. Plugins' entries, hidden on phones before, are now in the
   bar or under More. The libraries stay out of both: the library page has their tabs there.
+- **Phones with the bar at the top: the first three, the rest behind a burger** (#635), Settings too unless the person
+  put it among the first three. Its Needs attention count is then on the burger. Three of their own order, not always
+  Home, Library and Continue, so arranging the menu still decides. The row never scrolls sideways: what doesn't fit
+  is the longest name, cut. The bar at the bottom keeps its five, as each has its name under the icon there.
 - **A new entry is at the end, but over Settings** while Settings is the last, as it is until somebody moves it.
 - **Apart from `/api/settings`** (`/api/menu`), and nobody starts with the owner's, unlike other personal settings: a name or
   a link could tell what that person may not see. For the same reason it's empty before the login, everyone's

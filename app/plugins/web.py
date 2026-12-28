@@ -327,13 +327,18 @@ def nav_menu(plugins: list[Plugin]) -> tuple[dict, list[dict]]:
     for rank, e in enumerate(entries):
         e.update(rank=rank, hidden=e["id"] in found["hidden"], shown=found["names"].get(e["id"]))
         e.setdefault("link", False)
-        e["box"] = None
+        e["box"], e["early"] = None, False
         if "plugin_box" in e:
             pid, markup, order = e["plugin_box"]
             more = f' data-rank="{rank}"' + (" hidden" if e["hidden"] else "")
             e["box"] = Markup(ui_box(pid, markup, order, more))
     by_id = {e["id"]: e for e in entries}
-    return found, [by_id[i] for i in menu.arranged(list(by_id), found["order"])]
+    arranged = [by_id[i] for i in menu.arranged(list(by_id), found["order"])]
+    # the first three a bar shows (groups are for a column): the tabs on phones keep them (TABS_ROOM in app.js, #635)
+    in_bar = [e for e in arranged if not e["hidden"] and "nav-section" not in (e["box"] or "")]
+    for e in in_bar[:3]:
+        e["early"] = e["id"] == "settings"
+    return found, arranged
 
 
 def attention_lists_of(plugins: Iterable[Plugin]) -> Attention:
