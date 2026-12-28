@@ -12,7 +12,7 @@ from pathlib import Path
 
 from fastapi import APIRouter
 from sqlalchemy import ColumnElement
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 from starlette.requests import Request
 
 from app import plugins
@@ -27,6 +27,7 @@ FOLDERS = (ROOT / "app" / "plugins" / "builtin", ROOT / "examples" / "plugins")
 TYPES = {
     "APIRouter": APIRouter,
     "ColumnElement": ColumnElement,
+    "InstrumentedAttribute": InstrumentedAttribute,
     "Session": Session,
     "Request": Request,
     "Book": Book,

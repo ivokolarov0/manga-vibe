@@ -75,7 +75,7 @@ class Libraries(Plugin):
         "series-edit": _read("edit_field.html"),
         "settings": _read("settings.html"),
         "folder-row": _read("folder_row.html"),
-        "attention-note": _read("attention_note.html"),
+        "attention-tabs": _read("attention_tabs.html"),
         "plugin-page": _read("plugin_page.html"),
         "account-row": _read("account_row.html"),  # with the accounts plugin
         "sheets": _read("unlock_dialog.html") + _read("picture_dialog.html"),
@@ -181,6 +181,10 @@ class Libraries(Plugin):
             for pid in ids or []:
                 off.setdefault(pid, []).append(shelf_id)
         return {pid: core.shelf_column().in_(shelf_ids) for pid, shelf_ids in off.items()}
+
+    def attention_part(self, ctx: Context, /) -> ColumnElement[int | None] | None:
+        """Needs attention has a tab for each library (#634), once there's more than one."""
+        return core.shelf_column() if ctx.db.query(Shelf).count() > 1 else None
 
     # --- folders and switching on/off ----------------------------------------------------------------
     def on_start(self, ctx: Context, /) -> None:

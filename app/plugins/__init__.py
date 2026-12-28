@@ -72,7 +72,7 @@ from app.i18n import forget as _forget_translations
 if TYPE_CHECKING:  # types only: importing these here, while the app starts, would import half of it
     from fastapi import APIRouter
     from sqlalchemy import ColumnElement
-    from sqlalchemy.orm import Query, Session
+    from sqlalchemy.orm import InstrumentedAttribute, Query, Session
     from starlette.requests import Request
 
     from app.models import Book, Library, PluginPage, PluginSeriesData, Series
@@ -80,7 +80,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 113
+API_VERSION = 114
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 
@@ -472,6 +472,14 @@ class Plugin:
         installed (it's left out), but a plugin that can't be limited (per_library_of) is on everywhere.
         Fast: asked for each series page, event and list of cards. Plugin API 113."""
         return {}
+
+    def attention_part(self, ctx: Context, /) -> ColumnElement | InstrumentedAttribute | None:
+        """Splits Settings → Needs attention in parts (the Libraries plugin: a tab for each library): an SQL
+        expression on models.Series, the part a series is in (an id or a short name, NULL for none). GET
+        /api/attention then counts each part's rows (`parts`) and gives only one's with part=. Draw the tabs in the
+        attention-tabs slot. None: not split. The first plugin with an answer wins. Not caught, as in
+        series_filter(). Plugin API 114."""
+        return None
 
     def book_neighbours(self, ctx: Context, book: Book, request: Request, /) -> dict | None:
         """The books before and after `book` when it's read some other way than its series' order (Plugin
@@ -1874,6 +1882,14 @@ class PluginManager:
             if implements(p, "series_filter")
             for cond in p.series_filter(Context(p, db), request)
         ]
+
+    def attention_part(self, db: Session) -> tuple[str, ColumnElement | InstrumentedAttribute] | None:
+        """What splits Needs attention in parts: the first enabled plugin with an attention_part(), its id and the
+        expression, or None."""
+        for p in self.enabled():
+            if implements(p, "attention_part") and (found := p.attention_part(Context(p, db))) is not None:
+                return p.id, found
+        return None
 
     def find_user(self, db: Session, user_id: int) -> User | None:
         """Who user `user_id` is, from the first enabled plugin that knows (find_user()), else the

@@ -558,14 +558,16 @@ def record(rec: Recorder) -> None:
         for url in (
             f"/api/tags?{q}",
             f"/api/continue-reading?{q}",
-            f"/api/attention/count?{q}",
         ):
             rec.get(url, must=True)
-        # what refreshAttentionCount() (app.js) asks: the counts, and with them a page of the open list
-        counts = f"/api/attention?{q}counts=true"
-        for one in rec.json(counts)["lists"]:
+    # what refreshAttentionCount() (app.js) asks: the counts, and with them a page of the open list, of all the
+    # libraries or one
+    rec.get("/api/attention/count", must=True)
+    counts = "/api/attention?counts=true"
+    for one in rec.json(counts)["lists"]:
+        for part in ("", *(f"&part={s['id']}" for s in shelves)):
             for ignored in ("", "&ignored=true"):
-                url = f"{counts}&list={one['key']}{ignored}"
+                url = f"{counts}&list={one['key']}{part}{ignored}"
                 for n in range(1, rec.json(f"{url}&page=1")["pages"] + 1):
                     rec.get(f"{url}&page={n}", must=True)
     for sid in ok(c.get("/api/series", params={"ids_only": "true"})).json()["ids"]:

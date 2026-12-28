@@ -403,7 +403,7 @@ msgstr ""
 msgid "After"
 msgstr ""
 
-#: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html app/web/static/js/app.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/libraries/attention_tabs.html app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html app/web/static/js/app.js app/web/templates/settings/plugins.html
 msgid "All"
 msgstr ""
 
@@ -3011,7 +3011,7 @@ msgstr ""
 msgid "less than a minute left"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/account_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/tabs.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/account_row.html app/plugins/builtin/libraries/attention_tabs.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/tabs.html
 msgid "Libraries"
 msgstr ""
 
@@ -3123,7 +3123,7 @@ msgstr ""
 msgid "Lock now"
 msgstr ""
 
-#: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
+#: app/plugins/builtin/libraries/attention_tabs.html app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "locked"
 msgstr ""
 
@@ -3135,7 +3135,7 @@ msgstr ""
 msgid "Locked. The password is needed again."
 msgstr ""
 
-#: app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
+#: app/plugins/builtin/libraries/attention_tabs.html app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html
 msgid "Locked: asks for the password"
 msgstr ""
 
@@ -4307,10 +4307,6 @@ msgstr ""
 msgid "Only where they show: their files stay in their folders, and a rescan keeps them there."
 msgstr ""
 
-#: app/plugins/builtin/libraries/attention_note.html
-msgid "Only {library}, the library picked on the home screen"
-msgstr ""
-
 #: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/same.html
 msgid "Open"
 msgstr ""
@@ -4583,6 +4579,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Palette"
+msgstr ""
+
+#: app/api/attention.py
+msgid "part needs list or counts"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -5893,10 +5893,6 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "Show all"
-msgstr ""
-
-#: app/plugins/builtin/libraries/attention_note.html
-msgid "show all libraries"
 msgstr ""
 
 #: app/web/templates/settings/menu.html

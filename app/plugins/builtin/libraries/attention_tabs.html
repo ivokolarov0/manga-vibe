@@ -1,0 +1,19 @@
+<!-- Needs attention: all libraries, or one (#634), each with how many problems it has. In attentionView (part,
+     pickPart(), partCount()); not the library picked on the home screen, which stays as it is. Boxed, so it isn't
+     taken for the lists' tabs under it. manual: picking a locked library asks for its password. An address with a
+     library that's gone or locked shows all of them. All of it only while the parts are the libraries: another
+     plugin may split the page instead -->
+<div class="segmented scroll att-libraries" x-choice data-kit-options="{ manual: true }" :aria-label="t('Libraries')" x-cloak
+     x-show="$store.libraries.showAll && splitBy('libraries')"
+     x-effect="open && part && a && splitBy('libraries') && !$store.libraries.isOpen(+part) && pickPart('')">
+  <button :class="{ on: !part }" @click="pickPart('')">
+    <span x-text="t('All')"></span>
+    <span class="count alert" :class="{ zero: !partCount('') }" x-text="partCount('')"></span></button>
+  <template x-for="s in $store.libraries.list" :key="s.id">
+    <button :class="{ on: part === String(s.id) }" :title="s.locked ? t('Locked: asks for the password') : ''"
+            @click="s.locked ? $store.libraries.openUnlock(s.id, () => pickPart(s.id)) : pickPart(s.id)">
+      <span x-text="s.name"></span>
+      <template x-if="s.locked"><span class="lock" x-html="icon('lock')" role="img" :aria-label="t('locked')"></span></template>
+      <template x-if="!s.locked"><span class="count alert" :class="{ zero: !partCount(s.id) }" x-text="partCount(s.id)"></span></template></button>
+  </template>
+</div>
