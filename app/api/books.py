@@ -30,6 +30,7 @@ from app.api.common import (
     get_or_404,
     my_progress,
     neighbours,
+    next_unread,
     retry_on_conflict,
     status_of,
     title_lang,
@@ -69,6 +70,7 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
         prev, nxt = neighbours(db, b)
     p = db.query(Progress).filter_by(book_id=b.id, user_id=users.current_id()).one_or_none()
     latest = _latest_in_series(db, b.series_id)
+    after, after_page = next_unread(db, b)
     off = plugins.off_for(db, [b.series_id]).get(b.series_id, set())  # the ones off for its library (#649)
     here = [p for p in plugins.enabled() if p.id not in off]
     return {
@@ -76,6 +78,16 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
         "series_title": display_title(s, title_lang(db)),
         # the newest place saved in the series: the reader sends it back with its saves (#430)
         "read_at": _read_at(latest),
+        # where Continue goes once this book is finished, None: nowhere (the pages behind the reader show it
+        # as soon as the reader closes, #643)
+        "after": {
+            "book_id": after.id,
+            "page": after_page,
+            "label": book_label(after),
+            "page_count": after.page_count,
+        }
+        if after
+        else None,
         "reader_mode": reading_direction(db, s)[0],  # the series' own, or worked out (app/direction.py)
         # two pages side by side (#276): printed right to left (Japanese manga, and when it isn't known)
         # or left to right (Korean and Chinese books). The reader can swap it per series.

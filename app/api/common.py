@@ -425,17 +425,28 @@ def continue_targets(db: Session, series_ids: Iterable[int]) -> dict[int, tuple[
         if not done:
             out[sid] = (last, page)
             continue
-        # finished: the next book in reading order that isn't read
-        after = or_(Book.sort_index > last.sort_index, and_(Book.sort_index == last.sort_index, Book.id > last.id))
-        row = (
-            db.query(Book, Progress.page)
-            .outerjoin(Progress, my_progress_join())
-            .filter(Book.series_id == sid, readable, after, Progress.completed.is_not(True))
-            .order_by(Book.sort_index, Book.id)
-            .first()
-        )
-        out[sid] = (row[0], row[1] or 0) if row else (None, 0)
+        out[sid] = next_unread(db, last)
     return out
+
+
+def next_unread(db: Session, book: Book) -> tuple[Book | None, int]:
+    """(book, page) to continue at once `book` is finished: the next one in reading order that isn't read, or
+    (None, 0) when there's none."""
+    row = (
+        db.query(Book, Progress.page)
+        .outerjoin(Progress, my_progress_join())
+        .filter(
+            Book.series_id == book.series_id,
+            Book.missing_since.is_(None),
+            Book.hidden.is_(False),
+            Book.error.is_(None),
+            or_(Book.sort_index > book.sort_index, and_(Book.sort_index == book.sort_index, Book.id > book.id)),
+            Progress.completed.is_not(True),
+        )
+        .order_by(Book.sort_index, Book.id)
+        .first()
+    )
+    return (row[0], row[1] or 0) if row else (None, 0)
 
 
 def not_found(model: type) -> HTTPException:

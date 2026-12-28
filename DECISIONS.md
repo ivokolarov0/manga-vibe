@@ -2955,3 +2955,13 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   count as usual.
 - **The reason is shown only after Search again**, which the owner asked for, also when other sources answered. After a
   scan it's only in the log.
+
+## New progress as soon as the reader closes (#643)
+
+- **The reader hands over the places it got to**, and the series page, Home and Continue reading show them before the
+  save is done (`js/places.js`). They still load again after it, and what the server says then stays.
+- **The server says beforehand where Continue goes** when a book is finished (`after` of `GET /api/books/<id>`), so the
+  page doesn't have its own idea of the next unread book.
+- **A failed save is taken back** before the reload, as that may fail too. Reading kept offline counts as saved.
+- **Nothing is shown early when it isn't sure**: staying on an older page than another device's, a refused page, or a
+  series that isn't in Continue reading yet. Those wait for the reload.
