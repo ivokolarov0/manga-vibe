@@ -430,8 +430,8 @@ MangaVibe.onStart(() => {
         return MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body: { metadata_sources } });
       });
       if (!saved) return;
-      MV.listsChanged();  // Needs attention's count: without any source its series leave it
-      Alpine.store("series").loadedFor = null;  // the series page says where it's looked up: loaded again
+      // Needs attention's count: without any source its series leave it. And the series page says where it's looked up
+      MV.listsChanged();
     },
     /* move a ticked source past the ticked one before (-1) or after (1) it; the server keeps the others' places.
        Worked out when its turn comes, from what's saved by then, so quick clicks don't undo each other */
@@ -447,13 +447,13 @@ MangaVibe.onStart(() => {
         msg = j === 0 ? MV.t("{source} is the main source of {library} now", { source: p.name, library: now.name })
           : MV.t("Moved: {source} is number {n} now", { source: p.name, n: MV.fmtNum(j + 1) });
       }, () => msg);
-      if (saved && msg) Alpine.store("series").loadedFor = null;
+      if (saved && msg) MV.changed("settings");  // the series page has its sources in this order
       // its row may have been moved in the page, which takes the focus from the button
       this.$nextTick(() => { if (document.activeElement === document.body) button.focus(); });
     },
     async useGeneralOrder(s, button) {
       if (!await this.patch(s, { metadata_order: "general" })) return;
-      Alpine.store("series").loadedFor = null;
+      MV.changed("settings");
       // the button goes away with the order: the first source has the focus then
       this.$nextTick(() => button.closest(".lib-option").querySelector(".source-row input")?.focus());
     },
@@ -483,8 +483,7 @@ MangaVibe.onStart(() => {
       }, on ? MV.t("{plugin} is on for {library} now", { plugin: p.name, library: s.name })
         : MV.t("{plugin} is off for {library} now. What it saved is kept.", { plugin: p.name, library: s.name }));
       if (!saved) { field.checked = !on; return; }
-      MV.listsChanged();  // its badges on the cards, its rows on Home
-      Alpine.store("series").loadedFor = null;
+      MV.listsChanged();  // its badges on the cards, its rows on Home, its parts of a series page
     },
     /* a library with a password: where its series stay out of while it's unlocked (hidden_from), and how long it is
        (#636) */
@@ -507,8 +506,7 @@ MangaVibe.onStart(() => {
         return MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body: { hidden_from: [...hidden] } });
       });
       if (!saved) { field.checked = !on; return; }
-      MV.listsChanged();
-      Alpine.store("series").loadedFor = null;  // the plugins' parts of a series page
+      MV.listsChanged();  // also the plugins' parts of a series page
     },
     async setLength(s, field) {
       if (!await this.patch(s, { unlock_minutes: +field.value })) field.value = String(s.unlock_minutes);
@@ -559,8 +557,7 @@ MangaVibe.onStart(() => {
         MV.toast(remove ? MV.t("Password removed. The library shows everywhere again.")
           : first ? MV.t("Password saved. This browser stays unlocked for now; below the password you can pick where the library stays hidden.")
             : MV.t("Password saved. This browser stays unlocked for now."), 6000);
-        await store.changed();
-        Alpine.store("series").loadedFor = null;  // the plugins' parts of a series page
+        await store.changed();  // also the plugins' parts of a series page
       } catch (e) { MV.toast(e.message, 6000, "error"); }
     },
     async lock(s) {

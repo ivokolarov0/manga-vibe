@@ -279,8 +279,12 @@ document.addEventListener("alpine:init", () => {
       }
       return { done, total, pct: Math.floor((done / total) * 100), current: m.current, left };
     },
-    libraryDirty: 0,     // bump to make the library reload (e.g. after a match)
-    progressDirty: 0,    // bumped after the reader closes and its last progress save is done
+    changes: Object.fromEntries(DATA_KINDS.map((k) => [k, 0])),  // how often each kind changed: dataChanged() (js/changes.js)
+    // the two flags from before that, which plugins bump (Remote control: app.libraryDirty++)
+    get libraryDirty() { return this.changes.series; },
+    set libraryDirty(_) { dataChanged("series"); },
+    get progressDirty() { return this.changes.progress; },
+    set progressDirty(_) { dataChanged("progress"); },
     update: null,        // GET /api/update: running version, newest version on GitHub
     updateError: "",     // why GET /api/update failed while `update` is still null (Settings → Updates says so)
     updating: null,      // an install in progress: { state, message, error }
@@ -302,9 +306,8 @@ document.addEventListener("alpine:init", () => {
     lib: deriveLib(),
     // what plugins add to every list's API call, per plugin: { libraries: { shelf: 3 } } (MangaVibe.setListScope)
     listScope: {},
-    listsDirty: 0,       // bumped when what the lists show changed for another reason (MangaVibe.listsChanged)
     // what the lists depend on besides their own filters: they reload when it changes
-    get listKey() { return `${JSON.stringify(this.listScope)}:${this.listsDirty}`; },
+    get listKey() { return `${JSON.stringify(this.listScope)}:${this.changes.lists}`; },
     // Settings' pages: [key, label, icon, plugin id (a plugin's own page), personal, category]
     // (MangaVibe.settingsPage)
     settingsNav: SETTINGS_NAV.map((x) => [...x]),
@@ -324,7 +327,10 @@ document.addEventListener("alpine:init", () => {
   Alpine.store("home", homeController());  // the Home page's rows (MangaVibe.home)
 
   window.addEventListener("mv-theme", (e) => (Alpine.store("app").theme = e.detail));
-  window.addEventListener("mv-settings", () => Object.assign(Alpine.store("app").card, cardShows()));
+  window.addEventListener("mv-settings", () => {
+    Object.assign(Alpine.store("app").card, cardShows());
+    dataChanged("settings");
+  });
 
   let lastView = null, libraryScroll = 0, homeScroll = 0;
   history.scrollRestoration = "manual";  // we restore the library's and Home's positions ourselves
@@ -556,7 +562,7 @@ function readerClosed(left) {
   left.lost.then((lost) => {
     if (unsaved === mine) unsaved = [];
     if (lost.length) pages.forEach((p) => p.dropPlaces(lost));
-    Alpine.store("app").progressDirty++;
+    dataChanged("progress");
   });
 }
 
@@ -567,7 +573,7 @@ function cameBack(away) {
   if (Reader.isOpen) return Reader.resumed();
   if (away < 20000 || Date.now() - reloadedAt < 3000) return;  // a quick look elsewhere; or said twice
   reloadedAt = Date.now();
-  Alpine.store("app").progressDirty++;
+  dataChanged("progress");
 }
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") hiddenAt = Date.now();
@@ -971,19 +977,6 @@ function pageList(page, pages) {
   return out;
 }
 
-/* Watch a reactive value outside a component: fn(new, old) after it changes (not at first). */
-function watchValue(get, fn) {
-  let first = true, old;
-  Alpine.effect(() => {
-    const v = get();
-    if (first) { first = false; old = v; return; }
-    if (v === old) return;
-    const was = old;
-    old = v;
-    queueMicrotask(() => fn(v, was));  // outside the effect: what fn reads isn't tracked
-  });
-}
-
 // a search without its filters: the search box and the sort stay
 function withoutFilters(p) {
   for (const k of lib().params) if (k !== "q" && k !== "sort" && k !== "order") p.delete(k);
@@ -1019,11 +1012,17 @@ function libraryController() {
         this.sync();
         this.refresh();
       });
-      watchValue(() => app().libraryDirty, () => { this.key = null; this.sync(); });
+      // the list's key says whether the series or the settings change it. After reading only: update the cards in
+      // place (now, or when the library is next shown)
+      let progress = app().changes.progress;
+      onDataChanged(["series", "settings", "progress"], () => {
+        if (progress !== app().changes.progress) this.stale = true;
+        progress = app().changes.progress;
+        this.sync();
+        this.refresh();
+      });
       // a plugin changed what the lists show (e.g. another library, or one was unlocked)
       watchValue(() => app().listKey, () => { this.endSelect(); this.sync(); });
-      // after reading: update the cards in place (now, or when the library is next shown)
-      watchValue(() => app().progressDirty, () => { this.stale = true; this.refresh(); });
       queueMicrotask(() => this.sync());
     },
     // the view's element after the last card: more are loaded when it comes near the screen
@@ -1058,12 +1057,15 @@ function libraryController() {
       // (the same in the list view, which switches without reloading)
       const pageSize = +settings.library_page_size || 80, cols = +settings.grid_columns || 0;
       const size = cols ? Math.ceil(pageSize / cols) * cols : pageSize;
-      // listsDirty: a plugin said the same filters now show something else (e.g. a library was unlocked)
-      const base = `${paged ? "paged" : "lazy"}:${size}:${this.filters}:${Alpine.store("app").listsDirty}`;
+      // the same filters show something else once the series or the lists changed (dataChanged), or the titles'
+      // language: another key, so an answer from before it is dropped
+      const { lists, series } = Alpine.store("app").changes;
+      const base = `${paged ? "paged" : "lazy"}:${size}:${this.filters}:${lists}:${series}:${settings.title_language}`;
       const key = `${base}:${page}`;
       if (key === this.key) return;
       const pageChange = paged && base === this.base && this.key !== null;  // same list, other page
-      Object.assign(this, { cursor: 0, done: false, loading: false, failed: "", key, base, paged, page, size, pageSize });
+      // stale: what's loaded now has the new progress too, so refresh() mustn't load it a second time
+      Object.assign(this, { cursor: 0, done: false, loading: false, stale: false, failed: "", key, base, paged, page, size, pageSize });
       if (!pageChange) Object.assign(this, { items: [], total: null });  // a new page keeps the old cards until it arrives
       paged ? this.loadPage(pageChange) : this.loadMore();
     },
@@ -1121,10 +1123,9 @@ function libraryController() {
     pageSize: 80,  // the size picked; size is what a page holds (rounded to whole rows)
     async setPageSize(v) {  // the same setting as Settings → Display → Series per page
       await api("/api/settings", { method: "PUT", body: { library_page_size: +v } });
-      await loadSettings();
+      await loadSettings();  // the size is in the list's key: it reloads
       const p = libParams();
-      if (p.has("page")) navigateLibrary(p);  // back to page 1; the query change reloads
-      else { this.key = null; this.sync(); }
+      if (p.has("page")) navigateLibrary(p);  // back to page 1
     },
     async setLayout(v) {  // the same cards, so nothing reloads
       if (v === this.layout) return;
@@ -1416,7 +1417,7 @@ function libraryController() {
         toast(msg(r.done) + (r.skipped && action === "refresh" ? " " + t("({n} without metadata skipped)", { n: r.skipped }) : ""));
         this.working = "";
         this.endSelect();
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
       } catch (e) { toast(e.message, 6000, "error"); this.working = ""; }
     },
     // the titles the delete dialog names (only loaded cards are known here)
@@ -1444,7 +1445,7 @@ function libraryController() {
       if (failed.length) toast(t("Deleted {done} of {total}. {error}", { done, total: ids.length, error: failed[0] }), 10000, "error");
       else toast(tn("Deleted {n} series", "Deleted {n} series", done));
       if (!failed.length) this.endSelect();
-      Alpine.store("app").libraryDirty++;
+      dataChanged("series");
       refreshAttentionCount();
     },
   };
@@ -1740,9 +1741,12 @@ window.MangaVibe = {
   listScope: () => new URLSearchParams(scopeEntries()),
   // what the lists show changed on the server (e.g. a library was unlocked): they reload
   listsChanged() {
-    Alpine.store("app").listsDirty++;
+    dataChanged("lists");
     window.refreshAttentionCount?.();
   },
+  // something else changed on the server (Plugin API 117): "series", "progress", "lists" or "settings"
+  // (js/changes.js). The pages that show it load it again
+  changed(kind) { kind === "lists" ? MangaVibe.listsChanged() : dataChanged(kind); },
   // the plugin page that's open (#/p/<key>, Plugin API 66): its key, or null (another page, or one no running
   // plugin has). Reactive in markup, e.g. a Sidebar entry's :aria-current="MangaVibe.page() === 'new-books' ? 'page' : null"
   page: openPluginPage,
@@ -1802,7 +1806,7 @@ window.MangaVibe = {
   async reloadSettings() {
     const s = await loadSettings();
     if (s.me) Alpine.store("app").me = s.me;
-    Alpine.store("app").libraryDirty++;
+    dataChanged("series");
     await Reader.refresh();
     return s;
   },
@@ -2165,7 +2169,7 @@ function continueController() {
     init() {
       const app = () => Alpine.store("app");
       watchValue(() => app().view, (v) => v === "continue" && this.load());
-      watchValue(() => app().progressDirty, () => this.load());
+      onDataChanged(["series", "progress", "settings"], () => this.load());
       watchValue(() => app().listKey, () => this.load());  // e.g. another library, or one was unlocked
       queueMicrotask(() => this.load());
     },
@@ -2219,8 +2223,7 @@ function homeController() {
     init() {
       const app = () => Alpine.store("app");
       watchValue(() => app().view, (v) => v === "home" && this.load());
-      watchValue(() => app().progressDirty, () => this.load());
-      watchValue(() => app().libraryDirty, () => this.load());
+      onDataChanged(["series", "progress", "settings"], () => this.load());
       watchValue(() => app().listKey, () => this.load());
       queueMicrotask(() => this.load());
     },
@@ -2299,13 +2302,16 @@ function seriesController() {
     bookshelf: { ...Bookcase.DEFAULTS },
     loadedFor: null, badgeTimer: null, badgeSame: 0,
     init() {
-      // load what the route shows: a series, its tab; again after the reader closed (progressDirty)
-      let dirty = null;
+      // load what the route shows: a series, its tab
       Alpine.effect(() => {
         const app = Alpine.store("app"), view = app.view, id = app.id, tab = app.params.tab || "";
-        if (dirty !== app.progressDirty) { if (dirty !== null) this.loadedFor = null; dirty = app.progressDirty; }
         if (view === "series") queueMicrotask(() => this.show(id, tab));  // outside the effect: not tracked
       });
+      // the one shown last is loaded again when it's opened again; at once if it's open and the reader closed, or
+      // the settings changed. The rest is mostly this page's own doing, which loads it again where that's needed
+      const open = () => Alpine.store("app").view === "series";
+      onDataChanged(["progress", "settings"], () => { open() ? this.reload() : this.loadedFor = null; });
+      onDataChanged(["series", "lists"], () => { if (!open()) this.loadedFor = null; });
     },
     show(id, tab) {
       // the default books view may have changed in Settings since (the same series isn't loaded again)
@@ -2471,7 +2477,7 @@ function seriesController() {
 
     async patch(body, reloadAfter = false) {
       await api(`/api/series/${this.s.id}`, { method: "PATCH", body });
-      Alpine.store("app").libraryDirty++;
+      dataChanged("series");
       reloadAfter ? this.reload() : toast(t("Saved"));
     },
     // the reading status picked by hand (reading, completed, plan_to_read, on_hold, dropped); "" = automatic
@@ -2522,7 +2528,7 @@ function seriesController() {
       this.s.favorite = on;
       try {
         await api(`/api/series/${this.s.id}`, { method: "PATCH", body: { favorite: on } });
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
       } catch (e) {
         this.s.favorite = !on;
         toast(e.message, 6000, "error");
@@ -2552,7 +2558,7 @@ function seriesController() {
       try {
         await showActionResult(await api(`/api/series/${this.s.id}/choices/${c.plugin}/${c.key}`,
           { method: "PUT", body: { value } }));
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
       } catch (e) { toast(e.message, 6000, "error"); }
       this.choiceBusy = false;
       this.reload();  // shows what was saved (or puts the old value back), and any status change
@@ -2568,7 +2574,7 @@ function seriesController() {
       if (!read && !await kit.confirm({ title: t("Clear the progress?"), danger: true, confirm: t("Clear progress"),
           text: t("Clear progress for every book in this series? It will also be removed from Continue reading.") })) return;
       await api(`/api/series/${this.s.id}/${read ? "mark-read" : "mark-unread"}`, { method: "POST" });
-      Alpine.store("app").libraryDirty++;
+      dataChanged("series");
       this.reload();
     },
     async markBooks(books, read) {  // several books read (true) or unread (false), then one reload
@@ -2576,7 +2582,7 @@ function seriesController() {
       if (!todo.length) return;
       await Promise.all(todo.map((b) => api(`/api/books/${b.id}/progress`, { method: "PUT",
         body: { page: read ? Math.max(0, b.page_count - 1) : 0, completed: read } })));
-      Alpine.store("app").libraryDirty++;
+      dataChanged("series");
       await this.reload();
     },
     /* ---- the shelf's spines (#337): which cover, or a book's own picture; admins ---- */
@@ -2624,7 +2630,7 @@ function seriesController() {
     async toggleBook(b) {  // one book read, or unread again
       await api(`/api/books/${b.id}/progress`, { method: "PUT",
         body: { page: b.completed ? 0 : b.page_count - 1, completed: !b.completed } });
-      Alpine.store("app").libraryDirty++;
+      dataChanged("series");
       this.reload();
     },
     // "Read up to here" only helps when some book before this one (its place in books) is still unread
@@ -2634,7 +2640,7 @@ function seriesController() {
     async readUpTo(b) {  // this book and every one before it read
       await api(`/api/series/${this.s.id}/mark-read?before_book=${b.id}`, { method: "POST" });
       await api(`/api/books/${b.id}/progress`, { method: "PUT", body: { page: 0, completed: true } });
-      Alpine.store("app").libraryDirty++;
+      dataChanged("series");
       this.reload();
     },
     bookProgress(b) { return b.page_count ? Math.round((b.page + 1) / b.page_count * 100) : 0; },  // % read
@@ -2667,7 +2673,7 @@ function seriesController() {
       try {
         await api(`/api/books/${b.id}`, { method: "PATCH", body });
         toast(t("Saved. The list is re-ordered."));
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
         this.reload();
         return true;
       } catch (e) { toast(e.message, 6000, "error"); return false; }
@@ -2683,7 +2689,7 @@ function seriesController() {
       try {
         const { done } = await api(`/api/series/${this.s.id}/books`, { method: "PATCH", body: { ids, ...change } });
         toast(tn("Saved {n} file. The list is re-ordered.", "Saved {n} files. The list is re-ordered.", done));
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
         this.reload();
         return true;
       } catch (e) { toast(e.message, 6000, "error"); return false; }
@@ -2754,7 +2760,7 @@ function seriesController() {
           order.queue = order.queue.filter((m) => m !== move);
           try {
             await this.sendOrder(move);
-            Alpine.store("app").libraryDirty++;
+            dataChanged("series");
             toast(move.text);
           } catch (e) { toast(e.message, 6000, "error"); }
         }
@@ -2770,7 +2776,7 @@ function seriesController() {
       try {
         await api(`/api/series/${id}/reorder?book_id=${b.id}`, { method: "DELETE" });
         toast(t("{book} is back in its own place", { book: b.label }));
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
       } catch (e) { toast(e.message, 6000, "error"); }
       await this.reloadIfOpen(id);
     },
@@ -2783,7 +2789,7 @@ function seriesController() {
       try {
         await api(`/api/series/${id}/reorder`, { method: "DELETE" });
         toast(t("The files are back in their own order"));
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
       } catch (e) { toast(e.message, 6000, "error"); }
       await this.reloadIfOpen(id);
     },
@@ -2806,14 +2812,14 @@ function seriesController() {
           toast(r.option_off ? t("Files in the main folder aren't series any more (Settings → Library folders), so the series was hidden. The file is still there.")
             : this.s.is_file ? t("The series' file is gone, so the series was removed from the library")
               : t("The series folder is gone, so the series was removed from the library"), r.option_off ? 8000 : undefined);
-          Alpine.store("app").libraryDirty++;
+          dataChanged("series");
           refreshAttentionCount();
           location.hash = "#/library";
           return;
         }
         const files = tn("{n} file", "{n} files", r.books);
         toast(r.errors ? t("Rescanned: {files}, {errors} with errors", { files, errors: r.errors }) : t("Rescanned: {files}", { files }));
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
         refreshAttentionCount();
         this.reload();
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.rescanning = false; }
@@ -2829,7 +2835,7 @@ function seriesController() {
       try {
         await api(`/api/series/${this.s.id}`, { method: "DELETE" });
         toast(t("Deleted: {title}", { title }));
-        Alpine.store("app").libraryDirty++;
+        dataChanged("series");
         refreshAttentionCount();
         location.hash = "#/library";
         return true;
@@ -2886,7 +2892,7 @@ function fixMatch() {
       toast(msg);
       const cb = this.$store.app.fix.onDone;
       this.close();
-      this.$store.app.libraryDirty++;
+      dataChanged("series");
       refreshAttentionCount();
       cb?.();
     },
@@ -3061,7 +3067,7 @@ function attentionView() {
       try {
         await api(`/api/series/${x.series_id}/match`, { method: "POST", body: { provider: c.provider, provider_id: c.provider_id } });
         toast(t("Matched: {title}", { title: c.title }));
-        this.$store.app.libraryDirty++;
+        dataChanged("series");
         await refreshAttentionCount();  // keep the spinner until the row is gone
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.matching = null; }
     },
@@ -3115,7 +3121,7 @@ function attentionView() {
           toast(t("Deleted: {title}", { title }));
         } catch (e) { toast(e.message, 8000, "error"); }
         // after an error too: some of its files may be gone. Awaited: the buttons stay off until the row is gone
-        this.$store.app.libraryDirty++;
+        dataChanged("series");
         await refreshAttentionCount();
       } catch (e) {
         toast(e.message, 8000, "error");
@@ -3125,7 +3131,7 @@ function attentionView() {
         this.deleting = rest;
       }
     },
-    afterChange() { refreshAttentionCount(); this.$store.app.libraryDirty++; },
+    afterChange() { refreshAttentionCount(); dataChanged("series"); },
     scoreCls,
   };
 }
@@ -4197,7 +4203,6 @@ function settingsView() {
       // the page is drawn in its language on the server: draw it again, staying where we are
       if (key === "language") { location.reload(); return; }
       await loadSettings();
-      if (["title_language", "library_listing", "library_page_size", "grid_columns"].includes(key)) this.$store.app.libraryDirty++;
       toast(t("Saved"));
     },
     /* ---- the look (#604): shown at once, then saved; when that fails it goes back to what's saved ---- */
@@ -4636,7 +4641,7 @@ function settingsView() {
         await this.loadProviders();
         // the Fix match dialog's sources and the series page's "tried again" note follow the order (the series'
         // own list of them, so the one loaded before is loaded again)
-        Alpine.store("series").loadedFor = null;
+        dataChanged("settings");
         Alpine.store("app").providers = await api("/api/providers").catch(() => Alpine.store("app").providers);
         if (ok) {
           toast(j === 0 ? t("{source} is the main source now", { source: p.name })
@@ -4710,15 +4715,13 @@ function settingsView() {
         toast(t("Reload the page to see the change ({error})", { error: e.message }), 6000, "error");
       }
       const changed = [...(r.started || []), ...(r.stopped || [])].map((id) => this.plugins.find((x) => x.id === id));
-      if (changed.length) {  // its badges and buttons, and (Libraries) which plugins are off for a series (#649)
-        MangaVibe.listsChanged();
-        Alpine.store("series").loadedFor = null;
-      }
+      // its badges and buttons, and (Libraries) which plugins are off for a series (#649)
+      if (changed.length) MangaVibe.listsChanged();
       if (changed.some((x) => x?.provider)) this.loadProviders();
       // another plugin filters and sorts the library now: its sheets, and the grid as it lists it
       if (changed.some((x) => x?.provides?.["library-query"])) {
         await loadLibrarySchema();
-        this.$store.app.libraryDirty++;
+        dataChanged("series");
       }
       this.refreshPlugins();  // a switched-on plugin shows its settings and status
     },
@@ -4742,7 +4745,7 @@ function settingsView() {
         Object.assign(p, fresh);
         if (p.provides?.["library-query"]) {  // e.g. what the search box suggests, without a reload
           await loadLibrarySchema();
-          this.$store.app.libraryDirty++;
+          dataChanged("series");
         }
         toast(t("Saved"));
       } catch (e) { toast(e.message, 6000, "error"); }
@@ -5002,7 +5005,7 @@ function settingsView() {
                             st.errors && tn("{n} error", "{n} errors", st.errors)].filter(Boolean).join(" · ") : "";
       clearTimeout(this.scanTimer);  // one round of asking at a time, also when a button started one
       if (st.running || st.waiting) {
-        this.$store.app.libraryDirty++;
+        dataChanged("series");
         this.timers.push(this.scanTimer = setTimeout(() => this.pollScan(), 1000));
       }
     },
@@ -5020,7 +5023,7 @@ function settingsView() {
       this.metaWorking = working;
       clearTimeout(this.metaTimer);  // one round of asking at a time, also when searchAgain() started one
       if (working) {
-        this.$store.app.libraryDirty++;
+        dataChanged("series");
         this.timers.push(this.metaTimer = setTimeout(() => this.pollMeta(), 2000));
       }
     },
@@ -5212,7 +5215,7 @@ function editSeries() {
         if (leave) {  // e.g. moved to a locked library: back to the library instead of a password prompt
           toast(leave.message, 6000);
           this.close();
-          this.$store.app.libraryDirty++;
+          dataChanged("series");
           location.hash = "#/library";
           return;
         }
@@ -5224,7 +5227,7 @@ function editSeries() {
     done() {
       const cb = this.$store.app.edit.onDone;
       this.close();
-      this.$store.app.libraryDirty++;
+      dataChanged("series");
       cb?.();
     },
 
