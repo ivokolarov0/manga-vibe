@@ -11,8 +11,27 @@ from app.plugins import web
 SLOT_CALL = re.compile(r"""slot\(["']([a-z0-9-]+)["']\)""")
 
 
+SCRIPTS = web.TEMPLATES_DIR.parent / "static" / "js"
+
+
 def templates():
     return sorted(web.TEMPLATES_DIR.rglob("*.html"))
+
+
+def script(name):
+    return (SCRIPTS / name).read_text(encoding="utf-8")
+
+
+def test_the_page_has_every_script(client):
+    """One script per page since #646: each is in the page once, and plugins.js is the last of them, as window.MangaVibe
+    names functions of the others while it loads. The plugins' own scripts come after it, Alpine at the end."""
+    page = client.get("/").text
+    order = re.findall(r'<script (?:defer )?src="([^"]+)"', page)
+    ours = [s.removeprefix("/static/js/") for s in order if re.fullmatch(r"/static/js/[\w-]+\.js", s)]
+    assert sorted(ours) == sorted(f.name for f in SCRIPTS.glob("*.js"))
+    assert ours[0] == "common.js" and ours[-1] == "plugins.js"
+    first_plugin = next(i for i, s in enumerate(order) if s.startswith("/plugins/"))
+    assert order.index("/static/js/plugins.js") < first_plugin and order[-1].endswith("/alpine.min.js")
 
 
 def test_no_divider_removed_from_the_last_row():
@@ -55,9 +74,11 @@ def test_needs_attention_is_one_page_with_tabs(client):
     assert 'class="tabs scroll att-tabs" x-tabs' in page and ':data-tab-panel="kind"' in page
     assert 'x-for="[k, label, , alert] in lists"' in page and '@click="pick(k)"' in page
     assert "settings-att" not in page and "'#/settings/att-'" not in page  # no row per list any more
-    js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    js = script("app.js")
     assert 'parts[1]?.startsWith("att-")' in js and "#/settings/attention" in js  # old addresses redirect
-    assert '["attention", t("Needs attention"), "alert", "", false, settingsCategory("library")]' in js
+    assert '["attention", t("Needs attention"), "alert", "", false, settingsCategory("library")]' in script(
+        "settings.js"
+    )
 
 
 def test_needs_attention_can_delete_a_series(client):
@@ -66,7 +87,7 @@ def test_needs_attention_can_delete_a_series(client):
     # files.html (Errors and Not supported), matches, same, duplicates, gaps
     for row, lists in (("g", 2), ("x", 2), ("m", 1), ("d", 1)):
         assert page.count(f'@click="deleteSeries({row})"') == lists, row
-    js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    js = script("attention.js")
     body = js[js.index("async deleteSeries(") :]
     assert -1 < body.index("await kit.confirm(") < body.index('method: "DELETE"')
 
@@ -111,17 +132,16 @@ def test_account_specific_settings_have_the_icon(client):
     assert len(re.findall(mark % r"r\.personal", page)) == 4
     # the menu's entries and first page, Home's rows, and the Reader page's title for all its rows
     assert len(re.findall(mark % "true", page)) == 4
-    app_js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
-    assert "just for you" not in (page + app_js).lower()
+    assert "just for you" not in "".join([page, *(script(f.name) for f in SCRIPTS.glob("*.js"))]).lower()
 
 
 def test_the_rows_marked_personal_are_the_servers():
-    """`personal: true` in SETTING_ROWS (app.js) is what PERSONAL_SETTINGS saves per account (#580): a row
+    """`personal: true` in SETTING_ROWS (settings-parts.js) is what PERSONAL_SETTINGS saves per account (#580): a row
     without it looks shared, and only admins see it on Display. The Reader page is all personal."""
     from app.api.system import PERSONAL_SETTINGS
 
-    app_js = (web.TEMPLATES_DIR.parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
-    rows = app_js[app_js.index("const SETTING_ROWS = {") : app_js.index("const PERSONAL_PAGES")]
+    js = script("settings-parts.js")
+    rows = js[js.index("const SETTING_ROWS = {") : js.index("const PERSONAL_PAGES")]
     marked, reader = rows.split("\n  reader: [")
     reader, app = reader.split("\n  app: [")
     found = 0

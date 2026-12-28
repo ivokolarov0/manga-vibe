@@ -1,6 +1,6 @@
 {#- Settings → Display → Look, Accent colour and Share this look (#604): the rows of SETTING_ROWS with a `part`, in
     their row of setting_rows() (ui/macros.html), after the row's name. pickLook(), setLook(), pickAccent(),
-    importLook() and resetLook() are in Settings' component (app.js). -#}
+    importLook() and resetLook() are in Settings' component (settings.js). -#}
 <template x-if="r.part === 'look'"><div class="look-choices" x-choice data-own-fields :aria-label="r.label">
   <template x-for="[v, text, bg, tile, ink, dot] in r.options" :key="v">
     <button type="button" :class="{ on: st.look === v }" @click="pickLook(v)">

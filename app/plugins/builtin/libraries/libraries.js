@@ -2,7 +2,7 @@
    All); the library grid, filters and Continue reading follow it (shelf=<id> on their API calls,
    MangaVibe.setListScope). Needs attention has its own tabs (attention_tabs.html). The address of the library and of Continue says which one it is
    (#/library?shelf=3; #645). A library with a password asks for it first; the server then lets
-   this browser in for a while (a cookie), until "Lock now" or a new tab. Uses window.MangaVibe (app.js). */
+   this browser in for a while (a cookie), until "Lock now" or a new tab. Uses window.MangaVibe (plugins.js). */
 MangaVibe.onStart(() => {
   const MV = MangaVibe, ID = "libraries", API = "/api/plugins/libraries/api";
   const PICK_KEY = "shelf";  // localStorage: the library picked last, for an address that doesn't say one

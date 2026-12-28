@@ -2,8 +2,8 @@
 PUT /api/settings runs before it saves anything (#552). A rule gives back the value to save, or raises
 SettingError with a text for people that says which setting it's about.
 
-The choices here are the ones Settings offers (SETTING_ROWS in app.js; tests/test_setting_rules.py compares
-them): a new choice goes in both. Values saved before there was a rule aren't touched."""
+The choices here are the ones Settings offers (SETTING_ROWS in settings-parts.js; tests/test_setting_rules.py
+compares them): a new choice goes in both. Values saved before there was a rule aren't touched."""
 
 import math
 import re

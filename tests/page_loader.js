@@ -70,7 +70,7 @@ async function loader() {
 }
 
 async function continueReading() {
-  const src = read("app.js"), from = src.indexOf("function continueController(");
+  const src = read("home.js"), from = src.indexOf("function continueController(");
   const to = src.indexOf("/* ---------------- home ---------------- */", from);
   assert.ok(from > 0 && to > from);
   const app = { view: "continue", listKey: "A" }, asked = [];
@@ -129,10 +129,11 @@ async function continueReading() {
   assert.deepEqual([page.items, page.loading, page.failed], [null, false, "Too long"]);
 }
 
-// a controller of app.js, with the app around it made up; its requests are answered by hand (asked)
-function controller(name, end, more = {}) {
-  const src = read("app.js"), from = src.indexOf(`function ${name}(`), to = src.indexOf(end, from);
-  assert.ok(from > 0 && to > from, name);
+// a controller of one of the app's scripts, with the app around it made up; its requests are answered by hand (asked)
+function controller(file, name, more = {}) {
+  const src = read(file), from = src.indexOf(`function ${name}(`), next = src.indexOf("\n/* ----------------", from);
+  const to = next < 0 ? src.length : next;  // the end of its section
+  assert.ok(from > 0, name);
   const app = { view: "", id: null, params: {}, query: "", brand: {}, changes: { lists: 0, series: 0 } }, asked = [], said = [], refused = [];
   const given = {
     pageLoader, Alpine: { store: () => app, nextTick: async () => {} }, settings: {}, unsaved: [], innerHeight: 800, scrollY: 0,
@@ -149,7 +150,7 @@ const settle = () => new Promise((ok) => setTimeout(ok, 0));
 const error = (message, status) => Object.assign(new Error(message), { status });
 
 async function library() {
-  const { page, app, asked, refused } = controller("libraryController", "/* ---------------- filter sheet");
+  const { page, app, asked, refused } = controller("library.js", "libraryController");
   const ids = () => page.items.map((s) => s.id);
   const list = (from, to, next) => ({ items: Array.from({ length: to - from }, (_, i) => ({ id: from + i })), next_cursor: next, total: 90 });
   app.view = "library";
@@ -209,7 +210,7 @@ async function library() {
 }
 
 async function series() {
-  const { page, app, asked, said, refused } = controller("seriesController", "/* ---------------- fix match");
+  const { page, app, asked, said, refused } = controller("series.js", "seriesController");
   page.watchBadges = () => {};
   const open = (id, tab) => {
     Object.assign(app, { view: "series", id, params: { tab } });
@@ -276,7 +277,7 @@ async function series() {
 
 async function home() {
   const layer ={ loaded: (x) => x };
-  const { page, app, asked } = controller("homeController", "/* ---------------- series page",
+  const { page, app, asked } = controller("home.js", "homeController",
     { ReadPlaces: { layer: () => layer }, t: (s) => s });
   app.view = "home";
   // the first load fails: said until trying again worked. A later one that fails leaves the rows, without a word
@@ -305,7 +306,7 @@ async function home() {
 
 async function dialogs() {
   // the folder picker: a folder that can't be opened leaves the list before it, and Try again asks for that one
-  let made = controller("folderPicker", "/* ---------------- edit series dialog"), page = made.page, asked = made.asked;
+  let made = controller("dialogs.js", "folderPicker"), page = made.page, asked = made.asked;
   page.open("");
   asked[0].ok({ path: "", parent: null, dirs: [{ path: "/a" }] });
   await settle();
@@ -322,7 +323,7 @@ async function dialogs() {
   assert.deepEqual([page.path, page.loading], ["/c", false]);
 
   // the filter sheet: each list shows as it comes; one that fails says so instead of "no genres yet"
-  made = controller("filterSheet", "/* ---------------- sort sheet", { LETTERS: [], scopeParam: () => "shelf=3", getList: () => [] });
+  made = controller("library.js", "filterSheet", { LETTERS: [], scopeParam: () => "shelf=3", getList: () => [] });
   page = made.page;
   asked = made.asked;
   page.$store = { app: { lib: { names: [["author", "Author", "/api/authors"], ["own", "Own", ""]], dates: [] }, query: "" } };

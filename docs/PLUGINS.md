@@ -1727,7 +1727,7 @@ each a plugin's job, `settings:library`, `settings:display`, `settings:reader`, 
   changes the same ones, so the library and the reader keep reading them. It may leave some out.
 - **Its markup** is `templates/views/settings-<section>.html`, shown with `x-show="section === '<key>'"`, in
   Settings' component: `st` (the settings, as strings), `save(key)`, `rows` (the built-in pages' rows,
-  `SETTING_ROWS` in app.js, to reuse with the `setting_rows("rows.reader")` macro), and the rest the
+  `SETTING_ROWS` in settings-parts.js, to reuse with the `setting_rows("rows.reader")` macro), and the rest the
   built-in sections use (`libs`, `providers`, `upd`…).
 - **Its entry** on Settings' overview is the plugin's `settings_pages`, any plugin can have them:
   `settings_pages = [{"key": "display", "label": "Display", "icon": "palette", "order": 20, "personal": True,
@@ -2005,7 +2005,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   except ImportError:  # MangaVibe before Plugin API 68
       from app.scanner.walker import scan_folder
   ```
-- **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
+- **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js`, `common.js` and its other scripts
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
 - **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 119 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to

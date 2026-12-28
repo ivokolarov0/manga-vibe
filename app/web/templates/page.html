@@ -27,7 +27,7 @@
     if (nav) document.documentElement.dataset.nav = nav;
   } catch (e) {}</script>
   <link rel="manifest" href="/manifest.json">
-  <!-- MangaVibe's icon or the server's own (#603); showBrand() in js/app.js changes them in the open tab -->
+  <!-- MangaVibe's icon or the server's own (#603); showBrand() in js/settings-parts.js changes them in the open tab -->
   <link rel="icon" href="{{ b.icon_url }}" type="{{ b.icon_type }}">
   <link rel="apple-touch-icon" href="{{ b.touch_icon_url }}">
   <!-- the app's styles (css/main.css with its parts, app/styles.py), then the plugins' and your custom.css -->
@@ -141,7 +141,18 @@
   <script src="/static/js/changes.js"></script>
   <script src="/static/js/reader.js"></script>
   <script src="/static/js/bookcase.js"></script>
+  <!-- app.js says what is in the ones after it; plugins.js is the last, it names functions of the others -->
   <script src="/static/js/app.js"></script>
+  <script src="/static/js/notifications.js"></script>
+  <script src="/static/js/library.js"></script>
+  <script src="/static/js/home.js"></script>
+  <script src="/static/js/series.js"></script>
+  <script src="/static/js/menu.js"></script>
+  <script src="/static/js/attention.js"></script>
+  <script src="/static/js/settings-parts.js"></script>
+  <script src="/static/js/settings.js"></script>
+  <script src="/static/js/dialogs.js"></script>
+  <script src="/static/js/plugins.js"></script>
   <!-- Embla Carousel 8.5.2 (MIT, https://www.embla-carousel.com): Home's rows; window.EmblaCarousel for views too -->
   <script src="/static/js/vendor/embla-carousel.umd.js"></script>
   {{ plugin_scripts }}

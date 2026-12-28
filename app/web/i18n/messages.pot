@@ -13,11 +13,11 @@ msgstr ""
 msgid "(already a library)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "(built into the image)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "(came with the installer)"
 msgstr ""
 
@@ -41,7 +41,7 @@ msgstr ""
 msgid "({name} will be tried again when it’s back online)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "({n} without metadata skipped)"
 msgstr ""
 
@@ -93,7 +93,7 @@ msgstr ""
 msgid "90 days"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "A backup is being made now."
 msgstr ""
 
@@ -105,7 +105,7 @@ msgstr ""
 msgid "A CSV file of what the filters below show. Clearing removes every entry and writes one saying who did it."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"
 msgstr ""
 
@@ -125,7 +125,7 @@ msgstr ""
 msgid "A name, a series, an address…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "A new version is available"
 msgstr ""
 
@@ -153,11 +153,11 @@ msgstr ""
 msgid "A plugin is still busy. Try again in a minute."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "A plugin's page that isn't there now: Home opens"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "A row on Home with: {filters}"
 msgstr ""
 
@@ -165,7 +165,7 @@ msgstr ""
 msgid "A row's name has at most {n} characters"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "A scan is already running. Try again when it has finished."
 msgstr ""
 
@@ -193,7 +193,7 @@ msgid_plural "A series is optimized: {n} books, {size} saved"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "A series shows its books this way unless you pick another view on its page"
 msgstr ""
 
@@ -213,7 +213,7 @@ msgstr ""
 msgid "A text book (a light novel). Add a reader for text books in Settings → Plugins to read it (e.g. Light novel reader)."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "A white outline around the letters, so they stay readable over the art"
 msgstr ""
 
@@ -229,7 +229,7 @@ msgstr ""
 msgid "about {min} min left"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Accent colour"
 msgstr ""
 
@@ -285,7 +285,7 @@ msgstr ""
 msgid "Activity log"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/sheets/menu.html
+#: app/web/static/js/library.js app/web/templates/sheets/menu.html
 msgid "Add"
 msgstr ""
 
@@ -337,11 +337,11 @@ msgstr ""
 msgid "add one"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/plugins.html
+#: app/web/static/js/settings.js app/web/templates/settings/plugins.html
 msgid "Add source"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Add this plugin source?"
 msgstr ""
 
@@ -349,7 +349,7 @@ msgstr ""
 msgid "Add to favorites"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/page.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/library.js app/web/templates/page.html
 msgid "Add to Home"
 msgstr ""
 
@@ -415,7 +415,7 @@ msgstr ""
 msgid "After"
 msgstr ""
 
-#: app/plugins/builtin/libraries/attention_tabs.html app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html app/web/static/js/app.js app/web/templates/settings/plugins.html
+#: app/plugins/builtin/libraries/attention_tabs.html app/plugins/builtin/libraries/nav_libraries.html app/plugins/builtin/libraries/tabs.html app/web/static/js/app.js app/web/static/js/notifications.js app/web/templates/settings/plugins.html
 msgid "All"
 msgstr ""
 
@@ -493,7 +493,7 @@ msgstr ""
 msgid "Also switched on"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Always"
 msgstr ""
 
@@ -551,7 +551,7 @@ msgstr ""
 msgid "App version"
 msgstr ""
 
-#: app/plugins/__init__.py app/web/static/js/app.js
+#: app/plugins/__init__.py app/web/static/js/settings-parts.js
 msgid "Appearance"
 msgstr ""
 
@@ -563,7 +563,7 @@ msgstr ""
 msgid "As in Settings → Metadata"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "Ascending"
 msgstr ""
 
@@ -587,7 +587,7 @@ msgstr ""
 msgid "At least 8 characters"
 msgstr ""
 
-#: app/api/menu.py app/web/static/js/app.js
+#: app/api/menu.py app/web/static/js/library.js app/web/static/js/settings-parts.js
 msgid "At most {n} characters"
 msgstr ""
 
@@ -599,7 +599,7 @@ msgstr ""
 msgid "At most {n} rows of your own"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/series.js app/web/static/js/settings-parts.js
 msgid "Author"
 msgstr ""
 
@@ -607,11 +607,11 @@ msgstr ""
 msgid "Authors"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Auto"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Auto fits as many cards as the screen has room for; narrow screens show fewer than picked"
 msgstr ""
 
@@ -623,7 +623,7 @@ msgstr ""
 msgid "Auto-scroll"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Auto-scroll after a touch"
 msgstr ""
 
@@ -635,11 +635,11 @@ msgstr ""
 msgid "Auto-scroll slower"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Auto-scroll speed"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/settings.html app/web/static/js/app.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/settings.html app/web/static/js/app.js app/web/static/js/series.js
 msgid "Automatic"
 msgstr ""
 
@@ -659,11 +659,11 @@ msgstr ""
 msgid "Automatic: first page"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Automatic: {mode}"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/reader.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/static/js/series.js
 msgid "Back"
 msgstr ""
 
@@ -679,7 +679,7 @@ msgstr ""
 msgid "Back to the file names"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Back to the numbers from the file name"
 msgstr ""
 
@@ -695,7 +695,7 @@ msgstr ""
 msgid "Backup"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Backup deleted"
 msgstr ""
 
@@ -727,7 +727,7 @@ msgstr ""
 msgid "Blocks"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/settings-parts.js
 msgid "Blue"
 msgstr ""
 
@@ -795,11 +795,11 @@ msgstr ""
 msgid "Books that couldn't be optimized: {failed}. Others weren't tried, because of a folder that can't be written, a full drive, an error, or Optimize being switched off for their library."
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
+#: app/web/static/js/settings-parts.js app/web/templates/settings/bookshelf.html
 msgid "Bookshelf"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Bottom"
 msgstr ""
 
@@ -831,7 +831,7 @@ msgstr ""
 msgid "Browser icon"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Browser's language"
 msgstr ""
 
@@ -839,7 +839,7 @@ msgstr ""
 msgid "Built in"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Built into the Docker image, no download"
 msgstr ""
 
@@ -855,15 +855,15 @@ msgstr ""
 msgid "Built-in metadata provider: titles, description, tags, cover, links."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Built-in version (from the Docker image)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Built-in version (from the installer)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Buttons, links and what's picked. A colour that would be hard to read is made a little lighter or darker"
 msgstr ""
 
@@ -879,7 +879,7 @@ msgstr ""
 msgid "Calls books by their numbers (Vol 3, Ch 12-14, Extra 2) instead of their file names. Built in."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Came with the installer, no download"
 msgstr ""
 
@@ -919,15 +919,15 @@ msgstr ""
 msgid "Card on Home"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Card size"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Card width"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Cards and pages"
 msgstr ""
 
@@ -979,7 +979,7 @@ msgstr ""
 msgid "Change the filters"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "Change the filters and sort of “{row}”, then save"
 msgstr ""
 
@@ -1113,7 +1113,7 @@ msgstr ""
 msgid "Choose…"
 msgstr ""
 
-#: app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/static/js/notifications.js app/web/templates/sheets/library.html
 msgid "Clear"
 msgstr ""
 
@@ -1121,7 +1121,7 @@ msgstr ""
 msgid "Clear all"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/notifications.js
 msgid "Clear all notifications?"
 msgstr ""
 
@@ -1129,11 +1129,11 @@ msgstr ""
 msgid "Clear filters"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Clear progress"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Clear progress for every book in this series? It will also be removed from Continue reading."
 msgstr ""
 
@@ -1153,7 +1153,7 @@ msgstr ""
 msgid "Clear the log…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Clear the progress?"
 msgstr ""
 
@@ -1161,7 +1161,7 @@ msgstr ""
 msgid "Clear the search"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/notifications.js
 msgid "Clear the {name} notifications?"
 msgstr ""
 
@@ -1183,7 +1183,7 @@ msgstr[1] ""
 msgid "Cleared {name}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Cleared: the series page shows the path inside Docker"
 msgstr ""
 
@@ -1239,7 +1239,7 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Completed and Dropped marks"
 msgstr ""
 
@@ -1267,7 +1267,7 @@ msgstr ""
 msgid "Connects to nothing"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Contained"
 msgstr ""
 
@@ -1283,15 +1283,15 @@ msgstr ""
 msgid "Content rating: safe, suggestive or mature"
 msgstr ""
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/settings-parts.js
 msgid "Continue"
 msgstr ""
 
-#: app/api/home.py app/plugins/builtin/continue_page/templates/views/continue.html app/web/static/js/app.js
+#: app/api/home.py app/plugins/builtin/continue_page/templates/views/continue.html app/web/static/js/home.js
 msgid "Continue reading"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Continue reading always shows the book and page you're on"
 msgstr ""
 
@@ -1307,7 +1307,7 @@ msgstr ""
 msgid "Contrast"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Controls"
 msgstr ""
 
@@ -1331,7 +1331,7 @@ msgstr ""
 msgid "Copy path"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Corners"
 msgstr ""
 
@@ -1351,11 +1351,11 @@ msgstr ""
 msgid "Could not load the library: {error}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js app/web/static/js/series.js
 msgid "Could not save the view: {error}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Couldn't copy. Select the path and copy it by hand."
 msgstr ""
 
@@ -1371,11 +1371,11 @@ msgstr ""
 msgid "Covers"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "covers leaning"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "covers out"
 msgstr ""
 
@@ -1387,7 +1387,7 @@ msgstr ""
 msgid "Cron expression"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Crop borders"
 msgstr ""
 
@@ -1407,15 +1407,15 @@ msgstr ""
 msgid "Cut to the card's shape"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Cuts plain white or black borders off the pages, so the art fills more of the screen. Vertical mode crops only the sides; the Original fit shows the whole page"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Dark"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Darker pages are easier on the eyes, e.g. at night"
 msgstr ""
 
@@ -1423,7 +1423,7 @@ msgstr ""
 msgid "Database"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Day"
 msgstr ""
 
@@ -1443,15 +1443,15 @@ msgstr ""
 msgid "day of the week"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Day {days} of the month"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Day {days} of the month and every {weekdays}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Day {days} of the month, if it's a {weekdays}"
 msgstr ""
 
@@ -1459,7 +1459,7 @@ msgstr ""
 msgid "Decides which series the library lists and in what order; connects to nothing"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Default reading mode"
 msgstr ""
 
@@ -1467,7 +1467,7 @@ msgstr ""
 msgid "Defaults"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/settings/backup.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/kit.js app/web/static/js/settings.js app/web/templates/settings/backup.html app/web/templates/ui/macros.html
 msgid "Delete"
 msgstr ""
 
@@ -1483,7 +1483,7 @@ msgstr ""
 msgid "Delete library"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Delete old backups?"
 msgstr ""
 
@@ -1491,11 +1491,11 @@ msgstr ""
 msgid "Delete series"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
 msgid "Delete series and file"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
 msgid "Delete series and files"
 msgstr ""
 
@@ -1515,11 +1515,11 @@ msgstr ""
 msgid "Delete the library “{name}”?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js
 msgid "Delete the series “{name}”?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Delete this backup?"
 msgstr ""
 
@@ -1555,11 +1555,11 @@ msgstr ""
 msgid "Deleted the series {name} and its folder"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "Deleted {done} of {total}. {error}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "Deleted {n} series"
 msgid_plural "Deleted {n} series"
 msgstr[0] ""
@@ -1569,7 +1569,7 @@ msgstr[1] ""
 msgid "Deleted. Its series are in {library} now."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js app/web/static/js/series.js
 msgid "Deleted: {title}"
 msgstr ""
 
@@ -1585,7 +1585,7 @@ msgstr ""
 msgid "Deletes {title} from the drive and from MangaVibe:"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "Deleting {done} of {total}…"
 msgstr ""
 
@@ -1593,7 +1593,7 @@ msgstr ""
 msgid "Deleting…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "Descending"
 msgstr ""
 
@@ -1689,11 +1689,11 @@ msgstr ""
 msgid "Download the backup of {when}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Downloaded from GitHub"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Downloading {file}"
 msgstr ""
 
@@ -1757,7 +1757,7 @@ msgstr ""
 msgid "Dropped"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "duplicate"
 msgstr ""
 
@@ -1777,7 +1777,7 @@ msgstr ""
 msgid "e.g. Jellyfin"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "e.g. Unread horror"
 msgstr ""
 
@@ -1793,7 +1793,7 @@ msgstr ""
 msgid "Each file becomes a series of its own. For one-shots that aren't in a folder."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Each has dark and light colours. Pure black is made for the dark theme and Warm paper for the light one, so picking them switches to it"
 msgstr ""
 
@@ -1813,11 +1813,11 @@ msgstr ""
 msgid "Earlier versions"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Easier to read"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Easier to read: Atkinson Hyperlegible, whose letters are hard to mix up"
 msgstr ""
 
@@ -1837,7 +1837,7 @@ msgstr ""
 msgid "Edited {name}"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/series.js
 msgid "Edition"
 msgstr ""
 
@@ -1849,7 +1849,7 @@ msgstr ""
 msgid "End of {book}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "English"
 msgstr ""
 
@@ -1861,7 +1861,7 @@ msgstr ""
 msgid "Enter a volume number"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Enter the first chapter of the range"
 msgstr ""
 
@@ -1893,7 +1893,7 @@ msgstr ""
 msgid "Every book of the series"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/backup.html
+#: app/web/static/js/settings.js app/web/templates/settings/backup.html
 msgid "Every day"
 msgstr ""
 
@@ -1913,7 +1913,7 @@ msgstr ""
 msgid "Every month"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/home.js
 msgid "Every row of Home is hidden. Show them again in Settings → Display → Home page."
 msgstr ""
 
@@ -1929,11 +1929,11 @@ msgstr ""
 msgid "Every series is optimized already, except in the libraries Optimize is off for"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Every series without a match is waiting to be searched already"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Every shortcut goes back to the keys it came with."
 msgstr ""
 
@@ -1941,7 +1941,7 @@ msgstr ""
 msgid "Every week"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Every {weekdays}"
 msgstr ""
 
@@ -2013,7 +2013,7 @@ msgstr ""
 msgid "Fallback"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Falls back to the next one if missing"
 msgstr ""
 
@@ -2025,11 +2025,11 @@ msgstr ""
 msgid "Favorite"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Favorite star"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js app/web/static/js/library.js app/web/static/js/plugins.js
 msgid "Favorites"
 msgstr ""
 
@@ -2041,11 +2041,11 @@ msgstr ""
 msgid "Fields"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/series.js
 msgid "File"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js
 msgid "File hidden from reading (it stays on disk)"
 msgstr ""
 
@@ -2061,7 +2061,7 @@ msgstr ""
 msgid "File name parser"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js
 msgid "File shown again"
 msgstr ""
 
@@ -2085,7 +2085,7 @@ msgstr ""
 msgid "Files in the main folder are series"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Files in the main folder aren't series any more (Settings → Library folders), so the series was hidden. The file is still there."
 msgstr ""
 
@@ -2145,19 +2145,19 @@ msgstr ""
 msgid "First page"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Fit"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Fit height"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Fit screen"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Fit width"
 msgstr ""
 
@@ -2177,11 +2177,11 @@ msgstr ""
 msgid "Fix match…"
 msgstr ""
 
-#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/series.js
 msgid "Folder"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/dialogs.js
 msgid "Folder added. Scanning…"
 msgstr ""
 
@@ -2189,7 +2189,7 @@ msgstr ""
 msgid "Folder not found"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Folder removed"
 msgstr ""
 
@@ -2201,15 +2201,15 @@ msgstr ""
 msgid "Folders, libraries, metadata and what needs a look"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Follow main"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Follow page order"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Follow the development version?"
 msgstr ""
 
@@ -2217,11 +2217,11 @@ msgstr ""
 msgid "Follow the series"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Font"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "For everyone"
 msgstr ""
 
@@ -2269,11 +2269,11 @@ msgstr ""
 msgid "From"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "From a plugin"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "From card size"
 msgstr ""
 
@@ -2293,11 +2293,11 @@ msgstr ""
 msgid "Full release notes"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Full width"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Full width lets the Library and Continue grids use the whole screen, however wide"
 msgstr ""
 
@@ -2309,7 +2309,7 @@ msgstr ""
 msgid "Fullscreen not available"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Fullscreen on first tap"
 msgstr ""
 
@@ -2357,11 +2357,11 @@ msgstr ""
 msgid "GitHub token for private plugins"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "GitHub token removed"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "GitHub token saved"
 msgstr ""
 
@@ -2397,7 +2397,7 @@ msgstr ""
 msgid "Globe"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/settings.js
 msgid "Go back"
 msgstr ""
 
@@ -2405,23 +2405,23 @@ msgstr ""
 msgid "Go back to an earlier version"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Go back to an older version?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Go back to {plugin} {version}?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Go back to {plugin} {version}? It's the copy kept when you updated it."
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/plugin.html
+#: app/web/static/js/settings.js app/web/templates/settings/plugin.html
 msgid "Go back to {version}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Go back to {version}? MangaVibe restarts with it. {current} won't be offered again until a newer version is out."
 msgstr ""
 
@@ -2433,7 +2433,7 @@ msgstr ""
 msgid "Go to page {n}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Goes on"
 msgstr ""
 
@@ -2457,15 +2457,15 @@ msgstr ""
 msgid "gone"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/settings-parts.js
 msgid "Green"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
 msgid "Grid"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Grid columns"
 msgstr ""
 
@@ -2485,7 +2485,7 @@ msgstr ""
 msgid "Hiatus"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/settings-parts.js
 msgid "Hidden"
 msgstr ""
 
@@ -2493,11 +2493,11 @@ msgstr ""
 msgid "Hidden (older revision)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js
 msgid "Hidden from this list. “Show ignored” brings it back."
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/reader.js
+#: app/web/static/js/reader.js app/web/static/js/settings-parts.js
 msgid "Hide controls after"
 msgstr ""
 
@@ -2549,7 +2549,7 @@ msgstr ""
 msgid "Hides series above an account's limit everywhere, their books and pages too"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "High contrast"
 msgstr ""
 
@@ -2569,7 +2569,7 @@ msgstr ""
 msgid "Highest first"
 msgstr ""
 
-#: app/plugins/web.py app/web/static/js/app.js
+#: app/plugins/web.py app/web/static/js/home.js app/web/static/js/settings-parts.js
 msgid "Home"
 msgstr ""
 
@@ -2585,7 +2585,7 @@ msgstr ""
 msgid "Home: rows of what's new, each a carousel of series"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Hour"
 msgstr ""
 
@@ -2625,7 +2625,7 @@ msgstr ""
 msgid "How the Library page's tab looks"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
 msgstr ""
 
@@ -2637,7 +2637,7 @@ msgstr ""
 msgid "Icon of {name}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Idle. New series are matched automatically after each scan."
 msgstr ""
 
@@ -2657,15 +2657,15 @@ msgstr ""
 msgid "Image reader"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/backup.html app/web/templates/settings/look.html
+#: app/web/static/js/settings.js app/web/templates/settings/backup.html app/web/templates/settings/look.html
 msgid "Import"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Import this backup?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Import {file}? It replaces this server's library data, reading progress, accounts and settings with the file's. The current database is copied to /data/backups first."
 msgstr ""
 
@@ -2677,15 +2677,15 @@ msgstr ""
 msgid "Imported a backup made {name}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Imported {series} and {books}. Reloading…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Importing…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Import…"
 msgstr ""
 
@@ -2697,7 +2697,7 @@ msgstr ""
 msgid "In everyone's menu; each person can hide it"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "In library"
 msgstr ""
 
@@ -2705,7 +2705,7 @@ msgstr ""
 msgid "In the browser's tab, and on the home screen when MangaVibe is installed there. An app that is already installed may keep its old name and icon until it's installed again."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "In the reader: volume down goes to the next page, volume up goes back"
 msgstr ""
 
@@ -2713,7 +2713,7 @@ msgstr ""
 msgid "In the sidebar"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "In the sidebar only, not in the bar on phones"
 msgstr ""
 
@@ -2761,7 +2761,7 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
+#: app/web/static/js/settings.js app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
 msgid "Install"
 msgstr ""
 
@@ -2769,25 +2769,25 @@ msgstr ""
 msgid "Install the app"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Install {n} update?"
 msgid_plural "Install {n} updates?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Install {plugin} from {url}?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Install {plugin} {version} from {url}?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Install {plugin} {version}?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Install {plugin}?"
 msgstr ""
 
@@ -2803,15 +2803,15 @@ msgstr ""
 msgid "Installed {name} {to}"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Inverted"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Inverted turns white pages black with white lines. Warm takes out the blue light"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Inverted, warm"
 msgstr ""
 
@@ -2819,7 +2819,7 @@ msgstr ""
 msgid "Is it mounted? Its series are kept until it's back."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "It goes from everyone's menu."
 msgstr ""
 
@@ -2851,7 +2851,7 @@ msgstr ""
 msgid "It stays unlocked until “Lock now”."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "It's listed by {source}, not by MangaVibe."
 msgstr ""
 
@@ -2859,7 +2859,7 @@ msgstr ""
 msgid "Its books never show in Continue reading, on its page or on Home"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Its default (e.g. its library's), else Settings → Reader"
 msgstr ""
 
@@ -2871,7 +2871,7 @@ msgstr ""
 msgid "Its filters failed; the app's log says why"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Its keys ({keys}) are taken from {actions}."
 msgstr ""
 
@@ -2899,7 +2899,7 @@ msgstr ""
 msgid "Its reading progress, favorites and saved searches are deleted too. The series and files stay."
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
 msgid "its reading progress, metadata and poster"
 msgstr ""
 
@@ -2995,11 +2995,11 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Language"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
+#: app/web/static/js/settings-parts.js app/web/templates/settings/bookshelf.html
 msgid "Large"
 msgstr ""
 
@@ -3011,11 +3011,11 @@ msgstr ""
 msgid "Last 7 days"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Last checked {when}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "last checked {when}"
 msgstr ""
 
@@ -3023,7 +3023,7 @@ msgstr ""
 msgid "Last page"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Last scan finished {when}"
 msgstr ""
 
@@ -3035,7 +3035,7 @@ msgstr ""
 msgid "Latest: {book}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Lazy load"
 msgstr ""
 
@@ -3047,19 +3047,19 @@ msgstr ""
 msgid "Leave"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Leave it empty for the original name."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Left"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Left back, right forward"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Left half first"
 msgstr ""
 
@@ -3071,11 +3071,11 @@ msgstr ""
 msgid "Left to right"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_query/__init__.py app/web/static/js/series.js app/web/templates/sheets/library.html
 msgid "Length"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Less"
 msgstr ""
 
@@ -3087,7 +3087,7 @@ msgstr ""
 msgid "Libraries"
 msgstr ""
 
-#: app/api/menu.py app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/app.js app/web/templates/ui/macros.html
+#: app/api/menu.py app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/series.js app/web/static/js/settings-parts.js app/web/templates/ui/macros.html
 msgid "Library"
 msgstr ""
 
@@ -3103,7 +3103,7 @@ msgstr ""
 msgid "Library for the series in {folder}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Library listing"
 msgstr ""
 
@@ -3123,7 +3123,7 @@ msgstr ""
 msgid "Library to optimize"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Library view"
 msgstr ""
 
@@ -3131,7 +3131,7 @@ msgstr ""
 msgid "Library, Continue and Settings in a sidebar on the left, the search box at the top. On phones, the usual bar. Built in."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Light"
 msgstr ""
 
@@ -3155,7 +3155,7 @@ msgstr ""
 msgid "Like Settings → Reader"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Line under the title"
 msgstr ""
 
@@ -3167,7 +3167,7 @@ msgstr ""
 msgid "Links"
 msgstr ""
 
-#: app/api/menu.py app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/api/menu.py app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
 msgid "List"
 msgstr ""
 
@@ -3179,7 +3179,7 @@ msgstr ""
 msgid "Lists problems in your library in Settings; connects to nothing"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Load more while scrolling, or show numbered pages"
 msgstr ""
 
@@ -3243,7 +3243,7 @@ msgstr ""
 msgid "Logo"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Look"
 msgstr ""
 
@@ -3255,7 +3255,7 @@ msgstr ""
 msgid "Look in Get more"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Looking for metadata…"
 msgstr ""
 
@@ -3335,7 +3335,7 @@ msgstr ""
 msgid "MangaVibe for Android"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "MangaVibe needs {jobs}. To switch {plugin} off, switch on another plugin that does it."
 msgstr ""
 
@@ -3359,7 +3359,7 @@ msgstr ""
 msgid "MangaVibe's icon"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "MangaVibe's own"
 msgstr ""
 
@@ -3431,19 +3431,19 @@ msgid_plural "Marked {n} series as unread"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Match device"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/dialogs.js
 msgid "Matched"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Matched automatically · {score}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Matched by you"
 msgstr ""
 
@@ -3451,11 +3451,11 @@ msgstr ""
 msgid "Matched {name}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js app/web/static/js/dialogs.js
 msgid "Matched: {title}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Matches what’s saved"
 msgstr ""
 
@@ -3477,7 +3477,7 @@ msgstr ""
 msgid "Max"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
+#: app/web/static/js/settings-parts.js app/web/templates/settings/bookshelf.html
 msgid "Medium"
 msgstr ""
 
@@ -3497,7 +3497,7 @@ msgstr ""
 msgid "Metadata matcher"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Metadata refreshed"
 msgstr ""
 
@@ -3509,7 +3509,7 @@ msgstr ""
 msgid "Metadata sources"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Metadata sources not reachable; retrying at {time}"
 msgstr ""
 
@@ -3525,7 +3525,7 @@ msgstr ""
 msgid "Min"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Minute"
 msgstr ""
 
@@ -3549,11 +3549,11 @@ msgstr ""
 msgid "Missing metadata"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Missing words are shown in English"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/kit.js
+#: app/web/static/js/kit.js app/web/static/js/settings.js
 msgid "Month"
 msgstr ""
 
@@ -3565,11 +3565,11 @@ msgstr ""
 msgid "Moon"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js app/web/templates/settings/menu.html app/web/templates/sheets/menu.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/settings-parts.js app/web/templates/settings/menu.html app/web/templates/sheets/menu.html app/web/templates/ui/macros.html
 msgid "More"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "More = smoother, uses more data"
 msgstr ""
 
@@ -3581,11 +3581,11 @@ msgstr ""
 msgid "More in {row}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "More languages come with the Languages plugin (Settings → Plugins → Get more)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "More makes faint lines and small text stand out"
 msgstr ""
 
@@ -3601,7 +3601,7 @@ msgstr ""
 msgid "More, {n} need attention"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Most"
 msgstr ""
 
@@ -3609,7 +3609,7 @@ msgstr ""
 msgid "Most first"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Move"
 msgstr ""
 
@@ -3617,7 +3617,7 @@ msgstr ""
 msgid "Move to library…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Move {key} here?"
 msgstr ""
 
@@ -3697,11 +3697,11 @@ msgid_plural "Moved {n} series to {to}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js app/web/static/js/settings-parts.js
 msgid "Moved: {row} is number {n} now"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/settings.js
 msgid "Moved: {source} is number {n} now"
 msgstr ""
 
@@ -3709,7 +3709,7 @@ msgstr ""
 msgid "My reading"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js app/web/templates/sheets/menu.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/library.js app/web/static/js/settings-parts.js app/web/templates/sheets/menu.html
 msgid "Name"
 msgstr ""
 
@@ -3725,7 +3725,7 @@ msgstr ""
 msgid "Named library filters and sort, kept in the jobs:saved-searches setting"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Native"
 msgstr ""
 
@@ -3737,7 +3737,7 @@ msgstr ""
 msgid "Navigation"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Navigation bar"
 msgstr ""
 
@@ -3745,7 +3745,7 @@ msgstr ""
 msgid "Needs a look"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/__init__.py app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/templates/settings/attention.html
+#: app/plugins/builtin/attention_lists/__init__.py app/plugins/builtin/library_query/__init__.py app/web/static/js/settings.js app/web/templates/settings/attention.html
 msgid "Needs attention"
 msgstr ""
 
@@ -3817,7 +3817,7 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Next backup: {when} ({zone}, the server's time)"
 msgstr ""
 
@@ -3841,7 +3841,7 @@ msgstr ""
 msgid "Next screenshot"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "next try {when}"
 msgstr ""
 
@@ -3861,7 +3861,7 @@ msgstr ""
 msgid "No bookmarks in this book yet. The bookmark button next to the options button marks the page you're on."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "No confident match"
 msgstr ""
 
@@ -3913,7 +3913,7 @@ msgstr ""
 msgid "No metadata sources are enabled. Turn one on in Plugins."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "No other release found"
 msgstr ""
 
@@ -3949,7 +3949,7 @@ msgstr ""
 msgid "No series found"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "No series match these filters."
 msgstr ""
 
@@ -3957,7 +3957,7 @@ msgstr ""
 msgid "No series or files are deleted: its folders and the series moved to it show in another library."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/home.js app/web/static/js/library.js
 msgid "No series yet. The first scan may still be running; see Settings."
 msgstr ""
 
@@ -4013,7 +4013,7 @@ msgstr ""
 msgid "None: its series aren't looked up. Fix match still takes a link."
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Normal"
 msgstr ""
 
@@ -4043,11 +4043,11 @@ msgid_plural "Not all series could be optimized: {n} books, {size} saved"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Not checked yet"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "not checked yet"
 msgstr ""
 
@@ -4071,11 +4071,11 @@ msgstr ""
 msgid "Not installed"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Not looked up: no metadata source is used for it"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Not matched (your choice)"
 msgstr ""
 
@@ -4083,7 +4083,7 @@ msgstr ""
 msgid "Not needed for matching. A personal access token (mb-…) from your MangaBaka account lets the search find adult entries too, when Include adult titles is on."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Not on Home: {why}"
 msgstr ""
 
@@ -4103,7 +4103,7 @@ msgstr ""
 msgid "Not yet released"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js app/web/static/js/plugins.js
 msgid "not {tag}"
 msgstr ""
 
@@ -4119,7 +4119,7 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Nothing"
 msgstr ""
 
@@ -4131,7 +4131,7 @@ msgstr ""
 msgid "Nothing here. All good."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/home.js
 msgid "Nothing in progress. Start a series and it shows up here."
 msgstr ""
 
@@ -4159,7 +4159,7 @@ msgstr ""
 msgid "Nothing to change"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Nothing to search for: no series is without a match"
 msgstr ""
 
@@ -4175,7 +4175,7 @@ msgstr ""
 msgid "Notification not found"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/ui/macros.html
+#: app/web/static/js/notifications.js app/web/templates/ui/macros.html
 msgid "Notifications"
 msgstr ""
 
@@ -4211,11 +4211,11 @@ msgstr ""
 msgid "Oak"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/static/js/settings-parts.js app/web/templates/settings/backup.html
 msgid "Off"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Off (swipe only)"
 msgstr ""
 
@@ -4227,7 +4227,7 @@ msgstr ""
 msgid "Off here: {plugins}. “Keep away from plugins” below keeps the installed ones off."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Off: no backups are made by themselves."
 msgstr ""
 
@@ -4251,11 +4251,11 @@ msgstr ""
 msgid "Oldest first"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/static/js/settings-parts.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html
 msgid "On"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "On a keyboard: {key}"
 msgstr ""
 
@@ -4267,7 +4267,7 @@ msgstr ""
 msgid "On a series' page: save books to this device, to read with no connection"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "On finished series with volumes or chapters missing"
 msgstr ""
 
@@ -4287,11 +4287,11 @@ msgstr ""
 msgid "On the volume you’re reading. Where it shows more: the spine from 45°, else the cover"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "On wide screens"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "On wide screens. Cards are at least this wide and grow a little to fill the row"
 msgstr ""
 
@@ -4299,7 +4299,7 @@ msgstr ""
 msgid "One file with your library's metadata and edits, everyone's reading progress, the accounts, the posters and all settings (plugins' too). The manga files aren't in it. Plugins you installed yourself aren't either: their settings are, so install them again after an import. The files plugins saved (the plugin-data folder) aren't in it: copy that folder yourself if you need them."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "One page at a time, the next one on the right"
 msgstr ""
 
@@ -4323,11 +4323,11 @@ msgstr ""
 msgid "One that's off leaves this library's series alone; what it saved is kept. Metadata sources are picked above. A plugin about the whole app isn't listed."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "One-handed"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "One-handed: most of the page turns forward, a narrow edge goes back, the middle shows the controls"
 msgstr ""
 
@@ -4379,7 +4379,7 @@ msgstr ""
 msgid "Only needed when a plugin updates from a private repo. A fine-grained token with read-only Contents access is enough."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Only the row goes: its series stay in the library."
 msgstr ""
 
@@ -4521,7 +4521,7 @@ msgstr ""
 msgid "Order of the metadata sources"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Original"
 msgstr ""
 
@@ -4553,11 +4553,11 @@ msgstr ""
 msgid "Overlap"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Overlay box background"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Overlay text outline"
 msgstr ""
 
@@ -4581,15 +4581,15 @@ msgstr ""
 msgid "Page"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Page brightness"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Page colours"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Page contrast"
 msgstr ""
 
@@ -4597,7 +4597,7 @@ msgstr ""
 msgid "Page Down"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Page look"
 msgstr ""
 
@@ -4609,7 +4609,7 @@ msgstr ""
 msgid "Page Up"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Page width"
 msgstr ""
 
@@ -4625,11 +4625,11 @@ msgstr ""
 msgid "Page {n} couldn't be saved"
 msgstr ""
 
-#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/library.js app/web/static/js/series.js
 msgid "Page {page} of {pages}"
 msgstr ""
 
-#: app/plugins/builtin/libraries/settings.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/ui/macros.html
+#: app/plugins/builtin/libraries/settings.html app/web/static/js/reader.js app/web/static/js/series.js app/web/static/js/settings-parts.js app/web/templates/ui/macros.html
 msgid "Pages"
 msgstr ""
 
@@ -4637,23 +4637,23 @@ msgstr ""
 msgid "Pages in your library"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Pages mode"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Pages side by side, like an open book (in Pages mode). The cover and double-page pictures show alone. On wide screens: one page at a time while the screen is upright or narrow"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Pages to preload"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Pages: one at a time, the next one on the right (a tap on the right, a swipe to the left). For series whose library has no mode of its own (Settings → Libraries); each series can be set by hand"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Paginated"
 msgstr ""
 
@@ -4725,7 +4725,7 @@ msgstr ""
 msgid "Phone"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Phones and tablets; after the phone was locked, the next tap goes back to fullscreen. With a mouse, use the fullscreen button."
 msgstr ""
 
@@ -4749,11 +4749,11 @@ msgstr ""
 msgid "Pick one or none"
 msgstr ""
 
-#: app/api/home_rows.py app/web/static/js/app.js
+#: app/api/home_rows.py app/web/static/js/library.js
 msgid "Pick some filters or a sort first"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "Pick the filters and sort for your new row on Home"
 msgstr ""
 
@@ -4773,7 +4773,7 @@ msgstr ""
 msgid "Picture of {name}"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/settings-parts.js
 msgid "Pink"
 msgstr ""
 
@@ -4793,15 +4793,15 @@ msgstr ""
 msgid "Play"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/dialogs.js
 msgid "Please choose an image file"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js app/web/static/js/settings.js
 msgid "Plugin"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Plugin boxes over the page, e.g. translations. Lower shows the art underneath"
 msgstr ""
 
@@ -4821,7 +4821,7 @@ msgstr ""
 msgid "Plugin sources"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Plugin sources refreshed"
 msgstr ""
 
@@ -4829,7 +4829,7 @@ msgstr ""
 msgid "Plugin tools"
 msgstr ""
 
-#: app/notifications.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
+#: app/notifications.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/plugins/web.py app/web/static/js/reader.js app/web/static/js/settings-parts.js app/web/static/js/settings.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
 msgid "Plugins"
 msgstr ""
 
@@ -4841,7 +4841,7 @@ msgstr ""
 msgid "Plugins and custom styles"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Plugins from this source run inside MangaVibe with full access to its data. Only add sources you trust. Add it?"
 msgstr ""
 
@@ -4865,7 +4865,7 @@ msgstr ""
 msgid "Poster"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/dialogs.js
 msgid "Poster changed"
 msgstr ""
 
@@ -4945,11 +4945,11 @@ msgstr ""
 msgid "Problems"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Progress bar"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Progress line"
 msgstr ""
 
@@ -4969,11 +4969,11 @@ msgstr ""
 msgid "Published releases only."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Pure black"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/settings-parts.js
 msgid "Purple"
 msgstr ""
 
@@ -5023,7 +5023,7 @@ msgstr ""
 msgid "Re-read this series' folder after fixing the files on disk"
 msgstr ""
 
-#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/series.js
 msgid "Read"
 msgstr ""
 
@@ -5055,7 +5055,7 @@ msgstr ""
 msgid "Reader settings"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js app/web/static/js/settings-parts.js
 msgid "Reading"
 msgstr ""
 
@@ -5065,7 +5065,7 @@ msgid_plural "Reading done offline was saved ({n} books)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Reading hand"
 msgstr ""
 
@@ -5077,7 +5077,7 @@ msgstr ""
 msgid "Reading mode for {name}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Reading mode: {mode}"
 msgstr ""
 
@@ -5093,7 +5093,7 @@ msgstr ""
 msgid "Reading speed"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
 msgid "Reading status"
 msgstr ""
 
@@ -5133,7 +5133,7 @@ msgstr ""
 msgid "Recently updated"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/settings-parts.js
 msgid "Red"
 msgstr ""
 
@@ -5185,11 +5185,11 @@ msgstr ""
 msgid "Reload plugins"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/menu.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/reader.js app/web/static/js/settings-parts.js app/web/templates/settings/menu.html app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -5205,7 +5205,7 @@ msgstr ""
 msgid "Remove every saved book?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Remove folder"
 msgstr ""
 
@@ -5221,7 +5221,7 @@ msgstr ""
 msgid "Remove password"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Remove source"
 msgstr ""
 
@@ -5233,23 +5233,23 @@ msgstr ""
 msgid "Remove the bookmark on page {n}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Remove the link “{row}”?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Remove the row “{row}”?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Remove the source {name}? Plugins you installed from it stay."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Remove this folder?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Remove this plugin source?"
 msgstr ""
 
@@ -5265,11 +5265,11 @@ msgstr ""
 msgid "Remove {key} from “{action}”"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Remove “{name}” ({path}) from MangaVibe?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Removed"
 msgstr ""
 
@@ -5297,15 +5297,15 @@ msgid_plural "Removed {n} series from favorites"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/app.js app/web/templates/settings/menu.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/web/static/js/settings-parts.js app/web/templates/settings/menu.html
 msgid "Rename"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Rename the row"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Rename “{row}”"
 msgstr ""
 
@@ -5357,11 +5357,11 @@ msgstr ""
 msgid "Rescan this series"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js app/web/static/js/series.js
 msgid "Rescanned: {files}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js app/web/static/js/series.js
 msgid "Rescanned: {files}, {errors} with errors"
 msgstr ""
 
@@ -5373,7 +5373,7 @@ msgstr ""
 msgid "Reset can't be combined with other changes"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/series.js
 msgid "Reset manual order"
 msgstr ""
 
@@ -5381,7 +5381,7 @@ msgstr ""
 msgid "Reset position"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Reset the manual order?"
 msgstr ""
 
@@ -5393,7 +5393,7 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js
 msgid "Restored"
 msgstr ""
 
@@ -5401,11 +5401,11 @@ msgstr ""
 msgid "rev {n}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Right"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Right half first"
 msgstr ""
 
@@ -5413,7 +5413,7 @@ msgstr ""
 msgid "Right to left"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Romaji"
 msgstr ""
 
@@ -5421,7 +5421,7 @@ msgstr ""
 msgid "Romaji title"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Round"
 msgstr ""
 
@@ -5453,7 +5453,7 @@ msgstr ""
 msgid "Same match"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js
 msgid "Same {ids}"
 msgstr ""
 
@@ -5497,7 +5497,7 @@ msgstr ""
 msgid "Save {book} for offline"
 msgstr ""
 
-#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js app/web/static/js/dialogs.js app/web/static/js/library.js app/web/static/js/menu.js app/web/static/js/series.js app/web/static/js/settings-parts.js app/web/static/js/settings.js
 msgid "Saved"
 msgstr ""
 
@@ -5517,7 +5517,7 @@ msgstr ""
 msgid "Saved searches"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Saved {n} file. The list is re-ordered."
 msgid_plural "Saved {n} files. The list is re-ordered."
 msgstr[0] ""
@@ -5541,19 +5541,19 @@ msgstr ""
 msgid "Saved. It's in {library} now, which is locked."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Saved. Scanning…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Saved. The folder isn't there now: this takes effect at the next scan once it's back."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Saved. The list is re-ordered."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Saved. The series made from files are hidden, and their progress is kept for 30 days."
 msgstr ""
 
@@ -5561,7 +5561,7 @@ msgstr ""
 msgid "Saved. Updates from private repos use it."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/dialogs.js
 msgid "Saved. Your changes are kept when metadata is refreshed."
 msgstr ""
 
@@ -5595,15 +5595,15 @@ msgstr ""
 msgid "Scan only this folder"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Scanning {done}/{total}: {current}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Scanning {done}/{total}…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Scanning…"
 msgstr ""
 
@@ -5611,11 +5611,11 @@ msgstr ""
 msgid "Schedule"
 msgstr ""
 
-#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js
+#: app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/series.js app/web/static/js/settings-parts.js
 msgid "Score"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Screenshot"
 msgstr ""
 
@@ -5691,13 +5691,13 @@ msgid_plural "Searched again for the metadata of {n} series without a match in {
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Searching again for {n} series"
 msgid_plural "Searching again for {n} series"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Searching {source} for {n} series"
 msgid_plural "Searching {source} for {n} series"
 msgstr[0] ""
@@ -5723,7 +5723,7 @@ msgstr ""
 msgid "See all: {row}"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/reader.js
+#: app/web/static/js/reader.js app/web/static/js/settings-parts.js
 msgid "See-through"
 msgstr ""
 
@@ -5763,7 +5763,7 @@ msgstr ""
 msgid "Series"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Series books view"
 msgstr ""
 
@@ -5787,11 +5787,11 @@ msgstr ""
 msgid "Series page"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Series page full width as well"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Series per page"
 msgstr ""
 
@@ -5847,7 +5847,7 @@ msgstr ""
 msgid "Setting"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/templates/ui/macros.html app/web/templates/views/settings.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/static/js/settings.js app/web/templates/ui/macros.html app/web/templates/views/settings.html
 msgid "Settings"
 msgstr ""
 
@@ -5947,11 +5947,11 @@ msgstr ""
 msgid "Settings: Updates"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Share this look"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
 msgid "Shelf"
 msgstr ""
 
@@ -5971,7 +5971,7 @@ msgstr ""
 msgid "Shift the pairs by one page"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/plugins.html
+#: app/web/static/js/home.js app/web/templates/settings/plugins.html
 msgid "Show"
 msgstr ""
 
@@ -6019,7 +6019,7 @@ msgstr ""
 msgid "Show versions"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Show whole"
 msgstr ""
 
@@ -6089,7 +6089,7 @@ msgstr ""
 msgid "Slower"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
+#: app/web/static/js/settings-parts.js app/web/templates/settings/bookshelf.html
 msgid "Small"
 msgstr ""
 
@@ -6097,11 +6097,11 @@ msgstr ""
 msgid "Smile"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Soft"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/reader.js
+#: app/web/static/js/reader.js app/web/static/js/settings-parts.js
 msgid "Solid"
 msgstr ""
 
@@ -6125,7 +6125,7 @@ msgstr ""
 msgid "Something went wrong. MangaVibe's log says what."
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js app/web/templates/sheets/library.html
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/library.js app/web/templates/sheets/library.html
 msgid "Sort"
 msgstr ""
 
@@ -6133,7 +6133,7 @@ msgstr ""
 msgid "Sort by"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/web/static/js/library.js
 msgid "Sort: {sort}"
 msgstr ""
 
@@ -6141,7 +6141,7 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Source added"
 msgstr ""
 
@@ -6169,7 +6169,7 @@ msgstr ""
 msgid "Spines"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "spines out"
 msgstr ""
 
@@ -6177,19 +6177,19 @@ msgstr ""
 msgid "Spines show"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "spines turned"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Split in two"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Split order"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Square"
 msgstr ""
 
@@ -6237,11 +6237,11 @@ msgstr ""
 msgid "Starts with"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/sheets/library.html
+#: app/web/static/js/library.js app/web/static/js/plugins.js app/web/templates/sheets/library.html
 msgid "Starts with {letter}"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/series.js
 msgid "Status"
 msgstr ""
 
@@ -6261,19 +6261,19 @@ msgstr ""
 msgid "Stay unlocked for"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Stays paused"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Still on the server, no download"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Still on this computer, no download"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Still on this PC, no download"
 msgstr ""
 
@@ -6295,7 +6295,7 @@ msgid_plural "Stopped looking up metadata, with {n} series still waiting"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Stopped, with {n} series still waiting."
 msgid_plural "Stopped, with {n} series still waiting."
 msgstr[0] ""
@@ -6313,7 +6313,7 @@ msgstr ""
 msgid "Summary"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Switch on"
 msgstr ""
 
@@ -6325,7 +6325,7 @@ msgstr ""
 msgid "Switch {overlay} on above to hear its text."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Switch {plugin} on?"
 msgstr ""
 
@@ -6361,7 +6361,7 @@ msgstr ""
 msgid "Tap the page to start reading aloud"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Tap zones"
 msgstr ""
 
@@ -6373,7 +6373,7 @@ msgstr ""
 msgid "Target ID"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/settings-parts.js
 msgid "Teal"
 msgstr ""
 
@@ -6429,11 +6429,11 @@ msgstr ""
 msgid "The backup can't be written ({error})."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "The backup of {when} failed: {error}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "The backup of {when} is deleted from the server."
 msgstr ""
 
@@ -6477,11 +6477,11 @@ msgstr ""
 msgid "The database in this file is damaged."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "The default look is back"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The device's"
 msgstr ""
 
@@ -6497,11 +6497,11 @@ msgstr ""
 msgid "The file changed since: the page may have moved"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
 msgid "the file {file}, and nothing else in its folder"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "The files are back in their own order"
 msgstr ""
 
@@ -6537,7 +6537,7 @@ msgstr ""
 msgid "The folder of {library} isn't there"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
 msgid "the folder {folder}"
 msgstr ""
 
@@ -6553,11 +6553,11 @@ msgstr ""
 msgid "The icon also shows in the tabs above the library"
 msgstr ""
 
-#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/accounts/accounts.js app/plugins/builtin/libraries/libraries.js app/web/static/js/dialogs.js app/web/static/js/settings-parts.js
 msgid "The image is larger than 10 MB"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "The import failed"
 msgstr ""
 
@@ -6613,11 +6613,11 @@ msgstr ""
 msgid "The library: its filters' buttons, the cards, paging and multi-select, from MangaVibe.library"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The look's own"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The look, accent colour, corners and font as a small file, for someone else or another server"
 msgstr ""
 
@@ -6625,11 +6625,11 @@ msgstr ""
 msgid "The manga folder is mounted read-only, so MangaVibe can't change files. To allow it, remove `:ro` from the manga folder in the container's settings and recreate the container."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The mark in the corner and the paler cover"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The menu is as it was at first"
 msgstr ""
 
@@ -6669,7 +6669,7 @@ msgstr ""
 msgid "The next file you tick picks every file between it and the one ticked last (Shift+click does the same)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "The next scan searches the unmatched ones again."
 msgstr ""
 
@@ -6689,7 +6689,7 @@ msgstr ""
 msgid "The ones this account sees; the others are hidden from it everywhere"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The options button sits on this side, with bookmark and back next to it on a phone, within thumb reach"
 msgstr ""
 
@@ -6701,7 +6701,7 @@ msgstr ""
 msgid "The page a series opens on: poster, details, tags, books and files, with its buttons. Built in; replace it with a plugin that draws the page its own way."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The page of a series also uses the whole screen"
 msgstr ""
 
@@ -6753,7 +6753,7 @@ msgstr ""
 msgid "The rows of the first page: drag them or use the arrows to change their order, untick one to hide it"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "the running version"
 msgstr ""
 
@@ -6769,7 +6769,7 @@ msgstr ""
 msgid "The search box, with the filters you can type in it (tag:isekai year:>2015) and their suggestions, and what the library can be filtered and sorted by: reading status, publication, genres and tags, author, length, favorites, first letter and the sorts. Built in; replace it with a plugin that does the same job, e.g. for another kind of search."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The series and chapter at the top. When there's room: it stays while the page leaves space above it, so it covers none of the picture"
 msgstr ""
 
@@ -6785,7 +6785,7 @@ msgstr ""
 msgid "The series cover"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js app/web/static/js/series.js
 msgid "The series folder is gone, so the series was removed from the library"
 msgstr ""
 
@@ -6805,11 +6805,11 @@ msgstr ""
 msgid "The series' Edit dialog: titles, description, numbers, tags, links and the poster. Built in."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "The series' file is gone, so the series was removed from the library"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "The server couldn't be reached"
 msgstr ""
 
@@ -6841,7 +6841,7 @@ msgstr ""
 msgid "The sources list no plugins yet."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "The thin line that fills as you read, one piece per page. Hidden: the page number still shows with the controls"
 msgstr ""
 
@@ -6869,7 +6869,7 @@ msgstr ""
 msgid "Their folder's library"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Theme"
 msgstr ""
 
@@ -6925,7 +6925,7 @@ msgstr ""
 msgid "They stay on the server; only this device's copies go."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/notifications.js
 msgid "They're deleted for you only. This can't be undone."
 msgstr ""
 
@@ -6933,11 +6933,11 @@ msgstr ""
 msgid "They're logged out everywhere and log in with the new one."
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/reader.js
+#: app/web/static/js/reader.js app/web/static/js/settings-parts.js
 msgid "Thick"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/reader.js
+#: app/web/static/js/reader.js app/web/static/js/settings-parts.js
 msgid "Thin"
 msgstr ""
 
@@ -6953,7 +6953,7 @@ msgstr ""
 msgid "This browser can't save books here: offline reading needs the newest MangaVibe Android app, or MangaVibe opened over HTTPS (or on this computer as localhost)."
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
 msgid "This can't be undone."
 msgstr ""
 
@@ -6975,7 +6975,7 @@ msgstr ""
 msgid "This file comes from a newer MangaVibe than this one. Update MangaVibe first, then import it."
 msgstr ""
 
-#: app/api/look.py app/web/static/js/app.js
+#: app/api/look.py app/web/static/js/settings.js
 msgid "This file isn't a look saved from MangaVibe"
 msgstr ""
 
@@ -6983,7 +6983,7 @@ msgstr ""
 msgid "This is a text book (a light novel). Add a reader for text books in Settings → Plugins to read it."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js
 msgid "This is deleted from the drive and from MangaVibe:"
 msgstr ""
 
@@ -7031,7 +7031,7 @@ msgstr ""
 msgid "This metadata source is not installed, or it's switched off."
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/page.html
+#: app/web/static/js/plugins.js app/web/templates/page.html
 msgid "This page isn't available"
 msgstr ""
 
@@ -7075,7 +7075,7 @@ msgstr ""
 msgid "This version is older than this app and can't run in it. Go back to the version that came with the installer instead."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/notifications.js
 msgid "This version is skipped. You'll be told about the next one."
 msgstr ""
 
@@ -7131,11 +7131,11 @@ msgstr ""
 msgid "Time (UTC)"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/settings-parts.js
 msgid "Title"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Title language"
 msgstr ""
 
@@ -7175,15 +7175,15 @@ msgstr ""
 msgid "Took the password off the library {name}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Top"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/reader.js
+#: app/web/static/js/reader.js app/web/static/js/settings-parts.js
 msgid "Top bar"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Touching or scrolling the page by hand holds it. Then it goes on, or stays paused until you press play"
 msgstr ""
 
@@ -7219,15 +7219,15 @@ msgstr ""
 msgid "Turn pages by itself"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Turn that off"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Turn to fit"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Turn {deg}° ({name}) · {px} px · {wood}"
 msgstr ""
 
@@ -7239,11 +7239,11 @@ msgstr ""
 msgid "Two or more files with the same chapter number. Both are kept."
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Two pages"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/app.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/series.js
 msgid "Type"
 msgstr ""
 
@@ -7255,7 +7255,7 @@ msgstr ""
 msgid "Type the new password"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Undo"
 msgstr ""
 
@@ -7267,7 +7267,7 @@ msgstr ""
 msgid "Undo changes"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/plugin.html
+#: app/web/static/js/settings.js app/web/templates/settings/plugin.html
 msgid "Uninstall"
 msgstr ""
 
@@ -7275,7 +7275,7 @@ msgstr ""
 msgid "Uninstall {plugin}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Uninstall {plugin}?"
 msgstr ""
 
@@ -7379,11 +7379,11 @@ msgstr ""
 msgid "Unread count"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Unread number"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Unsaved changes"
 msgstr ""
 
@@ -7395,7 +7395,7 @@ msgstr ""
 msgid "Up"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Up to date. New versions come from {url}"
 msgstr ""
 
@@ -7411,7 +7411,7 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/templates/settings/plugins.html
+#: app/web/static/js/settings.js app/web/templates/settings/plugins.html
 msgid "Update all"
 msgstr ""
 
@@ -7443,7 +7443,7 @@ msgstr ""
 msgid "Updated {name} from {from} to {to}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/plugins.js
 msgid "Updated {when}"
 msgstr ""
 
@@ -7495,7 +7495,7 @@ msgstr ""
 msgid "Uploading…"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Uploading… {percent}%"
 msgstr ""
 
@@ -7515,7 +7515,7 @@ msgstr ""
 msgid "Use file name again"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js app/web/templates/settings/look.html app/web/templates/settings/menu.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/settings-parts.js app/web/templates/settings/look.html app/web/templates/settings/menu.html
 msgid "Use the default"
 msgstr ""
 
@@ -7523,15 +7523,15 @@ msgstr ""
 msgid "Use the default for “{action}”"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Use the default for “{action}”?"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Use the default keys?"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/app.js
+#: app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/settings-parts.js
 msgid "Use the defaults"
 msgstr ""
 
@@ -7587,15 +7587,15 @@ msgstr ""
 msgid "version must be a text"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Version {version} is available"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Version {version} is available (you have {current})"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/reader.js
+#: app/web/static/js/reader.js app/web/static/js/series.js app/web/static/js/settings-parts.js
 msgid "Vertical"
 msgstr ""
 
@@ -7603,15 +7603,15 @@ msgstr ""
 msgid "Vertical (webtoons)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Vertical mode"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Vertical mode, while it scrolls by itself"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Vertical mode: the play button with the controls scrolls by itself."
 msgstr ""
 
@@ -7651,7 +7651,7 @@ msgstr ""
 msgid "Volume 1 is the first range, volume 2 the next… For example 1-6, 7-12, 13-17. Your split wins over MangaDex’s list and the guess."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Volume buttons turn pages"
 msgstr ""
 
@@ -7695,7 +7695,7 @@ msgstr ""
 msgid "Volumes published"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Waiting for another scan to finish…"
 msgstr ""
 
@@ -7707,27 +7707,27 @@ msgstr ""
 msgid "Walnut"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Warm"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Warm paper"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "Webtoons, long strips"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Weekday"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Weekdays"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Weekends"
 msgstr ""
 
@@ -7771,7 +7771,7 @@ msgstr ""
 msgid "When it was added"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "When nothing is touched. Turning the page or a tap in the middle hides them at once"
 msgstr ""
 
@@ -7787,7 +7787,7 @@ msgstr ""
 msgid "Where its series are looked up. All are ticked, so new sources are used too."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Where Library and Continue sit (with the Sidebar plugin: on phones only)"
 msgstr ""
 
@@ -7803,7 +7803,7 @@ msgstr ""
 msgid "Which edition your files are from (regular, kanzenban, omnibus...). Automatic: worked out from the pages per volume and the editions MangaUpdates lists"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Which half of a split double page shows first. Manga: the right one. Follow page order: as each series' page order says (manhwa and comics: the left one)"
 msgstr ""
 
@@ -7855,7 +7855,7 @@ msgstr ""
 msgid "Why"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js
+#: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/settings-parts.js
 msgid "Wide pages"
 msgstr ""
 
@@ -7879,13 +7879,13 @@ msgstr ""
 msgid "With the tokens"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "With this, {n} backup is deleted now."
 msgid_plural "With this, {n} backups are deleted now."
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "Without it, the title shows when the mouse is over the cover. The list view always has it"
 msgstr ""
 
@@ -7897,7 +7897,7 @@ msgstr ""
 msgid "Wood"
 msgstr ""
 
-#: app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/shell/toasts.html
+#: app/web/static/js/library.js app/web/static/js/reader.js app/web/templates/shell/toasts.html
 msgid "Working…"
 msgstr ""
 
@@ -7909,11 +7909,11 @@ msgstr ""
 msgid "Wrong password"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/app.js app/web/static/js/kit.js
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/library_query/typed.py app/web/static/js/kit.js app/web/static/js/series.js app/web/static/js/settings-parts.js
 msgid "Year"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/settings-parts.js
 msgid "Yellow"
 msgstr ""
 
@@ -7933,11 +7933,11 @@ msgstr ""
 msgid "You can't delete your own account"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "You have"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js
+#: app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/settings.js
 msgid "You have the newest version"
 msgstr ""
 
@@ -7945,19 +7945,19 @@ msgstr ""
 msgid "You skipped this version"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "You skipped version {version}. A newer one will show here"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/notifications.js
 msgid "You won't get these any more"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "You'll be offered the newest code on main, before it is released. It may be broken, and the database changes it makes stay: a later release has to accept them. Go back to an earlier version if something breaks."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/notifications.js
 msgid "You'll get these again"
 msgstr ""
 
@@ -7977,7 +7977,7 @@ msgstr ""
 msgid "Your copy: compare its cover with the results"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "Your files are not touched. Its {n} series and their reading progress are removed from the app."
 msgid_plural "Your files are not touched. Its {n} series and their reading progress are removed from the app."
 msgstr[0] ""
@@ -8043,7 +8043,7 @@ msgstr ""
 msgid "{account} sees {library} now"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "{book} is back in its own place"
 msgstr ""
 
@@ -8055,29 +8055,29 @@ msgstr ""
 msgid "{book}, {pct}% read"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{days} at {times}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{days}, every hour"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{days}, every hour, {n} minute past"
 msgid_plural "{days}, every hour, {n} minutes past"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{days}, every minute"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{days}, every {n} minutes"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{days}, {n} times between {from} and {to}"
 msgstr ""
 
@@ -8097,7 +8097,7 @@ msgstr ""
 msgid "{have} of {of} chapters here"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{key} already does this"
 msgstr ""
 
@@ -8105,7 +8105,7 @@ msgstr ""
 msgid "{key} can't be picked"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{key} is the key for {actions}. Use it for “{action}” instead?"
 msgstr ""
 
@@ -8145,7 +8145,7 @@ msgstr ""
 msgid "{language} to edit"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "{length} or unknown"
 msgstr ""
 
@@ -8169,7 +8169,7 @@ msgstr ""
 msgid "{library} stays out of Home (Settings → Libraries)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{matched} matched, {failed} need attention"
 msgstr ""
 
@@ -8269,15 +8269,15 @@ msgstr ""
 msgid "{name}: Home"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{n} (fast)"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{n} (slow)"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/series.js app/web/static/js/settings.js
 msgid "{n} book"
 msgid_plural "{n} books"
 msgstr[0] ""
@@ -8295,7 +8295,7 @@ msgid_plural "{n} books to save"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/static/js/series.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
 msgstr[0] ""
@@ -8307,25 +8307,25 @@ msgid_plural "{n} chapter files are already in this volume’s file, so they are
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{n} error"
 msgid_plural "{n} errors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js app/web/static/js/series.js
 msgid "{n} file"
 msgid_plural "{n} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/attention.js
 msgid "{n} file hidden from this list"
 msgid_plural "{n} files hidden from this list"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/series.js
 msgid "{n} file you placed by hand goes back to where its numbers put it."
 msgid_plural "{n} files you placed by hand go back to where their numbers put them."
 msgstr[0] ""
@@ -8347,7 +8347,7 @@ msgstr ""
 msgid "{n} new"
 msgstr ""
 
-#: app/library_notices.py app/web/static/js/app.js
+#: app/library_notices.py app/web/static/js/settings.js
 msgid "{n} new book"
 msgid_plural "{n} new books"
 msgstr[0] ""
@@ -8379,7 +8379,7 @@ msgstr ""
 msgid "{n} of {count}"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/attention_lists/templates/attention/same.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/web/static/js/series.js
 msgid "{n} page"
 msgid_plural "{n} pages"
 msgstr[0] ""
@@ -8403,7 +8403,7 @@ msgid_plural "{n} plugin updates"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
+#: app/web/static/js/settings-parts.js app/web/templates/settings/bookshelf.html
 msgid "{n} px"
 msgstr ""
 
@@ -8423,7 +8423,7 @@ msgstr[1] ""
 msgid "{n} selected"
 msgstr ""
 
-#: app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/app.js app/web/static/js/suggest.js
+#: app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/libraries/__init__.py app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/web/static/js/library.js app/web/static/js/settings.js app/web/static/js/suggest.js
 msgid "{n} series"
 msgid_plural "{n} series"
 msgstr[0] ""
@@ -8435,13 +8435,13 @@ msgid_plural "{n} series waiting"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/library.js
 msgid "{n} statuses"
 msgid_plural "{n} statuses"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/cards/templates/views/card.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/cards/templates/views/card.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/series.js
 msgid "{n} unread"
 msgstr ""
 
@@ -8451,7 +8451,7 @@ msgid_plural "{n} updates available"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/app.js app/web/static/js/series.js
 msgid "{n} volume"
 msgid_plural "{n} volumes"
 msgstr[0] ""
@@ -8477,7 +8477,7 @@ msgid_plural "{owned} / {n} volumes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{plugin} asks for these permissions:"
 msgstr ""
 
@@ -8493,35 +8493,35 @@ msgstr ""
 msgid "{plugin} is on for {library} now"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{plugin} is switched off and deleted from the plugins folder. Its settings and the files it saved are kept, for when you install it again."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{plugin} is up to date"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{plugin} replaces {other} ({job})."
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{plugin} {version} asks for new permissions:"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{row} is hidden in the menu"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{row} is hidden on Home"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{row} shows in the menu"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{row} shows on Home"
 msgstr ""
 
@@ -8553,7 +8553,7 @@ msgstr ""
 msgid "{setting}: true or false"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{source} is the main source now"
 msgstr ""
 
@@ -8561,7 +8561,7 @@ msgstr ""
 msgid "{source} is the main source of {library} now"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{source} not reachable; searched again at {time}"
 msgstr ""
 
@@ -8569,7 +8569,7 @@ msgstr ""
 msgid "{started}. Left out: {blocked}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "{summary} · edited"
 msgstr ""
 
@@ -8585,7 +8585,7 @@ msgstr ""
 msgid "{version} is older than your database: newer versions have changed it since."
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
 msgid "{warning} The files don't go to a recycle bin."
 msgstr ""
 
@@ -8609,11 +8609,11 @@ msgstr ""
 msgid "{what}, to"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings.js
 msgid "{when}, in {months}"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/settings-parts.js
 msgid "“Incomplete” badge"
 msgstr ""
 
@@ -8621,7 +8621,7 @@ msgstr ""
 msgid "“Keep away from plugins” below keeps the ones you install off"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/menu.js
 msgid "“{name}” is in the menu now"
 msgstr ""
 
@@ -8629,7 +8629,7 @@ msgstr ""
 msgid "“{part}” isn’t a chapter range like 1-6"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/web/static/js/home.js
 msgid "“{row}” is on Home now"
 msgstr ""
 

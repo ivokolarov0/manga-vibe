@@ -47,8 +47,8 @@ def test_the_page_uses_the_series_view():
     page = (root / "plugins/builtin/series_page/series_page.js").read_text(encoding="utf-8")
     assert "series-book-view" not in page  # no longer per browser
     assert "c().setBookView(v)" in page
-    app = (root / "web/static/js/app.js").read_text(encoding="utf-8")
-    assert 'key: "series_book_view"' in app
+    rows = (root / "web/static/js/settings-parts.js").read_text(encoding="utf-8")
+    assert 'key: "series_book_view"' in rows
 
 
 SHELF_DEFAULTS = {
@@ -107,8 +107,8 @@ def test_the_bookshelf_settings(client):
     for wood in SHELF_WOODS:
         assert f"{wood}:" in js
     assert "const RIBBONS = [" + ", ".join(f'"{r}"' for r in SHELF_RIBBONS) + "];" in js
-    app = (Path(__file__).resolve().parents[1] / "app/web/static/js/app.js").read_text(encoding="utf-8")
-    assert 'key: "bookshelf"' in app and 'key: "shelf_spine_size"' not in app
+    rows = (Path(__file__).resolve().parents[1] / "app/web/static/js/settings-parts.js").read_text(encoding="utf-8")
+    assert 'key: "bookshelf"' in rows and 'key: "shelf_spine_size"' not in rows
 
 
 def test_an_old_spine_size_becomes_a_book_height(client):

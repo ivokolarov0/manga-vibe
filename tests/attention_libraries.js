@@ -1,11 +1,9 @@
 // Needs attention of one library (#634): attentionView's part, run by tests/test_attention_libraries.py:
-// node attention_libraries.js <app.js>
+// node attention_libraries.js <attention.js>
 const assert = require("node:assert");
 const fs = require("node:fs");
 
 const src = fs.readFileSync(process.argv[2], "utf8");
-const from = src.indexOf("function attentionAddress("), to = src.indexOf("/* ---------------- settings ---------------- */", from);
-assert.ok(from > 0 && to > from);
 
 const app = { admin: true, showIgnored: false, att: null, attPage: null };
 const location = {
@@ -20,7 +18,7 @@ function go(h) {
 }
 const LISTS = [["errors", "Errors", "", true], ["matches", "Missing", "", true], ["gaps", "Gaps", "", false]];
 const { attentionView, attentionAsk } = new Function("ATT_TABS", "location", "scrollTo", "scoreCls", "attCount",
-  `${src.slice(from, to)}; return { attentionView, attentionAsk };`)(LISTS, location, () => {}, null, null);
+  `${src}; return { attentionView, attentionAsk };`)(LISTS, location, () => {}, null, null);
 const view = attentionView();
 view.$store = { app };
 

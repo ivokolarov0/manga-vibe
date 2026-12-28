@@ -1,5 +1,5 @@
   <!-- ============ the menu (#606): what the bar on phones has no room for, behind its More button.
-       arrangeMenu() in app.js moves the entries here and back, so they're the same ones ============ -->
+       arrangeMenu() in menu.js moves the entries here and back, so they're the same ones ============ -->
   <div class="sheet" x-data x-show="$store.app.sheet === 'menu'" x-cloak x-dialog="$store.app.sheet = null">
     <div>
       <div class="sheet-head"><b>{{ t("More") }}</b>
@@ -10,7 +10,7 @@
   </div>
 
   <!-- ============ a link of one's own in the menu: add or change one (Settings → Display → Menu).
-       menuLink() in app.js ============ -->
+       menuLink() in menu.js ============ -->
   <div class="modal" x-data="menuLink()" x-show="link" x-cloak x-dialog="close()" data-kit-options="{ focus: 'field' }">
     <div class="small-dialog"><form class="menu-link" novalidate @submit.prevent="save()">
       <div class="sheet-head"><b x-text="link?.id ? t('Change the link') : t('Add a link')"></b>

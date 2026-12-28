@@ -1,7 +1,7 @@
 /* Offline reading (built-in plugin, see __init__.py). $store.offline: what's saved on this device (IndexedDB
    "mv-offline-books", the pictures in the "mv-offline" cache that the service worker answers from), saving
    and removing, the series page's Save for offline dialog (save_dialog.html) and Settings → Downloads
-   (settings.html). Uses window.MangaVibe (app.js); the words: MV.t() (#263). */
+   (settings.html). Uses window.MangaVibe (plugins.js); the words: MV.t() (#263). */
 MangaVibe.onStart(() => {
   const MV = MangaVibe, ID = "offline-reading", SW = "/api/plugins/offline-reading/api/sw.js";
   const CACHE = "mv-offline";

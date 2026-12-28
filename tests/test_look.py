@@ -144,7 +144,7 @@ def block(css, selector):
 
 
 def test_every_choice_has_its_styles_and_fonts_are_local():
-    css, js = tokens(), (STATIC / "js" / "app.js").read_text(encoding="utf-8")
+    css, js = tokens(), (STATIC / "js" / "settings-parts.js").read_text(encoding="utf-8")
     for look in ("black", "paper", "contrast"):
         assert f'["{look}", t(' in js
         for theme in ("dark", "light"):
@@ -290,8 +290,8 @@ def test_what_shows_is_what_was_saved(tmp_path):
     """Quick changes are saved one after the other, and one that fails takes only itself back (changeLook())."""
     harness = tmp_path / "saving.js"
     harness.write_text(SAVING, encoding="utf-8")
-    app_js = STATIC / "js" / "app.js"
-    r = subprocess.run(["node", str(harness), str(app_js)], capture_output=True, text=True, encoding="utf-8")
+    settings_js = STATIC / "js" / "settings.js"
+    r = subprocess.run(["node", str(harness), str(settings_js)], capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     got = json.loads(r.stdout)
     assert got["asked"] == ["#bad000", "#111111", "#222222", "#bad000", "#333333", "#444444"]

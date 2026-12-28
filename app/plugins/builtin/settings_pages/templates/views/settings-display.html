@@ -4,7 +4,7 @@
         <!-- display: titled cards (the redesign, #303) -->
         <section class="settings-groups" x-show="section === 'display'">
           <h2>{{ t("Display") }}</h2>
-          <!-- part of the page's settings, in cards by their group (SETTING_ROWS in app.js) -->
+          <!-- part of the page's settings, in cards by their group (SETTING_ROWS in settings-parts.js) -->
           {{ setting_groups("displayRows") }}
           <!-- what the series cards show (#607), each account's own, with two sample cards beside the switches -->
           <div class="settings-group cards-settings">
@@ -17,7 +17,7 @@
             </div>
           </div>
           {% include "settings/menu.html" %}
-          <!-- the Home page's rows (#291): everyone's own order and which show; homeSettings() in app.js -->
+          <!-- the Home page's rows (#291): everyone's own order and which show; homeSettings() in settings-parts.js -->
           <div class="settings-group home-settings" x-data="homeSettings()">
             <h3>{{ t("Home page") }}</h3>
             <div class="settings-card">
@@ -63,7 +63,7 @@
             </div>
           </div>
           <!-- the server's own name, logo and favicon (#603), for everyone who opens it: the admin's.
-               brandSettings() in app.js; saved through /api/branding (app/branding.py) -->
+               brandSettings() in settings-parts.js; saved through /api/branding (app/branding.py) -->
           <div class="settings-group brand-settings" x-show="$store.app.admin" x-data="brandSettings()">
             <h3>{{ t("Name and logo") }}</h3>
             <div class="settings-card">

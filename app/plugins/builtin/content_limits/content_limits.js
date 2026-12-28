@@ -1,6 +1,6 @@
 /* Content rating limits (built-in plugin, see __init__.py): $store.contentLimits for Settings → Accounts
    (each account's highest rating) and the series Edit dialog's Content rating field. Uses
-   window.MangaVibe (app.js); the words: MV.t() (#263). */
+   window.MangaVibe (plugins.js); the words: MV.t() (#263). */
 MangaVibe.onStart(() => {
   const MV = MangaVibe, ID = "content-limits", API = "/api/plugins/content-limits/api";
   const NAMES = { safe: MV.t("Safe"), suggestive: MV.t("Suggestive"), mature: MV.t("Mature") };

@@ -509,7 +509,7 @@
   }
 
   /* Display > Look and Accent colour (#604, templates/settings/look.html): the choices under the name, across
-     the row. A look's little picture has the look's own colours (SETTING_ROWS in app.js) */
+     the row. A look's little picture has the look's own colours (SETTING_ROWS in settings-parts.js) */
   .setting-row:has(> :is(.look-choices, .accent-choices)) {
     flex-wrap: wrap;
     row-gap: 12px;
@@ -1762,7 +1762,7 @@
   }
 
   /* a plugin's screenshots (#510), on its page and in Get more's dialog: the picture with the part the
-     plugin adds outlined. The outline is drawn over it (shotOverlay in app.js), not part of the picture,
+     plugin adds outlined. The outline is drawn over it (shotOverlay in settings.js), not part of the picture,
      so it stays sharp and takes the theme's colour; the rest is dimmed a little. */
   .shots {
     display: grid;

@@ -252,7 +252,7 @@
       overflow: visible;
     }
 
-    /* .roomy: the quick filters fit, measured (watchBar(), js/app.js). While they don't, they're out of sight
+    /* .roomy: the quick filters fit, measured (watchBar(), js/library.js). While they don't, they're out of sight
        and out of reach, but still laid out so their width is known */
     & .lib-bar:not(.roomy) .quick {
       position: absolute;

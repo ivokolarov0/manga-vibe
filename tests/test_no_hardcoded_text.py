@@ -42,11 +42,8 @@ ALLOWED = {
 MARKUP = sorted([*(APP / "web" / "templates").rglob("*.html"), *(APP / "plugins" / "builtin").rglob("*.html")])
 SCRIPTS = sorted(
     [
-        APP / "web" / "static" / "js" / "app.js",
-        APP / "web" / "static" / "js" / "reader.js",
-        APP / "web" / "static" / "js" / "common.js",
-        APP / "web" / "static" / "js" / "keys.js",
-        APP / "web" / "static" / "js" / "suggest.js",
+        # not the UI kit: a sample in its comments has a text
+        *(f for f in (APP / "web" / "static" / "js").glob("*.js") if f.name != "kit.js"),
         *(APP / "plugins" / "builtin").rglob("*.js"),
     ]
 )

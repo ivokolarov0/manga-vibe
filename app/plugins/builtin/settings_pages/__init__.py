@@ -3,7 +3,7 @@ app's page), Metadata and Updates, each a `settings:<section>` job of a plugin o
 
 A section is a page in Settings' menu (settings_pages) and its markup (templates/views/settings-<section>.html),
 which runs in Settings' component: `st` (the settings, as strings), `save(key)`, `rows` (SETTING_ROWS in
-app.js) and the rest it uses. Its contract is the setting keys it changes: a replacement changes the same
+settings-parts.js) and the rest it uses. Its contract is the setting keys it changes: a replacement changes the same
 ones (GET / PUT /api/settings), so the library and the reader keep reading them. Switched off, a section and
 its menu entry are gone; the keys keep their values. Settings -> Plugins is the core's and can't be
 replaced. See docs/PLUGINS.md, "Settings' sections".

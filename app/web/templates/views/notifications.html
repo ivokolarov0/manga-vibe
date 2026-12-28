@@ -1,6 +1,6 @@
 {#- The Notifications page (#/notifications, #513): all of the person's notifications, with the same tabs and buttons
     as the bell's panel (ui/macros.html notif_inbox) and more room; under them, which categories they get (step 5:
-    a switch each, off mutes it). Its component is notifPage() in app.js. -#}
+    a switch each, off mutes it). Its component is notifPage() in notifications.js. -#}
 {% from "ui/macros.html" import notif_inbox with context %}
     <section class="view notif-page" x-data="notifPage()" x-show="$store.app.view === 'notifications'" x-cloak>
       <div class="notif-inbox">
