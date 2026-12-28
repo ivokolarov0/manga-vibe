@@ -1616,7 +1616,10 @@
     & .setting-row.off {
       opacity: 0.55;
     }
+  }
 
+  /* a source's chip and arrows, there and in the libraries' own order (Settings > Libraries, #650) */
+  :is(.meta-sources, .source-order) {
     & .chip {
       flex-shrink: 0;
     }

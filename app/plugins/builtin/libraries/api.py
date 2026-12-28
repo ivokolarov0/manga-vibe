@@ -24,8 +24,10 @@ from app.plugins.sdk import (
     get_db,
     get_login_cookie,
     get_or_404,
+    get_setting,
     library_pictures,
     set_login_cookie,
+    sources_in_order,
     t,
 )
 from app.users import manage
@@ -68,6 +70,7 @@ def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
             "name": s.name,
             "reader_mode": s.reader_mode,
             "metadata_sources": s.metadata_sources,  # None: all of them
+            "metadata_order": s.metadata_order,  # None: the one in Settings → Metadata
             "has_password": bool(s.password_hash),
             "locked": s.id in locked,
             "series": None if s.id in locked else n.get(s.id, 0),
@@ -117,18 +120,23 @@ class ShelfPatch(BaseModel):
     icon: str | None = None  # one of look.ICONS, or "none": a dot in its colour
     # the sources its series are searched in (provider plugin ids; []: none), or "all", also ones added later
     metadata_sources: list[str] | Literal["all"] | None = None
+    # the order they're tried in, the main one first, or "general": the one in Settings → Metadata. Sources that
+    # aren't in the list (e.g. not used here) keep their places
+    metadata_order: list[str] | Literal["general"] | None = None
 
 
 @router.patch("/{shelf_id}", dependencies=[manage])
 def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session = Depends(get_db)) -> dict:
     """Rename the library, set the reading mode of its series that don't have their own, the metadata sources
-    they're searched in (what's matched already stays), or its look: the picture on its card on Home (one already
-    uploaded for "own"), its colour and its icon. A locked library must be unlocked first. Once changed it's
-    the owner's: removing its folder keeps it."""
+    they're searched in and their order (what's matched already stays), or its look: the picture on its card on
+    Home (one already uploaded for "own"), its colour and its icon. A locked library must be unlocked first.
+    Once changed it's the owner's: removing its folder keeps it."""
     shelf = get_or_404(db, Shelf, shelf_id)
     _unlocked_or_403(db, request, shelf)
     shelf.made_for_folder = None
     was = _logged(db, shelf)
+    if body.metadata_order is None:
+        del was["metadata_order"]  # ticking a source isn't a new order, though it's told with the ticked ones
     if body.name is not None:
         shelf.name = _check_name(db, body.name, shelf.id)
     if body.reader_mode is not None:
@@ -138,6 +146,8 @@ def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session =
     _change_look(db, shelf, body)
     if body.metadata_sources is not None:
         _change_sources(db, shelf, body.metadata_sources)
+    if body.metadata_order is not None:
+        _change_order(db, shelf, body.metadata_order)
     db.commit()
     if body.metadata_sources is not None:
         enqueue_unmatched()
@@ -155,6 +165,22 @@ def _change_sources(db: Session, shelf: Shelf, picked: list[str] | Literal["all"
         raise HTTPException(400, "Unknown metadata source")
     shelf.metadata_sources = list(dict.fromkeys(picked))
     shelves.forget_failed_searches(db)
+
+
+def _change_order(db: Session, shelf: Shelf, order: list[str] | Literal["general"]) -> None:
+    """The sources in `order` take the places they had among them all, so the others (not used here, switched
+    off or uninstalled) stay where they were for when they're used again."""
+    if order == "general":
+        shelf.metadata_order = None
+        return
+    before = shelf.metadata_order or get_setting(db, "metadata_order", []) or []
+    installed = sources_in_order(db, [p for p in manager.plugins.values() if p.is_provider], shelf.metadata_order)
+    every = list(dict.fromkeys([*before, *(p.id for p in installed)]))
+    moved = list(dict.fromkeys(order))
+    if not moved or not set(moved) <= set(every):
+        raise HTTPException(400, "Unknown metadata source")
+    turn = iter(moved)
+    shelf.metadata_order = [next(turn) if pid in moved else pid for pid in every]
 
 
 def _change_look(db: Session, shelf: Shelf, body: ShelfPatch) -> None:
@@ -180,10 +206,16 @@ def _change_look(db: Session, shelf: Shelf, body: ShelfPatch) -> None:
 
 def _logged(db: Session, shelf: Shelf) -> dict[str, str | None]:
     """What the activity log tells about a library that changed."""
-    ids = shelf.metadata_sources
-    names = [p.name if (p := manager.plugins.get(pid)) else pid for pid in ids or []]
+    ids, order = shelf.metadata_sources, shelf.metadata_order
+    used = [p.id for p in sources_in_order(db, manager.providers(), order) if ids is None or p.id in ids]
+
+    def names(pids: list[str]) -> str:
+        return ", ".join(p.name if (p := manager.plugins.get(pid)) else pid for pid in pids)
+
     return {
-        "metadata_sources": "all_sources" if ids is None else ", ".join(names) or "no_sources",
+        "metadata_sources": "all_sources" if ids is None else names(ids) or "no_sources",
+        # only the ones it uses: the others' places in it say nothing
+        "metadata_order": "general_order" if order is None else names(used) or "no_sources",
         "name": shelf.name,
         "reader_mode": shelf.reader_mode,
         "picture": look.for_log(db, shelf),

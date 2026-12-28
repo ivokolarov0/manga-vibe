@@ -954,6 +954,24 @@ class DoujinSources(Plugin):
         return None
 ```
 
+### The order the sources are tried in
+
+`metadata_order` gives the ids with the main source first (Plugin API 112). The ones left out go after them, in the
+order of Settings → Metadata; `None` for that order.
+
+```python
+# Korean folders are looked up on MangaUpdates first
+from app.plugins import Plugin
+
+class KoreanFirst(Plugin):
+    id = "korean-first"
+
+    def metadata_order(self, ctx, series):
+        if "(KR)" in series.folder_name:
+            return ["mangaupdates"]
+        return None
+```
+
 ### How a series is read
 
 `ctx.reading_direction(series)` says how the reader shows a series: `paged` or `vertical`.

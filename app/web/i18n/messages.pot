@@ -543,6 +543,10 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "As in Settings → Metadata"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Ascending"
 msgstr ""
@@ -1625,7 +1629,7 @@ msgstr ""
 msgid "Done"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/settings/menu.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/settings/menu.html
 msgid "Down"
 msgstr ""
 
@@ -1973,7 +1977,7 @@ msgstr ""
 msgid "Failed to unlock the library {name}"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Fallback"
 msgstr ""
 
@@ -3195,7 +3199,7 @@ msgstr ""
 msgid "Main"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Main source"
 msgstr ""
 
@@ -3539,11 +3543,11 @@ msgstr ""
 msgid "Move {row} up"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Move {source} down"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Move {source} up"
 msgstr ""
 
@@ -3601,7 +3605,7 @@ msgstr[1] ""
 msgid "Moved: {row} is number {n} now"
 msgstr ""
 
-#: app/web/static/js/app.js
+#: app/plugins/builtin/libraries/libraries.js app/web/static/js/app.js
 msgid "Moved: {source} is number {n} now"
 msgstr ""
 
@@ -4387,6 +4391,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html app/web/templates/sheets/library.html
 msgid "Order"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Order of the metadata sources"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -7039,6 +7047,14 @@ msgstr ""
 msgid "Translations"
 msgstr ""
 
+#: app/plugins/builtin/libraries/settings.html
+msgid "Tried in the order of Settings → Metadata, until you change it here"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Tried in this library's own order"
+msgstr ""
+
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
 msgstr ""
@@ -7219,7 +7235,7 @@ msgstr ""
 msgid "Unsaved changes"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html app/web/templates/settings/menu.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html app/web/templates/settings/menu.html
 msgid "Up"
 msgstr ""
 
@@ -7369,6 +7385,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Use the logo"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Use the order of Settings → Metadata"
 msgstr ""
 
 #: app/web/templates/dialogs/folder-picker.html
@@ -8347,6 +8367,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "{source} is the main source now"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "{source} is the main source of {library} now"
 msgstr ""
 
 #: app/web/static/js/app.js

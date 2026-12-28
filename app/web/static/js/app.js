@@ -2748,7 +2748,10 @@ function fixMatch() {
   return {
     s: null, provider: null, q: "", results: null, error: "", searching: false, url: "", busy: false,
     // the sources of its library (all of them unless the owner picked some); a pasted link can be any source's
-    get sources() { return this.$store.app.providers.filter((p) => this.s?.metadata_sources.includes(p.id)); },
+    // in the order they're tried for it: metadata_sources' (its library can have its own, #650)
+    get sources() {
+      return (this.s?.metadata_sources || []).map((id) => this.$store.app.providers.find((p) => p.id === id)).filter(Boolean);
+    },
     noCover: false,  // there's no picture of its own to show
     // the cover to compare the results with: the poster if the owner chose it, else the files' first page. One
     // from the match or a plugin may be the wrong series'
@@ -3984,10 +3987,13 @@ function settingsView() {
     scan: {}, scanText: "", scanTimer: null, metaText: "", timers: [],
     metaWorking: false, metaTimer: null, searchingAgain: false, stoppingMeta: false,  // pollMeta(), searchAgain(), stopMeta()
     searchWith: "",  // the source searchAgain() searches ("": all of them, in their order)
-    // the ones to pick from: with a library picked, that library's
+    // the ones to pick from: with a library picked, that library's, in its order (#650)
     get searchSources() {
-      const own = this.searchLibraries.find((l) => String(l.id) === this.searchIn)?.metadata_sources;
-      return this.providers.filter((p) => p.enabled && (!own || own.includes(p.id)));
+      const all = this.providers.filter((p) => p.enabled);
+      const library = this.searchLibraries.find((l) => String(l.id) === this.searchIn);
+      if (!library) return all;
+      const own = library.metadata_sources;
+      return Alpine.store("libraries").sourcesInOrder(library, all.filter((p) => !own || own.includes(p.id)));
     },
     searchIn: "",    // ...and the library's id ("": all of them)
     // the libraries to pick from (the libraries plugin's); [] when there's nothing to pick
@@ -4507,7 +4513,9 @@ function settingsView() {
         } catch (e) { ok = false; toast(e.message, 6000, "error"); }
         if (--providerPending > 0 && ok) return;
         await this.loadProviders();
-        // the Fix match dialog's sources and the series page's "tried again" note follow the order
+        // the Fix match dialog's sources and the series page's "tried again" note follow the order (the series'
+        // own list of them, so the one loaded before is loaded again)
+        Alpine.store("series").loadedFor = null;
         Alpine.store("app").providers = await api("/api/providers").catch(() => Alpine.store("app").providers);
         if (ok) {
           toast(j === 0 ? t("{source} is the main source now", { source: p.name })

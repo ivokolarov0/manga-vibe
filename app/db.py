@@ -193,6 +193,8 @@ MIGRATIONS = [
     lambda conn: add_columns(conn, {"library": {"root_files": "BOOLEAN DEFAULT 0"}}),
     # 31: the metadata sources a library's series are searched in
     lambda conn: add_columns(conn, {"shelf": {"metadata_sources": "JSON"}}),
+    # 32: a library's own order of the metadata sources (#650)
+    lambda conn: add_columns(conn, {"shelf": {"metadata_order": "JSON"}}),
 ]
 
 

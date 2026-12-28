@@ -57,6 +57,9 @@ class Shelf(Base):
     icon: Mapped[str | None] = mapped_column(String)  # one of look.ICONS; None: a coloured dot
     # the metadata sources (provider plugin ids) its series are searched in; None: all of them, []: none
     metadata_sources: Mapped[list | None] = mapped_column(JSON)
+    # the order they're tried in (#650), with the ones that aren't used now in their places; None: the general
+    # order (the metadata_order setting)
+    metadata_order: Mapped[list | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

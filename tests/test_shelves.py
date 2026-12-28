@@ -637,6 +637,169 @@ def test_sources_taken_away_during_a_search(client, comics, searches, monkeypatc
         assert s.match_status == "unmatched" and s.metadata_source is None and s.title_english is None
 
 
+def set_order(client, shelf_id, order):
+    return client.patch(f"{L}/shelves/{shelf_id}", json={"metadata_order": order})
+
+
+def order_of(client, sid):
+    return client.get(f"/api/series/{sid}").json()["metadata_sources"]
+
+
+@pytest.fixture
+def general_order(client):
+    """Sets the order of Settings → Metadata; the default one is back afterwards."""
+    yield lambda *order: client.put("/api/settings", json={"metadata_order": list(order)})
+    client.put("/api/settings", json={"metadata_order": []})
+
+
+def test_a_library_has_its_own_order(client, comics, searches, general_order):
+    """#650: each series is searched in its library's order; without one that's the order of Settings → Metadata."""
+    from app.metadata import service
+
+    _, searched = searches
+    cid, ids = shelf_named(client, "comics")["id"], names(client)
+    one, manga = ids["Comic One"], next(sid for title, sid in ids.items() if not title.startswith("Comic"))
+    general_order("mangabaka", "anilist", "mangaupdates")
+    assert shelf_named(client, "comics")["metadata_order"] is None
+    assert order_of(client, one) == order_of(client, manga) == ["mangabaka", "anilist", "mangaupdates"]
+
+    for bad in ([], ["nope"], ["anilist", "nope"]):
+        assert set_order(client, cid, bad).status_code == 400
+    own = ["mangaupdates", "anilist", "mangabaka"]
+    assert set_order(client, cid, own).status_code == 200
+    shelf = shelf_named(client, "comics")
+    assert shelf["metadata_order"] == own and shelf["metadata_sources"] is None  # still all of them, new ones too
+
+    def searched_for(sid):
+        searched.clear()
+        with SessionLocal() as db:
+            s = db.get_one(Series, sid)
+            s.match_status = "unmatched"
+            assert service.auto_match(db, s) is False
+            db.rollback()
+        return searched
+
+    assert searched_for(one) == own
+    assert searched_for(manga) == ["mangabaka", "anilist", "mangaupdates"]
+    general_order("anilist", "mangabaka", "mangaupdates")  # the library's own doesn't follow it any more
+    assert order_of(client, one) == own and order_of(client, manga)[0] == "anilist"
+
+    move(client, manga, cid)  # the library it shows in counts, from the next search on
+    try:
+        assert searched_for(manga) == own
+    finally:
+        move(client, manga, 0)
+
+    entries = client.get("/api/plugins/activity-log/api/entries").json()["entries"]
+    changed = next(e["details"] for e in entries if e["kind"] == "library.changed")
+    assert changed == {"metadata_order": {"old": "general_order", "new": "MangaUpdates, AniList, MangaBaka"}}
+    assert set_order(client, cid, "general").status_code == 200
+    assert shelf_named(client, "comics")["metadata_order"] is None
+    assert order_of(client, one) == ["anilist", "mangabaka", "mangaupdates"]
+
+
+def test_sources_picked_before_keep_the_general_order(client, comics, general_order):
+    """metadata_sources is in the order they were ticked: that isn't an order of the library's."""
+    cid, one = shelf_named(client, "comics")["id"], names(client)["Comic One"]
+    set_sources(client, cid, ["mangabaka", "anilist"])
+    assert order_of(client, one) == ["anilist", "mangabaka"]
+    general_order("mangabaka")
+    assert order_of(client, one) == ["mangabaka", "anilist"]
+
+
+def test_sources_that_arent_used_keep_their_place(client, comics, general_order):
+    cid, one = shelf_named(client, "comics")["id"], names(client)["Comic One"]
+
+    def saved():
+        return shelf_named(client, "comics")["metadata_order"]
+
+    # unticked: the others change places around it
+    general_order("anilist", "mangabaka", "mangaupdates")
+    set_sources(client, cid, ["anilist", "mangaupdates"])
+    set_order(client, cid, ["mangaupdates", "anilist"])
+    assert saved() == ["mangaupdates", "mangabaka", "anilist"]
+    assert order_of(client, one) == ["mangaupdates", "anilist"]
+
+    def logged():
+        entries = client.get("/api/plugins/activity-log/api/entries").json()["entries"]
+        return next(e["details"] for e in entries if e["kind"] == "library.changed")
+
+    assert logged() == {"metadata_order": {"old": "general_order", "new": "MangaUpdates, AniList"}}  # the used ones
+    set_sources(client, cid, "all")
+    assert list(logged()) == ["metadata_sources"]  # ticking one isn't a new order
+    assert order_of(client, one) == ["mangaupdates", "mangabaka", "anilist"]
+
+    # switched off
+    client.put("/api/plugins/mangabaka", json={"enabled": False})
+    try:
+        set_order(client, cid, ["anilist", "mangaupdates"])
+        assert order_of(client, one) == ["anilist", "mangaupdates"]
+    finally:
+        client.put("/api/plugins/mangabaka", json={"enabled": True})
+    assert order_of(client, one) == ["anilist", "mangabaka", "mangaupdates"]
+
+    # uninstalled: "gone" isn't there now; installed since: MangaUpdates isn't in the order, so it goes last
+    with SessionLocal() as db:
+        db.get_one(Shelf, cid).metadata_order = ["mangabaka", "gone", "anilist"]
+        db.commit()
+    assert order_of(client, one) == ["mangabaka", "anilist", "mangaupdates"]
+    set_order(client, cid, ["mangaupdates", "mangabaka", "anilist"])
+    assert saved() == ["mangaupdates", "gone", "mangabaka", "anilist"]
+
+
+def test_a_librarys_fallback_and_its_main_source_again(client, comics, searches, monkeypatch):
+    """The fallback stands in while the library's main source finds nothing or is down; after that one was down
+    it's tried again."""
+    from app.metadata import http, service
+    from app.plugins import Candidate
+
+    cid, one = shelf_named(client, "comics")["id"], names(client)["Comic One"]
+    set_sources(client, cid, ["anilist", "mangabaka"])
+    set_order(client, cid, ["mangabaka", "anilist"])
+
+    def source(pid):
+        found = service.provider(pid)
+        assert found is not None
+        return found
+
+    def finds(ctx, query, year=None):
+        return [Candidate(provider_id="1", title="Comic One", data={"title_english": "Comic One"})]
+
+    def down(ctx, query, year=None):
+        raise http.ProviderError("down")
+
+    monkeypatch.setattr(source("anilist"), "search", finds)
+    with SessionLocal() as db:
+        s = db.get_one(Series, one)
+        s.match_status = "unmatched"
+        assert service.auto_match(db, s) is True  # MangaBaka found nothing
+        assert s.metadata_source == {"provider": "anilist", "id": "1"}
+
+        monkeypatch.setattr(source("mangabaka"), "search", down)
+        s.match_status = "unmatched"
+        assert service.auto_match(db, s) is True
+        assert s.metadata_source == {"provider": "anilist", "id": "1", "retry_primary": True}
+
+        monkeypatch.setattr(source("mangabaka"), "search", finds)
+        assert service.upgrade_to_primary(db, s) is True
+        assert s.metadata_source == {"provider": "mangabaka", "id": "1"}
+        db.rollback()
+
+
+def test_metadata_order_hook(client, comics, monkeypatch, caplog):
+    """A plugin's order: ids that aren't there do nothing, the ones left out follow; a wrong answer is left out."""
+    from app.plugins import manager
+
+    one = names(client)["Comic One"]
+    general = order_of(client, one)
+    libraries = manager.get("libraries")
+    assert libraries is not None
+    monkeypatch.setattr(libraries, "metadata_order", lambda ctx, series: ["nope", general[-1]])
+    assert order_of(client, one) == [general[-1], *general[:-1]]
+    monkeypatch.setattr(libraries, "metadata_order", lambda ctx, series: "anilist")
+    assert order_of(client, one) == general and "metadata_order gave" in caplog.text
+
+
 def test_metadata_sources_hook(client, comics, monkeypatch, caplog):
     """A plugin's wrong answer is left out; ctx.auto_match says when a series isn't looked up anywhere."""
     from app.plugins import Context, manager

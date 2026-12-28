@@ -18,7 +18,8 @@ MangaVibe.onStart(() => {
   }
 
   Alpine.store("libraries", {
-    // GET /shelves: [{ id, name, reader_mode, metadata_sources, has_password, locked, series, folders, color, icon, look }]
+    // GET /shelves: [{ id, name, reader_mode, metadata_sources, metadata_order, has_password, locked, series, folders,
+    //                  color, icon, look }]
     list: [],
     picked: saved(),         // the library the home screen shows: its id, or 0 for All
     unlock: { open: false, id: null, onDone: null },  // the password dialog
@@ -37,6 +38,13 @@ MangaVibe.onStart(() => {
     color(s) { return s.color || this.autoColor(s); },
     openPicture(s, onPick) {
       this.picture = { open: true, id: s.id, current: s.look?.picture_series?.id ?? null, onPick };
+    },
+    /* metadata sources (rows with an id, in the general order) in the order this library tries them (#650): its
+       own, metadata_order; the ones not in it stay in the general order, after those */
+    sourcesInOrder(s, sources) {
+      const own = s.metadata_order || [];
+      const place = (p) => (own.includes(p.id) ? own.indexOf(p.id) : own.length);
+      return [...sources].sort((a, b) => place(a) - place(b));
     },
     get showAll() { return this.list.length > 1; },
     // unlocked libraries with a password: "Lock now" locks them again
@@ -293,8 +301,10 @@ MangaVibe.onStart(() => {
       return this.send(() => MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body }), msg);
     },
     /* the metadata sources its series are searched in: metadata_sources, null for all of them. `providers` is
-       Settings' own list, in the order they're tried */
+       Settings' own list, in the general order; a library can have its own, metadata_order (null: the general) */
     get sources() { return this.providers.filter((p) => p.enabled); },
+    sourcesOf(s) { return store.sourcesInOrder(s, this.sources); },
+    usedSources(s) { return this.sourcesOf(s).filter((p) => this.usesSource(s, p.id)); },
     usesSource(s, id) { return !s.metadata_sources || s.metadata_sources.includes(id); },
     sourcesHint(s) {
       if (!s.metadata_sources) return MV.t("Where its series are looked up. All are ticked, so new sources are used too.");
@@ -316,13 +326,38 @@ MangaVibe.onStart(() => {
       MV.listsChanged();  // Needs attention's count: without any source its series leave it
       Alpine.store("series").loadedFor = null;  // the series page says where it's looked up: loaded again
     },
-    // whether it was saved
+    /* move a ticked source past the ticked one before (-1) or after (1) it; the server keeps the others' places.
+       Worked out when its turn comes, from what's saved by then, so quick clicks don't undo each other */
+    async moveSource(s, p, by, button) {
+      let msg = "";
+      const saved = await this.send(async () => {
+        const now = store.list.find((x) => x.id === s.id) || s;
+        const ids = this.usedSources(now).map((x) => x.id), i = ids.indexOf(p.id), j = i + by;
+        if (i < 0 || j < 0 || j >= ids.length) return;
+        ids.splice(i, 1);
+        ids.splice(j, 0, p.id);
+        await MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body: { metadata_order: ids } });
+        msg = j === 0 ? MV.t("{source} is the main source of {library} now", { source: p.name, library: now.name })
+          : MV.t("Moved: {source} is number {n} now", { source: p.name, n: MV.fmtNum(j + 1) });
+      }, () => msg);
+      if (saved && msg) Alpine.store("series").loadedFor = null;
+      // its row may have been moved in the page, which takes the focus from the button
+      this.$nextTick(() => { if (document.activeElement === document.body) button.focus(); });
+    },
+    async useGeneralOrder(s, button) {
+      if (!await this.patch(s, { metadata_order: "general" })) return;
+      Alpine.store("series").loadedFor = null;
+      // the button goes away with the order: the first source has the focus then
+      this.$nextTick(() => button.closest(".lib-option").querySelector(".source-row input")?.focus());
+    },
+    // whether it was saved. `msg`: what to say then, or a function that gives it ("": nothing)
     send(ask, msg = MV.t("Saved")) {
       saving = saving.then(async () => {
         let ok = true;
         try {
           await ask();
-          MV.toast(msg);
+          const text = typeof msg === "function" ? msg() : msg;
+          if (text) MV.toast(text);
         } catch (e) {
           ok = false;
           MV.toast(e.message, 6000, "error");

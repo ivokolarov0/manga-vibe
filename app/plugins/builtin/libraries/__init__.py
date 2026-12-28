@@ -164,6 +164,12 @@ class Libraries(Plugin):
         shelf = ctx.db.get(Shelf, shelf_id) if shelf_id is not None else None
         return shelf.metadata_sources if shelf is not None else None
 
+    def metadata_order(self, ctx: Context, series: Series, /) -> list[str] | None:
+        """Its library's own order of the sources (#650); None: the one in Settings → Metadata."""
+        shelf_id = core.shelf_id_of(ctx.db, series)
+        shelf = ctx.db.get(Shelf, shelf_id) if shelf_id is not None else None
+        return shelf.metadata_order if shelf is not None else None
+
     # --- folders and switching on/off ----------------------------------------------------------------
     def on_start(self, ctx: Context, /) -> None:
         """Every folder gets a library (also the ones added while the plugin was off)."""

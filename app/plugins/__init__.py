@@ -24,8 +24,8 @@ What a plugin can do:
 - its own UI:         `js` runs in the web app; `html` puts markup into the page's slots (see app/plugins/web.py);
                       `pages` are pages of its own outside Settings, at #/p/<key> (Plugin API 66)
 - the app's lists:    series_filter() narrows what a request sees; `middleware` guards every request;
-                      reading_mode(), metadata_sources(), series_info(), on_start(), can_switch_off(),
-                      folder hooks
+                      reading_mode(), metadata_sources(), metadata_order(), series_info(), on_start(),
+                      can_switch_off(), folder hooks
 - assistants (MCP):   `mcp_tools` and run_mcp_tool() add tools to the MCP server (the Remote control
                       plugin, github.com/ivokolarov0/manga-vibe-mcp);
                       find_user() says who a user id is, for a request that comes with a key (Plugin API 13)
@@ -77,7 +77,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 111
+API_VERSION = 112
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 
@@ -445,9 +445,17 @@ class Plugin:
 
     def metadata_sources(self, ctx: Context, series: Series, /) -> list[str] | None:
         """The metadata sources (provider plugin ids) the app may search for a series by itself, e.g.
-        ["mangaupdates"]; they're still tried in the order of Settings → Metadata. []: none, it isn't looked
-        up; None: no opinion (all of them). The first plugin with an answer wins. What the owner matches by
-        hand isn't limited. Fast: asked for each series without a match after a scan. Plugin API 107."""
+        ["mangaupdates"]; the order they're tried in is metadata_order()'s, not this list's. []: none, it isn't
+        looked up; None: no opinion (all of them). The first plugin with an answer wins. What the owner matches
+        by hand isn't limited. Fast: asked for each series without a match after a scan. Plugin API 107."""
+        return None
+
+    def metadata_order(self, ctx: Context, series: Series, /) -> list[str] | None:
+        """The order a series' metadata sources (provider plugin ids) are tried in, the main one first, e.g.
+        ["mangaupdates", "anilist"]. Only the order: which are used is metadata_sources()'s, and an id that
+        isn't used, or isn't installed, does nothing. The ones left out go after these, in the order of
+        Settings → Metadata. None: no opinion (that order). The first plugin with an answer wins. Fast, as
+        metadata_sources(). Plugin API 112."""
         return None
 
     def book_neighbours(self, ctx: Context, book: Book, request: Request, /) -> dict | None:
@@ -1780,19 +1788,27 @@ class PluginManager:
     def metadata_sources(self, db: Session, series: Series) -> list[str] | None:
         """The metadata sources the first enabled plugin with an answer gives the series ([]: none), else
         None: all of them."""
+        return self._source_ids("metadata_sources", db, series)
+
+    def metadata_order(self, db: Session, series: Series) -> list[str] | None:
+        """The order of the series' metadata sources from the first enabled plugin with an answer, else None:
+        the one in Settings → Metadata."""
+        return self._source_ids("metadata_order", db, series)
+
+    def _source_ids(self, hook: str, db: Session, series: Series) -> list[str] | None:
         for p in self.enabled():
-            if not implements(p, "metadata_sources"):
+            if not implements(p, hook):
                 continue
             try:
-                found = p.metadata_sources(Context(p, db), series)
+                found = getattr(p, hook)(Context(p, db), series)
             except Exception:
-                log.exception("Plugin %s failed in metadata_sources", p.id)
+                log.exception("Plugin %s failed in %s", p.id, hook)
                 continue
             if found is None:
                 continue
             if isinstance(found, list) and all(isinstance(pid, str) for pid in found):
                 return found
-            log.error("Plugin %s: metadata_sources gave %r, not a list of source ids; left out", p.id, found)
+            log.error("Plugin %s: %s gave %r, not a list of source ids; left out", p.id, hook, found)
         return None
 
     def start(self, db: Session, plugin: Plugin | None = None) -> None:
