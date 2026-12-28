@@ -21,6 +21,69 @@ function attentionAsk(app) {
   const list = [app.sub2, app.params.tab].find((k) => k && ATT_TABS.some(([key]) => key === k));
   return list ? { list, part: app.params.part || "", page: Math.min(Math.max(1, parseInt(app.params.page) || 1), 1e6) } : null;
 }
+/* The queue of picks (#666): the server matches them one after another. While some wait it's asked for again and
+   again, on every page, as what's shown there changes too. */
+const PICKS_EVERY = 1500;
+let picksRevision = 0, picksTimer = null, picksSent = Promise.resolve();
+const picksCancelled = new Set();  // series ids, while they're being cancelled
+
+// one after another, so the server gets them in the order they were pressed
+async function sendPick(id, { provider, provider_id }) {
+  const before = picksSent;
+  let sent;
+  picksSent = new Promise((done) => { sent = done; });
+  await before;
+  try {
+    await loadPicks(`/api/series/${id}/pick`, { method: "POST", body: { provider, provider_id } }, sent);
+  } catch (e) {
+    loadPicks().catch(() => {});  // no answer in time: the server may have it all the same
+    throw e;
+  }
+}
+// `path`: any of the requests that answer with the queue. `answered`: called once it's answered, or failed.
+// With a timeout: one that hangs would hold up the picks after it, and the polling
+async function loadPicks(path = "/api/metadata/picks", opts = {}, answered = () => {}) {
+  const app = Alpine.store("app");
+  try {
+    const queue = await api(path, { timeout: LOAD_TIMEOUT, ...opts }).finally(answered);
+    if (queue.revision < picksRevision) return;  // from before the one that's shown
+    picksRevision = queue.revision;
+    await showPicks(app, queue);
+  } catch (e) {
+    if (e.status === 401 || e.status === 403) app.picks = [];  // logged out: no more asking
+    throw e;
+  } finally {
+    if (app.picks.some((p) => p.state !== "failed")) {
+      clearTimeout(picksTimer);
+      picksTimer = setTimeout(pollPicks, PICKS_EVERY);
+    }
+  }
+}
+function pollPicks() {
+  // a tab in the background asks nothing: its lists wouldn't load either
+  if (document.hidden) picksTimer = setTimeout(pollPicks, PICKS_EVERY);
+  else loadPicks().catch(() => {});  // tried again while some wait
+}
+async function showPicks(app, { picks, matched, since }) {
+  const left = app.picks.filter((p) => p.state !== "failed" && !picksCancelled.has(p.series_id)
+    && !picks.some((q) => q.id === p.id)).map((p) => ({ ...p, state: "matching" }));
+  app.picks = picks;
+  if (!left.length) return;
+  const done = matched.filter((m) => left.some((p) => p.id === m.id)), lost = left.filter((p) => p.id < since).length;
+  if (lost) {
+    toast(tn("{n} series wasn't matched, because MangaVibe was restarted. Press Use again.",
+      "{n} series weren't matched, because MangaVibe was restarted. Press Use again.", lost), 8000, "error");
+  } else if (done.length && app.view !== "read") {  // nothing over a page that's being read
+    toast(done.length === 1 ? t("Matched: {title}", { title: done[0].title })
+      : tn("{n} series matched", "{n} series matched", done.length));
+  }
+  const ids = left.map((p) => p.series_id);
+  app.picksLeft = [...app.picksLeft, ...left];
+  dataChanged("series");
+  try { await refreshAttentionCount(); } finally {  // their buttons stay off until the rows are gone
+    app.picksLeft = app.picksLeft.filter((p) => !ids.includes(p.series_id));
+  }
+}
 function attentionView() {
   return {
     get a() { return this.$store.app.att; },
@@ -124,18 +187,48 @@ function attentionView() {
       toast(f.hidden ? t("File shown again") : t("File hidden from reading (it stays on disk)"));
       this.afterChange();
     },
-    matching: null,  // {series_id, provider_id} while a "Use" runs: a spinner on it, the row's buttons off
+    /* ---- "Use": the pick goes into the server's queue, so the next row's can be pressed right away (#666) ---- */
+    asking: {},  // series id -> its pick, from the click until the server has it
     async use(x, c) {
-      if (this.matching) return;
-      this.matching = { series_id: x.series_id, provider_id: c.provider_id };
+      const id = x.series_id;
+      if (this.rowBusy(x)) return;
+      this.asking = { ...this.asking, [id]: { series_id: id, provider: c.provider, provider_id: c.provider_id, state: "waiting" } };
       try {
-        await api(`/api/series/${x.series_id}/match`, { method: "POST", body: { provider: c.provider, provider_id: c.provider_id } });
-        toast(t("Matched: {title}", { title: c.title }));
-        dataChanged("series");
-        await refreshAttentionCount();  // keep the spinner until the row is gone
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.matching = null; }
+        await sendPick(id, c);
+      } catch (e) {
+        toast(e.message, 6000, "error");
+        if (e.status === 404) this.afterChange();  // deleted somewhere else: its row goes too
+      } finally {
+        const { [id]: _, ...rest } = this.asking;
+        this.asking = rest;
+      }
     },
-    isMatching(x, c) { return this.matching?.series_id === x.series_id && (!c || this.matching.provider_id === c.provider_id); },
+    // the row's pick; with c, only if it's this candidate
+    pickOf(x, c) {
+      const app = this.$store.app, its = (p) => p.series_id === x.series_id;
+      const p = this.asking[x.series_id] || app.picks.find(its) || app.picksLeft.find(its);
+      return p && (!c || (p.provider === c.provider && p.provider_id === c.provider_id)) ? p : null;
+    },
+    isWaiting(x, c) { return this.pickOf(x, c)?.state === "waiting"; },
+    isMatching(x, c) { return this.pickOf(x, c)?.state === "matching"; },
+    pickLabel(x, c) {
+      return this.isMatching(x, c) ? t("Matching…") : this.isWaiting(x, c) ? t("Waiting…")
+        : this.pickOf(x, c) ? t("Try again") : t("Use");
+    },
+    canCancel(x, c) { return this.isWaiting(x, c) && !this.asking[x.series_id]; },
+    async cancelPick(x, button) {
+      const id = x.series_id;
+      picksCancelled.add(id);  // gone from the queue isn't done then, whichever answer says so first
+      try {
+        await loadPicks(`/api/series/${id}/pick`, { method: "DELETE" });
+        // Cancel is gone: the focus goes on to Use beside it
+        this.$nextTick(() => button.nextElementSibling?.focus({ preventScroll: true }));
+      } catch (e) { toast(e.message, 6000, "error"); } finally { picksCancelled.delete(id); }
+    },
+    init() {
+      if (this.open) loadPicks().catch(() => {});  // picked before a reload, or in another tab
+      this.$watch("open", (open) => { if (open) loadPicks().catch(() => {}); });
+    },
     fix(x) { this.$store.app.openFix(x.series_id, () => refreshAttentionCount()); },
     sharedLabel(g) { return t("Same {ids}", { ids: g.shared.map((x) => `${ID_NAMES[x.site] || x.site} #${x.id}`).join(", ") }); },
     async dontMatch(x) {
@@ -159,9 +252,9 @@ function attentionView() {
     },
     /* ---- delete a row's series and its folder, after asking (the delete_series() macro's button) ---- */
     deleting: {},  // series id -> "asking" from the click, "deleting" once confirmed
-    // the row's series is being matched, rescanned or deleted: its buttons are off. "asking" too, but not for
-    // Delete series itself (deleteBusy): the dialog gives the focus back to it
-    deleteBusy(x) { return this.isMatching(x) || !!this.rescanning[x.series_id] || this.deleting[x.series_id] === "deleting"; },
+    // the row's series is being matched (or waits for it), rescanned or deleted: its buttons are off. "asking" too,
+    // but not for Delete series itself (deleteBusy): the dialog gives the focus back to it
+    deleteBusy(x) { return this.isWaiting(x) || this.isMatching(x) || !!this.rescanning[x.series_id] || this.deleting[x.series_id] === "deleting"; },
     rowBusy(x) { return this.deleteBusy(x) || !!this.deleting[x.series_id]; },
     async deleteSeries(x) {
       const { series_id: id, series: title } = x, list = this.kind, part = this.part;

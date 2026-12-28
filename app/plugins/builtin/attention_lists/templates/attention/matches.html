@@ -17,9 +17,12 @@
                       <div class="info"><b x-text="c.title"></b>
                         <span x-text="[c.year, c.format].filter(Boolean).join(' · ')"></span> ·
                         <span class="score" :class="scoreCls(c.score)" x-text="pct(c.score)"></span> ·
-                        <span x-text="$store.app.providerName(c.provider)"></span></div>
+                        <span x-text="$store.app.providerName(c.provider)"></span>
+                        <div class="err" role="alert" x-text="pickOf(x, c)?.error || ''"></div></div>
+                      <!-- the pick waits for the ones before it (#666): it can still be taken back -->
+                      <button class="btn small" x-show="canCancel(x, c)" @click="cancelPick(x, $el)">{{ t("Cancel") }}</button>
                       <button class="btn small" :class="{ busy: isMatching(x, c) }" :disabled="rowBusy(x)"
-                              @click="use(x, c)" x-text="isMatching(x, c) ? t('Matching…') : t('Use')"></button>
+                              @click="use(x, c)" x-text="pickLabel(x, c)"></button>
                     </div>
                   </template>
                   <div class="row">

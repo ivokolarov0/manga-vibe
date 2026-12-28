@@ -215,7 +215,10 @@ def forget(db: Session, series_id: int, book_ids: Iterable[int]) -> None:
 
 
 def remove_cached_files(series_id: int, book_ids: list[int]) -> None:
-    """The poster, book thumbnails and resized pages the app made in /data."""
+    """The poster, book thumbnails and resized pages the app made in /data, and its pick in Needs attention."""
+    from app.metadata import picks
+
+    picks.forget(series_id)
     for p in (config.COVERS_DIR / f"{series_id}.jpg", config.COVERS_DIR / f"{series_id}_sm.webp"):
         p.unlink(missing_ok=True)
     from app.spines import remove_spine_files

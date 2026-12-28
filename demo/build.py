@@ -502,6 +502,7 @@ def record(rec: Recorder) -> None:
         "/api/providers",
         "/api/metadata/providers",
         "/api/metadata/status",
+        "/api/metadata/picks",
         "/api/scan/status",
         "/api/update",
         "/api/update/versions",

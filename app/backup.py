@@ -473,7 +473,7 @@ def import_from(src: Path) -> dict:
     """Replace the database, posters, custom.css and translations with the export in `src`. Raises ImportRefused
     (a file that can't be imported: nothing changed) or Busy (a scan is running)."""
     from app import auto_backup, db as database
-    from app.metadata import worker
+    from app.metadata import picks, worker
     from app.plugins import manager as plugins
     from app.scanner import walker
 
@@ -494,7 +494,7 @@ def import_from(src: Path) -> dict:
             raise Busy(N_("A library scan is running. Try again when it has finished."))
         try:
             # nor a metadata match, a plugin's queued event or job, or a plugin's own thread
-            with worker.busy, plugins.busy:
+            with worker.busy, picks.busy, plugins.busy:
                 try:
                     if not plugins.stop_all_threads(timeout=60):
                         raise Busy(N_("A plugin is still busy. Try again in a minute."))
@@ -508,6 +508,7 @@ def import_from(src: Path) -> dict:
                             copy_db(copy, live)
                             database.dispose()  # no connection keeps what it read of the old one
                             worker.clear()
+                            picks.clear()
                             plugins.drop_queued()
                             _swap_files(new, work / "old")
                             with database.SessionLocal() as db:
@@ -524,6 +525,7 @@ def import_from(src: Path) -> dict:
                             copy_db(saved, live)
                             database.dispose()
                             worker.clear()
+                            picks.clear()
                             _put_back(work / "old")
                             raise
                     _clear_caches()  # thumbnails and pages are made again; nothing to put back

@@ -10,7 +10,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, and_, func, insert, or_, update
 from sqlalchemy.orm import Query, Session
 
@@ -48,7 +48,7 @@ from app import activity, bookcase, config, users, volume_lists
 from app.users import manage
 from app.db import get_db
 from app.direction import MODES, reading_direction
-from app.metadata import service as metadata, worker as metadata_worker
+from app.metadata import picks, service as metadata, worker as metadata_worker
 from app.metadata.creators import ART_ROLES, creators
 from app.metadata.http import ProviderError, SearchRefused
 from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Shelf, Tag
@@ -1050,6 +1050,49 @@ def match(series_id: int, body: MatchBody, db: Session = Depends(get_db)) -> dic
         },
     )
     return get_series(series_id, db)
+
+
+def _picks(db: Session, request: Request) -> dict:
+    """The queue of picks, of the series this request may see."""
+    ids = picks.series_ids()
+    if not ids:
+        return picks.listed({})
+    seen = db.query(Series.id, Series.added_at).filter(Series.id.in_(ids), *visible_series(db, request))
+    return picks.listed(dict(seen.tuples()))
+
+
+@router.get("/metadata/picks", dependencies=[manage])
+def list_picks(request: Request, db: Session = Depends(get_db)) -> dict:
+    """The series waiting to be matched with what was picked for them in Needs attention (#666), in order:
+    `picks`, each {id, series_id, provider, provider_id, state, error}. state: waiting, matching or failed (`error`
+    says why). A matched one is in `matched` instead, {id, title}; one that's in neither was cancelled or skipped, or
+    forgotten in a restart when its id is below `since`. An answer with a lower `revision` is an older one."""
+    return _picks(db, request)
+
+
+class PickBody(BaseModel):
+    provider: str = Field(min_length=1, max_length=40)
+    provider_id: str = Field(min_length=1, max_length=200)
+
+
+@router.post("/series/{series_id}/pick", dependencies=[manage])
+def pick_match(series_id: int, body: PickBody, request: Request, db: Session = Depends(get_db)) -> dict:
+    """Match the series to this entry in the background, after the ones picked before it (#666); .../match does it
+    at once and answers when it's done. A series that waits already stays as it is, one that failed is tried again.
+    Answers like GET /api/metadata/picks."""
+    s = get_or_404(db, Series, series_id)
+    if metadata.provider(body.provider) is None:
+        raise HTTPException(400, t("This metadata source is not installed, or it's switched off."))
+    picks.add(s, body.provider, body.provider_id)
+    return _picks(db, request)
+
+
+@router.delete("/series/{series_id}/pick", dependencies=[manage])
+def cancel_pick(series_id: int, request: Request, db: Session = Depends(get_db)) -> dict:
+    """Don't match it after all: take its pick out of the queue while it waits, or after it failed. One being
+    matched is finished. Answers like GET /api/metadata/picks."""
+    picks.cancel(series_id)
+    return _picks(db, request)
 
 
 @router.post("/series/{series_id}/unmatch", dependencies=[manage])

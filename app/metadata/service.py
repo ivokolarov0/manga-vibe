@@ -3,14 +3,15 @@
 import json
 import logging
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
-from sqlalchemy import update
+from sqlalchemy import ColumnElement, true, update
 from sqlalchemy.orm import Session
 
 from app import config
 from app.db import get_setting
+from app.i18n import t
 from app.metadata import http, matcher, rating
 from app.models import Link, Series, SeriesMeta, SeriesTag, Tag
 from app.plugins import Candidate, Context, Plugin, manager as plugins
@@ -218,7 +219,8 @@ def apply(
     title = series.title_romaji or series.title_english
     if title:
         series.sort_title = title.lower()
-    if extras.get("cover"):
+    # not over a poster the owner uploaded or locked while the cover was downloaded
+    if extras.get("cover") and "poster" not in locked and series.poster_source != "upload":
         try:
             save_poster_bytes(series, extras["cover"], "provider")
         except PosterError as e:
@@ -389,19 +391,34 @@ SEARCHABLE = ("unmatched", "failed")  # the series automatic matching may match:
 MAX_CANDIDATES = 5  # kept for the owner to pick from when none was confident
 
 
-def _claim(db: Session, series: Series, pid: str | None = None) -> bool:
-    """Before automatic matching writes, after its time on the network: False when the owner matched or
-    ignored the series meanwhile (their choice stays), or this source (`pid`; None: any at all) isn't used for
-    it any more. One UPDATE checks and takes the write lock, so nobody gets in between it and the commit; it
-    changes nothing itself. Everything is then read again, with what was changed meanwhile."""
+def _lock_if(db: Session, series: Series, condition: ColumnElement[bool]) -> bool:
+    """Whether the series is still there and `condition` holds. One UPDATE checks and takes the write lock, so
+    nobody gets in between it and the commit; it changes nothing itself. Everything is then read again, with what
+    was changed meanwhile."""
     db.flush()
-    free = update(Series).where(Series.id == series.id, Series.match_status.in_(SEARCHABLE))
     done = db.execute(
-        free.values(match_status=Series.match_status).returning(Series.id),
+        update(Series)
+        .where(Series.id == series.id, condition)
+        .values(match_status=Series.match_status)
+        .returning(Series.id),
         execution_options={"synchronize_session": False},
     ).first()
     db.expire_all()  # the series, and what says its sources (e.g. its library)
-    if done is None:
+    return done is not None
+
+
+def _lock_or_gone(db: Session, series: Series) -> None:
+    """Before metadata is written, after the time on the network: what was changed meanwhile (e.g. a pick that was
+    just matched, a new poster) is read again. ValueError when the series was deleted."""
+    if not _lock_if(db, series, true()):
+        raise ValueError(t("This series isn't in the library any more."))
+
+
+def _claim(db: Session, series: Series, pid: str | None = None) -> bool:
+    """Before automatic matching writes, after its time on the network: False when the owner matched or
+    ignored the series meanwhile (their choice stays), or this source (`pid`; None: any at all) isn't used for
+    it any more."""
+    if not _lock_if(db, series, Series.match_status.in_(SEARCHABLE)):
         log.info("%s was matched or ignored by hand meanwhile: left as it is", series.folder_name)
         return False
     if not uses(db, series, pid):
@@ -506,8 +523,18 @@ def search(db: Session, series: Series, provider_id_name: str, query: str) -> li
 
 
 def manual_match(
-    db: Session, series: Series, provider_id_name: str | None = None, item_id: str | None = None, url: str | None = None
-) -> None:
+    db: Session,
+    series: Series,
+    provider_id_name: str | None = None,
+    item_id: str | None = None,
+    url: str | None = None,
+    still_wanted: Callable[[Session, Series], bool] | None = None,
+) -> bool:
+    """Match the series to an entry the owner chose. `still_wanted`: for one that waited its turn (picks.py), asked
+    after the network and before anything is written. False: nothing was written, because it said no, or the
+    series was deleted or ignored meanwhile."""
+    from app.metadata import picks
+
     if url:
         for p in plugins.providers():
             found = p.id_from_url(url)
@@ -523,11 +550,21 @@ def manual_match(
         raise ValueError("Give a link, or the provider's id of the series")
     data = p.fetch(Context(p, db), item_id)
     extras = prepare(db, series, data, p.id, fresh=True)
+    if still_wanted is None:
+        picks.forget(series.id)  # this choice is newer than one that still waits
+        _lock_or_gone(db, series)
+    elif not _lock_if(db, series, Series.match_status != "ignored") or not still_wanted(db, series):
+        return False
     clear_metadata(db, series)
     apply(db, series, data, p.id, item_id, "manual", 100, extras)
+    return True
 
 
 def unmatch(db: Session, series: Series, ignore: bool = False) -> None:
+    from app.metadata import picks
+
+    picks.forget(series.id)
+    _lock_or_gone(db, series)
     clear_metadata(db, series)
     series.match_candidates = None
     series.match_status = "ignored" if ignore else "unmatched"
@@ -544,6 +581,9 @@ def refresh(db: Session, series: Series) -> None:
         raise ValueError(f"Provider {src['provider']} is not installed or disabled")
     data = p.fetch(Context(p, db), src["id"])
     extras = prepare(db, series, data, p.id)
+    _lock_or_gone(db, series)
+    if series.metadata_source != src:
+        return  # matched with something else meanwhile
     apply(db, series, data, p.id, src["id"], series.match_status, series.match_confidence, extras)
 
 
@@ -577,6 +617,9 @@ def upgrade_to_primary(db: Session, series: Series) -> bool:
         return False
     data = best.data or p.fetch(Context(p, db), best.provider_id)
     extras = prepare(db, series, data, p.id, fresh=True)  # looks up the MangaUpdates link again
+    _lock_or_gone(db, series)
+    if series.metadata_source != src:
+        return False  # matched with something else meanwhile
     clear_metadata(db, series)
     apply(db, series, data, p.id, best.provider_id, "auto", scored[0][0], extras)
     log.info("Upgraded %s to %s metadata", series.folder_name, p.name)

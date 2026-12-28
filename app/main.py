@@ -55,7 +55,7 @@ from app.api import (
 from app.api.common import has_etag
 from app.guards import HostGuard
 from app.lanes import QuickLane
-from app.metadata import worker as metadata_worker
+from app.metadata import picks, worker as metadata_worker
 from app.plugins import manager as plugins, web as plugin_web
 from app.posters import MAX_UPLOAD
 from app.scanner import walker, watcher
@@ -116,6 +116,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         log_update_finished(s)
     if config.START_WORKERS:
         metadata_worker.start()
+        picks.start()
     walker.start_scan_in_background()
     watcher.start()  # changed series are rescanned within seconds; the periodic rescan catches the rest
     if config.RESCAN_HOURS > 0:
