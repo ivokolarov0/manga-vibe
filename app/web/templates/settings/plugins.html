@@ -192,8 +192,13 @@
               <button class="btn small" @click="loadAvailable(true)" :disabled="availBusy"
                       :class="{ busy: availBusy }">{{ t("Refresh") }}</button>
             </div>
-            <p class="muted plugin-empty loading-line" role="status" x-show="!avail.loaded">{{ t("Loading the plugin sources…") }}</p>
-            <p class="muted plugin-empty" x-show="avail.loaded && !availList.length"
+            <p class="muted plugin-empty loading-line" role="status" x-show="!avail.loaded && !availWhy">{{ t("Loading the plugin sources…") }}</p>
+            <!-- the server keeps what it read of the sources: once it has answered, only a refresh asks them again -->
+            <p class="load-failed" role="alert" x-show="availWhy" x-cloak>
+              <span x-text="t('Could not load the plugin sources: {error}', { error: availWhy })"></span>
+              <button type="button" class="btn small" :class="{ busy: availBusy }" :aria-disabled="availBusy"
+                      @click="availBusy || loadAvailable(avail.loaded)">{{ t("Try again") }}</button></p>
+            <p class="muted plugin-empty" x-show="avail.loaded && !availList.length && !availWhy"
                x-text="avail.plugins.length ? t('No plugin from the sources matches.') : t('The sources list no plugins yet.')"></p>
             <template x-for="[group, label] in [['new', t('Not installed')], ['installed', t('Installed')]]" :key="group">
               <div class="plugin-group" x-show="availList.some((a) => !a.installed === (group === 'new'))">
