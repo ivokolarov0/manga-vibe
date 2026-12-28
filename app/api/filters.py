@@ -63,19 +63,21 @@ def status_expr(agg: Subquery) -> ColumnElement[str]:
     )
 
 
-def visible_series(db: Session, request: Request) -> list:
+def visible_series(db: Session, request: Request, place: str | None = None) -> list:
     """SQL conditions on Series for what this request may see, from the plugins' series_filter()
-    (e.g. libraries: only the picked library, never a locked one). [] with no such plugin on."""
-    return plugins.series_conditions(db, request)
+    (e.g. libraries: only the picked library, never a locked one). [] with no such plugin on.
+    place (one of app.plugins.PLACES, Plugin API 116): where the list shows, which may leave out more
+    (place_filter(), e.g. a library that stays out of Continue reading). Without it only what may be seen counts."""
+    return [*plugins.series_conditions(db, request), *plugins.place_conditions(db, request, place)]
 
 
-def visible_series_for(db: Session, user: users.User | int) -> list:
+def visible_series_for(db: Session, user: users.User | int, place: str | None = None) -> list:
     """SQL conditions on Series for what this person (a users.User, or an account's id) may see outside a
     request, e.g. in a thread or a job (Plugin API 72, #479): the plugins' series_filter() asked as them,
     with no library unlocked. Only what they may see: the rest of a query (my_state(), their reading)
     still reads users.current(), so run it inside users.acting_as(...) for their numbers. The person is
-    looked up again by id; an id nobody has sees nothing."""
-    return plugins.series_conditions_for(db, user)
+    looked up again by id; an id nobody has sees nothing. place: as in visible_series()."""
+    return plugins.series_conditions_for(db, user, place)
 
 
 def hidden_from(db: Session, request: Request, series_ids: Iterable[int | None]) -> bool:

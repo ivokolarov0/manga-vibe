@@ -1341,7 +1341,7 @@ loads or the plugin is switched on; `stop` when it's switched off.
 MangaVibe.on("hello", "start", () => MangaVibe.toast("Hello plugin is on"));
 ```
 
-The events: `start`, `stop`, `denied`, `series-info`, `empty-library`, `edit-open`, `edit-changed`,
+The events: `start`, `stop`, `denied`, `series-info`, `empty-library`, `empty-continue`, `edit-open`, `edit-changed`,
 `edit-save`, `settings-open`, `book-action`, `folders-changed`. [PLUGINS.md](PLUGINS.md#your-own-api-and-ui)
 says what each one gets.
 
@@ -1591,6 +1591,25 @@ request of nothing: no cookies, headers or query parameters, `request.client` is
 `request.scope.get(app.plugins.BACKGROUND)` is `True`. A missing cookie or parameter must never mean
 "show everything": hide whatever only a browser's request can unlock, as the Libraries plugin does with
 every library that has a password.
+
+### Keeping series out of one place
+
+`place_filter` leaves series out of one place only: `continue`, `home`, `library` or `stats` (Plugin API 116). They
+stay open everywhere else.
+
+```python
+# Series of one volume never show in Continue reading
+from app.plugins import Plugin
+from app.plugins.sdk import Series
+
+class NoOneShots(Plugin):
+    id = "no-one-shots"
+
+    def place_filter(self, ctx, request, place):
+        return [Series.volumes_total.is_distinct_from(1)] if place == "continue" else []
+```
+
+A list of your own asks with its place: `visible_series(ctx.db, request, "stats")`.
 
 ### A parameter for every list
 

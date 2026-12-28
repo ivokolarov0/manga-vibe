@@ -110,14 +110,19 @@ def library_schema(db: Session = Depends(get_db)) -> dict:
 
 
 def library_query(
-    db: Session, request: Request, *only: ColumnElement[bool], shared: dict[str, Any] | None = None
+    db: Session,
+    request: Request,
+    *only: ColumnElement[bool],
+    shared: dict[str, Any] | None = None,
+    place: str = "library",
 ) -> tuple[Query[Series], str]:
     """The series the library lists for this request's query parameters (filters, sort, and what plugins add,
     e.g. shelf=3), in order, and the title language it's in. The library page (GET /api/series) and people's own
     rows on Home (app/api/home_rows.py) both ask this, so a row and its "See all" show the same. `only`: more
-    conditions of the caller's. `shared`: ListQuery.shared, the same dict for several queries of one request."""
+    conditions of the caller's. `shared`: ListQuery.shared, the same dict for several queries of one request.
+    `place`: where it shows, "home" for those rows (visible_series)."""
     # what may be seen at all: the core's, never the filter plugin's (e.g. a locked library)
-    core = [Series.missing_since.is_(None), *visible_series(db, request), *only]
+    core = [Series.missing_since.is_(None), *visible_series(db, request, place), *only]
     base = db.query(Series).filter(*core)
     lq = ListQuery(db, base, title_lang(db), shared)
 
@@ -170,7 +175,7 @@ def list_tags(request: Request, db: Session = Depends(get_db)) -> list[dict]:
         db.query(Tag.name, Tag.kind, func.count(SeriesTag.series_id))
         .join(SeriesTag, SeriesTag.tag_id == Tag.id)
         .join(Series, Series.id == SeriesTag.series_id)
-        .filter(Series.missing_since.is_(None), *visible_series(db, request))
+        .filter(Series.missing_since.is_(None), *visible_series(db, request, "library"))
         .group_by(Tag.id)
         .order_by(Tag.name)
         .all()
@@ -185,7 +190,8 @@ def list_authors(request: Request, art: bool = False, db: Session = Depends(get_
     other staff. A name listed twice on a series (Author and Artist) counts it once.
     art=true: only who drew them (artist: in the search box)."""
     counts: Counter[str] = Counter()
-    for (people,) in db.query(Series.authors).filter(Series.missing_since.is_(None), *visible_series(db, request)):
+    shown = visible_series(db, request, "library")
+    for (people,) in db.query(Series.authors).filter(Series.missing_since.is_(None), *shown):
         counts.update(p["name"] for p in creators(people) if not art or any(r.lower() in ART_ROLES for r in p["roles"]))
     return [{"name": n, "count": counts[n]} for n in sorted(counts)]
 
@@ -753,7 +759,7 @@ def continue_cards(db: Session, request: Request, limit: int) -> list[dict]:
             SeriesState.last_read_at.is_not(None),
             Series.missing_since.is_(None),
             or_(SeriesState.reading_status.is_(None), SeriesState.reading_status != "dropped"),
-            *visible_series(db, request),
+            *visible_series(db, request, "continue"),
         )
         .order_by(SeriesState.last_read_at.desc())
         .limit(limit * 2)

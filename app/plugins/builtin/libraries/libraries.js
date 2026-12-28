@@ -33,12 +33,62 @@ MangaVibe.onStart(() => {
       if (sessionStorage.getItem("tab")) return;
       sessionStorage.setItem("tab", "1");
     } catch { return; }
-    await MV.api(`${API}/shelves/lock`, { method: "POST" }).catch(() => {});
+    // the server leaves the ones that stay unlocked until "Lock now" open
+    await MV.api(`${API}/shelves/lock?new_tab=true`, { method: "POST" }).catch(() => {});
+  }
+
+  /* An unlocked library locks by itself after a while (#636). The page shows it then: its series go, and what was
+     open asks for the password again instead of failing at the next click. The list says how long each has left
+     (open_for); the time is looked at again when the page is back on screen, as timers stop while a device sleeps. */
+  let until = 0, timer = null, looking = false;  // until: when the first one locks (Date.now()), 0: none does
+  function watchTime() {
+    const left = store.list.filter((s) => s.has_password && !s.locked && s.open_for != null).map((s) => s.open_for);
+    until = left.length ? Date.now() + (Math.min(...left) + 1) * 1000 : 0;  // + 1: the server counts whole seconds
+    waitUntil();
+  }
+  function waitUntil() {
+    clearTimeout(timer);
+    if (until) timer = setTimeout(timeUp, Math.max(0, until - Date.now()));
+  }
+  async function timeUp() {
+    if (looking || !until) return;
+    // a timer can end a moment before the clock says so
+    if (Date.now() < until) return waitUntil();
+    looking = true;
+    const open = store.list.filter((s) => s.has_password && !s.locked).map((s) => s.id);
+    const { view } = here(), link = location.hash, picked = store.picked;
+    try {
+      const moved = await store.load();
+      const locked = store.list.filter((s) => s.locked && open.includes(s.id)).map((s) => s.id);
+      if (!locked.length) return;  // unlocked again meanwhile, in another tab
+      await store.listsFollow(moved);
+      if (LISTS.includes(view)) {
+        if (locked.includes(picked)) store.openUnlock(picked, () => { location.hash = link; });
+      } else if (view !== "series" && MV.reader.where()) {  // a series page: load() did it (forgetLocked)
+        const book = MV.reader.where().book;
+        const refused = await MV.api(`/api/books/${book}`).then(() => false, (e) => e.status === 403);
+        if (refused && MV.reader.where()?.book === book) MV.reader.refresh();
+      }
+    } catch {  // the server can't be reached now: a little later again
+      until = Date.now() + 30000;
+    } finally {
+      looking = false;
+      waitUntil();  // the next library's time may have run out while this one was dealt with
+    }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) timeUp(); });
+  /* The app keeps the last series it showed, so Back to it is instant. Not one of a library that's locked now: on its
+     page it's loaded again, which is refused and asks for the password ("denied"); elsewhere it's dropped. */
+  function forgetLocked() {
+    const series = MV.series, id = series?.s?.plugin_data?.libraries?.shelf?.id;
+    if (!store.list.some((s) => s.id === id && s.locked)) return;
+    if (here().view === "series") series.reload();
+    else Object.assign(series, { s: null, books: [], bookcase: null, loadedFor: null });
   }
 
   Alpine.store("libraries", {
     // GET /shelves: [{ id, name, reader_mode, metadata_sources, metadata_order, plugins_off, has_password, locked, series, folders,
-    //                  color, icon, look }]
+    //                  color, icon, look, open_for, unlock_minutes, hidden_from }]
     list: [],
     picked: saved(),         // the library the home screen shows: its id, or 0 for All
     unlock: { open: false, id: null, onDone: null },  // the password dialog
@@ -65,9 +115,22 @@ MangaVibe.onStart(() => {
       const place = (p) => (own.includes(p.id) ? own.indexOf(p.id) : own.length);
       return [...sources].sort((a, b) => place(a) - place(b));
     },
+    // what "Keep away from plugins" does (#636, plugins_off() in __init__.py): the installed ones, but not one that
+    // shows reading stats, which has a switch of its own
+    keptAway(s, plugin) {
+      return s.hidden_from.includes("plugins") && !plugin.builtin && !plugin.places?.includes("stats");
+    },
+    isOff(s, plugin) { return s.plugins_off.includes(plugin.id) || this.keptAway(s, plugin); },
+    // how long the password opens a library for, for its dialog
+    lengthText(id) {
+      return { 15: MV.t("It locks again after 15 minutes, with “Lock now” or in a new tab."),
+        60: MV.t("It locks again after an hour, with “Lock now” or in a new tab."),
+        720: MV.t("It locks again after 12 hours, with “Lock now” or in a new tab."),
+        0: MV.t("It stays unlocked until “Lock now”.") }[this.list.find((s) => s.id === id)?.unlock_minutes] || "";
+    },
     // a plugin's page: the libraries it's used in (#649)
     usedIn(plugin) {
-      const on = this.list.filter((s) => !s.plugins_off.includes(plugin.id));
+      const on = this.list.filter((s) => !this.isOff(s, plugin));
       return on.length === this.list.length ? MV.t("All libraries")
         : on.map((s) => s.name).join(", ") || MV.t("No library");
     },
@@ -83,6 +146,8 @@ MangaVibe.onStart(() => {
       const list = await MV.api(`${API}/shelves`);
       const wasOpen = this.list.some((s) => s.id === this.picked && !s.locked), was = this.picked;
       this.list = list;
+      watchTime();
+      forgetLocked();
       const open = this.list.filter((s) => !s.locked);
       let id = open.some((s) => s.id === this.picked) ? this.picked : 0;
       if (this.list.length === 1 && open.length === 1) id = open[0].id;
@@ -115,8 +180,8 @@ MangaVibe.onStart(() => {
       location.hash = addressOf(id, "library");
     },
     // after unlocking, locking, adding or removing a library: everything shown may change
-    async changed() {
-      const moved = await this.load().catch(() => false);
+    async changed() { await this.listsFollow(await this.load().catch(() => false)); },
+    async listsFollow(moved) {  // moved: load()'s answer
       // the lists would still ask for the library that was locked just now, and be refused
       if (moved) await new Promise((ok) => window.addEventListener("hashchange", ok, { once: true }));
       MV.listsChanged();
@@ -400,7 +465,11 @@ MangaVibe.onStart(() => {
         .sort((a, b) => a.name.localeCompare(b.name, MV.lang));
     },
     pluginsHint(s) {
-      const off = this.limitable.filter((p) => s.plugins_off.includes(p.id)).map((p) => p.name);
+      const off = this.limitable.filter((p) => store.isOff(s, p)).map((p) => p.name);
+      if (s.hidden_from.includes("plugins")) {
+        return off.length ? MV.t("Off here: {plugins}. “Keep away from plugins” below keeps the installed ones off.", { plugins: off.join(", ") })
+          : MV.t("“Keep away from plugins” below keeps the ones you install off");
+      }
       return off.length ? MV.t("Off here: {plugins}", { plugins: off.join(", ") })
         : MV.t("All of them are on, also ones you install later");
     },
@@ -416,6 +485,33 @@ MangaVibe.onStart(() => {
       if (!saved) { field.checked = !on; return; }
       MV.listsChanged();  // its badges on the cards, its rows on Home
       Alpine.store("series").loadedFor = null;
+    },
+    /* a library with a password: where its series stay out of while it's unlocked (hidden_from), and how long it is
+       (#636) */
+    hiding: [
+      ["continue", MV.t("Hide from Continue reading"), MV.t("Its books never show in Continue reading, on its page or on Home")],
+      ["home", MV.t("Hide from Home and All"), MV.t("Its series show only when you open the library itself: not in Home's other rows, in All or in a search across libraries")],
+      ["stats", MV.t("Hide from reading stats"), MV.t("Its series, time and pages aren't in the stats. Reading is still saved, so switching this off brings them back.")],
+      ["plugins", MV.t("Keep away from plugins"), MV.t("The plugins you installed don't get its series, for example to sync or recommend them. To keep only some away, switch this off and pick them under Plugins. Metadata sources (picked above) and plugins about the whole app aren't kept away, and one that isn't made for this may still use the library.")],
+    ],
+    // Reading stats is on, but from before it could leave a library out
+    get oldStats() {
+      return this.plugins.some((p) => p.id === "reading-stats" && p.enabled && !p.places?.includes("stats"));
+    },
+    async setHidden(s, key, field) {
+      const on = field.checked;
+      const saved = await this.send(() => {
+        const now = store.list.find((x) => x.id === s.id) || s;  // with the switch flipped just before this one
+        const hidden = new Set(now.hidden_from);
+        on ? hidden.add(key) : hidden.delete(key);
+        return MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body: { hidden_from: [...hidden] } });
+      });
+      if (!saved) { field.checked = !on; return; }
+      MV.listsChanged();
+      Alpine.store("series").loadedFor = null;  // the plugins' parts of a series page
+    },
+    async setLength(s, field) {
+      if (!await this.patch(s, { unlock_minutes: +field.value })) field.value = String(s.unlock_minutes);
     },
     // whether it was saved. `msg`: what to say then, or a function that gives it ("": nothing)
     send(ask, msg = MV.t("Saved")) {
@@ -459,9 +555,12 @@ MangaVibe.onStart(() => {
         await MV.api(`${API}/shelves/${s.id}/password`, { method: "PUT",
           body: { current: f.current, password: remove ? "" : f.password } });
         this.pw = null;
-        MV.toast(remove ? MV.t("Password removed")
-          : MV.t("Password saved. This browser stays unlocked until “Lock now” or a new tab."), 6000);
+        const first = !remove && !s.has_password;
+        MV.toast(remove ? MV.t("Password removed. The library shows everywhere again.")
+          : first ? MV.t("Password saved. This browser stays unlocked for now; below the password you can pick where the library stays hidden.")
+            : MV.t("Password saved. This browser stays unlocked for now."), 6000);
         await store.changed();
+        Alpine.store("series").loadedFor = null;  // the plugins' parts of a series page
       } catch (e) { MV.toast(e.message, 6000, "error"); }
     },
     async lock(s) {
@@ -564,6 +663,12 @@ MangaVibe.onStart(() => {
                   { library: store.name(store.picked) });
     }
     return null;
+  });
+  // Continue reading of a library that stays out of it (#636)
+  MV.on(ID, "empty-continue", () => {
+    const s = store.list.find((x) => x.id === store.picked);
+    return s?.hidden_from.includes("continue")
+      ? MV.t("{library} stays out of Continue reading (Settings → Libraries)", { library: s.name }) : null;
   });
   // the series Edit dialog's Library field
   MV.on(ID, "edit-open", (s) => {

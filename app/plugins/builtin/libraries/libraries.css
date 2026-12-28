@@ -332,6 +332,11 @@
 }
 
 /* the password dialog of a locked library */
+/* over the reader (50) too: a book's library can be locked, or lock while it's read; toasts (100) stay on top */
+.modal:has(> .unlock-dialog) {
+  z-index: 60;
+}
+
 .unlock-dialog form {
   display: grid;
   gap: 12px;

@@ -150,7 +150,8 @@
           <template x-for="p in limitable" :key="p.id">
             <label class="library-plugin"><span><span x-text="p.name"></span>
                 <small x-show="p.per_library === 'partly'" x-text="t('Its own pages, lists and background work may still include this library')"></small></span>
-              <input type="checkbox" class="switch" :checked="!sh.plugins_off.includes(p.id)" @change="setPlugin(sh, p, $event.target)"></label>
+              <input type="checkbox" class="switch" :checked="!store.isOff(sh, p)" :disabled="!!store.keptAway(sh, p)"
+                     @change="setPlugin(sh, p, $event.target)"></label>
           </template>
         </div>
       </template>
@@ -180,6 +181,33 @@
           </div>
         </template>
       </form>
+      <!-- what stays private while it's unlocked, and for how long it is (#636) -->
+      <template x-if="sh.has_password && !sh.locked">
+        <div class="library-plugins" role="group" :aria-label="t('While {name} is unlocked', { name: sh.name })">
+          <p class="muted" x-text="t('While it\'s unlocked, its series can still stay out of these places:')"></p>
+          <template x-for="[key, label, hint] in hiding" :key="key">
+            <label class="library-plugin"><span><span x-text="label"></span>
+                <small x-text="hint"></small>
+                <small x-show="key === 'stats' && oldStats" x-text="t('Your version of Reading stats doesn\'t know this yet: update it')"></small></span>
+              <input type="checkbox" class="switch" :checked="sh.hidden_from.includes(key)" @change="setHidden(sh, key, $event.target)"></label>
+          </template>
+        </div>
+      </template>
+      <template x-if="sh.has_password && !sh.locked">
+        <label x-field class="lib-option">
+          <span class="lib-option-text"><span x-text="t('Stay unlocked for')"></span>
+            <small x-text="sh.unlock_minutes ? t('In this browser. A new tab locks it too.') : t('In this browser, also in a new tab')"></small></span>
+          <select :value="String(sh.unlock_minutes)" @change="setLength(sh, $event.target)"
+                  :aria-label="t('How long {name} stays unlocked', { name: sh.name })">
+            <option value="15" x-text="t('15 minutes')"></option>
+            <option value="60" x-text="t('1 hour')"></option>
+            <option value="720" x-text="t('12 hours')"></option>
+            <option value="0" x-text="t('Until Lock now')"></option>
+          </select></label>
+      </template>
+      <div class="lib-option" x-show="sh.has_password && sh.locked">
+        <span class="lib-option-text"><small x-text="t('Unlock it to pick where its series stay hidden, and how long it stays unlocked')"></small></span>
+      </div>
     </div>
   </template>
   <div x-field class="setting-row">

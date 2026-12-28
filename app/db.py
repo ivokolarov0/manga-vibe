@@ -197,6 +197,8 @@ MIGRATIONS = [
     lambda conn: add_columns(conn, {"shelf": {"metadata_order": "JSON"}}),
     # 33: the plugins that are off for a library (#649)
     lambda conn: add_columns(conn, {"shelf": {"plugins_off": "JSON"}}),
+    # 34: a library with a password: where its series stay out of, and how long it stays unlocked (#636)
+    lambda conn: add_columns(conn, {"shelf": {"hidden_from": "JSON", "unlock_minutes": "INTEGER"}}),
 ]
 
 

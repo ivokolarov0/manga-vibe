@@ -62,6 +62,11 @@ class Shelf(Base):
     metadata_order: Mapped[list | None] = mapped_column(JSON)
     # the plugins (ids) that leave its series alone (#649); None: every plugin is on, also ones installed later
     plugins_off: Mapped[list | None] = mapped_column(JSON)
+    # with a password (#636): where its series stay out of even while it's unlocked, of "continue", "home" (and All),
+    # "stats" and "plugins" (the installed ones). None: never picked, so nowhere. No effect without a password
+    hidden_from: Mapped[list | None] = mapped_column(JSON)
+    # how long the password opens it for, in minutes; 0: until Lock now, None: 12 hours
+    unlock_minutes: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

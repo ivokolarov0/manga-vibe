@@ -53,6 +53,10 @@ msgstr ""
 msgid "0° shows the covers, 90° the spines, as on a real shelf"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "1 hour"
+msgstr ""
+
 #: app/web/templates/settings/backup.html
 msgid "1 month"
 msgstr ""
@@ -63,6 +67,14 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html app/web/templates/settings/backup.html
 msgid "1 year"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "12 hours"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "15 minutes"
 msgstr ""
 
 #: app/web/templates/settings/backup.html
@@ -2493,8 +2505,20 @@ msgstr ""
 msgid "Hide controls after: 0 (never) or {min} to {max} seconds"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js
+msgid "Hide from Continue reading"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js
+msgid "Hide from Home and All"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Hide from reading"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js
+msgid "Hide from reading stats"
 msgstr ""
 
 #: app/web/templates/settings/attention.html
@@ -2579,6 +2603,10 @@ msgstr ""
 
 #: app/contracts/__init__.py
 msgid "How a series looks in the library grid, its list view and Continue reading"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "How long {name} stays unlocked"
 msgstr ""
 
 #: app/plugins/web.py
@@ -2693,6 +2721,14 @@ msgstr ""
 msgid "In the top bar, on the login page and in the Library page's browser tab. Empty: only the logo shows. For everyone on this server."
 msgstr ""
 
+#: app/plugins/builtin/libraries/settings.html
+msgid "In this browser, also in a new tab"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "In this browser. A new tab locks it too."
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "In use"
 msgstr ""
@@ -2787,6 +2823,18 @@ msgstr ""
 msgid "It goes from everyone's menu."
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "It locks again after 12 hours, with “Lock now” or in a new tab."
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "It locks again after 15 minutes, with “Lock now” or in a new tab."
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "It locks again after an hour, with “Lock now” or in a new tab."
+msgstr ""
+
 #: app/update_notices.py
 msgid "It needs a new Docker image: see Settings → Updates."
 msgstr ""
@@ -2799,8 +2847,16 @@ msgstr ""
 msgid "It needs a new installer: see Settings → Updates."
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "It stays unlocked until “Lock now”."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "It's listed by {source}, not by MangaVibe."
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Its books never show in Continue reading, on its page or on Home"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2855,12 +2911,24 @@ msgstr ""
 msgid "Its series show in {library} now"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Its series show only when you open the library itself: not in Home's other rows, in All or in a search across libraries"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Its series, time and pages aren't in the stats. Reading is still saved, so switching this off brings them back."
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "JPEG, PNG, WebP, GIF or AVIF, up to 10 MB. The image is checked and saved as a new JPEG."
 msgstr ""
 
 #: app/api/backup.py app/web/templates/settings/backup.html
 msgid "Keep at most"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js
+msgid "Keep away from plugins"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/settings.html
@@ -4063,7 +4131,7 @@ msgstr ""
 msgid "Nothing here. All good."
 msgstr ""
 
-#: app/plugins/builtin/continue_page/templates/views/continue.html
+#: app/web/static/js/app.js
 msgid "Nothing in progress. Start a series and it shows up here."
 msgstr ""
 
@@ -4143,7 +4211,7 @@ msgstr ""
 msgid "Oak"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html
 msgid "Off"
 msgstr ""
 
@@ -4153,6 +4221,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Off here: {plugins}"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Off here: {plugins}. “Keep away from plugins” below keeps the installed ones off."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4179,7 +4251,7 @@ msgstr ""
 msgid "Oldest first"
 msgstr ""
 
-#: app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/image_reader/image_reader.js app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/backup.html app/web/templates/settings/plugin.html
 msgid "On"
 msgstr ""
 
@@ -4293,6 +4365,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-library.html
 msgid "Only folders mounted in the container are visible (e.g. /library2)."
+msgstr ""
+
+#: app/plugins/builtin/libraries/api.py
+msgid "Only for a library with a password"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -4610,11 +4686,15 @@ msgid "Password changed. Your other devices need it now."
 msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
-msgid "Password removed"
+msgid "Password removed. The library shows everywhere again."
 msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
-msgid "Password saved. This browser stays unlocked until “Lock now” or a new tab."
+msgid "Password saved. This browser stays unlocked for now."
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Password saved. This browser stays unlocked for now; below the password you can pick where the library stays hidden."
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-library.html
@@ -6177,6 +6257,10 @@ msgstr ""
 msgid "Stay on {book}, page {page}"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "Stay unlocked for"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Stays paused"
 msgstr ""
@@ -6637,6 +6721,10 @@ msgstr ""
 msgid "The plugin that adds it is switched off or was removed."
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "The plugins you installed don't get its series, for example to sync or recommend them. To keep only some away, switch this off and pick them under Plugins. Metadata sources (picked above) and plugins about the whole app aren't kept away, and one that isn't made for this may still use the library."
+msgstr ""
+
 #: app/api/edit.py
 msgid "The provider has no cover for this series"
 msgstr ""
@@ -6928,7 +7016,7 @@ msgid "This library is locked"
 msgstr ""
 
 #: app/plugins/builtin/libraries/unlock_dialog.html
-msgid "This library is locked. Its series show again in this browser after the password, until “Lock now” or a new tab."
+msgid "This library is locked. The password opens it in this browser."
 msgstr ""
 
 #: app/api/menu.py
@@ -7216,6 +7304,10 @@ msgid "Unknown icon"
 msgstr ""
 
 #: app/plugins/builtin/libraries/api.py
+msgid "Unknown length"
+msgstr ""
+
+#: app/plugins/builtin/libraries/api.py
 msgid "Unknown metadata source"
 msgstr ""
 
@@ -7241,6 +7333,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html
 msgid "Unlock"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Unlock it to pick where its series stay hidden, and how long it stays unlocked"
 msgstr ""
 
 #: app/api/system.py app/plugins/builtin/libraries/api.py
@@ -7289,6 +7385,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Unsaved changes"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "Until Lock now"
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/dialogs/folder-picker.html app/web/templates/settings/menu.html
@@ -7719,6 +7819,14 @@ msgstr ""
 msgid "Which version? Send it as version"
 msgstr ""
 
+#: app/plugins/builtin/libraries/settings.html
+msgid "While it's unlocked, its series can still stay out of these places:"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "While {name} is unlocked"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/settings.html
 msgid "Who"
 msgstr ""
@@ -7915,6 +8023,10 @@ msgstr ""
 msgid "Your row on Home"
 msgstr ""
 
+#: app/plugins/builtin/libraries/settings.html
+msgid "Your version of Reading stats doesn't know this yet: update it"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Zoom allowed (tap to lock)"
 msgstr ""
@@ -8047,6 +8159,14 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
 msgid "{library} is locked. Tap its tab above to unlock it."
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "{library} stays out of Continue reading (Settings → Libraries)"
+msgstr ""
+
+#: app/plugins/builtin/libraries/__init__.py
+msgid "{library} stays out of Home (Settings → Libraries)"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -8495,6 +8615,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "“Incomplete” badge"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "“Keep away from plugins” below keeps the ones you install off"
 msgstr ""
 
 #: app/web/static/js/app.js

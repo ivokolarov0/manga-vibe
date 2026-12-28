@@ -1075,6 +1075,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `denied (detail, retry)` | the server refused something (403) with this `detail`: return `true` if you deal with it (e.g. ask for a password, then call `retry()`) |
 | `series-info (series)` | not async: rows for the series page's details, `[["Library", "Comics"]]`. `series.plugin_data[<id>]` is what your `series_info()` sent |
 | `empty-library ()` | not async: the text for an empty library page, or nothing |
+| `empty-continue ()` | the same for an empty Continue reading page (Plugin API 116) |
 | `edit-open (series)` | not async: the Edit dialog opened; fill in your fields |
 | `edit-changed (series)` | not async: `true` if your fields changed (else Save just closes) |
 | `edit-save (series)` | Save, after the metadata: save your fields, return `{ message }`, or `{ message, leave: true }` when the series can't be shown any more (the app goes back to the library). Throw to show an error |
@@ -1094,6 +1095,7 @@ files of their own and read them in (the saved searches plugin does).
 | Hook | |
 |---|---|
 | `series_filter(ctx, request)` | SQL conditions on `models.Series` for what this request may see, in every list and count. Read your own query parameters (`request.query_params`). Raise `HTTPException` to refuse. Not caught: if it fails, the request fails, so nothing shows by mistake. Keep it fast. Plugin API 72: `visible_series_for(db, user)` asks it for someone outside a request too, with `users.current()` that person and a request of nothing (`app.plugins.background_request()`: no cookies, headers or query, `request.client` is `None`; `request.scope.get(app.plugins.BACKGROUND)` is `True`, `request.app` is the app), so hide whatever only a browser's request can unlock (the Libraries plugin hides every library with a password) |
+| `place_filter(ctx, request, place)` | more SQL conditions on `models.Series`, for one place: what the request may see but that place leaves out, e.g. an unlocked library that stays out of Continue reading. `place` is one of `app.plugins.PLACES`: `continue` (its page and Home's row), `home` (Home's other rows), `library` (the grid, its filters, search and bookmarks) or `stats` (reading stats). The page a series opens, dialogs and Needs attention don't ask. Not caught and fast, as `series_filter()`. Plugin API 116 |
 | `list_params = ["shelf"]`, `list_param(ctx, request, key, value)` | which of the parameters your `series_filter()` reads a person's own row on Home may keep ([Rows people make](#rows-people-make)), and what a value stands for, e.g. a library's name; `""` when it narrows nothing. Raise `ValueError` with a text for people when it can't be shown (gone, locked). Plugin API 99 |
 | `middleware = SomeAsgiMiddleware` | put in front of every request while the plugin is on, e.g. to refuse a locked library's pages and images |
 | `reading_mode(ctx, series)` | a default reading mode for series without their own: `("vertical", "the mode of Webtoons")`, or `None` |
@@ -1135,6 +1137,16 @@ include the library. `per_library = False` is for a plugin about the whole app: 
 listed when it uses something from the first list above, unless it does [a part of the app](#jobs-replacing-a-part-of-the-app)
 or adds languages. Metadata providers are never in it: a library's sources are picked on their own. `reads` always
 counts, so a book can still be opened.
+
+**A library with a password** (Plugin API 116) can also be kept away from every installed plugin at once, and is when
+its password is first set. The same things then happen, and `plugin_series()` answers the same way whether the library is
+unlocked or not, so work in the background follows it too.
+
+A plugin that shows reading stats says `places = ["stats"]`. The owner has a switch of its own for those, so such a plugin
+is still told what's read in a library that's kept away from plugins: save it, and leave the library out of what you show
+with `visible_series(db, request, "stats")`. Pass the place in the same way for a list like Continue reading
+(`"continue"`), a row on Home (`"home"`) or a list or search across libraries (`"library"`). A misspelt one raises
+`ValueError`.
 
 **Who is asking** (`app/users.py`, Plugin API 9). With the accounts plugin each request runs as a
 logged-in person; without it, as the owner (id 1), who may do everything.
@@ -1992,7 +2004,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 115 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 116 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

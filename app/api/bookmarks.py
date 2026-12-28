@@ -149,7 +149,7 @@ def all_bookmarks(request: Request, limit: int = 200, db: Session = Depends(get_
         db.query(Bookmark, Book, Series)
         .join(Book, Book.id == Bookmark.book_id)
         .join(Series, Series.id == Book.series_id)
-        .filter(_mine(), Book.missing_since.is_(None), *visible_series(db, request))
+        .filter(_mine(), Book.missing_since.is_(None), *visible_series(db, request, "library"))
         .order_by(Bookmark.created_at.desc(), Bookmark.id.desc())
         .limit(max(1, min(limit, 1000)))
     )
