@@ -581,6 +581,7 @@ def _candidate_dict(pid: str, sc: int, c: Candidate) -> dict:
         # only from a source whose search answers with them (AniList, MangaBaka)
         "volumes": c.data.get("volumes_total"),
         "chapters": c.data.get("chapters_total"),
+        "pages": c.pages,
         "url": c.url,
         "cover_url": c.cover_url,
         "score": sc,

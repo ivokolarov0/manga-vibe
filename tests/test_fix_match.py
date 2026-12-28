@@ -48,7 +48,8 @@ LENGTHS = [
     ({"books": 5, "unnumbered": 0, "pages": 90}, "5 books · 90 pages"),  # volumes and chapters mixed
     ({"volumes": 1, "books": 1, "unnumbered": 0, "pages": 0}, "1 book"),  # a text book: never an empty line
     ({"volumes": 42, "chapters": 380}, "42 volumes · 380 chapters"),  # a search result
-    ({"volumes": None, "chapters": None}, ""),
+    ({"volumes": None, "chapters": None, "pages": 24}, "24 pages"),
+    ({"volumes": None, "chapters": None, "pages": None}, ""),
 ]
 
 
