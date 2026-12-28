@@ -482,6 +482,7 @@
       <button class="btn" @click="MangaVibe.kit.get('toast').show('Saved')">Show a toast</button>
       <button class="btn danger" @click="MangaVibe.kit.get('toast').show('That didn’t work', 3000, 'error')">Show an error</button>
       <button class="btn" @click="MangaVibe.kit.get('toast').show('Marked 3 series as read', 3000, '', { label: 'Undo', run: () => (picked = 'Undone') })">With Undo</button>
+      <button class="btn" @click="MangaVibe.kit.get('toast').show('Deleted: ' + 'A_very_long_file_name_without_a_space_'.repeat(6) + 'v01.cbz', 6000, '', { label: 'Undo', run: () => (picked = 'Undone') })">A long file name</button>
     </div>
     <div id="toast"><span class="toast-text"></span><button class="toast-action" type="button" hidden></button></div>
     <div id="toast-say" class="sr-only" role="status"></div>

@@ -11,6 +11,12 @@
    Custom properties: --toast-bg, --toast-text, --progress-color, --progress-track, --skeleton,
    --empty-gap, --empty-padding. */
 @layer kit {
+  /* a long run without a space (a file name, a path, a URL) wraps too */
+  #toast .toast-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   /* the toast's button (an action: "Undo"); while one is there, the toast can be clicked */
   #toast .toast-action {
     flex: none;
