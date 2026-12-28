@@ -153,8 +153,8 @@ def test_the_libraries_row(client, comics):
     tiles = {t["title"]: t for t in rows(client)["libraries:libraries"]["items"]}
     assert set(tiles) == {"manga", "comics"}
     assert tiles["comics"]["subtitle"] == "2 series" and tiles["comics"]["image"].startswith("/api/series/")
-    assert tiles["comics"]["href"] == "#/library"
     cid = int(tiles["comics"]["id"])
+    assert tiles["comics"]["href"] == f"#/library?shelf={cid}"
     client.put(f"{L}/shelves/{cid}/password", json={"password": "secret"})
     client.post(f"{L}/shelves/{cid}/lock")
     found = rows(client)

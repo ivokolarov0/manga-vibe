@@ -528,8 +528,8 @@ Home, or Settings → Display → Home page). It's filled by the library's own q
   can't be added, and gives whether it was. The query is what `MangaVibe.filterQuery()` gives.
 - A plugin that narrows every list with a parameter of its own (`setListScope()`, `series_filter()`) names it in
   `list_params`, or rows don't keep it. A row's "See all" then has it in the address (`#/library?…&shelf=3`, or
-  `shelf=` with nothing when the row isn't limited): take it over from there and out of the address, as the
-  Libraries plugin's `pickFromAddress()` does.
+  `shelf=` with nothing when the row isn't limited): take it over from there with `setListScope()`, as the
+  Libraries plugin's `followAddress()` does. It keeps it in the address, so Back and links tell libraries apart.
 - With your plugin off, a row that uses its parameter or filter is left out of Home, and Settings says why.
 
 ## A page of its own

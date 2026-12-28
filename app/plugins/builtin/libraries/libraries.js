@@ -1,11 +1,30 @@
 /* Libraries (built-in plugin, see __init__.py): Manga, Comics... The home screen's tabs pick one (or
    All); the library grid, filters, Continue reading and Needs attention follow it (shelf=<id> on their
-   API calls, MangaVibe.setListScope). A library with a password asks for it first; the server then lets
+   API calls, MangaVibe.setListScope). The address of the library and of Continue says which one it is
+   (#/library?shelf=3; #645). A library with a password asks for it first; the server then lets
    this browser in for a while (a cookie), until "Lock now" or a new tab. Uses window.MangaVibe (app.js). */
 MangaVibe.onStart(() => {
   const MV = MangaVibe, ID = "libraries", API = "/api/plugins/libraries/api";
-  const PICK_KEY = "shelf";  // localStorage: the library picked on the home screen
+  const PICK_KEY = "shelf";  // localStorage: the library picked last, for an address that doesn't say one
   const saved = () => { try { return +localStorage.getItem(PICK_KEY) || 0; } catch { return 0; } };
+
+  /* The pages that show one library, with it in the address: shelf=3, or shelf= for All. */
+  const LISTS = ["library", "continue"];
+  // the page the address is for, and its query. Not $store.app's: that's behind until the hashchange event
+  function here() {
+    const [path, query] = location.hash.slice(1).split("?");
+    return { view: path.split("/")[1] || "", params: new URLSearchParams(query || "") };
+  }
+  // what the address says for a library; null: nothing, there's only one
+  const inAddress = (id) => (store.showAll ? String(id || "") : null);
+  // a page's address with this library in it, the rest of its query kept (another library starts at page 1)
+  function addressOf(id, view, params) {
+    const p = new URLSearchParams(params), shelf = inAddress(id);
+    if (p.has("shelf") && p.get("shelf") !== shelf) p.delete("page");
+    shelf === null ? p.delete("shelf") : p.set("shelf", shelf);
+    const query = p.toString();
+    return `#/${view}${query ? `?${query}` : ""}`;
+  }
 
   /* A new tab starts with every library locked again ("until the tab closes"). sessionStorage lives
      as long as the tab, so a reload doesn't lock. */
@@ -59,33 +78,45 @@ MangaVibe.onStart(() => {
     /* Load the libraries, and keep the picked one if it can be shown: else the only library there is
        (with one library, "All" would be the same), else All. A locked one isn't kept. */
     async load() {
-      this.list = await MV.api(`${API}/shelves`);
+      const list = await MV.api(`${API}/shelves`);
+      const wasOpen = this.list.some((s) => s.id === this.picked && !s.locked), was = this.picked;
+      this.list = list;
       const open = this.list.filter((s) => !s.locked);
       let id = open.some((s) => s.id === this.picked) ? this.picked : 0;
       if (this.list.length === 1 && open.length === 1) id = open[0].id;
       this.set(id, false);  // the owner's own pick stays saved for when it's unlocked again
+      // the one shown was locked just now ("Lock now"): out of the address, or that would ask for its password
+      const { view, params } = here(), address = addressOf(id, view, params);
+      if (!wasOpen || id === was || !LISTS.includes(view) || address === location.hash) return false;
+      location.replace(address);
+      return true;  // the app only knows at the hashchange event (changed)
     },
     set(id, remember = true) {
       if (remember) try { localStorage.setItem(PICK_KEY, String(id)); } catch {}
       this.picked = id;
       MV.setListScope(ID, { shelf: id || null });
     },
+    // pick a library, once it's open (a locked one asks for its password first). On the library and Continue it
+    // goes into their address, as a new history entry: Back returns to the one before
     pick(id) {
-      if (this.list.find((s) => s.id === id)?.locked) return this.openUnlock(id, () => this.set(id));
+      if (this.list.find((s) => s.id === id)?.locked) return this.openUnlock(id, () => this.pick(id));
       this.set(id);
+      const { view, params } = here();
+      if (LISTS.includes(view)) location.hash = addressOf(id, view, params);
     },
     /* A library picked anywhere but the library and Continue (Home's tabs and cards, the sidebar on another
-       page): show it in the Library, once it's open (a locked one asks for its password first). On the
-       library and Continue, picking only switches what they show. */
+       page): show it in the Library. On the library and Continue, picking only switches what they show. */
     choose(id) {
-      if (["library", "continue"].includes(Alpine.store("app").view)) return this.pick(id);
-      const open = () => { this.set(id); location.hash = "#/library"; };
-      if (this.list.find((s) => s.id === id)?.locked) return this.openUnlock(id, open);
-      open();
+      if (LISTS.includes(here().view)) return this.pick(id);
+      if (this.list.find((s) => s.id === id)?.locked) return this.openUnlock(id, () => this.choose(id));
+      this.set(id);
+      location.hash = addressOf(id, "library");
     },
     // after unlocking, locking, adding or removing a library: everything shown may change
     async changed() {
-      await this.load().catch(() => {});
+      const moved = await this.load().catch(() => false);
+      // the lists would still ask for the library that was locked just now, and be refused
+      if (moved) await new Promise((ok) => window.addEventListener("hashchange", ok, { once: true }));
       MV.listsChanged();
     },
     openUnlock(id, onDone) { this.unlock = { open: true, id, onDone }; },
@@ -103,7 +134,7 @@ MangaVibe.onStart(() => {
     },
     async addAndPick() {
       const r = await this.add();
-      if (r) this.set(r.id);
+      if (r) this.pick(r.id);
     },
     async lockNow() {
       await MV.api(`${API}/shelves/lock`, { method: "POST" }).catch(() => {});
@@ -169,7 +200,7 @@ MangaVibe.onStart(() => {
   }, async ({ library }) => {
     await store.load();
     const want = String(library ?? "").trim().toLowerCase();
-    if (want === "all" || want === "0") { store.set(0); return { showing: "All" }; }
+    if (want === "all" || want === "0") { store.pick(0); return { showing: "All" }; }
     const s = store.list.find((x) => String(x.id) === want || x.name.toLowerCase() === want)
       || store.list.find((x) => x.name.toLowerCase().includes(want));
     if (!s) throw new Error(`No library "${library}": ${store.list.map((x) => x.name).join(", ")}`);
@@ -197,6 +228,9 @@ MangaVibe.onStart(() => {
       try {
         await MV.api(`${API}/shelves/${u.id}/unlock`, { method: "POST", body: { password: this.password } });
         this.close();
+        // known here already: if the list can't be loaded now, onDone mustn't ask for the password again
+        const opened = store.list.find((s) => s.id === u.id);
+        if (opened) opened.locked = false;
         await store.changed();
         u.onDone?.();
       } catch (e) {
@@ -436,21 +470,43 @@ MangaVibe.onStart(() => {
     folders(s) { return s.folders.map((f) => f.root_path).join(", ") || MV.t("No folders: only series moved here by hand"); },
   }));
 
-  /* A library address that says which library it's for (#605, "See all" of a row on Home: shelf=3, or shelf= for
-     all of them): pick that one and take it out of the address, so the tabs can switch it again. */
-  function pickFromAddress() {
-    if (Alpine.store("app").view !== "library" || !store.list.length) return;  // [] too while the plugin is off
-    const p = MV.libraryFilters();
-    if (!p.has("shelf")) return;
-    const id = +p.get("shelf") || 0;
-    p.delete("shelf");
-    if (id ? store.list.some((s) => s.id === id) : store.showAll) store.pick(id);
-    MV.showLibrary(p);
+  /* Show the library the address says (#645): a tab picked, Back, a link, "See all" of a row on Home (#605). One
+     that's gone, or not shared with this account, is All. An address that says none gets the one picked last put in
+     (no history entry of its own), so Back to it later still means that one. */
+  function followAddress() {
+    const { view, params } = here();
+    if (!LISTS.includes(view) || !store.list.length) return;  // [] too while the plugin is off
+    const asked = params.get("shelf");
+    if (asked !== null) {
+      const id = +asked || 0, found = store.list.find((s) => s.id === id);
+      if (found?.locked) {  // what's shown stays, in the address too, until the password is right
+        const link = location.hash, shown = addressOf(store.picked, view, params);
+        // the link takes that address' place again; gone elsewhere meanwhile (Back), it's a new entry
+        store.openUnlock(id, () => {
+          if (location.hash === shown) location.replace(link);
+          else location.hash = link;
+        });
+      } else if (found || store.showAll) {
+        const shown = found ? id : 0;
+        // a dead link isn't a pick to remember
+        if (shown !== store.picked) store.set(shown, !!found || ["", "0"].includes(asked));
+      }
+    }
+    if (params.get("shelf") !== inAddress(store.picked)) location.replace(addressOf(store.picked, view, params));
   }
-  // whenever the library's address or the list of libraries changes: in a new tab either can come first
+  // whenever the address or the list of libraries changes: in a new tab either can come first
   Alpine.effect(() => {
     const app = Alpine.store("app");
-    if (app.view === "library" && store.list.length && MV.libraryFilters().has("shelf")) queueMicrotask(pickFromAddress);
+    if (LISTS.includes(app.view) && app.params && store.list.length) queueMicrotask(followAddress);
+  });
+  // the menu's Library and Continue (and other links to just the page) with the library in them at once: pressed
+  // on that page they'd else add the same address again, and Back would seem to do nothing
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !store.list.length) return;
+    const view = LISTS.find((v) => e.target.closest?.("a[href]")?.getAttribute("href") === `#/${v}`);
+    if (!view) return;
+    e.preventDefault();
+    location.hash = addressOf(store.picked, view);
   });
 
   /* ---- what the app asks (MangaVibe.on): only while the plugin is on ---- */
