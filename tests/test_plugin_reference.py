@@ -11,9 +11,7 @@ from app.plugins import Plugin
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = (ROOT / "docs" / "PLUGIN-REFERENCE.md").read_text(encoding="utf-8")
-APP_JS = "\n".join(
-    (ROOT / "app" / "web" / "static" / "js" / f).read_text(encoding="utf-8") for f in ("app.js", "reader.js", "kit.js")
-)
+APP_JS = "\n".join(f.read_text(encoding="utf-8") for f in sorted((ROOT / "app" / "web" / "static" / "js").glob("*.js")))
 
 
 def blocks(lang):

@@ -4,7 +4,7 @@ They replace the big box a new version used to show. Each is one notification pe
 sent by the app), kept in step with what's offered by sync_app() and sync_plugins(): sent once for a version (the
 same version found again doesn't mark it unread again), replaced by a newer one, and taken back when nothing is
 offered any more (skipped, installed, the channel changed, a failed install). The panel gives the app's one Update
-now, Skip this version and Later (app.js); both link to where Settings has the same buttons.
+now, Skip this version and Later (notifications.js); both link to where Settings has the same buttons.
 
 Called after anything that changes the offer: the daily checks, Check now, the channel, Skip and Unskip, a plugin's
 update, the "Check for updates every day" setting, and the start: a version that was installed is no longer offered,

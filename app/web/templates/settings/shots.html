@@ -1,8 +1,8 @@
 {#- A plugin's screenshots (#510) as a slider: one picture at a time, centred, with what the plugin adds
-    outlined over it (shotOverlay in app.js); round Back / Next buttons on either side (they go round from the
+    outlined over it (shotOverlay in settings.js); round Back / Next buttons on either side (they go round from the
     last to the first); a dot for each picture under it; the caption over the picture's bottom edge, shown on
     hover or focus (always on touch screens, which can't hover). The picture, its outline and its caption come
-    together once the picture has loaded, a loader till then (shotView in app.js, #573). `list` and `index` are Alpine expressions:
+    together once the picture has loaded, a loader till then (shotView in settings-parts.js, #573). `list` and `index` are Alpine expressions:
     the screenshots ({src, caption, highlight}) and the one shown; `click`: what a click on the picture does;
     `zoom`: when the picture is shown at its own size. -#}
 {% macro gallery(list, index, click, zoom="") -%}

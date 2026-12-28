@@ -270,7 +270,9 @@ app/web/static/css/     styles: main.css imports one file per feature (CSS layer
                         UI kit, the pieces the app and plugins share (docs/UI-KIT.md). The server
                         sends them as one file (app/styles.py), so a page asks for main.css only
 app/web/kit/            the UI kit page at /kit: every piece in its variants
-app/web/static/js/      app.js (Alpine data), reader.js (plain-JS reader), common.js, kit.js (MangaVibe.kit),
+app/web/static/js/      app.js (the store, the router and what the pages share; its header says what is in the
+                        rest), one script per page (library.js, series.js, settings.js...), plugins.js
+                        (window.MangaVibe), reader.js (plain-JS reader), common.js, kit.js (MangaVibe.kit),
                         loader.js (pageLoader(): how a page loads its data, with late answers and errors),
                         changes.js (dataChanged(): what changed, so the pages that show it load again),
                         vendor/alpine.min.js, vendor/embla-carousel.umd.js (Home's carousels)
@@ -283,7 +285,8 @@ docker/entrypoint.sh    container start script
 ## The page
 
 The app is one page, put together on the server from Jinja templates in `app/web/templates/` each time
-it loads (`render_index()` in `app/plugins/web.py`), and run in the browser by Alpine.js (`app.js`).
+it loads (`render_index()` in `app/plugins/web.py`), and run in the browser by Alpine.js (`app.js` and
+the scripts after it).
 Jinja only joins the files; everything that moves is Alpine. The two don't clash: Alpine never uses
 `{{ }}`, so in a template `{{ … }}` and `{% … %}` are always Jinja.
 

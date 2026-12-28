@@ -5,9 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const read = (name) => fs.readFileSync(path.join(process.argv[2], name), "utf8");
-const src = read("app.js");
-function part(from, to) {
-  const a = src.indexOf(from), b = src.indexOf(to, a);
+function part(file, from, to) {
+  const src = read(file), a = src.indexOf(from), b = src.indexOf(to, a);
   assert.ok(a > 0 && b > a, from);
   return src.slice(a, b);
 }
@@ -48,7 +47,7 @@ async function signal() {
 async function library() {
   const make = new Function("Alpine", "watchValue", "onDataChanged", "settings", "api", "document", "innerHeight", "pageLoader",
     `const PAGE_SIZES = [], VISIT_SEED = "1", TIME_ZONE = "", lib = () => ({ sortInfo: {}, dates: [] }), scopeEntries = () => [];
-     ${part("function libraryController(", "/* ---------------- filter sheet")}; return libraryController();`);
+     ${part("library.js", "function libraryController(", "/* ---------------- filter sheet")}; return libraryController();`);
   const page = make(Alpine, watchValue, onDataChanged, settings, api, { getElementById: () => null }, 0, pageLoader);
   page.endSelect = () => {};
   page.init();
@@ -111,7 +110,7 @@ async function library() {
 async function series() {
   const Bookcase = { DEFAULTS: {}, look: () => ({}) };
   const make = new Function("Alpine", "onDataChanged", "settings", "Bookcase", "window", "pageLoader",
-    `${part("function seriesController(", "    show(id, tab) {")} }; }; return seriesController();`);
+    `${part("series.js", "function seriesController(", "    show(id, tab) {")} }; }; return seriesController();`);
   const page = make(Alpine, onDataChanged, settings, Bookcase, { addEventListener() {} }, pageLoader);
   let shown = 0, reloads = 0;
   Object.assign(page, { show: () => shown++, reload: () => reloads++, loadedFor: "7|" });

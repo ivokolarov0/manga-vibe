@@ -1,4 +1,4 @@
-"""The Fix match dialog's own cover (fixMatch() in app.js): the one the search results are compared with."""
+"""The Fix match dialog's own cover (fixMatch() in dialogs.js): the one the search results are compared with."""
 
 import json
 import re
@@ -10,7 +10,7 @@ import pytest
 
 from tests.conftest import found
 
-APP_JS = Path(__file__).parent.parent / "app" / "web" / "static" / "js" / "app.js"
+DIALOGS_JS = Path(__file__).parent.parent / "app" / "web" / "static" / "js" / "dialogs.js"
 FIRST_PAGE = "/api/series/7/poster/preview?source=first_page"
 COVERS = {
     "upload": "/poster",  # the owner's choice
@@ -23,7 +23,7 @@ COVERS = {
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
 def test_a_cover_from_a_wrong_match_is_not_shown_as_the_owners(tmp_path):
-    source = APP_JS.read_text(encoding="utf-8").replace("\r\n", "\n")
+    source = DIALOGS_JS.read_text(encoding="utf-8").replace("\r\n", "\n")
     fix_match = found(r"^function fixMatch\(.*?^}\n", source, re.S | re.M)[0]
     script = tmp_path / "cover.js"
     script.write_text(

@@ -1,0 +1,305 @@
+/* The dialogs: Fix match, the folder picker and Edit. Loaded after app.js, whose header says what is in which script. */
+"use strict";
+
+/* ---------------- fix match dialog ---------------- */
+
+function fixMatch() {
+  return {
+    s: null, provider: null, q: "", results: null, error: "", searching: false, url: "", busy: false,
+    // the sources of its library (all of them unless the owner picked some); a pasted link can be any source's
+    // in the order they're tried for it: metadata_sources' (its library can have its own, #650)
+    get sources() {
+      return (this.s?.metadata_sources || []).map((id) => this.$store.app.providers.find((p) => p.id === id)).filter(Boolean);
+    },
+    noCover: false,  // there's no picture of its own to show
+    // the cover to compare the results with: the poster if the owner chose it, else the files' first page. One
+    // from the match or a plugin may be the wrong series'
+    get ownCover() {
+      return ["upload", "page"].includes(this.s.poster_source) ? this.s.poster
+        : `/api/series/${this.s.id}/poster/preview?source=first_page`;
+    },
+    init() {
+      this.$watch("$store.app.fix.open", (open) => open && this.start());
+    },
+    async start() {
+      Object.assign(this, { s: null, results: null, error: "", url: "", noCover: false });
+      const id = this.$store.app.fix.seriesId, still = () => this.$store.app.fix.open && this.$store.app.fix.seriesId === id;
+      let s, providers;
+      try {
+        [s, providers] = await Promise.all([api(`/api/series/${id}`), api("/api/providers")]);
+      } catch (e) {
+        if (!still()) return;
+        toast(e.message, 6000, "error");
+        this.close();  // not "Loading…" for ever
+        return;
+      }
+      if (!still()) return;  // closed, or opened for another series meanwhile
+      this.$store.app.providers = providers;
+      this.s = s;
+      this.q = s.folder_name;
+      this.provider = (this.sources.find((p) => p.available) || this.sources[0])?.id;
+      if (this.provider) this.search();
+    },
+    close() { this.$store.app.fix.open = false; },
+    done(msg) {
+      toast(msg);
+      const cb = this.$store.app.fix.onDone;
+      this.close();
+      dataChanged("series");
+      refreshAttentionCount();
+      cb?.();
+    },
+    setProvider(id) { this.provider = id; this.search(); },
+    async search(fallback = true) {
+      this.searching = true;
+      this.error = "";
+      try {
+        this.results = await api(`/api/series/${this.s.id}/match/search`, { method: "POST", body: { query: this.q, provider: this.provider } });
+      } catch (e) {
+        this.results = null;
+        this.error = e.message;
+        // provider offline (e.g. AniList down): try the next one once
+        const other = this.sources.find((p) => p.id !== this.provider);
+        if (fallback && e.status === 503 && other) {  // the message is in the page's language: not by its words
+          this.$store.app.providers = await api("/api/providers");
+          this.provider = other.id;
+          this.searching = false;
+          return this.search(false);
+        }
+      } finally { this.searching = false; }
+    },
+    async use(c) {
+      this.busy = c.provider_id;  // which "Use" shows the spinner
+      try {
+        await api(`/api/series/${this.s.id}/match`, { method: "POST", body: { provider: this.provider, provider_id: c.provider_id } });
+        this.done(t("Matched: {title}", { title: c.title }));
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+    },
+    async applyUrl() {
+      if (this.busy) return;
+      this.busy = "url";
+      try {
+        await api(`/api/series/${this.s.id}/match`, { method: "POST", body: { url: this.url.trim() } });
+        this.done(t("Matched"));
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+    },
+    async post(path, msg) {
+      try { await api(`/api/series/${this.s.id}/${path}`, { method: "POST" }); this.done(msg); }
+      catch (e) { toast(e.message, 6000, "error"); }
+    },
+    scoreCls,
+  };
+}
+
+/* ---------------- folder picker (folders inside the container) ---------------- */
+
+function folderPicker() {
+  const loader = pageLoader();  // js/loader.js
+  return {
+    path: "", parent: null, dirs: [], busy: false,
+    loading: false, failed: "",  // a folder's list is on its way, or why it isn't here: the one before it stays
+    wanted: "",                  // the folder asked for last, for Try again
+    init() {
+      this.$watch("$store.app.folderPicker", (open) => open && this.open(""));
+    },
+    open(path) {
+      if (path !== this.wanted) this.failed = "";  // that was about another folder
+      this.wanted = path;
+      return loader.load(this, (opts) => api(`/api/folders?path=${encodeURIComponent(path)}`, opts),
+        ({ path: here, parent, dirs }) => Object.assign(this, { path: here, parent, dirs }));
+    },
+    get crumbs() {  // "/manga/Shoujo" -> ["/", "/manga", "/manga/Shoujo"]
+      if (!this.path) return [];
+      const sep = this.path.includes("\\") ? "\\" : "/";
+      const parts = this.path.split(sep).filter(Boolean);
+      const root = this.path.startsWith("/") ? "/" : parts.shift() + sep;
+      const out = [{ name: root, path: root }];
+      let cur = root;
+      for (const p of parts) {
+        cur = cur.endsWith(sep) ? cur + p : cur + sep + p;
+        out.push({ name: p, path: cur });
+      }
+      return out;
+    },
+    close() { this.$store.app.folderPicker = false; },
+    async choose() {
+      this.busy = true;
+      try {
+        await api("/api/libraries", { method: "POST", body: { root_path: this.path } });
+        toast(t("Folder added. Scanning…"), 5000);
+        this.close();
+        await emitPlugins("folders-changed");  // e.g. libraries: the one named like the folder
+        window.dispatchEvent(new Event("libraries-changed"));
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+    },
+  };
+}
+
+/* ---------------- edit series dialog (info + poster) ---------------- */
+
+const TYPES = { manga: ["MANGA", "JP"], manhwa: ["MANGA", "KR"], manhua: ["MANGA", "CN"],
+  one_shot: ["ONE_SHOT", null], novel: ["NOVEL", null] };
+const typeOf = (s) => s.format === "NOVEL" ? "novel" : s.format === "ONE_SHOT" ? "one_shot"
+  : s.country_of_origin === "KR" ? "manhwa" : ["CN", "TW"].includes(s.country_of_origin) ? "manhua"
+  : s.format || s.country_of_origin ? "manga" : "";
+
+function editSeries() {
+  return {
+    s: null, tab: "info", f: {}, orig: {}, saving: false, books: [],
+    file: null, preview: "", uploading: false, pageBook: null, pageNo: 1,
+    previews: {},  // {source: "shown" | "none"}: how posterPreview()'s picture went; not there yet: loading
+    pubLabels: PUB_LABELS,
+    init() {
+      this.$watch("$store.app.edit.open", (open) => open && this.start());
+    },
+    async start() {
+      const id = this.$store.app.edit.seriesId;
+      if (this.s?.id !== id) this.s = null;  // another series: "Loading…", not the last one's fields, until it's here
+      let s, books;
+      try {
+        [s, books] = await Promise.all([api(`/api/series/${id}`), api(`/api/series/${id}/books`)]);
+      } catch (e) {
+        // closed, or opened for another series meanwhile: that one's own load says what it needs to
+        if (!this.$store.app.edit.open || this.$store.app.edit.seriesId !== id) return;
+        toast(e.message, 6000, "error");
+        this.close();  // not "Loading…" for ever
+        return;
+      }
+      // an earlier opening's answer that came after a later one's: the later one counts
+      if (!this.$store.app.edit.open || this.$store.app.edit.seriesId !== id) return;
+      this.s = s;
+      this.previews = {};
+      this.books = books.filter((b) => !b.error);
+      this.pageBook = this.books[0]?.id ?? null;
+      this.pageNo = 1;
+      this.tab = this.$store.app.edit.tab || "info";
+      this.clearFile();
+      const lines = (a) => a.join("\n");
+      this.f = {
+        title_english: s.titles.english || "", title_romaji: s.titles.romaji || "", title_native: s.titles.native || "",
+        synonyms: lines(s.synonyms), description: s.description || "",
+        publication_status: s.publication_status || "UNKNOWN", start_year: s.start_year ?? "",
+        type: typeOf(s), volumes_total: s.volumes_total ?? "", chapters_total: s.chapters_total ?? "",
+        authors: lines(s.authors.map((a) => a.name + (a.role ? ` (${a.role})` : ""))),
+        genres: s.tags.filter((tag) => tag.kind === "genre").map((tag) => tag.name).join(", "),
+        tags: s.tags.filter((tag) => tag.kind !== "genre").map((tag) => tag.name).join(", "),
+        links: lines(s.links.map((l) => `${l.site} | ${l.url}`)),
+        collection_complete: s.collection?.manual ? "complete" : "auto",
+        edition_volumes: String(s.edition_volumes || 0),
+      };
+      this.orig = { ...this.f };
+      collectPlugins("edit-open", s);  // plugin fields in the series-edit slot fill themselves in
+    },
+    close() { this.clearFile(); this.$store.app.edit.open = false; },
+    get editions() { return this.s ? editionOptions(this.s) : []; },
+
+    /* turn the form back into API values; only changed fields are sent (and so locked) */
+    body() {
+      const f = this.f, o = this.orig, b = {};
+      const changed = (k) => String(f[k]) !== String(o[k]);
+      const num = (v) => (v === "" || v === null ? null : +v);
+      const list = (v, sep) => v.split(sep).map((x) => x.trim()).filter(Boolean);
+      for (const k of ["title_english", "title_romaji", "title_native", "description", "publication_status"]) {
+        if (changed(k)) b[k] = f[k];
+      }
+      for (const k of ["start_year", "volumes_total", "chapters_total"]) if (changed(k)) b[k] = num(f[k]);
+      if (changed("synonyms")) b.synonyms = list(f.synonyms, "\n");
+      if (changed("type")) [b.format, b.country_of_origin] = TYPES[f.type] || [null, null];
+      if (changed("authors")) b.authors = list(f.authors, "\n").map((line) => {
+        const m = line.match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+        return m ? { name: m[1], role: m[2] } : { name: line, role: "" };
+      });
+      if (changed("collection_complete")) b.collection_complete = f.collection_complete === "complete";
+      if (changed("edition_volumes")) b.edition_volumes = +f.edition_volumes;
+      if (changed("genres")) b.genres = list(f.genres, ",");
+      if (changed("tags")) b.tags = list(f.tags, ",");
+      if (changed("links")) b.links = list(f.links, "\n").map((line) => {
+        const [site, ...rest] = line.split("|");
+        return rest.length ? { site: site.trim(), url: rest.join("|").trim() } : { site: "Link", url: line.trim() };
+      });
+      return b;
+    },
+    async save() {
+      const body = this.body(), metadata = Object.keys(body).length > 0;
+      const pluginChanged = collectPlugins("edit-changed", this.s).some(Boolean);  // e.g. its library
+      if (!metadata && !pluginChanged) return this.close();
+      this.saving = true;
+      try {
+        // the metadata first: moved to a locked library, the series can't be changed any more
+        if (metadata) await api(`/api/series/${this.s.id}/metadata`, { method: "PUT", body });
+        // then the plugins' fields: each answers { message, leave } (leave: the series can't be shown now)
+        const done = await emitPlugins("edit-save", [this.s], { strict: true });
+        const leave = done.find((r) => r.leave);
+        if (leave) {  // e.g. moved to a locked library: back to the library instead of a password prompt
+          toast(leave.message, 6000);
+          this.close();
+          dataChanged("series");
+          location.hash = "#/library";
+          return;
+        }
+        toast(metadata ? t("Saved. Your changes are kept when metadata is refreshed.")
+          : done.map((r) => r.message).filter(Boolean).join(" ") || t("Saved"));
+        this.done();
+      } catch (e) { toast(e.message, 7000, "error"); } finally { this.saving = false; }
+    },
+    done() {
+      const cb = this.$store.app.edit.onDone;
+      this.close();
+      dataChanged("series");
+      cb?.();
+    },
+
+    /* ---- poster ---- */
+    pickFile(ev) {
+      const file = ev.target.files[0];
+      this.clearFile();
+      if (!file) return;
+      if (!file.type.startsWith("image/")) return toast(t("Please choose an image file"));
+      if (file.size > 10 * 1024 * 1024) return toast(t("The image is larger than 10 MB"));
+      this.file = file;
+      this.preview = URL.createObjectURL(file);  // local preview only; the server checks the file again
+    },
+    clearFile() {
+      if (this.preview) URL.revokeObjectURL(this.preview);
+      this.file = null;
+      this.preview = "";
+      if (this.$refs.file) this.$refs.file.value = "";
+    },
+    async upload() {
+      if (!this.file) return;
+      this.uploading = true;
+      const form = new FormData();
+      form.append("file", this.file);
+      try {
+        const res = await fetch(`/api/series/${this.s.id}/poster/upload`, { method: "POST", body: form });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+        toast(t("Poster changed"));
+        this.done();
+      } catch (e) { toast(e.message, 7000, "error"); } finally { this.uploading = false; }
+    },
+    get pageBookObj() { return this.books.find((b) => b.id === +this.pageBook); },
+    get pagePreview() {
+      const b = this.pageBookObj;
+      if (!b) return "";
+      const n = Math.max(1, Math.min(+this.pageNo || 1, b.page_count)) - 1;
+      return `/api/books/${b.id}/pages/${n}?v=${b.version}&w=360`;
+    },
+    /* What "Cover from …" and "Automatic" would give. Only while the Poster tab is open: the provider's cover is
+       asked from its site. null, not "": an empty src counts as a broken picture. */
+    posterPreview(source) {
+      if (!this.$store.app.edit.open || this.tab !== "poster") return null;
+      const from = this.s.metadata_source;  // in the address, so another match isn't shown the last one's cover
+      const v = source === "provider" ? `&v=${encodeURIComponent(`${from?.provider}:${from?.id}`)}` : "";
+      return `/api/series/${this.s.id}/poster/preview?source=${source}${v}`;
+    },
+    async choose(source) {
+      const b = this.pageBookObj;
+      const body = source === "page" ? { source, book_id: b.id, page: Math.max(1, +this.pageNo || 1) - 1 } : { source };
+      try {
+        await api(`/api/series/${this.s.id}/poster`, { method: "POST", body });
+        toast(t("Poster changed"));
+        this.done();
+      } catch (e) { toast(e.message, 7000, "error"); }
+    },
+  };
+}

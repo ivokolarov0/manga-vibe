@@ -1,5 +1,5 @@
 """The menu each person arranges (issue #606, app/api/menu.py): order, hidden entries, names, links and the first
-page; and how the page draws it (nav_menu() in app/plugins/web.py, arrangeMenu() in app.js)."""
+page; and how the page draws it (nav_menu() in app/plugins/web.py, arrangeMenu() in menu.js)."""
 
 import json
 import re
@@ -16,7 +16,7 @@ from app.plugins import Plugin, web
 from tests.conftest import found
 
 ROOT = Path(__file__).parent.parent
-APP_JS = ROOT / "app" / "web" / "static" / "js" / "app.js"
+MENU_JS = ROOT / "app" / "web" / "static" / "js" / "menu.js"
 KID = users.User(7, "kid", False)
 
 
@@ -101,7 +101,7 @@ def test_a_new_entry_is_at_the_end():
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
 def test_the_page_and_the_server_agree_on_the_order(tmp_path):
     order = found(
-        r"^function menuOrder\(.*?^}\n", APP_JS.read_text(encoding="utf-8").replace("\r\n", "\n"), re.S | re.M
+        r"^function menuOrder\(.*?^}\n", MENU_JS.read_text(encoding="utf-8").replace("\r\n", "\n"), re.S | re.M
     )
     script = tmp_path / "order.js"
     code = f"{order[0]}\nconsole.log(JSON.stringify({json.dumps(CASES)}.map((c) => menuOrder(...c))));"
@@ -286,7 +286,7 @@ REST = [  # (entries, burger, room) -> what's behind the bar's last button
 
 @pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
 def test_what_goes_behind_the_burger_and_more(tmp_path):
-    js = APP_JS.read_text(encoding="utf-8").replace("\r\n", "\n")
+    js = MENU_JS.read_text(encoding="utf-8").replace("\r\n", "\n")
     room = found(r"^const TABS_ROOM = \d+;", js, re.M)[0]
     rest = found(r"^function menuRest\(.*?^}\n", js, re.S | re.M)[0]
     script = tmp_path / "rest.js"
@@ -315,7 +315,7 @@ def test_settings_among_the_first_three_is_drawn_at_once(client):
 
 def test_phones_are_as_narrow_in_the_script_as_in_the_css():
     """The script decides that the first three stay in the tabs, layout.css lays them out: at the same width."""
-    width = found(r'const PHONE = matchMedia\("\((width < \d+px)\)"\)', APP_JS.read_text(encoding="utf-8"))[1]
+    width = found(r'const PHONE = matchMedia\("\((width < \d+px)\)"\)', MENU_JS.read_text(encoding="utf-8"))[1]
     css = (ROOT / "app" / "web" / "static" / "css" / "layout.css").read_text(encoding="utf-8")
     rule = found(r'@media \((width < \d+px)\) \{\s*\[data-nav="top"\] #bottomnav:has\(\[data-menu\]\)', css)
     assert rule[1] == width

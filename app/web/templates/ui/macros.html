@@ -36,7 +36,7 @@
 
 {#- Plain settings, one row each: a dropdown, a switch for an on/off one (r.check), or the choices side by
     side in the row (r.inline: a .segmented, for two or three short ones). `rows` is the Alpine expression
-    of the list, e.g. "rows.reader": its entries come from SETTING_ROWS (app.js). The row is a <div>, not a
+    of the list, e.g. "rows.reader": its entries come from SETTING_ROWS (settings-parts.js). The row is a <div>, not a
     <label> (a click on a label would press the first of the inline choices); a click on the name does what
     a label's would: it flips the switch or opens the dropdown's focus. r.bookshelf: the Bookshelf row
     (#351, settings/bookshelf.html), which opens into a preview; a click on its name opens or closes it.
@@ -85,7 +85,7 @@
 
 {#- The person's menu (#606, app/api/menu.py), what a nav (view:nav) draws with nav_items(): `entries` are
     nav_menu()'s (app/plugins/web.py), in their order. Each is in a box of its own (.nav-item, or a plugin's
-    .plugin-ui), which arrangeMenu() in app.js moves, hides and names when the person changes something, and puts
+    .plugin-ui), which arrangeMenu() in menu.js moves, hides and names when the person changes something, and puts
     in the More sheet (sheets/menu.html) when a bar has no room for it: then the More button shows. In the tabs
     under the top bar on phones it's a burger, with the Needs attention count while Settings is in the sheet (#635). -#}
 {% macro nav_items_markup(entries) -%}
@@ -117,7 +117,7 @@
 
 {#- The notifications bell with the unread count, and its panel (#513): what a top bar (view:nav) should have, as
     notifications_bell() (the page gives it to the nav view; leaving it out isn't an error, but nobody can read
-    their notifications then). Its component is notifBell() in app.js; the count is $store.app.unread. -#}
+    their notifications then). Its component is notifBell() in notifications.js; the count is $store.app.unread. -#}
 {% macro notifications_bell_markup() -%}
 <div class="menu notif-menu" x-data="notifBell()" x-menu="open" data-kit-options="{ popover: true }"
      @kit-open="asking || load()">
@@ -137,7 +137,7 @@
 {%- endmacro %}
 
 {#- What the bell's panel and the Notifications page (#/notifications, views/notifications.html) both show, inside
-    a notifList() component (app.js): the actions, a tab per category, the rows. `page`: the page's big title. -#}
+    a notifList() component (notifications.js): the actions, a tab per category, the rows. `page`: the page's big title. -#}
 {% macro notif_inbox(page=False) -%}
 <div class="notif-head">
   {% if page %}<h1>{{ t("Notifications") }}</h1>{% else %}<h2 x-text="t('Notifications')"></h2>{% endif %}
@@ -185,7 +185,7 @@
 </div>
 {%- endmacro %}
 
-{#- The sample cards of Settings → Display → Series cards (cardSamples() in app.js): the card view itself, so
+{#- The sample cards of Settings → Display → Series cards (cardSamples() in settings-parts.js): the card view itself, so
     another plugin's cards show here too. Import it `with context`. -#}
 {% macro sample_cards() -%}
 <template x-for="s in samples" :key="s.id">
@@ -236,7 +236,7 @@
 
 {#- Search again for the series without a match (#626): in which library (asked when there are several; a locked
     one isn't listed) and source, all of them or one, and the button. In Settings → Metadata and the Missing
-    metadata list; searchAgain() is Settings' own (app.js). -#}
+    metadata list; searchAgain() is Settings' own (settings.js). -#}
 {% macro search_again() -%}
 <h3>{{ t("Search again for series without a match") }}</h3>
 <p class="muted">{{ t("For example after turning on another source. Matched series and those set to “Don't match” stay as they are.") }}</p>
@@ -263,7 +263,7 @@
 {%- endmacro %}
 
 {#- Page buttons under a list: Previous, the numbers, Next (.pager in library.css). `shown`: an Alpine
-    expression, when there are any. The component around it has page, pages(), pageNums (pageList() in app.js)
+    expression, when there are any. The component around it has page, pages(), pageNums (pageList() in library.js)
     and goPage(n). -#}
 {% macro pager(shown="pages() > 1") -%}
 <nav class="pager" x-show="{{ shown }}" x-cloak aria-label="{{ t('Pages') }}">
@@ -280,7 +280,7 @@
 {%- endmacro %}
 
 {#- Needs attention: the button that deletes a row's series and its folder, after asking (attentionView's
-    deleteSeries() in app.js). `row` is the row's name in the markup; it has `series_id` and `series`. -#}
+    deleteSeries() in attention.js). `row` is the row's name in the markup; it has `series_id` and `series`. -#}
 {% macro delete_series(row) -%}
 <button type="button" class="btn small danger" x-show="{{ row }}.series_id" :class="{ busy: deleting[{{ row }}.series_id] === 'deleting' }"
         :disabled="deleteBusy({{ row }})" @click="deleteSeries({{ row }})"
@@ -297,7 +297,7 @@
     <div class="progress" role="progressbar" :aria-valuenow="p.done" aria-valuemin="0" :aria-valuemax="p.total"
          :aria-labelledby="$id('meta-head')" :aria-valuetext="fmtNum(p.pct / 100, { style: 'percent' })">
       <i :style="`width:${Math.max(p.pct, 1)}%`"></i></div>
-    <!-- stopMeta() is Settings' own (app.js); the last series is just finished -->
+    <!-- stopMeta() is Settings' own (settings.js); the last series is just finished -->
     <div class="foot"><small x-text="[p.current && t('Now: {title}', { title: p.current }), p.left].filter(Boolean).join(' · ')"></small>
       <button type="button" class="btn small" x-show="$store.app.meta?.queued" :class="{ busy: stoppingMeta }" :disabled="stoppingMeta"
               @click="stopMeta()" aria-label="{{ t('Stop matching metadata') }}">{{ t("Stop") }}</button></div>

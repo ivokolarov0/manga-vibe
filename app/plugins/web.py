@@ -6,14 +6,14 @@
 - `Plugin.html` puts markup into the page's slots (SLOTS below): `{{ slot("<name>") }}` in the page's
   templates, `<!-- slot:<name> -->` in a plugin's own markup (a slot it holds for others).
   It's Alpine.js markup like the rest of the page, so it can use `$store.app` and the helpers on
-  `window.MangaVibe` (app.js).
-- `Plugin.js` is served at /plugins/<id>.js and runs after app.js. It registers its stores and
+  `window.MangaVibe` (plugins.js).
+- `Plugin.js` is served at /plugins/<id>.js and runs after the app's own scripts. It registers its stores and
   components in `MangaVibe.onStart(fn)`. One file per plugin: a mistake in one doesn't stop the
   others or the app.
 
 The page is put together from Jinja templates (app/web/templates/, page.html first) with the
 switched-on plugins when it loads (issue #213). Switching one on or off later adds or takes out its
-markup in place (app.js, from GET /api/plugins/<id>/ui); no reload.
+markup in place (plugins.js, from GET /api/plugins/<id>/ui); no reload.
 """
 
 import html as html_lib
@@ -227,7 +227,7 @@ VIEWS = {
         "slots": {},
     },
 }
-# the jobs the page draws: switching a plugin that does one of them reloads the page (app.js)
+# the jobs the page draws: switching a plugin that does one of them reloads the page (settings.js)
 PAGE_JOBS = {spec["job"] for spec in VIEWS.values()}
 
 # where plugin markup can go: slot name -> where it is in the page
@@ -311,7 +311,7 @@ def render_index(safe: bool = False, template: str = "page.html") -> str:
 def nav_menu(plugins: list[Plugin]) -> tuple[dict, list[dict]]:
     """The person's menu (app/api/menu.py state(), #606) and its entries in their order, for nav_items(): the
     app's own, what each plugin has in the nav-items slot, and their links. An entry's `rank` is its place in the
-    default order, for app.js (arrangeMenu)."""
+    default order, for menu.js (arrangeMenu)."""
     from app.api import menu
 
     with SessionLocal() as db:
@@ -334,7 +334,7 @@ def nav_menu(plugins: list[Plugin]) -> tuple[dict, list[dict]]:
             e["box"] = Markup(ui_box(pid, markup, order, more))
     by_id = {e["id"]: e for e in entries}
     arranged = [by_id[i] for i in menu.arranged(list(by_id), found["order"])]
-    # the first three a bar shows (groups are for a column): the tabs on phones keep them (TABS_ROOM in app.js, #635)
+    # the first three a bar shows (groups are for a column): the tabs on phones keep them (TABS_ROOM in menu.js, #635)
     in_bar = [e for e in arranged if not e["hidden"] and "nav-section" not in (e["box"] or "")]
     for e in in_bar[:3]:
         e["early"] = e["id"] == "settings"
@@ -528,7 +528,7 @@ def page_info(plugin: Plugin, page: Page) -> dict:
 
 def contested_pages(ids: Iterable[str]) -> bool:
     """Whether a page of one of these plugins (switched on or off just now) has a key another running plugin
-    has too. Who has it then depends on the order (page_owners), so the page loads again (app.js) instead of
+    has too. Who has it then depends on the order (page_owners), so the page loads again (settings.js) instead of
     adding or taking out markup in place."""
     keys = {page.key for i in ids if (p := manager.plugins.get(i)) is not None for page in own_pages(p)}
     return bool(keys) and any(page.key in keys for p in manager.enabled() if p.id not in ids for page in own_pages(p))
@@ -542,7 +542,7 @@ def plugin_pages(plugins: list[Plugin]) -> list[dict]:
 
 def pages_markup(plugin: Plugin, owners: dict[str, Plugin]) -> str:
     """The plugin's pages for the "pages" slot: each page's html["page:<key>"] in a box shown while it's open
-    (`page` is pluginPages()'s, app.js). Only the pages `owners` gives it (page_owners)."""
+    (`page` is pluginPages()'s, plugins.js). Only the pages `owners` gives it (page_owners)."""
     # the key is checked (PAGE_KEY_RE): safe in the attributes
     return "\n".join(
         f'<div class="plugin-page" data-page="{page.key}" x-show="page === \'{page.key}\'">\n'
@@ -748,7 +748,7 @@ def view_warnings(plugin: Plugin) -> list[str]:
 
 def slot_markup(slot: str, plugins: list[Plugin], nested: bool = True) -> str:
     """One slot with the plugins' markup in it, each in a box of its own so it can be taken out
-    (app.js), in their order. The slot stays in the page (display: contents), so a plugin switched on
+    (plugins.js), in their order. The slot stays in the page (display: contents), so a plugin switched on
     later can be added to it. A plugin's markup can hold slots for others (e.g. account-row): with
     `nested`, those are filled too (one level)."""
     parts = [ui_box(*box) for box in slot_boxes(slot, plugins, nested)]
@@ -803,7 +803,7 @@ def script_url(plugin_id: str) -> str:
 
 
 def ui_of(plugin: Plugin, safe: bool = False) -> dict:
-    """What a plugin adds to the page, for switching it on without reloading (app.js). safe: the page is in
+    """What a plugin adds to the page, for switching it on without reloading (plugins.js). safe: the page is in
     safe mode (/?safe=1), drawn with only the built-in plugins (page_plugins)."""
     others = [p for p in manager.enabled() if p is not plugin]
     # its pages, unless a plugin before it in the page has one with the same key: the same owners as the

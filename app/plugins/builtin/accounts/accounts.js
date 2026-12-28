@@ -1,5 +1,5 @@
 /* Accounts (built-in plugin, see __init__.py): the login (and, the first time, making the admin), the
-   account menu in the top bar, and Settings → Accounts for admins. Uses window.MangaVibe (app.js).
+   account menu in the top bar, and Settings → Accounts for admins. Uses window.MangaVibe (plugins.js).
    Logging in or out reloads the page: everything on it is that person's. */
 MangaVibe.onStart(() => {
   const MV = MangaVibe, ID = "accounts", API = "/api/plugins/accounts/api";

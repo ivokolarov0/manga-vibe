@@ -1,5 +1,5 @@
 """Needs attention has a tab for each library (#634, Plugin API 114): GET /api/attention's `parts` and part=, split by
-the Libraries plugin's attention_part(), and the page's own part in attentionView (app.js)."""
+the Libraries plugin's attention_part(), and the page's own part in attentionView (attention.js)."""
 
 import shutil
 import subprocess
@@ -197,6 +197,6 @@ def test_the_tabs_are_the_plugins(client):
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 def test_the_page():
     script = Path(__file__).with_name("attention_libraries.js")
-    app_js = ROOT / "app" / "web" / "static" / "js" / "app.js"
-    r = subprocess.run(["node", str(script), str(app_js)], capture_output=True, text=True, encoding="utf-8")
+    js = ROOT / "app" / "web" / "static" / "js" / "attention.js"
+    r = subprocess.run(["node", str(script), str(js)], capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr

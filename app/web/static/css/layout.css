@@ -242,7 +242,7 @@
     }
   }
 
-  /* ---- the menu's entries (#606): nav_items() in ui/macros.html, arrangeMenu() in app.js ---- */
+  /* ---- the menu's entries (#606): nav_items() in ui/macros.html, arrangeMenu() in menu.js ---- */
   .nav-item {
     display: contents;
   }

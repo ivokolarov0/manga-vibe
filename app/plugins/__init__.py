@@ -117,7 +117,7 @@ ARRIVED_KEY = "plugins_moved_in"  # the setting: the moved plugins that were ins
 NEW_DEFAULTS = {"view:nav": "nav-sidebar"}
 
 # Where a plugin is listed in Settings -> Plugins (Plugin.category), in the order shown there
-CATEGORIES = {  # the labels are shown in the page's language (catLabel in app.js)
+CATEGORIES = {  # the labels are shown in the page's language (catLabel in settings.js)
     "metadata": N_("Metadata"),  # metadata providers (is_provider)
     "reader": N_("Reader"),  # draws on pages, buttons in the reader
     "library": N_("Library"),  # lists, series pages, fields and actions, libraries, searches
@@ -1497,7 +1497,7 @@ class PluginManager:
     def off_for(self, db: Session, series_ids: Iterable[int | None]) -> dict[int, set[str]]:
         """{series id: the plugins that are off for it}, without the series they're all on for. A plugin that's
         switched off altogether counts too: the page keeps what it was told, and may get the plugin's markup later
-        (addPluginUi in app.js). One query for any number of series, none while nothing is off."""
+        (addPluginUi in plugins.js). One query for any number of series, none while nothing is off."""
         from sqlalchemy import or_
 
         from app.models import Series

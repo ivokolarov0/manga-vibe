@@ -17,12 +17,12 @@
      effect(fn): runs fn again whenever what it read changes (Alpine's effect, gone with the element);
      emit(event, detail): sends "kit-<event>" from the element (bubbles); false when a listener called
        preventDefault(), to say "don't".
-   Loaded before app.js, which puts `kit` in window.MangaVibe; also used alone by the kit page (/kit). */
+   Loaded before plugins.js, which puts `kit` in window.MangaVibe; also used alone by the kit page (/kit). */
 const kit = (() => {
 const own = new Map();  // name -> the app's own piece
 const changes = [];     // [pluginId, name, "define" | "extend", piece or fn], in the order they came
 
-// a plugin switched off since the page loaded doesn't count (app.js keeps them; the kit page has none)
+// a plugin switched off since the page loaded doesn't count (plugins.js keeps them; the kit page has none)
 const counts = (pluginId) => !pluginId || typeof stoppedPlugins === "undefined" || !stoppedPlugins.has(pluginId);
 
 function get(name) {

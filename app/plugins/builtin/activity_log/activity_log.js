@@ -1,6 +1,6 @@
 /* Activity log (built-in plugin, see __init__.py): Settings → Activity, for admins. Who did what, and when,
    newest first, grouped by day; filters (person, kind, dates, words); more as you scroll. Each entry opens
-   (a <details>) to show what was kept with it. Uses window.MangaVibe (app.js); the words: MV.t() (#263). */
+   (a <details>) to show what was kept with it. Uses window.MangaVibe (plugins.js); the words: MV.t() (#263). */
 MangaVibe.onStart(() => {
   const MV = MangaVibe, ID = "activity-log", API = "/api/plugins/activity-log/api", PAGE = 50;
 

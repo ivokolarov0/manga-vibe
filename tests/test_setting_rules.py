@@ -63,8 +63,8 @@ def test_numbers_and_switches():
 
 
 def test_the_choices_settings_offers_can_be_saved():
-    """Every choice of a dropdown in Settings (SETTING_ROWS in app.js) passes, as save() sends it."""
-    rows = (JS / "app.js").read_text(encoding="utf-8")
+    """Every choice of a dropdown in Settings (SETTING_ROWS in settings-parts.js) passes, as save() sends it."""
+    rows = (JS / "settings-parts.js").read_text(encoding="utf-8")
     rows = rows[rows.index("const SETTING_ROWS = {") : rows.index("const PERSONAL_PAGES")]
     seen = 0
     for row in re.split(r"\{ key: ", rows)[1:]:

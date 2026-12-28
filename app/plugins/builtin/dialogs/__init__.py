@@ -2,7 +2,7 @@
 (`dialog:fix-match`).
 
 Their markup is templates/views/edit.html and templates/views/fix-match.html; what they do is the app's,
-the components editSeries() and fixMatch() (app.js), which a dialog of one's own uses the same way: the
+the components editSeries() and fixMatch() (dialogs.js), which a dialog of one's own uses the same way: the
 markup is replaceable, the saving and matching aren't. See docs/PLUGINS.md, "The dialogs".
 """
 

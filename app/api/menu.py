@@ -4,7 +4,7 @@ opens on.
 
 An entry's id is its key for the app's own (home, library, continue, settings), "plugin:<plugin id>" for what a
 plugin puts in the nav-items slot (a group, e.g. the libraries, is one entry) and "link-…" for a link. The nav
-(view:nav) draws them with nav_items() (app/plugins/web.py), already in order; app.js (arrangeMenu) keeps them so
+(view:nav) draws them with nav_items() (app/plugins/web.py), already in order; menu.js (arrangeMenu) keeps them so
 and moves what the bar on phones has no room for into its More sheet.
 
 Unlike other personal settings nobody starts with the owner's: a name or a link could tell what they may not see.
@@ -178,7 +178,7 @@ def state(db: Session) -> dict[str, Any]:
 
 def arranged(ids: list[str], order: list[str]) -> list[str]:
     """The entries there are (`ids`, in the default order) as this person ordered them. One they haven't placed,
-    e.g. a new plugin's, comes at the end, but over Settings while that's the last. menuOrder() in app.js does
+    e.g. a new plugin's, comes at the end, but over Settings while that's the last. menuOrder() in menu.js does
     the same."""
     there = set(ids)
     known = [x for x in order if x in there]

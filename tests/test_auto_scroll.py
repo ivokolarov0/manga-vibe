@@ -7,7 +7,7 @@ from app.plugins import API_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "app" / "web" / "static" / "js"
-APP = (JS / "app.js").read_text(encoding="utf-8")
+APP = (JS / "plugins.js").read_text(encoding="utf-8")
 HOST = (JS / "reader.js").read_text(encoding="utf-8")
 IMAGES = (ROOT / "app" / "plugins" / "builtin" / "image_reader" / "image_reader.js").read_text(encoding="utf-8")
 

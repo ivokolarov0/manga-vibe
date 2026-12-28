@@ -566,7 +566,7 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
         "per_library": per_library_of(p),  # can be off for some libraries: "", "partly" or "full" (#649)
         "places": places_of(p),  # what it shows by itself that a library can stay out of (#636)
         "fields": [t(f.label) for f in p.fields],
-        "ui": with_ui(p),  # adds to the page: switching it on or off adds or removes that (app.js)
+        "ui": with_ui(p),  # adds to the page: switching it on or off adds or removes that (plugins.js)
         "actions": [t(a.label) for a in p.actions],
         "settings": [
             {
@@ -733,7 +733,7 @@ def run_global_action(
 @router.get("/plugins/{plugin_id}/ui", dependencies=[manage])
 def plugin_ui(plugin_id: str, safe: bool = False) -> dict:
     """What a switched-on plugin adds to the page (markup per slot, script, style), so the page can add
-    it without reloading (app.js, app/plugins/web.py). safe: for a page in safe mode (/?safe=1)."""
+    it without reloading (plugins.js, app/plugins/web.py). safe: for a page in safe mode (/?safe=1)."""
     return ui_of(_enabled_plugin(plugin_id), safe=safe)
 
 
@@ -816,7 +816,7 @@ def toggle_plugin(plugin_id: str, body: PluginToggle, db: Session = Depends(get_
             details={"version": p.version, **{k: v for k, v in others.items() if v}},
         )
     # what the page adds or takes out without reloading: this plugin, the one it replaced, and the
-    # ones whose need is met now or no longer (app.js)
+    # ones whose need is met now or no longer (settings.js)
     ui = lambda ids: [i for i in ids if with_ui(plugins.plugins[i])]
     return {
         "ok": True,

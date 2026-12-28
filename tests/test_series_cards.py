@@ -158,6 +158,7 @@ def test_the_page_has_the_switches_and_the_sample_cards(client):
     # a title that's off is still the link's name: hidden by its class, never taken out
     titles = re.findall(r'<div class="card-title"[^>]*x-text="s\.title"[^>]*>', page)
     assert titles and all("off: !MangaVibe.ui.card.title" in x and "x-show" not in x for x in titles)
-    rows = found(r"^  cards: \[\n.*?^  \],", APP_JS.read_text(encoding="utf-8"), re.S | re.M)[0]
+    settings_js = APP_JS.with_name("settings-parts.js").read_text(encoding="utf-8")
+    rows = found(r"^  cards: \[\n.*?^  \],", settings_js, re.S | re.M)[0]
     assert re.findall(r'key: "(\w+)"', rows) == list(DEFAULTS)
     assert rows.count("personal: true") == len(DEFAULTS)

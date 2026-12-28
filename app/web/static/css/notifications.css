@@ -1,5 +1,5 @@
 /* The notifications bell in the top bar, its panel and the Notifications page (#513; ui/macros.html
-   notifications_bell_markup and notif_inbox, notifBell() and notifPage() in app.js). The panel is the kit's menu
+   notifications_bell_markup and notif_inbox, notifBell() and notifPage() in notifications.js). The panel is the kit's menu
    pop-up as a popover, which leaves its buttons their own look (data-kit-popover). */
 @layer components {
   .notif-menu {
