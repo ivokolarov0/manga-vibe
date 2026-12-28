@@ -1,4 +1,4 @@
-"""MangaUpdates metadata provider. Adds its link/ID to AniList matches, and is the
+"""MangaUpdates metadata provider. Adds its tags, link and editions to AniList matches, and is the
 fallback for titles not on AniList (or while AniList is down)."""
 
 import re
@@ -85,6 +85,7 @@ class MangaUpdates(Plugin):
     category = "metadata"
     description = "Built-in metadata provider: MangaUpdates link, and fallback metadata."
     is_provider = True
+    combines = True
     url = "https://www.mangaupdates.com"
     permissions = ["Connects to api.mangaupdates.com", "Fills in series metadata"]
 

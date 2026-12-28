@@ -54,8 +54,11 @@ def _titles(s: dict) -> list[str]:
     return out
 
 
+GENRES = {"slice_of_life": "Slice of Life", "sci_fi": "Sci-Fi"}  # as AniList writes them, so they're one genre
+
+
 def _genre(slug: str) -> str:
-    return slug.replace("_", " ").title()  # "slice_of_life" -> "Slice Of Life"
+    return GENRES.get(slug) or slug.replace("_", " ").title()  # "martial_arts" -> "Martial Arts"
 
 
 def _authors(s: dict) -> list[dict]:
@@ -152,6 +155,7 @@ class MangaBaka(Plugin):
     category = "metadata"
     description = "Built-in metadata provider: MangaBaka, which gathers AniList, MangaUpdates and more."
     is_provider = True
+    combines = True
     url = "https://mangabaka.org"
     permissions = ["Connects to api.mangabaka.org", "Fills in series metadata and covers"]
     # what MangaBaka has and the other sites don't (its "extra", kept in series_meta), shown on the series page

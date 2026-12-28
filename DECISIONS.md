@@ -2928,9 +2928,32 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **No source at all is a choice**: its series aren't searched, and those a search had found nothing for leave Needs
   attention (they're unmatched again, and searched as soon as the library gets a source). A library with only sources
   that are switched off counts as one without. A search that was under way when its source was taken away writes nothing.
-- **It also limits the extra MangaUpdates lookup** (link and editions) for a series matched elsewhere.
+- **It also limits which sources add to a match** (below): one that isn't used for the library adds nothing.
 - **What's matched already stays**, and is refreshed from its own source: it may be the owner's pick. Fix match offers the
   library's sources, but takes a link of any.
+
+## Metadata put together from several sources (Plugin API 120)
+
+- **One main source, the others add to it** (`app/metadata/combine.py`). Genres, tags, links and other titles are put
+  together, each once; a field with one value stays the main source's, and only an empty one is filled in, by the first
+  of the others in the library's order. Authors count as one value: sites write names differently ("Hisamu Oto", "OTO
+  Hisamu"), so putting them together would list people twice.
+- **The same tag is found whatever its spelling** ("Sci-Fi", "sci fi"), and an added one is written the way most
+  of the other series have it, so the filters don't list it twice. Tags no series uses any more don't count. It's a spoiler when any source says so.
+- **Totals are only filled in for a finished series**: for a running one, another site's number is how many are out.
+- **A wrong entry would bring wrong tags**, so another source's entry is known by an id one of them names; without one
+  it's searched by title, a confident match only, and one that names another id is refused.
+- **`Plugin.combines`**: only providers that say so are searched by themselves, and only for series matched with one that
+  says so. A plugin for one kind of work (e.g. adult one-shots) would find ordinary series under the same title.
+- **What each source gave is kept** (`series_source`), so a refresh while it's down loses nothing. A table of its own:
+  a column on `series` would be read with every list.
+- **Fix match adds and removes sources by hand.** One taken away is remembered, also through refreshes, until the owner
+  matches the series anew.
+- **The content rating counts every source's tags**, the strictest wins, as before: MangaUpdates' Mature or Adult can
+  make a series mature that AniList alone left lower.
+- **Series matched before get this with their next refresh** (running ones weekly by themselves; the others with Refresh
+  metadata, also for a selection in the library). Not all at once after the update: that would be hours of requests and
+  would change every series' tags unasked.
 
 ## Plugins per library
 

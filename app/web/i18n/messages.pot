@@ -285,7 +285,7 @@ msgstr ""
 msgid "Activity log"
 msgstr ""
 
-#: app/web/static/js/library.js app/web/templates/sheets/menu.html
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html app/web/static/js/library.js app/web/templates/sheets/menu.html
 msgid "Add"
 msgstr ""
 
@@ -361,6 +361,10 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Added a metadata source to {name}"
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "Added by you"
 msgstr ""
@@ -381,11 +385,19 @@ msgstr ""
 msgid "Added the plugin source {name}"
 msgstr ""
 
+#: app/web/static/js/dialogs.js
+msgid "Added {name}"
+msgstr ""
+
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Added {n} series to favorites"
 msgid_plural "Added {n} series to favorites"
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "Adding…"
+msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/activity_log/export.py app/web/templates/sheets/menu.html
 msgid "Address"
@@ -475,6 +487,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Allow these permissions?"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Also from: {names}"
 msgstr ""
 
 #: app/plugins/builtin/home_page/templates/views/home.html
@@ -2891,6 +2907,10 @@ msgstr ""
 msgid "Its library is gone, or this account may not see it"
 msgstr ""
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "Its metadata comes from"
+msgstr ""
+
 #: app/plugins/builtin/image_reader/__init__.py
 msgid "Its options: the fit, the page's look, two pages, wide pages and more"
 msgstr ""
@@ -3295,7 +3315,7 @@ msgstr ""
 msgid "Main"
 msgstr ""
 
-#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Main source"
 msgstr ""
 
@@ -3437,6 +3457,10 @@ msgstr[1] ""
 
 #: app/web/static/js/settings-parts.js
 msgid "Match device"
+msgstr ""
+
+#: app/metadata/service.py
+msgid "Match the series first: this adds to the metadata it has."
 msgstr ""
 
 #: app/web/static/js/dialogs.js
@@ -5193,7 +5217,7 @@ msgstr ""
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/reader.js app/web/static/js/settings-parts.js app/web/templates/settings/menu.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/reader.js app/web/static/js/settings-parts.js app/web/templates/settings/menu.html app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -5269,6 +5293,10 @@ msgstr ""
 msgid "Remove {key} from “{action}”"
 msgstr ""
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "Remove {name}"
+msgstr ""
+
 #: app/web/static/js/settings.js
 msgid "Remove “{name}” ({path}) from MangaVibe?"
 msgstr ""
@@ -5287,6 +5315,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Removed the plugin source {name}"
+msgstr ""
+
+#: app/web/static/js/dialogs.js
+msgid "Removed {name}"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -6357,6 +6389,10 @@ msgstr ""
 msgid "Take it out of the app"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Taken away"
+msgstr ""
+
 #: app/web/templates/sheets/library.html
 msgid "Tap once to include, again to exclude, again to clear."
 msgstr ""
@@ -6697,6 +6733,10 @@ msgstr ""
 msgid "The options button sits on this side, with bookmark and back next to it on a phone, within thumb reach"
 msgstr ""
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "The other sources add their tags and links, and fill in what the main source doesn't have. Use makes a result the main source, Add puts it with the others."
+msgstr ""
+
 #: app/contracts/__init__.py
 msgid "The page a series opens on, drawn from MangaVibe.series"
 msgstr ""
@@ -6799,6 +6839,10 @@ msgstr ""
 
 #: app/plugins/builtin/continue_page/__init__.py
 msgid "The series in progress, the last read first. Built in; replace it with a plugin that draws the page its own way."
+msgstr ""
+
+#: app/metadata/service.py
+msgid "The series was matched with something else meanwhile."
 msgstr ""
 
 #: app/contracts/__init__.py
@@ -6999,6 +7043,10 @@ msgstr ""
 msgid "This is the path inside Docker. To see the one on your NAS, set {setting} for its library folder."
 msgstr ""
 
+#: app/metadata/service.py
+msgid "This is the series' main source."
+msgstr ""
+
 #: app/backup.py
 msgid "This isn't a MangaVibe export (not a .zip file)."
 msgstr ""
@@ -7031,8 +7079,12 @@ msgstr ""
 msgid "This list couldn't be loaded. The log says why."
 msgstr ""
 
-#: app/api/series.py
+#: app/api/series.py app/metadata/service.py
 msgid "This metadata source is not installed, or it's switched off."
+msgstr ""
+
+#: app/metadata/service.py
+msgid "This metadata source is not used for the series."
 msgstr ""
 
 #: app/web/static/js/plugins.js app/web/templates/page.html
@@ -7176,6 +7228,10 @@ msgid "Too many tries"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
+msgid "Took a metadata source away from {name}"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Took admin rights from {name}"
 msgstr ""
 
@@ -7208,7 +7264,7 @@ msgid "Tried in this library's own order"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
-msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
+msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. They also add their tags and links to what it finds, and fill in what it doesn't have. Use the arrows to change the order."
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/attention.js app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/plugins.html app/web/templates/ui/macros.html
@@ -8219,6 +8275,10 @@ msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "{name} failed to start"
+msgstr ""
+
+#: app/metadata/service.py
+msgid "{name} gave an answer that can't be used."
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html

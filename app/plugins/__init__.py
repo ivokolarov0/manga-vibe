@@ -80,7 +80,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 119
+API_VERSION = 120
 # where a list shows, for place_filter() and visible_series(db, request, place) (Plugin API 116, #636): Continue
 # reading (its page and Home's row), Home's other rows, the library page (its filters and search too), reading stats
 PLACES = ("continue", "home", "library", "stats")
@@ -331,6 +331,10 @@ class Plugin:
     actions: list[Action] = []
     choices: list[Choice] = []  # dropdowns on the series page
     is_provider = False  # True for metadata providers
+    # a provider of general use, whose tags, links and missing fields may be put together with the other sources' by
+    # themselves: a series matched elsewhere is looked up in it by title. Without it that only happens where the entry
+    # is certain (another source names its id, or the owner adds it in Fix match). API 120
+    combines = False
     # a provider's "extra" keys the series page shows, with their label (the others are only kept). API 43;
     # any plugin's since API 75, for what it wrote with ctx.edit_metadata(series, {"extra": ...})
     extra_fields: list[FieldDef] = []

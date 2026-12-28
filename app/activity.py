@@ -62,6 +62,7 @@ KINDS = {
     "metadata.matched": "library",
     "metadata.unmatched": "library",
     "metadata.refetched": "library",
+    "metadata.sources_changed": "library",  # another source added to a series' metadata, or taken away
     "metadata.searched_again": "library",  # every series without a match, at once (#626)
     "metadata.stopped": "library",  # looking up metadata, with series still waiting
     "books.changed": "library",  # the numbers of several files of a series, at once (the Files tab)

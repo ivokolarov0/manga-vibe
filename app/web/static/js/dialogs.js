@@ -75,6 +75,28 @@ function fixMatch() {
         this.done(t("Matched: {title}", { title: c.title }));
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
     },
+    // whether a result can join the metadata the series has: from another source than the main one, and not in it yet
+    canAdd(c) {
+      const main = this.s.metadata_source;
+      return !!main && main.provider !== this.provider
+        && !(this.s.other_sources || []).some((o) => o.provider === this.provider && o.id === c.provider_id);
+    },
+    async add(c) {
+      this.busy = `add:${c.provider_id}`;
+      const name = this.$store.app.providerName(this.provider);
+      try {
+        await api(`/api/series/${this.s.id}/sources/${encodeURIComponent(this.provider)}`, { method: "PUT", body: { provider_id: c.provider_id } });
+        this.done(t("Added {name}", { name }));
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+    },
+    async takeAway(o) {  // one of s.other_sources
+      this.busy = `remove:${o.provider}`;
+      const name = this.$store.app.providerName(o.provider);
+      try {
+        await api(`/api/series/${this.s.id}/sources/${encodeURIComponent(o.provider)}`, { method: "DELETE" });
+        this.done(t("Removed {name}", { name }));
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+    },
     async applyUrl() {
       if (this.busy) return;
       this.busy = "url";

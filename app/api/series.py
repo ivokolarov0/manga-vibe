@@ -263,6 +263,8 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         "match_status": s.match_status,
         "match_confidence": s.match_confidence,
         "metadata_source": s.metadata_source,
+        # the other sources whose tags, links and missing fields it has too: [{"provider", "id"}]
+        "other_sources": metadata.other_sources(db, s),
         # the ids of the sources it's searched in, in order (its library may have its own); [] when in none
         "metadata_sources": [p.id for p in metadata.ordered_providers(db, s)],
         "match_candidates": s.match_candidates or [],
@@ -1050,6 +1052,36 @@ def match(series_id: int, body: MatchBody, db: Session = Depends(get_db)) -> dic
         },
     )
     return get_series(series_id, db)
+
+
+def _change_other_source(db: Session, series_id: int, provider: str, item_id: str | None) -> dict:
+    s = get_or_404(db, Series, series_id)
+    _metadata_call(db, metadata.set_other_source, s, provider, item_id)
+    activity.log(
+        "metadata.sources_changed",
+        s.folder_name,
+        target=("series", s.id),
+        details={"provider": provider, **({"id": item_id} if item_id else {"taken_away": True})},
+    )
+    return get_series(series_id, db)
+
+
+class OtherSourceBody(BaseModel):
+    provider_id: str = Field(min_length=1, max_length=200)
+
+
+@router.put("/series/{series_id}/sources/{provider}", dependencies=[manage])
+def add_source(series_id: int, provider: str, body: OtherSourceBody, db: Session = Depends(get_db)) -> dict:
+    """Add this entry of another source to a matched series: its tags and links, and what the main source doesn't
+    have. In place of the one it had from that source. Answers like GET /api/series/<id>."""
+    return _change_other_source(db, series_id, provider, body.provider_id)
+
+
+@router.delete("/series/{series_id}/sources/{provider}", dependencies=[manage])
+def take_source_away(series_id: int, provider: str, db: Session = Depends(get_db)) -> dict:
+    """Take what this source added out of the series' metadata, and don't look the series up there again until it's
+    matched anew. Answers like GET /api/series/<id>."""
+    return _change_other_source(db, series_id, provider, None)
 
 
 def _picks(db: Session, request: Request) -> dict:

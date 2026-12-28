@@ -17,7 +17,7 @@ from app import activity
 from app.api.common import Route, ensure_inside_library, first_thumbnail, get_or_404
 from app.db import get_db
 from app.i18n import t
-from app.metadata import favicon, http, rating, service as metadata
+from app.metadata import combine, favicon, http, rating, service as metadata
 from app.models import Book, Link, Series, SeriesTag, Tag
 from app.plugins import Context
 from app.posters import (
@@ -63,7 +63,7 @@ class MetadataEdit(BaseModel):
     title_english: str | None = Short
     title_romaji: str | None = Short
     title_native: str | None = Short
-    synonyms: list[str] | None = Field(default=None, max_length=60)
+    synonyms: list[str] | None = Field(default=None, max_length=combine.MAX_SYNONYMS)
     description: str | None = Field(default=None, max_length=20000)
     publication_status: (
         Literal["RELEASING", "FINISHED", "HIATUS", "CANCELLED", "NOT_YET_RELEASED", "UNKNOWN"] | None
@@ -75,9 +75,9 @@ class MetadataEdit(BaseModel):
     chapters_total: int | None = Field(default=None, ge=0, le=100000)
     average_score: int | None = Field(default=None, ge=0, le=100)
     authors: list[AuthorIn] | None = Field(default=None, max_length=40)
-    genres: list[str] | None = Field(default=None, max_length=60)
-    tags: list[str] | None = Field(default=None, max_length=200)
-    links: list[LinkIn] | None = Field(default=None, max_length=30)
+    genres: list[str] | None = Field(default=None, max_length=combine.MAX_GENRES)
+    tags: list[str] | None = Field(default=None, max_length=combine.MAX_TAGS)
+    links: list[LinkIn] | None = Field(default=None, max_length=combine.MAX_LINKS)
     unlock: list[str] = []  # fields to hand back to automatic metadata
     # keep what a provider's "extra" says now through refreshes and unmatching: "extra" (all of it) or
     # "extra:<key>" (one key, e.g. "extra:content_rating"; series_meta, #332)
@@ -383,7 +383,7 @@ def _provider_cover_url(db: Session, s: Series) -> str:
     p = metadata.provider(src["provider"]) if src else None
     if src is None or p is None:
         raise HTTPException(400, "This series has no metadata source; use Fix match first")
-    url = p.fetch(Context(p, db), src["id"]).get("cover_url")
+    url = metadata.cover_url(db, s, p.fetch(Context(p, db), src["id"]))
     if not url:
         raise HTTPException(404, "The provider has no cover for this series")
     return url

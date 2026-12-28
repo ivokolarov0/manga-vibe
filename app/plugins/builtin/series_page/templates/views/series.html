@@ -191,6 +191,8 @@
                     <span x-show="s.metadata_source?.retry_primary && s.metadata_sources?.[0] && s.metadata_sources[0] !== s.metadata_source.provider"
                           x-text="' ' + t('({name} will be tried again when it’s back online)', { name: $store.app.providerName(s.metadata_sources?.[0]) })"></span>
                   </p>
+                  <p class="muted" x-show="s.other_sources?.length"
+                     x-text="t('Also from: {names}', { names: (s.other_sources || []).map((o) => $store.app.providerName(o.provider)).join(', ') })"></p>
                   <div class="btn-row" x-show="$store.app.admin">
                     <button class="btn" @click="fixMatch()">{{ t("Fix match") }}</button>
                     <button class="btn" x-show="s.metadata_source" :disabled="refreshing" @click="refreshMeta()"
