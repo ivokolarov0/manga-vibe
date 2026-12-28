@@ -52,7 +52,7 @@ from app.metadata import service as metadata, worker as metadata_worker
 from app.metadata.creators import ART_ROLES, creators
 from app.metadata.http import ProviderError, SearchRefused
 from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Shelf, Tag
-from app.plugins import Context, action_result, implements, manager as plugins
+from app.plugins import Context, Plugin, action_result, implements, manager as plugins
 from app.plugins.query import ListQuery, schema_params
 from app.scanner.walker import OrderChanged, apply_order, is_file_series, older_revisions, place_books, unplace_books
 from app.times import now
@@ -217,13 +217,19 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         .order_by(SeriesTag.rank.desc().nulls_last())
         .all()
     )
-    choices = _series_choices(db, s)
+    off = plugins.off_for(db, [s.id]).get(s.id, set())  # the ones off for its library (#649)
+    here = [p for p in plugins.enabled() if p.id not in off]
+    choices = _series_choices(db, s, here)
     shown = {(c["plugin"], c["key"]) for c in choices}  # a dropdown replaces the field with its key
-    fields = [f for f in db.query(PluginField).filter_by(series_id=s.id) if (f.plugin, f.key) not in shown]
+    fields = [
+        f
+        for f in db.query(PluginField).filter_by(series_id=s.id)
+        if (f.plugin, f.key) not in shown and f.plugin not in off
+    ]
     folder = db.get(Library, s.library_id)
     paths = users.current().can_manage  # where the files are is the admins' to know
     mode, source, why = reading_direction(db, s)
-    working = _action_progress(db, s)
+    working = _action_progress(db, s, here)
 
     return {
         **series_card(s, counts, lang),
@@ -232,7 +238,8 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         "host_path": host_path(folder, s.folder_path) if paths else None,
         "is_file": is_file_series(db, s),  # folder_path is its one book file, not a folder (#628)
         # what plugins add, e.g. the library it shows in: {"libraries": {"shelf": {...}, ...}}
-        "plugin_data": _series_info(db, s),
+        "plugin_data": _series_info(db, s, here),
+        "plugins_off": sorted(off),  # for what a plugin's script draws (MangaVibe.worksOn)
         "titles": {"english": s.title_english, "romaji": s.title_romaji, "native": s.title_native},
         "synonyms": s.synonyms or [],
         "description": s.description,
@@ -256,7 +263,7 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         "ids": s.ids,  # its id on other sites: {"anilist": "30013", "mangabaka": "123", ...}
         # what only one site has: all of it ({source: {key: value}}), and the ones its provider labels, to show
         "meta": s.meta,
-        "extra": _extra(s),
+        "extra": _extra(s, here),
         "publication_status": s.publication_status,
         "country_of_origin": s.country_of_origin,
         # its content rating (#404): the one that counts (None: unrated), the metadata's and the owner's own
@@ -287,7 +294,7 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
                 "confirm": t(a.confirm) if a.confirm else a.confirm,
                 "progress": working.get((p.id, a.key), ""),  # what it says while it works on the series
             }
-            for p in plugins.enabled()
+            for p in here
             for a in p.actions
         ],
         "choices": choices,
@@ -366,7 +373,7 @@ def series_books(series_id: int, all: bool = False, db: Session = Depends(get_db
         q = q.filter(Book.hidden.is_(False))
     books = q.order_by(Book.sort_index, Book.id).all()
     prog = {p.book_id: p for p in db.query(Progress).filter(Progress.book_id.in_([b.id for b in books]), my_progress())}
-    badges = _book_badges(db, books)
+    badges = _book_badges(db, books, plugins.enabled_for(db, series_id))
     label_of = book_labeller()
     out = [{**book_dict(b, prog.get(b.id), label_of), "badges": badges.get(b.id, [])} for b in books]
     if all:  # the Files tab: which ones a newer revision replaces (they can be hidden by the owner too)
@@ -521,23 +528,27 @@ def series_badges(series_id: int, all: bool = False, db: Session = Depends(get_d
     q = db.query(Book).filter(Book.series_id == series_id, Book.missing_since.is_(None))
     if not all:
         q = q.filter(Book.hidden.is_(False))
-    labels = any(implements(p, "book_badges") for p in plugins.enabled())
-    badges = _book_badges(db, q.all()) if labels else {}
+    here = plugins.enabled_for(db, series_id)
+    labels = any(implements(p, "book_badges") for p in here)
+    badges = _book_badges(db, q.all(), here) if labels else {}
     return {
-        "live": labels or any(p.actions and implements(p, "action_progress") for p in plugins.enabled()),
+        "live": labels or any(p.actions and implements(p, "action_progress") for p in here),
         "badges": {str(k): v for k, v in badges.items()},
         "actions": [
             {"plugin": plugin, "key": key, "progress": text}
-            for (plugin, key), text in _action_progress(db, series).items()
+            for (plugin, key), text in _action_progress(db, series, here).items()
         ],
     }
 
 
-def _action_progress(db: Session, series: Series) -> dict[tuple[str, str], str]:
+# `here` in these: the plugins that are on for the series (plugins.enabled_for())
+
+
+def _action_progress(db: Session, series: Series, here: list[Plugin]) -> dict[tuple[str, str], str]:
     """{(plugin id, action key): text} for the plugins' buttons that are working on the series or waiting to
     (action_progress(), Plugin API 110). A broken one shows its buttons as usual."""
     out: dict[tuple[str, str], str] = {}
-    for p in plugins.enabled():
+    for p in here:
         if not p.actions or not implements(p, "action_progress"):
             continue
         try:
@@ -548,10 +559,10 @@ def _action_progress(db: Session, series: Series) -> dict[tuple[str, str], str]:
     return out
 
 
-def _book_badges(db: Session, books: list[Book]) -> dict[int, list[dict]]:
+def _book_badges(db: Session, books: list[Book], here: list[Plugin]) -> dict[int, list[dict]]:
     """{book_id: [{"plugin", "text"}]} from the plugins' book_badges(). A broken one shows no badges."""
     out: dict[int, list[dict]] = {}
-    for p in plugins.enabled():
+    for p in here:
         if not implements(p, "book_badges"):
             continue
         try:
@@ -752,12 +763,14 @@ def continue_cards(db: Session, request: Request, limit: int) -> list[dict]:
     lang = title_lang(db)
     counts = series_counts(db, [s.id for s in rows])
     targets = continue_targets(db, [s.id for s in rows])
+    off = plugins.off_for(db, [s.id for s in rows])
     out: list[dict] = []
     for s in rows:
         book, page = targets[s.id]
         if book is None:
             continue
         card = series_card(s, counts[s.id], lang)
+        card["plugins_off"] = sorted(off.get(s.id, ()))
         card["continue"] = {
             "book_id": book.id,
             "page": page,
@@ -770,14 +783,14 @@ def continue_cards(db: Session, request: Request, limit: int) -> list[dict]:
     return out
 
 
-def _extra(series: Series) -> list[dict]:
+def _extra(series: Series, here: list[Plugin]) -> list[dict]:
     """[{source, key, label, value, text}] of the series' meta that its provider labels (extra_fields), in
     the provider's order; text is the label of the value when the provider gives one, else None. After the
     providers, the other plugins' that label what they wrote with ctx.edit_metadata (Plugin API 75)."""
     by_source = series.meta
     out: list[dict] = []
     providers = plugins.providers()
-    others = [p for p in plugins.enabled() if not p.is_provider and getattr(p, "extra_fields", None)]
+    others = [p for p in here if not p.is_provider and getattr(p, "extra_fields", None)]
     for p in [*providers, *others]:
         values = by_source.get(p.id) or {}
         for f in getattr(p, "extra_fields", None) or []:
@@ -789,10 +802,10 @@ def _extra(series: Series) -> list[dict]:
     return out
 
 
-def _series_info(db: Session, series: Series) -> dict[str, dict]:
+def _series_info(db: Session, series: Series, here: list[Plugin]) -> dict[str, dict]:
     """{plugin id: what its series_info() adds}; a broken one is left out."""
     out: dict[str, dict] = {}
-    for p in plugins.enabled():
+    for p in here:
         if implements(p, "series_info"):
             try:
                 info = p.series_info(Context(p, db), series)
@@ -804,10 +817,10 @@ def _series_info(db: Session, series: Series) -> dict[str, dict]:
     return out
 
 
-def _series_choices(db: Session, series: Series) -> list[dict]:
+def _series_choices(db: Session, series: Series, here: list[Plugin]) -> list[dict]:
     """The plugins' dropdowns for the series page. A broken get_choice() only hides its dropdown."""
     out: list[dict] = []
-    for p in plugins.enabled():
+    for p in here:
         for c in p.choices:
             try:
                 value = p.get_choice(Context(p, db), c.key, series)
@@ -835,7 +848,7 @@ class ChoiceBody(BaseModel):
 @router.put("/series/{series_id}/choices/{plugin_id}/{key}", dependencies=[manage])
 def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
-    p = plugins.get(plugin_id)
+    p = plugins.get_for(db, plugin_id, s.id)
     c = next((c for c in p.choices if c.key == key), None) if p else None
     if p is None or c is None:
         raise HTTPException(404, "Dropdown not found")
@@ -854,7 +867,7 @@ def set_choice(series_id: int, plugin_id: str, key: str, body: ChoiceBody, db: S
 @router.post("/series/{series_id}/actions/{plugin_id}/{action_key}", dependencies=[manage])
 def run_action(series_id: int, plugin_id: str, action_key: str, db: Session = Depends(get_db)) -> dict:
     s = get_or_404(db, Series, series_id)
-    p = next((p for p in plugins.enabled() if p.id == plugin_id), None)
+    p = plugins.get_for(db, plugin_id, s.id)
     if p is None or action_key not in {a.key for a in p.actions}:
         raise HTTPException(404, "Action not found")
     try:

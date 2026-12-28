@@ -45,7 +45,7 @@ class Libraries(Plugin):
     version = "1.0"
     description = (
         "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode, "
-        "metadata sources and an optional password each. Built in."
+        "metadata sources, plugins and an optional password each. Built in."
     )
     screenshots = [  # taken with demo/plugin_shots.py from screenshots.json
         Screenshot(
@@ -76,6 +76,7 @@ class Libraries(Plugin):
         "settings": _read("settings.html"),
         "folder-row": _read("folder_row.html"),
         "attention-note": _read("attention_note.html"),
+        "plugin-page": _read("plugin_page.html"),
         "account-row": _read("account_row.html"),  # with the accounts plugin
         "sheets": _read("unlock_dialog.html") + _read("picture_dialog.html"),
     }
@@ -169,6 +170,17 @@ class Libraries(Plugin):
         shelf_id = core.shelf_id_of(ctx.db, series)
         shelf = ctx.db.get(Shelf, shelf_id) if shelf_id is not None else None
         return shelf.metadata_order if shelf is not None else None
+
+    # --- plugins that are off for a library (#649) ---------------------------------------------------
+    per_library = False  # it's what the libraries are
+
+    def plugins_off(self, ctx: Context, /) -> dict[str, ColumnElement[bool]]:
+        """The series of the libraries each plugin was switched off for in Settings → Libraries."""
+        off: dict[str, list[int]] = {}
+        for shelf_id, ids in ctx.db.query(Shelf.id, Shelf.plugins_off):
+            for pid in ids or []:
+                off.setdefault(pid, []).append(shelf_id)
+        return {pid: core.shelf_column().in_(shelf_ids) for pid, shelf_ids in off.items()}
 
     # --- folders and switching on/off ----------------------------------------------------------------
     def on_start(self, ctx: Context, /) -> None:

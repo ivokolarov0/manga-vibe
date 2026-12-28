@@ -750,3 +750,48 @@ def test_optimize_one_library(on, monkeypatch):
         on.put(f"{shelves}/series/{a}", json={"shelf_id": None})
         on.delete(f"{shelves}/shelves/{lib}")
     assert progress(on, b) == ""
+
+
+@pytest.fixture
+def off_everywhere(on):
+    """Switches Optimize off for every library; on again afterwards."""
+    from app.db import SessionLocal
+    from app.models import Shelf
+
+    def switch(plugins=("optimize",)):
+        with SessionLocal() as db:
+            db.query(Shelf).update({Shelf.plugins_off: list(plugins) or None})
+            db.commit()
+
+    yield switch
+    switch(())
+
+
+def test_switched_off_for_the_library_meanwhile(on, held, off_everywhere):
+    """#649: the book being converted and the ones after it stay as they are, and the notification says why."""
+    from app.plugins.builtin.optimize import core
+
+    told(on)
+    name, later = "Optimize Off", "Optimize Off Later"
+    paths = [ROOT / name / f"{name} ch{i:02d}.cbz" for i in (1, 2, 3)] + [ROOT / later / f"{later} ch01.cbz"]
+    for path in paths:
+        make_zip(path, pages=2)
+    sid, waiting = series_named(name), series_named(later)
+    before = [p.read_bytes() for p in paths]
+    press(on, sid)
+    press(on, waiting)  # goes first, or waits: either way nothing of the last books is done
+    held()  # one book
+    until(lambda: sum(p.read_bytes() != b for p, b in zip(paths, before, strict=True)) == 1)
+    off_everywhere()
+    wait()  # without letting any other book go on
+    assert sum(p.read_bytes() != b for p, b in zip(paths, before, strict=True)) == 1
+    found = {title.split(" is ")[0].split(" couldn't")[0]: (title, body) for title, body, _ in told(on)}
+    assert set(found) == {name, later}
+    assert all(body == core.OFF for _, body in found.values())
+    assert not any("no book could be made smaller" in title for title, _ in found.values())
+
+
+def test_optimize_all_says_where_its_off(on, off_everywhere):
+    url = "/api/plugins/optimize/actions/all"
+    off_everywhere()
+    assert on.post(url).json()["message"].startswith("Optimize is off for every library with series")

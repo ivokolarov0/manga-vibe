@@ -34,6 +34,7 @@ router = APIRouter(prefix="/api", route_class=Route)
 log = logging.getLogger("mangavibe.plugins")
 
 LIMIT = 10  # cards per row
+MOST_ASKED = 2000  # a plugin's row isn't asked for more series than about this, when it's off for a library (#649)
 
 CORE = [
     HomeSection("continue", N_("Continue reading"), see_all="#/continue", order=20),
@@ -173,8 +174,17 @@ def items_of(db: Session, request: Request, plugin: Plugin | None, s: HomeSectio
     if not implements(plugin, "home_section"):
         return []
     try:
-        found = plugin.home_section(Context(plugin, db), request, s.key, LIMIT)
-        return series_cards(db, request, found or []) if s.kind == "series" else tiles(found)
+        if s.kind != "series":
+            return tiles(plugin.home_section(Context(plugin, db), request, s.key, LIMIT))
+        limit = LIMIT
+        while True:
+            rows = [x for x in plugin.home_section(Context(plugin, db), request, s.key, limit) or [] if x is not None]
+            off = plugins.off_for(db, [getattr(x, "id", None) for x in rows])  # the libraries it's off for (#649)
+            on = [x for x in rows if plugin.id not in off.get(getattr(x, "id", 0), ())]
+            # too few left, and it has more: ask for more, so another library's fill the row
+            if len(on) == len(rows) or len(on) >= LIMIT or len(rows) < limit or limit >= MOST_ASKED:
+                return series_cards(db, request, on)
+            limit *= 4
     except Exception:
         db.rollback()
         log.exception("Plugin %s failed in home_section(%r)", plugin.id, s.key)

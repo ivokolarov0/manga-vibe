@@ -58,7 +58,7 @@ TITLES: dict[str, tuple[Title, Title, Title, Title]] = {
 FAILED = N_("Books that couldn't be optimized: {failed}")
 FAILED_AND_BLOCKED = N_(
     "Books that couldn't be optimized: {failed}. Others weren't tried, because of a folder that can't be written, "
-    "a full drive or an error."
+    "a full drive, an error, or Optimize being switched off for their library."
 )
 
 

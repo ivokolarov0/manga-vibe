@@ -44,6 +44,7 @@
                          :disabled="!!requiredText(plugin)">
                 </span>
               </label>
+              {{ slot("plugin-page") }}
               <p class="muted" x-show="!plugin.enabled && (plugin.settings.length || plugin.global_actions.length)">
                 {{ t("Switch the plugin on to change its settings.") }}</p>
               <template x-if="plugin.enabled">

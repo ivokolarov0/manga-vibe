@@ -69,6 +69,8 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
         prev, nxt = neighbours(db, b)
     p = db.query(Progress).filter_by(book_id=b.id, user_id=users.current_id()).one_or_none()
     latest = _latest_in_series(db, b.series_id)
+    off = plugins.off_for(db, [b.series_id]).get(b.series_id, set())  # the ones off for its library (#649)
+    here = [p for p in plugins.enabled() if p.id not in off]
     return {
         **book_dict(b, p),
         "series_title": display_title(s, title_lang(db)),
@@ -85,8 +87,9 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
         "follows": (other or {}).get("label") or "",
         # reader toggles for plugins that draw over pages, and their buttons for this book
         "overlays": [
-            {"plugin": p.id, "name": t(p.name or p.id), "label": t(p.overlay_label)} for p in overlay_plugins()
+            {"plugin": p.id, "name": t(p.name or p.id), "label": t(p.overlay_label)} for p in overlay_plugins(here)
         ],
+        "plugins_off": sorted(off),  # for scripts (MangaVibe.worksOn)
         "hidden_boxes": db.query(OverlayHidden).filter_by(book_id=b.id).count(),
         # the plugin whose reader shows this book (e.g. a light novel), or None: the page reader
         "reader": (r.id if (r := plugins.reader_for(b.format)) else None),
@@ -100,14 +103,15 @@ def get_book(book_id: int, request: Request, db: Session = Depends(get_db)) -> d
                 "label": t(a.label),
                 "confirm": t(a.confirm) if a.confirm else a.confirm,
             }
-            for p in plugins.enabled()
+            for p in here
             for a in p.book_actions
         ],
     }
 
 
-def overlay_plugins() -> list[Plugin]:
-    return [p for p in plugins.enabled() if p.overlay_label and implements(p, "page_overlay")]
+def overlay_plugins(found: list[Plugin]) -> list[Plugin]:
+    """The ones that draw over pages, of these plugins (the ones on for the book: enabled_for())."""
+    return [p for p in found if p.overlay_label and implements(p, "page_overlay")]
 
 
 def _box_dict(b: Box | dict) -> dict:
@@ -139,7 +143,7 @@ def page_overlays(
     wanted = {x for x in plugins_.split(",") if x}
     hidden = {(h.plugin, h.box) for h in db.query(OverlayHidden).filter_by(book_id=b.id, page=n)}
     layers: list[dict] = []
-    for p in overlay_plugins():
+    for p in overlay_plugins(plugins.enabled_for(db, b.series_id)):
         if wanted and p.id not in wanted:
             continue
         try:
@@ -204,7 +208,7 @@ def show_hidden_boxes(book_id: int, db: Session = Depends(get_db)) -> dict:
 @router.post("/{book_id}/actions/{plugin_id}/{action_key}", dependencies=[manage])
 def run_book_action(book_id: int, plugin_id: str, action_key: str, db: Session = Depends(get_db)) -> dict:
     b = get_or_404(db, Book, book_id)
-    p = plugins.get(plugin_id)
+    p = plugins.get_for(db, plugin_id, b.series_id)
     if p is None or action_key not in {a.key for a in p.book_actions}:
         raise HTTPException(404, "Action not found")
     try:

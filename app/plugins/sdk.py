@@ -174,6 +174,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    from sqlalchemy import ColumnElement
     from sqlalchemy.orm import Session
 
     from app.users import User
@@ -236,6 +237,24 @@ def set_personal_setting(db: "Session", user_id: int, key: str, value: object) -
             db.flush()  # read again in this session, it's gone
         return
     set_setting(db, full, value)
+
+
+def plugin_series(db: "Session", plugin_id: str) -> "list[ColumnElement[bool]]":
+    """SQL conditions on Series for the ones the plugin may use: not those of the libraries it's switched off for
+    (Settings → Libraries, Plugin API 113, #649); [] while it's on for all of them. For every query of your own (a
+    row, a page, a job), next to what the person may see: .filter(*visible_series(db, request),
+    *plugin_series(db, "my-plugin")). Say per_library = True once they all have it."""
+    from app.plugins import manager
+
+    return manager.plugin_series(db, plugin_id)
+
+
+def plugin_works_on(db: "Session", plugin_id: str, series_id: int) -> bool:
+    """Whether the plugin is on for this one series' library (Plugin API 113, #649), e.g. in a job that queued it
+    a while ago or a route of your own. For many series, plugin_series()."""
+    from app.plugins import manager
+
+    return plugin_id not in manager.off_for(db, [series_id]).get(series_id, ())
 
 
 def scan_library(library_id: int | None = None) -> None:
@@ -314,6 +333,8 @@ __all__ = [
     "visible_series_for",
     "get_visible_or_404",
     "hidden_from",
+    "plugin_series",
+    "plugin_works_on",
     "raise_progress",
     "safety_copy",
     "emit_reading_events",

@@ -79,6 +79,7 @@ NO_PERMISSION = N_(
     "or set PUID/PGID to the user that owns it, and restart the container."
 )
 NO_SPACE = N_("Not enough free space on the drive for the new file")
+OFF = N_("Optimize was switched off for the library, so the rest stayed as it was")  # Settings → Libraries (#649)
 BROKE = N_("Something went wrong. MangaVibe's log says what.")  # an error of our own, not the folder's
 
 # what the worker is doing, for status() and the badges; one worker at a time
@@ -338,6 +339,9 @@ def swap_in(
             _discard(result)
             raise Skip("Stopped")
     try:
+        if should_stop():  # the last moment the old file is still there
+            _discard(result)
+            raise Skip("Stopped")
         old, series = Path(book.path), book.series
         one_file = result["format"] != "folder" and series.folder_path == book.path  # the series is this file (#628)
         try:
@@ -579,8 +583,9 @@ def totals(db: Session) -> dict[str, int]:
 
 def series_to_optimize(db: Session, shelf_id: int | None = None) -> list[int]:
     """Ids of series with books that may still be optimized (not done at their current file), in
-    title order; with `shelf_id` only that library's (a Shelf). Two queries, however big the library."""
-    from app.plugins.sdk import PluginSeriesData
+    title order; with `shelf_id` only that library's (a Shelf). Not the ones of libraries Optimize is off for
+    (#649). A few queries, however big the library."""
+    from app.plugins.sdk import PluginSeriesData, plugin_series
 
     recs = dict(
         db.query(PluginSeriesData.series_id, PluginSeriesData.value).filter(
@@ -590,7 +595,7 @@ def series_to_optimize(db: Session, shelf_id: int | None = None) -> list[int]:
     rows = (
         db.query(Book.id, Book.series_id, Book.format, Book.error, Book.missing_since, Book.file_size, Book.mtime)
         .join(Series, Book.series_id == Series.id)
-        .filter(Series.missing_since.is_(None))
+        .filter(Series.missing_since.is_(None), *plugin_series(db, "optimize"))
         .order_by(Series.sort_title, Series.id)
     )
     if shelf_id is not None:  # the library a series shows in: the one it was moved to, else its folder's
@@ -683,7 +688,7 @@ class Outcome(NamedTuple):
     """How a series went, once it wasn't stopped."""
 
     again: bool = False  # the owner asked for it again while it ran (to retry failed books): do it once more
-    blocked: str = ""  # why its (other) books couldn't be written
+    blocked: str = ""  # why its (other) books weren't done: they couldn't be written, or Optimize is off for them
 
 
 def _gone(series_id: int) -> bool:
@@ -695,10 +700,21 @@ def _gone(series_id: int) -> bool:
 def _optimize_series(ctx: Context, series_id: int, should_stop: Stop) -> Outcome:
     """Optimize the series' books that need it."""
     from app.plugins.builtin.optimize import settings_of
+    from app.plugins.sdk import plugin_works_on
 
     series = ctx.db.get(Series, series_id)
     if series is None or series.missing_since is not None:  # hidden since it was queued: its files stay as they are
         return Outcome()
+
+    def off() -> bool:
+        """Whether Optimize was switched off for its library (#649), read fresh: also while a book is converted."""
+        with SessionLocal() as db:
+            return not plugin_works_on(db, "optimize", series_id)
+
+    if off():
+        ctx.set_series_data(series, "retry", None)
+        ctx.db.commit()
+        return Outcome(blocked=OFF)
     fmt, quality = settings_of(ctx)
     clean_leftovers(Path(series.folder_path))
     recs = records(ctx, series)
@@ -715,9 +731,12 @@ def _optimize_series(ctx: Context, series_id: int, should_stop: Stop) -> Outcome
             return Outcome()
         state.update(book=i, book_id=book.id)
         try:
-            rec = _optimize_one(ctx, book, fmt, quality, should_stop)
+            rec = _optimize_one(ctx, book, fmt, quality, lambda: should_stop() or off())
         except Blocked as e:  # read-only, no permission, drive full: the other books won't do better
             blocked = str(e)
+            break
+        if rec is None and not should_stop():  # off for its library now: this book and the others stay as they are
+            blocked = OFF
             break
         if rec is None:  # stopped: try it again next time
             return Outcome()

@@ -17,6 +17,7 @@ markup in place (app.js, from GET /api/plugins/<id>/ui); no reload.
 """
 
 import html as html_lib
+import json
 import logging
 import re
 import time
@@ -44,7 +45,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app import branding, config, i18n
 from app.db import SessionLocal
 from app.i18n import N_  # written as N_( so `python -m app.i18n` finds the texts
-from app.plugins import Context, Page, Plugin, manager, plugin_jobs
+from app.plugins import SERIES_SLOTS, Context, Page, Plugin, manager, per_library_of, plugin_jobs
 
 type SourceInfo = tuple[str, str | None, Callable[[], bool] | None]  # what a jinja loader's get_source() gives
 type Attention = list[tuple[Plugin, dict]]  # [(plugin, its Needs attention list)]
@@ -251,6 +252,7 @@ SLOTS = {
     "settings": "Settings' pages: a plugin's own (MangaVibe.settingsPage), shown with section === '<key>'",
     "folder-row": "each folder in Settings → Library folders (can use l: the folder)",
     "attention-note": "under the explanation of a Needs attention list",
+    "plugin-page": "a plugin's page in Settings, after its On switch (can use plugin: its entry in GET /api/plugins)",
     "sheets": "the end of the page, for sheets and dialogs of the plugin's own",
     # filled from plugins' html["page:<key>"] (their `pages`, Plugin API 66), each page in a box of its own
     # shown while it's open: a plugin doesn't put markup here itself
@@ -546,11 +548,23 @@ def pages_markup(plugin: Plugin, owners: dict[str, Plugin]) -> str:
 def slot_html(plugin: Plugin, owners: dict[str, Plugin] | None = None) -> dict[str, str | tuple[str, int]]:
     """The plugin's markup by slot: its html (not the page:<key> entries, nor "pages" given straight) and,
     in "pages", its pages' (pages_markup; `owners` defaults to the plugin's own)."""
-    out = {slot: value for slot, value in plugin.html.items() if slot in SLOTS and slot != "pages"}
+    out: dict[str, str | tuple[str, int]] = {
+        slot: slot_part(plugin, slot) for slot in plugin.html if slot in SLOTS and slot != "pages"
+    }
     markup = pages_markup(plugin, owners if owners is not None else page_owners([plugin]))
     if markup:
         out["pages"] = markup
     return out
+
+
+def slot_part(plugin: Plugin, slot: str) -> tuple[str, int]:
+    """The plugin's markup for a slot and its order. In one about a series (SERIES_SLOTS) it's only there for the
+    series the plugin is on for (#649): made when that's so, not just hidden, so its components don't start."""
+    markup, order = slot_entry(plugin.html[slot])
+    if markup and slot in SERIES_SLOTS and per_library_of(plugin):
+        on = html_lib.escape(f"MangaVibe.worksOn({json.dumps(plugin.id)}, s)")
+        markup = f'<template x-if="{on}"><div class="plugin-part">\n{markup.strip()}\n</div></template>'
+    return markup, order
 
 
 def slot_function(plugins: list[Plugin], used: set[str] | None = None) -> Callable[[str], Markup]:
@@ -740,7 +754,7 @@ def slot_boxes(slot: str, plugins: list[Plugin], nested: bool = True) -> list[tu
         owners = page_owners(plugins)
         entries = [(p.id, pages_markup(p, owners), DEFAULT_ORDER) for p in plugins]
     else:
-        entries = [(p.id, *slot_entry(p.html[slot])) for p in plugins if slot in p.html]
+        entries = [(p.id, *slot_part(p, slot)) for p in plugins if slot in p.html]
     return [
         (pid, fill_slots(m, plugins) if nested else m, order)
         for pid, m, order in sorted(entries, key=lambda e: e[2])

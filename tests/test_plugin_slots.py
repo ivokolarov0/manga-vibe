@@ -2,7 +2,6 @@
 plugin's own markup; SLOTS in app/plugins/web.py)."""
 
 import re
-from types import SimpleNamespace
 
 from app.plugins import BUILTIN, Plugin, web
 
@@ -29,15 +28,13 @@ def test_slot_names_match():
 def test_repeated_slots_are_filled_everywhere(client, monkeypatch):  # client: the plugins are loaded (views)
     """card-badges is in every card list (library, Continue, Home's two kinds of card, and the sample cards in
     Settings), book-row in each book's row."""
-    plugin = SimpleNamespace(
-        id="tags",
-        js="",
-        html={
-            "card-badges": '<span class="badge">EN</span>',
-            "book-row": '<span class="book-badge" x-text="b.id"></span>',
-            "series-menu": "<button>Sync</button>",
-        },
-    )
+    plugin = Plugin()
+    plugin.id = "tags"
+    plugin.html = {
+        "card-badges": '<span class="badge">EN</span>',
+        "book-row": '<span class="book-badge" x-text="b.id"></span>',
+        "series-menu": "<button>Sync</button>",
+    }
     monkeypatch.setattr(web, "page_plugins", lambda safe=False: [plugin])
     out = web.render_index()
     assert out.count('<span class="badge">EN</span>') == 5

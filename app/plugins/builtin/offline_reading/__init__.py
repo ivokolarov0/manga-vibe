@@ -50,6 +50,7 @@ def service_worker() -> Response:
 class OfflineReading(Plugin):
     id = ID
     category = "reader"
+    per_library = True  # its buttons aren't there, and keepUp() (offline.js) saves none of its books
     name = "Offline reading"
     version = "1.0"
     description = (

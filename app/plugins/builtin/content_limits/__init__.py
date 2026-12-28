@@ -217,6 +217,7 @@ def put_rating(series_id: int, body: RatingBody, ctx: Context = Depends(plugin_c
 class ContentLimits(Plugin):
     id = ID
     category = "system"
+    per_library = False  # what an account may see counts everywhere
     name = "Content rating limits"
     version = "1.0"
     description = (

@@ -18,7 +18,7 @@ MangaVibe.onStart(() => {
   }
 
   Alpine.store("libraries", {
-    // GET /shelves: [{ id, name, reader_mode, metadata_sources, metadata_order, has_password, locked, series, folders,
+    // GET /shelves: [{ id, name, reader_mode, metadata_sources, metadata_order, plugins_off, has_password, locked, series, folders,
     //                  color, icon, look }]
     list: [],
     picked: saved(),         // the library the home screen shows: its id, or 0 for All
@@ -45,6 +45,12 @@ MangaVibe.onStart(() => {
       const own = s.metadata_order || [];
       const place = (p) => (own.includes(p.id) ? own.indexOf(p.id) : own.length);
       return [...sources].sort((a, b) => place(a) - place(b));
+    },
+    // a plugin's page: the libraries it's used in (#649)
+    usedIn(plugin) {
+      const on = this.list.filter((s) => !s.plugins_off.includes(plugin.id));
+      return on.length === this.list.length ? MV.t("All libraries")
+        : on.map((s) => s.name).join(", ") || MV.t("No library");
     },
     get showAll() { return this.list.length > 1; },
     // unlocked libraries with a password: "Lock now" locks them again
@@ -349,6 +355,31 @@ MangaVibe.onStart(() => {
       Alpine.store("series").loadedFor = null;
       // the button goes away with the order: the first source has the focus then
       this.$nextTick(() => button.closest(".lib-option").querySelector(".source-row input")?.focus());
+    },
+    /* the plugins that can be off for a library (#649): the running ones with something about a series. Which are
+       off is kept (plugins_off), so one installed later is on */
+    pluginsOpen: null,  // the library whose list of them is open
+    get limitable() {
+      return this.plugins.filter((p) => p.per_library && p.enabled && !p.blocked)
+        .sort((a, b) => a.name.localeCompare(b.name, MV.lang));
+    },
+    pluginsHint(s) {
+      const off = this.limitable.filter((p) => s.plugins_off.includes(p.id)).map((p) => p.name);
+      return off.length ? MV.t("Off here: {plugins}", { plugins: off.join(", ") })
+        : MV.t("All of them are on, also ones you install later");
+    },
+    async setPlugin(s, p, field) {
+      const on = field.checked;
+      const saved = await this.send(() => {
+        const now = store.list.find((x) => x.id === s.id) || s;  // with the switch flipped just before this one
+        const off = new Set(now.plugins_off);
+        on ? off.delete(p.id) : off.add(p.id);
+        return MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body: { plugins_off: [...off] } });
+      }, on ? MV.t("{plugin} is on for {library} now", { plugin: p.name, library: s.name })
+        : MV.t("{plugin} is off for {library} now. What it saved is kept.", { plugin: p.name, library: s.name }));
+      if (!saved) { field.checked = !on; return; }
+      MV.listsChanged();  // its badges on the cards, its rows on Home
+      Alpine.store("series").loadedFor = null;
     },
     // whether it was saved. `msg`: what to say then, or a function that gives it ("": nothing)
     send(ask, msg = MV.t("Saved")) {

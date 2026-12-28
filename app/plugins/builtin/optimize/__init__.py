@@ -11,7 +11,7 @@ MangaVibe shows every format in any browser
 from pathlib import Path
 
 from app.plugins import Action, ActionOption, ActionResult, Context, Plugin, Screenshot, SettingDef
-from app.plugins.sdk import N_, Book, Library, Series, Shelf, display_title, t, title_lang, tn
+from app.plugins.sdk import N_, Book, Library, Series, Shelf, display_title, plugin_series, t, title_lang, tn
 from app.plugins.builtin.optimize import core, notices
 
 FORMAT_OPTIONS = [("jxl", "JPEG XL (smallest)"), ("avif", "AVIF"), ("webp", "WebP (opens in the most apps)")]
@@ -54,6 +54,7 @@ class Optimize(Plugin):
         "Connects to nothing",
     ]
     enabled_by_default = False
+    per_library = True  # Optimize all leaves out the libraries it's off for (core.series_to_optimize)
     settings_fields = [
         SettingDef(
             "format",
@@ -126,11 +127,12 @@ class Optimize(Plugin):
 
     @staticmethod
     def _libraries(ctx: Context) -> list[Shelf]:
-        """The libraries one can be picked from: none when there's only one, or the Libraries plugin is off."""
+        """The libraries one can be picked from, without the ones Optimize is off for (#649): none when there's only
+        one library, or the Libraries plugin is off."""
         if core.plugins_manager().get("libraries") is None:
             return []
         shelves = ctx.db.query(Shelf).order_by(Shelf.id).all()
-        return shelves if len(shelves) > 1 else []
+        return [s for s in shelves if "optimize" not in (s.plugins_off or [])] if len(shelves) > 1 else []
 
     def action_options(self, ctx: Context, action_key: str, /) -> list[ActionOption]:
         shelves = self._libraries(ctx) if action_key == "all" else []
@@ -161,6 +163,10 @@ class Optimize(Plugin):
         ids = core.series_to_optimize(ctx.db, shelf.id if shelf else None)
         if not ids and shelf:
             return t("Every series in {library} is optimized already", library=shelf.name)
+        if not ids and (here := plugin_series(ctx.db, self.id)):  # it's off for some libraries (#649)
+            if ctx.db.query(Series.id).filter(Series.missing_since.is_(None), *here).first() is None:
+                return t("Optimize is off for every library with series. Change that in Settings → Libraries.")
+            return t("Every series is optimized already, except in the libraries Optimize is off for")
         if not ids:
             return t("Every series is optimized already")
         ids, why = self._writable(ctx, ids)

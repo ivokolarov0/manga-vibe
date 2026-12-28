@@ -411,8 +411,12 @@ msgstr ""
 msgid "All changes on GitHub"
 msgstr ""
 
-#: app/plugins/builtin/optimize/__init__.py app/web/templates/ui/macros.html
+#: app/plugins/builtin/libraries/libraries.js app/plugins/builtin/optimize/__init__.py app/web/templates/ui/macros.html
 msgid "All libraries"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "All of them are on, also ones you install later"
 msgstr ""
 
 #: app/web/static/js/keys.js app/web/static/js/reader.js
@@ -776,7 +780,7 @@ msgid "Books that couldn't be optimized: {failed}"
 msgstr ""
 
 #: app/plugins/builtin/optimize/notices.py
-msgid "Books that couldn't be optimized: {failed}. Others weren't tried, because of a folder that can't be written, a full drive or an error."
+msgid "Books that couldn't be optimized: {failed}. Others weren't tried, because of a folder that can't be written, a full drive, an error, or Optimize being switched off for their library."
 msgstr ""
 
 #: app/web/static/js/app.js app/web/templates/settings/bookshelf.html
@@ -935,7 +939,7 @@ msgstr ""
 msgid "Ch {n}"
 msgstr ""
 
-#: app/web/templates/settings/menu.html
+#: app/plugins/builtin/libraries/plugin_page.html app/web/templates/settings/menu.html
 msgid "Change"
 msgstr ""
 
@@ -965,6 +969,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Change the filters and sort of “{row}”, then save"
+msgstr ""
+
+#: app/plugins/builtin/libraries/plugin_page.html
+msgid "Change the libraries {plugin} is used in"
 msgstr ""
 
 #: app/web/templates/sheets/menu.html
@@ -1087,6 +1095,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
 msgid "Choose the sources of each library"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Choose…"
 msgstr ""
 
 #: app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/app.js app/web/static/js/kit.js app/web/templates/sheets/library.html
@@ -1625,7 +1637,7 @@ msgstr ""
 msgid "Don't skip"
 msgstr ""
 
-#: app/web/static/js/kit.js app/web/templates/sheets/library.html app/web/templates/sheets/menu.html
+#: app/plugins/builtin/libraries/settings.html app/web/static/js/kit.js app/web/templates/sheets/library.html app/web/templates/sheets/menu.html
 msgid "Done"
 msgstr ""
 
@@ -1895,6 +1907,10 @@ msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Every series is optimized already"
+msgstr ""
+
+#: app/plugins/builtin/optimize/__init__.py
+msgid "Every series is optimized already, except in the libraries Optimize is off for"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -2813,6 +2829,10 @@ msgstr ""
 
 #: app/plugins/builtin/image_reader/__init__.py
 msgid "Its options: the fit, the page's look, two pages, wide pages and more"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Its own pages, lists and background work may still include this library"
 msgstr ""
 
 #: app/plugins/builtin/accounts/accounts.js
@@ -3797,6 +3817,10 @@ msgstr ""
 msgid "No icon"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "No library"
+msgstr ""
+
 #: app/plugins/builtin/content_limits/account_row.html app/web/templates/settings/backup.html
 msgid "No limit"
 msgstr ""
@@ -3919,6 +3943,10 @@ msgstr ""
 
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html
 msgid "Not a duplicate"
+msgstr ""
+
+#: app/plugins/builtin/libraries/api.py
+msgid "Not a plugin that can be switched off for a library"
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/templates/attention/same.html
@@ -4115,6 +4143,10 @@ msgstr ""
 msgid "Off (swipe only)"
 msgstr ""
 
+#: app/plugins/builtin/libraries/libraries.js
+msgid "Off here: {plugins}"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Off: no backups are made by themselves."
 msgstr ""
@@ -4205,6 +4237,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "One series"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "One that's off leaves this library's series alone; what it saved is kept. Metadata sources are picked above. A plugin about the whole app isn't listed."
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -4336,6 +4372,10 @@ msgid "Optimize all series"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
+msgid "Optimize is off for every library with series. Change that in Settings → Libraries."
+msgstr ""
+
+#: app/plugins/builtin/optimize/__init__.py
 msgid "Optimize the library {library}? Pages are converted to the format picked above and the old files are replaced. The original pages can't be brought back. This can take hours; reading works meanwhile."
 msgstr ""
 
@@ -4345,6 +4385,10 @@ msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Optimize this series"
+msgstr ""
+
+#: app/plugins/builtin/optimize/core.py
+msgid "Optimize was switched off for the library, so the rest stayed as it was"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
@@ -4697,7 +4741,7 @@ msgstr ""
 msgid "Plugin tools"
 msgstr ""
 
-#: app/notifications.py app/plugins/builtin/activity_log/activity_log.js app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
+#: app/notifications.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/plugins/web.py app/web/static/js/app.js app/web/static/js/reader.js app/web/templates/settings/plugins.html app/web/templates/shell/banners.html
 msgid "Plugins"
 msgstr ""
 
@@ -4711,6 +4755,14 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Plugins from this source run inside MangaVibe with full access to its data. Only add sources you trust. Add it?"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "Plugins of {name}"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Plugins that are off"
 msgstr ""
 
 #: app/api/menu.py
@@ -5616,7 +5668,7 @@ msgid "Separate libraries (Manga, Comics...) on Home and in the sidebar"
 msgstr ""
 
 #: app/plugins/builtin/libraries/__init__.py
-msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode, metadata sources and an optional password each. Built in."
+msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode, metadata sources, plugins and an optional password each. Built in."
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
@@ -7407,6 +7459,10 @@ msgstr ""
 msgid "Use {plugin} for {job}"
 msgstr ""
 
+#: app/plugins/builtin/libraries/plugin_page.html
+msgid "Used in"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/export.py
 msgid "User"
 msgstr ""
@@ -8303,6 +8359,14 @@ msgstr ""
 
 #: app/library_notices.py
 msgid "{plugin} didn't start"
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "{plugin} is off for {library} now. What it saved is kept."
+msgstr ""
+
+#: app/plugins/builtin/libraries/libraries.js
+msgid "{plugin} is on for {library} now"
 msgstr ""
 
 #: app/web/static/js/app.js
