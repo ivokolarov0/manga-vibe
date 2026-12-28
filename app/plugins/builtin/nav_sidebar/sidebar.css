@@ -301,8 +301,11 @@
     padding-right: 32px;
   }
 
-  :root:has(#bottomnav.sidebar) #toast {
+  /* not in the reader: it covers the column, and has its own place for the toast (reader.css) */
+  :root:has(#bottomnav.sidebar) #reader[hidden] ~ #toast {
     bottom: calc(24px + var(--safe-bottom));
     left: calc(50% + var(--sidebar-width) / 2);
+    /* 90% of the page beside the column: 90vw from this middle runs off the right edge */
+    max-width: calc((100vw - var(--sidebar-width)) * 0.9);
   }
 }
