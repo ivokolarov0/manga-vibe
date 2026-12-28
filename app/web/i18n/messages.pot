@@ -1694,7 +1694,7 @@ msgid "Drag a file by its handle to move it, or press the arrow keys on the hand
 msgstr ""
 
 #: app/web/templates/settings/menu.html
-msgid "Drag them or use the arrows to change their order, untick one to hide it. On phones, what the bar has no room for is under More."
+msgid "Drag them or use the arrows to change their order, untick one to hide it. On phones, what the bar has no room for is behind the button at its end; a bar at the top keeps the first three."
 msgstr ""
 
 #: app/plugins/builtin/continue_page/__init__.py
@@ -3523,6 +3523,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "More plugins come from other sources: {link}."
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "More, {n} need attention"
 msgstr ""
 
 #: app/plugins/builtin/image_reader/image_reader.js app/web/static/js/app.js

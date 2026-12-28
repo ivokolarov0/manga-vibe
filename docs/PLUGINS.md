@@ -1681,8 +1681,9 @@ elsewhere). Don't draw `slot("nav-items")` as well.
   known by the plugin's id: a group (`.nav-section`) moves as a whole. Its name in Settings is the text of its
   `.nav-section-head span`, else its first `.nav-label`; a person's own name is written there.
 - **A nav whose `flex-direction` is `column` shows all of them; any other is a bar**, with room for five: what comes
-  after that is behind a **More** button (`#nav-more-btn`), in a sheet, though never Settings. Groups show in a
-  column only. A plugin's own CSS that hides its entry in `#bottomnav` on phones no longer does: what's in the bar has
+  after that is behind a **More** button (`#nav-more-btn`), in a sheet, though never Settings. On phones with the
+  bar at the top it has room for three, and that button is a burger with everything else behind it, Settings and its
+  Needs attention count too (#635). Groups show in a column only. A plugin's own CSS that hides its entry in `#bottomnav` on phones no longer does: what's in the bar has
   room there.
 - The entries move between the bar and the sheet as they are, so don't rely on what's around yours.
 - A nav that still draws its own entries keeps working, but can't be arranged; Settings says so.

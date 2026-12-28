@@ -83,14 +83,15 @@
 {#- The person's menu (#606, app/api/menu.py), what a nav (view:nav) draws with nav_items(): `entries` are
     nav_menu()'s (app/plugins/web.py), in their order. Each is in a box of its own (.nav-item, or a plugin's
     .plugin-ui), which arrangeMenu() in app.js moves, hides and names when the person changes something, and puts
-    in the More sheet (sheets/menu.html) when a bar has no room for it: then the More button shows. -#}
+    in the More sheet (sheets/menu.html) when a bar has no room for it: then the More button shows. In the tabs
+    under the top bar on phones it's a burger, with the Needs attention count while Settings is in the sheet (#635). -#}
 {% macro nav_items_markup(entries) -%}
 <div class="plugin-slot" data-slot="nav-items" data-menu>
 {% for e in entries %}
 {% if e.box %}
 {{ e.box }}
 {% else %}
-<div class="nav-item" data-nav-id="{{ e.id }}" data-name="{{ e.name }}" data-rank="{{ e.rank }}"{% if e.link %} data-link{% endif %}{% if e.hidden %} hidden{% endif %}>
+<div class="nav-item" data-nav-id="{{ e.id }}" data-name="{{ e.name }}" data-rank="{{ e.rank }}"{% if e.link %} data-link{% endif %}{% if e.early %} data-early{% endif %}{% if e.hidden %} hidden{% endif %}>
 {% if e.id == "settings" %}
 {{ settings_link_markup(nav=True, name=e.shown) }}
 {% elif e.link %}
@@ -104,8 +105,11 @@
 {% endfor %}
 </div>
 <button type="button" id="nav-more-btn" class="nav-entry" x-show="$store.app.menuMore" x-cloak aria-haspopup="dialog"
-        :aria-expanded="$store.app.sheet === 'menu'" @click="$store.app.sheet = 'menu'">
-  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></span><span class="nav-label">{{ t("More") }}</span></button>
+        :aria-expanded="$store.app.sheet === 'menu'" @click="$store.app.sheet = 'menu'"
+        :aria-label="$store.app.menuCount ? t('More, {n} need attention', { n: $store.app.menuCount }) : null">
+  <span class="nav-ic"><svg class="ic" aria-hidden="true"><use href="#i-dots" :href="$store.app.menuBurger ? '#i-menu' : '#i-dots'"/></svg></span><span class="nav-label">{{ t("More") }}</span>
+  <i class="nav-count" x-show="$store.app.menuCount" aria-hidden="true" x-cloak
+     x-text="$store.app.menuCount > 99 ? '99+' : $store.app.menuCount"></i></button>
 {%- endmacro %}
 
 {#- The notifications bell with the unread count, and its panel (#513): what a top bar (view:nav) should have, as

@@ -266,6 +266,61 @@ def test_a_nav_with_settings_elsewhere():
     assert 'data-nav-id="settings"' in nav_items() and "settings_link" in used
 
 
+def test_the_burger_says_what_needs_attention(client):
+    """Settings is behind it on phones with the bar at the top (#635), so its count shows on the burger."""
+    page = client.get("/").text
+    button = found(r'<button type="button" id="nav-more-btn".*?</button>', page, re.S)[0]
+    assert "More, {n} need attention" in button and 'class="nav-count"' in button
+    assert "#i-menu" in button and 'id="i-menu"' in page
+
+
+REST = [  # (entries, burger, room) -> what's behind the bar's last button
+    ((["home", "library", "continue", "settings"], True, 5), ["settings"]),
+    ((["home", "settings", "library", "continue", "x"], True, 5), ["continue", "x"]),  # Settings where they put it
+    ((["home", "library", "continue"], True, 5), []),  # no button
+    ((["home", "library", "continue", "x", "settings"], False, 5), []),
+    ((["home", "library", "continue", "x", "y", "settings"], False, 5), ["x", "y"]),  # never Settings
+    ((["home", "library", "continue", "x", "y", "z"], False, 5), ["y", "z"]),  # Settings elsewhere (the Top bar's)
+]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_what_goes_behind_the_burger_and_more(tmp_path):
+    js = APP_JS.read_text(encoding="utf-8").replace("\r\n", "\n")
+    room = found(r"^const TABS_ROOM = \d+;", js, re.M)[0]
+    rest = found(r"^function menuRest\(.*?^}\n", js, re.S | re.M)[0]
+    script = tmp_path / "rest.js"
+    cases = json.dumps([case for case, _ in REST])
+    script.write_text(f"{room}\n{rest}\nconsole.log(JSON.stringify({cases}.map((c) => menuRest(...c))));", "utf-8")
+    r = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [wanted for _, wanted in REST]
+
+
+def test_settings_among_the_first_three_is_drawn_at_once(client):
+    """Else the tabs on phones hide it until the script has arranged them, and they jump (#635)."""
+
+    def early():
+        box = found(r'<div class="nav-item" data-nav-id="settings"[^>]*>', client.get("/").text)
+        return "data-early" in box[0]
+
+    assert not early()
+    put(client, order=["home", "plugin:libraries", "library", "settings", "continue"])  # a group isn't in the bar
+    assert early()
+    put(client, order=["home", "library", "continue", "settings"])
+    assert not early()
+    put(client, hidden=["library"])
+    assert early()
+
+
+def test_phones_are_as_narrow_in_the_script_as_in_the_css():
+    """The script decides that the first three stay in the tabs, layout.css lays them out: at the same width."""
+    width = found(r'const PHONE = matchMedia\("\((width < \d+px)\)"\)', APP_JS.read_text(encoding="utf-8"))[1]
+    css = (ROOT / "app" / "web" / "static" / "css" / "layout.css").read_text(encoding="utf-8")
+    rule = found(r'@media \((width < \d+px)\) \{\s*\[data-nav="top"\] #bottomnav:has\(\[data-menu\]\)', css)
+    assert rule[1] == width
+
+
 def test_the_icons_are_in_the_page(client):
     page = client.get("/").text
     for icon in menu.ICONS:

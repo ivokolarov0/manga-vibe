@@ -275,6 +275,14 @@
     }
   }
 
+  /* so does Settings in the tabs on phones, where it's behind the burger unless it's one of the first three
+     (data-early: the server saw that it is, nav_menu() in app/plugins/web.py, so it's there at once) */
+  @media (width < 700px) {
+    [data-nav="top"] #bottomnav [data-nav-id="settings"]:not(.in-bar, [data-early]) {
+      display: none;
+    }
+  }
+
   /* an entry that's a button (it does something rather than open a page) looks like the links */
   #bottomnav button.nav-entry {
     background: none;
@@ -290,16 +298,62 @@
     color: var(--accent);
   }
 
-  /* tabs under the top bar scroll sideways on a phone: More stays at the edge, only its icon */
+  /* the Needs attention count, on the burger and beside Settings in the More sheet (#635) */
+  #nav-more-btn .nav-count,
+  #nav-more-list #att-count {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: calc(9px * var(--round));
+    background: var(--danger);
+    color: var(--danger-text);
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  #nav-more-list #att-count {
+    margin-left: auto;
+  }
+
+  /* tabs under the top bar on a phone (#635): the first three entries and a burger for the rest, only its icon.
+     Always in one row, without scrolling: each column is as wide as its name, and when they don't fit (a
+     small phone, a longer language, a name of the person's own) the longest names are cut, not the short ones.
+     Only for a nav drawn with nav_items(): an older one still scrolls */
   @media (width < 700px) {
+    [data-nav="top"] #bottomnav:has([data-menu]) {
+      display: grid;
+      grid-auto-columns: minmax(0, auto);
+      grid-auto-flow: column;
+      justify-content: stretch;  /* what's left over is shared, so the burger is at the right end */
+      overflow: hidden;
+
+      & :is(a, button.nav-entry) {
+        min-width: 0;
+      }
+
+      & .nav-ic {
+        flex: none;
+      }
+
+      @media (width < 400px) {
+        & :is(a, button.nav-entry) {
+          gap: 3px;
+          padding: 0 2px;
+          font-size: 13px;
+        }
+
+        & .nav-ic {
+          width: 20px;
+        }
+      }
+    }
+
     [data-nav="top"] #bottomnav #nav-more-btn {
-      position: sticky;
-      right: 0;
-      z-index: 1;  /* over the Settings count passing under it */
-      flex: none;
+      position: relative;
       min-width: 44px;
-      padding: 0 8px;
-      background: var(--bg);
+      padding: 0;
 
       & .nav-label {
         position: absolute;
@@ -307,6 +361,19 @@
         height: 1px;
         clip-path: inset(50%);
       }
+
+      & .nav-count {
+        position: absolute;
+        top: 3px;
+        right: calc(50% - 20px);  /* from the right, so "99+" isn't cut off at the edge */
+        box-shadow: 0 0 0 2px var(--bg);
+      }
+    }
+
+    /* highlighted like the tabs beside it */
+    [data-nav="top"]:has(#nav-more-list .active) #bottomnav #nav-more-btn {
+      background: none;
+      border-bottom-color: var(--accent);
     }
   }
 
@@ -527,7 +594,8 @@
         background: none !important;
       }
 
-      /* a phone: the entries share the bar equally, but never squeeze their labels; when they don't fit
+      /* a phone, a nav that draws its own entries (one with nav_items() has the burger and never scrolls:
+         :has([data-menu]) above, #635): they share the bar equally, but never squeeze their labels; when they don't fit
          (a small phone, plugins' entries, a longer language), the bar scrolls sideways on its own, not the
          page, and the current one is scrolled into view (navTabInView in app.js). The bar clips what's
          outside it, so the keyboard's focus ring goes inside the entry */

@@ -232,6 +232,10 @@ document.addEventListener("alpine:init", () => {
     menu: window.MV_MENU,
     menuItems: null,     // its entries as they are in the nav (arrangeMenu); null: the nav doesn't use nav_items()
     menuMore: false,     // the bar has no room for all of them: the More button shows
+    menuBurger: false,   // the bar is the tabs under the top bar on a phone: that button is a burger (#635)
+    menuSettings: false,  // Settings is behind it
+    // the number on that button: Settings' Needs attention count, which nobody would see in the sheet
+    get menuCount() { return this.menuSettings ? this.attentionCount : 0; },
     menuLink: null,      // the link being added ({}) or changed (one of menu.links), in its dialog (menuLink())
     // what screen readers and the tooltip say for Settings when it has another name in the menu
     get settingsName() {
@@ -394,8 +398,8 @@ document.addEventListener("alpine:init", () => {
   }
   window.addEventListener("hashchange", route);
 
-  /* the bar under the top bar on a phone scrolls sideways when its entries don't fit (layout.css): the
-     current one is brought into view, only sideways (scrollIntoView could move the page too). On a page
+  /* the bar under the top bar on a phone scrolls sideways when its entries don't fit (layout.css), in a nav that
+     draws its own entries; one with nav_items() always fits (#635) and nothing happens here. The current one is brought into view, only sideways (scrollIntoView could move the page too). On a page
      change, and when the bar changes size: Navigation bar set to Top, the phone turned, the window resized.
      The current entry may sit deep in a plugin's slot; one in a group the bar hides (the Sidebar's
      .nav-section) has no width and is skipped */
@@ -1807,6 +1811,8 @@ window.MangaVibe = {
    it moves what a bar (phones) has no room for into the More sheet. The boxes themselves move, so a plugin's
    entry works the same wherever it is. */
 const BAR_ROOM = 5;  // entries in the bar at the bottom, the More button included
+const TABS_ROOM = 3;  // entries in the tabs under the top bar on phones, the burger not included (#635)
+const PHONE = matchMedia("(width < 700px)");  // as in layout.css, where those tabs are laid out
 const MENU_ALWAYS = ["home", "settings"];  // never hidden (ALWAYS in app/api/menu.py)
 const menuNames = new WeakMap();  // a plugin's entry's name element -> { own, shown }: what the plugin wrote, what's there
 
@@ -1821,7 +1827,15 @@ function menuOrder(ids, order) {
   return known.at(-1) === "settings" ? [...known.slice(0, -1), ...fresh, "settings"] : [...known, ...fresh];
 }
 
-// Alpine mustn't see these: it would take the entry down and set it up again. moveBefore() keeps the focus in it
+// which of the entries a bar shows (ids, in their order) go behind its last button. A burger: all but the first
+// three. More: what's over `room` (that button included), but never Settings
+function menuRest(ids, burger, room) {
+  if (burger) return ids.slice(TABS_ROOM);
+  if (ids.length <= room) return [];
+  return ids.filter((id) => id !== "settings").slice(room - (ids.includes("settings") ? 2 : 1));
+}
+
+// Alpine mustn't see these:it would take the entry down and set it up again. moveBefore() keeps the focus in it
 function putMenuBox(parent, box, before = null) {
   Alpine.mutateDom(() => (parent.moveBefore && box.isConnected ? parent.moveBefore(box, before) : parent.insertBefore(box, before)));
 }
@@ -1888,16 +1902,17 @@ function arrangeMenu() {
       hidden: hidden.includes(id) && !MENU_ALWAYS.includes(id),
       icon: use?.getAttribute("href")?.replace("#i-", "") || "list" };
   });
-  // a bar has room for a few: the rest, but never Settings, goes behind More. Groups show in a column only. Not
-  // worked out while the nav is hidden (the reader): it's done when it shows again and so gets a size
+  // a bar has room for a few: the rest goes behind More, though Settings only from the tabs under the top bar on
+  // phones, which keep the first three. Groups show in a column only. Not worked out while the nav is hidden (the
+  // reader): it's done when it shows again and so gets a size
   let rest = [...more.children].map(menuId);
   if (nav.clientWidth) {
     const bar = getComputedStyle(nav).flexDirection !== "column";
-    const wide = document.documentElement.dataset.nav === "top" ? Math.floor(nav.clientWidth / 130) : 0;
-    const room = Math.max(BAR_ROOM, wide), inBar = items.filter((x) => !x.hidden && !x.blank && !x.group);
-    const fixed = inBar.some((x) => x.id === "settings") ? 2 : 1;  // More, and Settings
-    rest = bar && inBar.length > room
-      ? inBar.filter((x) => x.id !== "settings").slice(room - fixed).map((x) => x.id) : [];
+    const tabs = document.documentElement.dataset.nav === "top", burger = bar && tabs && PHONE.matches;
+    const inBar = items.filter((x) => !x.hidden && !x.blank && !x.group);
+    const room = Math.max(BAR_ROOM, tabs ? Math.floor(nav.clientWidth / 130) : 0);
+    rest = bar ? menuRest(inBar.map((x) => x.id), burger, room) : [];
+    app.menuBurger = burger;
   }
   const line = (parent, wanted) => wanted.forEach((id, i) => {
     const box = boxes.get(id);
@@ -1908,6 +1923,7 @@ function arrangeMenu() {
   line(host, ids.filter((id) => !rest.includes(id)));
   for (const x of items) if (boxes.get(x.id).hidden !== x.hidden) boxes.get(x.id).hidden = x.hidden;
   app.menuMore = rest.length > 0;
+  app.menuSettings = rest.includes("settings");
   if (!rest.length && app.sheet === "menu") app.sheet = null;  // e.g. the window got wider
   const shown = items.filter((x) => !x.blank);
   if (JSON.stringify(shown) !== JSON.stringify(app.menuItems)) app.menuItems = shown;

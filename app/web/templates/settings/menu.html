@@ -13,7 +13,7 @@
               <!-- a nav of a plugin's from before Plugin API 103 draws its own entries -->
               <p class="muted" x-show="!$store.app.menuItems">{{ t("The menu you use now can't be arranged. Update its plugin, or pick the Sidebar in Settings → Plugins.") }}</p>
               <div x-field class="setting-row" x-show="$store.app.menuItems"><span class="label"><span>{{ t("Entries") }}</span>{{ account_mark() }}
-                <small>{{ t("Drag them or use the arrows to change their order, untick one to hide it. On phones, what the bar has no room for is under More.") }}</small></span></div>
+                <small>{{ t("Drag them or use the arrows to change their order, untick one to hide it. On phones, what the bar has no room for is behind the button at its end; a bar at the top keeps the first three.") }}</small></span></div>
               <div class="home-rows menu-rows" role="list" :aria-label="t('Entries in the menu')" x-show="$store.app.menuItems">
                 <template x-for="(s, i) in items" :key="s.id">
                   <div x-field class="setting-row sub home-row-setting" role="listitem" :class="{ off: s.hidden, dragging: dragging === s.id }"
