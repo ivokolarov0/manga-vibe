@@ -605,6 +605,18 @@ def test_ambiguous_goes_to_needs_attention_then_fix(client):
     assert sid not in [m["series_id"] for m in client.get("/api/attention").json()["matches"]]
 
 
+def test_a_results_pages(client, monkeypatch):
+    """A source of single works says how many pages a result has (Plugin API 122)."""
+    from app.metadata import service
+    from app.plugins import Candidate
+
+    p = service.provider("anilist")
+    assert p is not None
+    monkeypatch.setattr(p, "search", lambda ctx, query, year=None: [Candidate("1", "Hana to Akuma", pages=24)])
+    [c] = client.post(f"/api/series/{hana(client)}/match/search", json={"query": "hana to akuma"}).json()
+    assert (c["pages"], c["volumes"], c["chapters"]) == (24, None, None)
+
+
 def test_search_unmatch_ignore(client):
     sid = hana(client)
     res = client.post(f"/api/series/{sid}/match/search", json={"query": "hana to akuma"}).json()
@@ -613,6 +625,7 @@ def test_search_unmatch_ignore(client):
         f"/api/series/{sid}/match/search", json={"query": "hana to akuma", "provider": "mangaupdates"}
     ).json()
     assert mu[0]["provider_id"] == "39643425366"
+    assert res[0]["pages"] is None and mu[0]["pages"] is None  # they don't say
     state["anilist_up"] = False
     assert client.post(f"/api/series/{sid}/match/search", json={"query": "x"}).status_code == 503
     client.post(f"/api/series/{sid}/ignore-match")

@@ -80,7 +80,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 121
+API_VERSION = 122
 # where a list shows, for place_filter() and visible_series(db, request, place) (Plugin API 116, #636): Continue
 # reading (its page and Home's row), Home's other rows, the library page (its filters and search too), reading stats
 PLACES = ("continue", "home", "library", "stats")
@@ -316,6 +316,7 @@ class Candidate:
     status: str | None = None
     other_titles: list = field(default_factory=list)
     data: dict = field(default_factory=dict)  # full metadata if the search already returned it
+    pages: int | None = None  # how many it has, for a site of single works; Fix match shows it. Plugin API 122
 
 
 class Plugin:

@@ -1140,6 +1140,9 @@ class MyProvider(Plugin):
 `volumes_total`, `average_score`, `authors`, plus `genres`, `tags` (`[{"name": ...}]`), `links`,
 `cover_url` and `ids`: the series' id on other sites, any site (`{"anilist": 30002, "kitsu": "42"}`).
 
+Fix match shows how long a result is, next to the copy in the library: `Candidate(pages=24)` (Plugin API 122), and
+`chapters_total` and `volumes_total` of a result whose `data` has them (the same fields as `fetch` gives).
+
 The ids are kept with the series, the provider's own too (under its `id`), as strings:
 `series.ids`, `series.external_id("mal")`, and in a query `Series.has_external_id("mal")`. Plugin API 42;
 before, `series.anilist_id`, `mal_id`, `mangaupdates_id` and `mangadex_id`, which still work.
