@@ -104,10 +104,12 @@
           </div>
         </template>
       </div>
-      <div class="empty" x-show="$store.home.failed" x-cloak>
+      <!-- while it's tried again the button only says it's off: disabled, it would lose the focus -->
+      <div class="empty" role="alert" x-show="$store.home.failed" x-cloak>
         <svg class="ic" aria-hidden="true"><use href="#i-home"/></svg>
         <span x-text="t('Could not load Home: {error}', { error: $store.home.failed })"></span>
-        <button class="btn small" @click="$store.home.load()">{{ t("Try again") }}</button>
+        <button class="btn small" :class="{ busy: $store.home.loading }" :aria-disabled="$store.home.loading"
+                @click="$store.home.loading || $store.home.load()">{{ t("Try again") }}</button>
       </div>
       <div class="empty" x-show="$store.home.sections && !$store.home.sections.length" x-cloak>
         <svg class="ic" aria-hidden="true"><use href="#i-books"/></svg>

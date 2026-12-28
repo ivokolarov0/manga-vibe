@@ -3016,6 +3016,8 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   for. Unlike Home it says so, as the load mostly follows something the person just did.
 - **The library has one loader for its page, the next cards and the reload after reading**, so the newest of them counts
   and none can add cards to another's. A reload that fails is tried again the next time the library shows.
+- **The plugin sources (Settings → Plugins → Get more) aren't on it**: the server asks GitHub for them, which may take
+  longer than the loader waits.
 
 ## Where an unlocked library stays hidden (#636)
 

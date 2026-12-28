@@ -274,4 +274,124 @@ async function series() {
   assert.deepEqual([page.s, page.error], [null, "Not found"]);
 }
 
-loader().then(continueReading).then(library).then(series).catch((e) => { console.error(e); process.exit(1); });
+async function home() {
+  const layer ={ loaded: (x) => x };
+  const { page, app, asked } = controller("homeController", "/* ---------------- series page",
+    { ReadPlaces: { layer: () => layer }, t: (s) => s });
+  app.view = "home";
+  // the first load fails: said until trying again worked. A later one that fails leaves the rows, without a word
+  page.load();
+  assert.deepEqual(asked[0].opts, { timeout: 30000 });
+  asked[0].no(error("No connection"));
+  await settle();
+  assert.deepEqual([page.sections, page.failed, page.loading], [null, "No connection", false]);
+  page.load();
+  assert.deepEqual([page.failed, page.loading], ["No connection", true]);
+  asked[1].ok({ sections: [1] });
+  await settle();
+  assert.deepEqual([page.sections, page.failed], [[1], ""]);
+  page.load();
+  asked[2].no(error("No connection"));
+  await settle();
+  assert.deepEqual([page.sections, page.failed, page.loading], [[1], "", false]);
+  // two at once: the late one is dropped
+  page.load();
+  page.load();
+  asked[4].ok({ sections: [2] });
+  asked[3].ok({ sections: [3] });
+  await settle();
+  assert.deepEqual(page.sections, [2]);
+}
+
+async function dialogs() {
+  // the folder picker: a folder that can't be opened leaves the list before it, and Try again asks for that one
+  let made = controller("folderPicker", "/* ---------------- edit series dialog"), page = made.page, asked = made.asked;
+  page.open("");
+  asked[0].ok({ path: "", parent: null, dirs: [{ path: "/a" }] });
+  await settle();
+  page.open("/a");
+  asked[1].no(error("Can't open this folder", 403));
+  await settle();
+  assert.deepEqual([page.path, page.dirs.length, page.failed, page.wanted], ["", 1, "Can't open this folder", "/a"]);
+  page.open("/b");  // quick clicks: the last one counts, and the error was about another folder
+  assert.equal(page.failed, "");
+  page.open("/c");
+  asked[3].ok({ path: "/c", parent: "/", dirs: [] });
+  asked[2].ok({ path: "/b", parent: "/", dirs: [] });
+  await settle();
+  assert.deepEqual([page.path, page.loading], ["/c", false]);
+
+  // the filter sheet: each list shows as it comes; one that fails says so instead of "no genres yet"
+  made = controller("filterSheet", "/* ---------------- sort sheet", { LETTERS: [], scopeParam: () => "shelf=3", getList: () => [] });
+  page = made.page;
+  asked = made.asked;
+  page.$store = { app: { lib: { names: [["author", "Author", "/api/authors"], ["own", "Own", ""]], dates: [] }, query: "" } };
+  page.load();
+  assert.deepEqual(asked.map((r) => r.url), ["/api/tags?shelf=3", "/api/authors?shelf=3"]);
+  asked[1].ok([{ name: "A", count: 1 }]);
+  await settle();
+  assert.deepEqual([page.nameLists.author.length, page.nameLists.own, page.tagsLoaded, page.loading], [1, [], false, true]);
+  asked[0].no(error("No connection"));
+  await settle();
+  assert.deepEqual([page.tagsLoaded, page.failed, page.loading], [false, "No connection", false]);
+  page.load();
+  page.load();  // opened again in another library while the lists are on their way
+  asked[4].ok([{ name: "Horror", kind: "genre", count: 2 }]);
+  asked[5].ok([]);
+  asked[2].ok([]);
+  asked[3].ok([{ name: "Old", count: 1 }]);
+  await settle();
+  assert.deepEqual([page.genres.length, page.nameLists.author, page.failed, page.loading], [1, [], "", false]);
+}
+
+// the counts and the open list's page of Needs attention, and the number on Settings
+async function attention() {
+  const src = read("app.js"), from = src.indexOf("  const attLoader = "), to = src.indexOf("  queueMicrotask(async () => {", from);
+  assert.ok(from > 0 && to > from);
+  const app = { admin: true, view: "home", showIgnored: false, att: null, attPage: null, attError: "", attLoading: false, attentionCount: 0 };
+  const asked = [];
+  let ask = null;
+  const refresh = new Function("pageLoader", "Alpine", "document", "attentionAsk", "api",
+    `${src.slice(from, to)}; return refreshAttentionCount;`)(pageLoader, { store: () => app }, {}, () => ask,
+    (url, opts) => { const r = request(); asked.push({ ...r, url, opts }); return r.promise; });
+
+  // elsewhere only the number, and an error there is nobody's business
+  refresh();
+  asked[0].no(error("No connection"));
+  await settle();
+  assert.deepEqual([asked[0].url, app.attError, app.attLoading], ["/api/attention/count", "", false]);
+
+  // on the page: why it isn't here, until it worked
+  Object.assign(app, { view: "settings" });
+  ask = { list: "gaps", part: "", page: 1 };
+  refresh();
+  asked[1].no(error("No connection"));
+  await settle();
+  assert.deepEqual([app.attPage, app.attError], [null, "No connection"]);
+  refresh();
+  assert.deepEqual([app.attError, app.attLoading], ["No connection", true]);
+  asked[2].ok({ rows: [1], page: 1, pages: 1, count: 4, counts: {} });
+  await settle();
+  assert.deepEqual([app.attPage.rows, app.attError, app.attLoading, app.attentionCount], [[1], "", false, 4]);
+
+  // only the list's plugin failed: the counts are here. Another list: that error was about this one
+  refresh();
+  asked[3].ok({ error: "Broken", count: 5, counts: {} });
+  await settle();
+  assert.deepEqual([app.attPage, app.attError, app.attentionCount], [null, "Broken", 5]);
+  ask = { list: "errors", part: "", page: 1 };
+  const old = refresh();
+  assert.equal(app.attError, "");
+  // asked again: the late answer is dropped, and whoever waits, waits for the newest
+  let done = false;
+  old.then(() => { done = true; });
+  refresh();
+  asked[4].ok({ rows: [8], page: 1, pages: 1, count: 8, counts: {} });
+  await settle();
+  assert.deepEqual([done, app.attPage, app.attentionCount], [false, null, 5]);
+  asked[5].ok({ rows: [9], page: 1, pages: 1, count: 9, counts: {} });
+  await settle();
+  assert.deepEqual([done, app.attPage.rows, app.attentionCount], [true, [9], 9]);
+}
+
+loader().then(continueReading).then(library).then(series).then(home).then(dialogs).then(attention).catch((e) => { console.error(e); process.exit(1); });

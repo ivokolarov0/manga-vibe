@@ -35,6 +35,6 @@
             {{ attention_views() }}
           </div>
           <!-- the page on its way (no tab is picked until the counts are here) -->
-          {{ loading_line("!ready", "$store.app.attError", "refreshAttentionCount()") }}
+          {{ loading_line("!ready", "$store.app.attError", "refreshAttentionCount()", "$store.app.attLoading") }}
           {{ pager() }}
         </section>

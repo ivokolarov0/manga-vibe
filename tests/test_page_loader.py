@@ -1,4 +1,4 @@
-"""The shared page loader (#646): js/loader.js, and the pages on it: Continue reading, the library, a series."""
+"""The shared page loader (#646): js/loader.js, and the pages, lists and dialogs on it."""
 
 import shutil
 import subprocess

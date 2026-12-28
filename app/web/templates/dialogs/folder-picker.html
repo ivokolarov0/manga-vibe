@@ -1,4 +1,4 @@
-  <!-- ============ folder picker ============ -->
+  <!-- ============ folder picker ============ (a folder that couldn't be opened: why, over the list before it) -->
   <div class="modal" x-data="folderPicker()" x-show="$store.app.folderPicker" x-cloak
        x-dialog="close()">
     <div>
@@ -9,8 +9,10 @@
           <button class="chip-btn" @click="open(c.path)" x-text="c.name"></button>
         </template>
       </div>
-      <p class="err" role="alert" x-show="error" x-text="error"></p>
-      <div class="folder-list" :aria-busy="String(loading)">
+      <p class="load-failed small" role="alert" x-show="failed"><span x-text="failed"></span>
+        <button type="button" class="btn small" :class="{ busy: loading }" :aria-disabled="loading"
+                @click="loading || open(wanted)">{{ t("Try again") }}</button></p>
+      <div class="folder-list" :aria-busy="String(loading)" x-show="loading || path || dirs.length">
         <!-- the folder's list on its way: a spinner in place of the old one -->
         <p class="muted loading-line" role="status" style="margin: 0; padding: 10px 12px" x-show="loading">{{ t("Loading…") }}</p>
         <button x-show="!loading && parent !== null && path" @click="open(parent)"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg> <span>{{ t("Up") }}</span></button>
