@@ -80,7 +80,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 114
+API_VERSION = 115
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 

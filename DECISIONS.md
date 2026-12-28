@@ -2992,3 +2992,10 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **A locked one is only in the address once it's open.** Until then the page and its address stay on what's shown, so
   Cancel leaves nothing half open. Locking the one shown goes to All, without asking for its password right away.
 - **A library that's gone, or not shared, is All**. Falling back to it doesn't count as a pick.
+
+## One shared page loader (#646)
+
+- **`pageLoader()` (`js/loader.js`) has the rules every page had its own copy of**: only the newest load counts, what's
+  shown stays until a new answer is here, and a load that fails or takes too long says why. The pages move onto it one
+  by one; Continue reading is the first, as it had no error at all (grey cards for good).
+- **A failed load over cards that are already there says nothing**, as on Home: they're still right, or nearly.

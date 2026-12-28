@@ -1606,7 +1606,9 @@ card plugin.
 
 `MangaVibe.continue.items` is what's in progress (`null` until loaded), each with `continue`: the book and
 page to go on with. A series marked Dropped is left out (its progress is kept, so it's back once its
-status changes; turning a page in it in the reader sets it to Reading again).
+status changes; turning a page in it in the reader sets it to Reading again). Since Plugin API 115 it also has
+`loading` (a load is on its way), `failed` (why the last one didn't come, else `""`; the `items` from before it
+stay) and `load()`, for a Try again button.
 
 The library page **must keep** the slots `library-tools`, `library-filters`, `select-menu` and
 `library-end`, which can use `selCount`, `selMenu` and `bulk()` as names (bind gives them), and the cards'
@@ -1989,7 +1991,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 114 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 115 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

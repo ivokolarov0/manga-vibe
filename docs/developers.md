@@ -271,6 +271,7 @@ app/web/static/css/     styles: main.css imports one file per feature (CSS layer
                         sends them as one file (app/styles.py), so a page asks for main.css only
 app/web/kit/            the UI kit page at /kit: every piece in its variants
 app/web/static/js/      app.js (Alpine data), reader.js (plain-JS reader), common.js, kit.js (MangaVibe.kit),
+                        loader.js (pageLoader(): how a page loads its data, with late answers and errors),
                         vendor/alpine.min.js, vendor/embla-carousel.umd.js (Home's carousels)
 app/web/static/icons/   app icons; manifest.json next to them
 android/                the Android app: MangaVibe in a fullscreen WebView (android/README.md)

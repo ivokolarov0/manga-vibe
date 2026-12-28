@@ -2147,9 +2147,11 @@ async function removePluginUi(id) {
    plugin's; built in: app/plugins/builtin/continue_page). Loads by itself while that page is shown. */
 function continueController() {
   const layer = ReadPlaces.layer(ReadPlaces.cards, (items) => items);  // with the reader's places on top (readerClosed)
-  let asked = 0;  // the number of the newest load: an older one's answer is dropped
+  const loader = pageLoader();  // js/loader.js
   return {
     items: null,  // GET /api/continue-reading: the series in progress, the last read first; null until loaded
+    loading: false,  // a load is on its way
+    failed: "",      // why the last load didn't come, else ""; the cards from before it stay
     init() {
       const app = () => Alpine.store("app");
       watchValue(() => app().view, (v) => v === "continue" && this.load());
@@ -2160,10 +2162,10 @@ function continueController() {
     async load() {
       if (Alpine.store("app").view !== "continue") return;
       document.title = t("Continue reading");
-      const mine = ++asked, saving = unsaved;
-      const items = await api(`/api/continue-reading?${scopeParam()}`).catch(() => null);
-      if (!items || mine !== asked || saving !== unsaved) return;
-      this.items = layer.loaded(items, unsaved);
+      const saving = unsaved;
+      await loader.load(this, (opts) => api(`/api/continue-reading?${scopeParam()}`, opts), (items) => {
+        if (saving === unsaved) this.items = layer.loaded(items, unsaved);  // else it's old: another load follows
+      });
     },
     showPlaces(places) { this.items = layer.add(places); },
     dropPlaces(lost) { this.items = layer.drop(lost); },
