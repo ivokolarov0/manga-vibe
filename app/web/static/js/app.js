@@ -993,6 +993,9 @@ const letterOf= (p) => (p.get("letter") || "").trim().toUpperCase();
    app/plugins/builtin/library_page). An Alpine store ($store.library). It loads what the address and the
    plugins' list scope say by itself; a view draws `items` and calls these. */
 function libraryController() {
+  // js/loader.js: one for the page, the next cards and the ones shown loaded again, so only the newest of them counts
+  const loader = pageLoader();
+  const cards = (filters, cursor, limit, opts) => api(`/api/series?cursor=${cursor}&limit=${limit}&${filters}`, opts);
   return {
     items: [], cursor: 0, done: false, loading: false, total: null, key: null, stale: false,
     paged: false, page: 1, size: 60, base: null,
@@ -1069,23 +1072,16 @@ function libraryController() {
       if (!pageChange) Object.assign(this, { items: [], total: null });  // a new page keeps the old cards until it arrives
       paged ? this.loadPage(pageChange) : this.loadMore();
     },
-    async loadPage(scroll) {
-      const key = this.key;
-      this.loading = true;
-      this.failed = "";
-      try {
-        const data = await api(`/api/series?cursor=${(this.page - 1) * this.size}&limit=${this.size}&${this.filters}`,
-          { timeout: LOAD_TIMEOUT });
-        if (key !== this.key) return;
-        if (!data.items.length && data.total && this.page > 1) return this.goPage(this.pages(data.total), true);  // past the end
+    async loadPage(scroll, fail = (e) => this.refused(e)) {
+      const shown = await loader.load(this, (opts) => cards(this.filters, (this.page - 1) * this.size, this.size, opts), (data) => {
+        if (!data.items.length && data.total && this.page > 1) {  // past the end: the last page, which loads then
+          this.goPage(this.pages(data.total), true);
+          return false;
+        }
         Object.assign(this, { items: data.items, total: data.total, done: true });
-      } catch (e) {
-        if (key === this.key) this.loadFailed(e);
-      } finally {
-        if (key === this.key) this.loading = false;
-      }
+      }, fail);
       const view = document.getElementById("library-view");  // the page's section around the view
-      if (scroll && view) {
+      if (shown && scroll && view) {
         await Alpine.nextTick();
         const top = view.getBoundingClientRect().top + scrollY - 70;  // clear the top bar
         if (scrollY > top) scrollTo({ top: Math.max(0, top) });
@@ -1095,24 +1091,24 @@ function libraryController() {
     async refresh() {
       if (!this.stale || Alpine.store("app").view !== "library" || this.key === null) return;
       this.stale = false;
-      if (this.paged) return this.loadPage(false);
-      const key = this.key, want = Math.max(this.items.length, 60), items = [];
-      this.loading = true;  // keeps loadMore from appending meanwhile
-      try {
+      // keep the old cards without a word, and load them again the next time. Not the ones it may not see any more
+      const fail = (e) => {
+        if (e.status === 403 || !this.items.length) return this.refused(e);
+        Object.assign(this, { failed: "", stale: true });
+      };
+      if (this.paged) return this.loadPage(false, fail);
+      const want = Math.max(this.items.length, 60), filters = this.filters;
+      const shown = await loader.load(this, async (opts, isNewest) => {
+        const items = [];
         let cursor = 0, data;
         do {
-          data = await api(`/api/series?cursor=${cursor}&limit=${Math.min(200, want - items.length)}&${this.filters}`);
-          if (key !== this.key) return;
+          data = await cards(filters, cursor, Math.min(200, want - items.length), opts);
           items.push(...data.items);
           cursor = data.next_cursor;
-        } while (cursor !== null && items.length < want);
-        Object.assign(this, { items, cursor: cursor ?? items.length, done: cursor === null, total: data.total });
-      } catch (e) {
-        // keep the old cards; the next change reloads anyway. Not the ones it may not see any more
-        if (key === this.key && e.status === 403) this.loadFailed(e);
-      } finally {
-        if (key === this.key) this.loading = false;
-      }
+        } while (isNewest() && cursor !== null && items.length < want);
+        return { items, cursor: cursor ?? items.length, done: cursor === null, total: data.total };
+      }, (list) => { Object.assign(this, list); }, fail);
+      if (shown) await this.fillScreen();  // the next cards may have been on their way: these took their place
     },
     pages(total = this.total) { return Math.max(1, Math.ceil((total || 0) / this.size)); },
     get pageNums() { return pageList(this.page, this.pages()); },
@@ -1145,36 +1141,31 @@ function libraryController() {
       replace ? location.replace(url) : (location.hash = url);  // a new history entry, so Back returns to the last page
     },
     // refused (e.g. a library's time unlocked ran out): its cards go, and its plugin asks for the password
-    loadFailed(e) {
-      this.failed = e.message;
+    refused(e) {
       if (e.status !== 403) return;
       Object.assign(this, { items: [], cursor: 0, done: false, total: null });
       MangaVibe.denied(e, () => this.retry());
     },
     /* "Try again" after a load failed or timed out */
-    retry() {
-      this.failed = "";
-      this.paged ? this.loadPage(false) : this.loadMore();
-    },
+    retry() { return this.paged ? this.loadPage(false) : this.loadNext(); },
     async loadMore() {
       // after a failure only "Try again" loads more (else scrolling would retry it over and over)
       if (this.paged || this.loading || this.done || this.failed || this.key === null) return;
-      this.loading = true;
-      const key = this.key;
-      try {
-        const data = await api(`/api/series?cursor=${this.cursor}&limit=60&${this.filters}`, { timeout: LOAD_TIMEOUT });
-        if (key !== this.key) return;  // filters changed while loading
+      await this.loadNext();
+    },
+    async loadNext() {
+      const shown = await loader.load(this, (opts) => cards(this.filters, this.cursor, 60, opts), (data) => {
         this.items.push(...data.items);
         this.cursor = data.next_cursor ?? this.cursor;
         this.done = data.next_cursor === null;
         this.total = data.total;
-      } catch (e) {
-        if (key === this.key) this.loadFailed(e);
-      } finally {
-        if (key === this.key) this.loading = false;
-      }
+      }, (e) => this.refused(e));
+      if (shown) await this.fillScreen();
+    },
+    async fillScreen() {  // more cards while the end of the list is still near the screen
       await Alpine.nextTick();
-      if (!this.done && !this.failed && key === this.key && this.end?.getBoundingClientRect().top < innerHeight + 600) this.loadMore();
+      if (Alpine.store("app").view !== "library") return;  // hidden, everything is at the top: watchEnd goes on later
+      if (this.end?.getBoundingClientRect().top < innerHeight + 600) this.loadMore();
     },
     get params() { return new URLSearchParams(Alpine.store("app").query); },
     quickOn(v) {
@@ -2183,18 +2174,15 @@ function continueController() {
         Object.assign(this, { items: null, failed: "" });
       }
       const saving = unsaved;
-      const key = listKey;
-      const ask = (opts) => api(`/api/continue-reading?${scopeParam()}`, opts).catch((e) => {
-        // e.g. its library's time unlocked ran out: its cards go, and its plugin asks for the password
-        if (e.status === 403 && key === listKey) {
-          this.items = null;
-          MangaVibe.denied(e, () => this.load());
-        }
-        throw e;
-      });
-      await loader.load(this, ask, (items) => {
+      await loader.load(this, (opts) => api(`/api/continue-reading?${scopeParam()}`, opts), (items) => {
         if (saving !== unsaved) return false;  // from before a save: another load follows (readerClosed)
         this.items = layer.loaded(items, unsaved);
+      }, (e) => {
+        // e.g. its library's time unlocked ran out: its cards go, and its plugin asks for the password
+        if (e.status !== 403) return;
+        layer = newLayer();
+        this.items = null;
+        MangaVibe.denied(e, () => this.load());
       });
     },
     // a plugin may know why there's nothing (e.g. libraries: this one stays out of Continue), Plugin API 116
@@ -2284,7 +2272,8 @@ function homeController() {
    shows (#/series/<id>?tab=files) by itself; a view only draws it and calls these. */
 function seriesController() {
   const shelfMemo = {};  // outside the store: the join behind `shelf`, not something to react to
-  let loadSeq = 0;       // which load() is the newest
+  const loader = pageLoader();  // js/loader.js
+  let asked = null;      // the series and tab the last load() was for
   // moveBook()'s saves: the order waiting for its timer, the ones in line behind the one being sent (queue;
   // saving: the Promise, count: with that one), and whether a load was left out because a move waited
   const order = { next: null, timer: 0, queue: [], saving: Promise.resolve(), count: 0, held: false };
@@ -2295,8 +2284,10 @@ function seriesController() {
     bookcase: null, // GET /api/series/<id>/bookcase: the books as a shelf holds them, one spine per volume (#337)
     bookcaseError: false,  // the bookcase couldn't be loaded (the page says so instead of "Loading…")
     tab: "",        // "" (books) or "files"
-    error: "",      // shown instead of the page, e.g. when its library is locked
-    loads: 0,       // +1 after each load: a view can watch it (e.g. to measure the description)
+    loading: false, // a load is on its way
+    failed: "",     // why the last load didn't come, else ""; the same series from before it may still show
+    get error() { return this.s ? "" : this.failed; },  // shown instead of the page, e.g. when its library is locked
+    loads: 0,      // +1 after each load: a view can watch it (e.g. to measure the description)
     // how the Shelf view stands its books (Settings → Display → Bookshelf, #351): { turn, height, overlap,
     // eye, wood }, MangaVibe.bookcase.look() of the person's settings
     bookshelf: { ...Bookcase.DEFAULTS },
@@ -2323,31 +2314,32 @@ function seriesController() {
       else if (!this.badgeTimer) this.watchBadges(true);  // back on the same series: labels may have moved on
     },
     async load(id = Alpine.store("app").id, tab = Alpine.store("app").params.tab || "") {
-      this.loadedFor = `${id}|${tab}`;
-      const seq = ++loadSeq;  // only the newest load's answer is used: several reloads may overlap
-      this.error = "";
+      const mine = this.loadedFor = `${id}|${tab}`;
+      if (mine !== asked) this.failed = "";  // that was about another one
+      asked = mine;
+      const drop = () => Object.assign(this, { s: null, books: [], bookcase: null });
       // another series: drop the old one now, so the page shows "Loading…" instead of it until the new one is here
-      if (this.s && String(this.s.id) !== String(id)) Object.assign(this, { s: null, books: [], bookcase: null });
-      let s, books, bookcase = null, bookcaseError = false;
-      try {
-        // the bookcase only for the books tab, and a page without it still shows
-        [s, books, bookcase] = await Promise.all([api(`/api/series/${id}`),
-          api(`/api/series/${id}/books${tab === "files" ? "?all=1" : ""}`),
-          tab === "files" ? null : api(`/api/series/${id}/bookcase`).catch(() => { bookcaseError = true; return null; })]);
-      } catch (e) {
-        if (seq !== loadSeq) return;
-        Object.assign(this, { s: null, error: e.message });
+      if (this.s && String(this.s.id) !== String(id)) drop();
+      let bookcaseError = false;
+      // the bookcase only for the books tab, and a page without it still shows
+      await loader.load(this, (opts) => Promise.all([api(`/api/series/${id}`, opts),
+        api(`/api/series/${id}/books${tab === "files" ? "?all=1" : ""}`, opts),
+        tab === "files" ? null : api(`/api/series/${id}/bookcase`, opts).catch(() => { bookcaseError = true; return null; })]),
+      ([s, books, bookcase], isNewest) => {
+        // null on the Files tab and when it couldn't be loaded: never an older one, maybe another series'
+        Object.assign(this, { s, books, tab, bookcase, bookcaseError });
+        this.showPlaces(unsaved);
+        this.watchVolumes(isNewest);
+        this.watchBadges(true);
+        document.title = s.title;
+        this.loads++;
+      }, (e) => {
+        this.loadedFor = null;  // opened again: another try
+        // the same page is still there: it stays, unless it's gone or refused now
+        if (this.s && this.tab === tab && ![403, 404].includes(e.status)) return toast(e.message, 6000, "error");
+        drop();
         MangaVibe.denied(e, () => this.reload());  // e.g. a locked library: its plugin asks for the password
-        return;
-      }
-      if (seq !== loadSeq) return;
-      // null on the Files tab and when it couldn't be loaded: never an older one, maybe another series'
-      Object.assign(this, { s, books, tab, bookcase, bookcaseError });
-      this.showPlaces(unsaved);
-      this.watchVolumes(seq);
-      this.watchBadges(true);
-      document.title = s.title;
-      this.loads++;
+      });
     },
     // where the reader got to, before the server has it (readerClosed)
     showPlaces(places) { if (this.s) ReadPlaces.series(this.s, this.books, places); },
@@ -2376,16 +2368,16 @@ function seriesController() {
     // there, so the chapters move into their volumes without a reload (only for the newest load). The ask
     // gives way to the owner's own requests and the rate limits, so it may take a while: waits growing
     // from 3 s to 30 s, about three minutes in all, and not while the tab is hidden
-    watchVolumes(seq, tries = 0) {
+    watchVolumes(isNewest, tries = 0) {
       if (!this.bookcase?.volumes?.pending || tries >= 10) return;
       const wait = [3, 5, 8, 12, 20, 30][Math.min(tries, 5)] * 1000;
       setTimeout(async () => {
-        if (seq !== loadSeq || !this.s) return;
-        if (document.hidden) { this.watchVolumes(seq, tries); return; }
+        if (!isNewest() || !this.s) return;
+        if (document.hidden) { this.watchVolumes(isNewest, tries); return; }
         const fresh = await api(`/api/series/${this.s.id}/bookcase`).catch(() => null);
-        if (seq !== loadSeq || !fresh) return;
+        if (!isNewest() || !fresh) return;
         this.bookcase = fresh;
-        this.watchVolumes(seq, tries + 1);
+        this.watchVolumes(isNewest, tries + 1);
       }, wait);
     },
     // admins: the owner's own split of chapters into volumes, [[first, last], ...] in volume order, or

@@ -570,7 +570,7 @@ MangaVibe.onStart(() => {
       n: MangaVibe.ui.number,
     };
     // what the markup reads from MangaVibe.series under the same names
-    for (const name of ["s", "books", "bookView", "shelf", "bookcaseError", "tab", "error", "alt", "facts", "details", "genres",
+    for (const name of ["s", "books", "bookView", "shelf", "bookcaseError", "tab", "error", "loading", "alt", "facts", "details", "genres",
                         "tagList", "matchLabel", "statusLabels", "readerModes", "readerModeLabel", "autoHint",
                         "actionBusy", "choiceBusy", "rescanning", "refreshing"]) {
       Object.defineProperty(page, name, { get: () => c()[name], enumerable: true });

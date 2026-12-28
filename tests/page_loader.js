@@ -129,4 +129,149 @@ async function continueReading() {
   assert.deepEqual([page.items, page.loading, page.failed], [null, false, "Too long"]);
 }
 
-loader().then(continueReading).catch((e) => { console.error(e); process.exit(1); });
+// a controller of app.js, with the app around it made up; its requests are answered by hand (asked)
+function controller(name, end, more = {}) {
+  const src = read("app.js"), from = src.indexOf(`function ${name}(`), to = src.indexOf(end, from);
+  assert.ok(from > 0 && to > from, name);
+  const app = { view: "", id: null, params: {}, query: "", brand: {}, changes: { lists: 0, series: 0 } }, asked = [], said = [], refused = [];
+  const given = {
+    pageLoader, Alpine: { store: () => app, nextTick: async () => {} }, settings: {}, unsaved: [], innerHeight: 800, scrollY: 0,
+    document: { getElementById: () => null }, window: { addEventListener() {} }, toast: (s) => said.push(s),
+    MangaVibe: { denied: (e, retry) => { if (e.status === 403) refused.push(retry); } }, ReadPlaces: { series() {} },
+    Bookcase: { DEFAULTS: {}, look: () => ({}) }, PAGE_SIZES: [], STATUS_LABELS: {}, t: (s) => s, TIME_ZONE: "", scopeEntries: () => [],
+    lib: () => ({ sortInfo: {}, dates: [] }), clearTimeout() {}, setTimeout: () => 0,
+    api: (url, opts) => { const r = request(); asked.push({ ...r, url, opts }); return r.promise; }, ...more,
+  };
+  const page = new Function(...Object.keys(given), `${src.slice(from, to)}; return ${name}();`)(...Object.values(given));
+  return { page, app, asked, said, refused };
+}
+const settle = () => new Promise((ok) => setTimeout(ok, 0));
+const error = (message, status) => Object.assign(new Error(message), { status });
+
+async function library() {
+  const { page, app, asked, refused } = controller("libraryController", "/* ---------------- filter sheet");
+  const ids = () => page.items.map((s) => s.id);
+  const list = (from, to, next) => ({ items: Array.from({ length: to - from }, (_, i) => ({ id: from + i })), next_cursor: next, total: 90 });
+  app.view = "library";
+
+  // the first cards fail: Try again, which scrolling doesn't press; the error stays until it worked
+  page.sync();
+  assert.deepEqual([asked[0].opts, page.loading], [{ timeout: 30000 }, true]);
+  asked[0].no(error("Too long"));
+  await settle();
+  await page.loadMore();
+  assert.deepEqual([asked.length, page.failed, page.loading], [1, "Too long", false]);
+  page.retry();
+  assert.deepEqual([page.failed, page.loading], ["Too long", true]);
+  asked[1].ok(list(0, 60, 60));
+  await settle();
+  assert.deepEqual([page.items.length, page.failed, page.done], [60, "", false]);
+
+  // back from reading while the next cards are on their way: only the reload counts, no card is there twice
+  page.loadMore();
+  page.stale = true;
+  page.refresh();
+  asked[3].ok(list(0, 60, 60));
+  await settle();
+  asked[2].ok(list(60, 90, null));
+  await settle();
+  assert.deepEqual([ids().length, new Set(ids()).size, page.cursor, page.done, page.loading], [60, 60, 60, false, false]);
+
+  // that reload fails: the cards stay without a word, and it's tried again the next time
+  page.stale = true;
+  page.refresh();
+  asked[4].no(error("No connection"));
+  await settle();
+  assert.deepEqual([ids().length, page.failed, page.stale, page.loading], [60, "", true, false]);
+
+  // refused: the cards go, and the plugin that asks for the password can go on
+  page.refresh();
+  asked[5].no(error("Locked", 403));
+  await settle();
+  assert.deepEqual([ids(), page.failed, refused.length], [[], "Locked", 1]);
+  refused[0]();
+  asked[6].ok(list(0, 60, 60));
+  await settle();
+  assert.deepEqual([ids().length, page.failed], [60, ""]);
+
+  // the end of the list is on the screen: more come by themselves, but not once another page is open
+  page.end = { getBoundingClientRect: () => ({ top: 0 }) };
+  page.loadMore();
+  app.view = "home";
+  asked[7].ok(list(60, 70, 70));
+  await settle();
+  assert.equal(asked.length, 8);
+  app.view = "library";
+  page.loadMore();
+  asked[8].ok(list(70, 80, 80));
+  await settle();
+  assert.equal(asked.length, 10);
+}
+
+async function series() {
+  const { page, app, asked, said, refused } = controller("seriesController", "/* ---------------- fix match");
+  page.watchBadges = () => {};
+  const open = (id, tab) => {
+    Object.assign(app, { view: "series", id, params: { tab } });
+    page.show(id, tab);
+  };
+  // a load asks for the series, its books and (not on the Files tab) the bookcase
+  const answer = (from, id, files = false) => {
+    asked[from].ok({ id, title: `Series ${id}` });
+    asked[from + 1].ok([]);
+    if (!files) asked[from + 2].ok({ items: [], total: 0 });
+    return settle();
+  };
+
+  // the first load fails: says why, and Try again; nothing of another series is left
+  open("7", "");
+  assert.ok(asked.length === 3 && asked.every((r) => r.opts.timeout === 30000));
+  asked[0].no(error("Too long"));
+  await settle();
+  assert.deepEqual([page.s, page.error, page.loading, page.loadedFor], [null, "Too long", false, null]);
+  page.reload();
+  assert.deepEqual([page.error, page.loading], ["Too long", true]);
+  await answer(3, 7);
+  assert.deepEqual([page.s.id, page.error, page.loading, page.loads], [7, "", false, 1]);
+
+  // a reload fails: the page stays and it's said; opened again, it's tried again
+  page.reload();
+  asked[6].no(error("No connection"));
+  await settle();
+  assert.deepEqual([page.s.id, page.error, page.failed, said], [7, "", "No connection", ["No connection"]]);
+  open("7", "");
+  assert.equal(asked.length, 12);
+  await answer(9, 7);
+  assert.equal(page.failed, "");
+
+  // another series: the old one goes at once, and its late answer is dropped
+  page.reload();
+  open("8", "");
+  assert.equal(page.s, null);
+  await answer(15, 8);
+  await answer(12, 7);
+  assert.deepEqual([page.s.id, page.loads], [8, 3]);
+
+  // its Files tab can't be loaded: that's said in the page, as the books shown aren't what was asked for
+  open("8", "files");
+  asked[18].no(error("No connection"));
+  await settle();
+  assert.deepEqual([page.s, page.error], [null, "No connection"]);
+  page.reload();
+  await answer(20, 8, true);
+  assert.deepEqual([page.s.id, page.tab, page.bookcase], [8, "files", null]);
+
+  // gone, or refused now: it goes, and a plugin may ask for the password
+  page.reload();
+  asked[22].no(error("Locked", 403));
+  await settle();
+  assert.deepEqual([page.s, page.error, refused.length, said.length], [null, "Locked", 1, 1]);
+  refused[0]();
+  await answer(24, 8, true);
+  page.reload();
+  asked[26].no(error("Not found", 404));
+  await settle();
+  assert.deepEqual([page.s, page.error], [null, "Not found"]);
+}
+
+loader().then(continueReading).then(library).then(series).catch((e) => { console.error(e); process.exit(1); });

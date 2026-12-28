@@ -631,5 +631,10 @@
           </div>
         </div>
       </template>
-      <p class="muted" :class="{ 'loading-line': !error }" x-show="!s" x-text="error || t('Loading…')"></p>
+      <p class="muted loading-line" role="status" x-show="!s && !error">{{ t("Loading…") }}</p>
+      <!-- while it's tried again the button only says it's off: disabled, it would lose the focus -->
+      <p class="load-failed" role="alert" x-show="error" x-cloak>
+        <span x-text="error"></span>
+        <button type="button" class="btn small" :class="{ busy: loading }" :aria-disabled="loading"
+                @click="loading || reload()">{{ t("Try again") }}</button></p>
     </div>

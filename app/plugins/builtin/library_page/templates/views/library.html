@@ -180,10 +180,11 @@
            (a new page keeps the old cards, dimmed) -->
       <p class="muted loading-line lib-loading" :class="{ 'sr-only': !items.length }" role="status"
          x-show="loading && !failed && (!items.length || !paged && !done)" x-cloak>{{ t("Loading…") }}</p>
-      <div class="empty" x-show="failed" x-cloak>
+      <!-- while it's tried again the button only says it's off: disabled, it would lose the focus -->
+      <div class="empty" role="alert" x-show="failed" x-cloak>
         <svg class="ic" aria-hidden="true"><use href="#i-books"/></svg>
         <span x-text="t('Could not load the library: {error}', { error: failed })"></span>
-        <button class="btn small" @click="retry()">{{ t("Try again") }}</button>
+        <button class="btn small" :class="{ busy: loading }" :aria-disabled="loading" @click="loading || retry()">{{ t("Try again") }}</button>
       </div>
       {{ pager("paged && pages() > 1") }}
       <div class="empty" x-show="total === 0" x-cloak>

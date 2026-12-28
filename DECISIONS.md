@@ -3011,6 +3011,11 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   which shows at once), and it loads again itself where that's needed.
 - **`$store.app.libraryDirty` and `progressDirty` still work**: the Remote control plugin counts them up. Notifications
   keep their own counter (`notifDirty`), as nothing but their panel and page shows them.
+- **A series page that can't be loaded again stays, with a message.** Before, one lost request (e.g. back from standby)
+  put an error in its place. It goes when the series is gone or refused now (404, 403), or another tab of it was asked
+  for. Unlike Home it says so, as the load mostly follows something the person just did.
+- **The library has one loader for its page, the next cards and the reload after reading**, so the newest of them counts
+  and none can add cards to another's. A reload that fails is tried again the next time the library shows.
 
 ## Where an unlocked library stays hidden (#636)
 
