@@ -6,14 +6,17 @@
    e.g. the Saved searches plugin (manga-vibe-ext-saved-searches) keeps them under a name. */
 
 // the filters and sort of a query (no page), always in the same order, so two can be compared. Its
-// parameters are the library-query plugin's (lib().params)
+// parameters are the library-query plugin's (lib().params). Names kept in lower case are written so, each once
+// (as getList reads them): a search saved with capitals is still the same one
 function searchQuery(p) {
-  return [...p].filter(([k, v]) => lib().params.includes(k) && v)
+  const parts = [...p].filter(([k, v]) => lib().params.includes(k) && v)
+    .map(([k, v]) => [k, lib().lowerCase.includes(k) ? v.toLowerCase() : v])
     .sort(([a, x], [b, y]) => a.localeCompare(b) || x.localeCompare(y))
-    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join("&");
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`);
+  return [...new Set(parts)].join("&");
 }
 
-// what a query's filters do, one short label each: ["Isekai", "not Horror", "Reading", "↓ Recently added"]
+// what a query's filters do, one short label each: ["isekai", "not horror","Reading", "↓ Recently added"]
 function searchParts(qs) {
   const p = new URLSearchParams(qs || ""), out = [];
   if (p.get("q")) out.push(`“${p.get("q")}”`);
@@ -115,7 +118,7 @@ window.MangaVibe = {
   // the library page's query (filters, sort, page) as URLSearchParams; reactive inside Alpine
   libraryFilters: () => new URLSearchParams(Alpine.store("app").query),
   filterQuery: searchQuery,   // its filters and sort only, in a fixed order: "" when none are on
-  filterLabels: searchParts,  // "genre=Isekai&read=reading" -> ["Isekai", "Reading"]
+  filterLabels: searchParts,  // "genre=Isekai&read=reading" -> ["isekai", "Reading"]
   showLibrary: navigateLibrary,  // show the library page with these URLSearchParams (back to page 1)
   // listen to the app (docs/PLUGINS.md, "Events"): only while the plugin is on
   on(pluginId, event, fn) { pluginHandlers.push([pluginId, event, fn]); },

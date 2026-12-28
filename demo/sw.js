@@ -82,7 +82,7 @@ function seriesList(url) {
     }
   }
   for (const name of p.getAll("exclude")) {
-    const out = new Set(L.values.genre?.[name] || []);
+    const out = new Set(L.values.genre?.[name.toLowerCase()] || L.values.genre?.[name] || []);
     ids = ids.filter((id) => !out.has(id));
   }
   for (const [scope, set] of Object.entries(L.scopes)) {

@@ -106,7 +106,7 @@ def test_the_filters_and_bookmarks_dont_tell_of_it(client, private):
 
     def told(**params):
         authors = {a["name"] for a in client.get("/api/authors", params=params).json()}
-        return "Secret Author" in authors, one in {
+        return "secret author" in authors, one in {
             b["series"] for b in client.get("/api/bookmarks", params=params).json()
         }
 

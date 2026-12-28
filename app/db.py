@@ -1,5 +1,6 @@
 """SQLite engine, sessions, first-start setup and small hand-written migrations."""
 
+import json
 import logging
 import sys
 from collections.abc import Iterable, Iterator
@@ -11,7 +12,7 @@ from sqlalchemy.engine.interfaces import DBAPIConnection
 from sqlalchemy.orm import Session, SessionTransaction, sessionmaker
 
 from app import config
-from app.models import BOOK_NUMBERS_COLUMNS, Base, Setting
+from app.models import BOOK_NUMBERS_COLUMNS, Base, Setting, lower_names
 
 log = logging.getLogger("mangavibe")
 
@@ -199,7 +200,52 @@ MIGRATIONS = [
     lambda conn: add_columns(conn, {"shelf": {"plugins_off": "JSON"}}),
     # 34: a library with a password: where its series stay out of, and how long it stays unlocked (#636)
     lambda conn: add_columns(conn, {"shelf": {"hidden_from": "JSON", "unlock_minutes": "INTEGER"}}),
+    # 35: genres, tags and authors in lower case, the ones that only differed in that put together
+    lambda conn: lower_case_names(conn),
 ]
+
+
+def lower_case_names(conn: Connection) -> None:
+    """Migration 35. Of the tags with one name the oldest stays and gets the others' series. It's a genre or tag
+    when a site's one of them has series, a genre before a tag: as the owner's own (custom) it would stay on all
+    of those for good, as set_tags() never takes a custom one off."""
+    same: dict[str, list[tuple[int, str, str]]] = {}
+    for tid, name, kind in conn.execute(text("SELECT id, name, kind FROM tag ORDER BY id")).all():
+        same.setdefault(name.strip().lower(), []).append((tid, name, kind))
+    used = {tid for (tid,) in conn.execute(text("SELECT DISTINCT tag_id FROM series_tag"))}
+    for lower, tags in same.items():
+        keep, name, kind = tags[0]
+        for old, _, _ in tags[1:]:
+            ids = {"old": old, "keep": keep}
+            # a series that had both: a spoiler when either was, and the rank there is
+            conn.execute(
+                text(
+                    "UPDATE series_tag AS kept SET rank = coalesce(kept.rank, gone.rank), "
+                    "is_spoiler = max(coalesce(kept.is_spoiler, 0), coalesce(gone.is_spoiler, 0)) "
+                    "FROM series_tag AS gone "
+                    "WHERE kept.tag_id = :keep AND gone.tag_id = :old AND gone.series_id = kept.series_id"
+                ),
+                ids,
+            )
+            conn.execute(text("UPDATE OR IGNORE series_tag SET tag_id = :keep WHERE tag_id = :old"), ids)
+            conn.execute(text("DELETE FROM series_tag WHERE tag_id = :old"), ids)  # series that had both
+            conn.execute(text("DELETE FROM tag WHERE id = :old"), ids)
+        kinds = {k for _, _, k in tags}
+        if "custom" in kinds and any(k != "custom" and tid in used for tid, _, k in tags):
+            kinds.discard("custom")
+        new_kind = next((k for k in ("custom", "genre", "tag") if k in kinds), kind)
+        if (name, kind) != (lower, new_kind):
+            conn.execute(
+                text("UPDATE tag SET name = :name, kind = :kind WHERE id = :id"),
+                {"name": lower, "kind": new_kind, "id": keep},
+            )
+    for sid, saved in conn.execute(text("SELECT id, authors FROM series WHERE authors IS NOT NULL")).all():
+        people = json.loads(saved)
+        if isinstance(people, list) and (lowered := lower_names(people)) != people:
+            conn.execute(
+                text("UPDATE series SET authors = :authors WHERE id = :id"),
+                {"authors": json.dumps(lowered), "id": sid},
+            )
 
 
 def add_content_rating(conn: Connection) -> None:

@@ -255,8 +255,8 @@ def test_auto_match_anilist(client):
     assert s["match_status"] == "auto" and s["match_confidence"] == 100
     sites = {link["site"] for link in s["links"]}
     assert {"AniList", "MyAnimeList", "MangaUpdates", "Official Site"} <= sites
-    assert {"Romance", "Shoujo"} <= {t["name"] for t in s["tags"]}
-    assert next(t for t in s["tags"] if t["name"] == "Twist Ending")["spoiler"] is True
+    assert {"romance", "shoujo"} <= {t["name"] for t in s["tags"]}
+    assert next(t for t in s["tags"] if t["name"] == "twist ending")["spoiler"] is True
     assert client.get(s["poster"]).headers["content-type"] == "image/webp"
     assert client.get(s["poster_large"]).headers["content-type"] == "image/jpeg"
 
@@ -805,7 +805,7 @@ def test_filters(client):
     assert "Series B" in [s["title"] for s in client.get("/api/series?letter=s").json()["items"]]  # folder name
     assert ids("letter=T&genre=Romance&read=reading") == [sid]
     tags = {t["name"]: t["count"] for t in client.get("/api/tags").json()}
-    assert tags["Romance"] == 1
+    assert tags["romance"] == 1
 
 
 def test_metadata_providers_order_and_toggle(client):

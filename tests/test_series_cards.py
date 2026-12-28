@@ -68,7 +68,7 @@ def described(client):
 def test_the_cards_say_the_author_year_and_score(client, described):
     items = client.get("/api/series", params={"limit": 200}).json()["items"]
     card = next(s for s in items if s["id"] == described)
-    assert (card["author"], card["start_year"], card["average_score"]) == ("Ana, Bo", 1999, 87)  # not the translator
+    assert (card["author"], card["start_year"], card["average_score"]) == ("ana, bo", 1999, 87)  # not the translator
     home = client.get("/api/home").json()["sections"]
     cards = [s for row in home if row["id"] in ("added", "updated") for s in row["items"]]
     assert cards and all({"author", "start_year", "average_score"} <= set(s) for s in cards)
@@ -80,7 +80,7 @@ def test_continue_readings_cards_say_them_too(client, described):
         s = db.get_one(Series, described)
         load_states(db, [s])
         card = series_card(s, series_counts(db, [s.id])[s.id], "english")
-    assert (card["author"], card["start_year"], card["average_score"]) == ("Ana, Bo", 1999, 87)
+    assert (card["author"], card["start_year"], card["average_score"]) == ("ana, bo", 1999, 87)
 
 
 def test_the_api_version_in_the_docs():

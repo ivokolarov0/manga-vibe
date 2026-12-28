@@ -111,10 +111,24 @@ SCHEMA = {
         # when the series was added: from and to are whole days (2026-10-01), either may be left out; the
         # page also sends its time zone (tz, not part of the search), so a day is the person's own
         {"key": "added", "label": N_("Added"), "kind": "dates", "params": ["added_from", "added_to"]},
-        {"key": "genres", "label": N_("Genres & tags"), "kind": "tags", "params": ["genre", "exclude"]},
+        # lower_case: the names are kept so, and the page reads a link with capitals the same way
+        {
+            "key": "genres",
+            "label": N_("Genres & tags"),
+            "kind": "tags",
+            "params": ["genre", "exclude"],
+            "lower_case": True,
+        },
         # the series page links each author name here (author=A&author=B: by both); the filter sheet
         # lists the names from `source`
-        {"key": "author", "label": N_("Author"), "kind": "names", "params": ["author"], "source": "/api/authors"},
+        {
+            "key": "author",
+            "label": N_("Author"),
+            "kind": "names",
+            "params": ["author"],
+            "source": "/api/authors",
+            "lower_case": True,
+        },
         {"key": "fav", "label": N_("Favorites"), "kind": "toggle", "params": ["fav"]},
         {"key": "letter", "label": N_("Starts with"), "kind": "letter", "params": ["letter"]},
         # only through links and assistants for now: the sheets don't show them
@@ -142,6 +156,20 @@ def by_author(name: str) -> ColumnElement[bool]:
     called exactly `name`."""
     people = func.json_each(Series.authors).table_valued("value").alias("people")
     return exists().select_from(people).where(func.json_extract(people.c.value, "$.name") == name)
+
+
+def in_lists(like: str) -> ColumnElement[bool]:
+    """SQL condition: one of the series' other titles or authors is like this. The values, not the columns' text:
+    JSON writes é and 尾 as \\u escapes there. Authors with json_tree, which also reads a list that isn't of
+    {name, role} (json_extract would fail the whole search)."""
+    synonyms = func.json_each(Series.synonyms).table_valued("value").alias("other_titles")
+    people = func.json_tree(Series.authors).table_valued("key", "value").alias("people_named")
+    return or_(
+        exists().select_from(synonyms).where(cast(synonyms.c.value, String).ilike(like)),
+        exists()
+        .select_from(people)
+        .where(people.c.key == "name", cast(people.c.value, String).like(like.lower())),  # kept in lower case
+    )
 
 
 def have_filter(lq: ListQuery, wanted: list[str]) -> ColumnElement[bool]:
@@ -251,23 +279,23 @@ class LibraryQuery(Plugin):
                     Series.title_english.ilike(like),
                     Series.title_romaji.ilike(like),
                     Series.title_native.ilike(like),
-                    cast(Series.synonyms, String).ilike(like),
-                    cast(Series.authors, String).ilike(like),
+                    in_lists(like),
                 )
             )
-        for name in params.getlist("genre"):
+        # genres, tags and authors are kept in lower case; an older link or saved search may not be
+        for name in map(str.lower, params.getlist("genre")):
             if name:
                 q = q.filter(
                     exists().where(SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id, Tag.name == name)
                 )
-        for name in params.getlist("exclude"):
+        for name in map(str.lower, params.getlist("exclude")):
             if name:
                 q = q.filter(
                     ~exists().where(SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id, Tag.name == name)
                 )
         for name in params.getlist("author"):
             if name.strip():
-                q = q.filter(by_author(name.strip()))
+                q = q.filter(by_author(name.strip().lower()))
         if values(params, "pub"):
             q = q.filter(Series.publication_status.in_(values(params, "pub")))
         if values(params, "match"):
