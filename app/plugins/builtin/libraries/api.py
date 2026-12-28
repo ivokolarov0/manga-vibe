@@ -11,7 +11,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import users
-from app.plugins import activity, manager
+from app.plugins import activity, manager, per_library_of
 from app.plugins.sdk import (
     MAX_POSTER_BYTES,
     READING_MODES as MODES,
@@ -71,6 +71,7 @@ def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
             "reader_mode": s.reader_mode,
             "metadata_sources": s.metadata_sources,  # None: all of them
             "metadata_order": s.metadata_order,  # None: the one in Settings → Metadata
+            "plugins_off": s.plugins_off or [] if admin else [],
             "has_password": bool(s.password_hash),
             "locked": s.id in locked,
             "series": None if s.id in locked else n.get(s.id, 0),
@@ -123,13 +124,15 @@ class ShelfPatch(BaseModel):
     # the order they're tried in, the main one first, or "general": the one in Settings → Metadata. Sources that
     # aren't in the list (e.g. not used here) keep their places
     metadata_order: list[str] | Literal["general"] | None = None
+    plugins_off: list[str] | None = None  # the plugins (ids) that leave its series alone; []: every one is on
 
 
 @router.patch("/{shelf_id}", dependencies=[manage])
 def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session = Depends(get_db)) -> dict:
     """Rename the library, set the reading mode of its series that don't have their own, the metadata sources
-    they're searched in and their order (what's matched already stays), or its look: the picture on its card on
-    Home (one already uploaded for "own"), its colour and its icon. A locked library must be unlocked first.
+    they're searched in and their order (what's matched already stays), the plugins that are off for it (what they
+    saved is kept), or its look: the picture on its card on Home (one already uploaded for "own"), its colour and
+    its icon. A locked library must be unlocked first.
     Once changed it's the owner's: removing its folder keeps it."""
     shelf = get_or_404(db, Shelf, shelf_id)
     _unlocked_or_403(db, request, shelf)
@@ -148,6 +151,8 @@ def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session =
         _change_sources(db, shelf, body.metadata_sources)
     if body.metadata_order is not None:
         _change_order(db, shelf, body.metadata_order)
+    if body.plugins_off is not None:
+        _change_plugins(shelf, body.plugins_off)
     db.commit()
     if body.metadata_sources is not None:
         enqueue_unmatched()
@@ -183,6 +188,14 @@ def _change_order(db: Session, shelf: Shelf, order: list[str] | Literal["general
     shelf.metadata_order = [next(turn) if pid in moved else pid for pid in every]
 
 
+def _change_plugins(shelf: Shelf, off: list[str]) -> None:
+    # one that's uninstalled now stays off, for when it's back
+    known = {p.id for p in manager.plugins.values() if per_library_of(p)} | set(shelf.plugins_off or [])
+    if not set(off) <= known:
+        raise HTTPException(400, "Not a plugin that can be switched off for a library")
+    shelf.plugins_off = sorted(set(off)) or None
+
+
 def _change_look(db: Session, shelf: Shelf, body: ShelfPatch) -> None:
     if body.color is not None:
         color = body.color.lower()
@@ -216,6 +229,7 @@ def _logged(db: Session, shelf: Shelf) -> dict[str, str | None]:
         "metadata_sources": "all_sources" if ids is None else names(ids) or "no_sources",
         # only the ones it uses: the others' places in it say nothing
         "metadata_order": "general_order" if order is None else names(used) or "no_sources",
+        "plugins_off": names(shelf.plugins_off or []) or None,
         "name": shelf.name,
         "reader_mode": shelf.reader_mode,
         "picture": look.for_log(db, shelf),

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.api import filters
 from app.api.common import latest_labels, load_states, series_card, series_counts
 from app.models import Series
+from app.plugins import manager as plugins
 from app.times import aware
 
 
@@ -18,12 +19,14 @@ def library_cards(db: Session, series: Sequence[Series], lang: str) -> list[dict
     counts = series_counts(db, ids)
     have_of = filters.collections(db, [s for s in series if s.publication_status == "FINISHED"])
     latest_of = latest_labels(db, ids)  # for the list view
+    off = plugins.off_for(db, ids)
     return [
         {
             **series_card(s, counts[s.id], lang),
             "incomplete": have_of.get(s.id, {}).get("state") == "incomplete",
             "latest": latest_of.get(s.id),
             "updated_at": int(aware(s.updated_at).timestamp()) if s.updated_at else None,
+            "plugins_off": sorted(off.get(s.id, ())),  # whose badges it doesn't get (#649)
         }
         for s in series
     ]

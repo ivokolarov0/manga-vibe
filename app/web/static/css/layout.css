@@ -2,7 +2,8 @@
 @layer layout {
   /* where plugins add to the page (app/plugins/web.py): boxes that don't change the layout */
   .plugin-slot,
-  .plugin-ui {
+  .plugin-ui,
+  .plugin-part {
     display: contents;
   }
 

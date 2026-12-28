@@ -195,6 +195,8 @@ MIGRATIONS = [
     lambda conn: add_columns(conn, {"shelf": {"metadata_sources": "JSON"}}),
     # 32: a library's own order of the metadata sources (#650)
     lambda conn: add_columns(conn, {"shelf": {"metadata_order": "JSON"}}),
+    # 33: the plugins that are off for a library (#649)
+    lambda conn: add_columns(conn, {"shelf": {"plugins_off": "JSON"}}),
 ]
 
 

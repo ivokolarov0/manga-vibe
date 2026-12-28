@@ -60,6 +60,8 @@ class Shelf(Base):
     # the order they're tried in (#650), with the ones that aren't used now in their places; None: the general
     # order (the metadata_order setting)
     metadata_order: Mapped[list | None] = mapped_column(JSON)
+    # the plugins (ids) that leave its series alone (#649); None: every plugin is on, also ones installed later
+    plugins_off: Mapped[list | None] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 

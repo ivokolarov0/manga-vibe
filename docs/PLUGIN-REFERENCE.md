@@ -972,6 +972,34 @@ class KoreanFirst(Plugin):
         return None
 ```
 
+### Off for some libraries
+
+The owner can switch a plugin off for a library (Settings → Libraries, Plugin API 113). The app then keeps its buttons,
+badges and events away from those series. Your own queries leave them out with `plugin_series`; `per_library = True`
+says that they do.
+
+```python
+# A page of long series, without the libraries the plugin is off for
+from fastapi import APIRouter, Depends, Request
+
+from app.plugins import Context, Plugin
+from app.plugins.sdk import Route, Series, plugin_series, visible_series
+from app.plugins.web import plugin_ctx
+
+router = APIRouter(route_class=Route)
+
+@router.get("/long")
+def long_series(request: Request, ctx: Context = Depends(plugin_ctx)) -> list[str]:
+    found = ctx.db.query(Series.folder_name).filter(
+        Series.volumes_total > 50, *visible_series(ctx.db, request), *plugin_series(ctx.db, "long-series"))
+    return [name for (name,) in found]
+
+class LongSeries(Plugin):
+    id = "long-series"
+    per_library = True
+    router = router
+```
+
 ### How a series is read
 
 `ctx.reading_direction(series)` says how the reader shows a series: `paged` or `vertical`.
@@ -1483,6 +1511,7 @@ the same as a string. The names are listed in [PLUGINS.md](PLUGINS.md#icons).
 | `page:<key>` | a page of your own at `#/p/<key>`, one of your `pages` (see above) |
 | `folder-row` | each folder in Settings → Library folders |
 | `attention-note` | under a Needs attention list's explanation |
+| `plugin-page` | each plugin's page in Settings (`plugin` is the plugin) |
 | `topbar` | the top bar, before Settings |
 | `nav-items` | the menu, after Library and Continue (give your markup `x-data`): one entry, which each person can move, hide and rename |
 | `sheets` | the end of the page, for sheets and dialogs |

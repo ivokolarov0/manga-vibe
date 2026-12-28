@@ -1092,7 +1092,8 @@ function ovSetStyle(change) {
 
 /* what is being read, for plugin scripts (MangaVibe.reader.where()); null while the reader is closed */
 function where() {
-  return R.book ? { book: R.book.id, series: R.book.series_id, page: R.page, pages: R.book.page_count } : null;
+  return R.book ? { book: R.book.id, series: R.book.series_id, page: R.page, pages: R.book.page_count,
+    plugins_off: R.book.plugins_off || [] } : null;  // for MangaVibe.worksOn()
 }
 
 /* draw the pages' overlays again (MangaVibe.reader.redraw()): a plugin's script changed what its

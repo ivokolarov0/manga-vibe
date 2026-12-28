@@ -107,7 +107,7 @@ Open a drawer to see what's inside:
 - **Separate libraries**, e.g. Manga and Comics, as tabs on the home screen. A whole folder goes in
   one, and a single series can be moved to another without moving its files. Each library has its own
   reading mode, picture, colour and icon, the metadata sources it's looked up in (comics don't need the
-  manga ones) with its own main source and fallbacks, and an optional password that hides it until it's unlocked.
+  manga ones) with its own main source and fallbacks, the plugins that work with it, and an optional password that hides it until it's unlocked.
 - **Accounts** (optional, Settings → Plugins): everyone logs in and has their own progress, favorites,
   Continue reading, saved searches and reader settings. Admins manage the app and pick which libraries
   each account sees (e.g. the kids only get Comics).

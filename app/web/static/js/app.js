@@ -1689,6 +1689,9 @@ window.MangaVibe = {
   showLibrary: navigateLibrary,  // show the library page with these URLSearchParams (back to page 1)
   // listen to the app (docs/PLUGINS.md, "Events"): only while the plugin is on
   on(pluginId, event, fn) { pluginHandlers.push([pluginId, event, fn]); },
+  // whether the plugin is on for this series' library (Plugin API 113, #649), for what its own script draws or does:
+  // a series (its page's or a card's), a book (GET /api/books/<id>) or reader.where()
+  worksOn: (pluginId, item) => !item?.plugins_off?.includes(pluginId),
   // what this plugin adds to every list's API call (grid, tags, Continue, Needs attention), e.g.
   // { shelf: 3 }; {} for nothing. The lists reload.
   setListScope(pluginId, params) {
@@ -1982,8 +1985,10 @@ function pluginPages() {
   };
 }
 
-function liveHandlers(event, only = null) {
-  return pluginHandlers.filter(([id, e]) => e === event && !stoppedPlugins.has(id) && (!only || id === only))
+// an event about a series (its first argument, e.g. series-info) skips the plugins that are off for it (#649)
+function liveHandlers(event, only = null, about = null) {
+  return pluginHandlers.filter(([id, e]) => e === event && !stoppedPlugins.has(id) && (!only || id === only)
+      && MangaVibe.worksOn(id, about))
     .map(([, , fn]) => fn);
 }
 
@@ -1991,7 +1996,7 @@ function liveHandlers(event, only = null) {
 // out). A failing handler is logged and skipped, unless strict (the caller shows the error).
 async function emitPlugins(event, args = [], { only = null, strict = false } = {}) {
   const out = [];
-  for (const fn of liveHandlers(event, only)) {
+  for (const fn of liveHandlers(event, only, args[0])) {
     try {
       const r = await fn(...args);
       if (r !== undefined && r !== null && r !== false) out.push(r);
@@ -2006,7 +2011,7 @@ async function emitPlugins(event, args = [], { only = null, strict = false } = {
 // the same for events whose answer is needed at once (getters): handlers mustn't be async
 function collectPlugins(event, ...args) {
   const out = [];
-  for (const fn of liveHandlers(event)) {
+  for (const fn of liveHandlers(event, null, args[0])) {
     try {
       const r = fn(...args);
       if (r !== undefined && r !== null && r !== false) out.push(r);
@@ -4589,6 +4594,10 @@ function settingsView() {
         toast(t("Reload the page to see the change ({error})", { error: e.message }), 6000, "error");
       }
       const changed = [...(r.started || []), ...(r.stopped || [])].map((id) => this.plugins.find((x) => x.id === id));
+      if (changed.length) {  // its badges and buttons, and (Libraries) which plugins are off for a series (#649)
+        MangaVibe.listsChanged();
+        Alpine.store("series").loadedFor = null;
+      }
       if (changed.some((x) => x?.provider)) this.loadProviders();
       // another plugin filters and sorts the library now: its sheets, and the grid as it lists it
       if (changed.some((x) => x?.provides?.["library-query"])) {

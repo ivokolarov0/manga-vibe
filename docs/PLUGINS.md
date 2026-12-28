@@ -1001,6 +1001,7 @@ Settings. Plugin API 11.
 | `page:<key>` | a page of your own at `#/p/<key>`, one of your `pages`: see [A page of its own](#a-page-of-its-own). Not inside a component of yours: give it `x-data`. Plugin API 66 |
 | `folder-row` | each folder in Settings → Library folders; `l` is the folder (`l.id`, `l.name`, `l.root_path`) |
 | `attention-note` | under the explanation of a Needs attention list |
+| `plugin-page` | each plugin's page in Settings, after its On switch; `plugin` is its entry in `GET /api/plugins`. Plugin API 113 |
 | `sheets` | the end of the page: sheets and dialogs of your own. Open one with `$store.app.sheet = "<name>"` and show it with `x-show="$store.app.sheet === '<name>'"`. Not inside a component: give it `x-data` |
 | `series-actions` | the series page, after the Continue button and the status dropdowns. `s` is the series (`s.id`, `s.title`, `s.plugin_data[<id>]`…). Give a button or dropdown `class="ctl"` to fit the row. Plugin API 11 |
 | `series-menu` | the series page's ⋯ menu (admins only), before Delete: `<button @click="…">`; a click on it closes the menu (Plugin API 33; `menuOpen = false` still works). `s` is the series. Plugin API 11 |
@@ -1043,13 +1044,14 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `filterLabels(query)` | short labels for them: `["Isekai", "not Horror", "Reading"]` |
 | `showLibrary(params)` | show the library page with these filters |
 | `on(pluginId, event, fn)` | listen to the app (events below); only while your plugin is on |
+| `worksOn(pluginId, item)` | whether the plugin is on for this series' library (see [Off for some libraries](#off-for-some-libraries)). `item`: a series (the page's or a card's), a book (`GET /api/books/<id>`) or `reader.where()`. Plugin API 113 |
 | `setListScope(pluginId, params)` | query parameters for every list's API call (grid, tags, Continue, Needs attention), e.g. `{ shelf: 3 }`, for your `series_filter()` to read. The lists reload. Taken away when the plugin is switched off |
 | `listScope()` | what every plugin adds to the lists' API calls (above), as `URLSearchParams`, e.g. `shelf=3`: send it with a call of your own that should see the same series (the Random manga plugin picks from the library shown). Plugin API 28 |
 | `listsChanged()` | the same lists show something else now (e.g. a library was unlocked): they reload |
 | `settingsPage(pluginId, key, label, icon, at, { personal, category })` | a page of your own in Settings at `#/settings/<key>`, at place `at` among the pages (0: first). `icon` is the name of a built-in icon (`"users"`, see Icons below) or any character, e.g. an emoji. `category`: the card on Settings' overview it's listed in (see [Settings' categories](#settings-categories)), Plugins when left out. Call it in `start`; it goes away when the plugin is switched off |
 | `page()` | the key of your page that's open (`#/p/<key>`, see [A page of its own](#a-page-of-its-own)), or `null`; reactive in markup, e.g. a Sidebar entry's `:aria-current="MangaVibe.page() === 'notes' ? 'page' : null"`. Plugin API 66 |
 | `denied(error, retry)` | used by the app when the server answered 403: the `denied` event gets the answer's `detail` |
-| `reader.where()` | what is being read: `{ book, series, page, pages }` (ids; `page` counts from 0), or `null` while no book is open. Plugin API 12 |
+| `reader.where()` | what is being read: `{ book, series, page, pages, plugins_off }` (ids; `page` counts from 0), or `null` while no book is open. Plugin API 12 |
 | `reader.redraw()` | the reader asks for the pages' overlays again and draws them, after your script changed what `page_overlay()` gives. Plugin API 12 |
 | `reader.state()`, `.step(forward)`, `.goTo(page)`, `.openBook(which, page)`, `.setMode(mode)`, `.options(open)`, `.overlay(plugin, on)`, `.press(plugin, key)`, `.leave()`, `.refresh()` | the reader from a script, doing what its own buttons do (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reader.zoom(scale, x, y, animate)`, `reader.pan(dx, dy, animate)` | zoom the page around a point of the screen (`x`, `y` in pixels, the middle if left out; `scale` 1 is the fitted page), and move it by pixels: a zoomed page or one bigger than the screen, or the strip in vertical mode (it scrolls by `dy`). `pan` gives `{ x, y }`, how far the page really moved (0 at an edge), or `false`; `zoom` gives `false` in vertical mode or with the zoom locked. For eye or head control. `state().zoom` is the scale now. Plugin API 41 |
@@ -1097,11 +1099,40 @@ files of their own and read them in (the saved searches plugin does).
 | `metadata_sources(ctx, series)` | the metadata sources (provider plugin ids) the app may search for the series, e.g. `["mangaupdates"]`; `[]`: none, `None`: no opinion (all of them). The first plugin with an answer wins; the order is `metadata_order`'s. For automatic matching, Search again, the extra MangaUpdates lookup and the sources Fix match offers; a pasted link and what's matched already aren't limited. Keep it fast: it's asked for every series without a match after a scan. `GET /api/series/<id>` gives the result as `metadata_sources`. The Libraries plugin uses it for each library's sources. Plugin API 107 |
 | `metadata_order(ctx, series)` | the order those sources are tried in, the main one first, e.g. `["mangaupdates", "anilist"]`. Only the order: an id that is not used or not installed does nothing, and the ones left out go after these, in the order of Settings → Metadata. `None`: no opinion (that order). The first plugin with an answer wins. Searches from then on follow it; what is matched stays. `metadata_sources` in `GET /api/series/<id>` is in this order. The Libraries plugin uses it for each library's own order. Plugin API 112 |
 | `book_neighbours(ctx, book, request)` | the books before and after `book` when the reader follows an order of yours (Plugin API 59): the reader opened with `#/read/<id>?list=5` asks with `request.query_params` holding `list=5`. Return `None` (the series' order) or `{ "prev": Book \| None, "next": Book \| None, "keep": "list=5", "label": "the reading list Monogatari" }`, only books this request may see (`visible_series(ctx.db, request)`): the reader's next and previous buttons and the end card go there, keep `keep` on those books' addresses, and the end card names `label`. `GET /api/books/<id>?<params>` gives them as `next`, `prev`, `keep` and `follows`. The built-in Collections plugin's reading lists use it |
+| `plugins_off(ctx)` | the series some plugins leave alone: `{plugin id: an SQL condition on models.Series}`, true for the ones that plugin is off for (see [Off for some libraries](#off-for-some-libraries)). Every plugin's answer counts. The Libraries plugin uses it. Keep it fast. Plugin API 113 |
 | `series_info(ctx, series)` | a dict sent with the series page as `plugin_data[<id>]` |
 | `on_start(ctx)` | at app start, after Reload plugins and when switched on |
 | `can_switch_off(ctx)` | a reason it can't be switched off now (shown to the owner), or `None` |
 | `on_folders_changed(ctx)` / `on_folder_removed(ctx, folder)` | a library folder was added, or just removed |
 | `enabled_by_default = False` | the plugin starts switched off the first time it's seen (e.g. accounts) |
+
+### Off for some libraries
+
+In Settings → Libraries the owner can switch a plugin off for a library (Plugin API 113). For the series of that library
+the app then
+
+- leaves out its `actions`, `choices`, `fields`, `extra_fields`, `book_actions`, badges, page overlay, `series_info()`,
+  `reading_mode()`, `metadata_sources()`, `metadata_order()` and `book_neighbours()`, and its markup in the slots about a
+  series (`series-…`, `book-row`, `card-badges`);
+- doesn't call `on_book_scanned`, `on_series_scanned`, the reading events, `on_page_read`, `on_bookmark_changed`, nor
+  `on_scan_finished` for one series or folder; `on_books_added` has only the other libraries' books;
+- skips its script's events about that series (`series-info`, `edit-open`…), and leaves the series out of its `"series"`
+  rows on Home (`home_section()` is asked again with a higher `limit` when too few are left).
+
+`on_series_deleted` always comes, so you can clean up. What you saved stays, for when it's switched on again.
+
+The app can't change what you ask the database yourself. Leave those series out of every row, page and job of your own:
+
+- `plugin_series(db, "<id>")` (`app.plugins.sdk`): SQL conditions on `Series`, next to `visible_series(db, request)`.
+- `plugin_works_on(db, "<id>", series_id)` for one series, e.g. in a job that queued it a while ago.
+- `MangaVibe.worksOn("<id>", series)` in your script. Series, cards and books have `plugins_off`, the ids of the
+  plugins that are off for them.
+
+Then set `per_library = True`. Without it Settings says that the plugin's own pages, lists and background work may still
+include the library. `per_library = False` is for a plugin about the whole app: it isn't in the list. Left at `None`, it's
+listed when it uses something from the first list above, unless it does [a part of the app](#jobs-replacing-a-part-of-the-app)
+or adds languages. Metadata providers are never in it: a library's sources are picked on their own. `reads` always
+counts, so a book can still be opened.
 
 **Who is asking** (`app/users.py`, Plugin API 9). With the accounts plugin each request runs as a
 logged-in person; without it, as the owner (id 1), who may do everything.
@@ -1924,7 +1955,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   | cookies that let someone in (Plugin API 91) | `set_login_cookie(request, response, name, value, max_age=None)` (`None` as the value takes it out) and `get_login_cookie(request, name)`: `HttpOnly`, and over HTTPS (behind a reverse proxy too) `Secure`, under a name of its own there. Read it with `get_login_cookie`, not `request.cookies` |
   | reading | `READING_MODES` (`paged`, `vertical`), `natural_key` (the parser's sort: Vol 2 before Vol 10), `BOOK_FORMATS`, `TEXT_BOOK`, `TEXT_EPUB` |
   | titles and numbers | `display_title(series, lang)`, `title_lang(db)`, `book_label(book)`, `numberings(db, series)`, `chapter_gaps`, `poster_version(series)` |
-  | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see), `visible_series_for(db, user)` (Plugin API 72: the same for someone outside a request, a `users.User` or an account's id, e.g. in a thread or a job; no library counts as unlocked, the person is looked up again by id and an id nobody has sees nothing. It's only what they may see: run the rest of the query in `users.acting_as(...)` for their own reading), `get_visible_or_404(db, request, Series or Book, id)` (Plugin API 80: one row by id if the person asking may see it, else the same 404 as one that isn't there, so a locked library's series isn't given away. Only who's asking counts, not the request's list parameters like `?shelf=`. A series whose folder is gone, or a book whose file or series' folder is, counts as not there unless `missing=True`; a book the lists leave out (`Book.hidden`) unless `hidden=True`), `hidden_from(db, request, series_ids)` (80: whether any of these series is hidden from this request), `Route` (Plugin API 69: `APIRouter(route_class=Route)`, so a route's return annotation, `-> dict`, is a type for the checker and not a response model FastAPI checks every answer against) |
+  | your own API | `get_or_404(db, Model, id)`, `visible_series(db, request)` (the series the person asking may see), `visible_series_for(db, user)` (Plugin API 72: the same for someone outside a request, a `users.User` or an account's id, e.g. in a thread or a job; no library counts as unlocked, the person is looked up again by id and an id nobody has sees nothing. It's only what they may see: run the rest of the query in `users.acting_as(...)` for their own reading), `get_visible_or_404(db, request, Series or Book, id)` (Plugin API 80: one row by id if the person asking may see it, else the same 404 as one that isn't there, so a locked library's series isn't given away. Only who's asking counts, not the request's list parameters like `?shelf=`. A series whose folder is gone, or a book whose file or series' folder is, counts as not there unless `missing=True`; a book the lists leave out (`Book.hidden`) unless `hidden=True`), `hidden_from(db, request, series_ids)` (80: whether any of these series is hidden from this request), `plugin_series(db, plugin_id)` and `plugin_works_on(db, plugin_id, series_id)` (Plugin API 113: not the libraries your plugin is [off for](#off-for-some-libraries)), `Route` (Plugin API 69: `APIRouter(route_class=Route)`, so a route's return annotation, `-> dict`, is a type for the checker and not a response model FastAPI checks every answer against) |
   | changing reading (Plugin API 62) | `raise_progress(db, user_id, book, page, completed)` moves someone's progress forward only (never marks a read book unread or a page back; `"read"`, `"page"` or `None`), `safety_copy()` copies the database to `/data/backups/before-import-<date>.db` before a big change (the built-in Import reading plugin does both) |
   | metadata | `creators(authors)` (Plugin API 58: the writers and artists, each name once with its roles), `ART_ROLES` (Plugin API 105: the roles, in lower case, of who drew it), `http` (also `ctx.http`; `http.ProviderError`; `http.SearchRefused`, one of those, Plugin API 108: raise it from `search` when your provider won't do this search whatever its site says, e.g. a setting is off. It isn't taken for down or tried again later, and after Search again the page shows your message), `AllProvidersDown` (Plugin API 77: what `ctx.auto_match` raises when no provider answered), `AllProvidersRefused` (Plugin API 108: the same when they all refused), `enqueue_unmatched()` (Plugin API 107: search the series that were never matched in the background, as after a scan; call it after your commit when your `metadata_sources` gives other sources now), `sources_in_order(db, plugins, own=None)` (Plugin API 112: metadata plugins in the order they are tried; `own`: ids that go before the order of Settings → Metadata), `clean_query(folder_name)` (what a folder name is searched as: `(query, year)`, Plugin API 68), `normalize_title`, `clean_html`, `has_script`, `editions`, `ID_SITES` (the id sites listed first: anilist, mal, mangaupdates, mangadex, mangabaka), `ID_FIELDS` (deprecated in API 42: the old id columns) |
   | languages | `N_`, `t`, `tn` (see [Translations](#translations)), `Nn_(singular, plural)` (Plugin API 85: `N_` for a text with a plural form, e.g. a notification's title) |
@@ -1949,7 +1980,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 112 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 113 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

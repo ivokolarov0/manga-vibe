@@ -176,7 +176,8 @@ MangaVibe.onStart(() => {
     },
     async keepUp() {
       if (!this.auto || away) return;
-      const series = (await MV.api("/api/continue-reading").catch(() => [])).slice(0, 10);
+      const series = (await MV.api("/api/continue-reading").catch(() => []))
+        .filter((s) => MV.worksOn(ID, s)).slice(0, 10);  // not the libraries it's off for (#649)
       const ids = [];
       for (const s of series) {
         const books = await MV.api(`/api/series/${s.id}/books`).catch(() => []);
@@ -206,9 +207,13 @@ MangaVibe.onStart(() => {
             // locked, not for this account, gone; not a proxy's 404 for a server that has just gone down
             if (!(await there())) return;
             await this.drop(b.id);
-          } else if (r.ok && (await r.json()).version !== b.version) {
-            await this.drop(b.id);
-            again.push(b.id);
+          } else if (r.ok) {
+            const book = await r.json();
+            // in a library this is off for (#649) the copy stays as it is, until it's on again
+            if (book.version !== b.version && MV.worksOn(ID, book)) {
+              await this.drop(b.id);
+              again.push(b.id);
+            }
           }
         } catch { return; }  // offline after all
       }

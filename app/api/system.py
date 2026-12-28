@@ -45,6 +45,7 @@ from app.plugins import (
     implements,
     job_problem,
     manager as plugins,
+    per_library_of,
     plugin_jobs,
     private_tables_of,
 )
@@ -561,6 +562,7 @@ def _plugin_dict(p: Plugin, db: Session) -> dict:
         # its own file or folder in plugins/: Uninstall deletes it
         "removable": plugin_sources.removable_path(p) is not None,
         "provider": p.is_provider,
+        "per_library": per_library_of(p),  # can be off for some libraries: "", "partly" or "full" (#649)
         "fields": [t(f.label) for f in p.fields],
         "ui": with_ui(p),  # adds to the page: switching it on or off adds or removes that (app.js)
         "actions": [t(a.label) for a in p.actions],

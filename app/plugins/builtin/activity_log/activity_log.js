@@ -110,6 +110,7 @@ MangaVibe.onStart(() => {
     volume: MV.t("Volume"), extra: MV.t("Extra"), hidden: MV.t("Hidden"), reset: MV.t("Back to the file names"),
     removed: MV.t("Old backups deleted"), picture: MV.t("Picture"), color: MV.t("Colour"), icon: MV.t("Icon"),
     metadata_sources: MV.t("Metadata sources"), metadata_order: MV.t("Order of the metadata sources"),
+    plugins_off: MV.t("Plugins that are off"),
   };
   const VALUES = {
     wrong_password: MV.t("Wrong password"), no_such_account: MV.t("No such account"),

@@ -26,6 +26,8 @@ What a plugin can do:
 - the app's lists:    series_filter() narrows what a request sees; `middleware` guards every request;
                       reading_mode(), metadata_sources(), metadata_order(), series_info(), on_start(),
                       can_switch_off(), folder hooks
+- some libraries only: plugins_off() says which series a plugin leaves alone; `per_library` is what a plugin
+                      says about itself (Plugin API 113)
 - assistants (MCP):   `mcp_tools` and run_mcp_tool() add tools to the MCP server (the Remote control
                       plugin, github.com/ivokolarov0/manga-vibe-mcp);
                       find_user() says who a user id is, for a request that comes with a key (Plugin API 13)
@@ -69,6 +71,7 @@ from app.i18n import forget as _forget_translations
 
 if TYPE_CHECKING:  # types only: importing these here, while the app starts, would import half of it
     from fastapi import APIRouter
+    from sqlalchemy import ColumnElement
     from sqlalchemy.orm import Query, Session
     from starlette.requests import Request
 
@@ -77,7 +80,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 112
+API_VERSION = 113
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 
@@ -396,6 +399,11 @@ class Plugin:
     # the query parameters its series_filter() reads that a person's own row on Home may keep (Plugin API 99,
     # #605), e.g. ["shelf"]: the row then shows only that. list_param() says what a value of one is
     list_params: list[str] = []
+    # whether the owner can switch it off for some libraries (Settings → Libraries, Plugin API 113, #649). The app
+    # itself keeps its buttons, badges, events and Home cards away from their series. True: its own queries,
+    # pages and background work leave them out too (sdk.plugin_series). False: it's about the whole app, so there's
+    # nothing to pick. None: worked out from what it uses (per_library_of), and Settings says what may still show
+    per_library: bool | None = None
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
     def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> Any:
@@ -457,6 +465,13 @@ class Plugin:
         Settings → Metadata. None: no opinion (that order). The first plugin with an answer wins. Fast, as
         metadata_sources(). Plugin API 112."""
         return None
+
+    def plugins_off(self, ctx: Context, /) -> dict[str, ColumnElement[bool]]:
+        """The series some plugins leave alone: {plugin id: an SQL condition on models.Series, true for the ones
+        it's off for}, e.g. a library's (the Libraries plugin). Every answer counts, and so does an id that isn't
+        installed (it's left out), but a plugin that can't be limited (per_library_of) is on everywhere.
+        Fast: asked for each series page, event and list of cards. Plugin API 113."""
+        return {}
 
     def book_neighbours(self, ctx: Context, book: Book, request: Request, /) -> dict | None:
         """The books before and after `book` when it's read some other way than its series' order (Plugin
@@ -707,6 +722,66 @@ def categories_of(plugin: Plugin) -> list[str]:
     if plugin.css and not any(getattr(plugin, k) for k in _FEATURES) and not any(implements(plugin, h) for h in _HOOKS):
         return ["appearance"]
     return ["other"]
+
+
+# what a plugin does with one series or book, which the app keeps away from the libraries it's off for (#649)
+SERIES_SLOTS = (  # of web.SLOTS
+    "series-edit",
+    "series-actions",
+    "series-menu",
+    "series-panels",
+    "series-end",
+    "book-row",
+    "card-badges",
+)
+_SERIES_PARTS = ("fields", "actions", "choices", "extra_fields", "book_actions", "overlay_label")
+_SERIES_HOOKS = (
+    "series_info",
+    "reading_mode",
+    "metadata_sources",
+    "metadata_order",
+    "book_neighbours",
+    "book_badges",
+    "on_book_scanned",
+    "on_series_scanned",
+    "on_book_started",
+    "on_book_completed",
+    "on_series_status_changed",
+    "on_page_read",
+    "on_bookmark_changed",
+    "on_books_added",
+)
+# what a plugin does by itself, where only its own code can leave series out
+_OWN_PARTS = ("router", "js", "global_actions", "mcp_tools", "pages", "settings_pages", "middleware")
+_OWN_HOOKS = ("on_start", "on_scan_finished", "on_activity", "series_filter", "handle_web")
+
+
+def per_library_of(plugin: Plugin) -> str:
+    """Whether the plugin can be switched off for some libraries (Plugin.per_library, #649): "" no, "full" it then
+    leaves their series alone everywhere, "partly" the app keeps it away from them, but its own pages, lists and
+    background work may not (it doesn't say, e.g. it's from before Plugin API 113)."""
+    # sources have their own list per library, and a language is for the whole page
+    if plugin.is_provider or plugin.languages or plugin.per_library is False:
+        return ""
+    if plugin.per_library:
+        return "full"
+    if plugin.provides:  # a part of the app (the library page, the parser): there for every library
+        return ""
+    rows = [getattr(s, "kind", "") for s in plugin.home_sections or []]
+    if not (
+        any(getattr(plugin, k) for k in _SERIES_PARTS)
+        or any(implements(plugin, h) for h in _SERIES_HOOKS)
+        or any(slot in SERIES_SLOTS for slot in plugin.html)
+        or "series" in rows
+    ):
+        return ""
+    own = (
+        any(getattr(plugin, k) for k in _OWN_PARTS)
+        or any(slot not in SERIES_SLOTS for slot in plugin.html)
+        or any(implements(plugin, h) for h in _OWN_HOOKS)
+        or "tiles" in rows
+    )
+    return "partly" if own else "full"
 
 
 class Context:
@@ -1364,6 +1439,74 @@ class PluginManager:
             found["enabled"] = [p for pid, p in self.plugins.items() if pid not in self.disabled and pid not in blocked]
         return list(found["enabled"])
 
+    # --- off for some libraries (#649) --------------------------------------
+    def limitable(self) -> set[str]:
+        """The plugins that can be off for some series (per_library_of), the switched-off ones too."""
+        found = self._memo()
+        if "limitable" not in found:
+            found["limitable"] = {pid for pid, p in list(self.plugins.items()) if per_library_of(p)}
+        return found["limitable"]
+
+    def _off_conditions(self, db: Session) -> dict[str, ColumnElement[bool]]:
+        """{plugin id: SQL on Series, true or false (never NULL) for the ones it's off for}, from every plugin's
+        plugins_off(). Only installed plugins that can be limited."""
+        from sqlalchemy import false, func, or_
+
+        limitable = self.limitable()
+        conds: dict[str, list[ColumnElement[bool]]] = {}
+        for p in self.enabled():
+            if not implements(p, "plugins_off"):
+                continue
+            try:
+                for pid, cond in p.plugins_off(Context(p, db)).items():
+                    if pid in limitable:
+                        conds.setdefault(pid, []).append(cond)
+            except Exception:
+                log.exception("Plugin %s failed in plugins_off", p.id)
+        return {pid: func.coalesce(or_(*found), false()) for pid, found in conds.items()}
+
+    def off_for(self, db: Session, series_ids: Iterable[int | None]) -> dict[int, set[str]]:
+        """{series id: the plugins that are off for it}, without the series they're all on for. A plugin that's
+        switched off altogether counts too: the page keeps what it was told, and may get the plugin's markup later
+        (addPluginUi in app.js). One query for any number of series, none while nothing is off."""
+        from sqlalchemy import or_
+
+        from app.models import Series
+
+        ids = {i for i in series_ids if i is not None}
+        conds = self._off_conditions(db) if ids else {}
+        if not conds:
+            return {}
+        cols = [cond.label(f"off_{i}") for i, cond in enumerate(conds.values())]
+        rows = db.query(Series.id, *cols).filter(Series.id.in_(ids), or_(*conds.values()))
+        return {sid: {pid for pid, off in zip(conds, flags, strict=True) if off} for sid, *flags in rows}
+
+    def enabled_for(self, db: Session, series_id: int | None) -> list[Plugin]:
+        """The running plugins that are on for this series: what to loop over for anything about one series or
+        book, instead of enabled()."""
+        off = self.off_for(db, [series_id]).get(series_id or 0, set())
+        return [p for p in self.enabled() if p.id not in off]
+
+    def get_for(self, db: Session, plugin_id: str, series_id: int) -> Plugin | None:
+        """A running plugin by id if it's on for this series, or None."""
+        return next((p for p in self.enabled_for(db, series_id) if p.id == plugin_id), None)
+
+    def plugin_series(self, db: Session, plugin_id: str) -> list[ColumnElement[bool]]:
+        """SQL conditions on Series for the ones the plugin is on for (sdk.plugin_series)."""
+        from sqlalchemy import not_
+
+        cond = self._off_conditions(db).get(plugin_id)
+        return [] if cond is None else [not_(cond)]
+
+    def _with_hook(self, db: Session, hook: str, series_id: int | None) -> list[Plugin]:
+        """The plugins to call `hook` on: only the ones on for the series, if it's about one. No query when none
+        of them can be off."""
+        found = [p for p in self.enabled() if implements(p, hook)]
+        if series_id is None or not any(p.id in self.limitable() for p in found):
+            return found
+        off = self.off_for(db, [series_id]).get(series_id, set())
+        return [p for p in found if p.id not in off]
+
     def _memo(self) -> dict:
         """A dict for what was worked out from the current plugins, switches and jobs (`blocked`'s key),
         emptied whenever they change. A thread still holding the old one only fills that one."""
@@ -1759,9 +1902,7 @@ class PluginManager:
 
     def book_neighbours(self, db: Session, book: Book, request: Request) -> dict | None:
         """The first enabled plugin's book_neighbours() answer for this book and request, else None."""
-        for p in self.enabled():
-            if not implements(p, "book_neighbours"):
-                continue
+        for p in self._with_hook(db, "book_neighbours", book.series_id):
             try:
                 found = p.book_neighbours(Context(p, db), book, request)
             except Exception:
@@ -1773,9 +1914,7 @@ class PluginManager:
 
     def reading_mode(self, db: Session, series: Series) -> tuple[str, str] | None:
         """(mode, why) from the first enabled plugin with a default for this series, else None."""
-        for p in self.enabled():
-            if not implements(p, "reading_mode"):
-                continue
+        for p in self._with_hook(db, "reading_mode", series.id):
             try:
                 found = p.reading_mode(Context(p, db), series)
             except Exception:
@@ -1796,9 +1935,7 @@ class PluginManager:
         return self._source_ids("metadata_order", db, series)
 
     def _source_ids(self, hook: str, db: Session, series: Series) -> list[str] | None:
-        for p in self.enabled():
-            if not implements(p, hook):
-                continue
+        for p in self._with_hook(db, hook, series.id):
             try:
                 found = getattr(p, hook)(Context(p, db), series)
             except Exception:
@@ -1861,10 +1998,14 @@ class PluginManager:
                     log.exception("Plugin %s failed in on_user_removed", p.id)
 
     def run_hook(self, db: Session, hook: str, *args: object) -> None:
-        """Call a hook on every enabled plugin; errors are logged, not raised."""
-        for p in self.enabled():
-            if not implements(p, hook):
-                continue
+        """Call a hook on every enabled plugin; errors are logged, not raised. One about a series or a book (the
+        first argument) only on the plugins that are on for it, except on_series_deleted: a plugin cleans up
+        what it saved, also where it's off now."""
+        from app.models import Book, Series
+
+        about = args[0] if args and hook != "on_series_deleted" else None
+        series_id = about.series_id if isinstance(about, Book) else about.id if isinstance(about, Series) else None
+        for p in self._with_hook(db, hook, series_id):
             try:
                 getattr(p, hook)(Context(p, db), *args)
             except Exception:
@@ -1910,12 +2051,40 @@ class PluginManager:
             finally:
                 self._queue.task_done()
 
+    @staticmethod
+    def _event_series(db: Session, event: str, args: tuple) -> list[int | None]:
+        """The series an event is about ([]: none, like a whole scan or an activity entry)."""
+        from app.models import Book, Series
+
+        if event == "on_books_added":
+            return [b["series"] for b in args[0]["books"]]
+        if event in ("on_page_read", "on_bookmark_changed"):
+            return [args[0]["series_id"]]
+        if event == "on_scan_finished":
+            if folder := args[0].get("folder"):
+                return [db.query(Series.id).filter(Series.folder_path == folder).limit(1).scalar()]
+            return [args[0].get("series_id")]
+        if event == "on_series_status_changed":
+            return [args[0]]
+        if event in ("on_book_started", "on_book_completed"):
+            return [db.query(Book.series_id).filter(Book.id == args[0]).scalar()]
+        return []
+
     def _run_event(self, event: str, args: tuple) -> None:
         from app.db import SessionLocal
         from app.models import Book, Series
 
+        with SessionLocal() as db:
+            off = self.off_for(db, self._event_series(db, event, args))
         for p in self.enabled():
             if not implements(p, event):
+                continue
+            books = None  # on_books_added: only the ones of the series it's on for
+            if event == "on_books_added":
+                books = [b for b in args[0]["books"] if p.id not in off.get(b["series"], ())]
+                if not books:
+                    continue
+            elif any(p.id in ids for ids in off.values()):  # about one series, and the plugin is off for it
                 continue
             with SessionLocal() as db:
                 if event in (
@@ -1925,7 +2094,8 @@ class PluginManager:
                     "on_bookmark_changed",
                     "on_scan_finished",
                 ):
-                    hook_args = (dict(args[0]),)  # a copy each: one plugin can't change another's
+                    # a copy each: one plugin can't change another's
+                    hook_args = ({**args[0], **({"books": books} if books is not None else {})},)
                 elif event == "on_series_status_changed":
                     series_id, old, new = args
                     series = db.get(Series, series_id)

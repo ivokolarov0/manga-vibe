@@ -1,0 +1,7 @@
+<!-- a plugin's page in Settings: the libraries it's used in (#649); they're picked in Settings → Libraries -->
+<div x-field class="setting-row used-in" x-show="plugin.per_library && $store.libraries.list.length > 1">
+  <span class="label"><span x-text="t('Used in')"></span>
+    <small x-text="$store.libraries.usedIn(plugin)"></small></span>
+  <a class="btn small" href="#/settings/shelves" x-text="t('Change')"
+     :aria-label="t('Change the libraries {plugin} is used in', { plugin: plugin.name })"></a>
+</div>

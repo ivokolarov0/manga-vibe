@@ -2915,6 +2915,29 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **What's matched already stays**, and is refreshed from its own source: it may be the owner's pick. Fix match offers the
   library's sources, but takes a link of any.
 
+## Plugins per library
+
+- **What's kept is the plugins that are off** (`shelf.plugins_off`, #649), so a new plugin and a new library start with
+  everything on. One that's uninstalled stays off, for when it's back.
+- **The Libraries plugin answers, the core asks** (`plugins_off()`, Plugin API 113): an SQL condition for each plugin, so
+  one query tells it for a whole page of cards, and the SDK's `plugin_series()` puts the same one in a plugin's own
+  queries. Several plugins may answer; #636 (libraries kept away from plugins) can use it too. With Libraries off,
+  every plugin is on everywhere.
+- **The core keeps a plugin away from a series** where it calls it (`enabled_for()`): buttons, dropdowns, fields, badges,
+  overlays, events, Home cards, and its markup on the series page and the cards, which isn't made at all there (not
+  just hidden: its components would still load things).
+- **Only `on_series_deleted` always comes**, so nothing is left behind of a series that's gone.
+- **A plugin says whether it can be limited** (`per_library`), else it's worked out: one that does a part of the app, or
+  has nothing about a series, isn't in the list. One that doesn't say, but has pages or work of its own, is listed with a
+  note that those may still include the library: the core can't change its queries.
+- **Metadata sources aren't in it**: they have their own list, and nothing is set in two places.
+- **A light novel reader still opens its books** where it's off: a book nobody can open would look broken.
+- **A plugin that's off somewhere keeps what it saved there**, unseen, until it's on again.
+- **Switching Optimize off for a library stops it there at once**, also in the middle of a book: replaced files can't be
+  brought back. The notification says why the rest stayed as it was.
+- **The page is told about switched-off plugins too** (`plugins_off`): one switched on later gets its markup without a
+  reload, on cards and series that are loaded already.
+
 ## Stop looking up metadata
 
 - **Stop empties the queue**, also of searches put off because their source is down, and ends the wait when no source

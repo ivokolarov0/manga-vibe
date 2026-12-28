@@ -135,6 +135,25 @@
           </template>
         </div>
       </div>
+      <!-- which plugins work with its series (#649) -->
+      <div class="lib-option" x-show="limitable.length">
+        <span class="lib-option-text"><span x-text="t('Plugins')"></span>
+          <small x-text="pluginsHint(sh)"></small></span>
+        <button type="button" class="btn small" :aria-expanded="String(pluginsOpen === sh.id)"
+                :aria-label="t('Plugins of {name}', { name: sh.name })"
+                @click="pluginsOpen = pluginsOpen === sh.id ? null : sh.id"
+                x-text="pluginsOpen === sh.id ? t('Done') : t('Choose…')"></button>
+      </div>
+      <template x-if="pluginsOpen === sh.id && limitable.length">
+        <div class="library-plugins" role="group" :aria-label="t('Plugins of {name}', { name: sh.name })">
+          <p class="muted" x-text="t('One that\'s off leaves this library\'s series alone; what it saved is kept. Metadata sources are picked above. A plugin about the whole app isn\'t listed.')"></p>
+          <template x-for="p in limitable" :key="p.id">
+            <label class="library-plugin"><span><span x-text="p.name"></span>
+                <small x-show="p.per_library === 'partly'" x-text="t('Its own pages, lists and background work may still include this library')"></small></span>
+              <input type="checkbox" class="switch" :checked="!sh.plugins_off.includes(p.id)" @change="setPlugin(sh, p, $event.target)"></label>
+          </template>
+        </div>
+      </template>
       <div class="lib-option">
         <span class="lib-option-text"><span x-text="t('Password')"></span>
           <small x-text="sh.has_password ? t('Asked for when the library is opened. Its series are hidden everywhere until then.')
