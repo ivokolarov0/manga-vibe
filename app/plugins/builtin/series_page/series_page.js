@@ -279,11 +279,12 @@ MangaVibe.onStart(() => {
         if (ok) this.split.open = false;
       },
 
-      // where reading goes on: the first file not finished, at its page; all read, the first again
+      // where reading goes on: the first file not finished, where it was left (the reader asks the server, this
+      // page may be out of date, #644); all read, the first again from its start
       get volNext() {
         const bs = this.vol?.books || [];
         const b = bs.find((x) => !x.completed) || bs[0];
-        return b ? { href: `#/read/${b.id}?page=${b.completed ? 0 : b.page || 0}`, b } : null;
+        return b ? { href: `#/read/${b.id}?page=${b.completed ? 0 : `${b.page || 0}&continue=book`}`, b } : null;
       },
       get volReadLabel() {
         const st = this.vol ? this.volState(this.vol) : "unread";

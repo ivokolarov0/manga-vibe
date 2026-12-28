@@ -6,6 +6,7 @@
      #/                   Home (rows of what's new)
      #/library?genre=..   library (filters in the URL)   #/series/12?tab=files  series page
      #/continue           continue reading               #/read/34?page=5       reader
+     #/read/34?page=5&continue=1  Continue: the newest place in the series; page only when the server can't say (#644)
      #/settings           settings                       #/settings/attention/gaps  needs attention, a list
      #/settings/plugin-mal_profile_sync  one plugin's settings page
      #/p/new-books        a plugin's own page (Plugin.pages, Plugin API 66)                            */
@@ -350,7 +351,8 @@ document.addEventListener("alpine:init", () => {
     if (!parts[0] && query) return location.replace(libraryAt(params));
     const view = parts[0] || "home";
     if (view === "read") Reader.open(+parts[1], params.get("page"),
-      lastView === "read" ? undefined : lastView !== null);  // next book: keep where the reader was opened from
+      lastView === "read" ? undefined : lastView !== null,  // next book: keep where the reader was opened from
+      params.get("continue"));
     else readerClosed(Reader.close());
     if (view !== lastView) {  // filter changes stay on the library: keep the sheet open
       app.sheet = null;

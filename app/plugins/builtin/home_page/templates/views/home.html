@@ -26,7 +26,7 @@
               <span x-text="t('Page {page} of {pages}', { page: fmtNum(c.continue.page + 1), pages: fmtNum(c.continue.page_count) })"></span>
             </div>
             <div class="hero-actions">
-              <a class="btn primary" :href="`#/read/${c.continue.book_id}?page=${c.continue.page}`">
+              <a class="btn primary" :href="`#/read/${c.continue.book_id}?page=${c.continue.page}&continue=1`">
                 <svg class="ic fill" aria-hidden="true"><use href="#i-play"/></svg>{{ t("Continue") }}</a>
               <a class="btn ghost" :href="'#/series/' + c.id">{{ t("Series page") }}</a>
             </div>
@@ -34,7 +34,7 @@
           <div class="hero-more" x-show="more.length">
             <span class="hero-more-title">{{ t("Also reading") }}</span>
             <template x-for="m in more" :key="m.id">
-              <a class="hero-mini" :href="`#/read/${m.continue.book_id}?page=${m.continue.page}`">
+              <a class="hero-mini" :href="`#/read/${m.continue.book_id}?page=${m.continue.page}&continue=1`">
                 <img :src="m.poster" alt="" loading="lazy">
                 <span class="hero-mini-text"><b x-text="m.title"></b>
                   <small x-text="m.continue.label + ' · ' + t('p{page}/{pages}', { page: m.continue.page + 1, pages: m.continue.page_count })"></small>

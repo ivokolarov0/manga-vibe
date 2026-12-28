@@ -131,6 +131,14 @@ setInterval(() => {}, 1000);  // AbortSignal.timeout alone doesn't keep Node run
   out.unread = await put({ page: 0, completed: false });
   out.unreadInReader = await put({ page: 0, completed: false, reader: true });
   out.waiting = [...stores.progress.values()].map((p) => p.page);
+  // sent when the page says so: it hears whether some still waits (the reader's Continue goes by it, #644)
+  const flush = () => new Promise((done) => on.message({ data: { flush: 7 }, source: { postMessage: done }, waitUntil() {} }));
+  out.flushDown = await flush();
+  server = fine;
+  out.flushUp = await flush();
+  server = says(502);
+  await open();
+  await put({ page: 4, reader: true });
   server = fine;  // back, though the worker doesn't know yet
   asked = [];
   out.unreadBack = await put({ page: 0, completed: false });

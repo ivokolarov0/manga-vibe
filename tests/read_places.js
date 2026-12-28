@@ -99,6 +99,15 @@ assert.deepEqual([s.unread_count, books[0].completed], [2, false]);
 s = page(), books = [book(1), book(2, { completed: true }), book(3, { error: "broken" }), book(4, { page: 6, label: "Ch 4", page_count: 9 })];
 P.series(s, books, [finished({ after: undefined })]);
 assert.deepEqual(s.continue, { book_id: 4, page: 6, label: "Ch 4", page_count: 9, started: true });
+// a Continue link from a page that's out of date (#644): the server's newest place in the series
+const opened = (more = {}) => ({ id: 1, page: 4, completed: false, after, continue: { book_id: 3, page: 6 }, ...more });
+assert.deepEqual(P.goesOn(opened(), "1"), { book_id: 3, page: 6 });
+assert.equal(P.goesOn(opened({ continue: null }), "1"), null);  // all read meanwhile
+// a volume's: in that book, or the one after it once it's finished
+assert.deepEqual(P.goesOn(opened(), "book"), { book_id: 1, page: 4 });
+assert.deepEqual(P.goesOn(opened({ completed: true }), "book"), after);
+// a copy saved for offline reading doesn't know: the link's own page
+for (const how of ["1", "book"]) assert.equal(P.goesOn(opened({ continue: undefined }), how), undefined);
 // another series' page (a reading list) isn't touched
 s = page(), books = [book(1)];
 P.series(s, books, [finished({ series_id: 8 })]);
