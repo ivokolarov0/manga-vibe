@@ -3,12 +3,15 @@
 
 {#- What shows while something waits for its first answer (#531): `waiting`, an Alpine expression that's true
     until it's here; `failed`, one with why the last try failed ("" while there's no error); `retry`, what Try
-    again runs. "Loading…" with the kit's spinner, or the error and Try again: never a spinner for ever. -#}
-{% macro loading_line(waiting, failed, retry) -%}
-<p class="muted loading-line" role="status" x-show="({{ waiting }}) && !({{ failed }})">{{ t("Loading…") }}</p>
-<p class="load-failed" role="alert" x-show="({{ waiting }}) && ({{ failed }})" x-cloak>
+    again runs. "Loading…" with the kit's spinner, or the error and Try again: never a spinner for ever.
+    `loading`: true while it's tried again (pageLoader() in js/loader.js): a spinner on the button, which only says
+    it's off, as it would lose the focus disabled. small: inline, in a row or a list. -#}
+{% macro loading_line(waiting, failed, retry, loading="false", small=False) -%}
+<p class="muted loading-line{{ ' small' if small }}" role="status" x-show="({{ waiting }}) && !({{ failed }})">{{ t("Loading…") }}</p>
+<p class="load-failed{{ ' small' if small }}" role="alert" x-show="({{ waiting }}) && ({{ failed }})" x-cloak>
   <span x-text="{{ failed }}"></span>
-  <button type="button" class="btn small" @click="{{ retry }}">{{ t("Try again") }}</button></p>
+  <button type="button" class="btn small" :class="{ busy: {{ loading }} }" :aria-disabled="{{ loading }}"
+          @click="{{ loading }} || {{ retry }}">{{ t("Try again") }}</button></p>
 {%- endmacro %}
 
 {#- The top bar's logo and name, a link to Home (.brand): the server's own from Settings → Display (#603), else
@@ -174,7 +177,7 @@
       </template>
     </div>
   </template>
-  <div class="notif-loading">{{ loading_line("!loaded", "failed", "load()") }}</div>
+  <div class="notif-loading">{{ loading_line("!loaded", "failed", "load()", "loading") }}</div>
   <div class="empty" x-show="loaded && !shown.length">
     <svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>
     <span x-text="t('Nothing new. What the app and your plugins tell you shows up here.')"></span>

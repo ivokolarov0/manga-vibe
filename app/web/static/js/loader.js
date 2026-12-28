@@ -7,10 +7,11 @@
      load() { return loader.load(this, (opts) => api("/api/…", opts), (answer) => { this.items = answer; }); }
 
    Only the newest load counts: an older one's answer or error that comes in after it is dropped. "Try again" is
-   the page's own load() once more. Loaded after common.js: uses its LOAD_TIMEOUT. */
+   the page's own load() once more. Where a store has more than one thing to load, the two get names of their own:
+   pageLoader({ loading: "adminLoading", failed: "adminError" }). Loaded after common.js: uses its LOAD_TIMEOUT. */
 "use strict";
 
-function pageLoader() {
+function pageLoader({ loading = "loading", failed = "failed" } = {}) {
   let newest = 0;  // the number of the newest load
   return {
     /* page: the store, as `this` in its methods (what is set on it is drawn). ask(opts): the request, or several in
@@ -21,19 +22,19 @@ function pageLoader() {
        answer was shown */
     async load(page, ask, show, fail) {
       const mine = ++newest, isNewest = () => mine === newest;
-      page.loading = true;
+      page[loading] = true;
       let answer;
       try {
         answer = await ask({ timeout: LOAD_TIMEOUT }, isNewest);
       } catch (e) {
         if (isNewest()) {
-          Object.assign(page, { loading: false, failed: e?.message || String(e) });
+          Object.assign(page, { [loading]: false, [failed]: e?.message || String(e) });
           fail?.(e);
         }
         return false;
       }
       if (!isNewest() || show(answer, isNewest) === false) return false;
-      Object.assign(page, { loading: false, failed: "" });
+      Object.assign(page, { [loading]: false, [failed]: "" });
       return true;
     },
   };

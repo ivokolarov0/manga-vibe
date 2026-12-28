@@ -174,7 +174,7 @@
               </div>
             </template>
 
-            {{ loading_line("!adminLoaded", "adminError", "load()") }}
+            {{ loading_line("!adminLoaded", "adminError", "load()", "adminLoading") }}
             <p class="muted plugin-empty" x-show="adminLoaded && !plugins.length && !pluginErrorCount">
               {{ t("No plugins installed.") }} <a href="#" @click.prevent="setPluginFilter('tab', 'get')">{{ t("Get plugins") }}</a></p>
             <p class="muted plugin-empty" x-show="plugins.length && !pview.groups.length">

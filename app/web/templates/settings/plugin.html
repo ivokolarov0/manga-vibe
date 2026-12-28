@@ -4,7 +4,7 @@
         <section class="plugin-page" x-show="section === 'plugin'">
           <template x-if="!plugin">
             <div>
-              {{ loading_line("!adminLoaded", "adminError", "load()") }}
+              {{ loading_line("!adminLoaded", "adminError", "load()", "adminLoading") }}
               <p class="muted" x-show="adminLoaded">{{ t("This plugin is not installed.") }}</p>
             </div>
           </template>

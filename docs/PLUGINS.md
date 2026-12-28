@@ -1642,7 +1642,8 @@ are is the app's and the plugins' ([Rows on the Home page](#rows-on-the-home-pag
 | `MangaVibe.home.` | |
 |---|---|
 | `sections` | the rows this person shows, in their order (`null` until loaded; the empty and hidden ones left out): `{ id, plugin, title, kind, layout, see_all, items }`. `kind` is `"series"` (`items` are cards, as `GET /api/series` gives them; Continue reading's with `continue`) or `"tiles"` (`{ id, title, subtitle, image, href, icon }`) |
-| `failed`, `load()` | why the last load failed, and load again |
+| `failed`, `load()` | why there are no rows (the first load failed), else `""`, and load again |
+| `loading` | a load is on its way, e.g. for a spinner on Try again: `failed` stays until it worked. Plugin API 119 |
 | `emptyText` | what to say when there's nothing to show (a plugin may say why, as on the library page) |
 | `openTile(event, row, item)` | open a tile (`@click`): the row's plugin's `home-tile` handler, else its `href` |
 | `addRow(query, name)` | a row of the person's own from a library query ([Rows people make](#rows-people-make)): a Promise of whether it was added. Plugin API 99 |
@@ -2006,7 +2007,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 118 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 119 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

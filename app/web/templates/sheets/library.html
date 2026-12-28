@@ -1,3 +1,4 @@
+{% from "ui/macros.html" import loading_line %}
   <!-- ============ filter sheet ============ -->
   <div class="sheet" x-data="sortSheet()" x-show="$store.app.sheet === 'sort'" x-cloak
        x-dialog="$store.app.sheet = null">
@@ -76,8 +77,7 @@
                         @click="toggle(k, n.name)">
                   <span x-text="n.name"></span> <span class="n" x-show="n.count" x-text="n.count"></span></button>
               </template>
-              <span class="muted loading-line small" role="status" x-show="!nameLists[k] && !shownNames(k).length"
-                    x-text="t('Loading…')"></span>
+              {{ loading_line("!nameLists[k] && !shownNames(k).length", "failed", "load()", "loading", small=True) }}
               <span class="muted" x-show="nameLists[k] && !shownNames(k).length"
                     x-text="nameQuery[k] ? t('No match.') : t('These appear once series have metadata.')"></span>
             </div>
@@ -140,7 +140,7 @@
               <button class="chip-btn" :class="tagState(tag.name)" @click="cycleTag(tag.name)">
                 <span x-text="tag.name"></span> <span class="n" x-text="tag.count"></span></button>
             </template>
-            <span class="muted loading-line small" role="status" x-show="!tagsLoaded && !genres.length">{{ t("Loading…") }}</span>
+            {{ loading_line("!tagsLoaded && !genres.length", "failed", "load()", "loading", small=True) }}
             <span class="muted" x-show="tagsLoaded && !genres.length">{{ t("Genres appear once series have metadata.") }}</span>
           </div>
         </div>

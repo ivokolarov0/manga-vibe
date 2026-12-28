@@ -258,6 +258,7 @@ document.addEventListener("alpine:init", () => {
     notifVersion: null,  // GET /api/notifications' version as last seen (refreshUnread compares it)
     att: null,           // the Needs attention lists' counts (loaded by refreshAttentionCount inside Settings)
     attPage: null,       // the open list's page: { list, page, pages, rows, ignored: with the ignored ones }
+    attLoading: false,   // they're on their way
     attError: "",        // why they couldn't be loaded (Needs attention says so while its page isn't here)
     showIgnored: false,
     sub: null,           // second part of the route, e.g. "display" in #/settings/display
@@ -391,7 +392,7 @@ document.addEventListener("alpine:init", () => {
     // the page the address asks for
     const attNow = attentionAsk(app);
     if (!attNow) app.attPage = null;
-    if (view !== "settings") Object.assign(app, { att: null, attError: "" });
+    if (view !== "settings") Object.assign(app, { att: null, attError: "", attLoading: false });
     else if (lastView !== "settings" || JSON.stringify(attNow) !== attBefore) refreshAttentionCount();
     app.query = view === "library" ? params.toString() : app.query;
     lastView = view;
@@ -428,50 +429,47 @@ document.addEventListener("alpine:init", () => {
   /* the badge polls a cheap count; every list's count only loads inside Settings, and rows only on Needs
      attention: the open list's page (issue #647). Of every library, whichever one the lists show (scopeParam):
      Needs attention has tabs of its own for them (issue #634) */
-  let attAsked = 0;  // the newest request: an older one's answer (another tab, another page) is dropped
-  let attLoading = null;
+  const attLoader = pageLoader({ loading: "attLoading", failed: "attError" });  // js/loader.js
+  let attNewest = null, attFor = "";  // the newest load, and what it asked for
   // done once the newest answer is in, also when that's a later call's: a row's buttons stay off until it's gone
   async function refreshAttentionCount() {
-    let mine = attLoading = loadAttention();
+    let mine = attNewest = loadAttention();
     await mine;
-    while (mine !== attLoading) await (mine = attLoading);
+    while (mine !== attNewest) await (mine = attNewest);
   }
   async function loadAttention() {
     const app = Alpine.store("app");
     if (!app.admin) return (app.attentionCount = 0);  // accounts: only admins fix what needs attention
     // a tab in the background asks nothing (the next minute's check in view brings it up to date)
     if (document.hidden) return;
-    const asked = ++attAsked;
-    try {
-      if (app.view === "settings") {
-        app.attError = "";
-        const ask = attentionAsk(app), ignored = app.showIgnored;
-        const { rows, page, pages, error, ...counts } = await api("/api/attention?counts=true"
-          + (ask ? `&list=${ask.list}&page=${ask.page}${ask.part ? `&part=${encodeURIComponent(ask.part)}` : ""}${ignored ? "&ignored=true" : ""}`
-            : ""), { timeout: LOAD_TIMEOUT });
-        if (asked !== attAsked || app.view !== "settings") return;  // Settings was left while it loaded, or asked again
-        app.att = counts;
-        app.attentionCount = counts.count;
-        if (!ask) return;
-        if (error) {  // only this list's plugin failed: the counts are fine
-          app.attPage = null;
-          app.attError = error;
-          return;
-        }
-        if (page !== ask.page) {  // past the end (e.g. its last row was fixed): the last page, in the address too
-          history.replaceState(history.state, "", attentionAddress(ask.list, page, ask.part));
-          app.params = { ...(ask.part && { part: ask.part }), ...(page > 1 && { page: String(page) }) };
-          app.sub2 = ask.list;  // the address may have had it as ?tab=
-        }
-        app.attPage = { list: ask.list, part: ask.part, page, pages, rows, ignored };
-      } else {
-        const { count } = await api("/api/attention/count");
-        if (asked === attAsked) app.attentionCount = count;
-      }
-    } catch (e) {
-      // Needs attention is waiting for its page: it says why, with Try again (not "Loading…" for a minute)
-      if (asked === attAsked && app.view === "settings") app.attError = e.message || String(e);
+    if (app.view !== "settings") {  // only the number on Settings: nothing says it's loading, or why it isn't here
+      await attLoader.load({}, (opts) => api("/api/attention/count", opts), ({ count }) => { app.attentionCount = count; });
+      return;
     }
+    const ask = attentionAsk(app), ignored = app.showIgnored, wanted = JSON.stringify([ask, ignored]);
+    if (wanted !== attFor) app.attError = "";  // that was about another list or page
+    attFor = wanted;
+    let listError = "";
+    const shown = await attLoader.load(app, (opts) => api("/api/attention?counts=true"
+      + (ask ? `&list=${ask.list}&page=${ask.page}${ask.part ? `&part=${encodeURIComponent(ask.part)}` : ""}${ignored ? "&ignored=true" : ""}`
+        : ""), opts), ({ rows, page, pages, error, ...counts }) => {
+      if (app.view !== "settings") return false;  // Settings was left while it loaded
+      app.att = counts;
+      app.attentionCount = counts.count;
+      if (!ask) return;
+      if (error) {  // only this list's plugin failed: the counts are fine
+        app.attPage = null;
+        listError = error;
+        return;
+      }
+      if (page !== ask.page) {  // past the end (e.g. its last row was fixed): the last page, in the address too
+        history.replaceState(history.state, "", attentionAddress(ask.list, page, ask.part));
+        app.params = { ...(ask.part && { part: ask.part }), ...(page > 1 && { page: String(page) }) };
+        app.sub2 = ask.list;  // the address may have had it as ?tab=
+      }
+      app.attPage = { list: ask.list, part: ask.part, page, pages, rows, ignored };
+    });
+    if (shown && listError) app.attError = listError;
   }
   queueMicrotask(async () => {
     await loadSettings().then((s) => s.me && (Alpine.store("app").me = s.me)).catch(() => {});
@@ -769,9 +767,11 @@ function agoTime(iso) {
    whether it's on the screen now, so a change made elsewhere ($store.app.notifDirty) loads them again. Opening one
    marks it read and follows its link. */
 function notifList(limit, onScreen) {
+  const loader = pageLoader();  // js/loader.js
   return {
     loaded: false,   // came once: until then "Loading…" (or why it failed)
-    failed: "",
+    loading: false,
+    failed: "",      // said, with Try again, only the first time
     items: [],
     categories: [],  // every category, [{ key, label, icon }], in the person's language
     muted: [],       // the categories this person doesn't get (the page's switches)
@@ -797,8 +797,7 @@ function notifList(limit, onScreen) {
       watchValue(() => this.$store.app.notifDirty, (v) => v !== this.mine && onScreen.call(this) && this.load());
     },
     async load() {
-      try {
-        const r = await api(`/api/notifications?limit=${limit}`);
+      await loader.load(this, (opts) => api(`/api/notifications?limit=${limit}`, opts), (r) => {
         this.items = r.items;
         this.categories = r.categories;
         this.muted = r.muted || [];
@@ -815,8 +814,7 @@ function notifList(limit, onScreen) {
           refreshUpdate();
         }
         this.loaded = true;
-        this.failed = "";
-      } catch (e) { this.failed = e.message || String(e); }  // the first time: said, with Try again
+      });
     },
     // tell the other one (panel or page). The version this one saw is old now: the poll's next answer is taken
     // as it is, not as a change
@@ -1445,28 +1443,40 @@ function libraryController() {
 /* ---------------- filter sheet ---------------- */
 
 function filterSheet() {
+  const loader = pageLoader();  // js/loader.js
   return {
     tags: [], tagQuery: "",
     get lib() { return this.$store.app.lib; },
     get groups() { return this.lib.groups; },
     open: { read: true },  // which groups are unfolded
-    asked: 0,  // the newest opening wins: closed and opened again in another library while a list is on its way
+    loading: false, failed: "",  // the lists below; the ones from the last time stay until the new ones are here
     init() {
-      this.$watch("$store.app.sheet", async (sheet) => {
+      this.$watch("$store.app.sheet", (sheet) => {
         if (sheet !== "filter") return;
-        const mine = ++this.asked;
         // unfold the groups that have something selected, so nothing chosen is hidden
         for (const [k] of this.groups) if (this.selected(k)) this.open[k] = true;
         for (const k of ["length", "letter"]) if (this.selected(k)) this.open[k] = true;
         for (const [k] of this.lib.dates) if (this.selected(k)) this.open[k] = true;
         for (const [k] of this.lib.names) if (this.selected(k)) this.open[k] = true;
-        this.loadNames(mine);
-        const tags = await api(`/api/tags?${scopeParam()}`).catch(() => this.tags);
-        if (mine !== this.asked) return;
-        this.tags = tags;
-        this.tagsLoaded = true;
-        for (const k of ["genres", "tags"]) if (this.selected(k)) this.open[k] = true;
+        this.load();
       });
+    },
+    // the genres and tags, and the names filters' lists: each shows as soon as it's here
+    load() {
+      return loader.load(this, (opts, isNewest) => {
+        const list = (url, show) => api(url, opts).then((x) => { if (isNewest()) show(x); });
+        return Promise.all([
+          list(`/api/tags?${scopeParam()}`, (tags) => {
+            this.tags = tags;
+            this.tagsLoaded = true;
+            for (const k of ["genres", "tags"]) if (this.selected(k)) this.open[k] = true;
+          }),
+          ...this.lib.names.map(([k, , source]) => {
+            if (!source) { this.nameLists[k] ??= []; return null; }  // nothing to ask: only the names chosen
+            return list(`${source}${source.includes("?") ? "&" : "?"}${scopeParam()}`, (names) => { this.nameLists[k] = names; });
+          }),
+        ]);
+      }, () => {});
     },
     // the first letter: in here since the library's bar has no button for it (#582)
     letters: LETTERS,
@@ -1476,14 +1486,6 @@ function filterSheet() {
     // the names filters' groups (Author): the names their source lists, the chosen ones first. Not there yet
     // (undefined): "Loading…"
     nameLists: {}, nameQuery: {},
-    loadNames(mine) {
-      return Promise.all(this.lib.names.map(async ([k, , source]) => {
-        if (!source) { this.nameLists[k] ??= []; return; }  // nothing to ask: only the names chosen
-        const sep = source.includes("?") ? "&" : "?";
-        const list = await api(`${source}${sep}${scopeParam()}`).catch(() => this.nameLists[k] || []);
-        if (mine === this.asked) this.nameLists[k] = list;
-      }));
-    },
     shownNames(k) {
       const q = (this.nameQuery[k] || "").toLowerCase(), on = getList(this.p, k);
       const all = this.nameLists[k] || [], known = new Set(all.map((n) => n.name));
@@ -2203,11 +2205,12 @@ function continueController() {
 function homeController() {
   const layer = ReadPlaces.layer(ReadPlaces.sections,  // with the reader's places on top (readerClosed)
     (rows) => rows.filter((r) => r.kind === "series").flatMap((r) => r.items));
+  const loader = pageLoader();  // js/loader.js
   return {
     sections: null,  // [{ id, plugin, title, kind ("series" | "tiles"), layout, see_all, items }]; null until loaded
-    failed: "",      // why the last load failed, else ""
+    loading: false,  // a load is on its way
+    failed: "",      // why there are no rows: the first load failed. Else "", also when a later one did (the rows stay)
     allHidden: false,  // the person hid every row (Settings → Display → Home page)
-    asked: 0,        // the number of the newest load: an older answer that comes in after it is dropped
     init() {
       const app = () => Alpine.store("app");
       watchValue(() => app().view, (v) => v === "home" && this.load());
@@ -2219,17 +2222,14 @@ function homeController() {
       if (Alpine.store("app").view !== "home") return;
       document.title = t("Home");
       const saving = unsaved;
-      const mine = ++this.asked;  // e.g. two library tabs picked quickly: only the last one's answer counts
-      try {
-        // everything the person may see, not the library picked on the Library page (no list scope): Home
-        // is across the libraries, its Libraries row opens one (a locked one stays out all the same)
-        // (tz: a row of the person's own may filter by day, as the library does)
-        const r = await api("/api/home" + (TIME_ZONE ? `?tz=${encodeURIComponent(TIME_ZONE)}` : ""));
-        if (mine !== this.asked || saving !== unsaved) return;
+      // everything the person may see, not the library picked on the Library page (no list scope): Home
+      // is across the libraries, its Libraries row opens one (a locked one stays out all the same)
+      // (tz: a row of the person's own may filter by day, as the library does)
+      await loader.load(this, (opts) => api("/api/home" + (TIME_ZONE ? `?tz=${encodeURIComponent(TIME_ZONE)}` : ""), opts), (r) => {
+        if (saving !== unsaved) return false;  // from before a save: another load follows (readerClosed)
         this.allHidden = !!r.all_hidden;
         this.show(layer.loaded(r.sections, unsaved));
-        this.failed = "";
-      } catch (e) { if (mine === this.asked && this.sections === null) this.failed = e.message; }
+      }, () => { if (this.sections !== null) this.failed = ""; });
     },
     show(sections) {
       // the same rows again (e.g. back from a series): left as they are, so nothing is drawn again
@@ -3909,6 +3909,7 @@ function settingsView() {
   let providerPending = 0;  // how many of them haven't answered yet
   let autoSaving = Promise.resolve(), autoPending = 0;  // the automatic backups' saves, likewise (saveAutoBackup)
   let cronTimer = null, cronSeq = 0;  // the automatic backups' cron expression, read as it's typed (readCron)
+  const adminLoader = pageLoader({ loading: "adminLoading", failed: "adminError" });  // js/loader.js
   return {
     // everything for an admin; for others (accounts) only their own pages (Reader...), not the app's
     get nav() {
@@ -4101,6 +4102,7 @@ function settingsView() {
     attCount,
     st: {}, libs: [], plugins: [], providers: [], pluginErrors: {}, pluginsMoved: [], pluginJobs: [], pageJobs: [],
     adminLoaded: false,  // the folders, plugins and sources came once (until then their pages say "Loading…")
+    adminLoading: false,
     adminError: "",      // why they couldn't be loaded the last time (their pages say so, with Try again)
     get safe() { return Alpine.store("app").safe; },
     scan: {}, scanText: "", scanTimer: null, metaText: "", timers: [],
@@ -4138,24 +4140,18 @@ function settingsView() {
         return emitPlugins("settings-open");
       }
       this.st = strings();
-      let libs, plug, providers;
-      this.adminError = "";
-      try {
-        [libs, plug, providers] = await Promise.all([api("/api/libraries"), api("/api/plugins"),
-          api("/api/metadata/providers"), emitPlugins("settings-open")]);
-      } catch (e) {
-        // e.g. no connection (offline reading: the personal pages still work): the admin pages say why, with
-        // Try again, instead of "Loading…" for ever (what's on screen from before stays)
-        this.adminError = e.message || String(e);
-        return;
-      }
-      Object.assign(this, { libs, providers, adminLoaded: true });
-      this.setPlugins(plug);
-      if (!this.avail.loaded) this.loadAvailable();  // asks the sources: not waited for
-      this.stop();
-      this.pollScan();
-      this.pollMeta();
-      this.pollPluginStatus();
+      // e.g. no connection (offline reading: the personal pages still work): the admin pages say why, with Try
+      // again, instead of "Loading…" for ever (what's on screen from before stays)
+      await adminLoader.load(this, (opts) => Promise.all([api("/api/libraries", opts), api("/api/plugins", opts),
+        api("/api/metadata/providers", opts), emitPlugins("settings-open")]), ([libs, plug, providers]) => {
+        Object.assign(this, { libs, providers, adminLoaded: true });
+        this.setPlugins(plug);
+        if (!this.avail.loaded) this.loadAvailable();  // asks the sources: not waited for
+        this.stop();
+        this.pollScan();
+        this.pollMeta();
+        this.pollPluginStatus();
+      });
     },
     stop() { this.timers.forEach(clearTimeout); this.timers = []; clearTimeout(this.statusTimer); },
     // the plugins' status lines (e.g. "Queue: 12 pages") stay live while a plugins page is open: asked
@@ -5066,21 +5062,19 @@ function settingsView() {
 /* ---------------- folder picker (folders inside the container) ---------------- */
 
 function folderPicker() {
+  const loader = pageLoader();  // js/loader.js
   return {
-    path: "", parent: null, dirs: [], error: "", busy: false,
-    loading: false, asked: 0,  // a folder's list is on its way; the newest ask wins (quick clicks)
+    path: "", parent: null, dirs: [], busy: false,
+    loading: false, failed: "",  // a folder's list is on its way, or why it isn't here: the one before it stays
+    wanted: "",                  // the folder asked for last, for Try again
     init() {
       this.$watch("$store.app.folderPicker", (open) => open && this.open(""));
     },
-    async open(path) {
-      const mine = ++this.asked;
-      this.error = "";
-      this.loading = true;
-      try {
-        const r = await api(`/api/folders?path=${encodeURIComponent(path)}`);
-        if (mine === this.asked) Object.assign(this, r);
-      } catch (e) { if (mine === this.asked) this.error = e.message; }
-      finally { if (mine === this.asked) this.loading = false; }
+    open(path) {
+      if (path !== this.wanted) this.failed = "";  // that was about another folder
+      this.wanted = path;
+      return loader.load(this, (opts) => api(`/api/folders?path=${encodeURIComponent(path)}`, opts),
+        ({ path: here, parent, dirs }) => Object.assign(this, { path: here, parent, dirs }));
     },
     get crumbs() {  // "/manga/Shoujo" -> ["/", "/manga", "/manga/Shoujo"]
       if (!this.path) return [];
