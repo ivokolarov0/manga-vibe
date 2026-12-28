@@ -2999,3 +2999,5 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   shown stays until a new answer is here, and a load that fails or takes too long says why. The pages move onto it one
   by one; Continue reading is the first, as it had no error at all (grey cards for good).
 - **A failed load over cards that are already there says nothing**, as on Home: they're still right, or nearly.
+  Another library's aren't, so those go as soon as it's picked (or locked), as on the library page.
+- **The error stays while it's tried again**, with a spinner on its button: hidden, the button would lose the focus.

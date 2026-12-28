@@ -28,7 +28,7 @@ async function loader() {
   assert.equal(await done, true);
   assert.deepEqual(state(), ["new", false, ""]);
 
-  // a failed one says why and leaves the data; trying again clears the error at once
+  // a failed one says why and leaves the data; the error stays until trying again worked
   a = request();
   done = l.load(page, () => a.promise, show);
   a.no(new Error("Too long"));
@@ -36,10 +36,14 @@ async function loader() {
   assert.deepEqual(state(), ["new", false, "Too long"]);
   a = request();
   done = l.load(page, () => a.promise, show);
-  assert.deepEqual(state(), ["new", true, ""]);
+  assert.deepEqual(state(), ["new", true, "Too long"]);
   a.ok("again");
   await done;
   assert.deepEqual(state(), ["again", false, ""]);
+
+  // the page turns an answer down (it will load again): still loading
+  assert.equal(await l.load(page, async () => "old news", () => false), false);
+  assert.deepEqual(state(), ["again", true, ""]);
 
   // late: an older load's answer or error changes nothing, before the newest is here or after it
   for (const late of ["ok", "no"]) {
@@ -69,7 +73,7 @@ async function continueReading() {
   const src = read("app.js"), from = src.indexOf("function continueController(");
   const to = src.indexOf("/* ---------------- home ---------------- */", from);
   assert.ok(from > 0 && to > from);
-  const app = { view: "continue" }, asked = [];
+  const app = { view: "continue", listKey: "A" }, asked = [];
   const make = new Function("ReadPlaces", "pageLoader", "Alpine", "document", "t", "scopeParam", "api",
     `let unsaved = []; ${src.slice(from, to)}
      return { page: continueController(), save: (places) => { unsaved = places; } };`);
@@ -107,7 +111,22 @@ async function continueReading() {
   save([{ series_id: 1 }]);
   asked[3].ok([]);
   await done;
-  assert.deepEqual([page.items.map((s) => s.id), page.loading], [[2, 1], false]);
+  assert.deepEqual([page.items.map((s) => s.id), page.loading], [[2, 1], true]);
+  save([]);
+  done = page.load();
+  asked[4].no(new Error("No connection"));
+  await done;
+  assert.deepEqual([page.items.map((s) => s.id), page.loading, page.failed], [[2, 1], false, "No connection"]);
+
+  // another library: the old one's cards and error go at once, also for the reader's places, and a failed load says so
+  app.listKey = "B";
+  done = page.load();
+  assert.deepEqual([page.items, page.loading, page.failed], [null, true, ""]);
+  page.showPlaces([]);
+  assert.equal(page.items, null);
+  asked[5].no(new Error("Too long"));
+  await done;
+  assert.deepEqual([page.items, page.loading, page.failed], [null, false, "Too long"]);
 }
 
 loader().then(continueReading).catch((e) => { console.error(e); process.exit(1); });

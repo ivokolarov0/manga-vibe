@@ -22,11 +22,13 @@
         </template>
       </div>
       <p class="sr-only" role="status" x-show="$store.continue.items === null && !$store.continue.failed">{{ t("Loading…") }}</p>
-      <!-- the first load failed; a later one leaves the cards that are here -->
+      <!-- the first load failed; a later one leaves the cards that are here. While it's tried again the button only
+           says it's off: disabled, it would lose the focus -->
       <div class="empty" role="alert" x-show="$store.continue.items === null && $store.continue.failed" x-cloak>
         <svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>
         <span x-text="t('Could not load Continue reading: {error}', { error: $store.continue.failed })"></span>
-        <button class="btn small" @click="$store.continue.load()">{{ t("Try again") }}</button>
+        <button class="btn small" :class="{ busy: $store.continue.loading }" :aria-disabled="$store.continue.loading"
+                @click="$store.continue.loading || $store.continue.load()">{{ t("Try again") }}</button>
       </div>
       <div class="empty" x-show="$store.continue.items && !$store.continue.items.length">
         <svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>

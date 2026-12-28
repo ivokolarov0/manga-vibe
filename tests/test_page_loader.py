@@ -20,4 +20,4 @@ def test_continue_reading_says_why_it_could_not_load(client):
     page = client.get("/").text
     assert page.index("/static/js/loader.js") < page.index("/static/js/app.js")
     assert "Could not load Continue reading: {error}" in page
-    assert '@click="$store.continue.load()"' in page
+    assert '@click="$store.continue.loading || $store.continue.load()"' in page
