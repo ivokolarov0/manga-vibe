@@ -1000,6 +1000,7 @@ Settings. Plugin API 11.
 | `settings` | a Settings page of your own: add it with `MangaVibe.settingsPage()` and show it with `x-show="section === '<key>'"` |
 | `page:<key>` | a page of your own at `#/p/<key>`, one of your `pages`: see [A page of its own](#a-page-of-its-own). Not inside a component of yours: give it `x-data`. Plugin API 66 |
 | `folder-row` | each folder in Settings → Library folders; `l` is the folder (`l.id`, `l.name`, `l.root_path`) |
+| `attention-tabs` | above Needs attention's lists: tabs for the parts your `attention_part()` splits it in. `part` is the open one (`""`: everything), `pickPart(key)` opens one, `partCount(key)` is how many problems it has (`partCount("")`: everything's). Show yours with `x-show="splitBy('<your id>')"`: only one plugin splits the page. Plugin API 114 |
 | `attention-note` | under the explanation of a Needs attention list |
 | `plugin-page` | each plugin's page in Settings, after its On switch; `plugin` is its entry in `GET /api/plugins`. Plugin API 113 |
 | `sheets` | the end of the page: sheets and dialogs of your own. Open one with `$store.app.sheet = "<name>"` and show it with `x-show="$store.app.sheet === '<name>'"`. Not inside a component: give it `x-data` |
@@ -1045,7 +1046,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `showLibrary(params)` | show the library page with these filters |
 | `on(pluginId, event, fn)` | listen to the app (events below); only while your plugin is on |
 | `worksOn(pluginId, item)` | whether the plugin is on for this series' library (see [Off for some libraries](#off-for-some-libraries)). `item`: a series (the page's or a card's), a book (`GET /api/books/<id>`) or `reader.where()`. Plugin API 113 |
-| `setListScope(pluginId, params)` | query parameters for every list's API call (grid, tags, Continue, Needs attention), e.g. `{ shelf: 3 }`, for your `series_filter()` to read. The lists reload. Taken away when the plugin is switched off |
+| `setListScope(pluginId, params)` | query parameters for every list's API call (grid, tags, Continue), e.g. `{ shelf: 3 }`, for your `series_filter()` to read. The lists reload. Taken away when the plugin is switched off. Needs attention and its count don't have them since Plugin API 114: see `attention_part()` |
 | `listScope()` | what every plugin adds to the lists' API calls (above), as `URLSearchParams`, e.g. `shelf=3`: send it with a call of your own that should see the same series (the Random manga plugin picks from the library shown). Plugin API 28 |
 | `listsChanged()` | the same lists show something else now (e.g. a library was unlocked): they reload |
 | `settingsPage(pluginId, key, label, icon, at, { personal, category })` | a page of your own in Settings at `#/settings/<key>`, at place `at` among the pages (0: first). `icon` is the name of a built-in icon (`"users"`, see Icons below) or any character, e.g. an emoji. `category`: the card on Settings' overview it's listed in (see [Settings' categories](#settings-categories)), Plugins when left out. Call it in `start`; it goes away when the plugin is switched off |
@@ -1100,6 +1101,7 @@ files of their own and read them in (the saved searches plugin does).
 | `metadata_order(ctx, series)` | the order those sources are tried in, the main one first, e.g. `["mangaupdates", "anilist"]`. Only the order: an id that is not used or not installed does nothing, and the ones left out go after these, in the order of Settings → Metadata. `None`: no opinion (that order). The first plugin with an answer wins. Searches from then on follow it; what is matched stays. `metadata_sources` in `GET /api/series/<id>` is in this order. The Libraries plugin uses it for each library's own order. Plugin API 112 |
 | `book_neighbours(ctx, book, request)` | the books before and after `book` when the reader follows an order of yours (Plugin API 59): the reader opened with `#/read/<id>?list=5` asks with `request.query_params` holding `list=5`. Return `None` (the series' order) or `{ "prev": Book \| None, "next": Book \| None, "keep": "list=5", "label": "the reading list Monogatari" }`, only books this request may see (`visible_series(ctx.db, request)`): the reader's next and previous buttons and the end card go there, keep `keep` on those books' addresses, and the end card names `label`. `GET /api/books/<id>?<params>` gives them as `next`, `prev`, `keep` and `follows`. The built-in Collections plugin's reading lists use it |
 | `plugins_off(ctx)` | the series some plugins leave alone: `{plugin id: an SQL condition on models.Series}`, true for the ones that plugin is off for (see [Off for some libraries](#off-for-some-libraries)). Every plugin's answer counts. The Libraries plugin uses it. Keep it fast. Plugin API 113 |
+| `attention_part(ctx)` | splits Settings → Needs attention in parts, e.g. a tab for each library: an SQL expression on `models.Series` for the part a series is in (an id or a short name, NULL: none), or `None` not to split it. The first plugin with an answer wins. Draw the tabs in the `attention-tabs` slot. The Libraries plugin uses it. Plugin API 114 |
 | `series_info(ctx, series)` | a dict sent with the series page as `plugin_data[<id>]` |
 | `on_start(ctx)` | at app start, after Reload plugins and when switched on |
 | `can_switch_off(ctx)` | a reason it can't be switched off now (shown to the owner), or `None` |
@@ -1797,6 +1799,12 @@ rows without the ignored ones), `ignored_counts` and `count` (the badge); with `
 page of that list: `rows`, `page`, `pages` and `total` (`size=` sets about how many rows a page has, at most 200;
 `ignored=true` includes the ignored ones; `error` says why when its rows could not be made).
 
+With more than one library (or another plugin's `attention_part()`, Plugin API 114) both answers have `parts` too:
+`{"3": {"count", "counts", "ignored_counts"}}`, each library's own numbers, and `part=3` gives only that library's rows
+(refused without `list` or `counts`). `parts_by` is the id of the plugin that splits them.
+A row is in the part of its `series_id`; one about several series has `series_ids` instead (in the index too) and is in
+each one's. A row with neither is only there while everything is shown.
+
 ### The saved-searches job
 
 Plugin API 22. **Saved searches** (the Saved button on the library page), a shared job. The list is the
@@ -1980,7 +1988,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js` and `common.js`
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 113 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 114 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

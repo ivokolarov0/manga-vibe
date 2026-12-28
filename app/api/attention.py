@@ -6,7 +6,8 @@ A plugin doing the job gives:
 - `attention_lists`: [{key, label, help, alert, view}]. alert: its rows count towards the badge on Settings.
   view: its template, templates/attention/<view>.html in the plugin (else a plain list).
 - `attention_rows(ctx, key, request)`: the rows of one list, of the series the request may see. Each row a
-  dict; `key` (a string like "err:12") lets the owner ignore it, `series` sorts it.
+  dict; `key` (a string like "err:12") lets the owner ignore it, `series` sorts it, `series_id` (or `series_ids`)
+  says which library's tab it's under.
 - optionally `attention_count(ctx, key, request, ignored)`: the badge's share, cheaper than the rows.
 - optionally `attention_index(ctx, key, request)` and `attention_details(ctx, key, request, rows)` (Plugin API
   111, issue #647): every row in short, then one page's rows in full. Without them the core cuts the whole
@@ -26,9 +27,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.common import Route
+from app.api.filters import visible_series
 from app.contracts import AttentionCounter, AttentionList, AttentionPager
 from app.db import get_db, get_setting, set_setting
 from app.i18n import t
+from app.models import Series
 from app.plugins import Context, Plugin, manager as plugins
 from app.users import manage
 
@@ -136,6 +139,7 @@ def attention(
     only: str = Query("", alias="list", max_length=40),
     page: int = Query(1, ge=1),
     size: int = Query(PAGE_ROWS, ge=1, le=200),
+    part: str = Query("", max_length=40),
     db: Session = Depends(get_db),
 ) -> dict:
     """Every list's rows, of the series the request may see (e.g. one library, never a locked one): the
@@ -143,9 +147,15 @@ def attention(
     `lists` describes them, `count` is the badge, `ignored_counts` how many each list hides.
     With counts=true no rows, but `counts`: how many each list has, without the ignored ones. With
     list=<key> that too, and one page of that list (issue #647): `rows`, `page` (the last one when the page
-    asked for is past the end), `pages` and `total`; and `error`, why, when its rows couldn't be made."""
+    asked for is past the end), `pages` and `total`; and `error`, why, when its rows couldn't be made.
+    Both have `parts` too when a plugin splits the page (Plugin.attention_part(), e.g. in libraries; issue #634):
+    each part with rows -> its own `count`, `counts` and `ignored_counts` (without the lists it has no rows in).
+    `parts_by` is that plugin's id. part=<one of them> gives only its rows; the other numbers stay everything's. It's
+    refused without counts or list: that answer has everything."""
     if counts or only:
-        return _paged(request, db, only, page, size, ignored)
+        return _paged(request, db, only, page, size, ignored, part)
+    if part:
+        raise HTTPException(400, "part needs list or counts")
     skip = _ignored(db)
     out: dict = {}
     hidden: dict[str, int] = {}
@@ -165,11 +175,30 @@ def attention(
     return out
 
 
-def _paged(request: Request, db: Session, only: str, page: int, size: int, ignored: bool) -> dict:
+def _parts_of_series(request: Request, db: Session) -> tuple[str, dict[int, str]]:
+    """(the plugin that splits the page, {series id: the part it's in}), of the series this request may see;
+    ("", {}) when nothing splits it."""
+    split = plugins.attention_part(db)
+    if split is None:
+        return "", {}
+    by, column = split
+    found = db.query(Series.id, column).filter(*visible_series(db, request))
+    return by, {sid: str(part) for sid, part in found if part is not None}
+
+
+def _parts_of_row(row: dict, part_of: dict[int, str]) -> set[str]:
+    """The parts a row is in: its series', or with several (`series_ids`) each one's."""
+    ids = row.get("series_ids") or [row.get("series_id")]
+    return {part_of[sid] for sid in ids if sid in part_of}
+
+
+def _paged(request: Request, db: Session, only: str, page: int, size: int, ignored: bool, part: str) -> dict:
     lists = attention_lists()
     if only and only not in {spec["key"] for _, spec in lists}:
         raise HTTPException(404, "There's no such list")
     skip = _ignored(db)
+    split_by, part_of = _parts_of_series(request, db)
+    parts: dict[str, dict] = {}
     counts: dict[str, int] = {}
     hidden: dict[str, int] = {}
     opened: dict = {}
@@ -178,9 +207,18 @@ def _paged(request: Request, db: Session, only: str, page: int, size: int, ignor
         rows = attention_index(p, spec, db, request)
         kept = [r for r in rows if r.get("key") not in skip]
         counts[key], hidden[key] = len(kept), len(rows) - len(kept)
+        for row in rows:
+            for x in _parts_of_row(row, part_of):
+                one = parts.setdefault(x, {"count": 0, "counts": {}, "ignored_counts": {}})
+                hides = row.get("key") in skip
+                its = one["ignored_counts" if hides else "counts"]
+                its[key] = its.get(key, 0) + 1
+                one["count"] += bool(spec["alert"] and not hides)
         if key != only:
             continue
         shown = rows if ignored else kept
+        if part and split_by:
+            shown = [r for r in shown if part in _parts_of_row(r, part_of)]
         pages = pages_of(shown, size)
         page = min(page, max(1, len(pages)))
         full = _details(p, spec, db, request, pages[page - 1]) if pages else []
@@ -201,6 +239,7 @@ def _paged(request: Request, db: Session, only: str, page: int, size: int, ignor
         "counts": counts,
         "ignored_counts": hidden,
         "lists": [_info(spec) for _, spec in lists],
+        **({"parts": parts, "parts_by": split_by} if split_by else {}),
         **opened,
     }
 

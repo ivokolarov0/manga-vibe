@@ -1510,6 +1510,7 @@ the same as a string. The names are listed in [PLUGINS.md](PLUGINS.md#icons).
 | `settings` | a Settings page of your own |
 | `page:<key>` | a page of your own at `#/p/<key>`, one of your `pages` (see above) |
 | `folder-row` | each folder in Settings → Library folders |
+| `attention-tabs` | above Needs attention's lists: tabs for the parts of `attention_part()` |
 | `attention-note` | under a Needs attention list's explanation |
 | `plugin-page` | each plugin's page in Settings (`plugin` is the plugin) |
 | `topbar` | the top bar, before Settings |
@@ -1594,7 +1595,7 @@ every library that has a password.
 ### A parameter for every list
 
 `MangaVibe.setListScope(pluginId, params)` adds query parameters to every list's request (the grid, tags,
-Continue, Needs attention), for your `series_filter` to read.
+Continue), for your `series_filter` to read.
 
 ```js
 // Every list asks with ?only=favorites from now on
@@ -1917,6 +1918,27 @@ class NoYearPages(Plugin):
 
     def attention_details(self, ctx, key, request, rows):
         return [{**r, "text": ctx.db.get(Series, r["series_id"]).folder_path} for r in rows]
+```
+
+`attention_part` splits the page in parts, each with its own counts (Plugin API 114), as Libraries does. The first
+plugin with an answer wins (Libraries only has one with two libraries or more). The tabs are yours, in the
+`attention-tabs` slot, shown while your plugin is the one that splits the page: `splitBy('<id>')`.
+
+```python
+# Tabs for manga and manhwa in Needs attention
+from app.plugins import Plugin
+from app.plugins.sdk import Series
+
+class ByCountry(Plugin):
+    id = "attention-by-country"
+    html = {"attention-tabs": """<div class="segmented" x-choice aria-label="Country"
+        x-show="splitBy('attention-by-country')">
+      <template x-for="[key, name] in [['', 'All'], ['JP', 'Manga'], ['KR', 'Manhwa']]" :key="key">
+        <button :class="{ on: part === key }" @click="pickPart(key)" x-text="`${name} ${partCount(key)}`"></button>
+      </template></div>"""}
+
+    def attention_part(self, ctx):
+        return Series.country_of_origin
 ```
 
 ### Saved searches: `saved-searches`

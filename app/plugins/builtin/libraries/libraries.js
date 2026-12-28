@@ -1,6 +1,6 @@
 /* Libraries (built-in plugin, see __init__.py): Manga, Comics... The home screen's tabs pick one (or
-   All); the library grid, filters, Continue reading and Needs attention follow it (shelf=<id> on their
-   API calls, MangaVibe.setListScope). The address of the library and of Continue says which one it is
+   All); the library grid, filters and Continue reading follow it (shelf=<id> on their API calls,
+   MangaVibe.setListScope). Needs attention has its own tabs (attention_tabs.html). The address of the library and of Continue says which one it is
    (#/library?shelf=3; #645). A library with a password asks for it first; the server then lets
    this browser in for a while (a cookie), until "Lock now" or a new tab. Uses window.MangaVibe (app.js). */
 MangaVibe.onStart(() => {
@@ -72,6 +72,8 @@ MangaVibe.onStart(() => {
         : on.map((s) => s.name).join(", ") || MV.t("No library");
     },
     get showAll() { return this.list.length > 1; },
+    // one of several, and not locked: Needs attention can show it by itself (attention_tabs.html)
+    isOpen(id) { return this.showAll && this.list.some((s) => s.id === id && !s.locked); },
     // unlocked libraries with a password: "Lock now" locks them again
     get anyOpen() { return this.list.some((s) => s.has_password && !s.locked); },
 
@@ -498,6 +500,15 @@ MangaVibe.onStart(() => {
   Alpine.effect(() => {
     const app = Alpine.store("app");
     if (LISTS.includes(app.view) && app.params && store.list.length) queueMicrotask(followAddress);
+  });
+  /* Needs attention shows one library and the counts just loaded don't have it: nothing to fix there, or it was locked
+     meanwhile (in another tab, or after its hours). The list of libraries says which; a locked one then makes way for
+     All (attention_tabs.html). In a microtask, so only new counts or another address run this again */
+  Alpine.effect(() => {
+    const { view, sub, params, att } = Alpine.store("app");
+    if (view === "settings" && sub === "attention" && params.part && att?.parts_by === ID && !att.parts[params.part]) {
+      queueMicrotask(() => store.load().catch(() => {}));
+    }
   });
   // the menu's Library and Continue (and other links to just the page) with the library in them at once: pressed
   // on that page they'd else add the same address again, and Back would seem to do nothing

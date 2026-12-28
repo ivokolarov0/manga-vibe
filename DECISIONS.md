@@ -552,8 +552,8 @@ Choices made where the spec was open. Newest at the bottom.
   (`app/direction.py`). Right to left stays gone (see above), so it's only Pages or Vertical.
 - **Home screen tabs.** The libraries are tabs above the library grid and Continue (with + to add one).
   With one library it's picked and "All" is left out; with more, "All" comes first and the last pick is
-  remembered in the browser. The grid, filters, tag counts, Continue reading and Needs attention follow
-  the pick (`shelf=` on the API).
+  remembered in the browser. The grid, filters, tag counts and Continue reading follow the pick
+  (`shelf=` on the API). Needs attention has its own tabs (#634).
 
 ## Library passwords
 
@@ -2469,6 +2469,18 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   series alone has more.
 - **Page buttons are a step back, tabs aren't**, as on the library page. A page past the end shows the last one.
 - **`GET /api/attention` without the new parameters answers as before**, for other clients.
+- **A row for the libraries above the lists** (issue #634, Plugin API 114): All, then each library with its count. It
+  doesn't follow the library picked on the home screen, nor change it: it was easy to miss that something was hidden.
+  All is what opens; a picked one is in the address (`?part=3`), so a reload and Back keep it.
+- **A library's number is its red one**: only the lists that are problems, without ignored rows. The red number on
+  Settings is All's, so it no longer depends on a pick made elsewhere.
+- **One request counts every library.** The rows are found once and shared out by their series, not asked for per
+  library. That also keeps a "same match" group with series in two libraries whole, and under both: filtered by library
+  first, neither would have it. So All can be less than the libraries together.
+- **The split is a plugin's** (`attention_part()`, the `attention-tabs` slot), as libraries are. The row is a frame of
+  buttons, not a second row of underlined tabs, so the two are easy to tell apart.
+- **A locked library shows a lock, not a number**, and asks for its password when picked. An address with a library that's
+  locked or gone shows All.
 
 ## Plugin pages of their own, outside Settings (issue #434, Plugin API 66)
 

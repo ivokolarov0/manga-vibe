@@ -251,6 +251,8 @@ SLOTS = {
     "continue-top": "the Continue reading page, above its grid",
     "settings": "Settings' pages: a plugin's own (MangaVibe.settingsPage), shown with section === '<key>'",
     "folder-row": "each folder in Settings → Library folders (can use l: the folder)",
+    "attention-tabs": "above Needs attention's lists: tabs for its parts (attention_part(); part, pickPart(key), "
+    "partCount(key))",
     "attention-note": "under the explanation of a Needs attention list",
     "plugin-page": "a plugin's page in Settings, after its On switch (can use plugin: its entry in GET /api/plugins)",
     "sheets": "the end of the page, for sheets and dialogs of the plugin's own",
