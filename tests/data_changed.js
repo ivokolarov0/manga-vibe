@@ -25,6 +25,7 @@ async function flush() {
 const { dataChanged, onDataChanged, watchValue } = new Function("Alpine",
   `${read("changes.js")}; return { dataChanged, onDataChanged, watchValue };`)(Alpine);
 
+const pageLoader = new Function("LOAD_TIMEOUT", `${read("loader.js")}; return pageLoader;`)(1);
 const asked = [];
 const api = (url) => new Promise((ok, no) => asked.push({ url, ok, no }));
 const settings = { title_language: "english" };
@@ -45,10 +46,10 @@ async function signal() {
 }
 
 async function library() {
-  const make = new Function("Alpine", "watchValue", "onDataChanged", "settings", "api", "document", "innerHeight",
-    `const PAGE_SIZES = [], VISIT_SEED = "1", TIME_ZONE = "", LOAD_TIMEOUT = 1, lib = () => ({ sortInfo: {}, dates: [] }), scopeEntries = () => [];
+  const make = new Function("Alpine", "watchValue", "onDataChanged", "settings", "api", "document", "innerHeight", "pageLoader",
+    `const PAGE_SIZES = [], VISIT_SEED = "1", TIME_ZONE = "", lib = () => ({ sortInfo: {}, dates: [] }), scopeEntries = () => [];
      ${part("function libraryController(", "/* ---------------- filter sheet")}; return libraryController();`);
-  const page = make(Alpine, watchValue, onDataChanged, settings, api, { getElementById: () => null }, 0);
+  const page = make(Alpine, watchValue, onDataChanged, settings, api, { getElementById: () => null }, 0, pageLoader);
   page.endSelect = () => {};
   page.init();
   await flush();
@@ -109,9 +110,9 @@ async function library() {
 
 async function series() {
   const Bookcase = { DEFAULTS: {}, look: () => ({}) };
-  const make = new Function("Alpine", "onDataChanged", "settings", "Bookcase", "window",
+  const make = new Function("Alpine", "onDataChanged", "settings", "Bookcase", "window", "pageLoader",
     `${part("function seriesController(", "    show(id, tab) {")} }; }; return seriesController();`);
-  const page = make(Alpine, onDataChanged, settings, Bookcase, { addEventListener() {} });
+  const page = make(Alpine, onDataChanged, settings, Bookcase, { addEventListener() {} }, pageLoader);
   let shown = 0, reloads = 0;
   Object.assign(page, { show: () => shown++, reload: () => reloads++, loadedFor: "7|" });
   page.init();
