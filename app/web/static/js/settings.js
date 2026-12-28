@@ -14,6 +14,7 @@ function settingsView() {
   let autoSaving = Promise.resolve(), autoPending = 0;  // the automatic backups' saves, likewise (saveAutoBackup)
   let cronTimer = null, cronSeq = 0;  // the automatic backups' cron expression, read as it's typed (readCron)
   const adminLoader = pageLoader({ loading: "adminLoading", failed: "adminError" });  // js/loader.js
+  const availLoader = pageLoader({ loading: "availBusy", failed: "availError" });
   return {
     // everything for an admin; for others (accounts) only their own pages (Reader...), not the app's
     get nav() {
@@ -942,7 +943,7 @@ function settingsView() {
     },
     // ---- Settings → Plugins → Get plugins: what the plugin sources list ----
     avail: { loaded: false, sources: [], plugins: [] },
-    availBusy: false, availInstalling: "", newSource: "",
+    availBusy: false, availError: "", availInstalling: "", newSource: "",
     // the sources' plugins that match the search; not installed ones first
     get availList() {
       const q = this.pf.qGet.trim().toLowerCase();
@@ -1002,19 +1003,22 @@ function settingsView() {
       return `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">`
         + `<path class="dim" d="M0 0H100V100H0z${holes}"/>${rings}</svg>`;
     },
+    // without the loader's time limit: the server asks GitHub for each source, which may take longer
     async loadAvailable(refresh = false) {
-      this.availBusy = true;
-      try {
-        this.avail = { loaded: true, ...await api(`/api/plugins/available${refresh ? "?refresh=1" : ""}`) };
-        if (refresh) {
-          const bad = this.avail.sources.filter((s) => s.error);
-          toast(bad.length ? `${bad[0].name}: ${bad[0].error}` : t("Plugin sources refreshed"), bad.length ? 8000 : 3000,
-                bad.length ? "error" : "");
-        }
-      } catch (e) {
-        this.avail.loaded = true;
-        if (refresh) toast(e.message, 6000, "error");
-      } finally { this.availBusy = false; }
+      await availLoader.load(this, () => api(`/api/plugins/available${refresh ? "?refresh=1" : ""}`), (answer) => {
+        this.avail = { loaded: true, ...answer };
+        if (!refresh) return;
+        const bad = this.avail.sources.filter((s) => s.error);
+        toast(bad.length ? `${bad[0].name}: ${bad[0].error}` : t("Plugin sources refreshed"), bad.length ? 8000 : 3000,
+              bad.length ? "error" : "");
+      }, (e) => { if (refresh) toast(e.message, 6000, "error"); });
+    },
+    // why Get more has no plugins to show: the list didn't come, or the server couldn't read the sources. "" when
+    // it has some (Sources & setup says which source has a problem then), or when they really list none
+    get availWhy() {
+      if (!this.avail.loaded) return this.availError;
+      if (this.avail.plugins.length) return "";
+      return this.avail.sources.filter((s) => s.error).map((s) => `${s.name}: ${s.error}`).join(" · ");
     },
     async addSource() {
       const url = this.newSource.trim();

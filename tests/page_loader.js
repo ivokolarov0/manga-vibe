@@ -395,4 +395,45 @@ async function attention() {
   assert.deepEqual([done, app.attPage.rows, app.attentionCount], [true, [9], 9]);
 }
 
-loader().then(continueReading).then(library).then(series).then(home).then(dialogs).then(attention).catch((e) => { console.error(e); process.exit(1); });
+// Settings → Plugins → Get more: why there are no plugins, when that's not because the sources list none
+async function pluginSources() {
+  const src = read("settings.js"), from = src.indexOf("    async loadAvailable("), to = src.indexOf("    async addSource(", from);
+  assert.ok(from > 0 && to > from);
+  const asked = [], said = [];
+  const page = new Function("availLoader", "api", "toast", "t",
+    `return { avail: { loaded: false, sources: [], plugins: [] }, availBusy: false, availError: "", ${src.slice(from, to)} };`)(
+    pageLoader({ loading: "availBusy", failed: "availError" }),
+    (url, opts) => { const r = request(); asked.push({ ...r, url, opts }); return r.promise; }, (s) => said.push(s), (s) => s);
+
+  // the list doesn't come, and the server may take its time
+  page.loadAvailable();
+  assert.equal(asked[0].opts, undefined);
+  asked[0].no(error("No connection"));
+  await settle();
+  assert.deepEqual([page.avail.loaded, page.availWhy, page.availBusy], [false, "No connection", false]);
+
+  // it comes, but the server couldn't read a source
+  page.loadAvailable();
+  asked[1].ok({ sources: [{ name: "MangaVibe", error: "GitHub can't be reached" }, { name: "Mine", error: null }], plugins: [] });
+  await settle();
+  assert.deepEqual([page.avail.loaded, page.availWhy], [true, "MangaVibe: GitHub can't be reached"]);
+
+  // with plugins from another one there's something to show; and sources that list none aren't a problem
+  page.loadAvailable(true);
+  asked[2].ok({ sources: [{ name: "MangaVibe", error: "GitHub can't be reached" }], plugins: [{ id: "a" }] });
+  await settle();
+  assert.deepEqual([asked[2].url, page.availWhy, said], ["/api/plugins/available?refresh=1", "", ["MangaVibe: GitHub can't be reached"]]);
+  page.loadAvailable(true);
+  asked[3].ok({ sources: [{ name: "MangaVibe", error: null }], plugins: [] });
+  await settle();
+  assert.equal(page.availWhy, "");
+
+  // a refresh that fails leaves what's there, with a message
+  page.avail.plugins = [{ id: "a" }];
+  page.loadAvailable(true);
+  asked[4].no(error("No connection"));
+  await settle();
+  assert.deepEqual([page.avail.plugins.length, page.availWhy, said.at(-1)], [1, "", "No connection"]);
+}
+
+loader().then(continueReading).then(library).then(series).then(home).then(dialogs).then(attention).then(pluginSources).catch((e) => { console.error(e); process.exit(1); });

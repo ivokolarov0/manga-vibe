@@ -3016,8 +3016,8 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   for. Unlike Home it says so, as the load mostly follows something the person just did.
 - **The library has one loader for its page, the next cards and the reload after reading**, so the newest of them counts
   and none can add cards to another's. A reload that fails is tried again the next time the library shows.
-- **The plugin sources (Settings → Plugins → Get more) aren't on it**: the server asks GitHub for them, which may take
-  longer than the loader waits.
+- **The plugin sources (Settings → Plugins → Get more) load without its time limit**: the server asks GitHub for them,
+  which may take longer than the loader waits.
 - **`app.js` is split by page, as plain scripts** (no modules, no build step): the markup calls the components by name,
   which needs them global, and plugins count on `window.MangaVibe` being there before their own scripts run. Where older
   notes here say app.js, the header of `app.js` says which script has it now.

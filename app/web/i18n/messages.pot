@@ -1351,6 +1351,10 @@ msgstr ""
 msgid "Could not load the library: {error}"
 msgstr ""
 
+#: app/web/templates/settings/plugins.html
+msgid "Could not load the plugin sources: {error}"
+msgstr ""
+
 #: app/web/static/js/library.js app/web/static/js/series.js
 msgid "Could not save the view: {error}"
 msgstr ""
@@ -7203,7 +7207,7 @@ msgstr ""
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/plugins.html app/web/templates/ui/macros.html
 msgid "Try again"
 msgstr ""
 
