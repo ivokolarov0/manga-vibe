@@ -3,19 +3,19 @@
 import json
 import logging
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
-from sqlalchemy import ColumnElement, true, update
+from sqlalchemy import ColumnElement, func, true, update
 from sqlalchemy.orm import Session
 
 from app import config
 from app.db import get_setting
 from app.i18n import t
-from app.metadata import http, matcher, rating
-from app.models import Link, Series, SeriesMeta, SeriesTag, Tag
+from app.metadata import combine, http, matcher, rating
+from app.models import Link, Series, SeriesMeta, SeriesSource, SeriesTag, Tag
 from app.plugins import Candidate, Context, Plugin, manager as plugins
-from app.posters import PosterError, save_poster_bytes
+from app.posters import PosterError, remove_poster, save_poster_bytes
 from app.times import now
 
 log = logging.getLogger("mangavibe.metadata")
@@ -132,37 +132,228 @@ def uses(db: Session, series: Series, pid: str | None = None) -> bool:
 # ---------------------------------------------------------------- applying
 
 
-def prepare(db: Session, series: Series, data: dict, provider_id_name: str, fresh: bool = False) -> dict:
-    """The network part of applying metadata: the cover, the MangaUpdates lookup and editions.
-    Call it before anything is written, then pass the result to apply(). SQLite lets one
+def prepare(
+    db: Session,
+    series: Series,
+    data: dict,
+    provider_id_name: str,
+    provider_item_id: str,
+    fresh: bool = False,
+    new_entry: bool = False,
+) -> dict:
+    """The network part of applying metadata: what the other sources have (and the MangaUpdates editions with it),
+    then the cover. Call it before anything is written, then pass the result to apply(). SQLite lets one
     connection write at a time, so waiting on the network after the first write would hold up
     everything else (a manual match, saving reading progress) until the downloads finish.
-    fresh: the series' metadata is cleared before apply() (manual match, upgrade)."""
-    locked = set(series.locked_fields or [])
-    cover = None
-    if data.get("cover_url") and "poster" not in locked and series.poster_source != "upload":
+    fresh: the series' metadata is cleared before apply() (manual match, upgrade); new_entry: the owner matches it
+    with another entry, so the sources they took away from the one before count again."""
+    others = look_up_others(db, series, data, provider_id_name, provider_item_id, fresh, new_entry)
+    found = {source: d for source, (_, d) in others.items()}
+    cover = _download_cover(series, cover_url(db, series, data, found, fresh))
+    mu = data if provider_id_name == "mangaupdates" else found.get("mangaupdates", {})
+    return {"cover": cover, "others": others, "editions": mu.get("editions")}
+
+
+def cover_url(
+    db: Session, series: Series, data: dict, changed: Mapping[str, dict | None] | None = None, fresh: bool = False
+) -> str | None:
+    """The address of the series' cover: the main source's (`data`), else the first of its other sources' in order.
+    `changed`: {provider id: its data now, None when it's taken away}, over what's kept; fresh: nothing kept counts."""
+    by_source: dict[str, dict | None] = {}
+    if not fresh:
+        by_source = {r.source: r.data for r in series.source_rows if r.item_id}
+    by_source.update(changed or {})
+    used = [d for p in ordered_providers(db, series) if (d := by_source.get(p.id))]
+    return combine.merge(data, used).get("cover_url")
+
+
+def _download_cover(series: Series, url: str | None) -> bytes | None:
+    """The cover at `url`; None when there's none, it can't be had, or the poster is the owner's."""
+    if not url or "poster" in (series.locked_fields or []) or series.poster_source == "upload":
+        return None
+    try:
+        return http.get_bytes(url)
+    except http.ProviderError as e:
+        log.warning("Could not use the cover for %s: %s", series.folder_name, e)
+        return None
+
+
+def look_up_others(
+    db: Session,
+    series: Series,
+    data: dict,
+    pid: str,
+    item_id: str,
+    fresh: bool = False,
+    new_entry: bool = False,
+) -> dict[str, tuple[str, dict]]:
+    """What the series' other sources have for it, next to `data`, the main one's (`pid`): {provider id: (its entry's
+    id, what its fetch() gave)}. An entry is known from an earlier time or because another source names its id;
+    otherwise it's searched by title, only between providers that say so (Plugin.combines) and only taken when it's
+    certain. One that's down, or has a bug, is left out: it never keeps the main source's metadata away.
+    fresh, new_entry: see prepare()."""
+    rows = {r.source: r.item_id for r in series.source_rows}
+    taken_away = set() if new_entry else {source for source, item in rows.items() if item is None}
+    known = _ids([(pid, item_id, data)])
+    if fresh:
+        rows = {}
+    else:
+        known = {**series.ids, **known}
+    main = provider(pid)
+    found: dict[str, tuple[str, dict]] = {}
+    ps = [p for p in ordered_providers(db, series) if p.id != pid and p.id not in taken_away]
+    # MangaUpdates last: a source before it may name its id, which is surer than its title
+    for p in sorted(ps, key=lambda p: p.id == "mangaupdates"):
+        item = rows.get(p.id) or known.get(id_site(p.id))
+        if _is_down(p.id) or not (item or (p.combines and main and main.combines)):
+            continue
         try:
-            cover = http.get_bytes(data["cover_url"])
+            if item:
+                got = p.fetch(Context(p, db), item)
+            else:
+                best = _same_series(db, series, p, data, known)
+                if best is None:
+                    continue
+                item = best.provider_id
+                got = best.data or p.fetch(Context(p, db), item)
+            got = _checked(got)
         except http.ProviderError as e:
-            log.warning("Could not use the cover for %s: %s", series.folder_name, e)
-    secondary = None
-    given = given_ids(data)
-    has_mu = given.get("mangaupdates") or (not fresh and series.external_id("mangaupdates"))
-    if provider_id_name != "mangaupdates" and not has_mu:
-        value = lambda f: getattr(series, f) if f in locked else data.get(f)  # as apply() leaves it
-        titles = [
-            t
-            for t in (value("title_romaji"), value("title_english"), value("title_native"), *(value("synonyms") or []))
-            if t
-        ]
-        secondary = find_secondary(db, series, titles, value("start_year"))
-    mu_id = (
-        given.get("mangaupdates")
-        or (secondary and secondary.provider_id)
-        or (None if fresh else series.external_id("mangaupdates"))
+            log.info("%s skipped for %s: %s", p.name, series.folder_name, e)
+            if http.is_site_down(e):
+                _mark_down(p, e)
+            continue
+        except Exception:  # a plugin's bug
+            log.exception("%s failed for %s", p.name, series.folder_name)
+            continue
+        found[p.id] = (str(item), got)
+        known = {**_ids([(p.id, str(item), got)]), **known}
+    return found
+
+
+def _checked(got: object) -> dict:
+    """What another source gave, as it's kept (SeriesSource.data, JSON). ValueError when it can't be used."""
+    try:
+        data = json.loads(json.dumps(got, allow_nan=False))
+    except TypeError as e:
+        raise ValueError(str(e)) from e
+    combine.check(data)
+    return data
+
+
+def _same_series(db: Session, series: Series, p: Plugin, data: dict, known: dict[str, str]) -> Candidate | None:
+    """The entry `p` has for the series matched with `data`: one that names the same id on a site as `known` does
+    ({site: id}), else a confident match by title among those that don't name another."""
+    locked = set(series.locked_fields or [])
+    value = lambda f: getattr(series, f) if f in locked else data.get(f)  # as apply() leaves it
+    names = (value("title_romaji"), value("title_english"), value("title_native"), *(value("synonyms") or []))
+    titles = [x for x in names if x]
+    if not titles:
+        return None
+    year = value("start_year")
+    maybe: list[Candidate] = []
+    for c in p.search(Context(p, db), titles[0], year):
+        theirs = given_ids(c.data or {})
+        shared = theirs.keys() & known.keys()
+        if any(theirs[site] == known[site] for site in shared):
+            return c
+        if not shared:
+            maybe.append(c)
+    novel = data.get("format") == "NOVEL" or _is_novel(db, series)
+    score = lambda c: max(
+        matcher.score(x, [c.title, *c.other_titles], year, c.year, c.format, novel) for x in titles[:3]
     )
-    found = data.get("editions") if provider_id_name == "mangaupdates" else fetch_editions(db, series, mu_id)
-    return {"cover": cover, "secondary": secondary, "editions": found}
+    return matcher.pick(sorted(((score(c), c) for c in maybe), key=lambda x: -x[0]), 90, 5)
+
+
+def _ids(sources: Iterable[tuple[str, str, dict]]) -> dict[str, str]:
+    """{site: id} of these sources, each (provider id, its entry's id, its data). A source is right about its own
+    site (the id it gave wins over the entry's: a MangaBaka entry merged into another gives the one it's now); of
+    another site, the first one that names an id."""
+    given = [(id_site(pid), {**given_ids({"ids": {pid: item}}), **given_ids(d)}) for pid, item, d in sources]
+    out = {site: ids[site] for site, ids in given if site in ids}
+    for _, ids in given:
+        for site, v in ids.items():
+            out.setdefault(site, v)
+    return out
+
+
+def _keep_others(
+    db: Session, series: Series, pid: str, found: dict[str, tuple[str, dict]]
+) -> list[tuple[str, str, dict]]:
+    """Keep what look_up_others() found, and give every other source the series has now, in order: also one that
+    wasn't reached this time, with what it gave before. One that isn't used for the series now adds nothing."""
+    rows = {r.source: r for r in series.source_rows}
+    if pid in rows:  # the main source now
+        series.source_rows.remove(rows.pop(pid))
+    for source, (item, data) in found.items():
+        row = rows.get(source)
+        if row is None:
+            rows[source] = SeriesSource(source=source, item_id=item, data=data)
+            series.source_rows.append(rows[source])
+        elif row.item_id == item:
+            row.data = data
+        # else the owner took it away, or picked another entry, while it was looked up: that stays
+    used = [p.id for p in ordered_providers(db, series)]
+    for source in rows.keys() - set(used):
+        set_meta(series, source, {})
+    return [(r.source, r.item_id, r.data or {}) for s in used if (r := rows.get(s)) and r.item_id]
+
+
+def other_sources(db: Session, series: Series) -> list[dict]:
+    """The sources that add to the main one's metadata, in order: [{"provider", "id"}]."""
+    rows = {r.source: r.item_id for r in series.source_rows if r.item_id}
+    if not rows:
+        return []
+    return [{"provider": p.id, "id": rows[p.id]} for p in ordered_providers(db, series) if p.id in rows]
+
+
+def _blank(field: str) -> Any:
+    """A SERIES_FIELDS field without a value."""
+    return [] if field in ("synonyms", "authors") else "UNKNOWN" if field == "publication_status" else None
+
+
+def _forget_filled(series: Series, main: dict, other: dict) -> None:
+    """Before the metadata is put together again: empty the fields that hold what `other` (a source's data) had
+    filled in, where the main source's data doesn't have the field at all. apply() leaves such a field as it is, so
+    the value would outlive its source."""
+    locked = set(series.locked_fields or [])
+    for f in SERIES_FIELDS:
+        if f in main or f in locked or not other.get(f):
+            continue
+        if f == "synonyms":
+            series.synonyms = [x for x in series.synonyms or [] if x not in other[f]]
+        elif getattr(series, f) == other[f]:
+            setattr(series, f, _blank(f))
+            if f in ("title_romaji", "title_english"):
+                series.sort_title = (series.title_romaji or series.title_english or series.folder_name).lower()
+
+
+def _spellings(db: Session, series: Series, others: list[dict]) -> dict[str, str]:
+    """{tag_key: name}: how the other series' tags write the names these sources give, the most used spelling first
+    (then the oldest). Tags no other series has don't count."""
+    given = [n for d in others for n in [*(d.get("genres") or []), *(x["name"] for x in d.get("tags") or [])]]
+    wanted = {combine.tag_key(n) for n in given}
+    if not wanted:
+        return {}
+    tags = {
+        tid: name
+        for tid, name in db.query(Tag.id, Tag.name).filter(Tag.kind != "custom")
+        if combine.tag_key(name) in wanted
+    }
+    uses_of = (
+        db.query(SeriesTag.tag_id, func.count())
+        .filter(SeriesTag.tag_id.in_(tags), SeriesTag.series_id != series.id)
+        .group_by(SeriesTag.tag_id)
+        .all()
+    )
+    out: dict[str, str] = {}
+    for tid, _ in sorted(uses_of, key=lambda x: (-x[1], x[0])):
+        out.setdefault(combine.tag_key(tags[tid]), tags[tid])
+    return out
+
+
+def _taken_away(series: Series, pid: str) -> bool:
+    return any(r.source == pid and r.item_id is None for r in series.source_rows)
 
 
 def fetch_editions(db: Session, series: Series, mu_id: str | None) -> list[dict] | None:
@@ -188,29 +379,34 @@ def apply(
     confidence: int | None = None,
     extras: dict | None = None,
 ) -> None:
-    """Write the metadata. extras: what prepare() downloaded (cover, MangaUpdates match)."""
+    """Write the metadata: `data`, the main source's, with what the series' other sources add (combine.py). extras:
+    what prepare() downloaded (the cover, the others' metadata, the editions)."""
     extras = extras or {}
     locked = set(series.locked_fields or [])
+    for row in series.source_rows:
+        _forget_filled(series, data, row.data or {})
+    looked_up = extras.get("others") or {}
+    others = _keep_others(db, series, provider_id_name, looked_up)
+    for source, _, d in others:
+        set_meta(series, source, d.get("extra"))
+    set_meta(series, provider_id_name, data.get("extra"))
+    # its id on every site the sources gave, and on their own sites
+    for site, v in _ids([(provider_id_name, provider_item_id, data), *others]).items():
+        series.set_external_id(site, v)
+    add = [d for _, _, d in others]
+    if series.external_id("mangaupdates") and "mangaupdates" not in (provider_id_name, *(s for s, _, _ in others)):
+        # not reached, and matched before its metadata was kept: its link stays
+        old = db.query(Link).filter_by(series_id=series.id, site="MangaUpdates")
+        if not _taken_away(series, "mangaupdates"):
+            add.append({"links": [{"site": link.site, "url": link.url} for link in old]})
+    data = combine.merge(data, add, _spellings(db, series, add))
     for f in SERIES_FIELDS:
         if f not in locked and f in data:
             setattr(series, f, data[f])
-    # its id on every site the provider gave, and on the provider's own site when it didn't say (the id
-    # it gave wins: a MangaBaka entry merged into another one gives the one it's now)
-    own = given_ids({"ids": {provider_id_name: provider_item_id}})  # the same key and checks as the rest
-    for site, v in {**own, **given_ids(data)}.items():
-        if v not in (None, ""):
-            series.set_external_id(site, v)
     if "tags" not in locked:
         set_tags(db, series, data.get("genres") or [], data.get("tags") or [])
     if "links" not in locked:
-        keep = []  # a refresh keeps the MangaUpdates link found earlier (it isn't looked up again)
-        if series.external_id("mangaupdates") and provider_id_name != "mangaupdates":
-            keep = [
-                {"site": link.site, "url": link.url}
-                for link in db.query(Link).filter_by(series_id=series.id, site="MangaUpdates")
-            ]
-        set_links(db, series, (data.get("links") or []) + keep)
-    set_meta(series, provider_id_name, data.get("extra"))
+        set_links(db, series, data.get("links") or [])
     series.metadata_source = {"provider": provider_id_name, "id": str(provider_item_id)}
     series.match_status = status
     series.match_confidence = confidence
@@ -225,12 +421,13 @@ def apply(
             save_poster_bytes(series, extras["cover"], "provider")
         except PosterError as e:
             log.warning("Could not use the cover for %s: %s", series.folder_name, e)
-    if extras.get("editions") is not None:
+    # not those of a MangaUpdates entry the owner took away or replaced while it was looked up
+    mu_now = {source: item for source, item, _ in others}.get("mangaupdates")
+    mu_then = looked_up.get("mangaupdates", (None, {}))[0]
+    if extras.get("editions") is not None and (
+        provider_id_name == "mangaupdates" or (mu_now is not None and mu_now == mu_then)
+    ):
         series.editions = extras["editions"]
-    mu = extras.get("secondary")
-    if mu:
-        series.set_external_id("mangaupdates", mu.provider_id)
-        add_links(db, series, [{"site": "MangaUpdates", "url": mu.url}] if mu.url else [])
     db.flush()  # the tags and meta just written
     rating.refresh(db, series)  # its content rating, from the new metadata (#404)
 
@@ -333,10 +530,10 @@ def clear_metadata(db: Session, series: Series) -> None:
     locked = set(series.locked_fields or [])
     for f in SERIES_FIELDS:
         if f not in locked:
-            setattr(series, f, [] if f in ("synonyms", "authors") else None)
-    if "publication_status" not in locked:
-        series.publication_status = "UNKNOWN"
+            setattr(series, f, _blank(f))
     series.external_ids.clear()
+    for row in [r for r in series.source_rows if r.item_id]:  # one the owner took away stays so
+        series.source_rows.remove(row)
     series.editions = None  # another series' editions; the owner's pick (edition_volumes) stays
     if "tags" not in locked:
         set_tags(db, series, [], [])
@@ -469,9 +666,14 @@ def auto_match(db: Session, series: Series, only: str | None = None, refused: li
         best = matcher.pick(scored, threshold)
         if best:
             data = best.data or p.fetch(Context(p, db), best.provider_id)
-            extras = prepare(db, series, data, p.id)
+            # "Try automatic match again" on a matched series: nothing of the entry before may join the new one
+            again = series.metadata_source is not None
+            extras = prepare(db, series, data, p.id, best.provider_id, fresh=again, new_entry=again)
             if not _claim(db, series, p.id):
                 return None
+            if again:
+                clear_metadata(db, series)
+                series.source_rows.clear()
             apply(db, series, data, p.id, best.provider_id, "auto", scored[0][0], extras)
             if order[0].id in down:
                 # matched with a fallback only because the main source was down: try that again later
@@ -492,23 +694,6 @@ def auto_match(db: Session, series: Series, only: str | None = None, refused: li
     rating.refresh(db, series)  # not matched now: only what its tags say (#404)
     log.info("No confident match for %s (best %s%%)", series.folder_name, series.match_confidence)
     return False
-
-
-def find_secondary(db: Session, series: Series, titles: list[str], year: int | None) -> Candidate | None:
-    """After an AniList match: the MangaUpdates entry for the link/ID, if it's a confident match."""
-    mu = provider("mangaupdates")
-    if mu is None or not titles or not uses(db, series, mu.id):
-        return None
-    try:
-        cands = mu.search(Context(mu, db), titles[0], year)
-    except http.ProviderError as e:
-        log.info("MangaUpdates lookup skipped for %s: %s", series.folder_name, e)
-        return None
-    scored = sorted(
-        ((max(matcher.score(t, [c.title, *c.other_titles], year, c.year) for t in titles[:3]), c) for c in cands),
-        key=lambda x: -x[0],
-    )
-    return matcher.pick(scored, 90, 5)
 
 
 def search(db: Session, series: Series, provider_id_name: str, query: str) -> list[dict]:
@@ -549,13 +734,14 @@ def manual_match(
     if not item_id:
         raise ValueError("Give a link, or the provider's id of the series")
     data = p.fetch(Context(p, db), item_id)
-    extras = prepare(db, series, data, p.id, fresh=True)
+    extras = prepare(db, series, data, p.id, item_id, fresh=True, new_entry=True)
     if still_wanted is None:
         picks.forget(series.id)  # this choice is newer than one that still waits
         _lock_or_gone(db, series)
     elif not _lock_if(db, series, Series.match_status != "ignored") or not still_wanted(db, series):
         return False
     clear_metadata(db, series)
+    series.source_rows.clear()
     apply(db, series, data, p.id, item_id, "manual", 100, extras)
     return True
 
@@ -566,6 +752,7 @@ def unmatch(db: Session, series: Series, ignore: bool = False) -> None:
     picks.forget(series.id)
     _lock_or_gone(db, series)
     clear_metadata(db, series)
+    series.source_rows.clear()
     series.match_candidates = None
     series.match_status = "ignored" if ignore else "unmatched"
     db.flush()
@@ -580,18 +767,70 @@ def refresh(db: Session, series: Series) -> None:
     if p is None:
         raise ValueError(f"Provider {src['provider']} is not installed or disabled")
     data = p.fetch(Context(p, db), src["id"])
-    extras = prepare(db, series, data, p.id)
+    extras = prepare(db, series, data, p.id, src["id"])
     _lock_or_gone(db, series)
     if series.metadata_source != src:
         return  # matched with something else meanwhile
     apply(db, series, data, p.id, src["id"], series.match_status, series.match_confidence, extras)
 
 
+def set_other_source(db: Session, series: Series, pid: str, item_id: str | None) -> None:
+    """The owner adds an entry of another source to the series' metadata (Fix match), in place of the one it had
+    there; None: takes that source away, and it isn't looked up for the series again. The main source's metadata is
+    fetched again, as what the others had added isn't kept apart from it."""
+    src = series.metadata_source
+    if not src:
+        raise ValueError(t("Match the series first: this adds to the metadata it has."))
+    main = provider(src["provider"])
+    if main is None:
+        raise ValueError(t("This metadata source is not installed, or it's switched off."))
+    if pid == main.id:
+        raise ValueError(t("This is the series' main source."))
+    data = main.fetch(Context(main, db), src["id"])
+    new: dict = {}
+    if item_id is not None:
+        p = provider(pid)
+        if p is None or not uses(db, series, pid):
+            raise ValueError(t("This metadata source is not used for the series."))
+        try:
+            new = _checked(p.fetch(Context(p, db), item_id))
+        except ValueError as e:
+            log.warning("%s: %s", p.name, e)
+            raise ValueError(t("{name} gave an answer that can't be used.", name=p.name)) from e
+    # the poster too, when it's one the other sources give (the main one has none)
+    url = cover_url(db, series, data, {pid: new or None})
+    cover = _download_cover(series, url) if url != cover_url(db, series, data) else None
+    _lock_or_gone(db, series)
+    if series.metadata_source != src:
+        raise ValueError(t("The series was matched with something else meanwhile."))
+    before = cover_url(db, series, data)
+    row = next((r for r in series.source_rows if r.source == pid), None)
+    if row is None:
+        row = SeriesSource(source=pid)
+        series.source_rows.append(row)
+    # the ids the entry before gave (apply() sets again the ones the others name too)
+    for site, v in _ids([(pid, row.item_id or "", row.data or {})]).items():
+        if series.external_id(site) == v:
+            series.set_external_id(site, None)
+    series.set_external_id(id_site(pid), None)
+    set_meta(series, pid, {})
+    if pid == "mangaupdates":
+        series.editions = new.get("editions")
+    _forget_filled(series, data, row.data or {})
+    row.item_id, row.data = item_id, new or None
+    after = cover_url(db, series, data)
+    if after != before and series.poster_source == "provider" and "poster" not in (series.locked_fields or []):
+        remove_poster(series)  # it was another entry's; apply() puts the new one in its place, if there is one
+    extras = {"cover": cover if after == url else None}  # another source may have changed meanwhile
+    apply(db, series, data, main.id, src["id"], series.match_status, series.match_confidence, extras)
+    series.metadata_source = src  # with its "retry_primary"
+
+
 def fill_editions(db: Session, series: Series) -> None:
     """A series matched before editions were stored: look them up once (a background job)."""
     if series.editions is not None or not series.external_id("mangaupdates"):
         return
-    if not uses(db, series, "mangaupdates"):
+    if _taken_away(series, "mangaupdates") or not uses(db, series, "mangaupdates"):
         return
     found = fetch_editions(db, series, series.external_id("mangaupdates"))
     if found is None:
@@ -616,7 +855,7 @@ def upgrade_to_primary(db: Session, series: Series) -> bool:
         series.metadata_source = {k: v for k, v in src.items() if k != "retry_primary"}
         return False
     data = best.data or p.fetch(Context(p, db), best.provider_id)
-    extras = prepare(db, series, data, p.id, fresh=True)  # looks up the MangaUpdates link again
+    extras = prepare(db, series, data, p.id, best.provider_id, fresh=True)  # looks up the other sources again
     _lock_or_gone(db, series)
     if series.metadata_source != src:
         return False  # matched with something else meanwhile

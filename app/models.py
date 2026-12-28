@@ -165,6 +165,7 @@ class Series(Base):
     books: Mapped[list["Book"]] = relationship(back_populates="series", cascade="all, delete-orphan")
     external_ids: Mapped[list["SeriesExternalId"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
     meta_rows: Mapped[list["SeriesMeta"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+    source_rows: Mapped[list["SeriesSource"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
 
     # --- what only one site has (series_meta, #332): {"mangabaka": {"content_rating": "safe"}, ...}
     @property
@@ -313,6 +314,19 @@ class SeriesMeta(Base):
     source: Mapped[str] = mapped_column(String, primary_key=True)
     key: Mapped[str] = mapped_column(String, primary_key=True)
     value: Mapped[object] = mapped_column(JSON)
+
+
+class SeriesSource(Base):
+    """Another metadata source of a series, next to the one it's matched with (Series.metadata_source): what it adds
+    is put together with that one's (app/metadata/combine.py). One row per series and source (the provider's id)."""
+
+    __tablename__ = "series_source"
+    series_id: Mapped[int] = mapped_column(ForeignKey("series.id", ondelete="CASCADE"), primary_key=True)
+    source: Mapped[str] = mapped_column(String, primary_key=True)
+    # its entry there; None: the owner took this source away, so it isn't looked up for the series again
+    item_id: Mapped[str | None] = mapped_column(String)
+    # what its fetch() gave last, for when it can't be reached: a refresh then keeps what it added
+    data: Mapped[dict | None] = mapped_column(JSON(none_as_null=True))
 
 
 class SeriesState(Base):

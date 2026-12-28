@@ -581,9 +581,9 @@ def test_a_library_without_metadata_sources(client, comics, searches):
         worker._handle("match", one)  # queued before the sources were taken away
         assert status(one) == "unmatched" and searched == []
         assert client.post(f"/api/series/{one}/auto-match").status_code == 400
-        with SessionLocal() as db:  # nor MangaUpdates' link and editions for one matched by hand
+        with SessionLocal() as db:  # nor the other sources for one matched by hand
             s = db.get_one(Series, two)
-            assert service.find_secondary(db, s, ["Comic Two"], None) is None
+            assert service.look_up_others(db, s, {"title_romaji": "Comic Two"}, "anilist", "1") == {}
             assert service.fetch_editions(db, s, "1") is None
         assert searched == []
 

@@ -182,6 +182,8 @@ Use SQLite (single file in `/data`). Use SQLAlchemy or SQLModel with simple migr
 
 **series_meta**: series_id, source (the provider's id), key, value (JSON); one per series, source and key. What only one site has (a provider's `extra`); replaced on refresh, removed on unmatch except keys locked as `extra` / `extra:<key>`
 
+**series_source**: series_id, source (the provider's id), item_id (its entry there; null: the owner took the source away), data (JSON: what it gave last); one per series and source. The sources besides `metadata_source` whose tags, links and missing fields the series has too
+
 **progress**: book_id (unique), page (0-based), completed (bool), updated_at
 
 **setting**: key, value (JSON) — reader defaults, library roots, etc.
@@ -202,7 +204,7 @@ Rate limits: respect them. AniList allows roughly 90 requests/minute but may be 
 2. Search AniList (type `MANGA`, include adult = configurable, default off).
 3. Score each result 0–100: best normalised-title similarity against all of romaji/english/native/synonyms (use `rapidfuzz`), plus small bonuses for matching year and format.
 4. **Auto-accept** if the best score ≥ 90 and it is at least 10 points ahead of the second result. Otherwise mark `failed` and put the series in the **"Needs attention"** list with the top candidates saved.
-5. After an AniList match, query MangaUpdates by title to add its link/ID (accept only high-confidence matches there too).
+5. After a match, get the series from the other sources too: by the ID another source names, else by title (accept only high-confidence matches there too). Genres, tags, links and other titles are put together, each once; a field with one value (description, score, ...) stays the main source's and is only filled in when it has none.
 6. Download the poster into `/data/covers/{series_id}.jpg` (resize to a reasonable max width, e.g. 600 px; keep a smaller grid version, e.g. 300 px, as WebP or JPEG).
 7. Unmatched series still work: title = folder name, poster = first page of the first book.
 8. Each library can pick the sources its series are searched in (Settings → Libraries; all of them by default, none is possible), and have its own order of them (the first is its main source; by default the order of Settings → Metadata).
@@ -212,6 +214,7 @@ On every series page: **Fix match** button opens a dialog:
 - Search box pre-filled with the folder name; results from AniList (and MangaUpdates as a second tab) shown with cover, all three titles, year, format, status, and a link to open the provider page in a new tab.
 - Paste-a-URL option: paste an AniList or MangaUpdates URL directly and apply it.
 - Select → apply immediately, show the new metadata, `match_status = manual`.
+- For a matched series: **Add** puts a result of another source with the main one's metadata, **Remove** takes a source away (it isn't looked up there again until the series is matched anew).
 - Also: **Unmatch** (revert to folder name) and **Don't match** (`ignored`, never auto-matched again).
 
 ### 6.4 Local metadata

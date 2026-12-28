@@ -95,6 +95,7 @@ class AniList(Plugin):
     category = "metadata"
     description = "Built-in metadata provider: titles, description, tags, cover, links."
     is_provider = True
+    combines = True
     url = "https://anilist.co"
     permissions = ["Connects to graphql.anilist.co", "Fills in series metadata and covers"]
 

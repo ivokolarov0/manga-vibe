@@ -12,6 +12,19 @@
               <span class="muted" x-show="!noCover">{{ t("Your copy: compare its cover with the results") }}</span>
               <span class="muted" x-show="noCover">{{ t("No preview") }}</span></div>
           </div>
+          <template x-if="s.metadata_source">
+            <div class="match-sources">
+              <h3>{{ t("Its metadata comes from") }}</h3>
+              <div class="match-source"><b x-text="$store.app.providerName(s.metadata_source.provider)"></b>
+                <span class="chip">{{ t("Main source") }}</span></div>
+              <template x-for="o in s.other_sources || []" :key="o.provider">
+                <div class="match-source"><b x-text="$store.app.providerName(o.provider)"></b>
+                  <button class="btn small" :class="{ busy: busy === 'remove:' + o.provider }" :disabled="!!busy" @click="takeAway(o)"
+                          :aria-label="t('Remove {name}', { name: $store.app.providerName(o.provider) })">{{ t("Remove") }}</button></div>
+              </template>
+              <p class="muted">{{ t("The other sources add their tags and links, and fill in what the main source doesn't have. Use makes a result the main source, Add puts it with the others.") }}</p>
+            </div>
+          </template>
           <!-- picking a source searches it: the arrow keys only move, Enter picks -->
           <p class="muted" x-show="!$store.app.providers.length">{{ t("No metadata sources are enabled. Turn one on in Plugins.") }}</p>
           <p class="muted" x-show="$store.app.providers.length && !sources.length">{{ t("Its library doesn't use any metadata source. You can still paste a link.") }}</p>
@@ -34,8 +47,12 @@
                 <a class="link-btn" x-show="c.url" :href="c.url" target="_blank" rel="noopener"><span
                    x-text="t('Open on {source}', { source: $store.app.providerName(provider) })"></span> <svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
               </div>
-              <button class="btn small primary" :class="{ busy: busy === c.provider_id }" :disabled="!!busy"
-                      @click="use(c)" x-text="busy === c.provider_id ? t('Matching…') : t('Use')"></button>
+              <div class="cand-buttons">
+                <button class="btn small primary" :class="{ busy: busy === c.provider_id }" :disabled="!!busy"
+                        @click="use(c)" x-text="busy === c.provider_id ? t('Matching…') : t('Use')"></button>
+                <button class="btn small" x-show="canAdd(c)" :class="{ busy: busy === 'add:' + c.provider_id }" :disabled="!!busy"
+                        @click="add(c)" x-text="busy === 'add:' + c.provider_id ? t('Adding…') : t('Add')"></button>
+              </div>
             </div>
           </template>
           <h3 x-show="$store.app.providers.length">{{ t("Or paste a link") }}</h3>

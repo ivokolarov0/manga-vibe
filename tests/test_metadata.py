@@ -202,7 +202,7 @@ def test_mangabaka_record():
     assert (d["publication_status"], d["format"], d["country_of_origin"]) == ("FINISHED", "MANGA", "JP")
     assert (d["chapters_total"], d["volumes_total"], d["average_score"], d["start_year"]) == (54, 10, 77, 2007)
     assert d["authors"] == [{"name": "OTO Hisamu", "role": "Author, Artist"}]
-    assert d["genres"] == ["Romance", "Slice Of Life"]
+    assert d["genres"] == ["Romance", "Slice of Life"]  # written as AniList does
     assert d["tags"][1] == {"name": "Twist Ending", "rank": None, "spoiler": True}
     # the ids it knows on the other sites; MangaUpdates' base-36 id becomes the API's decimal one
     assert d["ids"] == {"mangabaka": 10776, "anilist": 30002, "mal": 2002, "mangaupdates": "39643425366"}

@@ -1,5 +1,18 @@
 /* Metadata match candidates (Fix match dialog and Needs Attention). */
 @layer components {
+  /* The sources a matched series' metadata comes from (Fix match). */
+  .match-source {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+
+    & ~ & {
+      border-top: 1px solid var(--border);
+    }
+  }
+
   .cand {
     display: flex;
     align-items: flex-start;
@@ -26,6 +39,13 @@
         display: block;
         font-size: 15px;
       }
+    }
+
+    & .cand-buttons {
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      gap: 6px;
     }
 
     /* The series' own cover, above the candidates, to compare against. */

@@ -49,7 +49,7 @@ def three(client):
 @pytest.fixture
 def source(monkeypatch):
     """AniList, answering from here: `asked` the ids it was asked for, `during` runs while it's asked."""
-    src = SimpleNamespace(id="anilist", name="AniList", asked=[], during=lambda item: None)
+    src = SimpleNamespace(id="anilist", name="AniList", combines=False, asked=[], during=lambda item: None)
 
     def fetch(ctx, item):
         src.asked.append(item)
@@ -283,7 +283,7 @@ def test_a_poster_uploaded_meanwhile_stays(client, three, source, monkeypatch, h
             x = other.get_one(Series, sid)
             x.poster_source, x.locked_fields = "upload", ["poster"]
             other.commit()
-        return {"cover": b"the provider's", "secondary": None, "editions": None}
+        return {"cover": b"the provider's", "others": {}, "editions": None}
 
     saved = []
     monkeypatch.setattr(service, "prepare", prepare)

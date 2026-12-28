@@ -45,6 +45,8 @@ MangaVibe.onStart(() => {
     "metadata.refetched": (v) => (v.count
       ? MV.tn("Refreshed the metadata of {n} series", "Refreshed the metadata of {n} series", v.count)
       : MV.t("Refreshed the metadata of {name}", v)),
+    "metadata.sources_changed": (v) => (v.taken_away
+      ? MV.t("Took a metadata source away from {name}", v) : MV.t("Added a metadata source to {name}", v)),
     "metadata.searched_again": (v) => (v.library
       ? MV.tn("Searched again for the metadata of {n} series without a match in {library}",
         "Searched again for the metadata of {n} series without a match in {library}", v.count || 0, v)
@@ -109,6 +111,7 @@ MangaVibe.onStart(() => {
     activity_log: MV.t("With the activity log"), entries: MV.t("Entries"),
     volume: MV.t("Volume"), extra: MV.t("Extra"), hidden: MV.t("Hidden"), reset: MV.t("Back to the file names"),
     removed: MV.t("Old backups deleted"), picture: MV.t("Picture"), color: MV.t("Colour"), icon: MV.t("Icon"),
+    taken_away: MV.t("Taken away"),
     metadata_sources: MV.t("Metadata sources"), metadata_order: MV.t("Order of the metadata sources"),
     plugins_off: MV.t("Plugins that are off"), hide_continue: MV.t("Hide from Continue reading"),
     hide_home: MV.t("Hide from Home and All"), hide_stats: MV.t("Hide from reading stats"),

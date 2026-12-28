@@ -47,6 +47,11 @@ class SearchRefused(ProviderError):
     again later doesn't help, so it isn't taken for down. The message is shown to people. Plugin API 108."""
 
 
+def is_site_down(e: ProviderError) -> bool:
+    """Whether the site itself can't be used now, not just this one entry of it (e.g. a 404)."""
+    return isinstance(e.__cause__, httpx.HTTPError) or e.status in (403, 429) or (e.status or 0) >= 500
+
+
 def run_in_background() -> None:
     """Mark the calling thread as background work: its requests give way to the owner's."""
     _thread.background = True
