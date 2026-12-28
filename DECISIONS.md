@@ -2964,6 +2964,22 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   settings right that's what's wanted. The message after stopping says so, and offers to turn off "Find metadata
   automatically".
 
+## Picks in Needs attention have a queue of their own (#666)
+
+- **Use puts the series in a queue on the server** (`app/metadata/picks.py`), so the next one can be pressed at once and
+  closing the page loses nothing. A restart forgets it: those series are still in the list.
+- **Not the worker's queue**: a pick would wait behind hundreds of series, or for the half hour's pause when no source
+  answers, and Stop would drop it. The two run side by side, and the pick's requests go first as other ones by hand do.
+- **A pick wins over an automatic match** made while it waited. **Fix match and Don't match win over a pick**: they're
+  newer. A series deleted or ignored meanwhile is skipped.
+- **A failed one stays in its row with the reason**, not in a message that's gone by the time the owner looks.
+- **The server says what became of a pick** (`matched`, `since`, and a `revision` to tell an old answer from a new one).
+  The page could only guess from a pick being gone, and took cancelled or forgotten ones for matched.
+- **A pick is for one series, not for its id** (`added_at`): SQLite gives a deleted series' id to the next new one.
+- **Whatever writes metadata reads the series again first**, once it's done on the network. A match made meanwhile is then
+  cleared completely, and a poster uploaded meanwhile stays.
+- **`POST /api/series/<id>/match` still answers when it's done**, for Fix match and the Remote control plugin.
+
 ## A source that refuses a search
 
 - **Refusing isn't being down** (`http.SearchRefused`): the source isn't left alone for a while, and the search isn't

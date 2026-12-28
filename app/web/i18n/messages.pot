@@ -907,7 +907,7 @@ msgstr ""
 msgid "Can't tell if complete"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html app/web/templates/sheets/menu.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html app/web/templates/sheets/menu.html
 msgid "Cancel"
 msgstr ""
 
@@ -3469,7 +3469,7 @@ msgid_plural "Matching metadata: {done} of {n} series"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/dialogs/templates/views/fix-match.html
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html app/web/static/js/attention.js
 msgid "Matching…"
 msgstr ""
 
@@ -4961,7 +4961,7 @@ msgstr ""
 msgid "Provider"
 msgstr ""
 
-#: app/api/edit.py app/api/series.py
+#: app/api/edit.py app/api/series.py app/metadata/picks.py
 msgid "Provider unavailable: {error}"
 msgstr ""
 
@@ -6125,7 +6125,7 @@ msgstr ""
 msgid "Someone not logged in"
 msgstr ""
 
-#: app/plugins/builtin/optimize/core.py
+#: app/metadata/picks.py app/plugins/builtin/optimize/core.py
 msgid "Something went wrong. MangaVibe's log says what."
 msgstr ""
 
@@ -7059,6 +7059,10 @@ msgstr ""
 msgid "This series has no metadata source; use Fix match first"
 msgstr ""
 
+#: app/metadata/service.py
+msgid "This series isn't in the library any more."
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
 msgid "This series won't be matched"
 msgstr ""
@@ -7207,7 +7211,7 @@ msgstr ""
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. Use the arrows to change the order."
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/plugins.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/attention.js app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/plugins.html app/web/templates/ui/macros.html
 msgid "Try again"
 msgstr ""
 
@@ -7503,7 +7507,7 @@ msgstr ""
 msgid "Uploading… {percent}%"
 msgstr ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html app/web/static/js/attention.js app/web/templates/settings/plugins.html
 msgid "Use"
 msgstr ""
 
@@ -7705,6 +7709,10 @@ msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
 msgid "Waiting to optimize"
+msgstr ""
+
+#: app/web/static/js/attention.js
+msgid "Waiting…"
 msgstr ""
 
 #: app/web/static/js/bookcase.js
@@ -8433,9 +8441,21 @@ msgid_plural "{n} series"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/web/static/js/attention.js
+msgid "{n} series matched"
+msgid_plural "{n} series matched"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/plugins/builtin/optimize/__init__.py
 msgid "{n} series waiting"
 msgid_plural "{n} series waiting"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/attention.js
+msgid "{n} series wasn't matched, because MangaVibe was restarted. Press Use again."
+msgid_plural "{n} series weren't matched, because MangaVibe was restarted. Press Use again."
 msgstr[0] ""
 msgstr[1] ""
 
