@@ -2146,10 +2146,14 @@ async function removePluginUi(id) {
 /* MangaVibe.continue (Plugin API 19): what's in progress, for the Continue reading view (the view:continue
    plugin's; built in: app/plugins/builtin/continue_page). Loads by itself while that page is shown. */
 function continueController() {
-  const layer = ReadPlaces.layer(ReadPlaces.cards, (items) => items);  // with the reader's places on top (readerClosed)
-  let asked = 0;  // the number of the newest load: an older one's answer is dropped
+  const newLayer = () => ReadPlaces.layer(ReadPlaces.cards, (items) => items);
+  let layer = newLayer();  // with the reader's places on top (readerClosed)
+  let listKey = null;      // what the cards are of ($store.app.listKey): the library picked
+  const loader = pageLoader();  // js/loader.js
   return {
     items: null,  // GET /api/continue-reading: the series in progress, the last read first; null until loaded
+    loading: false,  // a load is on its way
+    failed: "",      // why the last load didn't come, else ""; the same library's cards from before it stay
     init() {
       const app = () => Alpine.store("app");
       watchValue(() => app().view, (v) => v === "continue" && this.load());
@@ -2158,12 +2162,19 @@ function continueController() {
       queueMicrotask(() => this.load());
     },
     async load() {
-      if (Alpine.store("app").view !== "continue") return;
+      const app = Alpine.store("app");
+      if (app.view !== "continue") return;
       document.title = t("Continue reading");
-      const mine = ++asked, saving = unsaved;
-      const items = await api(`/api/continue-reading?${scopeParam()}`).catch(() => null);
-      if (!items || mine !== asked || saving !== unsaved) return;
-      this.items = layer.loaded(items, unsaved);
+      if (listKey !== app.listKey) {  // another library, or one was locked: its cards go now, not with the answer
+        listKey = app.listKey;
+        layer = newLayer();
+        Object.assign(this, { items: null, failed: "" });
+      }
+      const saving = unsaved;
+      await loader.load(this, (opts) => api(`/api/continue-reading?${scopeParam()}`, opts), (items) => {
+        if (saving !== unsaved) return false;  // from before a save: another load follows (readerClosed)
+        this.items = layer.loaded(items, unsaved);
+      });
     },
     showPlaces(places) { this.items = layer.add(places); },
     dropPlaces(lost) { this.items = layer.drop(lost); },
