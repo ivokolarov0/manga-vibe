@@ -20,7 +20,7 @@ from fastapi import HTTPException, Request
 from sqlalchemy import ColumnElement, func
 
 from app import config
-from app.plugins import Context, HomeSection, Plugin, Screenshot
+from app.plugins import Context, HomeSection, Plugin, Screenshot, manager, places_of
 from app.plugins.sdk import N_, Library, Series, Shelf, t, tn
 
 from . import api, core, look
@@ -88,11 +88,21 @@ class Libraries(Plugin):
         locked = core.locked_for(ctx.db, request)
         shelf = _shelf_param(request)
         if shelf in locked:
-            raise HTTPException(403, "This library is locked")
+            text = N_("This library is locked")
+            # which one, so the page asks for its password (not for one the account may not see: none helps)
+            raise HTTPException(403, text if shelf in core.hidden_ids(ctx.db) else {"message": text, "shelf": shelf})
         conds = [core.visible(locked)] if locked else []
         if shelf:
             conds.append(core.shelf_column() == shelf)
         return conds
+
+    def place_filter(self, ctx: Context, request: Request, place: str, /) -> list[ColumnElement[bool]]:
+        """The libraries with a password that stay out of a place even while they're unlocked (#636). Out of
+        "Home and All": of the library page they're only in their own part, shelf=<id>."""
+        out = core.kept_out(ctx.db, "home" if place == "library" else place)
+        if place == "library":
+            out.discard(_shelf_param(request) or 0)
+        return [core.visible(out)] if out else []
 
     list_params = ["shelf"]
 
@@ -107,6 +117,8 @@ class Libraries(Plugin):
             raise ValueError(t("Its library is gone, or this account may not see it"))
         if shelf.id in core.locked_for(db, request):
             raise ValueError(t("{library} is locked", library=shelf.name))
+        if "home" in core.hides(shelf):
+            raise ValueError(t("{library} stays out of Home (Settings → Libraries)", library=shelf.name))
         return shelf.name if len(there) > 1 else ""
 
     def series_info(self, ctx: Context, series: Series, /) -> dict | None:
@@ -175,11 +187,16 @@ class Libraries(Plugin):
     per_library = False  # it's what the libraries are
 
     def plugins_off(self, ctx: Context, /) -> dict[str, ColumnElement[bool]]:
-        """The series of the libraries each plugin was switched off for in Settings → Libraries."""
+        """The series of the libraries each plugin was switched off for in Settings → Libraries, and for the
+        installed ones also those of the libraries kept away from plugins (#636)."""
+        # not one that shows reading stats: that has a switch of its own, and what's read is still to be saved
+        every = list(manager.plugins.values())  # the switched-off ones too (manager.off_for)
+        kept_away = [p.id for p in every if not manager.is_builtin(p.id) and "stats" not in places_of(p)]
         off: dict[str, list[int]] = {}
-        for shelf_id, ids in ctx.db.query(Shelf.id, Shelf.plugins_off):
-            for pid in ids or []:
-                off.setdefault(pid, []).append(shelf_id)
+        for shelf in ctx.db.query(Shelf):
+            more = kept_away if "plugins" in core.hides(shelf) else []
+            for pid in {*(shelf.plugins_off or []), *more}:
+                off.setdefault(pid, []).append(shelf.id)
         return {pid: core.shelf_column().in_(shelf_ids) for pid, shelf_ids in off.items()}
 
     def attention_part(self, ctx: Context, /) -> ColumnElement[int | None] | None:

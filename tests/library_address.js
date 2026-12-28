@@ -20,10 +20,15 @@ const Alpine = { store: (k, v) => (v ? (stores[k] = v) : stores[k]), data: (name
   effect: (fn) => effects.push(fn) };
 async function api(url, { method = "GET" } = {}) {
   if (method === "GET" && offline) throw new Error("offline");
-  if (url.endsWith("/unlock")) shelves[2].locked = false;
+  if (url.endsWith("/unlock")) Object.assign(shelves[2], { locked: false, open_for: null });
+  if (url.startsWith("/api/books/") && shelves[2].locked) throw Object.assign(new Error("locked"), { status: 403 });
   return structuredClone(shelves);
 }
-const MangaVibe = { onStart: (fn) => fn(), api, setListScope() {}, listsChanged: () => (askedWith = stores.app.params.shelf),
+const loaded = [];  // what was told to load again
+let reading = null;  // the open book
+const series = { s: null, reload: () => loaded.push("series") };
+const reader = { where: () => reading, refresh: () => loaded.push("reader") };
+const MangaVibe = { onStart: (fn) => fn(), api, series, reader, setListScope() {}, listsChanged: () => (askedWith = stores.app.params.shelf),
   settingsPage() {}, on: (id, event, fn) => (handlers[event] = fn), t: (s) => s, toast() {} };
 const localStorage = { getItem: () => kept, setItem: (k, v) => (kept = v) };
 const sessionStorage = { getItem: () => "1", setItem() {} };
@@ -125,6 +130,52 @@ const shows = (hash, id) => assert.deepEqual([location.hash, store.picked], [has
   offline = false;
   shows("#/library?shelf=3", 3);
   assert.equal(store.unlock.open, false);
+
+  // its time unlocked runs out (#636): the page goes to All and asks, and the password leads back to where it was
+  const timed = () => [{ id: 1 }, { id: 2 }, { id: 3, has_password: true, locked: false, open_for: 0 }];
+  const runOut = () => go(async () => {
+    shelves[2].locked = true;
+    // the clock is a little behind the timer, as in browsers: it still has to lock
+    const now = Date.now;
+    Date.now = () => now() - 20;
+    await new Promise((ok) => setTimeout(ok, 1200));
+    Date.now = now;
+  });
+  await open("#/library?shelf=3&q=a", null, timed());
+  shows("#/library?shelf=3&q=a", 3);
+  await runOut();
+  shows("#/library?shelf=&q=a", 0);
+  assert.deepEqual([store.unlock.open, store.unlock.id], [true, 3]);
+  await unlock();
+  shows("#/library?shelf=3&q=a", 3);
+  // a series or a book of it is loaded again, which asks; another library's, and any other page, isn't
+  for (const [address, shelf, book, asked] of [["#/series/7", 3, null, ["series"]], ["#/series/7", 2, null, []],
+    ["#/read/9", null, { book: 9 }, ["reader"]], ["#/", null, null, []]]) {
+    loaded.length = 0;
+    series.s = { plugin_data: { libraries: { shelf: { id: shelf } } } };
+    reading = book;
+    await open(address, null, timed());
+    await runOut();
+    assert.deepEqual([loaded, store.unlock.open, location.hash], [asked, false, address]);
+  }
+  reading = null;
+  // on another page the series shown last goes from memory, so Back to it asks the server; another library's stays
+  for (const [shelf, kept] of [[3, false], [2, true]]) {
+    loaded.length = 0;
+    Object.assign(series, { s: { plugin_data: { libraries: { shelf: { id: shelf } } } }, loadedFor: "7|" });
+    await open("#/", null, timed());
+    await runOut();
+    assert.deepEqual([!!series.s, series.loadedFor, loaded], [kept, kept ? "7|" : null, []]);
+  }
+  series.s = null;
+  // unlocked again meanwhile in another tab: nothing happens
+  await open("#/library?shelf=3", null, timed());
+  shelves[2].open_for = 900;
+  await new Promise((ok) => setTimeout(ok, 1100));
+  shows("#/library?shelf=3", 3);
+  assert.equal(store.unlock.open, false);
+  shelves[2].open_for = null;
+  await store.load();  // no timer left
 
   // a single library isn't in the address
   await open("#/library?shelf=1&q=a", null, [{ id: 1 }]);

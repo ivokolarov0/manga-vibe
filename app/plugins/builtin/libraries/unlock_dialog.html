@@ -4,7 +4,8 @@
   <div class="small-dialog unlock-dialog"><form @submit.prevent="submit()">
     <div class="sheet-head"><b><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> <span x-text="name"></span></b>
       <button class="btn small" type="button" @click="close()" x-text="t('Cancel')"></button></div>
-    <p class="muted" x-text="t('This library is locked. Its series show again in this browser after the password, until “Lock now” or a new tab.')"></p>
+    <p class="muted"><span x-text="t('This library is locked. The password opens it in this browser.')"></span>
+      <span x-text="$store.libraries.lengthText($store.libraries.unlock.id)"></span></p>
     <!-- the UI kit's field: a wrong password is read out, and the field is marked as wrong -->
     <div class="field" x-field>
       <input type="password" x-ref="pw" x-model="password" autocomplete="current-password" maxlength="200"

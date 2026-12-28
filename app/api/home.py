@@ -133,7 +133,7 @@ def series_cards(db: Session, request: Request, rows: Iterable[Any]) -> list[dic
     found = {
         s.id: s
         for s in db.query(Series).filter(
-            Series.id.in_(ids), Series.missing_since.is_(None), *visible_series(db, request)
+            Series.id.in_(ids), Series.missing_since.is_(None), *visible_series(db, request, "home")
         )
     }
     return library_cards(db, [found[i] for i in ids if i in found], title_lang(db))
@@ -144,7 +144,7 @@ def core_items(db: Session, request: Request, key: str) -> list[dict]:
         from app.api.series import continue_cards
 
         return continue_cards(db, request, LIMIT)
-    q = db.query(Series).filter(Series.missing_since.is_(None), *visible_series(db, request))
+    q = db.query(Series).filter(Series.missing_since.is_(None), *visible_series(db, request, "home"))
     if key == "added":
         q = q.order_by(Series.added_at.desc(), Series.id.desc())
     else:  # updated: new books after it was added (the scanner's books_added_at), the last first
@@ -167,6 +167,14 @@ def tiles(found: Iterable[Any] | None) -> list[dict]:
     return out
 
 
+def _kept_out(db: Session, request: Request, rows: Iterable[Any]) -> set[int]:
+    """The ids of these series that stay out of Home (place_filter(), e.g. a library's; #636). No query while
+    nothing does."""
+    conds = plugins.place_conditions(db, request, "home")
+    ids = {i for x in rows if (i := getattr(x, "id", None))} if conds else set()
+    return ids - {i for (i,) in db.query(Series.id).filter(Series.id.in_(ids), *conds)} if ids else set()
+
+
 def items_of(db: Session, request: Request, plugin: Plugin | None, s: HomeSection) -> list[dict]:
     """The row's cards. A plugin's that fails is logged and its row left out: Home still shows."""
     if plugin is None:
@@ -180,7 +188,10 @@ def items_of(db: Session, request: Request, plugin: Plugin | None, s: HomeSectio
         while True:
             rows = [x for x in plugin.home_section(Context(plugin, db), request, s.key, limit) or [] if x is not None]
             off = plugins.off_for(db, [getattr(x, "id", None) for x in rows])  # the libraries it's off for (#649)
-            on = [x for x in rows if plugin.id not in off.get(getattr(x, "id", 0), ())]
+            out = _kept_out(db, request, rows)
+            on = [
+                x for x in rows if plugin.id not in off.get(getattr(x, "id", 0), ()) and getattr(x, "id", 0) not in out
+            ]
             # too few left, and it has more: ask for more, so another library's fill the row
             if len(on) == len(rows) or len(on) >= LIMIT or len(rows) < limit or limit >= MOST_ASKED:
                 return series_cards(db, request, on)

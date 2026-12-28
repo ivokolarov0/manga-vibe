@@ -1078,7 +1078,7 @@ function libraryController() {
         if (!data.items.length && data.total && this.page > 1) return this.goPage(this.pages(data.total), true);  // past the end
         Object.assign(this, { items: data.items, total: data.total, done: true });
       } catch (e) {
-        if (key === this.key) this.failed = e.message;
+        if (key === this.key) this.loadFailed(e);
       } finally {
         if (key === this.key) this.loading = false;
       }
@@ -1105,8 +1105,9 @@ function libraryController() {
           cursor = data.next_cursor;
         } while (cursor !== null && items.length < want);
         Object.assign(this, { items, cursor: cursor ?? items.length, done: cursor === null, total: data.total });
-      } catch {
-        // keep the old cards; the next change reloads anyway
+      } catch (e) {
+        // keep the old cards; the next change reloads anyway. Not the ones it may not see any more
+        if (key === this.key && e.status === 403) this.loadFailed(e);
       } finally {
         if (key === this.key) this.loading = false;
       }
@@ -1142,6 +1143,13 @@ function libraryController() {
       const url = libraryAt(p);
       replace ? location.replace(url) : (location.hash = url);  // a new history entry, so Back returns to the last page
     },
+    // refused (e.g. a library's time unlocked ran out): its cards go, and its plugin asks for the password
+    loadFailed(e) {
+      this.failed = e.message;
+      if (e.status !== 403) return;
+      Object.assign(this, { items: [], cursor: 0, done: false, total: null });
+      MangaVibe.denied(e, () => this.retry());
+    },
     /* "Try again" after a load failed or timed out */
     retry() {
       this.failed = "";
@@ -1160,7 +1168,7 @@ function libraryController() {
         this.done = data.next_cursor === null;
         this.total = data.total;
       } catch (e) {
-        if (key === this.key) this.failed = e.message;
+        if (key === this.key) this.loadFailed(e);
       } finally {
         if (key === this.key) this.loading = false;
       }
@@ -2171,10 +2179,23 @@ function continueController() {
         Object.assign(this, { items: null, failed: "" });
       }
       const saving = unsaved;
-      await loader.load(this, (opts) => api(`/api/continue-reading?${scopeParam()}`, opts), (items) => {
+      const key = listKey;
+      const ask = (opts) => api(`/api/continue-reading?${scopeParam()}`, opts).catch((e) => {
+        // e.g. its library's time unlocked ran out: its cards go, and its plugin asks for the password
+        if (e.status === 403 && key === listKey) {
+          this.items = null;
+          MangaVibe.denied(e, () => this.load());
+        }
+        throw e;
+      });
+      await loader.load(this, ask, (items) => {
         if (saving !== unsaved) return false;  // from before a save: another load follows (readerClosed)
         this.items = layer.loaded(items, unsaved);
       });
+    },
+    // a plugin may know why there's nothing (e.g. libraries: this one stays out of Continue), Plugin API 116
+    get emptyText() {
+      return collectPlugins("empty-continue")[0] || t("Nothing in progress. Start a series and it shows up here.");
     },
     showPlaces(places) { this.items = layer.add(places); },
     dropPlaces(lost) { this.items = layer.drop(lost); },

@@ -22,7 +22,6 @@ from app.plugins.sdk import (
     Shelf,
     enqueue_unmatched,
     get_db,
-    get_login_cookie,
     get_or_404,
     get_setting,
     library_pictures,
@@ -34,6 +33,8 @@ from app.users import manage
 
 from . import core as shelves, look
 
+KEEP = 400 * 24 * 3600  # seconds: the longest browsers keep a cookie
+
 router = APIRouter(prefix="/shelves", route_class=Route)
 # where series and folders show: admins (with accounts)
 places = APIRouter(dependencies=[manage], route_class=Route)
@@ -41,8 +42,10 @@ access_router = APIRouter(prefix="/access", dependencies=[manage], route_class=R
 
 
 def _set_cookie(request: Request, response: Response, value: str | None) -> None:
-    # no max-age: the browser forgets it when it closes; each token also runs out (UNLOCK_HOURS)
-    set_login_cookie(request, response, shelves.COOKIE, value)
+    # no max-age: the browser forgets it when it closes; each token also runs out. Only the libraries that stay
+    # unlocked until "Lock now" are in a cookie of their own that browsers keep
+    for name, tokens in shelves.split_cookie(value).items():
+        set_login_cookie(request, response, name, tokens, max_age=KEEP if name == shelves.COOKIE_KEPT else None)
 
 
 def counts(db: Session, locked: set[int]) -> dict[int | None, int]:
@@ -56,8 +59,10 @@ def counts(db: Session, locked: set[int]) -> dict[int | None, int]:
 def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
     """Every library the user may see (with accounts, an admin picks them), in the order they were made.
     locked: it has a password and this browser hasn't unlocked it (its series count is then left out).
+    open_for: the seconds until an unlocked one locks by itself, None when it doesn't.
     Folders, and which picture is picked (look), are only listed for admins, the latter not for a locked library."""
     locked, hidden = shelves.locked_for(db, request), shelves.hidden_ids(db)
+    left = shelves.seconds_left(db, shelves.cookie_of(request))
     n = counts(db, locked)
     folders: dict[int | None, list[dict]] = {}
     admin = users.current().can_manage
@@ -74,6 +79,10 @@ def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
             "plugins_off": s.plugins_off or [] if admin else [],
             "has_password": bool(s.password_hash),
             "locked": s.id in locked,
+            "open_for": left.get(s.id),
+            "unlock_minutes": shelves.unlock_minutes(s),  # 0: until Lock now
+            # shelves.HIDE_FROM; for admins while it's locked too: Settings says which plugins it's kept away from
+            "hidden_from": shelves.hides(s) if admin or s.id not in locked else [],
             "series": None if s.id in locked else n.get(s.id, 0),
             "folders": folders.get(s.id, []),
             "color": s.color,
@@ -125,14 +134,21 @@ class ShelfPatch(BaseModel):
     # aren't in the list (e.g. not used here) keep their places
     metadata_order: list[str] | Literal["general"] | None = None
     plugins_off: list[str] | None = None  # the plugins (ids) that leave its series alone; []: every one is on
+    # only for a library with a password (#636): where its series stay out of even while it's unlocked, and how many
+    # minutes the password opens it for (0: until Lock now)
+    hidden_from: list[Literal["continue", "home", "stats", "plugins"]] | None = None
+    unlock_minutes: int | None = None
 
 
 @router.patch("/{shelf_id}", dependencies=[manage])
-def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session = Depends(get_db)) -> dict:
+def patch_shelf(
+    shelf_id: int, body: ShelfPatch, request: Request, response: Response, db: Session = Depends(get_db)
+) -> dict:
     """Rename the library, set the reading mode of its series that don't have their own, the metadata sources
     they're searched in and their order (what's matched already stays), the plugins that are off for it (what they
     saved is kept), or its look: the picture on its card on Home (one already uploaded for "own"), its colour and
-    its icon. A locked library must be unlocked first.
+    its icon. With a password also where its series stay out of, and how long it stays unlocked: another length counts
+    from now in this browser, and locks it in the others. A locked library must be unlocked first.
     Once changed it's the owner's: removing its folder keeps it."""
     shelf = get_or_404(db, Shelf, shelf_id)
     _unlocked_or_403(db, request, shelf)
@@ -153,11 +169,34 @@ def patch_shelf(shelf_id: int, body: ShelfPatch, request: Request, db: Session =
         _change_order(db, shelf, body.metadata_order)
     if body.plugins_off is not None:
         _change_plugins(shelf, body.plugins_off)
+    length_changed = _change_privacy(shelf, body)
     db.commit()
+    if length_changed:
+        shelves.invalidate()
+        _set_cookie(request, response, shelves.cookie_with(db, shelves.cookie_of(request), shelf))
+        db.commit()
     if body.metadata_sources is not None:
         enqueue_unmatched()
     _log_changes(db, shelf, was)
     return {"ok": True}
+
+
+def _change_privacy(shelf: Shelf, body: ShelfPatch) -> bool:
+    """The options of a library with a password (#636). Whether how long it stays unlocked changed: the tokens from
+    before don't count any more then."""
+    if body.hidden_from is None and body.unlock_minutes is None:
+        return False
+    if not shelf.password_hash:
+        raise HTTPException(400, "Only for a library with a password")
+    if body.hidden_from is not None:
+        shelf.hidden_from = [x for x in shelves.HIDE_FROM if x in body.hidden_from]
+    if body.unlock_minutes is None or body.unlock_minutes == shelves.unlock_minutes(shelf):
+        return False
+    if body.unlock_minutes not in shelves.UNLOCK_CHOICES:
+        raise HTTPException(400, "Unknown length")
+    shelf.unlock_minutes = body.unlock_minutes
+    shelf.lock_version = (shelf.lock_version or 0) + 1
+    return True
 
 
 def _change_sources(db: Session, shelf: Shelf, picked: list[str] | Literal["all"]) -> None:
@@ -226,6 +265,8 @@ def _logged(db: Session, shelf: Shelf) -> dict[str, str | None]:
         return ", ".join(p.name if (p := manager.plugins.get(pid)) else pid for pid in pids)
 
     return {
+        **{f"hide_{what}": "on" if what in shelves.hides(shelf) else "off" for what in shelves.HIDE_FROM},
+        "unlock_minutes": f"unlock_{shelves.unlock_minutes(shelf)}",
         "metadata_sources": "all_sources" if ids is None else names(ids) or "no_sources",
         # only the ones it uses: the others' places in it say nothing
         "metadata_order": "general_order" if order is None else names(used) or "no_sources",
@@ -352,6 +393,8 @@ def set_password(
         _verify_or_403(shelf, body.current)
     elif not body.password:
         raise HTTPException(400, "Type a password")
+    elif shelf.hidden_from is None:  # its first one: private everywhere, until the owner says otherwise (#636)
+        shelf.hidden_from = list(shelves.HIDE_FROM)
     shelf.password_hash = shelves.hash_password(body.password) if body.password else None
     shelf.lock_version = (shelf.lock_version or 0) + 1
     shelf.made_for_folder = None  # set up by the owner: kept when its folder goes
@@ -360,7 +403,7 @@ def set_password(
     db.commit()
     shelves.invalidate()
     # only once it's saved: checking the cookie caches which libraries have a password, for every browser
-    old = get_login_cookie(request, shelves.COOKIE)
+    old = shelves.cookie_of(request)
     if shelf.password_hash:
         cookie = shelves.cookie_with(db, old, shelf)
         db.commit()  # the signing key, the first time
@@ -387,24 +430,26 @@ def unlock(
     if not shelf.password_hash:
         return {"ok": True}
     _verify_or_403(shelf, body.password)
-    cookie = shelves.cookie_with(db, get_login_cookie(request, shelves.COOKIE), shelf)
+    cookie = shelves.cookie_with(db, shelves.cookie_of(request), shelf)
     db.commit()  # the signing key, the first time
     _set_cookie(request, response, cookie)
-    return {"ok": True, "hours": shelves.UNLOCK_HOURS}
+    return {"ok": True, "minutes": shelves.unlock_minutes(shelf)}
 
 
 @router.post("/{shelf_id}/lock")
 def lock(shelf_id: int, request: Request, response: Response, db: Session = Depends(get_db)) -> dict:
     """Lock now: this browser needs the password again."""
-    cookie = shelves.cookie_without(db, get_login_cookie(request, shelves.COOKIE), shelf_id)
+    cookie = shelves.cookie_without(db, shelves.cookie_of(request), shelf_id)
     _set_cookie(request, response, cookie)
     return {"ok": True}
 
 
 @router.post("/lock")
-def lock_all(request: Request, response: Response) -> dict:
-    """Lock every library again in this browser (the page does it when a new tab starts)."""
-    _set_cookie(request, response, None)
+def lock_all(request: Request, response: Response, new_tab: bool = False, db: Session = Depends(get_db)) -> dict:
+    """Lock every library again in this browser. new_tab: the page says a new tab started, which leaves the ones
+    that stay unlocked until "Lock now" open."""
+    keep = shelves.cookie_that_stays(db, shelves.cookie_of(request)) if new_tab else ""
+    _set_cookie(request, response, keep or None)
     return {"ok": True}
 
 

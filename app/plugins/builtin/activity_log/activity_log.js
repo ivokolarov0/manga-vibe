@@ -110,12 +110,16 @@ MangaVibe.onStart(() => {
     volume: MV.t("Volume"), extra: MV.t("Extra"), hidden: MV.t("Hidden"), reset: MV.t("Back to the file names"),
     removed: MV.t("Old backups deleted"), picture: MV.t("Picture"), color: MV.t("Colour"), icon: MV.t("Icon"),
     metadata_sources: MV.t("Metadata sources"), metadata_order: MV.t("Order of the metadata sources"),
-    plugins_off: MV.t("Plugins that are off"),
+    plugins_off: MV.t("Plugins that are off"), hide_continue: MV.t("Hide from Continue reading"),
+    hide_home: MV.t("Hide from Home and All"), hide_stats: MV.t("Hide from reading stats"),
+    hide_plugins: MV.t("Keep away from plugins"), unlock_minutes: MV.t("Stay unlocked for"),
   };
   const VALUES = {
     wrong_password: MV.t("Wrong password"), no_such_account: MV.t("No such account"),
     too_many_tries: MV.t("Too many tries"), all_sources: MV.t("All sources"), no_sources: MV.t("No sources"),
-    general_order: MV.t("As in Settings → Metadata"),
+    general_order: MV.t("As in Settings → Metadata"), on: MV.t("On"), off: MV.t("Off"),
+    unlock_15: MV.t("15 minutes"), unlock_60: MV.t("1 hour"), unlock_720: MV.t("12 hours"),
+    unlock_0: MV.t("Until Lock now"),
   };
   const rtf = new Intl.RelativeTimeFormat(MV.lang, { numeric: "auto" });
   const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;

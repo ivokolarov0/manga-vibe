@@ -247,8 +247,8 @@ def test_password(client, comics):
     with SessionLocal() as db:
         stored = db.get_one(Shelf, cid).password_hash
     assert stored is not None and stored.startswith("scrypt$") and "secret" not in stored
-    # setting it leaves this browser unlocked; Lock now locks it
-    assert "Comic One" in names(client)
+    # setting it leaves this browser unlocked; Lock now locks it (in All it doesn't show either way: #636)
+    assert "Comic One" in names(client, shelf=cid)
     client.post(f"{L}/shelves/{cid}/lock")
 
     shelf = shelf_named(client, "comics")
@@ -299,7 +299,7 @@ def test_password(client, comics):
     assert client.post(f"{L}/shelves/{cid}/unlock", json={"password": "secret"}).status_code == 200
     move(client, b, 0)  # Series B back to its folder's library
     assert client.get(f"/api/books/{book}/pages/0").status_code == 200
-    assert "Comic One" in names(client) and shelf_named(client, "comics")["series"] == 2
+    assert "Comic One" in names(client, shelf=cid) and shelf_named(client, "comics")["series"] == 2
 
     # a new tab locks everything again
     client.post(f"{L}/shelves/lock")

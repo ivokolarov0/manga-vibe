@@ -7,15 +7,19 @@ A series shows on its own shelf (`Series.shelf_id`, set by the owner, never by a
 folder's (`Library.shelf_id`). Every folder has one.
 
 Password (optional): only a scrypt hash is stored. The right password gets the browser a signed
-token for that shelf in the `mv_unlocked` cookie, good for UNLOCK_HOURS (the page also locks
-everything again when a new tab starts, see app.js). "Lock now" takes the token out. Changing the
-password raises the shelf's lock_version, which makes the old tokens useless.
+token for that shelf in the `mv_unlocked` cookie, good for as long as its owner picked (`unlock_minutes`,
+12 hours at first). The page also locks everything again when a new tab starts (libraries.js), but for the
+ones that stay unlocked until "Lock now", which takes the token out. Changing the password, or how long it
+opens the library for, raises the shelf's lock_version, which makes the old tokens useless.
 
 While a shelf is locked for a request, its series are left out of every list and count, and the
 LockGuard middleware refuses everything under /api/series/<id> and /api/books/<id> that belongs to
 it (details, pages, thumbnails, posters, downloads, changes). The app has no accounts, so this only
 keeps a library private from others using the same app: whoever can read the files or the database
 sees everything.
+
+Unlocked, its series can still stay out of some places (`hidden_from`, #636): Continue reading, Home and All,
+reading stats, the installed plugins. All of them once a password is first set; kept_out() says which count.
 
 Forgot the password: CLEAR_LIBRARY_PASSWORD=<name> (or "all") on the next start, or
 `python -m app.plugins.builtin.libraries.core clear-password <name>`.
@@ -55,8 +59,12 @@ from app.plugins.sdk import (
 
 log = logging.getLogger("mangavibe")
 
-COOKIE = "mv_unlocked"
-UNLOCK_HOURS = 12
+COOKIE = "mv_unlocked"  # gone when the browser closes
+COOKIE_KEPT = "mv_unlocked_kept"  # only the tokens that last until "Lock now": it outlives the browser's session
+UNTIL_LOCKED = 0  # Shelf.unlock_minutes: until "Lock now"; a token's expiry is 0 then too
+UNLOCK_MINUTES = 12 * 60  # when the owner picked nothing
+UNLOCK_CHOICES = (15, 60, UNLOCK_MINUTES, UNTIL_LOCKED)
+HIDE_FROM = ("continue", "home", "stats", "plugins")  # Shelf.hidden_from: what a library can stay out of
 
 
 # ---------------------------------------------------------------- passwords (app/passwords.py)
@@ -94,12 +102,24 @@ def _sign(key: bytes, body: str) -> str:
     return hmac.new(key, body.encode(), hashlib.sha256).hexdigest()[:32]
 
 
+def unlock_minutes(shelf: Shelf) -> int:
+    """How long the password opens the shelf for; UNTIL_LOCKED: until "Lock now"."""
+    return UNLOCK_MINUTES if shelf.unlock_minutes is None else shelf.unlock_minutes
+
+
 def make_token(db: Session, shelf: Shelf) -> str:
-    """A token that unlocks this shelf for UNLOCK_HOURS (the caller commits: the key may be new)."""
-    body = f"{shelf.id}.{shelf.lock_version or 0}.{int(time.time()) + UNLOCK_HOURS * 3600}"
+    """A token that unlocks this shelf for its unlock_minutes() (the caller commits: the key may be new)."""
+    minutes = unlock_minutes(shelf)
+    expiry = 0 if minutes == UNTIL_LOCKED else int(time.time()) + minutes * 60
+    body = f"{shelf.id}.{shelf.lock_version or 0}.{expiry}"
     key = _secret(db, create=True)
     assert key is not None  # made just now if there wasn't one
     return f"{body}.{_sign(key, body)}"
+
+
+def cookie_of(request: Request) -> str:
+    """The browser's tokens, of both cookies, as one text: what the functions here call the cookie."""
+    return "-".join(c for name in (COOKIE, COOKIE_KEPT) if (c := get_login_cookie(request, name)))
 
 
 def _tokens(cookie: str | None) -> list[str]:
@@ -122,9 +142,36 @@ def _valid_tokens(db: Session, cookie: str | None) -> dict[int, str]:
             continue
         body = f"{sid}.{ver}.{exp}"
         ours = _sign(key, body)
-        if exp > now and versions.get(sid) == ver and hmac.compare_digest(sig.encode(), ours.encode()):
+        lasts = exp == 0 or exp > now
+        if lasts and versions.get(sid) == ver and hmac.compare_digest(sig.encode(), ours.encode()):
             out[sid] = f"{body}.{ours}"
     return out
+
+
+def _expiry(token: str) -> int:
+    return int(token.split(".")[2])  # of a checked one (_valid_tokens); 0: none
+
+
+def seconds_left(db: Session, cookie: str | None) -> dict[int, int | None]:
+    """{shelf id: seconds until it locks by itself, None: it doesn't} of the shelves this cookie unlocks."""
+    now = time.time()
+    return {
+        sid: max(0, int(exp - now)) if (exp := _expiry(token)) else None
+        for sid, token in _valid_tokens(db, cookie).items()
+    }
+
+
+def split_cookie(cookie: str | None) -> dict[str, str]:
+    """{cookie name: its tokens} of a cookie made here: the ones with an expiry, and the ones until "Lock now"."""
+    out: dict[str, list[str]] = {COOKIE: [], COOKIE_KEPT: []}
+    for token in _tokens(cookie):
+        out[COOKIE if _expiry(token) else COOKIE_KEPT].append(token)
+    return {name: "-".join(tokens) for name, tokens in out.items()}
+
+
+def cookie_that_stays(db: Session, cookie: str | None) -> str:
+    """The cookie in a new tab: only the shelves that stay unlocked until "Lock now"."""
+    return "-".join(t for t in _valid_tokens(db, cookie).values() if _expiry(t) == 0)
 
 
 def cookie_with(db: Session, cookie: str | None, shelf: Shelf) -> str:
@@ -248,7 +295,7 @@ def locked_ids(db: Session, cookie: str | None) -> set[int]:
 def locked_for(db: Session, request: Request) -> set[int]:
     """What this request can't see: libraries with a password it hasn't unlocked, and (with accounts)
     the ones its user may not see."""
-    return locked_ids(db, get_login_cookie(request, COOKIE)) | hidden_ids(db)
+    return locked_ids(db, cookie_of(request)) | hidden_ids(db)
 
 
 # ---------------------------------------------------------------- which shelf a series is on
@@ -266,6 +313,17 @@ def visible(locked: set[int]) -> ColumnElement[bool]:
         return true()
     col = shelf_column()
     return or_(col.is_(None), col.not_in(locked))
+
+
+def hides(shelf: Shelf) -> list[str]:
+    """What the shelf's series stay out of (HIDE_FROM) even while it's unlocked; nothing without a password."""
+    return list(shelf.hidden_from or []) if shelf.password_hash else []
+
+
+def kept_out(db: Session, what: str) -> set[int]:
+    """The shelves whose series stay out of this one of HIDE_FROM. The owner's options count, not whether a
+    browser unlocked them, so work in the background gets the same answer."""
+    return {s.id for s in db.query(Shelf).filter(Shelf.password_hash.is_not(None)) if what in hides(s)}
 
 
 def shelf_id_of(db: Session, series: Series) -> int | None:
@@ -381,7 +439,7 @@ class LockGuard(ItemGuard):
         return protected_hint is not False or access_hint is not False
 
     def refusal(self, kind: str, item_id: int, request: Request) -> dict | None:
-        found = _locked_shelf(kind, item_id, get_login_cookie(request, COOKIE))
+        found = _locked_shelf(kind, item_id, cookie_of(request))
         if found is None:
             return None
         shelf, name, hidden = found

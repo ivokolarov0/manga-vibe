@@ -80,7 +80,10 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 115
+API_VERSION = 116
+# where a list shows, for place_filter() and visible_series(db, request, place) (Plugin API 116, #636): Continue
+# reading (its page and Home's row), Home's other rows, the library page (its filters and search too), reading stats
+PLACES = ("continue", "home", "library", "stats")
 BUILTIN = Path(__file__).parent / "builtin"  # the plugins that come with the app
 
 
@@ -404,6 +407,10 @@ class Plugin:
     # pages and background work leave them out too (sdk.plugin_series). False: it's about the whole app, so there's
     # nothing to pick. None: worked out from what it uses (per_library_of), and Settings says what may still show
     per_library: bool | None = None
+    # the places (PLACES) this plugin shows by itself and asks visible_series(db, request, place) for (Plugin API 116,
+    # #636), e.g. ["stats"] for reading stats. The owner has a switch for stats of its own, so a library kept away
+    # from plugins still tells such a plugin what's read, and it leaves the library out of what it shows
+    places: list[str] = []
 
     # --- assistants (MCP, Plugin API 13)---------------------------------------------
     def run_mcp_tool(self, ctx: Context, name: str, args: dict, /) -> Any:
@@ -433,6 +440,13 @@ class Plugin:
         for every list. Also asked for someone outside a request (visible_series_for, Plugin API 72): then
         users.current() is that person and `request` is background_request(), with no cookies or query
         (request.scope.get(BACKGROUND) is True), so hide anything only a browser's request can unlock."""
+        return []
+
+    def place_filter(self, ctx: Context, request: Request, place: str, /) -> list:
+        """SQL conditions on models.Series for one place, on top of series_filter(): what this request may see but
+        that place leaves out, e.g. an unlocked library that stays out of Continue reading. `place` is one of
+        PLACES. A list that isn't one of them (Needs attention, a dialog) doesn't ask. Not caught and fast, as
+        series_filter(), and also asked outside a request. Plugin API 116."""
         return []
 
     def list_param(self, ctx: Context, request: Request, key: str, value: str, /) -> str:
@@ -762,6 +776,13 @@ _SERIES_HOOKS = (
 # what a plugin does by itself, where only its own code can leave series out
 _OWN_PARTS = ("router", "js", "global_actions", "mcp_tools", "pages", "settings_pages", "middleware")
 _OWN_HOOKS = ("on_start", "on_scan_finished", "on_activity", "series_filter", "handle_web")
+
+
+def places_of(plugin: Plugin) -> list[str]:
+    """Plugin.places, only what's one of PLACES: a plugin from before Plugin API 116 may use the name for something
+    of its own, and that mustn't stop the others."""
+    found: object = plugin.places
+    return [x for x in PLACES if x in found] if isinstance(found, (list, tuple, set, frozenset)) else []
 
 
 def per_library_of(plugin: Plugin) -> str:
@@ -1856,7 +1877,7 @@ class PluginManager:
             db.commit()
         self.moved = {pid: MOVED[pid] for pid in sorted((moved - back) | waiting) if pid in MOVED}
 
-    def series_conditions_for(self, db: Session, user: User | int) -> list:
+    def series_conditions_for(self, db: Session, user: User | int, place: str | None = None) -> list:
         """What this person may see outside a request (a thread, a job, a digest; #479): every enabled
         plugin's series_filter(), asked as them with a request of nothing (background_request()): no
         cookies, no query, so a library unlocked only in a browser counts as locked. The person is always
@@ -1871,7 +1892,8 @@ class PluginManager:
         if found is None:
             return [false()]
         with users.acting_as(found):
-            return self.series_conditions(db, background_request(found))
+            request = background_request(found)
+            return [*self.series_conditions(db, request), *self.place_conditions(db, request, place)]
 
     def series_conditions(self, db: Session, request: Request) -> list:
         """Every enabled plugin's series_filter() for this request. Errors are not caught: a request
@@ -1881,6 +1903,20 @@ class PluginManager:
             for p in self.enabled()
             if implements(p, "series_filter")
             for cond in p.series_filter(Context(p, db), request)
+        ]
+
+    def place_conditions(self, db: Session, request: Request, place: str | None) -> list:
+        """What one of PLACES leaves out besides: every enabled plugin's place_filter(). Not caught either, and a
+        misspelt place is refused: it would show what the owner keeps out of it."""
+        if place is None:
+            return []
+        if place not in PLACES:
+            raise ValueError(f"{place!r} isn't a place: {', '.join(PLACES)}")
+        return [
+            cond
+            for p in self.enabled()
+            if implements(p, "place_filter")
+            for cond in p.place_filter(Context(p, db), request, place)
         ]
 
     def attention_part(self, db: Session) -> tuple[str, ColumnElement | InstrumentedAttribute] | None:

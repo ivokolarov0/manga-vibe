@@ -134,9 +134,11 @@ class Filler:
         asked = f"{query}&{urlencode({**(seed or {}), **({'tz': tz} if tz else {})})}"
         try:
             asking = Request({**self.request.scope, "query_string": asked.encode()})
-            return library_query(self.db, asking, shared=self.shared)[0]
+            return library_query(self.db, asking, shared=self.shared, place="home")[0]
         except HTTPException as e:
-            raise RowError(str(e.detail)) from None
+            # with more than a text (e.g. which library is locked), the text is its message
+            detail: Any = e.detail
+            raise RowError(str(detail.get("message") if isinstance(detail, dict) else detail)) from None
         except Exception:
             self.db.rollback()
             log.exception("The Home row with %r failed", query)

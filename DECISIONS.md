@@ -563,10 +563,11 @@ Choices made where the spec was open. Newest at the bottom.
   `scrypt$n$r$p$salt$hash`. Changing or removing it needs the current one.
 - **Unlocking gives the browser a signed token** in the HttpOnly `mv_unlocked` cookie, one per library:
   `id.lock_version.expiry.hmac`, signed with a random key kept in the `unlock_secret` setting, good for
-  12 hours. A session cookie, so closing the browser forgets it. A changed password raises
-  `lock_version`, which makes every old token useless.
+  12 hours unless the owner picked another length (#636, below). A session cookie, so closing the browser forgets
+  it. A changed password raises `lock_version`, which makes every old token useless.
 - **"Until the tab closes"**: cookies can't follow a tab, so the page itself sends "lock everything" when
   a new tab starts (a flag in sessionStorage, which a reload keeps). "Lock now" takes the token out.
+  Only a library that stays unlocked until Lock now is left open then.
 - **The server checks, not only the page.** `LockGuard` (ASGI middleware) refuses everything under
   `/api/series/<id>`, `/api/books/<id>` and `/api/links/<id>` of a locked library's series: details,
   pages, thumbnails, posters, progress, plugin buttons, link icons, changes. The lists (grid, search,
@@ -3001,3 +3002,27 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **A failed load over cards that are already there says nothing**, as on Home: they're still right, or nearly.
   Another library's aren't, so those go as soon as it's picked (or locked), as on the library page.
 - **The error stays while it's tried again**, with a spinner on its button: hidden, the button would lose the focus.
+
+## Where an unlocked library stays hidden (#636)
+
+- **Everything is hidden once a password is first set** (`shelf.hidden_from`). A library that had one before the update
+  has nothing picked, so nothing changes for it until the owner says so.
+- **Lists say where they show** (`visible_series(db, request, place)`, `place_filter()`, Plugin API 116). It's a hook of
+  its own and not a part of `series_filter()`: what a request may see also decides about single series, bulk changes and
+  moving folders, which an unlocked library must still allow.
+- **Continue leaves it out also with that library picked**, and its page then says why it's empty. In All and in a
+  search it's left out unless the library itself is open. The filters' names and the bookmarks follow the library page.
+- **Home's Libraries row still shows its card.** That's how it's opened.
+- **"Keep away from plugins" is the installed ones**, through `plugins_off()` (#649), so buttons, events and
+  `plugin_series()` follow it at once. Single plugins are picked under Plugins, not in a second list. A plugin has the
+  database, so this asks and can't force; the option's text says so.
+- **A plugin that shows reading stats isn't kept away** (`places = ["stats"]`): it would stop saving what's read, and
+  switching "Hide from reading stats" off couldn't bring the numbers back. A version that doesn't say so yet is.
+- **Background work follows the options**: they don't depend on a browser having unlocked the library.
+- **Removing the password only stops their effect**; what was picked is there for the next one.
+- **Another length counts from now and locks the other browsers** (`lock_version`), so nobody keeps the longer one.
+- **"Until Lock now" outlives the browser's session**: an expiry of 0 in the token, and a cookie of its own with an age
+  (`mv_unlocked_kept`), so libraries with a time limit still lock when the browser closes.
+- **The page watches the time itself**: it loads the list again when the first library should lock, so what's on the
+  screen goes, and the page that was open asks for the password. A list that's refused asks too. The last series shown
+  is kept in memory for Back; one of a library that's locked now is dropped.
