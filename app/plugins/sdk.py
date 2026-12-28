@@ -138,6 +138,10 @@ from app.metadata.service import AllProvidersDown, AllProvidersRefused
 # automatically" on): after your commit, when your metadata_sources() gives other sources now (Plugin API 107)
 from app.metadata.worker import enqueue_unmatched
 
+# metadata plugins in the order they're tried: sources_in_order(db, plugins, own=None), `own` a list of ids that goes
+# before the order of Settings → Metadata, as metadata_order() gives it (Plugin API 112)
+from app.metadata.service import in_order as sources_in_order
+
 # what a folder name is searched as: (query, year), the metadata:matcher job's answer (Plugin API 68)
 from app.metadata.matcher import clean_query
 
@@ -339,6 +343,7 @@ __all__ = [
     "AllProvidersDown",
     "AllProvidersRefused",
     "enqueue_unmatched",
+    "sources_in_order",
     "app_version",
     "all_users",
     "personal_setting",

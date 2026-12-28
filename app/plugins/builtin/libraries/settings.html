@@ -108,11 +108,30 @@
         </select></label>
       <div class="lib-option" x-show="sources.length" role="group" :aria-label="t('Metadata sources of {name}', { name: sh.name })">
         <span class="lib-option-text"><span x-text="t('Metadata sources')"></span>
-          <small x-text="sourcesHint(sh)"></small></span>
-        <div class="tick-list">
-          <template x-for="p in sources" :key="p.id">
-            <label><input type="checkbox" :checked="usesSource(sh, p.id)" @change="setSource(sh, p.id, $event.target.checked)">
-              <span x-text="p.name"></span></label>
+          <small x-text="sourcesHint(sh)"></small>
+          <small x-show="!sh.metadata_order && usedSources(sh).length > 1"
+                 x-text="t('Tried in the order of Settings → Metadata, until you change it here')"></small>
+          <small x-show="sh.metadata_order"><span x-text="t('Tried in this library\'s own order')"></span> ·
+            <button type="button" class="link-btn" @click="useGeneralOrder(sh, $el)" x-text="t('Use the order of Settings → Metadata')"></button></small></span>
+        <!-- in the order they're tried (#650); one that isn't ticked keeps its place, without arrows -->
+        <div class="source-order">
+          <template x-for="p in sourcesOf(sh)" :key="p.id">
+            <div class="source-row">
+              <label><input type="checkbox" :checked="usesSource(sh, p.id)" @change="setSource(sh, p.id, $event.target.checked)">
+                <span x-text="p.name"></span></label>
+              <span class="meta-source-tools">
+                <span class="chip" x-show="usesSource(sh, p.id)" :class="{ main: usedSources(sh)[0]?.id === p.id }"
+                      x-text="usedSources(sh)[0]?.id === p.id ? t('Main source') : t('Fallback')"></span>
+                <!-- an object: a :style text would replace the whole style, x-show's part too -->
+                <span class="meta-source-arrows" x-show="usedSources(sh).length > 1"
+                      :style="{ visibility: usesSource(sh, p.id) ? '' : 'hidden' }">
+                  <button type="button" class="iconbtn" :aria-disabled="String(usedSources(sh)[0]?.id === p.id)" @click="moveSource(sh, p, -1, $el)"
+                          :aria-label="t('Move {source} up', { source: p.name })" x-tooltip="t('Up')"><svg class="ic" aria-hidden="true"><use href="#i-arrow-up"/></svg></button>
+                  <button type="button" class="iconbtn" :aria-disabled="String(usedSources(sh).at(-1)?.id === p.id)" @click="moveSource(sh, p, 1, $el)"
+                          :aria-label="t('Move {source} down', { source: p.name })" x-tooltip="t('Down')"><svg class="ic" aria-hidden="true"><use href="#i-arrow-down"/></svg></button>
+                </span>
+              </span>
+            </div>
           </template>
         </div>
       </div>

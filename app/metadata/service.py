@@ -90,23 +90,29 @@ def provider(pid: str | None) -> Plugin | None:
     return next((p for p in plugins.providers() if p.id == pid), None)
 
 
-def in_order(db: Session, ps: Iterable[Plugin]) -> list[Plugin]:
+def in_order(db: Session, ps: Iterable[Plugin], own: list[str] | None = None) -> list[Plugin]:
     """Provider plugins in the owner's order (the metadata_order setting, Settings → Metadata, #502); a
-    provider not in it (e.g. installed since) goes after those, AniList and MangaUpdates first, as before."""
+    provider not in it (e.g. installed since) goes after those, AniList and MangaUpdates first, as before.
+    `own`: an order that goes before it, e.g. a library's (#650); the ones not in that follow in the owner's."""
     saved = get_setting(db, "metadata_order", []) or []
     mine = [pid for pid in saved if isinstance(pid, str)]
+    first = own or []
 
-    def default(pid: str) -> int:
-        return PRIMARY_ORDER.index(pid) if pid in PRIMARY_ORDER else len(PRIMARY_ORDER)
+    def place(ids: list[str], pid: str) -> int:
+        return ids.index(pid) if pid in ids else len(ids)
 
-    return sorted(ps, key=lambda p: (mine.index(p.id), 0) if p.id in mine else (len(mine), default(p.id)))
+    return sorted(ps, key=lambda p: (place(first, p.id), place(mine, p.id), place(PRIMARY_ORDER, p.id)))
 
 
 def ordered_providers(db: Session, series: Series | None = None) -> list[Plugin]:
     """The enabled provider plugins in the order they are tried: the first is the main source, the rest
-    fallbacks (see in_order). `series`: only the ones used for it (its library may have its own sources)."""
-    wanted = plugins.metadata_sources(db, series) if series is not None else None
-    return in_order(db, [p for p in plugins.providers() if wanted is None or p.id in wanted])
+    fallbacks (see in_order). `series`: only the ones used for it, in its order (its library may have its own
+    sources, and its own order of them)."""
+    if series is None:
+        return in_order(db, plugins.providers())
+    wanted = plugins.metadata_sources(db, series)
+    used = [p for p in plugins.providers() if wanted is None or p.id in wanted]
+    return in_order(db, used, plugins.metadata_order(db, series))
 
 
 def main_provider(db: Session, series: Series | None = None) -> Plugin | None:

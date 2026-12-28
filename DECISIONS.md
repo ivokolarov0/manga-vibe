@@ -2900,7 +2900,14 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **The library (shelf) has the choice, not the folder**: a series moved to Comics by hand is looked up like a comic.
 - **What's kept is the sources that are used, or nothing for "all"**. With all of them ticked a source installed later is
   used too; once one is unticked, a new source is only used where it's ticked, so a comics source doesn't search the manga.
-- **The order stays the one in Settings → Metadata**; a library's main source is the first of its own in that order.
+- **The order is the one in Settings → Metadata until the library's own is changed** (#650); from then on the general one
+  doesn't matter to it, until "Use the order of Settings → Metadata". Its main source is the first of the ones it uses.
+- **The order is kept apart from the picked sources** (`shelf.metadata_order`): a library can use all of them and still
+  have its own order, and what was picked before #650 was saved in the order it was ticked, which means nothing.
+- **It lists every source, used or not**: moving one only changes places among the used ones, so one that's unticked,
+  switched off or uninstalled comes back where it was. One installed later goes last. The server works this out (the
+  page sends only the used ones), as it knows the uninstalled ones.
+- **A new order searches nothing by itself**: what's matched stays, and it counts from the next search.
 - **No source at all is a choice**: its series aren't searched, and those a search had found nothing for leave Needs
   attention (they're unmatched again, and searched as soon as the library gets a source). A library with only sources
   that are switched off counts as one without. A search that was under way when its source was taken away writes nothing.
