@@ -22,6 +22,7 @@ from app.metadata import editions
 from app.metadata.creators import creators
 from app.metadata.http import ProviderError
 from app.models import Book, Library, Progress, Series, SeriesRead, SeriesState, SeriesTotal
+from app.scanner.archives import TEXT_BOOK
 from app.times import now
 
 
@@ -584,6 +585,42 @@ def numberings(db: Session, series: Iterable[Any]) -> dict[int, dict]:
     for part in batched(todo, 5000):  # SQLite takes at most 32,766 values in a query
         books = book_numbers(db, Book.series_id.in_(part))
         out.update({sid: numbering(books.get(sid, [])) for sid in part})
+    return out
+
+
+def series_lengths(db: Session, series: Iterable[Any]) -> dict[int, dict]:
+    """{series id: how long the copy here is}, to compare it with a source's entry (Fix match, Needs attention).
+    Only the visible books, so not an older revision of one. "volumes" or "chapters": how many are here, of the one
+    the files are numbered by (None: the other one, or a mix), whatever the match says the total is; "books";
+    "unnumbered": the books among them those don't count (extras, files without a number); "pages": without the
+    text books', whose page_count is their sections."""
+    series = list(series)
+    number = func.coalesce(Book.override_volume, Book.volume, Book.override_chapter, Book.chapter)
+    skipped = or_(number.is_(None), func.coalesce(Book.override_extra, Book.extra).is_(True))
+    counts: dict[int, tuple[int, int, int]] = {}
+    for part in batched([s.id for s in series], 5000):  # SQLite takes at most 32,766 values in a query
+        q = (
+            db.query(
+                Book.series_id,
+                func.count(Book.id),
+                func.sum(case((skipped, 1), else_=0)),
+                func.sum(case((Book.format == TEXT_BOOK, 0), else_=Book.page_count)),
+            )
+            .filter(Book.series_id.in_(part), Book.missing_since.is_(None), Book.hidden.is_(False))
+            .group_by(Book.series_id)
+        )
+        counts.update({sid: (books, unnumbered or 0, pages or 0) for sid, books, unnumbered, pages in q})
+    out: dict[int, dict] = {}
+    for sid, num in numberings(db, series).items():
+        have = sum(last - first + 1 for first, last in num.get("have") or [])
+        books, unnumbered, pages = counts.get(sid, (0, 0, 0))
+        out[sid] = {
+            "volumes": have if num.get("unit") == "volume" else None,
+            "chapters": have if num.get("unit") == "chapter" else None,
+            "books": books,
+            "unnumbered": unnumbered,
+            "pages": pages,
+        }
     return out
 
 

@@ -172,6 +172,15 @@ function haveText(c) {
   return ownedText(c) + ({ complete: " · " + t("complete"), incomplete: " · " + t("some missing") }[c.state] || "");
 }
 
+// How long a copy or a search result is, to compare them when matching: "12 volumes · 2400 pages". Volumes and
+// chapters only when there's more than one. The books too when some aren't in those (unnumbered), or instead of them
+function countText({ volumes, chapters, books, unnumbered, pages }) {
+  const out = [volumes > 1 && tn("{n} volume", "{n} volumes", volumes), chapters > 1 && tn("{n} chapter", "{n} chapters", chapters)];
+  if (books > 1 && (unnumbered || !out.some(Boolean))) out.push(tn("{n} book", "{n} books", books));
+  if (pages > 0) out.push(tn("{n} page", "{n} pages", pages));
+  return out.filter(Boolean).join(" · ") || (books ? tn("{n} book", "{n} books", books) : "");  // one text book
+}
+
 // The edition the volumes count against, when it isn't the regular one: "Kanzenban · 18 volumes (regular: 27)"
 function editionText(c) {
   const e = c?.edition;

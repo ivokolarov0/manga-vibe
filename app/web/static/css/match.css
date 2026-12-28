@@ -13,6 +13,30 @@
     }
   }
 
+  /* Fix match: the title and the series' own row stay at the top while the results scroll. Not on a low screen
+     (a phone on its side), where only the title does: there would be no room left for the results. */
+  .match-top {
+    position: sticky;
+    top: -14px;  /* the box's padding, like .sheet-head */
+    z-index: 1;
+    margin: 0 -18px;  /* over the box's padding too, where the buttons' glow would show beside it */
+    padding: 0 18px;
+    background: var(--dialog-bg, var(--surface));
+
+    @media (max-height: 520px) {
+      display: contents;
+    }
+  }
+
+  /* a control that gets the focus (Shift+Tab) scrolls to below what stays at the top, not under it */
+  .modal > div:has(.match-top) {
+    scroll-padding-top: 150px;
+
+    @media (max-height: 520px) {
+      scroll-padding-top: 50px;
+    }
+  }
+
   .cand {
     display: flex;
     align-items: flex-start;

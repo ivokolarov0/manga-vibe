@@ -548,7 +548,7 @@ def test_all_providers_down_keeps_unmatched(client):
 
 def test_ambiguous_goes_to_needs_attention_then_fix(client):
     from app.db import SessionLocal
-    from app.models import Book
+    from app.models import Book, Series
     from app.scanner.archives import TEXT_BOOK
 
     sid = hana(client)
@@ -559,12 +559,36 @@ def test_ambiguous_goes_to_needs_attention_then_fix(client):
     att = client.get("/api/attention").json()
     item = next(m for m in att["matches"] if m["series_id"] == sid)
     assert item["candidates"][0]["title"] == "Hanako-kun"
+    assert (item["candidates"][0]["volumes"], item["candidates"][0]["chapters"]) == (
+        HANA_AL["volumes"],
+        HANA_AL["chapters"],
+    )
     assert item["cover"].startswith(f"/api/series/{sid}/poster?size=sm&v=")  # your copy, to compare with
     assert client.get(item["cover"]).status_code == 200
     with SessionLocal() as db:
-        shown = (Book.series_id == sid, Book.missing_since.is_(None), Book.hidden_by_owner.is_not(True))
+        shown = (
+            Book.series_id == sid,
+            Book.missing_since.is_(None),
+            Book.hidden.is_(False),
+        )  # not the older of two versions
         books = db.query(Book).filter(*shown).order_by(Book.id).all()
         assert item["books"] == len(books) and item["pages"] == sum(b.page_count for b in books) > 0
+        # what Fix match shows of your copy is the same
+        copy = client.get(f"/api/series/{sid}").json()
+        length = copy["length"]
+        assert length == {k: item[k] for k in length} and length["chapters"] > 1 and length["volumes"] is None
+        loose = [b for b in books if b.eff_extra or (b.eff_volume is None and b.eff_chapter is None)]  # the omake
+        assert length["unnumbered"] == len(loose)
+        # matched to a much shorter entry, which may be the wrong one: still all that is here
+        s = db.get_one(Series, sid)
+        was_total, s.chapters_total = s.chapters_total, 1
+        db.commit()
+        try:
+            short = client.get(f"/api/series/{sid}").json()
+        finally:
+            s.chapters_total = was_total
+            db.commit()
+        assert short["collection"]["owned"] == 1 and short["length"] == length
         # a text book counts as a book, but its page_count is sections, not pages
         first, was = books[0], books[0].format
         first.format = TEXT_BOOK

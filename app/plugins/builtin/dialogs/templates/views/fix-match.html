@@ -4,13 +4,17 @@
     <div>
       <template x-if="s">
         <div>
-          <div class="sheet-head"><b>{{ t("Fix match") }}</b><button class="btn small" @click="close()">{{ t("Close") }}</button></div>
-          <div class="cand own">
-            <!-- a series without a picture answers with an error, or with an empty one of 1 pixel -->
-            <img :src="ownCover" x-show="!noCover" alt="" @load="noCover = $el.naturalWidth < 2" @error="noCover = true">
-            <div class="info"><b x-text="s.folder_name"></b>
-              <span class="muted" x-show="!noCover">{{ t("Your copy: compare its cover with the results") }}</span>
-              <span class="muted" x-show="noCover">{{ t("No preview") }}</span></div>
+          <!-- stays in sight while the results scroll, to compare them with -->
+          <div class="match-top">
+            <div class="sheet-head"><b>{{ t("Fix match") }}</b><button class="btn small" @click="close()">{{ t("Close") }}</button></div>
+            <div class="cand own">
+              <!-- a series without a picture answers with an error, or with an empty one of 1 pixel -->
+              <img :src="ownCover" x-show="!noCover" alt="" @load="noCover = $el.naturalWidth < 2" @error="noCover = true">
+              <div class="info"><b x-text="s.folder_name"></b>
+                <span class="muted" x-show="!noCover">{{ t("Your copy: compare its cover with the results") }}</span>
+                <span class="muted" x-show="noCover">{{ t("No preview") }}</span>
+                <div class="muted" x-show="ownCount" x-text="ownCount"></div></div>
+            </div>
           </div>
           <template x-if="s.metadata_source">
             <div class="match-sources">
@@ -42,7 +46,7 @@
               <img :src="c.cover_url || ''" loading="lazy" alt="">
               <div class="info"><b x-text="c.title"></b>
                 <div class="muted" x-show="c.other_titles.length" x-text="c.other_titles.join(' · ')"></div>
-                <div><span x-text="[c.year, c.format, c.status].filter(Boolean).join(' · ')"></span> ·
+                <div><span x-text="[c.year, c.format, c.status, countText(c)].filter(Boolean).join(' · ')"></span> ·
                   <span class="score" :class="scoreCls(c.score)" x-text="pct(c.score)"></span></div>
                 <a class="link-btn" x-show="c.url" :href="c.url" target="_blank" rel="noopener"><span
                    x-text="t('Open on {source}', { source: $store.app.providerName(provider) })"></span> <svg class="ic" aria-hidden="true"><use href="#i-external"/></svg></a>
