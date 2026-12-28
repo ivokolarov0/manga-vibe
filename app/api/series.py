@@ -38,6 +38,7 @@ from app.api.common import (
     status_of,
     title_lang,
     visible_books_query,
+    series_lengths,
 )
 from app.api.common import load_states, my_progress, my_progress_join, retry_on_conflict
 from app.api.cards import library_cards
@@ -239,6 +240,7 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
 
     return {
         **series_card(s, counts, lang),
+        "length": series_lengths(db, [s])[s.id],  # what is here, whatever its match says
         "folder_name": s.folder_name,
         "folder_path": s.folder_path if paths else None,
         "host_path": host_path(folder, s.folder_path) if paths else None,

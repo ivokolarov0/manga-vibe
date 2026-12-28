@@ -17,7 +17,7 @@ from itertools import batched
 from typing import Any
 
 from fastapi import Request
-from sqlalchemy import ColumnElement, Subquery, case, func
+from sqlalchemy import ColumnElement, Subquery, func
 from sqlalchemy.orm import Session, load_only
 
 from app.plugins import Context, Plugin, Screenshot
@@ -35,6 +35,7 @@ from app.plugins.sdk import (
     display_title,
     numberings,
     poster_version,
+    series_lengths,
     title_lang,
     visible_series,
     N_,
@@ -135,21 +136,6 @@ def _book_info(b: Book) -> dict:
 def _chunks[T](ids: Iterable[T]) -> Iterable[tuple[T, ...]]:
     """The ids in parts that fit in one IN (...): SQLite refuses a query with more than 32,766 values."""
     return batched(ids, IDS_AT_ONCE)
-
-
-def _book_counts(db: Session, series_ids: Iterable[int]) -> dict[int, tuple[int, int]]:
-    """{series id: (books not hidden by the owner, their pages together)}. A text book has no pages to add:
-    its page_count is the number of its sections."""
-    pages = case((Book.format == TEXT_BOOK, 0), else_=Book.page_count)
-    out: dict[int, tuple[int, int]] = {}
-    for part in _chunks(series_ids):
-        q = (
-            db.query(Book.series_id, func.count(Book.id), func.sum(pages))
-            .filter(Book.series_id.in_(part), Book.missing_since.is_(None), Book.hidden_by_owner.is_not(True))
-            .group_by(Book.series_id)
-        )
-        out.update({sid: (books, total or 0) for sid, books, total in q})
-    return out
 
 
 def _series_ids(db: Session, shown: list) -> list[tuple[int, dict]]:
@@ -321,19 +307,18 @@ class Rows:
 
     def matches(self, rows: Collection[dict]) -> list[dict]:
         ids = [r["series_id"] for r in rows]
-        series, book_counts = self.series(ids), _book_counts(self.db, ids)
+        series = self.series(ids)
+        lengths = series_lengths(self.db, series.values())
         out: list[dict] = []
         for r in rows:
             if not (s := series.get(r["series_id"])):
                 continue
-            books, pages = book_counts.get(s.id, (0, 0))
             out.append(
                 {
                     "series_id": s.id,
                     "series": r["series"],
                     "folder": s.folder_name,
-                    "books": books,
-                    "pages": pages,
+                    **lengths[s.id],
                     "cover": f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}",
                     "candidates": (s.match_candidates or [])[:3],
                 }
@@ -355,7 +340,8 @@ class Rows:
 
     def same(self, rows: Collection[dict]) -> list[dict]:
         ids = {sid for r in rows for sid in r["series_ids"]}
-        series, book_counts = self.series(ids), _book_counts(self.db, ids)
+        series = self.series(ids)
+        lengths = series_lengths(self.db, series.values())
         libraries = {lib.id: lib.name for lib in self.db.query(Library)}
         out: list[dict] = []
         for r in rows:
@@ -373,8 +359,7 @@ class Rows:
                             "folder": s.folder_path,
                             "library": libraries.get(s.library_id, ""),
                             "match_status": s.match_status,
-                            "books": book_counts.get(s.id, (0, 0))[0],
-                            "pages": book_counts.get(s.id, (0, 0))[1],
+                            **lengths[s.id],
                         }
                         for s in members
                     ],

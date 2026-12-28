@@ -18,6 +18,7 @@ function fixMatch() {
       return ["upload", "page"].includes(this.s.poster_source) ? this.s.poster
         : `/api/series/${this.s.id}/poster/preview?source=first_page`;
     },
+    get ownCount() { return countText(this.s.length); },
     init() {
       this.$watch("$store.app.fix.open", (open) => open && this.start());
     },

@@ -76,6 +76,9 @@ from app.scanner.archives import SUPPORTED as BOOK_FORMATS, TEXT_BOOK, TEXT_EPUB
 # Titles and numbers the way the app shows them
 from app.api.common import book_label, chapter_gaps, display_title, numberings, poster_version, title_lang
 
+# How long the copy here is: volumes or chapters, books and pages (Plugin API 121)
+from app.api.common import series_lengths
+
 # For a plugin's own API (router): a row or 404, and the series the person asking may see
 from app.api.common import get_or_404
 
@@ -326,6 +329,7 @@ __all__ = [
     "display_title",
     "numberings",
     "poster_version",
+    "series_lengths",
     "title_lang",
     "get_or_404",
     "Route",
