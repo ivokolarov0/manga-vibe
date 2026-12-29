@@ -4,6 +4,7 @@ import json
 import logging
 import time
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import ColumnElement, func, true, update
@@ -88,6 +89,22 @@ class AllProvidersRefused(AllProvidersDown):
     text is the first one's reason."""
 
 
+@dataclass
+class Trouble:
+    """What kept other sources from adding to a series (look_up_others())."""
+
+    down: list[str] = field(default_factory=list)  # the ids of those that can't be reached
+    refused: list[str] = field(default_factory=list)  # why some didn't want to (http.SearchRefused)
+
+
+class SourceDown(Exception):
+    """A source this work can't do without isn't reachable now (`pid`): try it again later."""
+
+    def __init__(self, pid: str) -> None:
+        super().__init__(pid)
+        self.pid = pid
+
+
 def provider(pid: str | None) -> Plugin | None:
     return next((p for p in plugins.providers() if p.id == pid), None)
 
@@ -141,16 +158,21 @@ def prepare(
     provider_item_id: str,
     fresh: bool = False,
     new_entry: bool = False,
+    only: str | None = None,
+    trouble: Trouble | None = None,
 ) -> dict:
     """The network part of applying metadata: what the other sources have (and the MangaUpdates editions with it),
     then the cover. Call it before anything is written, then pass the result to apply(). SQLite lets one
     connection write at a time, so waiting on the network after the first write would hold up
     everything else (a manual match, saving reading progress) until the downloads finish.
     fresh: the series' metadata is cleared before apply() (manual match, upgrade); new_entry: the owner matches it
-    with another entry, so the sources they took away from the one before count again."""
-    others = look_up_others(db, series, data, provider_id_name, provider_item_id, fresh, new_entry)
+    with another entry, so the sources they took away from the one before count again; only, trouble: see
+    look_up_others()."""
+    others = look_up_others(db, series, data, provider_id_name, provider_item_id, fresh, new_entry, only, trouble)
     found = {source: d for source, (_, d) in others.items()}
-    cover = _download_cover(series, cover_url(db, series, data, found, fresh))
+    # another source that's added to many series: the covers they have aren't downloaded again
+    keep = only not in (None, provider_id_name) and series.poster_source == "provider"
+    cover = None if keep else _download_cover(series, cover_url(db, series, data, found, fresh))
     mu = data if provider_id_name == "mangaupdates" else found.get("mangaupdates", {})
     return {"cover": cover, "others": others, "editions": mu.get("editions")}
 
@@ -187,12 +209,16 @@ def look_up_others(
     item_id: str,
     fresh: bool = False,
     new_entry: bool = False,
+    only: str | None = None,
+    trouble: Trouble | None = None,
 ) -> dict[str, tuple[str, dict]]:
     """What the series' other sources have for it, next to `data`, the main one's (`pid`): {provider id: (its entry's
     id, what its fetch() gave)}. An entry is known from an earlier time or because another source names its id;
     otherwise it's searched by title, only between providers that say so (Plugin.combines) and only taken when it's
     certain. One that's down, or has a bug, is left out: it never keeps the main source's metadata away.
-    fresh, new_entry: see prepare()."""
+    fresh, new_entry: see prepare(). only: look in just this one (its id); what the rest gave before is kept by
+    apply(). trouble: gets the ones that are down or refused."""
+    trouble = trouble or Trouble()
     rows = {r.source: r.item_id for r in series.source_rows}
     taken_away = set() if new_entry else {source for source, item in rows.items() if item is None}
     known = _ids([(pid, item_id, data)])
@@ -202,16 +228,29 @@ def look_up_others(
         known = {**series.ids, **known}
     main = provider(pid)
     found: dict[str, tuple[str, dict]] = {}
-    ps = [p for p in ordered_providers(db, series) if p.id != pid and p.id not in taken_away]
+    ps = [p for p in ordered_providers(db, series) if p.id != pid and p.id not in taken_away and only in (None, p.id)]
     # MangaUpdates last: a source before it may name its id, which is surer than its title
     for p in sorted(ps, key=lambda p: p.id == "mangaupdates"):
         item = rows.get(p.id) or known.get(id_site(p.id))
-        if _is_down(p.id) or not (item or (p.combines and main and main.combines)):
+        by_title = p.combines and main is not None and main.combines
+        if not (item or by_title):
+            continue
+        if _is_down(p.id):
+            trouble.down.append(p.id)
             continue
         try:
+            got: object = None
             if item:
-                got = p.fetch(Context(p, db), item)
-            else:
+                try:
+                    got = p.fetch(Context(p, db), item)
+                except http.ProviderError as e:
+                    # an id another site names may be of an entry that's gone: then it's searched like one without
+                    if rows.get(p.id) or not by_title or isinstance(e, http.SearchRefused) or http.is_site_down(e):
+                        raise
+                    log.info("%s has no entry %s for %s: searched by title", p.name, item, series.folder_name)
+                    known.pop(id_site(p.id), None)
+                    item = None
+            if not item:
                 best = _same_series(db, series, p, data, known)
                 if best is None:
                     continue
@@ -220,8 +259,11 @@ def look_up_others(
             got = _checked(got)
         except http.ProviderError as e:
             log.info("%s skipped for %s: %s", p.name, series.folder_name, e)
-            if http.is_site_down(e):
+            if isinstance(e, http.SearchRefused):
+                trouble.refused.append(e.message)
+            elif http.is_site_down(e):
                 _mark_down(p, e)
+                trouble.down.append(p.id)
             continue
         except Exception:  # a plugin's bug
             log.exception("%s failed for %s", p.name, series.folder_name)
@@ -773,7 +815,10 @@ def unmatch(db: Session, series: Series, ignore: bool = False) -> None:
     rating.refresh(db, series)  # no metadata: unrated (unless tags were locked)
 
 
-def refresh(db: Session, series: Series) -> None:
+def refresh(db: Session, series: Series, only: str | None = None, trouble: Trouble | None = None) -> None:
+    """Fetch a matched series' metadata again. `only`: of the sources next to its main one, look in just this;
+    nothing is written when it's down or refuses. `trouble`: see look_up_others()."""
+    trouble = trouble or Trouble()
     src = series.metadata_source
     if not src:
         raise ValueError("This series has no metadata source yet; use Fix match.")
@@ -781,11 +826,60 @@ def refresh(db: Session, series: Series) -> None:
     if p is None:
         raise ValueError(f"Provider {src['provider']} is not installed or disabled")
     data = p.fetch(Context(p, db), src["id"])
-    extras = prepare(db, series, data, p.id, src["id"])
+    extras = prepare(db, series, data, p.id, src["id"], only=only, trouble=trouble)
+    if only and (trouble.down or trouble.refused):
+        return
     _lock_or_gone(db, series)
     if series.metadata_source != src:
         return  # matched with something else meanwhile
     apply(db, series, data, p.id, src["id"], series.match_status, series.match_confidence, extras)
+    series.metadata_source = src  # with its "retry_primary"
+
+
+def can_look_up(db: Session, series: Series, only: str | None = None, missing: bool = False) -> bool:
+    """Whether look_up() has something to ask for this matched series. `missing`: only when a source (`only`, or
+    any that's used for it) hasn't given anything for it yet. One the owner took away doesn't count."""
+    main = provider((series.metadata_source or {}).get("provider"))
+    if main is None:
+        return False
+    if not missing and only in (None, main.id):
+        return True
+    rows = {r.source: r.item_id for r in series.source_rows}
+    for p in ordered_providers(db, series):
+        if p.id == main.id or only not in (None, p.id):
+            continue
+        if p.id in rows:
+            if rows[p.id] is not None and not missing:
+                return True
+        elif (p.combines and main.combines) or series.external_id(id_site(p.id)):
+            return True
+    return False
+
+
+def look_up(db: Session, series: Series, only: str | None = None, refused: list[str] | None = None) -> list[str]:
+    """Search again for a matched series: it keeps its match, and its other sources (`only`: just this one) add
+    what they have. SourceDown when its main source or `only` can't be reached: nothing is written then. Without
+    `only`, gives the ids of the other sources that couldn't be reached, to ask them later.
+    `refused`: gets the reasons of the sources that didn't want to search."""
+    main = provider((series.metadata_source or {}).get("provider"))
+    for pid in (main.id if main else None, only):
+        if pid and _is_down(pid):
+            raise SourceDown(pid)
+    trouble = Trouble()
+    try:
+        refresh(db, series, only, trouble)
+    except http.SearchRefused as e:
+        trouble.refused.append(e.message)
+    except http.ProviderError as e:  # its main source's: the others' are in `trouble`
+        if main is None or not http.is_site_down(e):
+            raise
+        _mark_down(main, e)
+        raise SourceDown(main.id) from e
+    if refused is not None:
+        refused += trouble.refused
+    if only and trouble.down:
+        raise SourceDown(only)
+    return trouble.down
 
 
 def set_other_source(db: Session, series: Series, pid: str, item_id: str | None) -> None:

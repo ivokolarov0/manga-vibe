@@ -47,7 +47,13 @@ MangaVibe.onStart(() => {
       : MV.t("Refreshed the metadata of {name}", v)),
     "metadata.sources_changed": (v) => (v.taken_away
       ? MV.t("Took a metadata source away from {name}", v) : MV.t("Added a metadata source to {name}", v)),
-    "metadata.searched_again": (v) => (v.library
+    "metadata.searched_again": (v) => (v.which  // matched ones too
+      ? (v.library
+        ? MV.tn("Searched again for the metadata of {n} series in {library}",
+          "Searched again for the metadata of {n} series in {library}", v.count || 0, v)
+        : MV.tn("Searched again for the metadata of {n} series",
+          "Searched again for the metadata of {n} series", v.count || 0))
+      : v.library
       ? MV.tn("Searched again for the metadata of {n} series without a match in {library}",
         "Searched again for the metadata of {n} series without a match in {library}", v.count || 0, v)
       : MV.tn("Searched again for the metadata of {n} series without a match",
@@ -111,7 +117,7 @@ MangaVibe.onStart(() => {
     activity_log: MV.t("With the activity log"), entries: MV.t("Entries"),
     volume: MV.t("Volume"), extra: MV.t("Extra"), hidden: MV.t("Hidden"), reset: MV.t("Back to the file names"),
     removed: MV.t("Old backups deleted"), picture: MV.t("Picture"), color: MV.t("Colour"), icon: MV.t("Icon"),
-    taken_away: MV.t("Taken away"),
+    taken_away: MV.t("Taken away"), which: MV.t("Which series"),
     metadata_sources: MV.t("Metadata sources"), metadata_order: MV.t("Order of the metadata sources"),
     plugins_off: MV.t("Plugins that are off"), hide_continue: MV.t("Hide from Continue reading"),
     hide_home: MV.t("Hide from Home and All"), hide_stats: MV.t("Hide from reading stats"),
@@ -123,6 +129,7 @@ MangaVibe.onStart(() => {
     general_order: MV.t("As in Settings → Metadata"), on: MV.t("On"), off: MV.t("Off"),
     unlock_15: MV.t("15 minutes"), unlock_60: MV.t("1 hour"), unlock_720: MV.t("12 hours"),
     unlock_0: MV.t("Until Lock now"),
+    missing_series: MV.t("Without this metadata"), all_series: MV.t("All series"),
   };
   const rtf = new Intl.RelativeTimeFormat(MV.lang, { numeric: "auto" });
   const dayKey = (d) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -297,7 +304,7 @@ MangaVibe.onStart(() => {
       for (const [k, v] of Object.entries(e.details || {})) {
         if (k === "size" && typeof v === "number") out.push([LABELS.size, MV.fmtNum(v / 1048576, { maximumFractionDigits: 1 }) + " MB"]);
         else if ((k === "metadata_sources" || k === "metadata_order") && v) out.push([LABELS[k], shown({ old: said(v.old), new: said(v.new) })]);
-        else out.push([LABELS[k] || k, shown(k === "reason" ? said(v) : v)]);
+        else out.push([LABELS[k] || k, shown(k === "reason" || k === "which" ? said(v) : v)]);
       }
       out.push([MV.t("Kind"), e.kind]);
       return out;

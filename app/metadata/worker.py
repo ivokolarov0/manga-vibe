@@ -6,16 +6,19 @@ import threading
 import time
 from collections.abc import Iterable
 from datetime import timedelta
+from typing import Literal
 
 from sqlalchemy import ColumnElement
+from sqlalchemy.orm import selectinload
 
 from app.db import SessionLocal, get_setting
 from app.metadata import service
-from app.models import Series
+from app.models import Series, SeriesSource
 from app.times import aware, now
 
 log = logging.getLogger("mangavibe.metadata")
 
+MATCHED = ("auto", "manual")
 RETRY_MINUTES = 30
 REFRESH_DAYS = 7
 
@@ -78,31 +81,45 @@ def enqueue_unmatched() -> None:
 
 
 SEARCH_AGAIN = "search-again"  # the job's kind; with one source only: "search-again:<provider id>"
+LOOK_UP = "look-up"  # the same for a series that has a match, which it keeps; also "look-up:<provider id>"
+
+# the series of a Search again: without a match; those and the matched ones a source gave nothing for yet; all
+Which = Literal["unmatched", "missing", "all"]
 
 
 class SourceNotUsed(Exception):
-    """There are series without a match, but none of their libraries uses the source(s) asked for."""
+    """There are such series, but none of their libraries uses the source(s) asked for."""
 
 
 def enqueue_search_again(
-    provider: str | None = None, conditions: Iterable[ColumnElement[bool]] = ()
+    provider: str | None = None, conditions: Iterable[ColumnElement[bool]] = (), which: Which = "unmatched"
 ) -> tuple[int, int]:
     """Queue every series without a match, also those searched before without a confident one (the owner
     asked, #626: whatever "Find metadata automatically" says). They keep their status until they're searched,
     so they stay in Needs attention, also when the app restarts midway. `provider`: search only this source,
     else all of them in their order. `conditions` (SQL, on Series): only these series, e.g. one library's.
     A series whose library doesn't use the source is left out; SourceNotUsed when that leaves none.
+    `which`: "missing" and "all" take matched series too. They keep their match, the sources only add to it.
     Returns (queued now, waiting in the queue already)."""
-    kind = f"{SEARCH_AGAIN}:{provider}" if provider else SEARCH_AGAIN
+    one = f":{provider}" if provider else ""
+    statuses = service.SEARCHABLE if which == "unmatched" else (*service.SEARCHABLE, *MATCHED)
     with SessionLocal() as db:
-        found = (
+        query = (
             db.query(Series)
-            .filter(Series.match_status.in_(service.SEARCHABLE), Series.missing_since.is_(None), *conditions)
+            .filter(Series.match_status.in_(statuses), Series.missing_since.is_(None), *conditions)
             .order_by(Series.id)
-            .all()
         )
-        rows = [(s.id, s.match_status) for s in found if service.uses(db, s, provider)]
-    if found and not rows:
+        if which != "unmatched":  # for can_look_up(); not what each source gave, which is a lot
+            ids_only = selectinload(Series.source_rows).load_only(SeriesSource.source, SeriesSource.item_id)
+            query = query.options(ids_only, selectinload(Series.external_ids))
+        found = query.all()
+        used = [s for s in found if service.uses(db, s, provider)]
+        rows = [
+            (s.id, s.match_status, (LOOK_UP if s.match_status in MATCHED else SEARCH_AGAIN) + one)
+            for s in used
+            if s.match_status not in MATCHED or service.can_look_up(db, s, provider, which == "missing")
+        ]
+    if found and not used:
         raise SourceNotUsed()
     with _lock:
         waiting = _pending | _put_off | ({_working} if _working else set())
@@ -111,19 +128,19 @@ def enqueue_search_again(
         status["refused"] = []
         _logged.clear()
         if provider is None:
-            _asked.update(sid for sid, _ in rows if ("match", sid) in waiting)
+            _asked.update(sid for sid, _, _ in rows if ("match", sid) in waiting)
     # a "match" job searches an unmatched series in all sources just the same (a failed one it would skip)
-    ids = [
-        sid
-        for sid, match_status in rows
+    jobs = [
+        (kind, sid)
+        for sid, match_status, kind in rows
         if (kind, sid) not in waiting
         and not (provider is None and match_status == "unmatched" and ("match", sid) in waiting)
     ]
-    for sid in ids:
+    for kind, sid in jobs:
         enqueue(kind, sid)
-    if ids:
-        log.info("Queued %d series to search their metadata again", len(ids))
-    return len(ids), len(rows) - len(ids)
+    if jobs:
+        log.info("Queued %d series to search their metadata again", len(jobs))
+    return len(jobs), len(rows) - len(jobs)
 
 
 def enqueue_stale_releasing() -> None:
@@ -152,7 +169,12 @@ def _run() -> None:
         result = _handle(kind, sid, generation)
         with _lock:
             _working = None
-        if result == "down":
+        if result and result.startswith("down:"):
+            _put_off_job(kind, sid, generation, result.partition(":")[2])
+        elif result and result.startswith("later:"):
+            for pid in result.partition(":")[2].split(","):
+                _put_off_job(f"{LOOK_UP}:{pid}", sid, generation)
+        elif result == "down":
             if kind.startswith(f"{SEARCH_AGAIN}:"):
                 _put_off_job(kind, sid, generation)
             else:
@@ -208,13 +230,14 @@ def _note_refused(kind: str, sid: int, reasons: list[str]) -> None:
                 _logged.add(reason)
                 log.warning("A metadata source didn't search: %s", reason)
             told = status["refused"]
-            asked = kind.partition(":")[0] == SEARCH_AGAIN or sid in _asked
+            asked = kind.partition(":")[0] in (SEARCH_AGAIN, LOOK_UP) or sid in _asked
             if asked and reason not in told and len(told) < MAX_REASONS:
                 status["refused"] = [*told, reason]
 
 
 def _handle(kind: str, sid: int, generation: int | None = None) -> str | None:
-    """Do one queued job. "down" when no provider could be reached."""
+    """Do one queued job. "down" when no provider could be reached, "down:<provider id>" when it was one that the
+    job can't do without; "later:<provider ids>" when it's done, but for these sources."""
     with busy:
         if generation is not None and generation != _generation:
             return None  # stopped, or queued before an import: the id now means another series
@@ -235,6 +258,7 @@ def _handle_now(kind: str, sid: int) -> str | None:
 def _do(kind: str, sid: int, refused: list[str]) -> str | None:
     """_handle_now()'s work; `refused` gets the reasons of the sources that didn't want to search."""
     db = SessionLocal()
+    later: list[str] = []
     try:
         s = db.get(Series, sid)
         if s is None:
@@ -255,6 +279,13 @@ def _do(kind: str, sid: int, refused: list[str]) -> str | None:
             ok = service.auto_match(db, s, only, refused)
             if ok is not None:
                 status["matched" if ok else "failed"] += 1
+        elif kind.partition(":")[0] == LOOK_UP:
+            only = kind.partition(":")[2] or None
+            if s.match_status not in MATCHED or s.missing_since is not None:
+                return None  # unmatched or ignored meanwhile, or its folder went missing
+            if not service.uses(db, s, only) or not service.can_look_up(db, s, only):
+                return None  # a source was switched off or taken away meanwhile
+            later = service.look_up(db, s, only, refused)
         elif kind == "refresh":
             service.refresh(db, s)
         elif kind == "upgrade":
@@ -263,11 +294,16 @@ def _do(kind: str, sid: int, refused: list[str]) -> str | None:
             service.fill_editions(db, s)
         db.commit()
         status["done"] += 1
+        if later:
+            return "later:" + ",".join(later)
     except service.AllProvidersRefused:
         db.rollback()  # the series keeps its status; the next scan or Search again asks once more
     except service.AllProvidersDown:
         db.rollback()
         return "down"
+    except service.SourceDown as e:
+        db.rollback()
+        return f"down:{e.pid}"
     except service.http.ProviderError as e:
         db.rollback()  # refresh/upgrade while the provider is down: the next cycle tries again
         log.warning("Metadata %s for series %s skipped: %s", kind, sid, e)
@@ -303,14 +339,15 @@ def _pause(kind: str, sid: int, generation: int | None = None) -> None:
 _put_off: set[tuple[str, int]] = set()
 
 
-def _put_off_job(kind: str, sid: int, generation: int) -> None:
-    """The one source of this search is down: try it again later. The other sources may well answer, so
-    this isn't a pause. The first one put off starts the wait for all of them."""
+def _put_off_job(kind: str, sid: int, generation: int, source: str | None = None) -> None:
+    """The one source of this search (`source`, else the kind's) is down: try it again later. The other sources
+    may well answer, so this isn't a pause. The first one put off starts the wait for all of them."""
     with _lock:
         if generation != _generation:
             return  # stopped, or an import came in between: the id means another series now
         _put_off.add((kind, sid))
-        sources = sorted({k.partition(":")[2] for k, _ in _put_off})
+        before = status["put_off"]["sources"] if status["put_off"] else []
+        sources = sorted({*before, source or kind.partition(":")[2]})
         if status["put_off"]:
             status["put_off"] = {**status["put_off"], "sources": sources}
             return

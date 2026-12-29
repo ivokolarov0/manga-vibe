@@ -2898,6 +2898,15 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   answer keeps the ones it found before.
 - **What the owner does by hand wins**: just before it writes, automatic matching checks that the series still has no match,
   in the same UPDATE that takes the database's write lock.
+- **Matched series can be searched too**, "Missing <source>" or all of them, e.g. to add MangaBaka to what AniList matched.
+  They keep their match: the sources only add to it, as a refresh does. "Missing" includes the series without a match.
+- **A source the owner took away from a series isn't missing there**, and one that can't add to a match by itself
+  (`Plugin.combines`) isn't either. One that was searched and has no entry still is: it may have one the next time.
+- **With one source picked, only that one and the series' main source are asked**; what the others gave before is kept.
+  When either is down, nothing is written and the series waits its half hour like any search in one source.
+- **With all sources, one that's down is asked by itself later**; what the others have is added at once.
+- **An id another site names may be of an entry that's gone**: the source is then searched by title. An entry the series
+  already has there isn't replaced like that, as the owner may have picked it.
 
 ## Files in the main folder as series (#628)
 

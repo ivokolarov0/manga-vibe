@@ -958,6 +958,8 @@ def stop_metadata() -> dict:
 class SearchAgainBody(BaseModel):
     provider: str | None = None  # only this source; none: all of them, in their order
     library: int | None = None  # only this library's series (a Shelf's id); none: every library's
+    # the series without a match; "missing": also the matched ones the source gave nothing for; "all": every one
+    series: metadata_worker.Which = "unmatched"
 
 
 def _library_conditions(db: Session, request: Request, shelf: Shelf) -> list:
@@ -971,8 +973,9 @@ def _library_conditions(db: Session, request: Request, shelf: Shelf) -> list:
 @router.post("/metadata/search-again", dependencies=[manage])
 def search_metadata_again(request: Request, body: SearchAgainBody | None = None, db: Session = Depends(get_db)) -> dict:
     """Search the sources again for every series without a match (#626), in all libraries and all sources, or
-    in the ones given. A library with its own sources is only searched in those. `queued`: how many were added
-    to the queue now; `waiting`: how many were in it already."""
+    in the ones given. A library with its own sources is only searched in those. `series` takes matched ones too:
+    they keep their match, and the sources add to it. `queued`: how many were added to the queue now; `waiting`:
+    how many were in it already."""
     if metadata.main_provider(db) is None:
         raise HTTPException(400, t("No metadata sources are enabled. Turn one on in Plugins."))
     only = (body.provider if body else None) or None
@@ -980,9 +983,17 @@ def search_metadata_again(request: Request, body: SearchAgainBody | None = None,
         raise HTTPException(400, t("This metadata source is not installed, or it's switched off."))
     shelf = get_or_404(db, Shelf, body.library) if body and body.library is not None else None
     conditions = _library_conditions(db, request, shelf) if shelf else ()
+    which = body.series if body else "unmatched"
     try:
-        queued, waiting = metadata_worker.enqueue_search_again(only, conditions)
+        queued, waiting = metadata_worker.enqueue_search_again(only, conditions, which)
     except metadata_worker.SourceNotUsed:
+        if which != "unmatched":
+            raise HTTPException(
+                400,
+                t("The libraries of these series don't use this source.")
+                if only
+                else t("The libraries of these series don't use any metadata source."),
+            ) from None
         raise HTTPException(
             400,
             t("The libraries of the series without a match don't use this source.")
@@ -995,6 +1006,8 @@ def search_metadata_again(request: Request, body: SearchAgainBody | None = None,
             details["provider"] = only
         if shelf:
             details["library"] = shelf.name
+        if which != "unmatched":
+            details["which"] = f"{which}_series"
         activity.log("metadata.searched_again", "", details=details)
     return {"queued": queued, "waiting": waiting}
 

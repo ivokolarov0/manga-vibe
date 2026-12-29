@@ -222,6 +222,7 @@ function settingsView() {
       return Alpine.store("libraries").sourcesInOrder(library, all.filter((p) => !own || own.includes(p.id)));
     },
     searchIn: "",    // ...and the library's id ("": all of them)
+    searchSeries: "unmatched",  // ...and which series: also "missing" (matched, nothing from the source yet), "all"
     // the libraries to pick from (the libraries plugin's); [] when there's nothing to pick
     get searchLibraries() {
       const list = Alpine.store("libraries")?.list || [];
@@ -1146,7 +1147,8 @@ function settingsView() {
         auto ? { label: t("Turn that off"), run: () => { this.st.auto_match = "false"; this.save("auto_match"); } } : null);
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.stoppingMeta = false; }
     },
-    // search the sources again for every series without a match (#626; Settings → Metadata, Missing metadata)
+    // search the sources again for the series without a match (#626), or the matched ones too, which keep their match
+    // (Settings → Metadata, Missing metadata)
     async searchAgain() {
       if (this.searchingAgain) return;
       this.searchingAgain = true;
@@ -1154,12 +1156,15 @@ function settingsView() {
         const one = this.searchSources.find((p) => p.id === this.searchWith);
         const library = this.searchLibraries.find((l) => String(l.id) === this.searchIn);
         const r = await api("/api/metadata/search-again",
-          { method: "POST", body: { provider: one?.id || null, library: library?.id ?? null } });
+          { method: "POST", body: { provider: one?.id || null, library: library?.id ?? null, series: this.searchSeries } });
+        const matchedToo = this.searchSeries !== "unmatched";
         await this.pollMeta();
         toast([library?.name, r.queued && one ? tn("Searching {source} for {n} series", "Searching {source} for {n} series", r.queued, { source: one.name })
           : r.queued ? tn("Searching again for {n} series", "Searching again for {n} series", r.queued)
-          : r.waiting ? t("Every series without a match is waiting to be searched already")
-            : t("Nothing to search for: no series is without a match"),
+          : r.waiting ? (matchedToo ? t("These series are waiting to be searched already")
+            : t("Every series without a match is waiting to be searched already"))
+            : matchedToo ? t("Nothing to search for: there are no such series")
+              : t("Nothing to search for: no series is without a match"),
         ...(r.queued || r.waiting ? this.metaDown(this.$store.app.meta) : []),
         ].filter(Boolean).join(" · "), 5000);
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.searchingAgain = false; }

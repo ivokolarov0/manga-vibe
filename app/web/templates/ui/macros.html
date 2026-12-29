@@ -234,12 +234,12 @@
 </div>
 {%- endmacro %}
 
-{#- Search again for the series without a match (#626): in which library (asked when there are several; a locked
-    one isn't listed) and source, all of them or one, and the button. In Settings → Metadata and the Missing
+{#- Search again for the series without a match (#626), or matched ones too: in which library (asked when there are
+    several; a locked one isn't listed) and source, all of them or one, for which series, and the button. In Settings → Metadata and the Missing
     metadata list; searchAgain() is Settings' own (settings.js). -#}
 {% macro search_again() -%}
-<h3>{{ t("Search again for series without a match") }}</h3>
-<p class="muted">{{ t("For example after turning on another source. Matched series and those set to “Don't match” stay as they are.") }}</p>
+<h3>{{ t("Search for metadata again") }}</h3>
+<p class="muted">{{ t("For example after turning on another source. Matched series keep their match, the source only adds to it. Those set to “Don't match” are left out.") }}</p>
 <div class="search-again-fields">
   <div class="field" x-field x-show="searchLibraries.length">
     <label>{{ t("Library") }}</label>
@@ -255,6 +255,14 @@
             x-effect="if (adminLoaded && searchWith && !searchSources.some((p) => p.id === searchWith)) searchWith = ''">
       <option value="">{{ t("All sources, in order") }}</option>
       <template x-for="p in searchSources" :key="p.id"><option :value="p.id" x-text="p.name"></option></template>
+    </select>
+  </div>
+  <div class="field" x-field>
+    <label>{{ t("Series") }}</label>
+    <select x-model="searchSeries">
+      <option value="unmatched">{{ t("Without a match") }}</option>
+      <option value="missing" x-text="searchWith ? t('Missing {source}', { source: searchSources.find((p) => p.id === searchWith)?.name || '' }) : t('Missing any source')"></option>
+      <option value="all">{{ t("All series") }}</option>
     </select>
   </div>
   <button type="button" class="btn primary" :class="{ busy: searchingAgain }" :disabled="searchingAgain"
