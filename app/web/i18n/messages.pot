@@ -2081,6 +2081,10 @@ msgstr ""
 msgid "File name parser"
 msgstr ""
 
+#: app/plugins/builtin/library_query/typed.py
+msgid "File or folder name"
+msgstr ""
+
 #: app/web/static/js/attention.js
 msgid "File shown again"
 msgstr ""

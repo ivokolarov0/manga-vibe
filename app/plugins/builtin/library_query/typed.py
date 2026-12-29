@@ -81,6 +81,18 @@ def by_native_title(asked: Asked, value: Value) -> ColumnElement[bool]:
     return Series.title_native.ilike(contains(value.text), escape="\\")
 
 
+def by_file(asked: Asked, value: Value) -> ColumnElement[bool]:
+    """The name of one of its files, or of its folder: finds a series matched to the wrong title. Also files
+    hidden in the series (the Files tab lists them), but not those gone from the disk. Names are as they are on
+    the disk, so compared with fold() (app/db.py): any alphabet's upper and lower case, and accents from a Mac."""
+
+    def has(col: InstrumentedAttribute[str]) -> ColumnElement[bool]:
+        return func.instr(func.fold(col), func.fold(value.text)) > 0
+
+    files = select(Book.series_id).where(Book.missing_since.is_(None), has(Book.file_name))
+    return or_(has(Series.folder_name), Series.id.in_(files))
+
+
 def by_tag(asked: Asked, value: Value) -> ColumnElement[bool]:
     return exists().where(SeriesTag.series_id == Series.id, SeriesTag.tag_id == Tag.id, named(Tag.name, value))
 
@@ -223,6 +235,7 @@ def by_added(asked: Asked, value: Value) -> ColumnElement[bool] | None:
 FIELDS: dict[str, Callable[[Asked, Value], ColumnElement[bool] | None]] = {
     "title": by_title,
     "jtitle": by_native_title,
+    "file": by_file,
     "tag": by_tag,
     "genre": by_genre,
     "author": by_author,
@@ -239,7 +252,7 @@ FIELDS: dict[str, Callable[[Asked, Value], ColumnElement[bool] | None]] = {
     "pages": by_pages,
     "added": by_added,
 }
-ALIASES = {"category": "genre", "favorite": "fav", "favorites": "fav"}
+ALIASES = {"category": "genre", "favorite": "fav", "favorites": "fav", "filename": "file"}
 
 
 def suggestions() -> list[dict]:
@@ -257,6 +270,7 @@ def suggestions() -> list[dict]:
         {"word": "artist", "label": N_("Who drew it"), "source": "/api/authors?art=true"},
         {"word": "title", "label": N_("Title"), "examples": ["berserk", '"one piece"']},
         {"word": "jtitle", "label": N_("Original-language title")},
+        {"word": "file", "label": N_("File or folder name"), "examples": ["v01", '"one piece v01"']},
         {"word": "status", "label": N_("Reading status"), "options": options(READING)},
         {"word": "pub", "label": N_("Publication"), "options": options(PUBLICATION)},
         {"word": "format", "label": N_("Format"), "options": options(FORMAT)},
