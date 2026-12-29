@@ -3,6 +3,7 @@
 import json
 import shutil
 import subprocess
+import unicodedata
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -77,8 +78,9 @@ def ids(client):
             db.flush()
             db.add_all([SeriesTag(series_id=s.id, tag_id=tags[n.lower()].id) for n in spec["tags"]])
             for i, pages in enumerate(spec["pages"]):
-                path = f"{folder}/{i}.zip"
-                db.add(Book(series_id=s.id, path=path, file_name=path, format="zip", page_count=pages))
+                name = f"{key} v0{i}.zip"
+                path = f"{folder}/{name}"
+                db.add(Book(series_id=s.id, path=path, file_name=name, format="zip", page_count=pages))
             made[key] = s.id
         db.commit()
     assert client.patch(f"/api/series/{made['saga']}", json={"favorite": True}).status_code == 200
@@ -119,6 +121,14 @@ def search(client, ids, q, **params):
         ("title:typed-search", {"bare"}),  # the folder's name is a title only when it's the one shown
         ("jtitle:竜", {"saga"}),
         ("jtitle:dragon", set()),
+        # files and folders, whatever title the series was matched to
+        ("file:v01.zip", {"saga"}),
+        ('filename:"OVE v00"', {"love"}),  # part of a name, also in quotes
+        ("file:typed-search", {"saga", "love", "bare"}),  # the folder
+        ("file:typed-search -file:v00.zip", {"bare"}),
+        ('file:"typed-search love/love"', set()),  # one name, not the path
+        ("file:dragon", set()),
+        ("file:%.zip", set()),  # not a wildcard
         # tags and genres
         ("tag:isekai", {"saga", "love"}),
         ("TAG:ISEK", {"saga", "love"}),
@@ -216,6 +226,42 @@ def test_pages_are_those_of_the_books_shown(client, ids):
             assert search(client, ids, "pages:100") == {"saga"}
         finally:
             book.hidden = False
+            db.commit()
+
+
+def test_files_hidden_are_found_and_missing_ones_not(client, ids):
+    with SessionLocal() as db:
+        book = db.query(Book).filter_by(series_id=ids["saga"], page_count=60).one()
+        book.hidden = True
+        db.commit()
+        try:
+            assert search(client, ids, "file:v01.zip") == {"saga"}
+            book.missing_since = NOW
+            db.commit()
+            assert search(client, ids, "file:v01.zip") == set()
+        finally:
+            book.hidden, book.missing_since = False, None
+            db.commit()
+
+
+@pytest.mark.parametrize("kept", ["NFC", "NFD"])  # NFD: as a Mac writes it, an accent apart from its letter
+@pytest.mark.parametrize("typed", ["NFC", "NFD"])
+@pytest.mark.parametrize("where", ["file", "folder"])
+def test_file_names_in_any_alphabet(client, ids, where, kept, typed):
+    name = unicodedata.normalize(kept, "Наруто Й Pokémon ドラ")
+    with SessionLocal() as db:
+        row = db.get_one(Series, ids["saga"])
+        column = "folder_name"
+        if where == "file":
+            row, column = db.query(Book).filter_by(series_id=ids["saga"], page_count=60).one(), "file_name"
+        before = getattr(row, column)
+        setattr(row, column, name)
+        db.commit()
+        try:
+            for part in ("наруто", "НАРУТО й", "POKÉMON", "ドラ"):
+                assert search(client, ids, f'file:"{unicodedata.normalize(typed, part)}"') == {"saga"}, part
+        finally:
+            setattr(row, column, before)
             db.commit()
 
 

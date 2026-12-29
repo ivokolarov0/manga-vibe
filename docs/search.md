@@ -20,6 +20,7 @@ Enter or Tab to pick, Esc to close the list.
 |---|---|
 | `title:berserk` | a title (also alternative ones), without looking at authors |
 | `jtitle:` | the original-language title |
+| `file:"one piece v01"` | the name of a file or of the series' folder, e.g. to find a series that got the wrong match; `filename:` is the same |
 | `tag:isekai` | a genre or tag |
 | `genre:action` | a genre; `category:` is the same |
 | `author:urasawa` | someone who made it |
