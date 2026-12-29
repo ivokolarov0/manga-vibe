@@ -455,6 +455,10 @@ msgstr ""
 msgid "All selected"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js app/web/templates/ui/macros.html
+msgid "All series"
+msgstr ""
+
 #: app/plugins/builtin/optimize/notices.py
 msgid "All series are optimized: no book could be made smaller"
 msgstr ""
@@ -2254,7 +2258,7 @@ msgid "For everyone. With No suggestions, typed filters still work. Plain search
 msgstr ""
 
 #: app/web/templates/ui/macros.html
-msgid "For example after turning on another source. Matched series and those set to “Don't match” stay as they are."
+msgid "For example after turning on another source. Matched series keep their match, the source only adds to it. Those set to “Don't match” are left out."
 msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
@@ -3565,6 +3569,10 @@ msgstr ""
 msgid "minute"
 msgstr ""
 
+#: app/web/templates/ui/macros.html
+msgid "Missing any source"
+msgstr ""
+
 #: app/plugins/builtin/attention_lists/templates/attention/gaps.html
 msgid "Missing chapter {chapters}"
 msgstr ""
@@ -3583,6 +3591,10 @@ msgstr ""
 
 #: app/web/static/js/settings-parts.js
 msgid "Missing words are shown in English"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Missing {source}"
 msgstr ""
 
 #: app/web/static/js/kit.js app/web/static/js/settings.js
@@ -4193,6 +4205,10 @@ msgstr ""
 
 #: app/web/static/js/settings.js
 msgid "Nothing to search for: no series is without a match"
+msgstr ""
+
+#: app/web/static/js/settings.js
+msgid "Nothing to search for: there are no such series"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -5695,16 +5711,16 @@ msgstr ""
 msgid "Search again"
 msgstr ""
 
-#: app/web/templates/ui/macros.html
-msgid "Search again for series without a match"
-msgstr ""
-
 #: app/plugins/builtin/library_query/__init__.py
 msgid "Search box"
 msgstr ""
 
 #: app/web/static/js/suggest.js
 msgid "Search filters"
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Search for metadata again"
 msgstr ""
 
 #: app/plugins/builtin/libraries/picture_dialog.html
@@ -5722,6 +5738,18 @@ msgstr ""
 #: app/plugins/builtin/nav_sidebar/templates/views/nav.html
 msgid "Search your library"
 msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Searched again for the metadata of {n} series"
+msgid_plural "Searched again for the metadata of {n} series"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Searched again for the metadata of {n} series in {library}"
+msgid_plural "Searched again for the metadata of {n} series in {library}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Searched again for the metadata of {n} series without a match"
@@ -5803,7 +5831,7 @@ msgstr ""
 msgid "Separate libraries (Manga, Comics...) with tabs on the home screen, a reading mode, metadata sources, plugins and an optional password each. Built in."
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js
+#: app/plugins/builtin/activity_log/activity_log.js app/web/templates/ui/macros.html
 msgid "Series"
 msgstr ""
 
@@ -6630,6 +6658,14 @@ msgid "The libraries of the series without a match don't use this source."
 msgstr ""
 
 #: app/api/series.py
+msgid "The libraries of these series don't use any metadata source."
+msgstr ""
+
+#: app/api/series.py
+msgid "The libraries of these series don't use this source."
+msgstr ""
+
+#: app/api/series.py
 msgid "The Libraries plugin is switched off."
 msgstr ""
 
@@ -6987,6 +7023,10 @@ msgstr ""
 
 #: app/plugins/builtin/attention_lists/__init__.py
 msgid "These series are matched to the same entry online. Often one folder is split in two, or one match is wrong."
+msgstr ""
+
+#: app/web/static/js/settings.js
+msgid "These series are waiting to be searched already"
 msgstr ""
 
 #: app/plugins/builtin/offline_reading/offline.js
@@ -7903,6 +7943,10 @@ msgstr ""
 msgid "Which provider result is the series, from its folder name"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Which series"
+msgstr ""
+
 #: app/api/system.py
 msgid "Which version? Send it as version"
 msgstr ""
@@ -7973,8 +8017,16 @@ msgid_plural "With this, {n} backups are deleted now."
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/web/templates/ui/macros.html
+msgid "Without a match"
+msgstr ""
+
 #: app/web/static/js/settings-parts.js
 msgid "Without it, the title shows when the mouse is over the cover. The list view always has it"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Without this metadata"
 msgstr ""
 
 #: app/web/templates/settings/plugins.html

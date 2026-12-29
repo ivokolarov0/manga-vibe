@@ -1670,7 +1670,7 @@
     font-size: 13px;
   }
 
-  /* search again for the series without a match (#626): a part of its own after the settings' rows, with a
+  /* search for metadata again (#626): a part of its own after the settings' rows, with a
      line above it, or a box (.boxed) over the Missing metadata list */
   .search-again {
     margin: 0 -16px;

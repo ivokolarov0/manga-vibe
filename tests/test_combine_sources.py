@@ -9,7 +9,7 @@ from app.db import SessionLocal
 from app.metadata import combine, service
 from app.models import Series, SeriesSource, SeriesTag, Tag
 from app.plugins import Plugin, manager
-from tests.test_metadata import MB_SERIES, hana, mock_http, run_auto_match, state  # noqa: F401 - a fixture
+from tests.test_metadata import MB_SERIES, hana, idle_worker, mock_http, run_auto_match, state  # noqa: F401 - fixtures
 
 ANILIST = {"provider": "anilist", "provider_id": "30002"}
 MU_ID = "39643425366"
@@ -276,6 +276,182 @@ def test_a_bug_in_another_source_does_not_stop_the_match(client, sid, special):
     with SessionLocal() as db:
         s = db.get_one(Series, sid)
         assert service.look_up_others(db, s, {"ids": {"special": "bug"}}, "anilist", "1") == {}
+
+
+# ---------------------------------------------------------------- searching again for matched series
+
+
+URL = "/api/metadata/search-again"
+
+
+@pytest.fixture
+def alone(sid):
+    """Hana to Akuma is the only series in play; the others are ignored meanwhile."""
+    with SessionLocal() as db:
+        before = {s.id: s.match_status for s in db.query(Series).filter(Series.id != sid)}
+        db.query(Series).filter(Series.id != sid).update({"match_status": "ignored"})
+        db.commit()
+    yield sid
+    with SessionLocal() as db:
+        for other, status in before.items():
+            db.get_one(Series, other).match_status = status
+        db.commit()
+
+
+def ask(client, series, provider: str | None = "mangabaka"):
+    r = client.post(URL, json={"provider": provider, "series": series})
+    assert r.status_code == 200, r.text
+    return r.json()["queued"]
+
+
+def test_a_source_is_added_to_the_matched_series_that_miss_it(client, alone, idle_worker):
+    client.post(f"/api/series/{alone}/match", json=ANILIST)  # MangaBaka is down
+    before = client.get(f"/api/series/{alone}").json()
+    assert others(before) == [("mangaupdates", MU_ID)]
+    state["mb_up"] = True
+    service._down_until.clear()
+
+    assert ask(client, "unmatched") == 0
+    assert ask(client, "missing", "anilist") == 0 and ask(client, "missing", "mangaupdates") == 0
+    assert ask(client, "missing") == 1 and ask(client, "missing") == 0  # waiting already
+    assert list(idle_worker._q.queue) == [("look-up:mangabaka", alone)]
+
+    state["calls"].clear()
+    assert idle_worker._handle("look-up:mangabaka", alone) is None
+    assert "api.mangaupdates.com" not in state["calls"]
+    s = client.get(f"/api/series/{alone}").json()
+    assert others(s) == [("mangaupdates", MU_ID), ("mangabaka", "10776")] and "slice of life" in names(s)
+    assert "fantasy" in names(s) and s["editions"] == before["editions"]  # what MangaUpdates gave stays
+    assert s["metadata_source"] == before["metadata_source"] and s["match_status"] == "manual"
+
+    idle_worker.clear()
+    assert ask(client, "missing") == 0 and ask(client, "missing", None) == 0
+    assert ask(client, "all") == 1 and ask(client, "all", "anilist") == 1 and ask(client, "all", None) == 1
+
+
+def test_missing_takes_the_series_without_a_match_too(client, alone, idle_worker):
+    assert ask(client, "missing") == 1
+    assert list(idle_worker._q.queue) == [("search-again:mangabaka", alone)]
+
+
+def test_a_source_taken_away_is_not_missing(client, alone, idle_worker):
+    client.post(f"/api/series/{alone}/match", json=ANILIST)
+    client.delete(f"/api/series/{alone}/sources/mangaupdates")
+    assert ask(client, "missing", "mangaupdates") == 0 and ask(client, "all", "mangaupdates") == 0
+
+
+def test_a_source_not_for_combining_is_not_missing(client, alone, idle_worker, special):
+    client.post(f"/api/series/{alone}/match", json=ANILIST)
+    assert ask(client, "missing", "special") == 0
+
+
+@pytest.mark.parametrize(("down", "pid"), [("mb_up", "mangabaka"), ("anilist_up", "anilist")])
+def test_a_source_that_is_down_is_asked_again_later(client, alone, idle_worker, down, pid):
+    """The one picked or the series' main one: nothing is written, and the page names the one that's down."""
+    client.post(f"/api/series/{alone}/match", json=ANILIST)
+    before = client.get(f"/api/series/{alone}").json()
+    service._down_until.clear()
+    state.update({"mb_up": True, "anilist_up": True, down: False})
+    assert idle_worker._handle("look-up:mangabaka", alone) == f"down:{pid}"
+    assert idle_worker._handle("look-up:mangabaka", alone) == f"down:{pid}"  # without asking it
+    after = client.get(f"/api/series/{alone}").json()
+    assert others(after) == others(before) and after["tags"] == before["tags"]
+    idle_worker._put_off_job("look-up:mangabaka", alone, idle_worker._generation, pid)
+    assert idle_worker.status["put_off"]["sources"] == [pid]
+
+
+def test_a_source_that_refuses_says_why(client, alone, idle_worker, monkeypatch):
+    client.post(f"/api/series/{alone}/match", json=ANILIST)
+    service._down_until.clear()
+
+    def refuse(*args):
+        raise service.http.SearchRefused("Turn it on first")
+
+    mb = service.provider("mangabaka")
+    assert mb is not None
+    monkeypatch.setattr(mb, "search", refuse)
+    monkeypatch.setattr(mb, "fetch", refuse)
+    assert idle_worker._handle("look-up:mangabaka", alone) is None
+    assert idle_worker.status["refused"] == ["Turn it on first"]
+
+
+def test_all_sources_with_one_down_or_refusing(client, alone, idle_worker, monkeypatch):
+    """The rest add what they have now; the one that's down is asked by itself later, a refusal is told."""
+    client.post(f"/api/series/{alone}/match", json=ANILIST)
+    service._down_until.clear()
+    assert idle_worker._handle("look-up", alone) == "later:mangabaka"  # finds out that it's down
+    assert idle_worker._handle("look-up", alone) == "later:mangabaka"  # knows it
+
+    def refuse(*args):
+        raise service.http.SearchRefused("Turn it on first")
+
+    service._down_until.clear()
+    mb = service.provider("mangabaka")
+    assert mb is not None
+    monkeypatch.setattr(mb, "search", refuse)
+    assert idle_worker._handle("look-up", alone) is None
+    assert idle_worker.status["refused"] == ["Turn it on first"]
+
+
+def test_the_worker_puts_off_only_the_source_that_is_down(client, alone, idle_worker, monkeypatch):
+    class Done(Exception):
+        pass
+
+    put_off = []
+
+    def note(kind, sid, *args):
+        put_off.append((kind, sid))
+        raise Done  # ends the worker's loop
+
+    monkeypatch.setattr(idle_worker, "_handle", lambda *a: "later:mangabaka")
+    monkeypatch.setattr(idle_worker, "_put_off_job", note)
+    monkeypatch.setattr(service.http, "run_in_background", lambda: None)
+    idle_worker.enqueue("look-up", alone)
+    with pytest.raises(Done):
+        idle_worker._run()
+    assert put_off == [("look-up:mangabaka", alone)]
+
+
+def test_an_id_of_an_entry_that_is_gone(client, alone, idle_worker, monkeypatch):
+    """Another site named it: the source is searched by title instead, and the series isn't missing it any more."""
+    mu = service.provider("mangaupdates")
+    assert mu is not None
+    client.post(f"/api/series/{alone}/match", json=ANILIST)
+    with SessionLocal() as db:
+        s = db.get_one(Series, alone)
+        s.source_rows.clear()
+        s.set_external_id("mangaupdates", "404")
+        db.commit()
+    fetch = mu.fetch
+
+    def gone(ctx, item, /):
+        if item == "404":
+            raise service.http.ProviderError("Not found", 404)
+        return fetch(ctx, item)
+
+    monkeypatch.setattr(mu, "fetch", gone)
+    assert ask(client, "missing", "mangaupdates") == 1
+    assert idle_worker._handle("look-up:mangaupdates", alone) is None
+    s = client.get(f"/api/series/{alone}").json()
+    assert others(s) == [("mangaupdates", MU_ID)] and s["ids"]["mangaupdates"] == MU_ID
+    idle_worker.clear()
+    assert ask(client, "missing", "mangaupdates") == 0
+
+
+@pytest.mark.parametrize("kind", ["look-up:mangabaka", "refresh"])
+def test_a_fallback_match_stays_one(client, alone, idle_worker, kind):
+    """Matched with a fallback while the main source was down: it's still tried there later."""
+    client.post(f"/api/series/{alone}/match", json=ANILIST)
+    state["mb_up"] = True
+    service._down_until.clear()
+    with SessionLocal() as db:
+        s = db.get_one(Series, alone)
+        s.metadata_source = {**(s.metadata_source or {}), "retry_primary": True}
+        db.commit()
+    assert idle_worker._handle(kind, alone) is None
+    with SessionLocal() as db:
+        s = db.get_one(Series, alone)
+        assert (s.metadata_source or {}).get("retry_primary") and len(s.source_rows) == 2
 
 
 # ---------------------------------------------------------------- by hand
