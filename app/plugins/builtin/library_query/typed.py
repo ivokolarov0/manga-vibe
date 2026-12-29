@@ -10,9 +10,11 @@ The rules:
 """
 
 import re
+import unicodedata
 from collections.abc import Callable, Iterable
 from datetime import date, datetime, time, timedelta, UTC
-from typing import NamedTuple
+from functools import cache
+from typing import Any, NamedTuple
 
 from fastapi import HTTPException
 from sqlalchemy import ColumnElement, String, and_, cast, exists, false, func, or_, select
@@ -55,42 +57,79 @@ def contains(text: str) -> str:
     return "%" + re.sub(r"([\\%_])", r"\\\1", text) + "%"
 
 
+def _letter(c: str) -> str:
+    return unicodedata.normalize("NFC", c).casefold()
+
+
+@cache
+def _same_letters() -> dict[str, str]:
+    """{letter: every character that is it}: н and Н, σ, Σ and ς, ß and ẞ, and the few characters Unicode has
+    twice (some Japanese ones). Worked out once, in a fraction of a second."""
+    found: dict[str, str] = {}
+    for c in map(chr, range(0x30000)):  # no letters with two cases, or characters there twice, after these
+        found[_letter(c)] = found.get(_letter(c), "") + c
+    return {letter: chars for letter, chars in found.items() if len(chars) > 1}
+
+
+def any_case(text: str) -> str:
+    """A GLOB pattern for text anywhere in a column, in upper or lower case of any alphabet: *[Нн][Аа]*"""
+
+    def one(c: str) -> str:
+        same = _same_letters().get(_letter(c), c)
+        return f"[{same}]" if len(same) > 1 or c in "*?[" else c
+
+    return f"*{''.join(map(one, text))}*"
+
+
+def written(text: str) -> set[str]:
+    """The ways a text can be kept: é as one character, or as e and an accent (as a Mac writes file names)."""
+    return {text, unicodedata.normalize("NFC", text), unicodedata.normalize("NFD", text)}
+
+
+def has(col: ColumnElement[Any] | InstrumentedAttribute[Any], text: str) -> ColumnElement[bool]:
+    """The text is somewhere in the column, whatever the upper and lower case, how its accents are written, and
+    with ß or ss (all of them in the text, not one of each). SQLite does all of it: its LIKE only knows A to Z,
+    but calling a Python function for each row took seconds in a big library on a busy server. So the column is
+    compared as it is: "poke" also finds a "pokémon" whose é is kept as e and an accent."""
+    spelled = {text, re.sub("ss", "ß", text, flags=re.IGNORECASE), re.sub("[ßẞ]", "ss", text)}
+    forms = {form for spelling in spelled for form in written(spelling)}
+    return or_(
+        *[
+            col.like(contains(form), escape="\\") if form.isascii() else col.bool_op("GLOB")(any_case(form))
+            for form in sorted(forms)
+        ]
+    )
+
+
 def named(col: ColumnElement[str] | InstrumentedAttribute[str], value: Value) -> ColumnElement[bool]:
     """A name (kept in lower case) that has the value in it, or is exactly it when it was in quotes. Lower case
     by Python: SQLite's only knows A to Z."""
-    wanted = value.text.lower()
     if value.whole:
-        return col == wanted
-    return col.like(contains(wanted), escape="\\")
+        return col.in_(sorted(written(value.text.lower())))
+    return has(col, value.text)
 
 
 def by_title(asked: Asked, value: Value) -> ColumnElement[bool]:
     """Any of its titles; the folder's name only when that is the title shown."""
-    like = contains(value.text)
     synonyms = func.json_each(Series.synonyms).table_valued("value").alias("synonyms")
     return or_(
-        asked.lq.title.ilike(like, escape="\\"),
-        Series.title_english.ilike(like, escape="\\"),
-        Series.title_romaji.ilike(like, escape="\\"),
-        Series.title_native.ilike(like, escape="\\"),
-        exists().select_from(synonyms).where(cast(synonyms.c.value, String).ilike(like, escape="\\")),
+        has(asked.lq.title, value.text),
+        has(Series.title_english, value.text),
+        has(Series.title_romaji, value.text),
+        has(Series.title_native, value.text),
+        exists().select_from(synonyms).where(has(cast(synonyms.c.value, String), value.text)),
     )
 
 
 def by_native_title(asked: Asked, value: Value) -> ColumnElement[bool]:
-    return Series.title_native.ilike(contains(value.text), escape="\\")
+    return has(Series.title_native, value.text)
 
 
 def by_file(asked: Asked, value: Value) -> ColumnElement[bool]:
     """The name of one of its files, or of its folder: finds a series matched to the wrong title. Also files
-    hidden in the series (the Files tab lists them), but not those gone from the disk. Names are as they are on
-    the disk, so compared with fold() (app/db.py): any alphabet's upper and lower case, and accents from a Mac."""
-
-    def has(col: InstrumentedAttribute[str]) -> ColumnElement[bool]:
-        return func.instr(func.fold(col), func.fold(value.text)) > 0
-
-    files = select(Book.series_id).where(Book.missing_since.is_(None), has(Book.file_name))
-    return or_(has(Series.folder_name), Series.id.in_(files))
+    hidden in the series (the Files tab lists them), but not those gone from the disk."""
+    files = select(Book.series_id).where(Book.missing_since.is_(None), has(Book.file_name, value.text))
+    return or_(has(Series.folder_name, value.text), Series.id.in_(files))
 
 
 def by_tag(asked: Asked, value: Value) -> ColumnElement[bool]:

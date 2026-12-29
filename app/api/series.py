@@ -161,7 +161,8 @@ def list_series(
     # number of matches comes with them: a window count, worked out before LIMIT.
     rows = query.with_entities(Series.id, func.count().over()).offset(cursor).limit(limit).all()
     ids = [sid for sid, _ in rows]
-    total = rows[0][1] if rows else query.count()
+    # none on the first page: none at all, no need to search again
+    total = rows[0][1] if rows else query.count() if cursor else 0
     found = {s.id: s for s in db.query(Series).filter(Series.id.in_(ids))} if ids else {}
     items = library_cards(db, [found[sid] for sid in ids], lang)
     nxt = cursor + len(rows)

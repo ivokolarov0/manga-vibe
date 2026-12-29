@@ -3,7 +3,6 @@
 import json
 import logging
 import sys
-import unicodedata
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
@@ -507,14 +506,6 @@ def init_db() -> None:
     log.info("%s database at %s", "Created" if first else "Opened", config.DB_PATH)
 
 
-def fold(value: str | None) -> str | None:
-    """A text for comparing without upper and lower case, in every alphabet, and with é as one character, however
-    it was written (a Mac keeps it in file names as e and an accent). In SQL: func.fold()."""
-    if value is None or value.isascii():
-        return value and value.lower()
-    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", value).casefold())
-
-
 def make_engine(url: str) -> Engine:
     """The app's engine for a database file (init_db; tests make their own to look at the pool)."""
     # The pool hands out the connection used last (LIFO), not the one that waited longest (#533): each
@@ -540,8 +531,6 @@ def make_engine(url: str) -> Engine:
         cur.execute(f"PRAGMA mmap_size={MMAP_SIZE}")
         cur.execute("PRAGMA temp_store=MEMORY")  # sorts and temporary indexes in memory, not in a file
         cur.close()
-        # deterministic: SQLite works out fold() of the text searched for once, not for each row
-        conn.create_function("fold", 1, fold, deterministic=True)
 
     return eng
 

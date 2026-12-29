@@ -158,17 +158,15 @@ def by_author(name: str) -> ColumnElement[bool]:
     return exists().select_from(people).where(func.json_extract(people.c.value, "$.name") == name)
 
 
-def in_lists(like: str) -> ColumnElement[bool]:
-    """SQL condition: one of the series' other titles or authors is like this. The values, not the columns' text:
+def in_lists(words: str) -> ColumnElement[bool]:
+    """SQL condition: one of the series' other titles or authors has this in it. The values, not the columns' text:
     JSON writes é and 尾 as \\u escapes there. Authors with json_tree, which also reads a list that isn't of
     {name, role} (json_extract would fail the whole search)."""
     synonyms = func.json_each(Series.synonyms).table_valued("value").alias("other_titles")
     people = func.json_tree(Series.authors).table_valued("key", "value").alias("people_named")
     return or_(
-        exists().select_from(synonyms).where(cast(synonyms.c.value, String).ilike(like)),
-        exists()
-        .select_from(people)
-        .where(people.c.key == "name", cast(people.c.value, String).like(like.lower())),  # kept in lower case
+        exists().select_from(synonyms).where(typed.has(cast(synonyms.c.value, String), words)),
+        exists().select_from(people).where(people.c.key == "name", typed.has(cast(people.c.value, String), words)),
     )
 
 
@@ -272,14 +270,13 @@ class LibraryQuery(Plugin):
         for cond in typed.conditions(lq, params, typed_filters):
             q = q.filter(cond)
         if words:
-            like = f"%{words}%"
             q = q.filter(
                 or_(
-                    Series.folder_name.ilike(like),
-                    Series.title_english.ilike(like),
-                    Series.title_romaji.ilike(like),
-                    Series.title_native.ilike(like),
-                    in_lists(like),
+                    typed.has(Series.folder_name, words),
+                    typed.has(Series.title_english, words),
+                    typed.has(Series.title_romaji, words),
+                    typed.has(Series.title_native, words),
+                    in_lists(words),
                 )
             )
         # genres, tags and authors are kept in lower case; an older link or saved search may not be

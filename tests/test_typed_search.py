@@ -265,6 +265,112 @@ def test_file_names_in_any_alphabet(client, ids, where, kept, typed):
             db.commit()
 
 
+@pytest.mark.parametrize("kept", ["NFC", "NFD"])
+@pytest.mark.parametrize("column", ["title_english", "title_native", "synonyms", "authors"])
+def test_titles_in_any_alphabet(client, ids, column, kept):
+    name = unicodedata.normalize(kept, "Наруто [Й] Pokémon* 100%")
+    before = {"synonyms": [name], "authors": [{"name": name, "role": "Story"}]}.get(column, name)
+    with SessionLocal() as db:
+        row = db.get_one(Series, ids["saga"])
+        value, before = before, getattr(row, column)
+        setattr(row, column, value)
+        db.commit()
+        try:
+            for part in ("наруто", "НАРУТО [й]", "POKÉMON* 1", "É", "100%"):
+                expected = {"saga", "love"} if part == "100%" else {"saga"}  # "Re:Dragon 100%"
+                assert search(client, ids, part) == expected, part
+                if column != "authors":
+                    assert search(client, ids, f'title:"{part}"') == expected, part
+            if column == "title_native":
+                assert search(client, ids, "jtitle:НАРУТО") == {"saga"}
+            for part in ("н*о", "нар?то", "[н]аруто", "н%о", "П"):  # not wildcards
+                assert search(client, ids, part) == set(), part
+        finally:
+            setattr(row, column, before)
+            db.commit()
+
+
+@pytest.mark.parametrize(
+    ("kept", "typed"),
+    [
+        ("\ufa19田", "\ufa19田"),  # a character Unicode has twice: as it is, and the usual one for it
+        ("\ufa19田", "\u795e田"),
+        ("\u795e田", "\ufa19田"),
+        ("e\u0301t\u00e9", "e\u0301t\u00e9"),  # both ways to write é in one name
+        ("οδος", "ΟΔΟΣ"),  # ς only ends a word
+        ("ΟΔΟΣ", "οδος"),
+        ("οδος", "οδοσ"),
+        ("STRASSE", "straße"),
+        ("Straße", "strasse"),
+        ("Straße", "STRASSE"),
+        ("Straẞe", "straße"),
+    ],
+)
+def test_letters_written_in_more_ways(client, ids, kept, typed):
+    with SessionLocal() as db:
+        book = db.query(Book).filter_by(series_id=ids["saga"], page_count=60).one()
+        row = db.get_one(Series, ids["saga"])
+        before = book.file_name, row.title_native
+        book.file_name, row.title_native = f"{kept} v01.cbz", f"{kept} 1"
+        db.commit()
+        try:
+            for q in (f"file:{typed}", f"title:{typed}", f"jtitle:{typed}", typed):
+                assert search(client, ids, q) == {"saga"}, q
+        finally:
+            book.file_name, row.title_native = before
+            db.commit()
+
+
+@pytest.mark.parametrize("kept", ["NFC", "NFD"])
+@pytest.mark.parametrize("typed", ["NFC", "NFD"])
+def test_names_with_accents(client, ids, kept, typed):
+    name, asked = unicodedata.normalize(kept, "josé niño"), unicodedata.normalize(typed, "JOSÉ NIÑO")
+    with SessionLocal() as db:
+        row = db.get_one(Series, ids["saga"])
+        before = row.authors
+        row.authors = [{"name": name, "role": "Story & Art"}]
+        tag = Tag(name=name, kind="genre")
+        db.add(tag)
+        db.flush()
+        link = SeriesTag(series_id=row.id, tag_id=tag.id)
+        db.add(link)
+        db.commit()
+        try:
+            for field in ("author", "artist", "tag", "genre"):
+                assert search(client, ids, f"{field}:{asked.split()[0]}") == {"saga"}, field
+                assert search(client, ids, f'{field}:"{asked}"') == {"saga"}, field
+                assert search(client, ids, f'{field}:"{asked.split()[0]}"') == set(), field  # not the whole name
+        finally:
+            row.authors = before
+            db.delete(link)
+            db.flush()
+            db.delete(tag)
+            db.commit()
+
+
+def test_nothing_found(client, ids):
+    for cursor in (0, 60):
+        r = client.get("/api/series", params={"q": "file:no-such-file", "cursor": cursor})
+        assert r.json() == {"items": [], "next_cursor": None, "total": 0}
+
+
+def test_sqlite_compares_by_itself(client, ids):
+    """No Python function called for each row: that took 6 seconds on the owner's server."""
+    from sqlalchemy import event
+
+    from app import db
+
+    sent = []
+    note = lambda conn, cursor, statement, *_: sent.append(statement.lower())
+    event.listen(db.get_engine(), "before_cursor_execute", note)
+    try:
+        search(client, ids, "file:наруто title:наруто наруто")
+    finally:
+        event.remove(db.get_engine(), "before_cursor_execute", note)
+    asked = next(s for s in sent if "book.file_name" in s)
+    assert " glob " in asked and "fold(" not in asked
+
+
 @pytest.mark.parametrize("title", ["Re:Zero", "Artist: A Story", "mytag:x", "  two  spaces ", "Title : x", ""])
 def test_a_search_without_filters_stays_as_it_is(title):
     assert split(title) == ([], title)
