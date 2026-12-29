@@ -74,7 +74,7 @@ class MetadataEdit(BaseModel):
     volumes_total: int | None = Field(default=None, ge=0, le=100000)
     chapters_total: int | None = Field(default=None, ge=0, le=100000)
     average_score: int | None = Field(default=None, ge=0, le=100)
-    authors: list[AuthorIn] | None = Field(default=None, max_length=40)
+    authors: list[AuthorIn] | None = Field(default=None, max_length=combine.MAX_AUTHORS)
     genres: list[str] | None = Field(default=None, max_length=combine.MAX_GENRES)
     tags: list[str] | None = Field(default=None, max_length=combine.MAX_TAGS)
     links: list[LinkIn] | None = Field(default=None, max_length=combine.MAX_LINKS)

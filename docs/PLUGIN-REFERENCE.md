@@ -1150,7 +1150,7 @@ The ids are kept with the series, the provider's own too (under its `id`), as st
 `series.ids`, `series.external_id("mal")`, and in a query `Series.has_external_id("mal")`. Plugin API 42;
 before, `series.anilist_id`, `mal_id`, `mangaupdates_id` and `mangadex_id`, which still work.
 
-A series has one main source; the others add their genres, tags and links to it and fill in the fields it leaves
+A series has one main source; the others add their genres, tags, links and authors to it and fill in the fields it leaves
 empty. With `combines = True` (Plugin API 120) your provider takes part by itself: series matched elsewhere are
 looked up in it by title. Leave it out for a site of one kind of work, where a series with the same title is likely
 another one: it's then only asked for an entry another source names in its `ids`, or one the owner adds in Fix match.

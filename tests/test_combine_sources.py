@@ -93,6 +93,75 @@ def test_lists_are_put_together_each_entry_once():
 @pytest.mark.parametrize(
     "a, b, same",
     [
+        ("Hisamu Oto", "OTO Hisamu", True),
+        ("Jee-Hyung Lee", "LEE Jeehyung", True),
+        ("Yūki Satō", "SATOU Yuuki", True),
+        ("Tsugumi Ohba", "OOBA Tsugumi", True),
+        ("Kohei Horikoshi", "HORIKOSHI Kouhei", True),
+        ("尾田栄一郎", "尾田 栄一郎", True),
+        ("Ohishi Ken", "Ken Ooishi", True),
+        ("Ohuchi Ken", "Oouchi Ken", True),
+        ("Ohyama Ken", "Ooyama Ken", True),
+        ("Ohinata Ken", "Oohinata Ken", True),
+        ("Ohara Ken", "Oohara Ken", True),
+        ("Mira Ono", "Mari Ono", False),
+        ("Hisamu Oto", "Hisamu Ota", False),
+        ("Eri", "Rie", False),  # the same letters turned round, but no word moved
+        ("Boichi", "Ichibo", False),
+        ("☆", "★", False),
+    ],
+)
+def test_one_person_in_two_spellings(a, b, same):
+    assert bool(combine.person_keys(a) & combine.person_keys(b)) is same
+
+
+def test_authors_are_put_together_each_person_once():
+    main = {"authors": [{"name": "Hisamu Oto", "role": "Story & Art"}, {"name": "Ann Lee", "role": "Translator"}]}
+    first = {"authors": [{"name": "OTO Hisamu", "role": "Author"}, {"name": "Bo", "role": "Lettering"}]}
+    second = {"authors": [{"name": "LEE Ann", "role": "Artist"}, {"name": "Cy", "role": None}, {"name": " "}]}
+    out = combine.merge(main, [first, second])
+    # another site's staff isn't added; someone who's only staff at the main source but an artist elsewhere is
+    assert [a["name"] for a in out["authors"]] == ["Hisamu Oto", "Ann Lee", "LEE Ann", "Cy"]
+    assert len(main["authors"]) == 2
+
+
+def test_another_sources_staff_stays_out_of_an_empty_list_too():
+    other = {"authors": [{"name": "Tom", "role": "Translator"}, {"name": "Ann", "role": "Story"}]}
+    assert combine.merge({"authors": []}, [other])["authors"] == [{"name": "Ann", "role": "Story"}]
+
+
+@pytest.mark.parametrize(
+    "main, other, both",
+    [
+        ("Author", "Author, Artist", "Author, Artist"),
+        ("Art, Lettering", "Story", "Art, Lettering, Story"),
+        ("Story & Art", "Author, Artist", "Story & Art"),  # the same in other words
+        ("Original Creator", "Author", "Original Creator"),
+        ("", "Artist", "Artist"),
+        ("Author", None, "Author"),
+    ],
+)
+def test_a_role_only_another_source_has_is_added(main, other, both):
+    data = {"authors": [{"name": "Hisamu Oto", "role": main}]}
+    out = combine.merge(data, [{"authors": [{"name": "OTO Hisamu", "role": other}]}])
+    assert out["authors"] == [{"name": "Hisamu Oto", "role": both}]
+    assert data["authors"][0]["role"] == main  # what it was given stays as it is
+
+
+def test_the_main_sources_odd_authors_stay_as_they_are():
+    odd = [{"name": None, "role": "Art"}, "Bob", {"role": "Art"}, {"name": "Cy", "role": ["Art"]}]
+    out = combine.merge({"authors": odd}, [{"authors": [{"name": "Ann", "role": "Art"}]}])
+    assert out["authors"] == [*odd, {"name": "Ann", "role": "Art"}]
+
+
+def test_no_authors_anywhere_says_nothing_about_them():
+    # apply() leaves a field that isn't there alone: what a plugin or the owner filled in stays
+    assert "authors" not in combine.merge({"title_romaji": "Bare"}, [{"links": [], "authors": []}])
+
+
+@pytest.mark.parametrize(
+    "a, b, same",
+    [
         ("Sci-Fi", "sci fi", True),
         ("Murder", "Murder/s", True),  # MangaUpdates' way of writing it
         ("Witch", "Witch/es", True),
@@ -361,6 +430,31 @@ def test_what_a_source_filled_in_goes_with_it(client, sid, bare):
     assert (s["poster_source"], s["publication_status"], s["title"]) == ("first_page", "UNKNOWN", "Bare")
 
 
+def test_authors_of_two_sources_go_one_by_one(client, sid, bare, monkeypatch):
+    more = Rich()
+    more.id = "more"
+    more.answer = {"authors": [{"name": "Other", "role": "Artist"}, {"name": "Rich", "role": "Artist"}]}
+    monkeypatch.setitem(manager.plugins, "more", more)
+    made_by = lambda s: {a["name"]: a["role"] for a in s["authors"]}
+    client.put(f"/api/series/{sid}/sources/rich", json={"provider_id": "1"})
+    s = client.put(f"/api/series/{sid}/sources/more", json={"provider_id": "1"}).json()
+    assert made_by(s) == {"rich": "Artist", "other": "Artist"}  # the role is the second source's
+    assert made_by(client.delete(f"/api/series/{sid}/sources/more").json()) == {"rich": ""}
+    client.put(f"/api/series/{sid}/sources/more", json={"provider_id": "1"})
+    assert made_by(client.delete(f"/api/series/{sid}/sources/rich").json()) == {"other": "Artist", "rich": "Artist"}
+    assert made_by(client.delete(f"/api/series/{sid}/sources/more").json()) == {}
+
+
+def test_authors_no_source_names_stay_through_a_refresh(client, sid, bare):
+    bare.answer = {"links": [{"site": "Shop", "url": "https://a.jp/x"}]}
+    client.put(f"/api/series/{sid}/sources/rich", json={"provider_id": "1"})
+    with SessionLocal() as db:
+        db.get_one(Series, sid).authors = [{"name": "mine", "role": ""}]  # as ctx.edit_metadata() does: not locked
+        db.commit()
+    s = client.post(f"/api/series/{sid}/refresh").json()
+    assert s["authors"] == [{"name": "mine", "role": ""}]
+
+
 def test_the_main_sources_cover_stays_when_a_source_goes(client, sid):
     client.post(f"/api/series/{sid}/match", json=ANILIST)
     assert client.delete(f"/api/series/{sid}/sources/mangaupdates").json()["poster_source"] == "provider"
@@ -376,6 +470,7 @@ def test_the_main_sources_cover_stays_when_a_source_goes(client, sid):
         {"ids": [1]},
         {"description": {"en": "x"}},
         {"authors": ["Name"]},
+        {"authors": [{"name": "Name", "role": 1}]},
         {"x": object()},
     ],
 )

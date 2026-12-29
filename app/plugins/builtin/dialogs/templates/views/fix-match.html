@@ -26,7 +26,7 @@
                   <button class="btn small" :class="{ busy: busy === 'remove:' + o.provider }" :disabled="!!busy" @click="takeAway(o)"
                           :aria-label="t('Remove {name}', { name: $store.app.providerName(o.provider) })">{{ t("Remove") }}</button></div>
               </template>
-              <p class="muted">{{ t("The other sources add their tags and links, and fill in what the main source doesn't have. Use makes a result the main source, Add puts it with the others.") }}</p>
+              <p class="muted">{{ t("The other sources add their tags, links and authors, and fill in what the main source doesn't have. Use makes a result the main source, Add puts it with the others.") }}</p>
             </div>
           </template>
           <!-- picking a source searches it: the arrow keys only move, Enter picks -->

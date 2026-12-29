@@ -37,6 +37,18 @@ def creator_roles(role: str | None) -> list[str] | None:
     return kept or None
 
 
+def role_parts(roles: Iterable[str]) -> set[str]:
+    """What someone with these creator roles did: "story", "art" or both. The sites name the same thing differently
+    (AniList's "Story & Art" is MangaUpdates' "Author, Artist")."""
+    out: set[str] = set()
+    for role in (r.lower() for r in roles):
+        if role in ART_ROLES:
+            out.add("art")
+        if role not in ART_ROLES or role.startswith("story"):
+            out.add("story")
+    return out
+
+
 def creators(authors: Iterable[dict] | None) -> list[dict]:
     """Series.authors' creators, each name once with its creator roles: [{"name", "roles": [...]}]."""
     out: dict[str, list[str]] = {}

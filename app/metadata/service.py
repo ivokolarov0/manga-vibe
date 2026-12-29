@@ -13,6 +13,7 @@ from app import config
 from app.db import get_setting
 from app.i18n import t
 from app.metadata import combine, http, matcher, rating
+from app.metadata.creators import creators
 from app.models import Link, Series, SeriesMeta, SeriesSource, SeriesTag, Tag, lower_names
 from app.plugins import Candidate, Context, Plugin, manager as plugins
 from app.posters import PosterError, remove_poster, save_poster_bytes
@@ -312,6 +313,13 @@ def _blank(field: str) -> Any:
     return [] if field in ("synonyms", "authors") else "UNKNOWN" if field == "publication_status" else None
 
 
+def _without(people: list[dict], theirs: list[dict]) -> list[dict]:
+    """These authors without the ones a source gave (`theirs`, in lower case). Its writers and artists go by name: a
+    part of their role may have come from another source."""
+    names = {p["name"] for p in creators(theirs)}
+    return [x for x in people if x not in theirs and not (isinstance(x, dict) and str(x.get("name")).strip() in names)]
+
+
 def _forget_filled(series: Series, main: dict, other: dict) -> None:
     """Before the metadata is put together again: empty the fields that hold what `other` (a source's data) had
     filled in, where the main source's data doesn't have the field at all. apply() leaves such a field as it is, so
@@ -322,7 +330,9 @@ def _forget_filled(series: Series, main: dict, other: dict) -> None:
             continue
         if f == "synonyms":
             series.synonyms = [x for x in series.synonyms or [] if x not in other[f]]
-        elif getattr(series, f) == (lower_names(other[f]) if f == "authors" else other[f]):
+        elif f == "authors":
+            series.authors = _without(series.authors or [], lower_names(other[f]))
+        elif getattr(series, f) == other[f]:
             setattr(series, f, _blank(f))
             if f in ("title_romaji", "title_english"):
                 series.sort_title = (series.title_romaji or series.title_english or series.folder_name).lower()
