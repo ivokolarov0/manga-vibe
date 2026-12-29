@@ -3200,7 +3200,7 @@ msgid "Lists of things in the library worth a look, in Settings → Needs attent
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/__init__.py
-msgid "Lists problems in your library in Settings; connects to nothing"
+msgid "Lists problems in your library in Settings; connects to nothing by itself (Show cover in Same match asks the series' metadata source for its cover)"
 msgstr ""
 
 #: app/web/static/js/settings-parts.js
@@ -5071,6 +5071,10 @@ msgstr ""
 msgid "Read so far"
 msgstr ""
 
+#: app/plugins/builtin/attention_lists/templates/attention/same.html
+msgid "Read the first book"
+msgstr ""
+
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Read: {book}"
 msgstr ""
@@ -6019,6 +6023,10 @@ msgstr ""
 msgid "Show all"
 msgstr ""
 
+#: app/plugins/builtin/attention_lists/templates/attention/same.html
+msgid "Show cover"
+msgstr ""
+
 #: app/web/templates/settings/menu.html
 msgid "Show in the menu"
 msgstr ""
@@ -6497,6 +6505,10 @@ msgstr ""
 msgid "The chapters of each volume, in order"
 msgstr ""
 
+#: app/plugins/builtin/attention_lists/templates/attention/same.html
+msgid "The cover could not be loaded. Try again later."
+msgstr ""
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "The cover of one of its series, a different one each time"
 msgstr ""
@@ -6667,6 +6679,10 @@ msgstr ""
 
 #: app/web/static/js/settings-parts.js
 msgid "The mark in the corner and the paler cover"
+msgstr ""
+
+#: app/plugins/builtin/attention_lists/templates/attention/same.html
+msgid "The match"
 msgstr ""
 
 #: app/web/static/js/settings-parts.js

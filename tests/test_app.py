@@ -752,6 +752,68 @@ def test_same_match_attention_list(client):
             db.commit()
 
 
+def test_same_match_shows_the_first_page_of_each_series(client):
+    """Whatever its poster is: both have the entry's cover once they're matched."""
+    from app.db import SessionLocal
+    from app.models import Series
+
+    by_name = series_by_name(client)
+    ids = [by_name["Hana to Akuma"]["id"], by_name["Series B"]["id"]]
+    with SessionLocal() as db:
+        for sid in ids:
+            db.get_one(Series, sid).anilist_id = 777
+        db.commit()
+    try:
+        [g] = client.get("/api/attention").json()["same"]
+        for m in g["members"]:
+            book = client.get(f"/api/series/{m['series_id']}/books").json()[0]
+            assert m["first"]["book_id"] == book["id"]
+            assert client.get(m["first"]["thumbnail"]).status_code == 200
+    finally:
+        with SessionLocal() as db:
+            for sid in ids:
+                db.get_one(Series, sid).anilist_id = None
+            db.commit()
+
+
+def test_same_match_entry_cover():
+    from app.models import Series
+    from app.plugins.builtin.attention_lists import Rows
+
+    def series(sid: int, poster: str, item: str | None) -> Series:
+        source = {"provider": "anilist", "id": item} if item else None
+        return Series(id=sid, poster_source=poster, metadata_source=source)
+
+    shared = [{"site": "anilist", "id": "5"}]
+    own, other, entry = series(1, "upload", "5"), series(2, "provider", "6"), series(3, "provider", "5")
+    # a poster from the entry they share
+    poster = {"cover": "/api/series/3/poster?size=sm&v=0", "site_cover": None}
+    assert Rows.entry_cover([own, other, entry], shared) == poster
+    # the owner chose the poster: it says nothing about the match, so the site can be asked; never another entry's.
+    # The entry is in the address: matched to another one, the browser asks again
+    ask = {"cover": None, "site_cover": "/api/series/1/poster/preview?source=provider&v=anilist%3A5"}
+    assert Rows.entry_cover([own, other], shared) == ask
+    assert Rows.entry_cover([series(4, "first_page", None)], shared) == {"cover": None, "site_cover": None}
+
+
+def test_same_match_first_page_of_a_text_book_without_a_reader(client, monkeypatch):
+    from app.db import SessionLocal
+    from app.models import Book
+    from app.plugins import manager
+    from app.plugins.builtin.attention_lists import Rows
+    from app.scanner.archives import TEXT_BOOK
+
+    sid = series_by_name(client)["Series B"]["id"]
+    with SessionLocal() as db:
+        assert Rows(db, []).first_pages([sid])[sid]["readable"]
+        db.query(Book).filter(Book.series_id == sid).update({"format": TEXT_BOOK})  # never committed
+        monkeypatch.setattr(manager, "reader_for", lambda _format: None)
+        assert not Rows(db, []).first_pages([sid])[sid]["readable"]
+        monkeypatch.setattr(manager, "reader_for", lambda _format: object())
+        assert Rows(db, []).first_pages([sid])[sid]["readable"]
+        db.rollback()
+
+
 def test_tag_with_comma_filters(client):
     from app.db import SessionLocal
     from app.metadata import service

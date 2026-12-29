@@ -15,6 +15,7 @@ import hashlib
 from collections.abc import Collection, Iterable
 from itertools import batched
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import Request
 from sqlalchemy import ColumnElement, Subquery, func
@@ -338,10 +339,57 @@ class Rows:
             for key, sids, shared in groups
         ]
 
+    def first_pages(self, ids: Iterable[int]) -> dict[int, dict]:
+        """{series id: its first book's id and thumbnail}: what the copy here looks like, whatever its poster is.
+        "readable": False for a text book (it has a cover) while no plugin has a reader for them."""
+        from app.plugins import manager
+
+        text_reader = manager.reader_for(TEXT_BOOK) is not None
+        place = func.row_number().over(partition_by=Book.series_id, order_by=(Book.sort_index, Book.id))
+        out: dict[int, dict] = {}
+        for part in _chunks(ids):
+            books = (
+                self.db.query(Book.series_id, Book.id, Book.mtime, Book.format, Book.error, place.label("place"))
+                .filter(Book.series_id.in_(part), Book.missing_since.is_(None), Book.hidden.is_(False))
+                .filter(Book.thumbnail_path.is_not(None))
+                .subquery()
+            )
+            for b in self.db.query(books).filter(books.c.place == 1):
+                out[b.series_id] = {
+                    "book_id": b.id,
+                    "thumbnail": f"/api/books/{b.id}/thumbnail?v={int(b.mtime)}",
+                    "readable": b.error is None and (b.format != TEXT_BOOK or text_reader),
+                }
+        return out
+
+    @staticmethod
+    def entry_cover(members: Iterable[Series], shared: Iterable[dict]) -> dict:
+        """The cover of the entry they're matched to. "cover": the poster of one that has it from there. Else (the
+        owner chose their posters) "site_cover": where to ask the site for it, only when the owner wants to see it,
+        as a page of these would keep the site busy. Both None: none of them has a source."""
+        entries = {(x["site"], x["id"]) for x in shared}
+        matched = [(s, m) for s in members if (m := s.metadata_source)]
+        if not matched:
+            return {"cover": None, "site_cover": None}
+        # one matched to the entry they share comes first: another's poster may be of another entry
+        s, source = min(
+            matched,
+            key=lambda x: (
+                (x[1].get("provider"), str(x[1].get("id"))) not in entries,
+                x[0].poster_source != "provider",
+            ),
+        )
+        if s.poster_source == "provider":
+            return {"cover": f"/api/series/{s.id}/poster?size=sm&v={poster_version(s)}", "site_cover": None}
+        # the entry in the address, so another match isn't shown the last one's cover from the browser's cache
+        v = quote(f"{source.get('provider')}:{source.get('id')}", safe="")
+        return {"cover": None, "site_cover": f"/api/series/{s.id}/poster/preview?source=provider&v={v}"}
+
     def same(self, rows: Collection[dict]) -> list[dict]:
         ids = {sid for r in rows for sid in r["series_ids"]}
         series = self.series(ids)
         lengths = series_lengths(self.db, series.values())
+        first = self.first_pages(series)
         libraries = {lib.id: lib.name for lib in self.db.query(Library)}
         out: list[dict] = []
         for r in rows:
@@ -352,6 +400,7 @@ class Rows:
                     "key": r["key"],
                     "series": r["series"],
                     "shared": r["shared"],
+                    **self.entry_cover(members, r["shared"]),
                     "members": [
                         {
                             "series_id": s.id,
@@ -359,6 +408,7 @@ class Rows:
                             "folder": s.folder_path,
                             "library": libraries.get(s.library_id, ""),
                             "match_status": s.match_status,
+                            "first": first.get(s.id),
                             **lengths[s.id],
                         }
                         for s in members
@@ -386,7 +436,10 @@ class AttentionLists(Plugin):
             [{"x": 21.8, "y": 36.14, "w": 74.84, "h": 23.38}],
         ),
     ]
-    permissions = ["Lists problems in your library in Settings; connects to nothing"]
+    permissions = [
+        "Lists problems in your library in Settings; connects to nothing by itself (Show cover in Same match asks "
+        "the series' metadata source for its cover)"
+    ]
     provides = {"attention:list": 1}
     # alert: counts towards the badge on Settings (missing chapters and unsupported books don't)
     # label and help: N_() marks them, the page shows them in its language (app/plugins/web.py)
