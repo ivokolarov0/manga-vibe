@@ -1,16 +1,34 @@
-{#- Same match: one card per group of series matched to the same entry. -#}
+{#- Same match: one card per group of series matched to the same entry. The entry's cover is at the top, each
+    series' own first page below it, at the same size: a wrong match shows at a glance. -#}
 {% from "ui/macros.html" import delete_series %}
             <div class="att-list">
               <template x-for="g in rows" :key="g.key">
                 <div class="att-card" :class="{ ignored: g.ignored }">
-                  <div class="att-card-head">
-                    <span class="chip" x-text="sharedLabel(g)"></span>
+                  <div class="att-card-head same-entry">
+                    <!-- no cover: the empty frame stays, so the rows below still line up. One that has to come from the
+                         site is only asked for with the button; asked and got are its address, so another match starts over -->
+                    <div class="same-pic" x-data="{ asked: null, got: null }">
+                      <img :src="g.cover" x-show="g.cover" @error="$el.style.visibility = 'hidden'" @load="$el.style.visibility = ''" loading="lazy" alt="">
+                      <template x-if="g.site_cover && asked === g.site_cover">
+                        <img :src="g.site_cover" x-show="got === g.site_cover" @load="got = g.site_cover" alt=""
+                             @error="asked = null; toast(t('The cover could not be loaded. Try again later.'), 6000, 'error')">
+                      </template>
+                      <button class="btn small" x-show="g.site_cover && got !== g.site_cover" :class="{ busy: asked === g.site_cover }"
+                              :disabled="asked === g.site_cover" @click="asked = g.site_cover">{{ t("Show cover") }}</button>
+                    </div>
+                    <div class="what">
+                      <b>{{ t("The match") }}</b>
+                      <span class="chip" x-text="sharedLabel(g)"></span>
+                    </div>
                     <button class="btn small push" @click="ignore(g.key, !g.ignored)"
                             x-text="g.ignored ? t('Restore') : t('Not a problem')"></button>
                   </div>
                   <div class="att-rows">
                     <template x-for="m in g.members" :key="m.series_id">
-                      <div class="att-row">
+                      <div class="att-row same-row">
+                        <a class="same-pic" :href="m.first?.readable ? '#/read/' + m.first.book_id : '#/series/' + m.series_id"
+                           :aria-label="m.first?.readable ? t('Read the first book') : t('Open')">
+                          <img :src="m.first?.thumbnail" x-show="m.first" @error="$el.style.visibility = 'hidden'" @load="$el.style.visibility = ''" loading="lazy" alt=""></a>
                         <div class="what">
                           <a :href="'#/series/' + m.series_id"><b x-text="m.series"></b></a>
                           <span class="muted" x-text="[m.library, countText(m)].filter(Boolean).join(' · ')"></span>
