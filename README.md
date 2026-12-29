@@ -113,7 +113,7 @@ Open a drawer to see what's inside:
   each account sees (e.g. the kids only get Comics).
 - **Covers and details** (titles in three languages, description, genres, tags, authors, status,
   score, links) from **AniList**, **MangaUpdates** and **MangaBaka**, matched automatically with a match score.
-  One source is the main one; the others add their tags and links, and fill in what it doesn't have.
+  One source is the main one; the others add their tags, links and authors, and fill in what it doesn't have.
   If it picked the wrong series, **Fix match** lets you search or paste a link, and add or remove a source.
 - **Edit anything by hand**, upload your own poster, and your edits are kept when the details are
   refreshed.

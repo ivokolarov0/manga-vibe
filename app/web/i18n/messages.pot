@@ -6750,7 +6750,7 @@ msgid "The options button sits on this side, with bookmark and back next to it o
 msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/fix-match.html
-msgid "The other sources add their tags and links, and fill in what the main source doesn't have. Use makes a result the main source, Add puts it with the others."
+msgid "The other sources add their tags, links and authors, and fill in what the main source doesn't have. Use makes a result the main source, Add puts it with the others."
 msgstr ""
 
 #: app/contracts/__init__.py
@@ -7280,7 +7280,7 @@ msgid "Tried in this library's own order"
 msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
-msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. They also add their tags and links to what it finds, and fill in what it doesn't have. Use the arrows to change the order."
+msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. They also add their tags, links and authors to what it finds, and fill in what it doesn't have. Use the arrows to change the order."
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/attention.js app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/plugins.html app/web/templates/ui/macros.html

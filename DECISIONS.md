@@ -2936,8 +2936,12 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 
 - **One main source, the others add to it** (`app/metadata/combine.py`). Genres, tags, links and other titles are put
   together, each once; a field with one value stays the main source's, and only an empty one is filled in, by the first
-  of the others in the library's order. Authors count as one value: sites write names differently ("Hisamu Oto", "OTO
-  Hisamu"), so putting them together would list people twice.
+  of the others in the library's order.
+- **Authors are put together too**: the sites sometimes name different people and nothing says who's right, so each is
+  listed. A name in another order or spelling ("Hisamu Oto", "OTO Hisamu"; "Satō", "Satou") is one person, written
+  as the main source does. Only whole words are moved round: "Eri" and "Rie" are two people. Only writers and artists
+  are added, not another site's translators and other staff, also when the main source has no authors. Someone it only
+  has as the writer gets the artist's role too when another source says so, or the artist search would miss the series.
 - **The same tag is found whatever its spelling** ("Sci-Fi", "sci fi"), and an added one is written the way most
   of the other series have it, so the filters don't list it twice. Tags no series uses any more don't count. It's a spoiler when any source says so.
 - **Totals are only filled in for a finished series**: for a running one, another site's number is how many are out.
@@ -2965,7 +2969,8 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **A filter says that its names are in lower case** (`lower_case` in the library-query schema), so a plugin doing that
   job with names of its own keeps its capitals.
 - **Older links and saved searches still work**: the filters' names are read in lower case, on the page and the server.
-- **Only the case**: "Hisamu Oto" and "OTO Hisamu" stay two people, as nothing says which part is the family name.
+- **Only the case**: "Hisamu Oto" and "OTO Hisamu" on two series stay two names, as nothing says which part is
+  the family name (within one series they are one, see "Metadata put together from several sources").
 
 ## Plugins per library
 
