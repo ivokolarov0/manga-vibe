@@ -6817,6 +6817,10 @@ msgstr ""
 msgid "The message is too long"
 msgstr ""
 
+#: app/web/static/js/dialogs.js
+msgid "The metadata is saved, the rest isn't: {error}"
+msgstr ""
+
 #: app/contracts/__init__.py
 msgid "The Metadata page of Settings"
 msgstr ""
@@ -6997,7 +7001,7 @@ msgstr ""
 msgid "The server couldn't be reached"
 msgstr ""
 
-#: app/web/static/js/common.js
+#: app/web/static/js/common.js app/web/static/js/dialogs.js
 msgid "The server is taking too long to answer"
 msgstr ""
 

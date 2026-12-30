@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 
 const src = fs.readFileSync(process.argv[2], "utf8");
-const asked = [], said = [];
+const asked = [], said = [], dropped = [];
 let deaf = false;  // the next requests answer although they were aborted, as one whose answer just came does
 // a request answered by hand; an aborted one fails, as fetch does
 const api = (url, opts = {}) => new Promise((ok, no) => {
@@ -12,8 +12,9 @@ const api = (url, opts = {}) => new Promise((ok, no) => {
   if (!deaf) opts.signal?.addEventListener("abort", () => no(Object.assign(new Error("aborted"), { name: "AbortError" })));
 });
 const { fixMatch } = new Function("api", "t", "toast", "scoreCls", "creatorsText", "countText", "dataChanged", "refreshAttentionCount",
+  "dropAttentionRows",
   `${src}; return { fixMatch };`)(api, (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v?.[k]), (m) => said.push(m), null,
-  (c) => c.map((p) => p.name).join(), () => "", () => {}, () => {});
+  (c) => c.map((p) => p.name).join(), () => "", () => {}, () => {}, (ids) => dropped.push(...ids));
 
 const source = (id, available = true) => ({ id, available });
 const app = { fix: { open: false }, providers: [], providerName: (id) => id };
@@ -153,4 +154,5 @@ const load = async ([s, providers], id, name) => { s.ok(series(id, name)); provi
   last().ok({});
   await settle();
   assert.deepEqual([told, app.fix.open], [[1, 2], false]);
+  assert.deepEqual(dropped, [1, 2]);  // their rows in Needs attention, whichever dialog was open by then
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -86,16 +86,18 @@ function fixMatch() {
     // a request that changes the series' match; then the dialog closes, unless it was opened again meanwhile. `busy`:
     // which button shows the spinner
     async change(busy, path, opts, msg) {
-      const mine = opening, { onDone } = this.$store.app.fix;
+      const mine = opening, { onDone } = this.$store.app.fix, { id } = this.s;
       if (busy) this.busy = busy;
       try {
-        await api(`/api/series/${this.s.id}/${path}`, opts);
+        await api(`/api/series/${id}/${path}`, opts);
       } catch (e) {
         toast(e.message, 6000, "error");
         return;
       } finally { if (busy && mine === opening) this.busy = false; }
       toast(msg);
       if (mine === opening) this.close();
+      // matched, or not to be: not in Missing metadata any more. Adding or removing another source doesn't change that
+      if (!path.startsWith("sources/")) dropAttentionRows([id]);
       dataChanged("series");
       refreshAttentionCount();
       onDone?.();
@@ -210,6 +212,8 @@ const typeOf = (s) => s.format === "NOVEL" ? "novel" : s.format === "ONE_SHOT" ?
   : s.format || s.country_of_origin ? "manga" : "";
 
 function editSeries() {
+  let opening = 0;     // of the dialog: what was saved in an earlier one doesn't touch the one open now
+  let running = null;  // Save under way (a promise): the plugins still read their fields, so the next opening waits
   return {
     s: null, tab: "info", f: {}, orig: {}, saving: false, books: [],
     file: null, preview: "", uploading: false, pageBook: null, pageNo: 1,
@@ -219,20 +223,23 @@ function editSeries() {
       this.$watch("$store.app.edit.open", (open) => open && this.start());
     },
     async start() {
-      const id = this.$store.app.edit.seriesId;
-      if (this.s?.id !== id) this.s = null;  // another series: "Loading…", not the last one's fields, until it's here
+      const id = this.$store.app.edit.seriesId, mine = ++opening;
+      const still = () => mine === opening && this.$store.app.edit.open;  // not closed, or opened again, meanwhile
+      // another series, or this one's save isn't through: "Loading…", not fields that are filled in anew once it's here
+      if (running || this.s?.id !== id) this.s = null;
+      this.uploading = false;
       let s, books;
+      await running;
+      if (!still()) return;
       try {
         [s, books] = await Promise.all([api(`/api/series/${id}`), api(`/api/series/${id}/books`)]);
       } catch (e) {
-        // closed, or opened for another series meanwhile: that one's own load says what it needs to
-        if (!this.$store.app.edit.open || this.$store.app.edit.seriesId !== id) return;
+        if (!still()) return;  // the later opening's own load says what it needs to
         toast(e.message, 6000, "error");
         this.close();  // not "Loading…" for ever
         return;
       }
-      // an earlier opening's answer that came after a later one's: the later one counts
-      if (!this.$store.app.edit.open || this.$store.app.edit.seriesId !== id) return;
+      if (!still()) return;
       this.s = s;
       this.previews = {};
       this.books = books.filter((b) => !b.error);
@@ -286,36 +293,75 @@ function editSeries() {
       return b;
     },
     async save() {
-      const body = this.body(), metadata = Object.keys(body).length > 0;
-      const pluginChanged = collectPlugins("edit-changed", this.s).some(Boolean);  // e.g. its library
+      const { s } = this, body = this.body(), metadata = Object.keys(body).length > 0;
+      const pluginChanged = collectPlugins("edit-changed", s).some(Boolean);  // e.g. its library
       if (!metadata && !pluginChanged) return this.close();
+      const done = this.finish(), app = this.$store.app, mine = opening, sent = { ...this.f };
+      let over, stored = false;
+      running = new Promise((ok) => { over = ok; });
       this.saving = true;
       try {
         // the metadata first: moved to a locked library, the series can't be changed any more
-        if (metadata) await api(`/api/series/${this.s.id}/metadata`, { method: "PUT", body });
+        if (metadata) await api(`/api/series/${s.id}/metadata`, { method: "PUT", body, timeout: LOAD_TIMEOUT });
+        stored = metadata;
+        if (mine === opening) this.orig = sent;  // Save again, if a plugin fails, only sends what isn't saved yet
         // then the plugins' fields: each answers { message, leave } (leave: the series can't be shown now)
-        const done = await emitPlugins("edit-save", [this.s], { strict: true });
-        const leave = done.find((r) => r.leave);
+        const said = await this.inTime(emitPlugins("edit-save", [s], { strict: true }));
+        const leave = said.find((r) => r.leave);
         if (leave) {  // e.g. moved to a locked library: back to the library instead of a password prompt
           toast(leave.message, 6000);
-          this.close();
-          dataChanged("series");
-          location.hash = "#/library";
+          const there = app.view === "series" && app.id === s.id;  // not from a page opened meanwhile
+          done({ tell: false });
+          if (there) location.hash = "#/library";
           return;
         }
         toast(metadata ? t("Saved. Your changes are kept when metadata is refreshed.")
-          : done.map((r) => r.message).filter(Boolean).join(" ") || t("Saved"));
-        this.done();
-      } catch (e) { toast(e.message, 7000, "error"); } finally { this.saving = false; }
+          : said.map((r) => r.message).filter(Boolean).join(" ") || t("Saved"));
+        done();
+      } catch (e) {
+        toast(stored ? t("The metadata is saved, the rest isn't: {error}", { error: e.message }) : e.message, 7000, "error");
+        if (stored) done({ close: false });
+      } finally {
+        this.saving = false;
+        running = null;
+        over();
+      }
     },
-    done() {
-      const cb = this.$store.app.edit.onDone;
-      this.close();
-      dataChanged("series");
-      cb?.();
+    // a save that never ends would keep the next opening waiting
+    inTime(work) {
+      return new Promise((ok, no) => {
+        const timer = setTimeout(() => no(new Error(t("The server is taking too long to answer"))), LOAD_TIMEOUT);
+        work.finally(() => clearTimeout(timer)).then(ok, no);
+      });
+    },
+    // called before a request: what to do once it's saved. The dialog closes, unless it was opened again meanwhile, and
+    // the page it was opened from is told (tell: false when the series can't be shown there any more)
+    // close: false when only a part of it was saved
+    finish() {
+      const mine = opening, { onDone } = this.$store.app.edit;
+      return ({ tell = true, close = true } = {}) => {
+        if (close && mine === opening) this.close();
+        dataChanged("series");
+        if (tell) onDone?.();
+      };
     },
 
     /* ---- poster ---- */
+    // called before a request, as finish(): the dialog may have been opened again for this series meanwhile
+    posterFinish() {
+      const mine = opening, { id } = this.s, done = this.finish();
+      return async () => {
+        toast(t("Poster changed"));
+        done();
+        const { edit } = this.$store.app;
+        if (mine === opening || !edit.open || edit.seriesId !== id) return;
+        if (!this.s) return this.start();  // what's on its way may be from before
+        const s = await api(`/api/series/${id}`).catch(() => null);
+        if (!s || this.s?.id !== id) return;
+        Object.assign(this.s, { poster: s.poster, poster_large: s.poster_large, poster_source: s.poster_source });
+        this.previews = {};
+      };
+    },
     pickFile(ev) {
       const file = ev.target.files[0];
       this.clearFile();
@@ -334,14 +380,14 @@ function editSeries() {
     async upload() {
       if (!this.file) return;
       this.uploading = true;
+      const mine = opening, done = this.posterFinish();
       const form = new FormData();
       form.append("file", this.file);
       try {
         const res = await fetch(`/api/series/${this.s.id}/poster/upload`, { method: "POST", body: form });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
-        toast(t("Poster changed"));
-        this.done();
-      } catch (e) { toast(e.message, 7000, "error"); } finally { this.uploading = false; }
+        done();
+      } catch (e) { toast(e.message, 7000, "error"); } finally { if (mine === opening) this.uploading = false; }
     },
     get pageBookObj() { return this.books.find((b) => b.id === +this.pageBook); },
     get pagePreview() {
@@ -359,12 +405,11 @@ function editSeries() {
       return `/api/series/${this.s.id}/poster/preview?source=${source}${v}`;
     },
     async choose(source) {
-      const b = this.pageBookObj;
+      const b = this.pageBookObj, done = this.posterFinish();
       const body = source === "page" ? { source, book_id: b.id, page: Math.max(1, +this.pageNo || 1) - 1 } : { source };
       try {
         await api(`/api/series/${this.s.id}/poster`, { method: "POST", body });
-        toast(t("Poster changed"));
-        this.done();
+        done();
       } catch (e) { toast(e.message, 7000, "error"); }
     },
   };

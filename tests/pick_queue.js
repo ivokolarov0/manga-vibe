@@ -19,10 +19,11 @@ const api = (url, opts = {}) => {
   return r.promise;
 };
 const fill = (s, values) => s.replace(/\{(\w+)\}/g, (_, k) => values?.[k]);
-const { attentionView } = new Function("Alpine", "document", "api", "t", "tn", "toast", "dataChanged", "refreshAttentionCount",
-  "setTimeout", "clearTimeout", "scoreCls", "LOAD_TIMEOUT", `${src}; return { attentionView };`)(
+const { attentionView, dropAttentionRows } = new Function("Alpine", "document", "api", "t", "tn", "toast", "dataChanged", "refreshAttentionCount",
+  "setTimeout", "clearTimeout", "scoreCls", "LOAD_TIMEOUT", "ATT_TABS", `${src}; return { attentionView, dropAttentionRows };`)(
   { store: () => app }, document, api, fill, (one, many, n) => fill(n === 1 ? one : many, { n }), (m) => said.push(m),
-  () => changed++, () => (refreshed = request()).promise, (fn) => timers.push(fn), () => { timers.length = 0; }, null, 30000);
+  () => changed++, () => (refreshed = request()).promise, (fn) => timers.push(fn), () => { timers.length = 0; }, null, 30000,
+  [["matches", "", "", true], ["gaps", "", "", false]]);
 const view = attentionView();
 view.$store = { app };
 view.$nextTick = (fn) => fn();
@@ -150,4 +151,43 @@ const heard = () => { const s = said; said = []; return s; };
   await settle();
   assert.deepEqual([heard(), label(4, 50), label(5, 51)], [["Too long"], "Use", "Waiting…"]);
   assert.deepEqual(asked.slice(-2).map((x) => x.call).sort(), ["GET /api/metadata/picks", "POST /api/series/5/pick"]);
+
+  // a matched series' row goes with the message, before the lists' answer; one that was only skipped waits for it
+  const open = (list, ids, extra = {}) => Object.assign(app, { attentionCount: 9,
+    att: { count: 9, counts: { matches: 7, gaps: 3 }, parts: { 2: { count: 4, counts: { matches: 4 } } } },
+    attPage: { list, part: "", page: 1, pages: 2, rows: ids.map((id) => ({ ...row(id), ignored: id === 99 })), ...extra } });
+  const shown = () => [app.attPage?.rows.map((r) => r.series_id), app.attentionCount, app.att.count, app.att.counts.matches];
+  app.picks = [];
+  open("matches", [60, 61, 62]);
+  view.init.call({ open: true, $watch() {} });
+  last().ok(answer(100, [pick(60, 60, "waiting"), pick(61, 61, "waiting")]));
+  await settle();
+  poll().ok(answer(101, [], [60]));
+  await settle();
+  assert.deepEqual(shown(), [[61, 62], 8, 8, 6]);
+  // a part's own numbers; another list is left alone, but for a series that's gone; no rows left, but more pages
+  open("matches", [70, 71], { part: "2" });
+  dropAttentionRows([70]);
+  assert.deepEqual([shown(), app.att.parts[2]], [[[71], 8, 8, 6], { count: 3, counts: { matches: 3 } }]);
+  open("gaps", [70, 70, 71, 99]);
+  dropAttentionRows([70]);
+  assert.equal(app.attPage.rows.length, 4);
+  dropAttentionRows([70, 99], null);
+  assert.deepEqual([shown(), app.att.counts.gaps], [[[71], 9, 9, 7], 1]);  // not an alert, and 99 wasn't counted
+  dropAttentionRows([71], null);
+  assert.equal(app.attPage, null);
+  // in the background the next page isn't loaded: the last row stays
+  open("matches", [70]);
+  document.hidden = true;
+  dropAttentionRows([70]);
+  document.hidden = false;
+  assert.deepEqual(shown(), [[70], 9, 9, 7]);
+  // a Same match group without a deleted series; gone with only one left
+  const group = (...ids) => ({ key: `same:${ids}`, members: ids.map(row) });
+  open("gaps", [], { rows: [group(1, 2, 3), group(4, 5), group(6, 7)] });
+  dropAttentionRows([2, 4], null);
+  assert.deepEqual([app.attPage.rows.map((g) => g.members.map((m) => m.series_id)), app.att.counts.gaps], [[[1, 3], [6, 7]], 2]);
+  open("matches", [70], { pages: 1 });
+  dropAttentionRows([70]);
+  assert.deepEqual(app.attPage.rows, []);
 })().catch((e) => { console.error(e); process.exit(1); });

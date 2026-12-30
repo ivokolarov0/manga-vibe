@@ -722,6 +722,24 @@ def test_same_match_groups_link_through_any_id():
     assert len(big[0][0]) <= 85  # long groups get a short key, which the ignore list accepts
 
 
+def test_only_the_shared_ids_are_read(client):
+    """The groups are the same as of every id; a series that isn't shown doesn't make one."""
+    from app.db import SessionLocal
+    from app.models import Series, SeriesExternalId
+    from app.plugins.builtin.attention_lists import _shared_ids, same_match_groups
+
+    with SessionLocal() as db:
+        a, b, c = [s.id for s in db.query(Series).filter(Series.missing_since.is_(None)).limit(3)]
+        db.query(SeriesExternalId).delete()  # never committed
+        ids = [(a, "x", "1"), (b, "x", "1"), (b, "y", "2"), (c, "y", "2"), (a, "y", "1"), (a, "z", ""), (c, "z", "")]
+        db.add_all(SeriesExternalId(series_id=sid, site=site, value=v) for sid, site, v in ids)
+        db.flush()
+        assert sorted(_shared_ids(db, [])) == [(a, {"x": "1"}), (b, {"x": "1", "y": "2"}), (c, {"y": "2"})]
+        assert [g[1] for g in same_match_groups(_shared_ids(db, []))] == [[a, b, c]]
+        assert [g[1] for g in same_match_groups(_shared_ids(db, [Series.id != b]))] == []
+        db.rollback()
+
+
 def test_same_match_attention_list(client):
     """Issue #96: two series matched to the same entry are listed together; they can be ignored."""
     from app.db import SessionLocal

@@ -85,7 +85,10 @@ function seriesController() {
     dropPlaces(lost) {
       if (Alpine.store("app").view !== "series" && lost.some((p) => p.series_id === this.s?.id)) Object.assign(this, { s: null, books: [], bookcase: null });
     },
-    reload() { this.loadedFor = null; return this.load(); },
+    reload() {
+      this.loadedFor = null;  // left meanwhile (e.g. while Edit saved): loaded again when it's opened
+      return Alpine.store("app").view === "series" ? this.load() : undefined;
+    },
     // the bookcase's items with their books in place of the ids (the books as `books` has them, so
     // reading progress is live), or null before it's loaded. Joined once per bookcase and book list,
     // so the page's bindings get the same objects every time they read it
