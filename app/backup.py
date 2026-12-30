@@ -515,6 +515,7 @@ def import_from(src: Path) -> dict:
                                 # read every file again: thumbnails, and this server's file dates
                                 db.execute(text("UPDATE book SET mtime = -1"))
                                 auto_backup.after_import(db, backups_before)
+                                database.set_setting(db, worker.QUEUE_KEY, None)  # what the other server was doing
                                 db.commit()
                                 walker.ensure_libraries(db, config.LIBRARY_PATHS)  # this server's folders
                             counts = _counts(live)

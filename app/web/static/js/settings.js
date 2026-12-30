@@ -1094,8 +1094,15 @@ function settingsView() {
       this.loadProviders();
       this.loadAvailable();  // which of the sources' plugins are installed now
     },
+    // no answer, e.g. the server restarts for an update: ask again, or the progress would be gone until Settings is
+    // opened anew
+    pollAgain(e, timer, poll) {
+      if (this.$store.app.view !== "settings" || (e.status && e.status < 500)) return;
+      clearTimeout(this[timer]);
+      this.timers.push(this[timer] = setTimeout(poll, 5000));
+    },
     async pollScan() {
-      const st = await api("/api/scan/status").catch(() => null);
+      const st = await api("/api/scan/status").catch((e) => { this.pollAgain(e, "scanTimer", () => this.pollScan()); });
       if (!st || this.$store.app.view !== "settings") return;
       // also one that ran between two looks (after a scan that was waiting for its turn)
       const finished = (this.scan.running || this.scan.waiting) && !st.running && !st.waiting;
@@ -1115,7 +1122,7 @@ function settingsView() {
       }
     },
     async pollMeta() {
-      const st = await api("/api/metadata/status").catch(() => null);
+      const st = await api("/api/metadata/status").catch((e) => { this.pollAgain(e, "metaTimer", () => this.pollMeta()); });
       if (!st || this.$store.app.view !== "settings") return;
       this.$store.app.meta = st;  // the progress bar (Metadata, Missing metadata)
       const parts = [];
