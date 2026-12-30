@@ -171,7 +171,8 @@
     }
   }
 
-  /* a button whose action is running: a spinner before the label (add .busy, and disable it) */
+  /* a button whose action is running: a spinner before the label (add .busy, and disable it; with aria-disabled when it
+     has to keep the focus, e.g. for a dialog that gives it back) */
   .btn.busy::before {
     content: "";
     width: 12px;
@@ -183,13 +184,13 @@
     animation: spin 0.7s linear infinite;
   }
 
-  .btn.busy:disabled {
+  .btn.busy:is(:disabled, [aria-disabled="true"]) {
     opacity: 1;
     cursor: progress;
   }
 
   /* a small "press" so a click feels like it did something */
-  .btn:not(:disabled, .disabled):active,
+  .btn:not(:disabled, .disabled, [aria-disabled="true"]):active,
   .iconbtn:active,
   .icon-btn:active {
     transform: scale(0.96);

@@ -3307,6 +3307,10 @@ msgstr ""
 msgid "Looking for metadata…"
 msgstr ""
 
+#: app/web/templates/ui/macros.html
+msgid "Looking for the series to search…"
+msgstr ""
+
 #: app/web/static/js/dialogs.js
 msgid "Looking up the author…"
 msgstr ""

@@ -47,7 +47,7 @@ def test_page_is_put_together(client):
     page = client.get("/").text
     assert page.startswith("<!doctype html>")  # nothing before it, not even the templates' notes
     assert "{{" not in page and "{%" not in page and "<!-- part:" not in page
-    assert page.count('class="meta-progress"') == 2  # Settings → Metadata and Needs attention
+    assert page.count('class="meta-progress"') == 3  # Settings → Metadata (also at Search again) and Needs attention
     row = (
         '<div x-field class="setting-row" :class="{ sub: r.sub, \'bookshelf-row\': r.bookshelf }"'
         ' x-show="!r.show || r.show(st)"'

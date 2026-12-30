@@ -280,19 +280,21 @@ function attentionView() {
       }
     },
     /* ---- delete a row's series and its folder, after asking (the delete_series() macro's button) ---- */
-    deleting: {},  // series id -> "asking" from the click, "deleting" once confirmed
-    // the row's series is being matched (or waits for it), rescanned or deleted: its buttons are off. "asking" too,
-    // but not for Delete series itself (deleteBusy): the dialog gives the focus back to it
+    deleting: {},  // series id -> "checking" from the click (its files are counted), "asking" while the
+    // dialog is open, "deleting" once confirmed
+    // the row's series is being matched (or waits for it), rescanned or deleted: its buttons are off. "checking" and
+    // "asking" too, but not for Delete series itself (deleteBusy): the dialog gives the focus back to it
     deleteBusy(x) { return this.isWaiting(x) || this.isMatching(x) || !!this.rescanning[x.series_id] || this.deleting[x.series_id] === "deleting"; },
     rowBusy(x) { return this.deleteBusy(x) || !!this.deleting[x.series_id]; },
     async deleteSeries(x) {
       const { series_id: id, series: title } = x, list = this.kind, part = this.part;
       if (this.rowBusy(x)) return;
-      this.deleting = { ...this.deleting, [id]: "asking" };
+      this.deleting = { ...this.deleting, [id]: "checking" };
       try {
         const info = await api(`/api/series/${id}/delete-info`);
         if (!this.open || this.kind !== list || this.part !== part) return;  // left while a big folder was being counted
         if (!info.can_delete) return toast(info.reason, 10000, "error");
+        this.deleting = { ...this.deleting, [id]: "asking" };
         if (!await kit.confirm({ title: t("Delete the series “{name}”?", { name: title }), danger: true,
             confirm: info.is_file ? t("Delete series and file") : t("Delete series and files"),
             text: t("This is deleted from the drive and from MangaVibe:"),
