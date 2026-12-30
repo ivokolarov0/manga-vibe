@@ -1064,6 +1064,146 @@ def test_search_again_job(client, idle_worker, unmatched_series, monkeypatch):
         assert s.match_status == "failed" and s.match_candidates == [{"title": "New"}]
 
 
+@pytest.fixture
+def saved_queue(client, idle_worker, monkeypatch):
+    """What the metadata_queue setting holds, by calling it; and nothing of it is left behind."""
+    from app.db import SessionLocal, get_setting, set_setting
+
+    def saved():
+        with SessionLocal() as db:
+            return get_setting(db, idle_worker.QUEUE_KEY)
+
+    monkeypatch.setattr(idle_worker, "_is_saved", False)
+    monkeypatch.setattr(idle_worker, "_dropped", None)
+    client.put("/api/settings", json={"auto_match": False})
+    yield saved
+    client.put("/api/settings", json={"auto_match": True})
+    with SessionLocal() as db:
+        set_setting(db, idle_worker.QUEUE_KEY, None)
+        db.commit()
+
+
+def restarted(w):
+    """The worker's memory as a new process has it."""
+    w.clear()
+    w._working = None
+    w.status.update(batch_done=0, batch_started=None)
+    w._is_saved = False
+
+
+def test_a_search_again_goes_on_after_a_restart(client, idle_worker, unmatched_series, saved_queue):
+    import time
+
+    w, (failed, new) = idle_worker, (unmatched_series["failed"], unmatched_series["new"])
+    assert client.post("/api/metadata/search-again").json() == {"queued": 2, "waiting": 0}
+    assert saved_queue()["jobs"] == [["search-again", [failed, new]]]  # already when it's pressed
+
+    # one is being searched, one waits for a source that's down, and there's work that every start queues by itself
+    assert w._q.get() == ("search-again", failed)
+    w._pending.discard(("search-again", failed))
+    w._working = ("search-again", failed)
+    w.enqueue("look-up:mangabaka", 7)
+    w.enqueue("editions", 8)
+    w._put_off.add(("search-again:anilist/", 9))
+    w.status.update(batch_done=40, batch_started=time.time() - 100)
+    w.save_queue()
+    restarted(w)
+    w.restore_queue()
+    jobs = [("search-again", failed), ("search-again", new), ("look-up:mangabaka", 7), ("search-again:anilist/", 9)]
+    assert list(w._q.queue) == jobs
+    assert w.status["batch_done"] == 40 and 95 < time.time() - w.status["batch_started"] < 130  # the bar goes on
+
+    # stopped: not after a restart either, nor the one that was just being searched
+    w._working = w._q.get()
+    w._pending.discard(w._working)
+    assert client.post("/api/metadata/stop").json() == {"stopped": 3}
+    assert saved_queue() is None
+    # the same series asked for again while it's finished: that's a new one
+    w.enqueue("search-again", failed)
+    w.save_queue()
+    assert saved_queue()["jobs"] == [["search-again", [failed]]]
+    w.stop()
+    restarted(w)
+    w.restore_queue()
+    assert w._q.empty() and w.status["batch_done"] == 0
+
+
+def test_automatic_matching_after_a_restart(client, idle_worker, unmatched_series, saved_queue):
+    """It's queued by every start, if it's still on: only its progress is saved. What the owner asked for as well is
+    theirs, and isn't there twice."""
+    w, new = idle_worker, unmatched_series["new"]
+    w.enqueue("match", new)
+    w.enqueue("match", 99999)
+    w.status.update(batch_done=40)
+    w.save_queue()
+    assert (saved_queue()["jobs"], saved_queue()["done"]) == ([], 40)
+    restarted(w)
+    w.restore_queue()  # turned off meanwhile
+    assert w._q.empty() and w.status["batch_done"] == 0
+    client.put("/api/settings", json={"auto_match": True})
+    w.restore_queue()
+    assert ("match", new) in w._q.queue and w.status["batch_done"] == 40
+
+    assert client.post("/api/metadata/search-again").json()["waiting"] >= 1  # its "match" job does it
+    [[kind, ids]] = saved_queue()["jobs"]
+    assert kind == "search-again" and new in ids
+    restarted(w)
+    w.restore_queue()
+    assert ("search-again", new) in w._q.queue and ("match", new) not in w._q.queue
+
+
+def test_an_import_drops_a_search_again_under_way(client, idle_worker, unmatched_series, saved_queue, monkeypatch):
+    """It read its series from the database before the import."""
+    w, uses = idle_worker, idle_worker.service.uses
+
+    def imported(*args):
+        w.clear()
+        return uses(*args)
+
+    monkeypatch.setattr(w.service, "uses", imported)
+    w.enqueue_search_again()
+    assert w._q.empty() and not saved_queue()
+
+
+def test_the_queue_is_saved_while_it_works(client, idle_worker, saved_queue, monkeypatch):
+    """Now and then, and once it's empty; never when there was nothing to keep."""
+    w = idle_worker
+    seen = []
+    monkeypatch.setattr(w.service.http, "run_in_background", lambda: None)
+
+    def handle(kind, sid, generation=None):
+        if sid == 4:
+            raise SystemExit  # ends the loop
+        seen.append(saved_queue() and [ids for _, ids in saved_queue()["jobs"]])
+        if sid == 2:
+            monkeypatch.setattr(w, "_saved_at", w._saved_at - w.SAVE_SECONDS)
+
+    monkeypatch.setattr(w, "_handle", handle)
+    monkeypatch.setattr(w, "_saved_at", w.time.monotonic())
+    for sid in (1, 2, 3, 4):
+        w.enqueue("look-up", sid)
+    with pytest.raises(SystemExit):
+        w._run()
+    assert seen == [None, None, [[3, 4]]]
+    w.clear()
+    w._working = None
+    w._save_now_and_then(w._generation - 1)  # an import came in between: not into the other database
+    assert saved_queue()
+    w._save_now_and_then(w._generation)
+    assert saved_queue() is None
+
+
+def test_a_saved_queue_that_cannot_be_read(client, idle_worker, saved_queue):
+    from app.db import SessionLocal, set_setting
+
+    for bad in ({"jobs": 5}, {"jobs": [["look-up", ["x"]]], "done": 1, "seconds": 1}, ["match"]):
+        with SessionLocal() as db:
+            set_setting(db, idle_worker.QUEUE_KEY, bad)
+            db.commit()
+        idle_worker.restore_queue()
+        assert idle_worker._q.empty()
+
+
 def test_search_again_in_one_source(client, idle_worker, unmatched_series):
     """The owner picks the source: only that one is searched, and it's a search of its own in the queue."""
     ids = unmatched_series

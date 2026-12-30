@@ -2911,6 +2911,11 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   add to what it finds.
 - **An id another site names may be of an entry that's gone**: the source is then searched by title. An entry the series
   already has there isn't replaced like that, as the owner may have picked it.
+- **What's left of the work is saved** (the `metadata_queue` setting) when Search again is pressed and every 30 seconds
+  while it goes on, so an update in the middle of thousands of series doesn't lose it. The next start goes on with it, and
+  the progress bar too. At most the last 30 seconds are done twice. An import drops it, and so does Stop.
+- **Automatic matching isn't saved**, only how far its progress bar was: every start queues the unmatched series by itself,
+  and doesn't when the owner turned it off meanwhile.
 
 ## Replacements in names before searching
 

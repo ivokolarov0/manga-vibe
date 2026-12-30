@@ -6,12 +6,13 @@ import threading
 import time
 from collections.abc import Iterable
 from datetime import timedelta
+from itertools import groupby
 from typing import Literal
 
 from sqlalchemy import ColumnElement
 from sqlalchemy.orm import selectinload
 
-from app.db import SessionLocal, get_setting
+from app.db import SessionLocal, get_setting, set_setting
 from app.metadata import service
 from app.models import Series, SeriesSource
 from app.times import aware, now
@@ -62,6 +63,91 @@ def enqueue(kind: str, series_id: int, generation: int | None = None) -> None:
         status["queued"] = _q.qsize()
 
 
+# ---- the queue outlives a restart, e.g. an update in the middle of a Search again of thousands of series ----
+QUEUE_KEY = "metadata_queue"  # the setting: {"jobs": [[kind, [series ids]]], "done", "seconds"}, or null
+SAVE_SECONDS = 30  # how often it's saved while there's work; what was done since then is only asked for once more
+_saving = threading.Lock()  # one after another, so an older state never replaces a newer one
+_saved_at = 0.0
+_is_saved = False  # whether there's something in the setting
+
+
+def _left() -> dict | None:
+    """What's still to do, with how far the progress bar is; None when that's nothing. Automatic matching is only in it
+    for the bar: every start queues that by itself, unless the owner turned it off meanwhile. So are upgrades, editions
+    and refreshes, which aren't in it at all."""
+    with _lock:
+        with _q.mutex:
+            waiting = list(_q.queue)
+        # _pending: one just taken from the queue, that isn't in _working yet
+        # not the one clear() found being worked on: it's finished, but it isn't wanted any more
+        jobs: list[tuple[str, int]] = [_working] if _working and _working is not _dropped else []
+        jobs += [*waiting, *sorted(_pending), *sorted(_put_off)]
+        # one the owner's Search again found waiting as a "match" job is theirs
+        jobs = [(SEARCH_AGAIN, sid) if kind == "match" and sid in _asked else (kind, sid) for kind, sid in jobs]
+        kept = [j for j in dict.fromkeys(jobs) if j[0].partition(":")[0] in (SEARCH_AGAIN, LOOK_UP)]
+        matching = any(kind == "match" for kind, _ in jobs)
+        done, started = status["batch_done"], status["batch_started"] or time.time()
+    if not kept and not matching:
+        return None
+    runs = [[kind, [sid for _, sid in same]] for kind, same in groupby(kept, key=lambda j: j[0])]
+    return {"jobs": runs, "done": done, "seconds": round(time.time() - started)}
+
+
+def save_queue(generation: int | None = None) -> None:
+    """Keep what's still to do for the next start. A failure is only logged: the work itself goes on. `generation`: only
+    if nothing was cleared since that one (an import: the ids mean other series now)."""
+    global _saved_at, _is_saved
+    with _saving:
+        if generation is not None and generation != _generation:
+            return
+        _saved_at = time.monotonic()
+        left = _left()
+        if left is None and not _is_saved:
+            return
+        try:
+            with SessionLocal() as db:
+                set_setting(db, QUEUE_KEY, left)
+                db.commit()
+            _is_saved = left is not None
+        except Exception:
+            log.exception("Could not save the metadata queue")
+
+
+def _save_now_and_then(generation: int) -> None:
+    if _q.empty() or time.monotonic() - _saved_at >= SAVE_SECONDS:
+        with busy:  # not into a database that's just being replaced (an import)
+            save_queue(generation)
+
+
+def restore_queue() -> None:
+    """Go on with what the last run had left, and with automatic matching. Called before the worker starts."""
+    done, seconds = _restore()
+    enqueue_unmatched()
+    if done and not _q.empty():  # the progress bar goes on where it was; the time the app was off doesn't count
+        status["batch_done"], status["batch_started"] = done, time.time() - seconds
+
+
+def _restore() -> tuple[int, float]:
+    """Queue the saved jobs. (how many the last run had done, in how many seconds)"""
+    global _is_saved
+    with SessionLocal() as db:
+        left = get_setting(db, QUEUE_KEY)
+    if not left:
+        return 0, 0
+    _is_saved = True
+    try:
+        jobs = [(str(kind), int(sid)) for kind, ids in left["jobs"] for sid in ids]
+        done, seconds = int(left["done"]), float(left["seconds"])
+    except (KeyError, TypeError, ValueError):
+        log.warning("The saved metadata queue can't be read, so it's left out")
+        return 0, 0
+    for kind, sid in jobs:
+        enqueue(kind, sid)
+    if jobs:
+        log.info("Going on with the metadata of %d series from before the restart", len(jobs))
+    return done, seconds
+
+
 def enqueue_unmatched() -> None:
     """Queue every series that was never matched (called after scans and on startup), but not those whose
     library uses no metadata source."""
@@ -74,6 +160,9 @@ def enqueue_unmatched() -> None:
         _logged.clear()
         if not _pending and _working is None:  # no Search again under way: what the last one said is old
             status["refused"] = []
+        # a Search again in all sources does the same for them
+        waiting = {sid for kind, sid in _pending | _put_off if kind == SEARCH_AGAIN}
+    ids = [sid for sid in ids if sid not in waiting]
     for sid in ids:
         enqueue("match", sid)
     if ids:
@@ -126,6 +215,7 @@ def enqueue_search_again(
     A series whose library uses none of the sources is left out; SourceNotUsed when that leaves none.
     `which`: "missing" and "all" take matched series too. They keep their match, the sources only add to it.
     Returns (queued now, waiting in the queue already)."""
+    generation = _generation  # an import from here on: the ids are another database's
     picked = ":" + ",".join(sorted(only)) if only else ""
     statuses = service.SEARCHABLE if which == "unmatched" else (*service.SEARCHABLE, *MATCHED)
     with SessionLocal() as db:
@@ -161,9 +251,11 @@ def enqueue_search_again(
         if (kind, sid) not in waiting and not (not only and match_status == "unmatched" and ("match", sid) in waiting)
     ]
     for kind, sid in jobs:
-        enqueue(kind, sid)
+        enqueue(kind, sid, generation)
     if jobs:
         log.info("Queued %d series to search their metadata again", len(jobs))
+    if rows:
+        save_queue(generation)
     return len(jobs), len(rows) - len(jobs)
 
 
@@ -203,12 +295,14 @@ def _run() -> None:
             _put_off_job(_for_later(kind, down), sid, generation, down)
         elif result == "down":
             _pause(kind, sid, generation)
+        _save_now_and_then(generation)
 
 
 busy = threading.Lock()  # held while a job runs; an import (app/backup.py) waits for it
 # bumped by clear(): a job taken from the queue before it is dropped if it hasn't begun (it waited for `busy`
 # while an import ran, so it holds an id of the old database), and isn't put back when no source answered
 _generation = 0
+_dropped: tuple[str, int] | None = None  # the job (this very tuple) that was being worked on then
 
 
 def stop() -> int:
@@ -216,6 +310,7 @@ def stop() -> int:
     is finished, so nothing is left half written. The series keep their status; what queues them (a scan, Search
     again) can do so again. Returns how many jobs were dropped."""
     dropped = clear()
+    save_queue()  # not again after a restart either
     with _lock:
         if status["providers_down_until"]:
             status["providers_down_until"] = None
@@ -228,9 +323,10 @@ def stop() -> int:
 def clear() -> int:
     """Forget everything queued (an import replaced the database: the ids point at other series; or stop()).
     Returns how many jobs that were."""
-    global _generation
-    with _lock:
+    global _generation, _dropped
+    with _saving, _lock:  # a save under way is done first: an import then takes out what it wrote
         _generation += 1
+        _dropped = _working
         dropped = len(_pending | _put_off)
         while True:
             try:
@@ -359,6 +455,7 @@ def _pause(kind: str, sid: int, generation: int | None = None) -> None:
         _resume.clear()
         status["providers_down_until"] = (now() + timedelta(minutes=RETRY_MINUTES)).isoformat()
     enqueue(kind, sid, generation)
+    save_queue(generation)  # it's a long wait
     log.warning("No metadata provider reachable; retrying in %d minutes", RETRY_MINUTES)
     _resume.wait(RETRY_MINUTES * 60)
     status["providers_down_until"] = None
@@ -412,12 +509,11 @@ def enqueue_upgrades() -> None:
 def enqueue_missing_editions() -> None:
     """Matched series without the MangaUpdates editions list (matched before it was stored)."""
     with SessionLocal() as db:
-        ids = [
-            sid
-            for (sid,) in db.query(Series.id).filter(
-                Series.editions.is_(None), Series.has_external_id("mangaupdates"), Series.missing_since.is_(None)
-            )
-        ]
+        rows = db.query(Series).filter(
+            Series.editions.is_(None), Series.has_external_id("mangaupdates"), Series.missing_since.is_(None)
+        )
+        # not those of a library that doesn't use MangaUpdates: nothing is asked for them, at every start again
+        ids = [s.id for s in rows if service.uses(db, s, frozenset({"mangaupdates"}))]
     for sid in ids:
         enqueue("editions", sid)
 
@@ -434,8 +530,8 @@ def _periodic() -> None:
 
 
 def start() -> None:
+    restore_queue()
     threading.Thread(target=_run, daemon=True, name="metadata").start()
     threading.Thread(target=_periodic, daemon=True, name="metadata-periodic").start()
-    enqueue_unmatched()
     enqueue_upgrades()
     enqueue_missing_editions()

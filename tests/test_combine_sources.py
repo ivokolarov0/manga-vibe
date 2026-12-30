@@ -1,6 +1,7 @@
 """A series' metadata out of several sources: what's put together (app/metadata/combine.py), where it's looked up,
 and adding or taking away a source by hand."""
 
+import queue
 from dataclasses import replace
 from typing import Any
 
@@ -479,7 +480,9 @@ def run_one(worker, monkeypatch, kind, sid):
         raise Done
 
     monkeypatch.setattr(service.http, "run_in_background", lambda: None)
-    monkeypatch.setattr(worker, "_q", type("Q", (), {"get": iter([(kind, sid)]).__next__, "qsize": lambda self: 0})())
+    q: queue.Queue = queue.Queue()
+    monkeypatch.setattr(q, "get", iter([(kind, sid)]).__next__)
+    monkeypatch.setattr(worker, "_q", q)
     with pytest.raises((Done, StopIteration)):
         worker._run()
 
