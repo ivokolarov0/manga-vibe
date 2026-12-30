@@ -8849,6 +8849,10 @@ msgstr ""
 msgid "“{row}” is on Home now"
 msgstr ""
 
+#: app/metadata/names.py
+msgid "“{text}” can't be used in Replace with: {error}. Type the text itself there, e.g. a real space instead of \\s, or \\1 for the first part in ( ) of what's found"
+msgstr ""
+
 #: app/schedule.py
 msgid "“{value}” is a day that never comes."
 msgstr ""

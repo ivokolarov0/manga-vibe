@@ -73,6 +73,18 @@ def test_what_cannot_be_used(client, saved, bad):
     assert client.get("/api/settings").json()["search_replace"] == []
 
 
+@pytest.mark.parametrize(
+    ("bad", "says"),
+    [
+        (rule("[_]", r"\s", True), r"“\s” can't be used in Replace with: bad escape \s"),
+        (rule("a", r"\1", True), r"“\1” can't be used in Replace with: invalid group reference 1"),
+        (rule("(", r"\s", True), "“(” isn't a valid regular expression"),
+    ],
+)
+def test_the_message_names_the_wrong_box(client, bad, says):
+    assert client.post(URL, json={"name": "a", "rules": [bad]}).json()["detail"].startswith(says)
+
+
 def test_ordinary_patterns_can_be_used():
     fine = [
         r"^(.+?)\s*-\s*(.+)$",

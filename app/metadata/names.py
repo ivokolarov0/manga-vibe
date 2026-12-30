@@ -89,10 +89,20 @@ def _checked(rule: Any) -> dict:
     if out["regex"]:
         try:
             pattern = _pattern(out)
-            _sre.parse_template(to, pattern)
             tree = _sre.parse(find, re.I)
         except (re.error, IndexError, OverflowError, RecursionError) as e:
             raise RuleError(t("“{pattern}” isn't a valid regular expression: {error}", pattern=find, error=e)) from None
+        try:
+            _sre.parse_template(to, pattern)
+        except (re.error, IndexError) as e:
+            raise RuleError(
+                t(
+                    "“{text}” can't be used in Replace with: {error}. Type the text itself there, e.g. a real space "
+                    "instead of \\s, or \\1 for the first part in ( ) of what's found",
+                    text=to,
+                    error=e,
+                )
+            ) from None
         if _too_slow(tree):
             raise RuleError(
                 t(
