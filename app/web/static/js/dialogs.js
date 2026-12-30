@@ -86,21 +86,28 @@ function fixMatch() {
     // a request that changes the series' match; then the dialog closes, unless it was opened again meanwhile. `busy`:
     // which button shows the spinner
     async change(busy, path, opts, msg) {
-      const mine = opening, { onDone } = this.$store.app.fix, { id } = this.s;
+      const mine = opening, app = this.$store.app, { onDone } = app.fix, { id } = this.s;
+      // its row in Needs attention says so, until every match of it is done: the series page can start another one
+      const isMatch = path === "match", over = () => {
+        const i = app.fixing.indexOf(id);
+        if (isMatch && i >= 0) app.fixing = app.fixing.filter((_, k) => k !== i);
+      };
       if (busy) this.busy = busy;
+      if (isMatch) app.fixing = [...app.fixing, id];
       try {
         await api(`/api/series/${id}/${path}`, opts);
       } catch (e) {
         toast(e.message, 6000, "error");
-        return;
+        return over();
       } finally { if (busy && mine === opening) this.busy = false; }
       toast(msg);
       if (mine === opening) this.close();
       // matched, or not to be: not in Missing metadata any more. Adding or removing another source doesn't change that
       if (!path.startsWith("sources/")) dropAttentionRows([id]);
       dataChanged("series");
-      refreshAttentionCount();
+      const refreshed = refreshAttentionCount();
       onDone?.();
+      try { await refreshed; } finally { over(); }  // a row that's still there keeps its buttons off until then
     },
     setProvider(id) {
       if (id !== this.provider) this.results = null;  // the other source's: Use would take their ids for this one's

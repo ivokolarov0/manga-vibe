@@ -16,6 +16,33 @@
       .item ~ & {
         border-top: 1px solid var(--border);
       }
+
+      /* its series is being matched, or waits for that: only Cancel can still be pressed, while it waits */
+      &.matching {
+        margin-inline: -10px;
+        padding-inline: 10px;
+        background: color-mix(in srgb, var(--ok) 16%, transparent);
+        border-radius: var(--radius);
+      }
+
+      /* always there, so its text is read out when it comes; empty, it takes no room (the row's gap) */
+      & .match-state:not(:has(> span)) {
+        margin-left: -10px;
+      }
+
+      & .match-state > span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: color-mix(in srgb, var(--ok) 60%, var(--text));  /* readable on the green */
+
+        & .ic {
+          width: 24px;
+          height: 24px;
+        }
+      }
     }
 
     & details summary {

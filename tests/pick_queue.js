@@ -4,7 +4,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 
 const src = fs.readFileSync(process.argv[2], "utf8");
-const app = { picks: [], picksLeft: [], view: "settings" }, asked = [], timers = [], document = { hidden: false };
+const app = { picks: [], picksLeft: [], fixing: [], view: "settings" }, asked = [], timers = [], document = { hidden: false };
 let changed = 0, refreshed = null, said = [];
 
 // a request answered by hand
@@ -151,6 +151,19 @@ const heard = () => { const s = said; said = []; return s; };
   await settle();
   assert.deepEqual([heard(), label(4, 50), label(5, 51)], [["Too long"], "Use", "Waiting…"]);
   assert.deepEqual(asked.slice(-2).map((x) => x.call).sort(), ["GET /api/metadata/picks", "POST /api/series/5/pick"]);
+
+  // Fix match is matching a row's series: it says so, and its buttons are off
+  app.fixing = [80];
+  assert.deepEqual([80, 81].map((id) => [view.matchText(row(id)), view.rowBusy(row(id)), label(id, 1)]),
+    [["Matching…", true, "Use"], ["", false, "Use"]]);
+  assert.deepEqual([view.matchText(row(5)), view.matchText(row(4))], ["Waiting…", ""]);  // a pick, and one that failed
+  let fixed = 0;
+  app.openFix = () => fixed++;
+  view.fix(row(80));  // can still have the focus, so it can be pressed
+  assert.equal(fixed, 0);
+  view.fix(row(81));
+  assert.equal(fixed, 1);
+  app.fixing = [];
 
   // a matched series' row goes with the message, before the lists' answer; one that was only skipped waits for it
   const open = (list, ids, extra = {}) => Object.assign(app, { attentionCount: 9,
