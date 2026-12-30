@@ -267,6 +267,8 @@
   <button type="button" class="btn primary" :class="{ busy: searchingAgain }" :disabled="searchingAgain"
           @click="searchAgain()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>{{ t("Search again") }}</button>
 </div>
+<!-- on a big library it takes a while to say what will be searched. Also while the progress bar shows other work -->
+<p class="muted loading-line" role="status" x-show="searchingAgain">{{ t("Looking for the series to search…") }}</p>
 {%- endmacro %}
 
 {#- Page buttons under a list: Previous, the numbers, Next (.pager in library.css). `shown`: an Alpine
@@ -289,7 +291,9 @@
 {#- Needs attention: the button that deletes a row's series and its folder, after asking (attentionView's
     deleteSeries() in attention.js). `row` is the row's name in the markup; it has `series_id` and `series`. -#}
 {% macro delete_series(row) -%}
-<button type="button" class="btn small danger" x-show="{{ row }}.series_id" :class="{ busy: deleting[{{ row }}.series_id] === 'deleting' }"
+<button type="button" class="btn small danger" x-show="{{ row }}.series_id"
+        :class="{ busy: ['checking', 'deleting'].includes(deleting[{{ row }}.series_id]) }" :aria-busy="String(['checking', 'deleting'].includes(deleting[{{ row }}.series_id]))"
+        :aria-disabled="String(deleting[{{ row }}.series_id] === 'checking')"
         :disabled="deleteBusy({{ row }})" @click="deleteSeries({{ row }})"
         x-text="deleting[{{ row }}.series_id] === 'deleting' ? t('Deleting…') : t('Delete series…')"></button>
 {%- endmacro %}

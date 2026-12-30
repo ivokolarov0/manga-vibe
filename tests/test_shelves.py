@@ -508,6 +508,49 @@ def set_sources(client, shelf_id, sources):
     return client.patch(f"{L}/shelves/{shelf_id}", json={"metadata_sources": sources})
 
 
+def test_search_again_asks_the_libraries_once(client, comics, searches):
+    """Not for each series, matched or not: on a big library that took most of a minute."""
+    from sqlalchemy import event
+
+    from app.db import get_engine
+
+    worker, _ = searches
+
+    def queries(which, *ids):
+        seen = []
+        count = lambda *args: seen.append(args[2])
+        worker.stop()
+        event.listen(get_engine(), "before_cursor_execute", count)
+        try:
+            queued, _ = worker.enqueue_search_again(None, [Series.id.in_(ids)], which)
+        finally:
+            event.remove(get_engine(), "before_cursor_execute", count)
+        assert queued == len(ids)
+        return len(seen)
+
+    with SessionLocal() as db:
+        rows = db.query(Series).filter(Series.missing_since.is_(None)).all()
+        ids, before = [s.id for s in rows], {s.id: (s.match_status, s.metadata_source) for s in rows}
+        for s in rows:
+            s.match_status = "failed"
+        db.commit()
+    try:
+        assert len(ids) > 4 and queries("all", *ids) == queries("all", ids[0])
+        with SessionLocal() as db:
+            for sid in ids:
+                s = db.get_one(Series, sid)
+                s.match_status, s.metadata_source = "auto", {"provider": "anilist", "id": str(sid)}
+            db.commit()
+        assert queries("missing", *ids) == queries("missing", ids[0])
+    finally:
+        worker.stop()
+        with SessionLocal() as db:
+            for sid, (status, source) in before.items():
+                s = db.get_one(Series, sid)
+                s.match_status, s.metadata_source = status, source
+            db.commit()
+
+
 def test_a_library_has_its_own_metadata_sources(client, comics, searches):
     from app.metadata import service
 

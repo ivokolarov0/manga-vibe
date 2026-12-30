@@ -11,11 +11,11 @@ from sqlalchemy import ColumnElement, func, true, update
 from sqlalchemy.orm import Session
 
 from app import config
-from app.db import get_setting
+from app.db import get_setting, prefetch_settings
 from app.i18n import t
 from app.metadata import combine, http, matcher, names, rating
 from app.metadata.creators import creators
-from app.models import Link, Series, SeriesMeta, SeriesSource, SeriesTag, Tag, lower_names
+from app.models import Library, Link, Series, SeriesMeta, SeriesSource, SeriesTag, Shelf, Tag, lower_names
 from app.plugins import Candidate, Context, Plugin, manager as plugins
 from app.posters import PosterError, remove_poster, save_poster_bytes
 from app.times import now
@@ -137,6 +137,14 @@ def ordered_providers(db: Session, series: Series | None = None) -> list[Plugin]
 def main_provider(db: Session, series: Series | None = None) -> Plugin | None:
     """The source tried first (see ordered_providers)."""
     return next(iter(ordered_providers(db, series)), None)
+
+
+def keep_loaded(db: Session) -> list[object]:
+    """Read at once what uses(), ordered_providers() and the like ask for each series: the folders, the libraries and
+    the owner's order. Keep the result while asking them about many series: the session forgets a row nobody holds, and
+    then it's a few queries for every one of them."""
+    prefetch_settings(db, ["metadata_order"])
+    return [*db.query(Library), *db.query(Shelf)]
 
 
 def uses(db: Session, series: Series, pids: frozenset[str] | None = None) -> bool:

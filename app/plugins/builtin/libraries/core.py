@@ -329,7 +329,8 @@ def kept_out(db: Session, what: str) -> set[int]:
 def shelf_id_of(db: Session, series: Series) -> int | None:
     if series.shelf_id is not None:
         return series.shelf_id
-    return db.query(Library.shelf_id).filter(Library.id == series.library_id).scalar()
+    folder = db.get(Library, series.library_id)  # no query when it's loaded (service.keep_loaded)
+    return folder.shelf_id if folder is not None else None
 
 
 def forget_failed_searches(db: Session) -> None:

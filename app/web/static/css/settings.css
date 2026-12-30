@@ -1702,6 +1702,11 @@
     }
   }
 
+  /* the bar under the button (Settings → Metadata) */
+  .search-again > .meta-progress {
+    margin: 16px 0 8px;
+  }
+
   /* the sources to tick, side by side */
   .search-again-sources {
     display: flex;

@@ -155,6 +155,7 @@ def enqueue_unmatched() -> None:
         if not get_setting(db, "auto_match", True):
             return
         rows = db.query(Series).filter(Series.match_status == "unmatched", Series.missing_since.is_(None))
+        _held = service.keep_loaded(db)
         ids = [s.id for s in rows if service.uses(db, s)]
     with _lock:
         _logged.clear()
@@ -227,6 +228,7 @@ def enqueue_search_again(
         if which != "unmatched":  # for can_look_up(); not what each source gave, which is a lot
             ids_only = selectinload(Series.source_rows).load_only(SeriesSource.source, SeriesSource.item_id)
             query = query.options(ids_only, selectinload(Series.external_ids))
+        _held = service.keep_loaded(db)
         found = query.all()
         used = [s for s in found if service.uses(db, s, only)]
         rows = [
@@ -512,6 +514,7 @@ def enqueue_missing_editions() -> None:
         rows = db.query(Series).filter(
             Series.editions.is_(None), Series.has_external_id("mangaupdates"), Series.missing_since.is_(None)
         )
+        _held = service.keep_loaded(db)
         # not those of a library that doesn't use MangaUpdates: nothing is asked for them, at every start again
         ids = [s.id for s in rows if service.uses(db, s, frozenset({"mangaupdates"}))]
     for sid in ids:
