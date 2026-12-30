@@ -481,10 +481,6 @@ msgstr ""
 msgid "All sources"
 msgstr ""
 
-#: app/web/templates/ui/macros.html
-msgid "All sources, in order"
-msgstr ""
-
 #: app/web/static/js/app.js
 msgid "Allow and install"
 msgstr ""
@@ -3577,8 +3573,12 @@ msgstr ""
 msgid "minute"
 msgstr ""
 
-#: app/web/templates/ui/macros.html
+#: app/web/static/js/settings.js
 msgid "Missing any source"
+msgstr ""
+
+#: app/web/static/js/settings.js
+msgid "Missing at least one of these sources"
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/templates/attention/gaps.html
@@ -3601,7 +3601,7 @@ msgstr ""
 msgid "Missing words are shown in English"
 msgstr ""
 
-#: app/web/templates/ui/macros.html
+#: app/web/static/js/settings.js
 msgid "Missing {source}"
 msgstr ""
 
@@ -4061,6 +4061,10 @@ msgstr ""
 msgid "None in use"
 msgstr ""
 
+#: app/web/templates/ui/macros.html
+msgid "None ticked: all are searched, in order"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js
 msgid "None: its series aren't looked up. Fix match still takes a link."
 msgstr ""
@@ -4441,6 +4445,10 @@ msgstr ""
 
 #: app/web/static/js/settings-parts.js
 msgid "Only the row goes: its series stay in the library."
+msgstr ""
+
+#: app/web/templates/ui/macros.html
+msgid "Only the ticked ones are searched, in order"
 msgstr ""
 
 #: app/web/templates/settings/bookshelf.html
@@ -6261,7 +6269,7 @@ msgstr ""
 msgid "Sort: {sort}"
 msgstr ""
 
-#: app/plugins/builtin/activity_log/activity_log.js app/web/templates/ui/macros.html
+#: app/plugins/builtin/activity_log/activity_log.js
 msgid "Source"
 msgstr ""
 
@@ -6273,7 +6281,7 @@ msgstr ""
 msgid "Source: {name}"
 msgstr ""
 
-#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/ui/macros.html
 msgid "Sources"
 msgstr ""
 
@@ -6702,11 +6710,19 @@ msgid "The libraries of the series without a match don't use any metadata source
 msgstr ""
 
 #: app/api/series.py
+msgid "The libraries of the series without a match don't use any of these sources."
+msgstr ""
+
+#: app/api/series.py
 msgid "The libraries of the series without a match don't use this source."
 msgstr ""
 
 #: app/api/series.py
 msgid "The libraries of these series don't use any metadata source."
+msgstr ""
+
+#: app/api/series.py
+msgid "The libraries of these series don't use any of these sources."
 msgstr ""
 
 #: app/api/series.py

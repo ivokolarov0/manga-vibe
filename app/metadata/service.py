@@ -139,12 +139,13 @@ def main_provider(db: Session, series: Series | None = None) -> Plugin | None:
     return next(iter(ordered_providers(db, series)), None)
 
 
-def uses(db: Session, series: Series, pid: str | None = None) -> bool:
-    """Whether this source may be searched for the series by itself; without `pid`: whether any may."""
+def uses(db: Session, series: Series, pids: frozenset[str] | None = None) -> bool:
+    """Whether one of these sources (their ids) may be searched for the series by itself; without `pids`: whether
+    any may."""
     wanted = plugins.metadata_sources(db, series)
     if wanted is None:
         return True
-    return pid in wanted if pid else any(p.id in wanted for p in plugins.providers())
+    return any(p.id in wanted for p in plugins.providers() if pids is None or p.id in pids)
 
 
 # ---------------------------------------------------------------- applying
@@ -158,7 +159,7 @@ def prepare(
     provider_item_id: str,
     fresh: bool = False,
     new_entry: bool = False,
-    only: str | None = None,
+    only: frozenset[str] | None = None,
     trouble: Trouble | None = None,
 ) -> dict:
     """The network part of applying metadata: what the other sources have (and the MangaUpdates editions with it),
@@ -171,7 +172,7 @@ def prepare(
     others = look_up_others(db, series, data, provider_id_name, provider_item_id, fresh, new_entry, only, trouble)
     found = {source: d for source, (_, d) in others.items()}
     # another source that's added to many series: the covers they have aren't downloaded again
-    keep = only not in (None, provider_id_name) and series.poster_source == "provider"
+    keep = only is not None and provider_id_name not in only and series.poster_source == "provider"
     cover = None if keep else _download_cover(series, cover_url(db, series, data, found, fresh))
     mu = data if provider_id_name == "mangaupdates" else found.get("mangaupdates", {})
     return {"cover": cover, "others": others, "editions": mu.get("editions")}
@@ -209,14 +210,14 @@ def look_up_others(
     item_id: str,
     fresh: bool = False,
     new_entry: bool = False,
-    only: str | None = None,
+    only: frozenset[str] | None = None,
     trouble: Trouble | None = None,
 ) -> dict[str, tuple[str, dict]]:
     """What the series' other sources have for it, next to `data`, the main one's (`pid`): {provider id: (its entry's
     id, what its fetch() gave)}. An entry is known from an earlier time or because another source names its id;
     otherwise it's searched by title, only between providers that say so (Plugin.combines) and only taken when it's
     certain. One that's down, or has a bug, is left out: it never keeps the main source's metadata away.
-    fresh, new_entry: see prepare(). only: look in just this one (its id); what the rest gave before is kept by
+    fresh, new_entry: see prepare(). only: look in just these (their ids); what the rest gave before is kept by
     apply(). trouble: gets the ones that are down or refused."""
     trouble = trouble or Trouble()
     rows = {r.source: r.item_id for r in series.source_rows}
@@ -228,7 +229,8 @@ def look_up_others(
         known = {**series.ids, **known}
     main = provider(pid)
     found: dict[str, tuple[str, dict]] = {}
-    ps = [p for p in ordered_providers(db, series) if p.id != pid and p.id not in taken_away and only in (None, p.id)]
+    skipped = {pid, *taken_away}
+    ps = [p for p in ordered_providers(db, series) if p.id not in skipped and (only is None or p.id in only)]
     # MangaUpdates last: a source before it may name its id, which is surer than its title
     for p in sorted(ps, key=lambda p: p.id == "mangaupdates"):
         item = rows.get(p.id) or known.get(id_site(p.id))
@@ -416,7 +418,7 @@ def fetch_editions(db: Session, series: Series, mu_id: str | None) -> list[dict]
     """The editions MangaUpdates lists for the series (regular, kanzenban, omnibus...), or None
     when there's no MangaUpdates entry or it can't be reached (the ones found before are kept)."""
     mu = provider("mangaupdates")
-    if mu is None or not mu_id or not uses(db, series, mu.id):
+    if mu is None or not mu_id or not uses(db, series, frozenset({mu.id})):
         return None
     try:
         return mu.fetch(Context(mu, db), mu_id).get("editions")
@@ -671,14 +673,14 @@ def _lock_or_gone(db: Session, series: Series) -> None:
         raise ValueError(t("This series isn't in the library any more."))
 
 
-def _claim(db: Session, series: Series, pid: str | None = None) -> bool:
+def _claim(db: Session, series: Series, pids: frozenset[str] | None = None) -> bool:
     """Before automatic matching writes, after its time on the network: False when the owner matched or
-    ignored the series meanwhile (their choice stays), or this source (`pid`; None: any at all) isn't used for
-    it any more."""
+    ignored the series meanwhile (their choice stays), or none of these sources (`pids`; None: any at all) is used
+    for it any more."""
     if not _lock_if(db, series, Series.match_status.in_(SEARCHABLE)):
         log.info("%s was matched or ignored by hand meanwhile: left as it is", series.folder_name)
         return False
-    if not uses(db, series, pid):
+    if not uses(db, series, pids):
         log.info("%s isn't looked up there any more: left as it is", series.folder_name)
         return False
     return True
@@ -694,21 +696,33 @@ def _best_candidates(db: Session, series: Series, found: dict[str, list[dict]]) 
     return sorted(out, key=lambda c: -(c.get("score") or 0))[:MAX_CANDIDATES]
 
 
-def auto_match(db: Session, series: Series, only: str | None = None, refused: list[str] | None = None) -> bool | None:
+def auto_match(
+    db: Session,
+    series: Series,
+    only: frozenset[str] | None = None,
+    refused: list[str] | None = None,
+    down: list[str] | None = None,
+    search: frozenset[str] | None = None,
+) -> bool | None:
     """Search the series' providers in order; accept a confident result, otherwise mark 'failed' with the best
-    candidates of them all. `only`: search just this provider (its id). None: nothing was written, because the
-    owner matched or ignored the series while it was searched, or its library doesn't use these sources.
+    candidates of them all. `only`: search just these providers (their ids), also for what's added to the match.
+    None: nothing was written, because the owner matched or ignored the series while it was searched, or its library
+    doesn't use these sources.
     Raises AllProvidersDown when no provider answered (AllProvidersRefused when none is down either).
-    `refused`: a list that gets the reasons of the sources that didn't want to search, whatever the others say."""
-    if not uses(db, series, only):
+    `refused`: a list that gets the reasons of the sources that didn't want to search, whatever the others say.
+    `down`: one that gets the ids of the sources that couldn't be reached, for a match also of those that would add
+    to it. `search`: look for a match in just these of them; the others were searched before (they still add to it)."""
+    if not uses(db, series, search or only):
         return None
     query, year = names.search_name(db, series.folder_name)
     threshold = int(get_setting(db, "match_threshold", 90))
     novel = _is_novel(db, series)
     found: dict[str, list[dict]] = {}  # by the sources that answered
-    down: list[str] = []
+    trouble = Trouble(down, refused) if down is not None and refused is not None else None
+    down = [] if down is None else down
     refused = [] if refused is None else refused
-    order = [p for p in ordered_providers(db, series) if only in (None, p.id)]
+    ordered = ordered_providers(db, series)
+    order = [p for p in ordered if (only is None or p.id in only) and (search is None or p.id in search)]
     for p in order:
         if _is_down(p.id):
             down.append(p.id)
@@ -725,17 +739,31 @@ def auto_match(db: Session, series: Series, only: str | None = None, refused: li
         scored = _scored(cands, query, year, novel)
         best = matcher.pick(scored, threshold)
         if best:
-            data = best.data or p.fetch(Context(p, db), best.provider_id)
+            try:
+                data = best.data or p.fetch(Context(p, db), best.provider_id)
+            except http.SearchRefused as e:
+                refused.append(e.message)
+                continue
+            except http.ProviderError as e:
+                if not http.is_site_down(e):
+                    raise
+                _mark_down(p, e)  # it went down since the search
+                down.append(p.id)
+                continue
             # "Try automatic match again" on a matched series: nothing of the entry before may join the new one
             again = series.metadata_source is not None
-            extras = prepare(db, series, data, p.id, best.provider_id, fresh=again, new_entry=again)
-            if not _claim(db, series, p.id):
+            if only and again:  # the same entry: what the sources that aren't asked now gave for it stays
+                src = series.metadata_source or {}
+                again = (src.get("provider"), src.get("id")) != (p.id, str(best.provider_id))
+            main_down = ordered[0].id in down
+            extras = prepare(db, series, data, p.id, best.provider_id, again, again, only, trouble)
+            if not _claim(db, series, frozenset({p.id})):
                 return None
             if again:
                 clear_metadata(db, series)
                 series.source_rows.clear()
             apply(db, series, data, p.id, best.provider_id, "auto", scored[0][0], extras)
-            if order[0].id in down:
+            if main_down:
                 # matched with a fallback only because the main source was down: try that again later
                 series.metadata_source = {**(series.metadata_source or {}), "retry_primary": True}
             log.info("Matched %s -> %s (%s, %d%%)", series.folder_name, best.title, p.name, scored[0][0])
@@ -745,7 +773,7 @@ def auto_match(db: Session, series: Series, only: str | None = None, refused: li
         if refused and not down:
             raise AllProvidersRefused(refused[0])
         raise AllProvidersDown()
-    if not _claim(db, series, only):
+    if not _claim(db, series, search or only):
         return None
     saved = _best_candidates(db, series, found)
     series.match_status = "failed"
@@ -819,9 +847,9 @@ def unmatch(db: Session, series: Series, ignore: bool = False) -> None:
     rating.refresh(db, series)  # no metadata: unrated (unless tags were locked)
 
 
-def refresh(db: Session, series: Series, only: str | None = None, trouble: Trouble | None = None) -> None:
-    """Fetch a matched series' metadata again. `only`: of the sources next to its main one, look in just this;
-    nothing is written when it's down or refuses. `trouble`: see look_up_others()."""
+def refresh(db: Session, series: Series, only: frozenset[str] | None = None, trouble: Trouble | None = None) -> None:
+    """Fetch a matched series' metadata again. `only`: of the sources next to its main one, look in just these;
+    when it's a single one, nothing is written if it's down or refuses. `trouble`: see look_up_others()."""
     trouble = trouble or Trouble()
     src = series.metadata_source
     if not src:
@@ -831,7 +859,7 @@ def refresh(db: Session, series: Series, only: str | None = None, trouble: Troub
         raise ValueError(f"Provider {src['provider']} is not installed or disabled")
     data = p.fetch(Context(p, db), src["id"])
     extras = prepare(db, series, data, p.id, src["id"], only=only, trouble=trouble)
-    if only and (trouble.down or trouble.refused):
+    if only and len(only) == 1 and (trouble.down or trouble.refused):
         return
     _lock_or_gone(db, series)
     if series.metadata_source != src:
@@ -840,17 +868,17 @@ def refresh(db: Session, series: Series, only: str | None = None, trouble: Troub
     series.metadata_source = src  # with its "retry_primary"
 
 
-def can_look_up(db: Session, series: Series, only: str | None = None, missing: bool = False) -> bool:
-    """Whether look_up() has something to ask for this matched series. `missing`: only when a source (`only`, or
+def can_look_up(db: Session, series: Series, only: frozenset[str] | None = None, missing: bool = False) -> bool:
+    """Whether look_up() has something to ask for this matched series. `missing`: only when a source (of `only`, or
     any that's used for it) hasn't given anything for it yet. One the owner took away doesn't count."""
     main = provider((series.metadata_source or {}).get("provider"))
     if main is None:
         return False
-    if not missing and only in (None, main.id):
+    if not missing and (only is None or main.id in only):
         return True
     rows = {r.source: r.item_id for r in series.source_rows}
     for p in ordered_providers(db, series):
-        if p.id == main.id or only not in (None, p.id):
+        if p.id == main.id or (only is not None and p.id not in only):
             continue
         if p.id in rows:
             if rows[p.id] is not None and not missing:
@@ -860,13 +888,16 @@ def can_look_up(db: Session, series: Series, only: str | None = None, missing: b
     return False
 
 
-def look_up(db: Session, series: Series, only: str | None = None, refused: list[str] | None = None) -> list[str]:
-    """Search again for a matched series: it keeps its match, and its other sources (`only`: just this one) add
-    what they have. SourceDown when its main source or `only` can't be reached: nothing is written then. Without
-    `only`, gives the ids of the other sources that couldn't be reached, to ask them later.
+def look_up(
+    db: Session, series: Series, only: frozenset[str] | None = None, refused: list[str] | None = None
+) -> list[str]:
+    """Search again for a matched series: it keeps its match, and its other sources (`only`: just these) add
+    what they have. SourceDown when its main source, or the only one in `only`, can't be reached: nothing is written
+    then. Otherwise gives the ids of the other sources that couldn't be reached, to ask them later.
     `refused`: gets the reasons of the sources that didn't want to search."""
     main = provider((series.metadata_source or {}).get("provider"))
-    for pid in (main.id if main else None, only):
+    alone = next(iter(only)) if only and len(only) == 1 else None
+    for pid in (main.id if main else None, alone):
         if pid and _is_down(pid):
             raise SourceDown(pid)
     trouble = Trouble()
@@ -881,8 +912,8 @@ def look_up(db: Session, series: Series, only: str | None = None, refused: list[
         raise SourceDown(main.id) from e
     if refused is not None:
         refused += trouble.refused
-    if only and trouble.down:
-        raise SourceDown(only)
+    if alone and trouble.down:
+        raise SourceDown(alone)
     return trouble.down
 
 
@@ -902,7 +933,7 @@ def set_other_source(db: Session, series: Series, pid: str, item_id: str | None)
     new: dict = {}
     if item_id is not None:
         p = provider(pid)
-        if p is None or not uses(db, series, pid):
+        if p is None or not uses(db, series, frozenset({pid})):
             raise ValueError(t("This metadata source is not used for the series."))
         try:
             new = _checked(p.fetch(Context(p, db), item_id))
@@ -942,7 +973,7 @@ def fill_editions(db: Session, series: Series) -> None:
     """A series matched before editions were stored: look them up once (a background job)."""
     if series.editions is not None or not series.external_id("mangaupdates"):
         return
-    if _taken_away(series, "mangaupdates") or not uses(db, series, "mangaupdates"):
+    if _taken_away(series, "mangaupdates") or not uses(db, series, frozenset({"mangaupdates"})):
         return
     found = fetch_editions(db, series, series.external_id("mangaupdates"))
     if found is None:

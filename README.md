@@ -201,7 +201,7 @@ With a plugin, one press away in **Settings → Plugins → Get more**:
 - **Needs attention** in Settings lists what to fix: series that couldn't be matched, series
   matched to the same entry, files that can't be read (with what's inside them), duplicates side
   by side, and missing chapters, for all your libraries or one at a time. A series you don't want can be deleted right there. After turning on another metadata source, one button searches again
-  for every series without a match, or adds what one source has to the matched series that miss it, and another
+  for every series without a match, or adds what the sources you tick have to the matched series that miss it, and another
   stops the search if something was set wrong. Names the sites don't know can be put right for the search only, with
   replacements of your own (plain text or regular expressions); no file is renamed.
 - **Fix a book's place by hand** (Files tab): its volume, chapter, a chapter range, or mark it as an

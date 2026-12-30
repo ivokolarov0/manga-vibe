@@ -2890,8 +2890,8 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 ## Search again for the series without a match (#626)
 
 - **A job kind of its own**, `search-again`, instead of setting the series back to unmatched: they stay in Needs attention
-  until they're searched, also when the app restarts midway. With one source picked the kind names it, so searches in
-  several sources can wait side by side.
+  until they're searched, also when the app restarts midway. With sources picked the kind names them, so different
+  searches can wait side by side.
 - **One source that's down is put off by itself** and tried again 30 minutes later. The pause of all metadata work is only
   for when no source answers.
 - **The candidates to pick from are the best of every source**, for new series too. A source that wasn't searched or didn't
@@ -2902,9 +2902,13 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   They keep their match: the sources only add to it, as a refresh does. "Missing" includes the series without a match.
 - **A source the owner took away from a series isn't missing there**, and one that can't add to a match by itself
   (`Plugin.combines`) isn't either. One that was searched and has no entry still is: it may have one the next time.
-- **With one source picked, only that one and the series' main source are asked**; what the others gave before is kept.
-  When either is down, nothing is written and the series waits its half hour like any search in one source.
-- **With all sources, one that's down is asked by itself later**; what the others have is added at once.
+- **With sources picked, only those and the series' main source are asked**, also for what's added to a new match; what the
+  others gave before is kept, unless the series is matched to another entry than it had. When the main one or a single picked one is down, nothing is written and the series waits
+  its half hour.
+- **None ticked means all of them**, so there's no "All" box to keep in step with the others.
+- **With several or all sources, one that's down is asked later**; what the others have is added at once. For a series that
+  has no match yet, the ones that were down are searched in one job, in the owner's order, and all the sources asked for
+  add to what it finds.
 - **An id another site names may be of an entry that's gone**: the source is then searched by title. An entry the series
   already has there isn't replaced like that, as the owner may have picked it.
 

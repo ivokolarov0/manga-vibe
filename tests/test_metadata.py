@@ -1034,7 +1034,7 @@ def test_search_again_job(client, idle_worker, unmatched_series, monkeypatch):
 
     searched = []
 
-    def auto_match(db, s, only=None, refused=None):
+    def auto_match(db, s, only=None, refused=None, down=None, search=None):
         searched.append((s.id, only))
         s.match_status = "failed"
         s.match_candidates = [{"title": "New"}]
@@ -1047,7 +1047,7 @@ def test_search_again_job(client, idle_worker, unmatched_series, monkeypatch):
     searched.clear()
     idle_worker._handle("search-again:mangabaka", unmatched_series["failed"])
     idle_worker._handle("search-again:gone", unmatched_series["failed"])  # switched off meanwhile: no pause
-    assert searched == [(unmatched_series["failed"], "mangabaka")]
+    assert searched == [(unmatched_series["failed"], {"mangabaka"})]
     with SessionLocal() as db:
         s = db.get_one(Series, unmatched_series["failed"])
         assert s.match_status == "failed" and s.match_candidates == [{"title": "New"}]
@@ -1075,14 +1075,14 @@ def test_auto_match_with_only_one_source(client, unmatched_series, monkeypatch):
         old = {"provider": "anilist", "provider_id": "1", "title": "Old", "score": 88}
         s.match_candidates, s.match_confidence = [old], 88
         state["calls"].clear()
-        assert service.auto_match(db, s, "mangaupdates") is False
+        assert service.auto_match(db, s, frozenset({"mangaupdates"})) is False
         assert set(state["calls"]) == {"api.mangaupdates.com"}
         # the better one another source found before stays, first
         assert [c["provider"] for c in s.match_candidates or []] == ["anilist", "mangaupdates"]
         assert s.match_confidence == 88
 
         s.folder_name = "Hana to Akuma"
-        assert service.auto_match(db, s, "mangaupdates") is True
+        assert service.auto_match(db, s, frozenset({"mangaupdates"})) is True
         assert s.metadata_source is not None and s.metadata_source["provider"] == "mangaupdates"
         db.rollback()
 
