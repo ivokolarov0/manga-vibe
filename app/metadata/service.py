@@ -702,6 +702,7 @@ def auto_match(
     only: frozenset[str] | None = None,
     refused: list[str] | None = None,
     down: list[str] | None = None,
+    search: frozenset[str] | None = None,
 ) -> bool | None:
     """Search the series' providers in order; accept a confident result, otherwise mark 'failed' with the best
     candidates of them all. `only`: search just these providers (their ids), also for what's added to the match.
@@ -709,17 +710,19 @@ def auto_match(
     doesn't use these sources.
     Raises AllProvidersDown when no provider answered (AllProvidersRefused when none is down either).
     `refused`: a list that gets the reasons of the sources that didn't want to search, whatever the others say.
-    `down`: one that gets the ids of the sources that couldn't be reached."""
-    if not uses(db, series, only):
+    `down`: one that gets the ids of the sources that couldn't be reached, for a match also of those that would add
+    to it. `search`: look for a match in just these of them; the others were searched before (they still add to it)."""
+    if not uses(db, series, search or only):
         return None
     query, year = names.search_name(db, series.folder_name)
     threshold = int(get_setting(db, "match_threshold", 90))
     novel = _is_novel(db, series)
     found: dict[str, list[dict]] = {}  # by the sources that answered
+    trouble = Trouble(down, refused) if down is not None and refused is not None else None
     down = [] if down is None else down
     refused = [] if refused is None else refused
     ordered = ordered_providers(db, series)
-    order = [p for p in ordered if only is None or p.id in only]
+    order = [p for p in ordered if (only is None or p.id in only) and (search is None or p.id in search)]
     for p in order:
         if _is_down(p.id):
             down.append(p.id)
@@ -736,11 +739,23 @@ def auto_match(
         scored = _scored(cands, query, year, novel)
         best = matcher.pick(scored, threshold)
         if best:
-            data = best.data or p.fetch(Context(p, db), best.provider_id)
+            try:
+                data = best.data or p.fetch(Context(p, db), best.provider_id)
+            except http.SearchRefused as e:
+                refused.append(e.message)
+                continue
+            except http.ProviderError as e:
+                if not http.is_site_down(e):
+                    raise
+                _mark_down(p, e)  # it went down since the search
+                down.append(p.id)
+                continue
             # "Try automatic match again" on a matched series: nothing of the entry before may join the new one
             again = series.metadata_source is not None
+            if only and again:  # the same entry: what the sources that aren't asked now gave for it stays
+                src = series.metadata_source or {}
+                again = (src.get("provider"), src.get("id")) != (p.id, str(best.provider_id))
             main_down = ordered[0].id in down
-            trouble = Trouble(down, refused) if only else None  # the ones picked are all asked for
             extras = prepare(db, series, data, p.id, best.provider_id, again, again, only, trouble)
             if not _claim(db, series, frozenset({p.id})):
                 return None
@@ -758,7 +773,7 @@ def auto_match(
         if refused and not down:
             raise AllProvidersRefused(refused[0])
         raise AllProvidersDown()
-    if not _claim(db, series, only):
+    if not _claim(db, series, search or only):
         return None
     saved = _best_candidates(db, series, found)
     series.match_status = "failed"

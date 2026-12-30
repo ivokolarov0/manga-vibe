@@ -992,13 +992,17 @@ def search_metadata_again(request: Request, body: SearchAgainBody | None = None,
         if which != "unmatched":
             raise HTTPException(
                 400,
-                t("The libraries of these series don't use this source.")
+                t("The libraries of these series don't use any of these sources.")
+                if len(only) > 1
+                else t("The libraries of these series don't use this source.")
                 if only
                 else t("The libraries of these series don't use any metadata source."),
             ) from None
         raise HTTPException(
             400,
-            t("The libraries of the series without a match don't use this source.")
+            t("The libraries of the series without a match don't use any of these sources.")
+            if len(only) > 1
+            else t("The libraries of the series without a match don't use this source.")
             if only
             else t("The libraries of the series without a match don't use any metadata source."),
         ) from None

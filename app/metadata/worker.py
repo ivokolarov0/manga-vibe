@@ -87,10 +87,27 @@ LOOK_UP = "look-up"  # the same for a series that has a match, which it keeps; a
 Which = Literal["unmatched", "missing", "all"]
 
 
+def _ids(text: str) -> frozenset[str] | None:
+    return frozenset(text.split(",")) if text else None
+
+
 def _picked(kind: str) -> frozenset[str] | None:
     """The ids of the sources a job names; None when it's for all of them."""
-    ids = kind.partition(":")[2]
-    return frozenset(ids.split(",")) if ids else None
+    return _ids(kind.partition(":")[2].partition("/")[0])
+
+
+def _adding(kind: str) -> frozenset[str] | None:
+    """The ids of the sources that add to a match a search finds, None for all: the ones it searches, unless it's one
+    for later (_for_later())."""
+    ids, later, add = kind.partition(":")[2].partition("/")
+    return _ids(add if later else ids)
+
+
+def _for_later(kind: str, down: str) -> str:
+    """The search to do later for the sources that were `down` (ids, with commas) in this one. The others had no match,
+    so they aren't searched again, but they still add to one: "search-again:<down>/<all it was for; none: every one>".
+    A single job, so the sources are tried in the owner's order."""
+    return f"{SEARCH_AGAIN}:{down}/{','.join(sorted(_adding(kind) or ()))}"
 
 
 class SourceNotUsed(Exception):
@@ -182,13 +199,10 @@ def _run() -> None:
             for pid in result.partition(":")[2].split(","):
                 _put_off_job(f"{LOOK_UP}:{pid}", sid, generation)
         elif result and result.startswith("search-later:"):
-            for pid in result.partition(":")[2].split(","):
-                _put_off_job(f"{SEARCH_AGAIN}:{pid}", sid, generation)
+            down = result.partition(":")[2]
+            _put_off_job(_for_later(kind, down), sid, generation, down)
         elif result == "down":
-            if kind.startswith(f"{SEARCH_AGAIN}:"):
-                _put_off_job(kind, sid, generation)
-            else:
-                _pause(kind, sid, generation)
+            _pause(kind, sid, generation)
 
 
 busy = threading.Lock()  # held while a job runs; an import (app/backup.py) waits for it
@@ -246,7 +260,7 @@ def _note_refused(kind: str, sid: int, reasons: list[str]) -> None:
 
 
 def _handle(kind: str, sid: int, generation: int | None = None) -> str | None:
-    """Do one queued job. "down" when no provider could be reached, "down:<provider id>" when it was one that the
+    """Do one queued job. "down" when no provider could be reached, "down:<provider ids>" when it was ones that the
     job can't do without; "later:<provider ids>" when it's done, but for these sources;
     "search-later:<provider ids>" the same for a series that has no match yet."""
     with busy:
@@ -270,6 +284,7 @@ def _do(kind: str, sid: int, refused: list[str]) -> str | None:
     """_handle_now()'s work; `refused` gets the reasons of the sources that didn't want to search."""
     db = SessionLocal()
     later: list[str] = []
+    down: list[str] = []
     unmatched = False
     try:
         s = db.get(Series, sid)
@@ -283,17 +298,15 @@ def _do(kind: str, sid: int, refused: list[str]) -> str | None:
             if ok is not None:
                 status["matched" if ok else "failed"] += 1
         elif kind.partition(":")[0] == SEARCH_AGAIN:
-            only = _picked(kind)
+            search = _picked(kind)
             if s.match_status not in service.SEARCHABLE or s.missing_since is not None:
                 return None  # matched meanwhile, ignored, or its folder went missing
-            if only and not any(service.provider(pid) for pid in only):
+            if search and not any(service.provider(pid) for pid in search):
                 return None  # the sources were switched off meanwhile
-            down: list[str] = []
-            ok = service.auto_match(db, s, only, refused, down)
+            ok = service.auto_match(db, s, _adding(kind), refused, down, search)
             if ok is not None:
                 unmatched = not ok
-                if only:  # the owner asked for these, so the ones that are down are asked by themselves later
-                    later = list(dict.fromkeys(down))
+                later = sorted(set(down))  # the owner asked for these, so they're asked later
                 status["matched" if ok else "failed"] += 1
         elif kind.partition(":")[0] == LOOK_UP:
             only = _picked(kind)
@@ -316,7 +329,7 @@ def _do(kind: str, sid: int, refused: list[str]) -> str | None:
         db.rollback()  # the series keeps its status; the next scan or Search again asks once more
     except service.AllProvidersDown:
         db.rollback()
-        return "down"
+        return "down:" + ",".join(sorted(set(down))) if _picked(kind) and down else "down"
     except service.SourceDown as e:
         db.rollback()
         return f"down:{e.pid}"
@@ -356,14 +369,15 @@ _put_off: set[tuple[str, int]] = set()
 
 
 def _put_off_job(kind: str, sid: int, generation: int, source: str | None = None) -> None:
-    """The source of this search (`source`, else the ones the kind names) is down: try it again later. The other sources
-    may well answer, so this isn't a pause. The first one put off starts the wait for all of them."""
+    """The source of this search (`source`, or several with commas; else the ones the kind names) is down: try it
+    again later. The other sources may well answer, so this isn't a pause. The first one put off starts the wait
+    for all of them."""
     with _lock:
         if generation != _generation:
             return  # stopped, or an import came in between: the id means another series now
         _put_off.add((kind, sid))
         before = status["put_off"]["sources"] if status["put_off"] else []
-        sources = sorted({*before, *([source] if source else _picked(kind) or ())})
+        sources = sorted({*before, *(_ids(source or "") or _picked(kind) or ())})
         if status["put_off"]:
             status["put_off"] = {**status["put_off"], "sources": sources}
             return

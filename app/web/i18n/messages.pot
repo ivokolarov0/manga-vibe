@@ -6710,11 +6710,19 @@ msgid "The libraries of the series without a match don't use any metadata source
 msgstr ""
 
 #: app/api/series.py
+msgid "The libraries of the series without a match don't use any of these sources."
+msgstr ""
+
+#: app/api/series.py
 msgid "The libraries of the series without a match don't use this source."
 msgstr ""
 
 #: app/api/series.py
 msgid "The libraries of these series don't use any metadata source."
+msgstr ""
+
+#: app/api/series.py
+msgid "The libraries of these series don't use any of these sources."
 msgstr ""
 
 #: app/api/series.py

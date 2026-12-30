@@ -1034,7 +1034,7 @@ def test_search_again_job(client, idle_worker, unmatched_series, monkeypatch):
 
     searched = []
 
-    def auto_match(db, s, only=None, refused=None, down=None):
+    def auto_match(db, s, only=None, refused=None, down=None, search=None):
         searched.append((s.id, only))
         s.match_status = "failed"
         s.match_candidates = [{"title": "New"}]
