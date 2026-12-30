@@ -64,6 +64,33 @@ function pollPicks() {
   if (document.hidden) picksTimer = setTimeout(pollPicks, PICKS_EVERY);
   else loadPicks().catch(() => {});  // tried again while some wait
 }
+/* Rows that are done with go at once, and the numbers with them: on a big library the answer that says so takes
+   seconds. Call refreshAttentionCount() right after it, for the rows that take their place. `list`: only when that
+   one is open; null: any (the series is gone), also as one of a Same match group's */
+function dropAttentionRows(seriesIds, list = "matches") {
+  const app = Alpine.store("app"), p = app.attPage;
+  if (!p || (list && p.list !== list)) return;
+  const gone = (x) => seriesIds.includes(x.series_id);
+  // the row without them, or null: a group of one isn't a match any more
+  const left = (x) => {
+    if (!x.members?.some(gone)) return gone(x) ? null : x;
+    const members = x.members.filter((m) => !gone(m));
+    return members.length > 1 ? { ...x, members } : null;
+  };
+  const now = p.rows.map(left), rows = now.filter(Boolean);
+  if (now.every((x, i) => x === p.rows[i])) return;
+  // a tab in the background doesn't load the page that comes next (refreshAttentionCount): the row stays until then
+  if (!rows.length && p.pages > 1 && document.hidden) return;
+  const less = p.rows.filter((x, i) => !now[i] && !x.ignored).length;
+  const alert = ATT_TABS.find(([k]) => k === p.list)?.[3];
+  for (const c of [app.att, p.part && app.att?.parts?.[p.part]]) {
+    if (!c?.counts) continue;
+    c.counts = { ...c.counts, [p.list]: Math.max(0, (c.counts[p.list] || 0) - less) };
+    if (alert) c.count = Math.max(0, c.count - less);
+  }
+  if (alert) app.attentionCount = Math.max(0, app.attentionCount - less);
+  app.attPage = rows.length || p.pages <= 1 ? { ...p, rows } : null;  // none left, but more pages: "Loading…"
+}
 async function showPicks(app, { picks, matched, since }) {
   const left = app.picks.filter((p) => p.state !== "failed" && !picksCancelled.has(p.series_id)
     && !picks.some((q) => q.id === p.id)).map((p) => ({ ...p, state: "matching" }));
@@ -79,6 +106,7 @@ async function showPicks(app, { picks, matched, since }) {
   }
   const ids = left.map((p) => p.series_id);
   app.picksLeft = [...app.picksLeft, ...left];
+  dropAttentionRows(left.filter((p) => done.some((m) => m.id === p.id)).map((p) => p.series_id));
   dataChanged("series");
   try { await refreshAttentionCount(); } finally {  // their buttons stay off until the rows are gone
     app.picksLeft = app.picksLeft.filter((p) => !ids.includes(p.series_id));
@@ -229,10 +257,11 @@ function attentionView() {
       if (this.open) loadPicks().catch(() => {});  // picked before a reload, or in another tab
       this.$watch("open", (open) => { if (open) loadPicks().catch(() => {}); });
     },
-    fix(x) { this.$store.app.openFix(x.series_id, () => refreshAttentionCount()); },
+    fix(x) { this.$store.app.openFix(x.series_id); },  // it loads the list again by itself
     sharedLabel(g) { return t("Same {ids}", { ids: g.shared.map((x) => `${ID_NAMES[x.site] || x.site} #${x.id}`).join(", ") }); },
     async dontMatch(x) {
       await api(`/api/series/${x.series_id}/ignore-match`, { method: "POST" });
+      dropAttentionRows([x.series_id]);
       this.afterChange();
     },
     rescanning: {},  // series id -> true while its rescan runs
@@ -276,6 +305,7 @@ function attentionView() {
         try {
           await api(`/api/series/${id}`, { method: "DELETE" });
           toast(t("Deleted: {title}", { title }));
+          dropAttentionRows([id], null);
         } catch (e) { toast(e.message, 8000, "error"); }
         // after an error too: some of its files may be gone. Awaited: the buttons stay off until the row is gone
         dataChanged("series");

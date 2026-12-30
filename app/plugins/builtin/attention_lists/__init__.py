@@ -18,7 +18,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import Request
-from sqlalchemy import ColumnElement, Subquery, func
+from sqlalchemy import ColumnElement, Subquery, and_, func
 from sqlalchemy.orm import Session, load_only
 
 from app.plugins import Context, Plugin, Screenshot
@@ -139,9 +139,20 @@ def _chunks[T](ids: Iterable[T]) -> Iterable[tuple[T, ...]]:
     return batched(ids, IDS_AT_ONCE)
 
 
-def _series_ids(db: Session, shown: list) -> list[tuple[int, dict]]:
+def _shared_ids(db: Session, shown: list) -> list[tuple[int, dict]]:
+    """same_match_groups()'s rows: only the ids that more than one series has. A big library has tens of thousands of
+    ids and a few shared ones, so SQLite looks for them (it also counts the series that aren't `shown`: the groups are
+    made of the rest)."""
+    shared = (
+        db.query(SeriesExternalId.site, SeriesExternalId.value)
+        .filter(SeriesExternalId.value != "")
+        .group_by(SeriesExternalId.site, SeriesExternalId.value)
+        .having(func.count() > 1)
+        .subquery()
+    )
     q = (
         db.query(SeriesExternalId.series_id, SeriesExternalId.site, SeriesExternalId.value)
+        .join(shared, and_(shared.c.site == SeriesExternalId.site, shared.c.value == SeriesExternalId.value))
         .join(Series, Series.id == SeriesExternalId.series_id)
         .filter(Series.missing_since.is_(None), *shown)
     )
@@ -327,7 +338,7 @@ class Rows:
         return out
 
     def same_index(self) -> list[dict]:
-        groups = same_match_groups(_series_ids(self.db, self.shown))
+        groups = same_match_groups(_shared_ids(self.db, self.shown))
         names = self.names({sid for _, sids, _ in groups for sid in sids})
         return [
             {
@@ -510,6 +521,6 @@ class AttentionLists(Plugin):
                 db.query(Series).filter(Series.match_status == "failed", Series.missing_since.is_(None), *shown).count()
             )
         if key == "same":
-            return sum(1 for k, _, _ in same_match_groups(_series_ids(db, shown)) if k not in ignored)
+            return sum(1 for k, _, _ in same_match_groups(_shared_ids(db, shown)) if k not in ignored)
         rows = Rows(db, shown, titles=key == "gaps")  # its index looks the names up by themselves
         return sum(1 for r in rows.index(key) if r["key"] not in ignored)

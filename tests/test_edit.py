@@ -1,6 +1,9 @@
 """Editing series metadata (with locks), poster changes (security!) and link icons."""
 
 import io
+import shutil
+import subprocess
+from pathlib import Path
 
 import httpx
 import pytest
@@ -353,3 +356,11 @@ def test_svg_icon_with_script_becomes_plain_png(monkeypatch, tmp_path):
     assert out is not None and out.startswith(b"\x89PNG") and b"script" not in out
     with Image.open(io.BytesIO(out)) as im:
         assert pixel(im.convert("RGB"), (16, 16))[0] > 200  # the red square was drawn
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_a_late_save_leaves_a_newer_dialog_alone():
+    js = Path(__file__).parent.parent / "app" / "web" / "static" / "js" / "dialogs.js"
+    script = Path(__file__).with_name("edit_series.js")
+    r = subprocess.run(["node", str(script), str(js)], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr

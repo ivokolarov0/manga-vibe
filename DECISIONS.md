@@ -3044,6 +3044,8 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Whatever writes metadata reads the series again first**, once it's done on the network. A match made meanwhile is then
   cleared completely, and a poster uploaded meanwhile stays.
 - **`POST /api/series/<id>/match` still answers when it's done**, for Fix match and the Remote control plugin.
+- **A matched, refused or deleted series' row goes at once** (`dropAttentionRows()`), with the numbers. The lists' answer, which
+  takes seconds on a big library, then only brings the rows that take its place.
 
 ## A source that refuses a search
 
