@@ -623,6 +623,18 @@ msgstr ""
 msgid "Author"
 msgstr ""
 
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html
+msgid "Author in its metadata now: {names}"
+msgstr ""
+
+#: app/web/static/js/dialogs.js
+msgid "Author unknown"
+msgstr ""
+
+#: app/plugins/builtin/attention_lists/templates/attention/matches.html app/web/static/js/dialogs.js
+msgid "Author: {names}"
+msgstr ""
+
 #: app/plugins/builtin/dialogs/templates/views/edit.html
 msgid "Authors"
 msgstr ""
@@ -3293,6 +3305,10 @@ msgstr ""
 
 #: app/web/static/js/series.js
 msgid "Looking for metadata…"
+msgstr ""
+
+#: app/web/static/js/dialogs.js
+msgid "Looking up the author…"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py

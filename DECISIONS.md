@@ -3126,3 +3126,13 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **The page watches the time itself**: it loads the list again when the first library should lock, so what's on the
   screen goes, and the page that was open asks for the password. A list that's refused asks too. The last series shown
   is kept in memory for Back; one of a library that's locked now is dropped.
+
+## Authors of the results when matching
+
+- **Fix match and Missing metadata show who made each result**: works with the same title are told apart by that.
+- **MangaUpdates' search doesn't say it**, only an entry's own page does. Fix match asks for those one after another once the
+  results are shown, at most 10. Automatic matching doesn't: it would take several requests more for each series without a
+  match, so in Missing metadata its results have no author.
+- **The line is there from the start** ("Looking up the author…"), so Use moves only when long names take a second one.
+- **A role is only shown for who did one of the two**, the story or the art: it keeps the line short on a phone.
+- **Your copy's row shows the authors of the metadata it has now**, and says so: they're of a match that may be wrong.

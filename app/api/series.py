@@ -1053,6 +1053,18 @@ def match_search(series_id: int, body: SearchBody, db: Session = Depends(get_db)
         raise HTTPException(400, str(e)) from None
 
 
+@router.get("/metadata/creators", dependencies=[manage])
+def entry_creators(provider: str, provider_id: str, db: Session = Depends(get_db)) -> list[dict]:
+    """The writers and artists of a source's entry, for the search results that come without them (`creators` is
+    null): Fix match asks for them one after another."""
+    try:
+        return metadata.entry_creators(db, provider, provider_id)
+    except ProviderError as e:
+        raise HTTPException(503, t("Provider unavailable: {error}", error=e)) from None
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+
+
 class MatchBody(BaseModel):
     provider: str | None = None
     provider_id: str | None = None

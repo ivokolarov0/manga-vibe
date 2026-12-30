@@ -15,6 +15,7 @@
                     <div class="cand">
                       <img :src="c.cover_url" x-show="c.cover_url" loading="lazy" alt="">
                       <div class="info"><b x-text="c.title"></b>
+                        <div x-show="c.creators?.length" x-text="t('Author: {names}', { names: creatorsText(c.creators) })"></div>
                         <span x-text="[c.year, c.format, countText(c)].filter(Boolean).join(' · ')"></span> ·
                         <span class="score" :class="scoreCls(c.score)" x-text="pct(c.score)"></span> ·
                         <span x-text="$store.app.providerName(c.provider)"></span>

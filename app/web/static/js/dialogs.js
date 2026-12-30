@@ -4,6 +4,9 @@
 /* ---------------- fix match dialog ---------------- */
 
 function fixMatch() {
+  const LOOK_UP = 10;  // the most results whose authors are asked for one by one
+  let seq = 0;         // of the searches: an older one's authors aren't asked for any more
+  const known = {};    // the authors that were, by "source:id"
   return {
     s: null, provider: null, q: "", results: null, error: "", searching: false, url: "", busy: false,
     // the sources of its library (all of them unless the owner picked some); a pasted link can be any source's
@@ -19,6 +22,29 @@ function fixMatch() {
         : `/api/series/${this.s.id}/poster/preview?source=first_page`;
     },
     get ownCount() { return countText(this.s.length); },
+    get ownCreators() { return creatorsText(this.s.creators); },  // from the match it has now, which may be the wrong one
+    // a line while they're looked up too, so the buttons below move as little as they can
+    creatorsLine(c) {
+      if (c.asking) return t("Looking up the author…");
+      if (!c.creators) return "";
+      return c.creators.length ? t("Author: {names}", { names: creatorsText(c.creators) }) : t("Author unknown");
+    },
+    // the authors of the results that came without them (MangaUpdates): a request for each, one after another
+    async lookUpCreators(provider) {
+      const mine = seq, waiting = this.results.filter((c) => !c.creators).slice(0, LOOK_UP);
+      waiting.forEach((c) => { c.asking = true; });
+      let failed = false;
+      for (const c of waiting) {
+        const key = `${provider}:${c.provider_id}`;
+        if (!known[key] && !failed) {
+          try {
+            known[key] = await api(`/api/metadata/creators?${new URLSearchParams({ provider, provider_id: c.provider_id })}`);
+          } catch (e) { failed = e.status === 503 || !e.status; }  // the site is down: the rest aren't asked for
+        }
+        if (mine !== seq || !this.$store.app.fix.open) return;
+        Object.assign(c, { creators: known[key] || [], asking: false });
+      }
+    },
     init() {
       this.$watch("$store.app.fix.open", (open) => open && this.start());
     },
@@ -52,10 +78,12 @@ function fixMatch() {
     },
     setProvider(id) { this.provider = id; this.search(); },
     async search(fallback = true) {
+      const mine = ++seq, provider = this.provider;
       this.searching = true;
       this.error = "";
       try {
-        this.results = await api(`/api/series/${this.s.id}/match/search`, { method: "POST", body: { query: this.q, provider: this.provider } });
+        this.results = await api(`/api/series/${this.s.id}/match/search`, { method: "POST", body: { query: this.q, provider } });
+        if (mine === seq) this.lookUpCreators(provider);
       } catch (e) {
         this.results = null;
         this.error = e.message;

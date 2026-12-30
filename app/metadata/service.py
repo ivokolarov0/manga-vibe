@@ -640,10 +640,20 @@ def _candidate_dict(pid: str, sc: int, c: Candidate) -> dict:
         "volumes": c.data.get("volumes_total"),
         "chapters": c.data.get("chapters_total"),
         "pages": c.pages,
+        # who made it; None: the search didn't say (MangaUpdates), entry_creators() asks for it
+        "creators": creators(c.data["authors"]) if "authors" in c.data else None,
         "url": c.url,
         "cover_url": c.cover_url,
         "score": sc,
     }
+
+
+def entry_creators(db: Session, pid: str, item_id: str) -> list[dict]:
+    """Who made a source's entry, for a search result that doesn't say."""
+    p = provider(pid)
+    if p is None:
+        raise ValueError(t("This metadata source is not installed, or it's switched off."))
+    return creators(p.fetch(Context(p, db), item_id).get("authors"))
 
 
 SEARCHABLE = ("unmatched", "failed")  # the series automatic matching may match: no match yet, not ignored
