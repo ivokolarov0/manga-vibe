@@ -37,7 +37,7 @@ function fixMatch() {
       if (!still()) return;  // closed, or opened for another series meanwhile
       this.$store.app.providers = providers;
       this.s = s;
-      this.q = s.folder_name;
+      this.q = s.search_name || s.folder_name;  // as automatic matching searches it
       this.provider = (this.sources.find((p) => p.available) || this.sources[0])?.id;
       if (this.provider) this.search();
     },

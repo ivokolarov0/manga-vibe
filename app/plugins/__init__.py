@@ -984,10 +984,10 @@ class Context:
     def search_metadata(self, series: Series, provider: str, query: str | None = None) -> list[dict]:
         """A provider's candidates for the series, best first, as Fix match lists them: {provider, provider_id,
         title, other_titles, year, format, status, url, cover_url, score}. `query`: the folder name's search
-        (sdk.clean_query) when not given."""
-        from app.metadata import matcher, service
+        (the owner's replacements, then sdk.clean_query) when not given."""
+        from app.metadata import names, service
 
-        q = (query or "").strip() or matcher.clean_query(series.folder_name)[0]
+        q = (query or "").strip() or names.search_name(self.db, series.folder_name)[0]
         try:
             return service.search(self.db, series, provider, q)
         except service.http.ProviderError as e:

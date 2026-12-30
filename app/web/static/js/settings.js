@@ -12,6 +12,7 @@ function settingsView() {
   let providerSaving = Promise.resolve();  // the sources' order saves, one after the other (moveProvider)
   let providerPending = 0;  // how many of them haven't answered yet
   let autoSaving = Promise.resolve(), autoPending = 0;  // the automatic backups' saves, likewise (saveAutoBackup)
+  let nameId = 0, nameSeq = 0;  // the replacements' lines, and the last name tried (tryName)
   let cronTimer = null, cronSeq = 0;  // the automatic backups' cron expression, read as it's typed (readCron)
   const adminLoader = pageLoader({ loading: "adminLoading", failed: "adminError" });  // js/loader.js
   const availLoader = pageLoader({ loading: "availBusy", failed: "availError" });
@@ -246,6 +247,7 @@ function settingsView() {
         return emitPlugins("settings-open");
       }
       this.st = strings();
+      if (!this.namesChanged && !this.nameRules?.some((r) => !r.find && !r.replace)) this.showNames();  // not over lines that aren't saved yet, or a new one
       // e.g. no connection (offline reading: the personal pages still work): the admin pages say why, with Try
       // again, instead of "Loading…" for ever (what's on screen from before stays)
       await adminLoader.load(this, (opts) => Promise.all([api("/api/libraries", opts), api("/api/plugins", opts),
@@ -1132,6 +1134,38 @@ function settingsView() {
         st?.put_off && t("{source} not reachable; searched again at {time}",
           { source: st.put_off.sources.map(name).join(", "), time: fmtTime(st.put_off.until) }),
         ...(st?.refused || [])].filter(Boolean);
+    },
+    /* ---- what's replaced in the folders' names before they're searched (the search_replace setting) ---- */
+    nameRules: null,     // the lines as they're edited: [{find, replace, regex, id}]; null until the settings came
+    nameTry: "", nameResult: "", nameError: "", namesSaving: false,
+    namesPlain() { return (this.nameRules || []).filter((r) => r.find || r.replace).map(({ find, replace, regex }) => ({ find, replace, regex })); },
+    get namesChanged() { return !!this.nameRules && JSON.stringify(this.namesPlain()) !== JSON.stringify(settings.search_replace || []); },
+    showNames() { this.nameRules = (settings.search_replace || []).map((r) => ({ ...r, id: ++nameId })); },
+    addName() {
+      this.nameRules.push({ find: "", replace: "", regex: false, id: ++nameId });
+      this.$nextTick(() => [...document.querySelectorAll(".name-rule")].at(-1)?.querySelector("input").focus());
+    },
+    // what the name typed in is searched as with these lines, saved or not
+    async tryName() {
+      const seq = ++nameSeq, name = this.nameTry.trim();
+      this.nameError = "";
+      if (!name) { this.nameResult = ""; return; }
+      try {
+        const rules = this.namesPlain().filter((r) => r.find);
+        const r = await api("/api/metadata/search-name", { method: "POST", body: { name, rules } });
+        if (seq === nameSeq) this.nameResult = r.year ? `${r.query} (${r.year})` : r.query;
+      } catch (e) { if (seq === nameSeq) { this.nameResult = ""; this.nameError = e.message; } }
+    },
+    async saveNames() {
+      if (this.namesSaving) return;
+      this.namesSaving = true;
+      const sent = JSON.stringify(this.nameRules);
+      try {
+        await api("/api/settings", { method: "PUT", body: { search_replace: this.namesPlain() } });
+        await loadSettings();
+        if (JSON.stringify(this.nameRules) === sent) this.showNames();  // not over what was typed meanwhile
+        toast(t("Saved. Use Search again for the series that weren't found."), 6000);
+      } catch (e) { toast(e.message, 6000, "error"); } finally { this.namesSaving = false; }
     },
     // stop looking up metadata, e.g. when something was set wrong: what's still waiting isn't searched. A scan starts
     // it again while "Find metadata automatically" is on, so that can be turned off right there

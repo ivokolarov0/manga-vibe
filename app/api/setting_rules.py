@@ -115,6 +115,15 @@ def _metadata_order(setting: str, v: Any) -> list[str]:
     return list(dict.fromkeys(v))  # each once
 
 
+def _search_replace(setting: str, v: Any) -> list[dict]:
+    from app.metadata import names
+
+    try:
+        return names.clean_rules(v)
+    except names.RuleError as e:
+        raise SettingError(str(e)) from None
+
+
 # the reader's keyboard shortcuts (#610): what a key can do, ACTIONS in app/web/static/js/keys.js
 READER_ACTIONS = (
     "next",
@@ -229,6 +238,7 @@ RULES: dict[str, Rule] = {
     "auto_match": on_off,
     "match_threshold": whole(0, 100),
     "metadata_order": _metadata_order,
+    "search_replace": _search_replace,
     "include_adult": on_off,
     "auto_update": on_off,
 }

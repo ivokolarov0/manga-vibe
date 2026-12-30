@@ -2908,6 +2908,18 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **An id another site names may be of an entry that's gone**: the source is then searched by title. An entry the series
   already has there isn't replaced like that, as the owner may have picked it.
 
+## Replacements in names before searching
+
+- **One list for every source** (`search_replace`, Settings → Metadata), not one per source plugin: they all get the same
+  search text, and the matcher compares their results with it.
+- **Before the matcher's cleaning** (`app/metadata/names.py`), so a replacement can make a year or a bracket that it then
+  understands, and a plugin that does the matcher's job gets the replaced name too.
+- **Plain text unless "Regular expression" is ticked**, so `.` or `(` need no thinking. Nothing is renamed.
+- **A pattern that could be tried in too many ways is refused**, like `(a+)+` or `.*.*.*.*.*x`: one name could take hours,
+  and as Python can't stop it, the app would hang, also after a restart. The ways are counted from the pattern
+  (`_ways()`), too high rather than too low, and a regular expression gets only the first 200 characters of a name.
+- **Fix match starts with the same text** as automatic matching, not the raw folder name. What's typed there goes as it is.
+
 ## Files in the main folder as series (#628)
 
 - **The series' `folder_path` is the file's own path**, no new column on the series. Whether a series is a file is read from
