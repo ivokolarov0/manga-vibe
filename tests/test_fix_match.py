@@ -1,4 +1,5 @@
-"""The Fix match dialog's own cover (fixMatch() in dialogs.js): the one the search results are compared with."""
+"""The Fix match dialog (fixMatch() in dialogs.js): its own cover, the one the search results are compared with,
+how long a copy is, and searching again."""
 
 import json
 import re
@@ -66,3 +67,10 @@ def test_how_long_a_copy_or_a_result_is(tmp_path):
     r = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     assert json.loads(r.stdout) == [text for _, text in LENGTHS]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_only_the_newest_search_counts():
+    script = Path(__file__).with_name("fix_match.js")
+    r = subprocess.run(["node", str(script), str(DIALOGS_JS)], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
