@@ -76,6 +76,9 @@ class Shelf(Base):
     hidden_from: Mapped[list | None] = mapped_column(JSON)
     # how long the password opens it for, in minutes; 0: until Lock now, None: 12 hours
     unlock_minutes: Mapped[int | None] = mapped_column(Integer)
+    # how its series' pages show their books (setting_rules.BOOK_VIEWS), for who picked no view for the series;
+    # None: each person's series_book_view setting
+    book_view: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
@@ -353,8 +356,8 @@ class SeriesState(Base):
     reading_status: Mapped[str | None] = mapped_column(String)
     favorite: Mapped[bool] = mapped_column(Boolean, default=False)
     last_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # how the series page shows its books for this person: grid, list or shelf; None: their
-    # series_book_view setting
+    # how the series page shows its books for this person: grid, list, shelf or pages; None: its library's
+    # (Shelf.book_view), else their series_book_view setting
     book_view: Mapped[str | None] = mapped_column(String)
 
 

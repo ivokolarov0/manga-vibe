@@ -24,6 +24,7 @@ function seriesController() {
     loading: false, // a load is on its way
     failed: "",     // why the last load didn't come, else ""; the same series from before it may still show
     get error() { return this.s ? "" : this.failed; },  // shown instead of the page, e.g. when its library is locked
+    visits: 0,     // +1 each time a series page is opened, but not when the reader opened from it closes (app.js route())
     loads: 0,      // +1 after each load: a view can watch it (e.g. to measure the description)
     // how the Shelf view stands its books (Settings → Display → Bookshelf, #351): { turn, height, overlap,
     // eye, wood }, MangaVibe.bookcase.look() of the person's settings
@@ -43,7 +44,8 @@ function seriesController() {
     },
     show(id, tab) {
       // the default books view may have changed in Settings since (the same series isn't loaded again)
-      if (this.s && settings.series_book_view) this.s.book_view_default = settings.series_book_view;
+      // unless its library says how
+      if (this.s && this.s.book_view_from !== "plugin" && settings.series_book_view) this.s.book_view_default = settings.series_book_view;
       // …and the bookshelf's look: the shelf redraws (and paints its wood) for a new height or wood
       const look = Bookcase.look(settings);
       if (JSON.stringify(look) !== JSON.stringify(this.bookshelf)) this.bookshelf = look;
@@ -240,9 +242,9 @@ function seriesController() {
       if (fresh) this.s.direction = fresh.direction;
       toast(t("Reading mode: {mode}", { mode: this.readerModeLabel }));
     },
-    /* ---- how the books show: "grid", "list" or "shelf" (#337), each person's own per series ---- */
+    /* ---- how the books show: "grid", "list", "shelf" (#337) or "pages", each person's own per series ---- */
     get bookView() { return this.s?.book_view || this.s?.book_view_default || "grid"; },
-    // the default view (Settings → Display) clears the series' own, so it follows the setting again
+    // the default view (its library's, else Settings → Display) clears the series' own, so it follows the setting again
     async setBookView(v) {  // at once, saved in the background
       const s = this.s;
       if (!s || v === this.bookView) return;

@@ -367,7 +367,8 @@ document.addEventListener("alpine:init", () => {
   });
 
   let lastView = null, libraryScroll = 0, homeScroll = 0;
-  history.scrollRestoration = "manual";  // we restore the library's and Home's positions ourselves
+  let seriesPlace = { id: null, y: 0 };  // the series the reader was opened from, and where on its page
+  history.scrollRestoration = "manual";  // we restore the pages' positions ourselves
   function route() {
     const app = Alpine.store("app");
     const [path, query] = location.hash.slice(1).split("?");
@@ -407,7 +408,11 @@ document.addEventListener("alpine:init", () => {
     if (view !== lastView || newId !== app.id || ((view === "settings" || view === "p") && newSub !== app.sub)) {
       if (lastView === "library") libraryScroll = scrollY;
       if (lastView === "home") homeScroll = scrollY;  // back from a series opened on Home: the same row
-      scrollTarget = view === "library" ? libraryScroll : view === "home" ? homeScroll : 0;
+      // opened from elsewhere (Home, Continue, a link): no series page to go back to where it was
+      if (view === "read" && lastView !== "read") seriesPlace = lastView === "series" ? { id: app.id, y: scrollY } : { id: null, y: 0 };
+      const fromReader = view === "series" && lastView === "read" && seriesPlace.id === newId;  // the same book or page
+      if (view === "series" && !fromReader) Alpine.store("series").visits++;
+      scrollTarget = view === "library" ? libraryScroll : view === "home" ? homeScroll : fromReader ? seriesPlace.y : 0;
     }
     // a series opened from another page can go back to it; one opened directly (link, fresh tab) has
     // nowhere to go back to. Coming back from the reader or switching tabs keeps what it was.
