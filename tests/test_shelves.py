@@ -526,7 +526,7 @@ def test_a_library_has_its_own_metadata_sources(client, comics, searches):
         s.match_status = "unmatched"
         assert service.auto_match(db, s) is False
         assert searched == ["mangaupdates"]
-        assert service.auto_match(db, s, "anilist") is None and searched == ["mangaupdates"]
+        assert service.auto_match(db, s, frozenset({"anilist"})) is None and searched == ["mangaupdates"]
         manga = db.query(Series).filter(Series.library_id != comics).first()
         assert manga is not None
         assert [p.id for p in service.ordered_providers(db, manga)] == every  # the other library's: as before
@@ -630,7 +630,7 @@ def test_sources_taken_away_during_a_search(client, comics, searches, monkeypatc
     monkeypatch.setattr(anilist, "search", search)
     with SessionLocal() as db:
         s = db.get_one(Series, one)
-        assert service.auto_match(db, s, "anilist") is None
+        assert service.auto_match(db, s, frozenset({"anilist"})) is None
         db.commit()
     with SessionLocal() as db:
         s = db.get_one(Series, one)

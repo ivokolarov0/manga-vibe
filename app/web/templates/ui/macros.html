@@ -240,6 +240,13 @@
 {% macro search_again() -%}
 <h3>{{ t("Search for metadata again") }}</h3>
 <p class="muted">{{ t("For example after turning on another source. Matched series keep their match, the source only adds to it. Those set to “Don't match” are left out.") }}</p>
+<div class="search-again-sources" role="group" aria-label="{{ t('Sources') }}" x-show="searchSources.length > 1">
+  <span class="search-again-label">{{ t("Sources") }}</span>
+  <template x-for="p in searchSources" :key="p.id">
+    <label><input type="checkbox" :value="p.id" x-model="searchWith"> <span x-text="p.name"></span></label>
+  </template>
+  <small x-text="searchPicked.length ? t('Only the ticked ones are searched, in order') : t('None ticked: all are searched, in order')"></small>
+</div>
 <div class="search-again-fields">
   <div class="field" x-field x-show="searchLibraries.length">
     <label>{{ t("Library") }}</label>
@@ -250,18 +257,10 @@
     </select>
   </div>
   <div class="field" x-field>
-    <label>{{ t("Source") }}</label>
-    <select x-model="searchWith"
-            x-effect="if (adminLoaded && searchWith && !searchSources.some((p) => p.id === searchWith)) searchWith = ''">
-      <option value="">{{ t("All sources, in order") }}</option>
-      <template x-for="p in searchSources" :key="p.id"><option :value="p.id" x-text="p.name"></option></template>
-    </select>
-  </div>
-  <div class="field" x-field>
     <label>{{ t("Series") }}</label>
     <select x-model="searchSeries">
       <option value="unmatched">{{ t("Without a match") }}</option>
-      <option value="missing" x-text="searchWith ? t('Missing {source}', { source: searchSources.find((p) => p.id === searchWith)?.name || '' }) : t('Missing any source')"></option>
+      <option value="missing" x-text="searchMissing"></option>
       <option value="all">{{ t("All series") }}</option>
     </select>
   </div>

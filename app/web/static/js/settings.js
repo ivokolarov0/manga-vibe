@@ -213,7 +213,13 @@ function settingsView() {
     get safe() { return Alpine.store("app").safe; },
     scan: {}, scanText: "", scanTimer: null, metaText: "", timers: [],
     metaWorking: false, metaTimer: null, searchingAgain: false, stoppingMeta: false,  // pollMeta(), searchAgain(), stopMeta()
-    searchWith: "",  // the source searchAgain() searches ("": all of them, in their order)
+    searchWith: [],  // the ids of the sources ticked for searchAgain()
+    // ...the ones of them it searches (none: all of them, in their order): not those the picked library doesn't use
+    get searchPicked() { return this.searchSources.filter((p) => this.searchWith.includes(p.id)); },
+    get searchMissing() {
+      const [one, more] = this.searchPicked;
+      return more ? t("Missing at least one of these sources") : one ? t("Missing {source}", { source: one.name }) : t("Missing any source");
+    },
     // the ones to pick from: with a library picked, that library's, in its order (#650)
     get searchSources() {
       const all = this.providers.filter((p) => p.enabled);
@@ -1187,13 +1193,13 @@ function settingsView() {
       if (this.searchingAgain) return;
       this.searchingAgain = true;
       try {
-        const one = this.searchSources.find((p) => p.id === this.searchWith);
+        const picked = this.searchPicked;
         const library = this.searchLibraries.find((l) => String(l.id) === this.searchIn);
         const r = await api("/api/metadata/search-again",
-          { method: "POST", body: { provider: one?.id || null, library: library?.id ?? null, series: this.searchSeries } });
+          { method: "POST", body: { providers: picked.map((p) => p.id), library: library?.id ?? null, series: this.searchSeries } });
         const matchedToo = this.searchSeries !== "unmatched";
         await this.pollMeta();
-        toast([library?.name, r.queued && one ? tn("Searching {source} for {n} series", "Searching {source} for {n} series", r.queued, { source: one.name })
+        toast([library?.name, r.queued && picked.length ? tn("Searching {source} for {n} series", "Searching {source} for {n} series", r.queued, { source: new Intl.ListFormat(LANG, { type: "conjunction" }).format(picked.map((p) => p.name)) })
           : r.queued ? tn("Searching again for {n} series", "Searching again for {n} series", r.queued)
           : r.waiting ? (matchedToo ? t("These series are waiting to be searched already")
             : t("Every series without a match is waiting to be searched already"))

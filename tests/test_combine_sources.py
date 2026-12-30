@@ -393,7 +393,8 @@ def test_all_sources_with_one_down_or_refusing(client, alone, idle_worker, monke
     assert idle_worker.status["refused"] == ["Turn it on first"]
 
 
-def test_the_worker_puts_off_only_the_source_that_is_down(client, alone, idle_worker, monkeypatch):
+@pytest.mark.parametrize(("result", "kind"), [("later", "look-up"), ("search-later", "search-again")])
+def test_the_worker_puts_off_only_the_source_that_is_down(client, alone, idle_worker, monkeypatch, result, kind):
     class Done(Exception):
         pass
 
@@ -403,13 +404,69 @@ def test_the_worker_puts_off_only_the_source_that_is_down(client, alone, idle_wo
         put_off.append((kind, sid))
         raise Done  # ends the worker's loop
 
-    monkeypatch.setattr(idle_worker, "_handle", lambda *a: "later:mangabaka")
+    monkeypatch.setattr(idle_worker, "_handle", lambda *a: f"{result}:mangabaka")
     monkeypatch.setattr(idle_worker, "_put_off_job", note)
     monkeypatch.setattr(service.http, "run_in_background", lambda: None)
-    idle_worker.enqueue("look-up", alone)
+    idle_worker.enqueue(kind, alone)
     with pytest.raises(Done):
         idle_worker._run()
-    assert put_off == [("look-up:mangabaka", alone)]
+    assert put_off == [(f"{kind}:mangabaka", alone)]
+
+
+def ask_in(client, series, *providers):
+    r = client.post(URL, json={"providers": providers, "series": series})
+    assert r.status_code == 200, r.text
+    return r.json()["queued"]
+
+
+def test_several_sources_can_be_picked(client, alone, idle_worker):
+    """A matched series is asked for when it misses one of them; the ones that are down are asked later."""
+    client.post(f"/api/series/{alone}/match", json=ANILIST)  # MangaBaka is down
+    assert ask_in(client, "missing", "anilist", "mangaupdates") == 0
+    assert ask_in(client, "missing", "mangaupdates", "mangabaka") == 1
+    assert ask_in(client, "missing", "mangabaka", "mangaupdates") == 0  # the same search, waiting already
+    assert list(idle_worker._q.queue) == [("look-up:mangabaka,mangaupdates", alone)]
+    assert client.post(URL, json={"providers": ["anilist", "gone"]}).status_code == 400
+
+    service._down_until.clear()
+    assert idle_worker._handle("look-up:mangabaka,mangaupdates", alone) == "later:mangabaka"
+    state["mb_up"] = True
+    service._down_until.clear()
+    assert idle_worker._handle("look-up:gone,mangabaka", alone) is None  # one was switched off meanwhile
+    s = client.get(f"/api/series/{alone}").json()
+    assert others(s) == [("mangaupdates", MU_ID), ("mangabaka", "10776")]
+
+
+def test_only_the_picked_sources_are_searched_for_a_match(client, alone, idle_worker):
+    client.post(f"/api/series/{alone}/unmatch")
+    state["mb_up"] = True
+    service._down_until.clear()
+    state["calls"].clear()
+    assert idle_worker._handle("search-again:anilist,mangabaka", alone) is None
+    s = client.get(f"/api/series/{alone}").json()
+    assert s["metadata_source"]["provider"] == "anilist" and others(s) == [("mangabaka", "10776")]
+    assert "api.mangaupdates.com" not in state["calls"]
+
+
+def test_a_picked_source_that_is_down_is_searched_later(client, alone, idle_worker, monkeypatch):
+    """By itself, whether the others found a match or not. All of them down: the whole search waits."""
+    client.post(f"/api/series/{alone}/unmatch")
+    service._down_until.clear()
+    monkeypatch.setitem(state, "anilist_up", False)
+    job = "search-again:anilist,mangabaka"
+    assert idle_worker._handle(job, alone) == "down"
+    idle_worker._put_off_job(job, alone, idle_worker._generation)
+    assert idle_worker.status["put_off"]["sources"] == ["anilist", "mangabaka"]
+
+    mu = service.provider("mangaupdates")
+    assert mu is not None
+    with monkeypatch.context() as m:
+        m.setattr(mu, "search", lambda *a: [])
+        assert idle_worker._handle("search-again:mangabaka,mangaupdates", alone) == "search-later:mangabaka"
+    assert idle_worker._handle("search-again:mangabaka,mangaupdates", alone) == "later:mangabaka"
+    s = client.get(f"/api/series/{alone}").json()
+    assert s["metadata_source"]["provider"] == "mangaupdates"
+    assert not s["metadata_source"].get("retry_primary")  # the main source wasn't one of those picked
 
 
 def test_an_id_of_an_entry_that_is_gone(client, alone, idle_worker, monkeypatch):
