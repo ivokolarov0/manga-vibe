@@ -36,7 +36,7 @@
                         </div>
                         <div class="btn-row">
                           <a class="btn small" :href="'#/series/' + m.series_id">{{ t("Open") }}</a>
-                          <button class="btn small" :disabled="rowBusy(m)" @click="fix(m)">{{ t("Fix match…") }}</button>
+                          <button class="btn small" :class="{ disabled: isFixing(m) }" :disabled="rowBusy(m) && !isFixing(m)" :aria-disabled="String(rowBusy(m))" @click="fix(m)">{{ t("Fix match…") }}</button>
                           {{ delete_series("m") }}
                         </div>
                       </div>

@@ -5,7 +5,7 @@ const fs = require("node:fs");
 
 const src = fs.readFileSync(process.argv[2], "utf8");
 
-const app = { admin: true, showIgnored: false, att: null, attPage: null, picks: [], picksLeft: [] };
+const app = { admin: true, showIgnored: false, att: null, attPage: null, picks: [], picksLeft: [], fixing: [] };
 const location = {
   set hash(h) { go(h); },
   replace(h) { go(h); },

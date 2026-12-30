@@ -5,6 +5,7 @@ const fs = require("node:fs");
 
 const src = fs.readFileSync(process.argv[2], "utf8");
 const asked = [], said = [], dropped = [];
+let refreshing = Promise.resolve();  // the lists' answer
 let deaf = false;  // the next requests answer although they were aborted, as one whose answer just came does
 // a request answered by hand; an aborted one fails, as fetch does
 const api = (url, opts = {}) => new Promise((ok, no) => {
@@ -14,10 +15,10 @@ const api = (url, opts = {}) => new Promise((ok, no) => {
 const { fixMatch } = new Function("api", "t", "toast", "scoreCls", "creatorsText", "countText", "dataChanged", "refreshAttentionCount",
   "dropAttentionRows",
   `${src}; return { fixMatch };`)(api, (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v?.[k]), (m) => said.push(m), null,
-  (c) => c.map((p) => p.name).join(), () => "", () => {}, () => {}, (ids) => dropped.push(...ids));
+  (c) => c.map((p) => p.name).join(), () => "", () => {}, () => refreshing, (ids) => dropped.push(...ids));
 
 const source = (id, available = true) => ({ id, available });
-const app = { fix: { open: false }, providers: [], providerName: (id) => id };
+const app = { fix: { open: false }, fixing: [], providers: [], providerName: (id) => id };
 const view = fixMatch();
 view.$store = { app };
 let opened;
@@ -139,17 +140,46 @@ const load = async ([s, providers], id, name) => { s.ok(series(id, name)); provi
   assert.deepEqual([use.url, use.body, view.busy], ["/api/series/1/match", { provider: "a", provider_id: "x" }, "x"]);
   close();
   await load(open(2, () => told.push(2)), 2);
-  assert.equal(view.busy, false);
+  assert.deepEqual([view.busy, app.fixing], [false, [1]]);  // still being matched, for its row in the list
   last().ok(found("z"));
   await settle();
   view.add(view.results[0]);
   use.ok({});
   await settle();
   assert.deepEqual([told, app.fix.open, view.busy, said.at(-1)], [[1], true, "add:z", "Matched: x"]);
-  assert.deepEqual([last().method, last().url], ["PUT", "/api/series/2/sources/a"]);
+  assert.deepEqual([last().method, last().url, app.fixing], ["PUT", "/api/series/2/sources/a", []]);
   last().no(new Error("no"));
   await settle();
   assert.deepEqual([told, app.fix.open, view.busy, said.at(-1)], [[1], true, false, "no"]);
+  view.use(view.results[0]);
+  assert.deepEqual(app.fixing, [2]);
+  last().no(new Error("no"));
+  await settle();
+  assert.deepEqual(app.fixing, []);
+
+  // two matches of one series, and something else in between: it's matching until the last one is done
+  view.use(view.results[0]);
+  const one = last();
+  view.post("sources/x", "Something else");
+  last().no(new Error("no"));
+  await settle();
+  assert.deepEqual(app.fixing, [2]);
+  view.use(view.results[0]);
+  last().no(new Error("no"));
+  await settle();
+  assert.deepEqual(app.fixing, [2]);
+  let listed;
+  refreshing = new Promise((done) => { listed = done; });
+  one.ok({});
+  await settle();
+  assert.deepEqual([app.fixing, app.fix.open], [[2], false]);  // until the lists are here
+  listed();
+  await settle();
+  assert.deepEqual(app.fixing, []);
+  dropped.length = told.length = 0;
+  dropped.push(1);
+  told.push(1);
+  await load(open(2, () => told.push(2)), 2);
   view.post("unmatch", "Metadata removed");
   last().ok({});
   await settle();

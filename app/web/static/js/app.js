@@ -291,6 +291,7 @@ document.addEventListener("alpine:init", () => {
     attLoading: false,   // they're on their way
     attError: "",        // why they couldn't be loaded (Needs attention says so while its page isn't here)
     picks: [],           // the series being matched one after another ("Use"): GET /api/metadata/picks (loadPicks())
+    fixing: [],          // the ids of the series Fix match is matching now: it goes on when its dialog is closed
     picksLeft: [],       // the ones just done, until their rows are gone
     showIgnored: false,
     sub: null,           // second part of the route, e.g. "display" in #/settings/display

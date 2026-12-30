@@ -238,7 +238,10 @@ function attentionView() {
       return p && (!c || (p.provider === c.provider && p.provider_id === c.provider_id)) ? p : null;
     },
     isWaiting(x, c) { return this.pickOf(x, c)?.state === "waiting"; },
-    isMatching(x, c) { return this.pickOf(x, c)?.state === "matching"; },
+    // without c: also when it's Fix match that is matching it
+    isMatching(x, c) { return this.pickOf(x, c)?.state === "matching" || (!c && this.isFixing(x)); },
+    // what the row says while its series is matched, or waits for that: green with a check mark (.matching)
+    matchText(x) { return this.isMatching(x) ? t("Matching…") : this.isWaiting(x) ? t("Waiting…") : ""; },
     pickLabel(x, c) {
       return this.isMatching(x, c) ? t("Matching…") : this.isWaiting(x, c) ? t("Waiting…")
         : this.pickOf(x, c) ? t("Try again") : t("Use");
@@ -257,7 +260,10 @@ function attentionView() {
       if (this.open) loadPicks().catch(() => {});  // picked before a reload, or in another tab
       this.$watch("open", (open) => { if (open) loadPicks().catch(() => {}); });
     },
-    fix(x) { this.$store.app.openFix(x.series_id); },  // it loads the list again by itself
+    // Fix match's own button keeps the focus its dialog gives back when it's closed meanwhile: aria-disabled, and
+    // nothing happens here
+    isFixing(x) { return this.$store.app.fixing.includes(x.series_id); },
+    fix(x) { if (!this.rowBusy(x)) this.$store.app.openFix(x.series_id); },  // it loads the list again by itself
     sharedLabel(g) { return t("Same {ids}", { ids: g.shared.map((x) => `${ID_NAMES[x.site] || x.site} #${x.id}`).join(", ") }); },
     async dontMatch(x) {
       await api(`/api/series/${x.series_id}/ignore-match`, { method: "POST" });
