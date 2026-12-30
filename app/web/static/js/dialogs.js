@@ -5,8 +5,10 @@
 
 function fixMatch() {
   const LOOK_UP = 10;  // the most results whose authors are asked for one by one
-  let seq = 0;         // of the searches: an older one's authors aren't asked for any more
-  const known = {};    // the authors that were, by "source:id"
+  let seq = 0;         // of the searches: only the newest one's answer counts
+  let running = null;  // the newest search's AbortController
+  let opening = 0;     // of the dialog: what was pressed in an earlier one doesn't touch the one open now
+  const known = {};    // the authors that were (promises), by "source:id": asked for once, also by a newer search
   return {
     s: null, provider: null, q: "", results: null, error: "", searching: false, url: "", busy: false,
     // the sources of its library (all of them unless the owner picked some); a pasted link can be any source's
@@ -29,28 +31,41 @@ function fixMatch() {
       if (!c.creators) return "";
       return c.creators.length ? t("Author: {names}", { names: creatorsText(c.creators) }) : t("Author unknown");
     },
-    // the authors of the results that came without them (MangaUpdates): a request for each, one after another
+    // the authors of the results that came without them (MangaUpdates): a request for each, one after another. One that
+    // failed leaves the line out: "unknown" is only for an entry without any
     async lookUpCreators(provider) {
       const mine = seq, waiting = this.results.filter((c) => !c.creators).slice(0, LOOK_UP);
       waiting.forEach((c) => { c.asking = true; });
-      let failed = false;
+      let down = false;
       for (const c of waiting) {
         const key = `${provider}:${c.provider_id}`;
-        if (!known[key] && !failed) {
-          try {
-            known[key] = await api(`/api/metadata/creators?${new URLSearchParams({ provider, provider_id: c.provider_id })}`);
-          } catch (e) { failed = e.status === 503 || !e.status; }  // the site is down: the rest aren't asked for
+        let creators = null;
+        if (known[key] || !down) {
+          known[key] ||= api(`/api/metadata/creators?${new URLSearchParams({ provider, provider_id: c.provider_id })}`);
+          try { creators = await known[key]; } catch (e) {
+            delete known[key];
+            down = e.status === 503 || !e.status;  // the rest aren't asked for
+          }
         }
-        if (mine !== seq || !this.$store.app.fix.open) return;
-        Object.assign(c, { creators: known[key] || [], asking: false });
+        if (mine !== seq) return;
+        Object.assign(c, { creators, asking: false });
       }
     },
     init() {
-      this.$watch("$store.app.fix.open", (open) => open && this.start());
+      this.$watch("$store.app.fix.open", (open) => (open ? this.start() : this.stopSearch()));
+    },
+    // drop the search under way: its answer, or error, doesn't show up later over a newer one's or another series'
+    stopSearch() {
+      seq++;
+      running?.abort();
+      running = null;
+      this.searching = false;
     },
     async start() {
-      Object.assign(this, { s: null, results: null, error: "", url: "", noCover: false });
-      const id = this.$store.app.fix.seriesId, still = () => this.$store.app.fix.open && this.$store.app.fix.seriesId === id;
+      this.stopSearch();
+      opening++;
+      Object.assign(this, { s: null, results: null, error: "", url: "", noCover: false, busy: false });
+      const id = this.$store.app.fix.seriesId, mine = seq, still = () => mine === seq;  // closing it counts too
       let s, providers;
       try {
         [s, providers] = await Promise.all([api(`/api/series/${id}`), api("/api/providers")]);
@@ -60,7 +75,7 @@ function fixMatch() {
         this.close();  // not "Loading…" for ever
         return;
       }
-      if (!still()) return;  // closed, or opened for another series meanwhile
+      if (!still()) return;  // closed, or opened again meanwhile
       this.$store.app.providers = providers;
       this.s = s;
       this.q = s.search_name || s.folder_name;  // as automatic matching searches it
@@ -68,41 +83,56 @@ function fixMatch() {
       if (this.provider) this.search();
     },
     close() { this.$store.app.fix.open = false; },
-    done(msg) {
+    // a request that changes the series' match; then the dialog closes, unless it was opened again meanwhile. `busy`:
+    // which button shows the spinner
+    async change(busy, path, opts, msg) {
+      const mine = opening, { onDone } = this.$store.app.fix;
+      if (busy) this.busy = busy;
+      try {
+        await api(`/api/series/${this.s.id}/${path}`, opts);
+      } catch (e) {
+        toast(e.message, 6000, "error");
+        return;
+      } finally { if (busy && mine === opening) this.busy = false; }
       toast(msg);
-      const cb = this.$store.app.fix.onDone;
-      this.close();
+      if (mine === opening) this.close();
       dataChanged("series");
       refreshAttentionCount();
-      cb?.();
+      onDone?.();
     },
-    setProvider(id) { this.provider = id; this.search(); },
+    setProvider(id) {
+      if (id !== this.provider) this.results = null;  // the other source's: Use would take their ids for this one's
+      this.provider = id;
+      this.search();
+    },
     async search(fallback = true) {
-      const mine = ++seq, provider = this.provider;
+      this.stopSearch();  // pressed again: the one before is dropped
+      const mine = seq, provider = this.provider, { signal } = (running = new AbortController());
       this.searching = true;
       this.error = "";
       try {
-        this.results = await api(`/api/series/${this.s.id}/match/search`, { method: "POST", body: { query: this.q, provider } });
-        if (mine === seq) this.lookUpCreators(provider);
+        const results = await api(`/api/series/${this.s.id}/match/search`, { method: "POST", body: { query: this.q, provider }, signal });
+        if (mine !== seq) return;
+        this.results = results;
+        this.lookUpCreators(provider);
       } catch (e) {
+        if (mine !== seq) return;
         this.results = null;
         this.error = e.message;
         // provider offline (e.g. AniList down): try the next one once
-        const other = this.sources.find((p) => p.id !== this.provider);
-        if (fallback && e.status === 503 && other) {  // the message is in the page's language: not by its words
-          this.$store.app.providers = await api("/api/providers");
-          this.provider = other.id;
-          this.searching = false;
+        if (fallback && e.status === 503 && this.sources.length > 1) {  // the message is in the page's language: not by its words
+          const providers = await api("/api/providers", { signal }).catch(() => null);
+          if (mine !== seq) return;
+          if (providers) this.$store.app.providers = providers;
+          const others = this.sources.filter((p) => p.id !== provider);
+          this.provider = (others.find((p) => p.available) || others[0]).id;
           return this.search(false);
         }
-      } finally { this.searching = false; }
+      } finally { if (mine === seq) this.searching = false; }
     },
-    async use(c) {
-      this.busy = c.provider_id;  // which "Use" shows the spinner
-      try {
-        await api(`/api/series/${this.s.id}/match`, { method: "POST", body: { provider: this.provider, provider_id: c.provider_id } });
-        this.done(t("Matched: {title}", { title: c.title }));
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+    use(c) {
+      return this.change(c.provider_id, "match", { method: "POST", body: { provider: this.provider, provider_id: c.provider_id } },
+        t("Matched: {title}", { title: c.title }));
     },
     // whether a result can join the metadata the series has: from another source than the main one, and not in it yet
     canAdd(c) {
@@ -110,34 +140,19 @@ function fixMatch() {
       return !!main && main.provider !== this.provider
         && !(this.s.other_sources || []).some((o) => o.provider === this.provider && o.id === c.provider_id);
     },
-    async add(c) {
-      this.busy = `add:${c.provider_id}`;
-      const name = this.$store.app.providerName(this.provider);
-      try {
-        await api(`/api/series/${this.s.id}/sources/${encodeURIComponent(this.provider)}`, { method: "PUT", body: { provider_id: c.provider_id } });
-        this.done(t("Added {name}", { name }));
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+    add(c) {
+      return this.change(`add:${c.provider_id}`, `sources/${encodeURIComponent(this.provider)}`,
+        { method: "PUT", body: { provider_id: c.provider_id } }, t("Added {name}", { name: this.$store.app.providerName(this.provider) }));
     },
-    async takeAway(o) {  // one of s.other_sources
-      this.busy = `remove:${o.provider}`;
-      const name = this.$store.app.providerName(o.provider);
-      try {
-        await api(`/api/series/${this.s.id}/sources/${encodeURIComponent(o.provider)}`, { method: "DELETE" });
-        this.done(t("Removed {name}", { name }));
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+    takeAway(o) {  // one of s.other_sources
+      return this.change(`remove:${o.provider}`, `sources/${encodeURIComponent(o.provider)}`, { method: "DELETE" },
+        t("Removed {name}", { name: this.$store.app.providerName(o.provider) }));
     },
     async applyUrl() {
       if (this.busy) return;
-      this.busy = "url";
-      try {
-        await api(`/api/series/${this.s.id}/match`, { method: "POST", body: { url: this.url.trim() } });
-        this.done(t("Matched"));
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.busy = false; }
+      await this.change("url", "match", { method: "POST", body: { url: this.url.trim() } }, t("Matched"));
     },
-    async post(path, msg) {
-      try { await api(`/api/series/${this.s.id}/${path}`, { method: "POST" }); this.done(msg); }
-      catch (e) { toast(e.message, 6000, "error"); }
-    },
+    post(path, msg) { return this.change("", path, { method: "POST" }, msg); },
     scoreCls,
   };
 }
