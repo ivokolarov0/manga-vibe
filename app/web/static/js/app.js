@@ -185,6 +185,13 @@ function countText({ volumes, chapters, books, unnumbered, pages }) {
   return out.filter(Boolean).join(" · ") || (books ? tn("{n} book", "{n} books", books) : "");  // one text book
 }
 
+// Who made a series or a search result, to compare them when matching: "Kentaro Miura, Studio Gaga (Artist)". The
+// role only of who did one of the two, the story or the art. `creators`: the API's, only the writers and artists
+function creatorsText(creators) {
+  const both = (roles) => roles.length > 1 || /^story (&|and) art$/i.test(roles[0]);
+  return (creators || []).map((a) => a.name + (a.roles.length && !both(a.roles) ? ` (${a.roles[0]})` : "")).join(", ");
+}
+
 // The edition the volumes count against, when it isn't the regular one: "Kanzenban · 18 volumes (regular: 27)"
 function editionText(c) {
   const e = c?.edition;

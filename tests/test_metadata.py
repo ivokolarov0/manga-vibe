@@ -559,6 +559,7 @@ def test_ambiguous_goes_to_needs_attention_then_fix(client):
     att = client.get("/api/attention").json()
     item = next(m for m in att["matches"] if m["series_id"] == sid)
     assert item["candidates"][0]["title"] == "Hanako-kun"
+    assert [p["name"] for p in item["candidates"][0]["creators"]] == ["Hisamu Oto"]
     assert (item["candidates"][0]["volumes"], item["candidates"][0]["chapters"]) == (
         HANA_AL["volumes"],
         HANA_AL["chapters"],
@@ -614,6 +615,7 @@ def test_a_results_pages(client, monkeypatch):
     assert p is not None
     monkeypatch.setattr(p, "search", lambda ctx, query, year=None: [Candidate("1", "Hana to Akuma", pages=24)])
     [c] = client.post(f"/api/series/{hana(client)}/match/search", json={"query": "hana to akuma"}).json()
+    assert c["creators"] is None  # the search didn't say
     assert (c["pages"], c["volumes"], c["chapters"]) == (24, None, None)
 
 
@@ -626,6 +628,15 @@ def test_search_unmatch_ignore(client):
     ).json()
     assert mu[0]["provider_id"] == "39643425366"
     assert res[0]["pages"] is None and mu[0]["pages"] is None  # they don't say
+    assert res[0]["creators"] == [{"name": "Hisamu Oto", "roles": ["Story & Art"]}]
+    assert mu[0]["creators"] is None  # MangaUpdates only says so of one entry
+    entry = {"provider": "mangaupdates", "provider_id": mu[0]["provider_id"]}
+    assert client.get("/api/metadata/creators", params=entry).json() == [
+        {"name": "OTO Hisamu", "roles": ["Author", "Artist"]}
+    ]
+    assert client.get("/api/metadata/creators", params={**entry, "provider": "gone"}).status_code == 400
+    state["mu_up"] = False
+    assert client.get("/api/metadata/creators", params=entry).status_code == 503
     state["anilist_up"] = False
     assert client.post(f"/api/series/{sid}/match/search", json={"query": "x"}).status_code == 503
     client.post(f"/api/series/{sid}/ignore-match")
