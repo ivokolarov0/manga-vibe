@@ -1720,6 +1720,42 @@
     }
   }
 
+  /* what's replaced in names before they're searched: Find, Replace with, its tick box and Remove in a row */
+  .name-rule {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 12px;
+
+    & .name-rule-regex {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      font-size: 14px;
+    }
+
+    & .iconbtn {
+      width: 40px;
+      height: 40px;
+    }
+
+    @media (max-width: 599.98px) {
+      grid-template-columns: 1fr auto;
+
+      & .field {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .name-rules-buttons {
+    display: flex;
+    gap: 12px;
+    margin: 12px 0 8px;
+  }
+
   /* folder picker */
   .folder-path {
     padding: 8px 10px;

@@ -305,6 +305,10 @@ msgstr ""
 msgid "Add a library folder"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Add a line"
+msgstr ""
+
 #: app/web/templates/settings/menu.html app/web/templates/sheets/menu.html
 msgid "Add a link"
 msgstr ""
@@ -2143,6 +2147,10 @@ msgstr ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Filter, {n} on"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Find"
 msgstr ""
 
 #: app/web/templates/sheets/library.html
@@ -4163,7 +4171,7 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
-#: app/web/static/js/settings-parts.js
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/static/js/settings-parts.js
 msgid "Nothing"
 msgstr ""
 
@@ -4417,6 +4425,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/api.py
 msgid "Only for a library with a password"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Only for the search: no file or folder is renamed. The lines are used from top to bottom, capitals don't matter. _ becomes a space and [ ] and ( ) are left out anyway."
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
@@ -5221,6 +5233,10 @@ msgstr ""
 msgid "regular"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Regular expression"
+msgstr ""
+
 #: app/web/templates/settings/plugin.html
 msgid "Release to install"
 msgstr ""
@@ -5241,7 +5257,7 @@ msgstr ""
 msgid "Reload the page to see the change ({error})"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/reader.js app/web/static/js/settings-parts.js app/web/templates/settings/menu.html app/web/templates/settings/plugins.html
+#: app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-display.html app/plugins/builtin/settings_pages/templates/views/settings-library.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/plugins/builtin/settings_pages/templates/views/settings-reader.html app/web/static/js/reader.js app/web/static/js/settings-parts.js app/web/templates/settings/menu.html app/web/templates/settings/plugins.html
 msgid "Remove"
 msgstr ""
 
@@ -5381,6 +5397,26 @@ msgstr ""
 msgid "Replace"
 msgstr ""
 
+#: app/metadata/names.py
+msgid "Replace before searching: a list of what to find and what to put there"
+msgstr ""
+
+#: app/metadata/names.py
+msgid "Replace before searching: at most {n} characters"
+msgstr ""
+
+#: app/metadata/names.py
+msgid "Replace before searching: at most {n} lines"
+msgstr ""
+
+#: app/metadata/names.py
+msgid "Replace before searching: every line needs something to find"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Replace in names before searching"
+msgstr ""
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "Replace the background"
 msgstr ""
@@ -5391,6 +5427,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Replace the picture"
+msgstr ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Replace with"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
@@ -5533,7 +5573,7 @@ msgstr ""
 msgid "Sample volume {n}"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/page.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html app/web/templates/sheets/menu.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-metadata.html app/web/templates/page.html app/web/templates/settings/bookshelf.html app/web/templates/settings/plugins.html app/web/templates/sheets/menu.html
 msgid "Save"
 msgstr ""
 
@@ -5619,6 +5659,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "Saved. Updates from private repos use it."
+msgstr ""
+
+#: app/web/static/js/settings.js
+msgid "Saved. Use Search again for the series that weren't found."
 msgstr ""
 
 #: app/web/static/js/dialogs.js
@@ -5762,6 +5806,10 @@ msgid "Searched again for the metadata of {n} series without a match in {library
 msgid_plural "Searched again for the metadata of {n} series without a match in {library}"
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Searched as: {name}"
+msgstr ""
 
 #: app/web/static/js/settings.js
 msgid "Searching again for {n} series"
@@ -7335,6 +7383,10 @@ msgstr ""
 msgid "Try automatic match again"
 msgstr ""
 
+#: app/plugins/builtin/settings_pages/templates/views/settings-metadata.html
+msgid "Try it with a folder's name"
+msgstr ""
+
 #: app/web/templates/settings/bookshelf.html
 msgid "Turn"
 msgstr ""
@@ -8783,6 +8835,14 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/series_page.js
 msgid "“{part}” isn’t a chapter range like 1-6"
+msgstr ""
+
+#: app/metadata/names.py
+msgid "“{pattern}” could take for ever: it has too many repeats or choices, or one inside another"
+msgstr ""
+
+#: app/metadata/names.py
+msgid "“{pattern}” isn't a valid regular expression: {error}"
 msgstr ""
 
 #: app/web/static/js/home.js

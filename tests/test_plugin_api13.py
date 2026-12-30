@@ -206,6 +206,7 @@ MCP_SETTINGS = [
     "auto_match",
     "match_threshold",
     "metadata_order",
+    "search_replace",
     "include_adult",
     "auto_update",
 ]

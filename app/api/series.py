@@ -49,7 +49,7 @@ from app import activity, bookcase, config, users, volume_lists
 from app.users import manage
 from app.db import get_db
 from app.direction import MODES, reading_direction
-from app.metadata import picks, service as metadata, worker as metadata_worker
+from app.metadata import names, picks, service as metadata, worker as metadata_worker
 from app.metadata.creators import ART_ROLES, creators
 from app.metadata.http import ProviderError, SearchRefused
 from app.models import Book, Library, Link, PluginField, Progress, Series, SeriesState, SeriesTag, Shelf, Tag
@@ -243,6 +243,7 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         **series_card(s, counts, lang),
         "length": series_lengths(db, [s])[s.id],  # what is here, whatever its match says
         "folder_name": s.folder_name,
+        "search_name": names.search_name(db, s.folder_name)[0],  # what the metadata sources are asked for
         "folder_path": s.folder_path if paths else None,
         "host_path": host_path(folder, s.folder_path) if paths else None,
         "is_file": is_file_series(db, s),  # folder_path is its one book file, not a folder (#628)
@@ -1012,6 +1013,22 @@ def search_metadata_again(request: Request, body: SearchAgainBody | None = None,
     return {"queued": queued, "waiting": waiting}
 
 
+class SearchNameBody(BaseModel):
+    name: str = Field(max_length=500)
+    rules: list[Any] | None = None  # the search_replace setting's; none: the saved ones
+
+
+@router.post("/metadata/search-name", dependencies=[manage])
+def search_name(body: SearchNameBody, db: Session = Depends(get_db)) -> dict:
+    """What a folder with this name is searched as, to try replacements out before they're saved."""
+    try:
+        rules = None if body.rules is None else names.clean_rules(body.rules)
+    except names.RuleError as e:
+        raise HTTPException(400, str(e)) from None
+    query, year = names.search_name(db, body.name, rules)
+    return {"query": query, "year": year}
+
+
 class SearchBody(BaseModel):
     query: str
     provider: str = "anilist"
@@ -1021,7 +1038,7 @@ class SearchBody(BaseModel):
 def match_search(series_id: int, body: SearchBody, db: Session = Depends(get_db)) -> list[dict]:
     s = get_or_404(db, Series, series_id)
     try:
-        return metadata.search(db, s, body.provider, body.query.strip() or s.folder_name)
+        return metadata.search(db, s, body.provider, body.query.strip() or names.search_name(db, s.folder_name)[0])
     except SearchRefused as e:  # not down: its own words say what to do
         raise HTTPException(409, e.message) from None
     except ProviderError as e:

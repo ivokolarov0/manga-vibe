@@ -124,6 +124,8 @@ DEFAULT_SETTINGS = {
     # the metadata sources' order (plugin ids, Settings → Metadata, #502): the first is the main source;
     # empty = AniList, MangaUpdates, then the others (app/metadata/service.py's ordered_providers)
     "metadata_order": [],
+    # replaced in a folder's name before it's searched: [{"find", "replace", "regex"}] (app/metadata/names.py)
+    "search_replace": [],
     "include_adult": False,  # include adult results from AniList
     "auto_update": True,  # check GitHub for a new version once a day
 }

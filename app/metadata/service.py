@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app import config
 from app.db import get_setting
 from app.i18n import t
-from app.metadata import combine, http, matcher, rating
+from app.metadata import combine, http, matcher, names, rating
 from app.metadata.creators import creators
 from app.models import Link, Series, SeriesMeta, SeriesSource, SeriesTag, Tag, lower_names
 from app.plugins import Candidate, Context, Plugin, manager as plugins
@@ -288,8 +288,8 @@ def _same_series(db: Session, series: Series, p: Plugin, data: dict, known: dict
     ({site: id}), else a confident match by title among those that don't name another."""
     locked = set(series.locked_fields or [])
     value = lambda f: getattr(series, f) if f in locked else data.get(f)  # as apply() leaves it
-    names = (value("title_romaji"), value("title_english"), value("title_native"), *(value("synonyms") or []))
-    titles = [x for x in names if x]
+    given = (value("title_romaji"), value("title_english"), value("title_native"), *(value("synonyms") or []))
+    titles = [x for x in given if x]
     if not titles:
         return None
     year = value("start_year")
@@ -358,8 +358,12 @@ def _blank(field: str) -> Any:
 def _without(people: list[dict], theirs: list[dict]) -> list[dict]:
     """These authors without the ones a source gave (`theirs`, in lower case). Its writers and artists go by name: a
     part of their role may have come from another source."""
-    names = {p["name"] for p in creators(theirs)}
-    return [x for x in people if x not in theirs and not (isinstance(x, dict) and str(x.get("name")).strip() in names)]
+    theirs_names = {p["name"] for p in creators(theirs)}
+    return [
+        x
+        for x in people
+        if x not in theirs and not (isinstance(x, dict) and str(x.get("name")).strip() in theirs_names)
+    ]
 
 
 def _forget_filled(series: Series, main: dict, other: dict) -> None:
@@ -698,7 +702,7 @@ def auto_match(db: Session, series: Series, only: str | None = None, refused: li
     `refused`: a list that gets the reasons of the sources that didn't want to search, whatever the others say."""
     if not uses(db, series, only):
         return None
-    query, year = matcher.clean_query(series.folder_name)
+    query, year = names.search_name(db, series.folder_name)
     threshold = int(get_setting(db, "match_threshold", 90))
     novel = _is_novel(db, series)
     found: dict[str, list[dict]] = {}  # by the sources that answered
@@ -756,7 +760,7 @@ def search(db: Session, series: Series, provider_id_name: str, query: str) -> li
     p = provider(provider_id_name)
     if p is None:
         raise ValueError(f"Unknown provider {provider_id_name}")
-    _, year = matcher.clean_query(series.folder_name)
+    _, year = names.search_name(db, series.folder_name)
     return [
         _candidate_dict(p.id, sc, c)
         for sc, c in _scored(p.search(Context(p, db), query, year), query, year, _is_novel(db, series))
@@ -956,7 +960,7 @@ def upgrade_to_primary(db: Session, series: Series) -> bool:
     if src.get("provider") == p.id:  # the owner made its fallback the main source meanwhile
         series.metadata_source = {k: v for k, v in src.items() if k != "retry_primary"}
         return False
-    query, year = matcher.clean_query(series.folder_name)
+    query, year = names.search_name(db, series.folder_name)
     scored = _scored(p.search(Context(p, db), query, year), query, year)  # raises ProviderError if still down
     best = matcher.pick(scored, int(get_setting(db, "match_threshold", 90)))
     if best is None:
