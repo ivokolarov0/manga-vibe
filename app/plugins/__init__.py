@@ -24,8 +24,8 @@ What a plugin can do:
 - its own UI:         `js` runs in the web app; `html` puts markup into the page's slots (see app/plugins/web.py);
                       `pages` are pages of its own outside Settings, at #/p/<key> (Plugin API 66)
 - the app's lists:    series_filter() narrows what a request sees; `middleware` guards every request;
-                      reading_mode(), metadata_sources(), metadata_order(), series_info(), on_start(),
-                      can_switch_off(), folder hooks
+                      reading_mode(), book_view(), metadata_sources(), metadata_order(), series_info(),
+                      on_start(), can_switch_off(), folder hooks
 - some libraries only: plugins_off() says which series a plugin leaves alone; `per_library` is what a plugin
                       says about itself (Plugin API 113)
 - assistants (MCP):   `mcp_tools` and run_mcp_tool() add tools to the MCP server (the Remote control
@@ -80,7 +80,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 123
+API_VERSION = 124
 # where a list shows, for place_filter() and visible_series(db, request, place) (Plugin API 116, #636): Continue
 # reading (its page and Home's row), Home's other rows, the library page (its filters and search too), reading stats
 PLACES = ("continue", "home", "library", "stats")
@@ -470,6 +470,12 @@ class Plugin:
         ("vertical", "the mode of Webtoons"). mode is paged or vertical; None: no opinion."""
         return None
 
+    def book_view(self, ctx: Context, series: Series, /) -> str | None:
+        """How a series' page shows its books for someone who picked no view for it: "grid", "list", "shelf" or
+        "pages" (every page as a small picture), e.g. its library's. None: no opinion (the person's Settings →
+        Display). The first plugin with an answer wins. Plugin API 124."""
+        return None
+
     def metadata_sources(self, ctx: Context, series: Series, /) -> list[str] | None:
         """The metadata sources (provider plugin ids) the app may search for a series by itself, e.g.
         ["mangaupdates"]; the order they're tried in is metadata_order()'s, not this list's. []: none, it isn't
@@ -765,6 +771,7 @@ _SERIES_PARTS = ("fields", "actions", "choices", "extra_fields", "book_actions",
 _SERIES_HOOKS = (
     "series_info",
     "reading_mode",
+    "book_view",
     "metadata_sources",
     "metadata_order",
     "book_neighbours",
@@ -1979,6 +1986,22 @@ class PluginManager:
                 continue
             if found:
                 return found
+        return None
+
+    def book_view(self, db: Session, series: Series) -> str | None:
+        """The books view from the first enabled plugin with a known one for this series, else None."""
+        from app.api.setting_rules import BOOK_VIEWS
+
+        for p in self._with_hook(db, "book_view", series.id):
+            try:
+                found = p.book_view(Context(p, db), series)
+            except Exception:
+                log.exception("Plugin %s failed in book_view", p.id)
+                continue
+            if found in BOOK_VIEWS:
+                return found
+            if found is not None:
+                log.warning("Plugin %s: book_view gave %r, not one of %s; left out", p.id, found, ", ".join(BOOK_VIEWS))
         return None
 
     def metadata_sources(self, db: Session, series: Series) -> list[str] | None:

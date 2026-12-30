@@ -176,6 +176,46 @@ def test_waiting_pages_dont_freeze_the_app(client):
     assert statuses == [200] * count
 
 
+def test_small_pictures_leave_room_for_the_page_being_read(client, monkeypatch):
+    """All pages (the series page) asks for every page as a small picture: the reader's page doesn't wait for them."""
+    import threading
+    from app.api import books
+
+    sid = series_by_name(client)["Hana to Akuma"]["id"]
+    book = client.get(f"/api/series/{sid}/books").json()[0]
+    url, count = f"/api/books/{book['id']}/pages", 8
+    go, make = threading.Event(), books._page_bytes
+
+    def slow(*args):
+        if args[5] == books.SMALL_WIDTH:
+            assert go.wait(30)
+        return make(*args)
+
+    monkeypatch.setattr(books, "_page_bytes", slow)
+    statuses = []
+    threads = [
+        threading.Thread(target=lambda n=n: statuses.append(client.get(f"{url}/{n}?w=200").status_code))
+        for n in range(count)
+    ]
+    try:
+        for t in threads:
+            t.start()
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:  # until all of them are being made or in line
+            st = books.SMALL_PICTURES.statistics()
+            if st.borrowed_tokens + st.tasks_waiting == count:
+                break
+            time.sleep(0.05)
+        t0 = time.monotonic()
+        assert client.get(f"{url}/2?w=640").status_code == 200
+        assert time.monotonic() - t0 < 10 and not statuses
+    finally:
+        go.set()
+        for t in threads:
+            t.join(60)
+    assert statuses == [200] * count
+
+
 def test_progress_and_continue_reading(client):
     sid = series_by_name(client)["Hana to Akuma"]["id"]
     books = client.get(f"/api/series/{sid}/books").json()

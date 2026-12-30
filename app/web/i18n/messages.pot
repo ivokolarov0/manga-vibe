@@ -194,7 +194,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: app/web/static/js/settings-parts.js
-msgid "A series shows its books this way unless you pick another view on its page"
+msgid "A series shows its books this way unless its library has a view of its own, or you pick another one on its page"
 msgstr ""
 
 #: app/plugins/builtin/dialogs/__init__.py
@@ -447,7 +447,7 @@ msgstr ""
 msgid "All of them are on, also ones you install later"
 msgstr ""
 
-#: app/web/static/js/keys.js app/web/static/js/reader.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/keys.js app/web/static/js/reader.js
 msgid "All pages"
 msgstr ""
 
@@ -1941,6 +1941,10 @@ msgstr ""
 msgid "Every file in the series folder, in reading order. Faded rows are older revisions or hidden. Use {edit} when a file name has the wrong number or holds several chapters: your numbers re-order the list. The files themselves are never changed."
 msgstr ""
 
+#: app/plugins/builtin/libraries/settings.html
+msgid "Every image is listed on the series page; a click starts reading there"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Every library is locked. Tap a tab above to unlock it."
 msgstr ""
@@ -2505,7 +2509,7 @@ msgstr ""
 msgid "Green"
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
 msgid "Grid"
 msgstr ""
 
@@ -2671,6 +2675,10 @@ msgstr ""
 
 #: app/web/static/js/settings-parts.js
 msgid "How the Shelf view stands its books: spines out, covers out or anything between. With a preview"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "How {name} shows books"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/web/templates/sheets/menu.html
@@ -3199,6 +3207,10 @@ msgstr ""
 msgid "Like its folder: {library}"
 msgstr ""
 
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "Like Settings → Display"
+msgstr ""
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Like Settings → Reader"
 msgstr ""
@@ -3215,7 +3227,7 @@ msgstr ""
 msgid "Links"
 msgstr ""
 
-#: app/api/menu.py app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
+#: app/api/menu.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
 msgid "List"
 msgstr ""
 
@@ -4337,6 +4349,10 @@ msgstr ""
 
 #: app/web/static/js/settings-parts.js
 msgid "On a keyboard: {key}"
+msgstr ""
+
+#: app/plugins/builtin/libraries/settings.html
+msgid "On a series page, unless another view is picked there"
 msgstr ""
 
 #: app/plugins/builtin/optimize/__init__.py
@@ -6099,7 +6115,7 @@ msgstr ""
 msgid "Share this look"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/settings-parts.js
 msgid "Shelf"
 msgstr ""
 
@@ -6129,6 +6145,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "Show all"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/settings.html
+msgid "Show books as"
 msgstr ""
 
 #: app/plugins/builtin/attention_lists/templates/attention/same.html
@@ -7507,7 +7527,7 @@ msgstr ""
 msgid "Unknown action"
 msgstr ""
 
-#: app/api/series.py
+#: app/api/series.py app/plugins/builtin/libraries/api.py
 msgid "Unknown books view"
 msgstr ""
 

@@ -2076,6 +2076,21 @@ per volume. Four steps, one PR each; the mockup the owner approved is linked in 
 - **The old per-browser choice (`series-book-view`) is no longer read**: a browser's single choice can't
   say which series it was for. The shelf's wood and missing-volume options stay per browser.
 
+### All pages: the images on the series page (Plugin API 124, migration 36)
+
+- **Picked for a whole library** (Settings → Libraries → Show books as, `shelf.book_view`, through the `book_view()` hook),
+  for libraries of galleries and art books. It goes before a person's Settings → Display; a view picked on a series
+  goes before both. It isn't a choice in Settings → Display: for every library at once it's rarely wanted.
+- **A series with several books has a part for each**, and only the book reading goes on in starts open: fifty chapters
+  stay a short page, and the server doesn't make thousands of pictures at once. A single book has no heading.
+- **A click reads from that image, also one before the place saved.** The place then moves there, like a bookmark's.
+- **Nothing new is stored**: the pictures are the reader's page grid's (`w=200`), in the page cache with its size limit.
+- **Back from the reader the series page is where it was left** (every view), with the same parts open: the images would
+  start from the top again. Opened from anywhere else it starts at the top, with the part reading goes on in.
+- **The page being read doesn't wait behind the small pictures** (`SMALL_PICTURES` in `app/api/books.py`): behind an HTTPS
+  proxy a browser asks for all of them at once. Letting the unfinished ones go in the browser when the reader opens was
+  tried and did nothing: the server made them all the same.
+
 ### Spine pictures (Plugin API 46, migration 23, step 3)
 
 - **What a spine shows**, from the first file of its volume: the book's own picture; else the cover the

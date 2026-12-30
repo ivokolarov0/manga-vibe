@@ -407,6 +407,10 @@ MangaVibe.onStart(() => {
     patch(s, body, msg) {
       return this.send(() => MV.api(`${API}/shelves/${s.id}`, { method: "PATCH", body }), msg);
     },
+    async setBookView(s, field) {
+      if (await this.patch(s, { book_view: field.value })) MV.changed("series");  // the one shown last loads again
+      else field.value = s.book_view || "default";
+    },
     /* the metadata sources its series are searched in: metadata_sources, null for all of them. `providers` is
        Settings' own list, in the general order; a library can have its own, metadata_order (null: the general) */
     get sources() { return this.providers.filter((p) => p.enabled); },

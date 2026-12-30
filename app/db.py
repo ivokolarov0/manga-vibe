@@ -202,6 +202,8 @@ MIGRATIONS = [
     lambda conn: add_columns(conn, {"shelf": {"hidden_from": "JSON", "unlock_minutes": "INTEGER"}}),
     # 35: genres, tags and authors in lower case, the ones that only differed in that put together
     lambda conn: lower_case_names(conn),
+    # 36: how a library's series show their books, e.g. all their pages
+    lambda conn: add_columns(conn, {"shelf": {"book_view": "VARCHAR"}}),
 ]
 
 

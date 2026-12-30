@@ -171,6 +171,12 @@ class Libraries(Plugin):
             return shelf.reader_mode, t("the mode of {library}", library=shelf.name)
         return None
 
+    def book_view(self, ctx: Context, series: Series, /) -> str | None:
+        """How its library's series show their books; None: as each person's Settings → Display says."""
+        shelf_id = core.shelf_id_of(ctx.db, series)
+        shelf = ctx.db.get(Shelf, shelf_id) if shelf_id is not None else None
+        return shelf.book_view if shelf is not None else None
+
     def metadata_sources(self, ctx: Context, series: Series, /) -> list[str] | None:
         """The sources picked for its library; None: all of them."""
         shelf_id = core.shelf_id_of(ctx.db, series)

@@ -1,7 +1,9 @@
-"""The series page's books view (grid, list or shelf), kept per series for each person, with a default in
-Settings → Display (Plugin API 45)."""
+"""The series page's books view (grid, list, shelf or all pages), kept per series for each person, with a default
+for a library (Plugin API 124) and in Settings → Display (Plugin API 45)."""
 
 from pathlib import Path
+
+from tests.test_shelves import L, comics, move, names, shelf_named  # noqa: F401 - comics is a fixture
 
 
 def _series_ids(client, n):
@@ -40,6 +42,81 @@ def test_the_default_comes_from_settings(client):
         assert client.put("/api/settings", json={"series_book_view": "cards"}).status_code == 400
     finally:
         client.put("/api/settings", json={"series_book_view": "grid"})
+
+
+def test_a_librarys_view(client, comics):
+    """Settings → Libraries → Show books as: before the person's setting, after what's picked for the series."""
+    manga, other = shelf_named(client, "manga"), shelf_named(client, "comics")
+    sid = names(client)["Series B"]
+
+    def view():
+        s = client.get(f"/api/series/{sid}").json()
+        return s["book_view"], s["book_view_default"], s["book_view_from"]
+
+    def pick(shelf, v):
+        return client.patch(f"{L}/shelves/{shelf['id']}", json={"book_view": v}).status_code
+
+    try:
+        assert manga["book_view"] is None and view() == (None, "grid", "setting")
+        assert pick(manga, "pages") == 200 and shelf_named(client, "manga")["book_view"] == "pages"
+        assert view() == (None, "pages", "plugin")
+        entries = client.get("/api/plugins/activity-log/api/entries").json()["entries"]
+        changed = next(e["details"] for e in entries if e["kind"] == "library.changed")
+        assert changed == {"book_view": {"old": "view_default", "new": "view_pages"}}
+        client.put("/api/settings", json={"series_book_view": "list"})
+        assert view() == (None, "pages", "plugin")
+        client.patch(f"/api/series/{sid}", json={"book_view": "grid"})
+        assert view() == ("grid", "pages", "plugin")
+        client.patch(f"/api/series/{sid}", json={"book_view": "default"})
+        # another library's, once it's moved there
+        move(client, sid, other["id"])
+        assert view() == (None, "list", "setting")
+        assert pick(other, "shelf") == 200 and view() == (None, "shelf", "plugin")
+        assert pick(manga, "table") == 400
+    finally:
+        client.put("/api/settings", json={"series_book_view": "grid"})
+        client.patch(f"/api/series/{sid}", json={"book_view": "default"})
+        move(client, sid, 0)
+        assert pick(manga, "default") == 200
+    assert view() == (None, "grid", "setting")
+
+
+def test_a_plugins_unknown_view_is_left_out(client, monkeypatch, caplog):
+    """The next plugin is asked, so a wrong answer doesn't switch the library's choice off."""
+    from app.plugins import Plugin, manager
+
+    class Odd(Plugin):
+        id = "odd"
+
+        def book_view(self, ctx, series, /):
+            return "gallery"
+
+    class Pages(Plugin):
+        id = "pages"
+
+        def book_view(self, ctx, series, /):
+            return "pages"
+
+    (sid,) = _series_ids(client, 1)
+    asked = [Odd(), Pages()]
+    whole = manager._with_hook
+    monkeypatch.setattr(
+        manager, "_with_hook", lambda db, hook, sid: asked if hook == "book_view" else whole(db, hook, sid)
+    )
+    s = client.get(f"/api/series/{sid}").json()
+    assert (s["book_view_default"], s["book_view_from"]) == ("pages", "plugin")
+    assert "Plugin odd: book_view gave 'gallery'" in caplog.text
+
+
+def test_all_pages_can_be_picked_for_a_series(client):
+    (sid,) = _series_ids(client, 1)
+    try:
+        assert client.patch(f"/api/series/{sid}", json={"book_view": "pages"}).status_code == 200
+        assert client.get(f"/api/series/{sid}").json()["book_view"] == "pages"
+    finally:
+        client.patch(f"/api/series/{sid}", json={"book_view": "default"})
+    # for every library at once it isn't offered
+    assert client.put("/api/settings", json={"series_book_view": "pages"}).status_code == 400
 
 
 def test_the_page_uses_the_series_view():

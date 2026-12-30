@@ -72,9 +72,31 @@ MangaVibe.onStart(() => {
         try { marks = await MV.api(`/api/series/${id}/bookmarks`); } catch {}  // the page works without them
         if (c().s?.id === id) this.marks = marks;
       },
-      // the books as a grid of covers (the redesign, #303), the list with every button, or the shelf
-      // (one spine per volume, #337): MangaVibe.series.bookView, each person's own per series
+      // the books as a grid of covers (the redesign, #303), the list with every button, the shelf (one
+      // spine per volume, #337) or all their pages: MangaVibe.series.bookView, each person's own per series
       setBookView(v) { c().setBookView(v); },
+
+      // ---- all pages: a part for each book with its pages as small pictures, a click reads from there ----
+      // At first only the book reading goes on in is open (pagesAt), worked out on each visit; coming back from
+      // the reader finds the page as it was. A series with one book is only the pictures
+      pagesAt: 0,        // that book's id; null: everything is read, so the first one; 0: no series yet
+      pagesOpen: {},     // the parts opened or closed by hand: { book id: open }
+      pagesVisit: 0,     // the visit (MangaVibe.series.visits) these two are for
+      startPages() {
+        const s = c().s;
+        if (!s || this.pagesVisit === c().visits) return;
+        Object.assign(this, { pagesVisit: c().visits, pagesAt: s.continue?.book_id ?? null, pagesOpen: {} });
+      },
+      pagesShown(b) {
+        const books = c().books;
+        return books.length === 1 || (this.pagesOpen[b.id] ?? b.id === (this.pagesAt ?? books[0]?.id));
+      },
+      togglePages(b) { this.pagesOpen[b.id] = !this.pagesShown(b); },
+      // a light novel (a plugin's reader shows it) and a file that can't be read have none
+      hasPages(b) { return !b.error && b.format !== "epub-text" && b.page_count > 0; },
+      // the reader's own small pictures (THUMB_W in js/reader.js): the same ones in the server's cache
+      pagePic(b, i) { return `/api/books/${b.id}/pages/${i}?v=${b.version}&w=200`; },
+      isAt(b, i) { return !b.completed && b.page > 0 && b.page === i; },  // where you are in it
 
       // ---- the shelf (#337): MangaVibe.series.shelf drawn as a wooden bookcase ----
       shelfMenu: false,
@@ -356,6 +378,11 @@ MangaVibe.onStart(() => {
           const z = this.shelfSize, width = this.shelfWidth;
           this.shelfEnds = width ? BC.rowEnds(this.shelfItems.map((it) => this.itemSlot(it, z)), width, z) : [];
         });
+        // the same series opened again isn't always loaded again; when it is, after the load (below)
+        this.$watch("$store.series.visits", async () => {
+          await this.$nextTick();
+          if (!c().loading && String(c().s?.id) === String(this.$store.app.id)) this.startPages();
+        });
         this.$watch("$store.series.loads", async () => {
           const s = c().s;
           if (!s) return;
@@ -364,6 +391,7 @@ MangaVibe.onStart(() => {
             Object.assign(this, { showAllTags: false, showSpoilers: false, descOpen: false, menuOpen: false, volKey: null, shelfOut: null, marks: [] });
             this.clearPicked();
           }
+          this.startPages();
           this.loadMarks(s.id);  // again on every load: back from the reader, new ones show
           await this.$nextTick();
           const d = this.$refs.desc;  // scrollHeight is the full text height, even while it's shortened

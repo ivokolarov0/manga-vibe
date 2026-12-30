@@ -122,6 +122,7 @@ MangaVibe.onStart(() => {
     plugins_off: MV.t("Plugins that are off"), hide_continue: MV.t("Hide from Continue reading"),
     hide_home: MV.t("Hide from Home and All"), hide_stats: MV.t("Hide from reading stats"),
     hide_plugins: MV.t("Keep away from plugins"), unlock_minutes: MV.t("Stay unlocked for"),
+    book_view: MV.t("Show books as"),
   };
   const VALUES = {
     wrong_password: MV.t("Wrong password"), no_such_account: MV.t("No such account"),
@@ -129,6 +130,8 @@ MangaVibe.onStart(() => {
     general_order: MV.t("As in Settings → Metadata"), on: MV.t("On"), off: MV.t("Off"),
     unlock_15: MV.t("15 minutes"), unlock_60: MV.t("1 hour"), unlock_720: MV.t("12 hours"),
     unlock_0: MV.t("Until Lock now"),
+    view_default: MV.t("Like Settings → Display"), view_grid: MV.t("Grid"), view_list: MV.t("List"),
+    view_shelf: MV.t("Shelf"), view_pages: MV.t("All pages"),
     missing_series: MV.t("Without this metadata"), all_series: MV.t("All series"),
   };
   const rtf = new Intl.RelativeTimeFormat(MV.lang, { numeric: "auto" });

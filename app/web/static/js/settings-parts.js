@@ -88,9 +88,9 @@ const SETTING_ROWS = {
     // also the grid/list switch above the library (the library picks it up when shown again)
     { key: "library_view", label: t("Library view"), personal: true,
       inline: true, options: [["grid", t("Grid")], ["list", t("List")]] },
-    // a series' own pick on its page (MangaVibe.series.setBookView) wins over this
+    // a series' own pick on its page (MangaVibe.series.setBookView) wins over this, and so does its library's
     { key: "series_book_view", label: t("Series books view"),
-      hint: t("A series shows its books this way unless you pick another view on its page"),
+      hint: t("A series shows its books this way unless its library has a view of its own, or you pick another one on its page"),
       personal: true, inline: true, options: [["grid", t("Grid")], ["list", t("List")], ["shelf", t("Shelf")]] },
     // how the Shelf view stands its books (#351): a row that opens into a preview and its controls,
     // bookshelfSetting() below (shelf_turn, shelf_height, shelf_overlap, shelf_eye, shelf_wood, shelf_ribbon)

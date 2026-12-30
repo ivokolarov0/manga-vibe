@@ -66,6 +66,9 @@ from app.login_cookies import get_login_cookie, set_login_cookie
 # Reading direction: the modes a series or library can have (ctx.reading_direction() works one out)
 from app.direction import MODES as READING_MODES
 
+# How a series page can show its books (Plugin API 124): what your book_view() may give
+from app.api.setting_rules import BOOK_VIEWS
+
 # The parser's numbers: sort names the way the scanner does (Vol 2 before Vol 10); what a file name says
 # (the scanner:parser job's answer, #210)
 from app.scanner.parser import Parsed, natural_key
@@ -318,6 +321,7 @@ __all__ = [
     "get_login_cookie",
     "set_login_cookie",
     "READING_MODES",
+    "BOOK_VIEWS",
     "Parsed",
     "natural_key",
     "normalize_title",

@@ -237,6 +237,7 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
     folder = db.get(Library, s.library_id)
     paths = users.current().can_manage  # where the files are is the admins' to know
     mode, source, why = reading_direction(db, s)
+    default_view, view_from = book_view_default(db, s)
     working = _action_progress(db, s, here)
 
     return {
@@ -286,9 +287,11 @@ def get_series(series_id: int, db: Session = Depends(get_db)) -> dict:
         "has_duplicates": s.has_duplicates,
         "reader_mode": s.reader_mode,
         "manual_reading_status": s.reading_status,
-        # how the page shows the books for this person: picked for this series (None: not), else their setting
+        # how the page shows the books for this person: picked for this series (None: not), else a plugin's (its
+        # library's), else their setting; book_view_from: which of these two the default is, "plugin" or "setting"
         "book_view": s.book_view if s.book_view in BOOK_VIEWS else None,
-        "book_view_default": book_view_default(db),
+        "book_view_default": default_view,
+        "book_view_from": view_from,
         # the reading mode the reader uses, what decided it (series, plugin or default) and in words
         "direction": {"mode": mode, "source": source, "why": why},
         "tags": [{"name": t.name, "kind": t.kind, "spoiler": st.is_spoiler} for t, st in tags],
@@ -327,15 +330,19 @@ class SeriesPatch(BaseModel):
     reader_mode: str | None = None
     favorite: bool | None = None
     clear_reading_status: bool = False
-    book_view: str | None = None  # grid | list | shelf, or "default" (the series_book_view setting)
+    book_view: str | None = None  # grid | list | shelf | pages, or "default" (its library's, else the setting)
 
 
 READER_MODES = set(MODES)
 
 
-def book_view_default(db: Session) -> str:
+def book_view_default(db: Session, series: Series) -> tuple[str, str]:
+    """(view, where it's from) for a person who picked none for the series: a plugin's (its library's), else
+    their setting."""
+    if own := plugins.book_view(db, series):
+        return own, "plugin"
     v = personal_setting(db, "series_book_view")
-    return v if v in BOOK_VIEWS else "grid"
+    return (v if v in BOOK_VIEWS else "grid"), "setting"
 
 
 @router.patch("/series/{series_id}")

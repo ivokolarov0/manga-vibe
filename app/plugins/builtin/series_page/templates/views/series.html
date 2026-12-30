@@ -266,7 +266,8 @@
                       <svg class="ic" aria-hidden="true"><use href="#i-check-circle"/></svg>{{ t("Mark all read") }}</button>
                     <button class="btn small" @click="markAll(false)">
                       <svg class="ic" aria-hidden="true"><use href="#i-circle"/></svg>{{ t("Mark all unread") }}</button>
-                    <!-- the books as covers, as a list (with every button and the book-row slot), or on a shelf -->
+                    <!-- the books as covers, as a list (with every button and the book-row slot), on a shelf, or
+                         every page of them -->
                     <div class="segmented book-view" x-choice aria-label="{{ t('View') }}">
                       <button :class="{ on: bookView === 'grid' }" @click="setBookView('grid')"
                               aria-label="{{ t('Grid') }}" title="{{ t('Grid') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-library"/></svg></button>
@@ -274,6 +275,8 @@
                               aria-label="{{ t('List') }}" title="{{ t('List') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></button>
                       <button :class="{ on: bookView === 'shelf' }" @click="setBookView('shelf')"
                               aria-label="{{ t('Shelf') }}" title="{{ t('Shelf') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-books"/></svg></button>
+                      <button :class="{ on: bookView === 'pages' }" @click="setBookView('pages')"
+                              aria-label="{{ t('All pages') }}" title="{{ t('All pages') }}" x-tooltip><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg></button>
                     </div>
                     <!-- whether the shelf shows the volumes that aren't here, and the spines' pictures; how it
                          stands its books and its wood are Settings → Display → Bookshelf (#351) -->
@@ -357,6 +360,41 @@
                       </li>
                     </template>
                   </ul>
+                  <!-- all pages: a part per book with its pages as small pictures, each a link that reads from there.
+                       Only the open parts are in the page (x-if), and their pictures are asked for as they're
+                       scrolled to. A single book has no heading: nothing to open or close -->
+                  <template x-if="bookView === 'pages'">
+                    <div class="pages-view">
+                      <template x-for="b in books" :key="b.id">
+                        <section class="pages-book" :aria-label="b.label">
+                          <div class="pages-head" x-show="books.length > 1">
+                            <button type="button" class="pages-toggle" :aria-expanded="String(pagesShown(b))" @click="togglePages(b)">
+                              <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+                              <img :src="b.thumbnail" loading="lazy" alt="">
+                              <span><b x-text="b.label"></b><small x-text="bookState(b)"></small></span></button>
+                            <button type="button" class="btn small" @click="toggleBook(b)" x-text="b.completed ? t('Unread') : t('Read')"></button>
+                          </div>
+                          <template x-if="pagesShown(b)">
+                            <div>
+                              <p class="err" x-show="b.error" x-text="t(b.error)"></p>
+                              <div class="page-pics">
+                                <template x-for="n in hasPages(b) ? b.page_count : 0" :key="n">
+                                  <a class="page-pic" :href="`#/read/${b.id}?page=${n - 1}`" :aria-current="isAt(b, n - 1) ? 'page' : null"
+                                     :aria-label="t('Page {n}', { n: fmtNum(n) })"><img :src="pagePic(b, n - 1)" loading="lazy" alt="">
+                                    <span x-text="fmtNum(n)"></span></a>
+                                </template>
+                                <!-- a light novel: its cover opens it -->
+                                <template x-if="!b.error && !hasPages(b)">
+                                  <a class="page-pic" :href="'#/read/' + b.id"><img :src="b.thumbnail" loading="lazy" alt="">
+                                    <span x-text="b.label"></span></a>
+                                </template>
+                              </div>
+                            </div>
+                          </template>
+                        </section>
+                      </template>
+                    </div>
+                  </template>
                   <!-- the shelf (#337): one book per volume on a painted wooden bookcase. A book (#351) is a
                        box turned on the board: the volume's cover on the front, the spine on the right (the
                        middle of the cover, or its own picture), the paper on top, the fore-edge on the left.

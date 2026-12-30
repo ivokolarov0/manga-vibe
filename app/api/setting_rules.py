@@ -171,7 +171,8 @@ def _reader_keys(setting: str, v: Any) -> dict[str, list[str]]:
 # The "per page" choices: they divide evenly by 2, 4, 5, 8 and 10 columns (120 also by 3, 6 and 12), so
 # the last row of a page is full at most widths. Sizes saved before (30, 60) map to the next one up.
 PAGE_SIZES = (40, 80, 120)
-BOOK_VIEWS = ("grid", "list", "shelf")  # a series page's books: covers, rows, books on a bookcase (#337)
+# a series page's books: covers, rows, books on a bookcase (#337), or every page of them as a small picture
+BOOK_VIEWS = ("grid", "list", "shelf", "pages")
 SCROLL_SPEEDS = range(1, 11)  # auto-scroll's speed steps (#399), image_reader.js SPEEDS
 # Settings -> Display -> Bookshelf (#351): how the Shelf view stands its books, whole numbers within these
 # (js/bookcase.js has the same): the turn in degrees (0 covers out ... 90 spines out), a book's height in
@@ -207,7 +208,7 @@ RULES: dict[str, Rule] = {
     "library_listing": one_of("lazy", "paged"),
     "library_page_size": one_of(*PAGE_SIZES),
     "library_view": one_of("grid", "list"),
-    "series_book_view": one_of(*BOOK_VIEWS),
+    "series_book_view": one_of("grid", "list", "shelf"),  # "pages" is picked for a library or a series
     **{k: whole(lo, hi) for k, (lo, hi) in SHELF_LIMITS.items()},
     "shelf_wood": one_of(*SHELF_WOODS),
     "shelf_ribbon": one_of(*SHELF_RIBBONS),

@@ -106,6 +106,18 @@
           <option value="paged" x-text="t('Pages')"></option>
           <option value="vertical" x-text="t('Vertical (webtoons)')"></option>
         </select></label>
+      <label x-field class="lib-option">
+        <span class="lib-option-text"><span x-text="t('Show books as')"></span>
+          <small x-text="sh.book_view === 'pages' ? t('Every image is listed on the series page; a click starts reading there')
+            : t('On a series page, unless another view is picked there')"></small></span>
+        <select :value="sh.book_view || 'default'" @change="setBookView(sh, $event.target)"
+                :aria-label="t('How {name} shows books', { name: sh.name })">
+          <option value="default" x-text="t('Like Settings → Display')"></option>
+          <option value="grid" x-text="t('Grid')"></option>
+          <option value="list" x-text="t('List')"></option>
+          <option value="shelf" x-text="t('Shelf')"></option>
+          <option value="pages" x-text="t('All pages')"></option>
+        </select></label>
       <div class="lib-option" x-show="sources.length" role="group" :aria-label="t('Metadata sources of {name}', { name: sh.name })">
         <span class="lib-option-text"><span x-text="t('Metadata sources')"></span>
           <small x-text="sourcesHint(sh)"></small>

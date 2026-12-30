@@ -937,6 +937,22 @@ class Webtoons(Plugin):
         return None
 ```
 
+### How a series page shows its books
+
+`book_view` gives the view for people who picked none for the series: `"grid"`, `"list"`, `"shelf"` or `"pages"`, every
+page as a small picture (Plugin API 124). `None` for their Settings → Display.
+
+```python
+# Art books open as a page of pictures
+from app.plugins import Plugin
+
+class ArtBooks(Plugin):
+    id = "art-books"
+
+    def book_view(self, ctx, series):
+        return "pages" if "artbook" in series.folder_name.lower() else None
+```
+
 ### Which metadata sources a series uses
 
 `metadata_sources` gives the ids of the sources a series is looked up in, `[]` for none, or `None` for all.

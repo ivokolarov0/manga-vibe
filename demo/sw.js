@@ -274,7 +274,7 @@ async function handle(request, url) {
     if ((m = path.match(/^\/api\/series\/(\d+)$/)) && S.series[m[1]]) {
       const r = await recordedJson(keyOf("GET", url));
       // the books view's default as Settings has it now (the recording has the one of its day)
-      const dflt = S.settings.series_book_view ? { book_view_default: S.settings.series_book_view } : {};
+      const dflt = S.settings.series_book_view && r?.book_view_from !== "plugin" ? { book_view_default: S.settings.series_book_view } : {};
       return json({ ...r, ...dflt, ...S.series[m[1]] });
     }
     const hit = await recorded(keyOf("GET", url));

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app import users
 from app.plugins import activity, manager, per_library_of
 from app.plugins.sdk import (
+    BOOK_VIEWS,
     MAX_POSTER_BYTES,
     READING_MODES as MODES,
     Library,
@@ -74,6 +75,7 @@ def list_shelves(request: Request, db: Session = Depends(get_db)) -> list[dict]:
             "id": s.id,
             "name": s.name,
             "reader_mode": s.reader_mode,
+            "book_view": s.book_view,  # None: as each person's Settings → Display says
             "metadata_sources": s.metadata_sources,  # None: all of them
             "metadata_order": s.metadata_order,  # None: the one in Settings → Metadata
             "plugins_off": s.plugins_off or [] if admin else [],
@@ -124,6 +126,7 @@ def add_shelf(body: ShelfBody, db: Session = Depends(get_db)) -> dict:
 class ShelfPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=60)
     reader_mode: str | None = None  # paged | vertical, or "default" (Settings → Reader)
+    book_view: str | None = None  # one of BOOK_VIEWS, or "default" (Settings → Display, each person's own)
     picture: Literal["random", "series", "own"] | None = None
     picture_series: int | None = None  # with picture "series": the one whose cover it is
     color: str | None = None  # "#rrggbb", or "auto": by its place in the list
@@ -144,11 +147,12 @@ class ShelfPatch(BaseModel):
 def patch_shelf(
     shelf_id: int, body: ShelfPatch, request: Request, response: Response, db: Session = Depends(get_db)
 ) -> dict:
-    """Rename the library, set the reading mode of its series that don't have their own, the metadata sources
-    they're searched in and their order (what's matched already stays), the plugins that are off for it (what they
-    saved is kept), or its look: the picture on its card on Home (one already uploaded for "own"), its colour and
-    its icon. With a password also where its series stay out of, and how long it stays unlocked: another length counts
-    from now in this browser, and locks it in the others. A locked library must be unlocked first.
+    """Rename the library, set the reading mode of its series that don't have their own, how their pages show the
+    books (for who picked no view there), the metadata sources they're searched in and their order (what's matched
+    already stays), the plugins that are off for it (what they saved is kept), or its look: the picture on its card
+    on Home (one already uploaded for "own"), its colour and its icon. With a password also where its
+    series stay out of, and how long it stays unlocked: another length counts from now in this browser, and locks it
+    in the others. A locked library must be unlocked first.
     Once changed it's the owner's: removing its folder keeps it."""
     shelf = get_or_404(db, Shelf, shelf_id)
     _unlocked_or_403(db, request, shelf)
@@ -162,6 +166,10 @@ def patch_shelf(
         if body.reader_mode != "default" and body.reader_mode not in MODES:
             raise HTTPException(400, "Unknown reading mode")
         shelf.reader_mode = None if body.reader_mode == "default" else body.reader_mode
+    if body.book_view is not None:
+        if body.book_view != "default" and body.book_view not in BOOK_VIEWS:
+            raise HTTPException(400, "Unknown books view")
+        shelf.book_view = None if body.book_view == "default" else body.book_view
     _change_look(db, shelf, body)
     if body.metadata_sources is not None:
         _change_sources(db, shelf, body.metadata_sources)
@@ -273,6 +281,7 @@ def _logged(db: Session, shelf: Shelf) -> dict[str, str | None]:
         "plugins_off": names(shelf.plugins_off or []) or None,
         "name": shelf.name,
         "reader_mode": shelf.reader_mode,
+        "book_view": f"view_{shelf.book_view or 'default'}",
         "picture": look.for_log(db, shelf),
         "color": shelf.color,
         "icon": shelf.icon,

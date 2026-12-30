@@ -1,5 +1,6 @@
 """Book info, page images, thumbnails, reading progress and plugin overlays."""
 
+import contextlib
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -350,6 +351,11 @@ def set_cover_from(book_id: int, body: CoverFrom, db: Session = Depends(get_db))
 # asks for dozens of pages at once, and those used to take every thread (and before that every
 # database connection) and froze the rest of the app until they were done.
 PAGE_THREADS = anyio.CapacityLimiter(4)
+# Small pictures of pages (All pages on the series page, the reader's page grid) are asked for a hundred at a
+# time. At most this many of them are in line for a page thread, so the page being read waits for one or two
+# of them at most, not for all. They take this first, then a page thread.
+SMALL_PICTURES = anyio.CapacityLimiter(3)
+SMALL_WIDTH = 200  # up to this wide: THUMB_W in js/reader.js
 
 
 def _page_source(book_id: int) -> tuple[int, str, str, float]:
@@ -399,7 +405,7 @@ async def page(
     if w:
         w = max(200, min(w, 4000))
     try:
-        async with PAGE_THREADS:
+        async with SMALL_PICTURES if w and w <= SMALL_WIDTH else contextlib.nullcontext(), PAGE_THREADS:
             # the reader stops loading pages it no longer needs (preloads after a jump): one that
             # waited here for its turn while the browser let it go isn't read and resized for nobody
             if await request.is_disconnected():

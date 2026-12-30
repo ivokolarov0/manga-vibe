@@ -606,6 +606,121 @@
     }
   }
 
+  /* all pages: a part per book, its heading (which opens and closes it) over its pages as small pictures */
+  .pages-book ~ .pages-book {
+    border-top: 1px solid var(--border);
+  }
+
+  .pages-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+  }
+
+  .pages-toggle {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    & > .ic {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      color: var(--muted);
+      transition: transform var(--fast);
+    }
+
+    &[aria-expanded="true"] > .ic {
+      transform: rotate(90deg);
+    }
+
+    & img {
+      flex: none;
+      width: 36px;
+      height: 54px;
+      object-fit: cover;
+      background: var(--surface2);
+      border-radius: calc(6px * var(--round));
+    }
+
+    & > span {
+      min-width: 0;
+    }
+
+    & b {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    & small {
+      color: var(--muted);
+    }
+
+    @media (hover: hover) {
+      &:hover b {
+        color: var(--accent);
+      }
+    }
+  }
+
+  .page-pics {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 10px;
+    padding: 6px 0 16px;
+
+    @media (min-width: 700px) {
+      grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+      gap: 14px;
+    }
+  }
+
+  .page-pic {
+    display: grid;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    text-decoration: none;
+
+    /* whole, also a wide one: the page is what's picked here */
+    & img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      object-fit: contain;
+      background: var(--surface2);
+      border-radius: calc(8px * var(--round));
+    }
+
+    /* where you are in the book */
+    &[aria-current] {
+      color: var(--accent);
+      font-weight: 700;
+
+      & img {
+        box-shadow: 0 0 0 2px var(--accent);
+      }
+    }
+
+    @media (hover: hover) {
+      &:hover img {
+        box-shadow: 0 0 0 2px var(--accent);
+      }
+    }
+  }
+
   /* series folder: the path in a field, with a copy button on its right */
   .path-field {
     display: flex;
