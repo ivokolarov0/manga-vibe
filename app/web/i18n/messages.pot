@@ -3665,6 +3665,10 @@ msgstr ""
 msgid "Missing metadata"
 msgstr ""
 
+#: app/plugins/builtin/library_query/__init__.py
+msgid "Missing metadata from"
+msgstr ""
+
 #: app/web/static/js/settings-parts.js
 msgid "Missing words are shown in English"
 msgstr ""
@@ -6925,6 +6929,10 @@ msgstr ""
 
 #: app/contracts/__init__.py
 msgid "The Metadata page of Settings"
+msgstr ""
+
+#: app/plugins/builtin/library_query/__init__.py
+msgid "The metadata source “{source}” is switched off or was removed"
 msgstr ""
 
 #: app/plugins/builtin/libraries/__init__.py

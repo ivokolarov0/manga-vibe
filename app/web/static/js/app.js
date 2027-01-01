@@ -30,7 +30,8 @@ const COUNTRY = { JP: t("Manga"), KR: t("Manhwa"), CN: t("Manhua"), TW: t("Manhu
 /* The library's filters and sorts are the library-query plugin's (Plugin API 16, issue #204): what
    GET /api/library/schema says, worked out once into what the sheets, chips and saved searches use, and
    kept in $store.app.lib (so they redraw when another plugin takes over the job). By kind:
-   - choice: a group of options in the filter sheet (comma-separated values: read=unread,reading)
+   - choice: a group of options in the filter sheet (comma-separated values: read=unread,reading); `titled`: its chips
+     say the group's name too
    - tags: the Genres and Tags groups (include/exclude; one parameter per value: genre=A&genre=B)
    - names: free-text names, one parameter per value (author=A&author=B), each a chip "Author: A";
      a group in the filter sheet lists the names `source` gives ([{name, count}], e.g. /api/authors)
@@ -56,8 +57,8 @@ function deriveLib(s = {}) {
     // and show as chips
     hidden: [tags, length].filter((f) => f?.hidden).map((f) => f.kind)
       .concat(names.filter((f) => f.hidden).map((f) => f.params[0])),
-    // [param, title, { value: label }] for each choice group of the filter sheet
-    groups: choices.map((f) => [f.params[0], f.label, Object.fromEntries(f.options || [])]),
+    // [param, title, { value: label }, titled] for each choice group of the filter sheet
+    groups: choices.map((f) => [f.params[0], f.label, Object.fromEntries(f.options || []), !!f.titled]),
     sorts: sorts.map((x) => [x.key, x.label]),
     sortInfo: Object.fromEntries(sorts.map((x) => [x.key, x])),
     defaultSort: s.default_sort || sorts[0]?.key || "",
@@ -79,9 +80,16 @@ function deriveLib(s = {}) {
 // the library-query plugin's filters, as worked out above (before the schema is loaded: none)
 const lib = () => window.Alpine?.store("app")?.lib || NO_LIB;
 const NO_LIB = deriveLib();
+let schemaAsked = 0;  // only the newest answer counts: an older one may come after it
 async function loadLibrarySchema() {
-  try { Alpine.store("app").lib = deriveLib(await api("/api/library/schema")); } catch {}
+  const mine = ++schemaAsked;
+  try {
+    const schema = await api("/api/library/schema");
+    if (mine === schemaAsked) Alpine.store("app").lib = deriveLib(schema);
+  } catch {}
 }
+// what a chip says for a value of one of lib().groups: "Manga", or with its group's name "Missing metadata from: MangaBaka"
+const choiceLabel = ([, title, labels, titled], v) => (titled ? `${title}: ${labels[v] || v}` : labels[v] || v);
 // "10–50 chapters", "100+ chapters", "up to 10 volumes"; "" when that unit has no range. The words of the
 // built-in units; another plugin's unit is shown by its key
 const LENGTH_WORDS = {

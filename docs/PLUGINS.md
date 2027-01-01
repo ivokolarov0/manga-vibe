@@ -1435,7 +1435,7 @@ grid, the quick buttons, saved searches and `MangaVibe.filterLabels()` are all b
 | | |
 |---|---|
 | `filters` | a list of `{key, label, kind, params, ...}`. `params` are the query parameters it reads; no two filters share one |
-| kind `choice` | a group of options in the filter sheet: `options: [[value, label], ...]`, values sent comma-separated (`read=unread,reading`). **Add one and it shows up, with its chips and in saved searches, without any markup.** `read` with the reading statuses also makes the quick buttons |
+| kind `choice` | a group of options in the filter sheet: `options: [[value, label], ...]`, values sent comma-separated (`read=unread,reading`). **Add one and it shows up, with its chips and in saved searches, without any markup.** `read` with the reading statuses also makes the quick buttons. `titled: true`: its chips say the filter's label too ("Missing metadata from: MangaBaka"), for options that say too little alone (Plugin API 127). A value that's picked but not in `options` any more can still be unticked; a group without options or picked values isn't shown |
 | kind `tags` | the Genres and Tags groups: `params: ["genre", "exclude"]`, one parameter per name (`genre=A&genre=B`) |
 | kind `names` | free-text names, one parameter per name (`author=A&author=B`), each a chip "Label: A" that can be removed. `source`: a URL giving `[{name, count}]`, the names its group in the filter sheet offers (called with the library's scope, like `/api/tags`); the built-in Author filter uses `/api/authors`, and the series page links each author name to `author=<name>`. Plugin API 26 |
 | kind `length` | published totals in a range: `units: [["chapters", "Chapters"], ...]`, params `<unit>_min`, `<unit>_max`, `length_unknown` |
@@ -1465,6 +1465,7 @@ each `None` when not given), `time_zone()` and `flag()` (`1`/`true`/`yes`/`on`).
 | `lq.reading_status()`, `lq.unread_count()`, `lq.reading()` | the person's reading status, unread books, and the per-series counts behind them, as SQL. The counts are stored (the database keeps them up to date as people read), and joined once your plugin is done, only if you used them |
 | `lq.my_state("favorite")` | the person's own favorite, `last_read_at` or hand-picked `reading_status` |
 | `lq.collections(rows)` | complete / incomplete / unknown per series |
+| `lq.missing_from("mangabaka")` | SQL condition: this metadata source gave nothing for the series yet and could add to it (also the series without a match; not where the owner took the source away, or whose library doesn't use it). Plugin API 127 |
 | `lq.shared` | a dict to keep something slow in that doesn't depend on the filter's values: the rows people made on Home are filled one after the other with the same dict, so it's worked out once (the built-in Collection filter does). Start the key with your plugin's id. Plugin API 99 |
 
 **The core does the rest**, and your plugin can't change it: what the person may see at all (other
@@ -2011,7 +2012,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js`, `common.js` and its other scripts
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 126 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 127 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

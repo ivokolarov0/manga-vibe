@@ -2934,6 +2934,19 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Automatic matching isn't saved**, only how far its progress bar was: every start queues the unmatched series by itself,
   and doesn't when the owner turned it off meanwhile.
 
+## Filter: Missing metadata from
+
+- **It lists what Search again would take for "Missing <source>"** (`service.missing_from()`): the matched series the source
+  gave nothing for and the ones without a match, but not ignored ones, where the owner took the source away, or whose
+  library doesn't use it. So what the filter shows is what can be added.
+- **A group of its own beside Metadata**, which says whether a series has a match at all. Several sources ticked means
+  missing from any of them, as in Search again.
+- **In SQL, not with `can_look_up()` for each series**: the list asks for every page. A library's own sources are read from
+  its row; another plugin's `metadata_sources()` isn't asked.
+- **The chip says the group's name** (`titled`): "MangaBaka" alone would look like the series that have it.
+- **With every picked source off or gone, it says so** instead of listing nothing: the library page and the row's problem in
+  Settings show the reason, and the chip stays so it can be taken away. With others still on, only those count.
+
 ## Replacements in names before searching
 
 - **One list for every source** (`search_replace`, Settings → Metadata), not one per source plugin: they all get the same
