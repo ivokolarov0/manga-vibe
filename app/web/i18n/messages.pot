@@ -113,7 +113,7 @@ msgstr ""
 msgid "A library scan failed"
 msgstr ""
 
-#: app/backup.py
+#: app/scanner/walker.py
 msgid "A library scan is running. Try again when it has finished."
 msgstr ""
 
@@ -557,6 +557,10 @@ msgstr ""
 
 #: app/plugins/builtin/anilist.py
 msgid "AniList"
+msgstr ""
+
+#: app/scanner/walker.py
+msgid "Another series is being deleted, rescanned or changed. Try again in a minute."
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html
@@ -6775,6 +6779,10 @@ msgstr ""
 
 #: app/contracts/__init__.py
 msgid "The Library folders page of Settings"
+msgstr ""
+
+#: app/scanner/walker.py
+msgid "The library scan is still reading a big series. Try again in a minute."
 msgstr ""
 
 #: app/plugins/builtin/optimize/notices.py

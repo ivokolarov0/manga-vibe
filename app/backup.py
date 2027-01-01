@@ -490,11 +490,10 @@ def import_from(src: Path) -> dict:
         _migrate_copy(copy)
         new = _unpack_files(z, work)
 
-        if not walker._lock.acquire(timeout=5):  # no scan writes the old ids into the new database
-            raise Busy(N_("A library scan is running. Try again when it has finished."))
         try:
-            # nor a metadata match, a plugin's queued event or job, or a plugin's own thread
-            with worker.busy, picks.busy, plugins.busy:
+            # no scan writes the old ids into the new database, nor a metadata match, a plugin's queued event or
+            # job, or a plugin's own thread
+            with walker.no_scan(timeout=5), worker.busy, picks.busy, plugins.busy:
                 try:
                     if not plugins.stop_all_threads(timeout=60):
                         raise Busy(N_("A plugin is still busy. Try again in a minute."))
@@ -536,8 +535,8 @@ def import_from(src: Path) -> dict:
                         plugins.load()
                         plugins.load_switches(db)
                         plugins.start(db)
-        finally:
-            walker._lock.release()
+        except walker.Busy as e:
+            raise Busy(str(e)) from None
     log.info(
         "Imported an export from %s (MangaVibe %s); the database before it is in %s",
         manifest.get("created"),

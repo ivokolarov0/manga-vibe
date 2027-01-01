@@ -1265,6 +1265,7 @@ def rescan(series_id: int, db: Session = Depends(get_db)) -> dict:
     """Re-read this series' folder now: new files, removed files, changed names, errors.
     If the folder itself was deleted, the series is removed from the library."""
     get_or_404(db, Series, series_id)
+    db.close()  # the rescan uses its own session, and may wait for a scan first
     from app.scanner import walker
 
     try:

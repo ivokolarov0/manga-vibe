@@ -7,6 +7,7 @@ import threading
 import time
 from bisect import bisect_left
 from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 from app import activity, config, images
 from app.api.common import book_numbers, numbering
 from app.db import SessionLocal
+from app.i18n import N_
 from app.models import Book, Library, PluginPage, Series
 from app.plugins import manager as plugins
 from app.scanner import archives
@@ -49,14 +51,22 @@ status = {
     "missing_books": 0,
 }
 CHANGE_COUNTS = ("new_series", "new_books", "changed_books", "missing_series", "missing_books")
+# Held while the files and books of a series are read or changed: by a scan, a delete, a rescan, Optimize.
+# A full scan lets it go between two series when someone waits for it (ahead_of_scan, _give_way)
 _lock = threading.Lock()
+_full_scan = threading.Lock()  # held by scan_all from start to end, those pauses too. Taken before _lock
+_asking = 0  # how many wait in ahead_of_scan() now
+_asked = threading.Condition()  # held while _asking changes
+# how long a delete or rescan waits for the series that is being read (a proxy gives up on a request after 60)
+WAIT_SECONDS = 50.0
 _waiting: set[int] = set()  # the library folders scan_when_free() scans next
 _waiting_lock = threading.Lock()  # held while _waiting and status["waiting"] change together
 # What a scan added, for on_books_added (#395): the new books of series that were here before, and the books of
 # new series in libraries that had series before (a new library's first scan is no news). A series' books wait
 # in `_pending` [(Book, is_new_series)] until that series is saved (_keep_news), then are `_added` as plain ids
 # [(book id, series id, is_new_series)]; a series rolled back drops them (_drop_news). `_settled_libs`: the
-# libraries that had series when the scan started. Only one scan runs at a time (_lock).
+# libraries that had series when the scan started. Only one scan uses them at a time (_lock); a rescan in a full
+# scan's pause puts that scan's back (_own_news).
 _pending: list[tuple[Book, bool]] = []
 _added: list[tuple[int, int, bool]] = []
 _settled_libs: set[int] = set()
@@ -78,6 +88,25 @@ def _keep_news() -> None:
 def _drop_news() -> None:
     """The series was rolled back: its books were never added."""
     _pending.clear()
+
+
+@contextmanager
+def _own_news(db: Session) -> Iterator[None]:
+    """News of its own for a rescan, which may run while a full scan pauses: that scan's are kept for it."""
+    added, settled = _added[:], set(_settled_libs)
+    _start_news(db)
+    try:
+        yield
+    finally:
+        _pending.clear()
+        _added[:] = added
+        _settled_libs.clear()
+        _settled_libs.update(settled)
+
+
+def forget_news(series_id: int) -> None:
+    """The series was deleted (holding _lock): what a paused scan added to it is no news any more."""
+    _added[:] = [a for a in _added if a[1] != series_id]
 
 
 def _tell_news() -> None:
@@ -157,7 +186,7 @@ def signature(path: Path, fmt: str) -> tuple[int, float]:
 def start_scan_in_background(lib_id: int | None = None) -> bool:
     """Scan every library, or only one when lib_id is given. False if a scan is already running (a full one, or
     one series' or folder's: they hold the lock without `running`)."""
-    if status["running"] or _lock.locked():
+    if status["running"] or _full_scan.locked() or _lock.locked():
         return False
     # someone pressed Scan (or added a folder): logged as theirs, and its end too. The app's own scans
     # (at start, every few hours) only log their end, when they changed something
@@ -199,7 +228,10 @@ def _library_name(lib_id: int | None) -> str:
 def scan_all(lib_id: int | None = None, by_person: bool = False, wait: bool = False) -> None:
     """Scan every library folder, or one. While another scan runs: nothing, or with `wait` (scan_when_free)
     after it."""
+    if not _full_scan.acquire(blocking=wait):
+        return
     if not _lock.acquire(blocking=wait):
+        _full_scan.release()
         return
     started = time.monotonic()
     ok = False
@@ -250,6 +282,7 @@ def scan_all(lib_id: int | None = None, by_person: bool = False, wait: bool = Fa
         # this scan's counts, before another scan can start and change them
         summary = {**_counts(), "series": status["total"], "seconds": round(time.monotonic() - started)}
         status.update(running=False, current=None, finished_at=now().isoformat())
+        _full_scan.release()
         _lock.release()
     if by_person or any(summary[k] for k in CHANGE_COUNTS):
         activity.log(
@@ -274,6 +307,22 @@ def scan_all(lib_id: int | None = None, by_person: bool = False, wait: bool = Fa
         log.exception("Could not queue metadata matching")
 
 
+def _give_way(db: Session) -> None:
+    """Between two series of a full scan: let the deletes and rescans that wait (ahead_of_scan) go first."""
+    if not _asking:
+        return
+    db.commit()  # everything is saved already: this ends the transaction
+    _lock.release()
+    try:
+        with _asked:
+            _asked.wait_for(lambda: _asking == 0)  # each of them has had the lock, or gave up
+    finally:
+        _lock.acquire()  # once the last of them is done
+    for row in list(db):  # they may have changed what this session read
+        if not isinstance(row, Library):
+            db.expire(row)
+
+
 def scan_library(db: Session, lib: Library, files_are_news: bool = True) -> None:
     """files_are_news=False: new series that are one file (#628) aren't told about (on_books_added)."""
     root = Path(lib.root_path)
@@ -294,8 +343,10 @@ def scan_library(db: Session, lib: Library, files_are_news: bool = True) -> None
     )
     status["total"] += len(entries)
     seen = set()
+    listed = {str(Path(e.path)) for e in entries}
     reparse = _parser_switched(db, lib)
     for entry in entries:
+        _give_way(db)
         status["current"] = entry.name
         path = Path(entry.path)
         try:
@@ -318,6 +369,9 @@ def scan_library(db: Session, lib: Library, files_are_news: bool = True) -> None
 
     for s in db.query(Series).filter(Series.library_id == lib.id):
         if s.id not in seen and s.missing_since is None:
+            path = Path(s.folder_path)
+            if s.folder_path not in listed and not _skip(path.name) and is_series(lib, path):
+                continue  # got this path in a pause of the scan (Optimize made its .cbr a .cbz)
             s.missing_since = now()
             status["missing_series"] += 1
     gone = _purge_missing(db, lib.id)
@@ -767,14 +821,52 @@ class Busy(Exception):
     pass
 
 
-def rescan_series(series_id: int) -> dict:
-    """Re-read every file of one series (ignores 'unchanged'), re-parse and re-order it."""
-    if not _lock.acquire(timeout=2):
-        raise Busy("A library scan is running. Try again when it has finished.")
+SCAN_READS = N_("The library scan is still reading a big series. Try again in a minute.")
+FILES_CHANGE = N_("Another series is being deleted, rescanned or changed. Try again in a minute.")
+
+
+@contextmanager
+def ahead_of_scan() -> Iterator[None]:
+    """Hold the scanner's lock for what someone asked for (a delete, a rescan). A full scan doesn't have to end
+    first: it pauses after the series it's reading. Raises Busy when that takes over WAIT_SECONDS."""
+    global _asking
+    with _asked:
+        _asking += 1
     try:
-        lib_id, result = _rescan(series_id)
+        got = _lock.acquire(timeout=WAIT_SECONDS)
+    finally:
+        with _asked:
+            _asking -= 1
+            _asked.notify_all()
+    if not got:
+        raise Busy(SCAN_READS if status["running"] else FILES_CHANGE)
+    try:
+        yield
     finally:
         _lock.release()
+
+
+@contextmanager
+def no_scan(timeout: float) -> Iterator[None]:
+    """Keep every scan, delete and rescan out, e.g. while the database is replaced: unlike ahead_of_scan() never
+    in the middle of a full scan. Raises Busy when one is still running after `timeout` seconds."""
+    if not _full_scan.acquire(timeout=timeout):
+        raise Busy(N_("A library scan is running. Try again when it has finished."))
+    try:
+        if not _lock.acquire(timeout=timeout):
+            raise Busy(FILES_CHANGE)
+        try:
+            yield
+        finally:
+            _lock.release()
+    finally:
+        _full_scan.release()
+
+
+def rescan_series(series_id: int) -> dict:
+    """Re-read every file of one series (ignores 'unchanged'), re-parse and re-order it."""
+    with ahead_of_scan():
+        lib_id, result = _rescan(series_id)
     _scan_finished("series", lib_id, series_id=series_id, **result)  # once the scanner is free again
     return result
 
@@ -804,15 +896,15 @@ def _rescan(series_id: int) -> tuple[int, dict]:
             b.mtime = -1  # forces each file to be opened and parsed again
         archives._pages_cached.cache_clear()
         before = _counts()  # the last full scan's counts must not change
-        _start_news(db)  # files dropped in before Rescan are news too (#395)
-        try:
-            scan_series(db, lib, folder)
-        finally:
-            status.update(before)
-        apply_order(series)
-        db.commit()
-        _keep_news()
-        _tell_news()
+        with _own_news(db):  # files dropped in before Rescan are news too (#395)
+            try:
+                scan_series(db, lib, folder)
+            finally:
+                status.update(before)
+            apply_order(series)
+            db.commit()
+            _keep_news()
+            _tell_news()
         books = active_books(series)
         return lib.id, {"removed": False, "books": len(books), "errors": sum(1 for b in books if b.error)}
     finally:
@@ -825,6 +917,9 @@ def scan_folder(lib_id: int, folder: Path) -> bool:
     full scan, only new and changed files are opened. A deleted folder or file hides its series. Raises Busy
     while another scan is running; returns True when a new series was added."""
     if not _lock.acquire(blocking=False):
+        raise Busy("A library scan is running")
+    if _full_scan.locked():  # it only paused for a delete or rescan, and gets to this folder by itself
+        _lock.release()
         raise Busy("A library scan is running")
     new = False
     try:
