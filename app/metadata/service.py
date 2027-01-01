@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, true, update
+from sqlalchemy import ColumnElement, and_, exists, false, func, or_, select, true, update
 from sqlalchemy.orm import Session
 
 from app import config
@@ -15,7 +15,18 @@ from app.db import get_setting, prefetch_settings
 from app.i18n import t
 from app.metadata import combine, http, matcher, names, rating
 from app.metadata.creators import creators
-from app.models import Library, Link, Series, SeriesMeta, SeriesSource, SeriesTag, Shelf, Tag, lower_names
+from app.models import (
+    Library,
+    Link,
+    Series,
+    SeriesExternalId,
+    SeriesMeta,
+    SeriesSource,
+    SeriesTag,
+    Shelf,
+    Tag,
+    lower_names,
+)
 from app.plugins import Candidate, Context, Plugin, manager as plugins
 from app.posters import PosterError, remove_poster, save_poster_bytes
 from app.times import now
@@ -904,6 +915,34 @@ def can_look_up(db: Session, series: Series, only: frozenset[str] | None = None,
         elif (p.combines and main.combines) or series.external_id(id_site(p.id)):
             return True
     return False
+
+
+def missing_from(db: Session, pid: str) -> ColumnElement[bool]:
+    """SQL condition on Series: this source gave nothing for it yet and could be searched for it, so the same series a
+    Search again for the ones that miss the source takes (can_look_up() with `missing`, and those without a match).
+    The sources picked for a library count, not what another plugin's metadata_sources() says: that one is asked
+    series by series, which is too slow for a list. Nothing for a source that isn't installed or is switched off."""
+    p = provider(pid)
+    if p is None:
+        return false()
+    enabled = plugins.providers()
+    main = Series.metadata_source["provider"].as_string()
+    # also a row without an entry: the owner took the source away
+    known = exists().where(SeriesSource.series_id == Series.id, SeriesSource.source == pid)
+    named = exists().where(SeriesExternalId.series_id == Series.id, SeriesExternalId.site == id_site(pid))
+    can_add = or_(named, main.in_([x.id for x in enabled if x.combines])) if p.combines else named
+    matched = and_(
+        Series.match_status.in_(rating.MATCHED), main.in_([x.id for x in enabled]), main != pid, ~known, can_add
+    )
+    missing = or_(Series.match_status.in_(SEARCHABLE), matched)
+    # without the Libraries plugin every series is searched in all sources
+    if any("shelf" in x.list_params for x in plugins.enabled()):
+        without = [s.id for s in db.query(Shelf) if s.metadata_sources is not None and pid not in s.metadata_sources]
+        if without:
+            folder = select(Library.shelf_id).where(Library.id == Series.library_id).scalar_subquery()
+            shelf = func.coalesce(Series.shelf_id, folder)
+            missing = and_(missing, or_(shelf.is_(None), shelf.not_in(without)))
+    return missing
 
 
 def look_up(

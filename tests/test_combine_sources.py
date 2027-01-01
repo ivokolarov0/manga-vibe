@@ -2,14 +2,18 @@
 and adding or taking away a source by hand."""
 
 import queue
+import shutil
+import subprocess
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from app.api import home_rows
 from app.db import SessionLocal
 from app.metadata import combine, service
-from app.models import Series, SeriesSource, SeriesTag, Tag
+from app.models import Library, Series, SeriesSource, SeriesTag, Shelf, Tag
 from app.plugins import Plugin, manager
 from tests.test_metadata import MB_SERIES, hana, idle_worker, mock_http, run_auto_match, state  # noqa: F401 - fixtures
 
@@ -345,6 +349,89 @@ def test_a_source_taken_away_is_not_missing(client, alone, idle_worker):
 def test_a_source_not_for_combining_is_not_missing(client, alone, idle_worker, special):
     client.post(f"/api/series/{alone}/match", json=ANILIST)
     assert ask(client, "missing", "special") == 0
+
+
+def missing(client, *sources):
+    """What the library's filter "Missing metadata from" lists."""
+    return client.get("/api/series", params={"missing": ",".join(sources), "ids_only": "true"}).json()["ids"]
+
+
+def test_the_filter_lists_what_search_again_takes(client, alone, idle_worker, special):
+    """The same series as a Search again for the ones that miss the source."""
+    every = ("anilist", "mangaupdates", "mangabaka", "special")
+
+    def listed():
+        found = {pid for pid in every if missing(client, pid)}
+        for pid in every:
+            idle_worker.clear()
+            assert ask(client, "missing", pid) == len(missing(client, pid)), pid
+        idle_worker.clear()
+        return found
+
+    assert listed() == set(every)  # no match yet
+    client.post(f"/api/series/{alone}/match", json=ANILIST)  # MangaBaka is down
+    assert listed() == {"mangabaka"}
+    assert missing(client, "anilist", "mangabaka") == [alone] and missing(client, "nope", "mangabaka") == [alone]
+    with SessionLocal() as db:  # another site names its entry, so it can be added
+        db.get_one(Series, alone).set_external_id("special", "5")
+        db.commit()
+    assert listed() == {"mangabaka", "special"}
+    client.delete(f"/api/series/{alone}/sources/mangaupdates")
+    assert listed() == {"mangabaka", "special"}  # taken away isn't missing
+    client.post(f"/api/series/{alone}/ignore-match")
+    assert listed() == set()
+
+
+def test_the_filter_leaves_out_libraries_that_do_not_use_the_source(client, alone):
+    with SessionLocal() as db:
+        folder = db.get_one(Library, db.get_one(Series, alone).library_id)
+        shelf = db.get_one(Shelf, folder.shelf_id)
+        before, shelf.metadata_sources = shelf.metadata_sources, ["anilist"]
+        db.commit()
+        try:
+            assert missing(client, "anilist") == [alone] and missing(client, "mangabaka") == []
+        finally:
+            shelf.metadata_sources = before
+            db.commit()
+
+
+def test_the_filter_offers_the_enabled_sources(client, monkeypatch):
+    def offered():
+        filters = client.get("/api/library/schema").json()["filters"]
+        return next([v for v, _ in f["options"]] for f in filters if f["key"] == "missing")
+
+    assert offered() == [p["id"] for p in client.get("/api/providers").json()]
+    monkeypatch.setattr(manager, "providers", list)
+    assert offered() == []  # still a filter, so the page can take an older link's away
+
+
+def test_a_source_that_is_gone_is_said_not_an_empty_list(client, monkeypatch):
+    row = client.post("/api/home/rows", json={"name": "No MangaBaka", "query": "missing=mangabaka"}).json()
+
+    def problem():
+        return next(s for s in client.get("/api/home/sections").json() if s["id"] == row["id"])["own"]["problem"]
+
+    try:
+        assert problem() == ""
+        others_on = [p for p in manager.providers() if p.id != "mangabaka"]
+        monkeypatch.setattr(manager, "providers", lambda: others_on)
+        r = client.get("/api/series", params={"missing": "mangabaka"})
+        assert r.status_code == 400 and "MangaBaka" in r.json()["detail"] and "MangaBaka" in problem()
+        assert client.get("/api/home").status_code == 200
+        r = client.get("/api/series", params={"missing": "nope"})
+        assert r.status_code == 400 and "nope" in r.json()["detail"]
+    finally:
+        with SessionLocal() as db:
+            home_rows.save(db, [])
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs node")
+def test_the_filter_on_the_page():
+    here = Path(__file__).parent
+    js = here.parent / "app" / "web" / "static" / "js"
+    args = ["node", str(here / "library_schema.js"), str(js / "app.js"), str(js / "library.js")]
+    r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
 
 
 @pytest.mark.parametrize(("down", "pid"), [("mb_up", "mangabaka"), ("anilist_up", "anilist")])

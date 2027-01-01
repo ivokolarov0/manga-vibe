@@ -265,10 +265,11 @@ function libraryController() {
     },
     get chips() {
       const p = this.params, out = [], read = getList(p, "read"), quick = this.quick.map(([v]) => v);
-      for (const [k, , labels] of lib().groups) {
+      for (const group of lib().groups) {
+        const [k] = group;
         // a single reading status shows as a quick button, when it has one
         if (k === "read" && read.length === 1 && quick.includes(read[0])) continue;
-        for (const v of getList(p, k)) out.push({ k, v, label: labels[v] || v });
+        for (const v of getList(p, k)) out.push({ k, v, label: choiceLabel(group, v) });
       }
       // Favorites has a quick button too; with a reading status on, a phone's button only names that one
       if (read.length && lib().fav && p.get("fav") === "1") out.push({ k: "fav", v: "1", label: t("Favorites") });
@@ -486,7 +487,15 @@ function filterSheet() {
   return {
     tags: [], tagQuery: "",
     get lib() { return this.$store.app.lib; },
-    get groups() { return this.lib.groups; },
+    // the choice groups with their options, and what's picked but not offered any more (a source switched off since),
+    // so it can be unticked; a group with nothing in it is left out
+    get groups() {
+      const p = this.p;
+      return this.lib.groups.map(([k, title, labels]) => {
+        const gone = getList(p, k).filter((v) => !(v in labels));
+        return [k, title, { ...labels, ...Object.fromEntries(gone.map((v) => [v, v])) }];
+      }).filter(([, , labels]) => Object.keys(labels).length);
+    },
     open: { read: true },  // which groups are unfolded
     loading: false, failed: "",  // the lists below; the ones from the last time stay until the new ones are here
     init() {

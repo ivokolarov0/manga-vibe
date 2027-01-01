@@ -84,6 +84,14 @@ class ListQuery:
         collection["state"] is complete, incomplete or unknown."""
         return _core.collections(self.db, series)
 
+    def missing_from(self, source: str) -> ColumnElement[bool]:
+        """SQL condition: this metadata source (a provider plugin's id) gave nothing for the series yet and could add to
+        it, the ones Search again takes for "Missing <source>": also those without a match, but not where
+        the owner took the source away, or whose library doesn't use it. Plugin API 127."""
+        from app.metadata.service import missing_from
+
+        return missing_from(self.db, source)
+
 
 type Params = Mapping[str, str]  # a request's query parameters (Starlette's QueryParams)
 

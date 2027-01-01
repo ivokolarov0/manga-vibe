@@ -1,10 +1,10 @@
 """Library search, filters and sorting (built-in plugin, issue #204): the `library-query` job.
 
 What the library page can be filtered and sorted by, and how: the search box, reading status,
-publication, metadata, format, collection, when it was added, genres and tags, author, length, favorites, the
-first letter, and the sorts. The page's filter, sort and letter sheets, the filter chips and saved searches are
-built from query_schema(), so a plugin that replaces this one (provides = {"library-query": 1}) changes all of
-them.
+publication, metadata, the sources it's missing from, format, collection, when it was added, genres and tags,
+author, length, favorites, the first letter, and the sorts. The page's filter, sort and letter sheets, the
+filter chips and saved searches are built from query_schema(), so a plugin that replaces this one
+(provides = {"library-query": 1}) changes all of them.
 
 A copy of this file is a good start for your own: keep the parameter names you keep (saved searches and
 links store them), and see docs/PLUGINS.md, "The library-query job".
@@ -13,11 +13,12 @@ links store them), and see docs/PLUGINS.md, "The library-query job".
 import random
 from collections.abc import Iterable
 
+from fastapi import HTTPException
 from sqlalchemy import ColumnElement, String, and_, cast, exists, func, or_
 from starlette.datastructures import QueryParams
 
-from app.plugins.sdk import N_, Series, SeriesTag, Tag, content_rating
-from app.plugins import Context, Plugin, Screenshot, SettingDef
+from app.plugins.sdk import N_, Series, SeriesTag, Tag, content_rating, sources_in_order, t
+from app.plugins import Context, Plugin, Screenshot, SettingDef, manager
 from app.plugins.query import ListQuery, day_range, flag, number, values
 
 from . import typed
@@ -143,6 +144,27 @@ SCHEMA = {
 }
 
 
+def missing_choice(ctx: Context) -> dict:
+    """The metadata sources a series can miss: the enabled ones, in the owner's order. Also there without any, so the
+    page still shows the filter of an older link and can take it away."""
+    sources = sources_in_order(ctx.db, manager.providers())
+    # titled: a chip that only says "MangaBaka" would look like the series that have it
+    found = choice("missing", N_("Missing metadata from"), [(p.id, p.name) for p in sources])
+    return {**found, "titled": True}
+
+
+def missing_filter(lq: ListQuery, wanted: list[str]) -> ColumnElement[bool]:
+    """SQL condition: missing from any of these sources. One that's off or gone can't add anything, so it's passed
+    over; with none left it's an error that says so (also in Settings, for a row on Home), not an empty list."""
+    enabled = {p.id for p in manager.providers()}
+    found = [pid for pid in dict.fromkeys(wanted) if pid in enabled]
+    if not found:
+        off = manager.plugins.get(wanted[0])
+        name = off.name if off else wanted[0]
+        raise HTTPException(400, t("The metadata source “{source}” is switched off or was removed", source=name))
+    return or_(*[lq.missing_from(pid) for pid in found])
+
+
 def shuffled(seed: int) -> ColumnElement[int]:
     """An order that looks random but is the same each time for the same seed, so the pages of a list fit
     together (SQLite's random() would show a series twice and leave others out)."""
@@ -214,7 +236,7 @@ class LibraryQuery(Plugin):
     id = "library-query"
     name = "Library search, filters and sorting"
     category = "library"
-    version = "1.1"
+    version = "1.2"
     description = (
         "The search box, with the filters you can type in it (tag:isekai year:>2015) and their suggestions, and "
         "what the library can be filtered and sorted by: reading status, publication, genres and tags, author, "
@@ -252,15 +274,16 @@ class LibraryQuery(Plugin):
     provides = {"library-query": 1}
 
     def query_schema(self, ctx: Context) -> dict:
-        if ctx.setting("search") == "suggest":
-            return SCHEMA
-        # nothing to suggest in the search box
-        return {**SCHEMA, "filters": [{k: v for k, v in f.items() if k != "typed"} for f in SCHEMA["filters"]]}
+        filters = list(SCHEMA["filters"])
+        filters.insert(next(i for i, f in enumerate(filters) if f["key"] == "match") + 1, missing_choice(ctx))
+        if ctx.setting("search") != "suggest":  # nothing to suggest in the search box
+            filters = [{k: v for k, v in f.items() if k != "typed"} for f in filters]
+        return {**SCHEMA, "filters": filters}
 
     def filter_query(self, ctx: Context, lq: ListQuery, params: QueryParams) -> None:
-        """The GET /api/series filters (q, genre, exclude, author, pub, read, match, format, have, fav, year_min,
-        year_max, score_min, chapters_min/max, volumes_min/max, length_unknown, letter, added_from, added_to
-        with tz). q can have filters typed in it: tag:isekai -tag:harem year:>2015 dragon (typed.py).
+        """The GET /api/series filters (q, genre, exclude, author, pub, read, match, missing, format, have, fav,
+        year_min, year_max, score_min, chapters_min/max, volumes_min/max, length_unknown, letter, added_from,
+        added_to with tz). q can have filters typed in it: tag:isekai -tag:harem year:>2015 dragon (typed.py).
         The chapter/volume ranges are on the published totals (metadata), not the books here; a series
         with no known total (ongoing, no metadata) only matches them with length_unknown on."""
         q = lq.query
@@ -297,6 +320,8 @@ class LibraryQuery(Plugin):
             q = q.filter(Series.publication_status.in_(values(params, "pub")))
         if values(params, "match"):
             q = q.filter(Series.match_status.in_([m for k in values(params, "match") for m in MATCH.get(k, [])]))
+        if values(params, "missing"):
+            q = q.filter(missing_filter(lq, values(params, "missing")))
         if values(params, "format"):
             q = q.filter(or_(*[FORMATS[x]() for x in values(params, "format") if x in FORMATS]))
         wanted = [h for h in values(params, "have") if h in HAVE]

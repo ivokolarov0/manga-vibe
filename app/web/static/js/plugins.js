@@ -23,7 +23,7 @@ function searchParts(qs) {
   for (const v of getList(p, "genre")) out.push(v);
   for (const v of getList(p, "exclude")) out.push(t("not {tag}", { tag: v }));
   for (const [k] of lib().names) for (const v of getList(p, k)) out.push(v);
-  for (const [k, , labels] of lib().groups) for (const v of getList(p, k)) out.push(labels[v] || v);
+  for (const group of lib().groups) for (const v of getList(p, group[0])) out.push(choiceLabel(group, v));
   for (const [u] of lib().lengthUnits) if (lengthLabel(p, u)) out.push(lengthLabel(p, u));
   for (const f of lib().dates) if (datesLabel(p, f)) out.push(datesLabel(p, f));
   if (p.get("fav")) out.push(t("Favorites"));

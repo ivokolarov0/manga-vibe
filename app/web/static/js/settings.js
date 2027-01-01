@@ -719,6 +719,8 @@ function settingsView() {
       }
     },
     async loadProviders() { this.providers = await api("/api/metadata/providers").catch(() => this.providers); },
+    // the sources or their order changed: the list here, and the Filter sheet's "Missing metadata from"
+    sourcesChanged() { return Promise.all([this.loadProviders(), loadLibrarySchema()]); },
     // Settings → Metadata → Sources (#502): move an enabled source up or down; the first is the main one.
     // The whole order is saved: the enabled ones take the places enabled ones had in it ("order", from
     // the server), so a disabled one keeps its place for when it's switched on again. The saves go one
@@ -740,7 +742,7 @@ function settingsView() {
           await api("/api/settings", { method: "PUT", body: { metadata_order } });
         } catch (e) { ok = false; toast(e.message, 6000, "error"); }
         if (--providerPending > 0 && ok) return;
-        await this.loadProviders();
+        await this.sourcesChanged();
         // the Fix match dialog's sources and the series page's "tried again" note follow the order (the series'
         // own list of them, so the one loaded before is loaded again)
         dataChanged("settings");
@@ -819,7 +821,7 @@ function settingsView() {
       const changed = [...(r.started || []), ...(r.stopped || [])].map((id) => this.plugins.find((x) => x.id === id));
       // its badges and buttons, and (Libraries) which plugins are off for a series (#649)
       if (changed.length) MangaVibe.listsChanged();
-      if (changed.some((x) => x?.provider)) this.loadProviders();
+      if (changed.some((x) => x?.provider)) this.sourcesChanged();
       // another plugin filters and sorts the library now: its sheets, and the grid as it lists it
       if (changed.some((x) => x?.provides?.["library-query"])) {
         await loadLibrarySchema();
@@ -927,7 +929,7 @@ function settingsView() {
         this.setPlugins(r);
         delete this.pluginReleases[p.id];
         toast(r.message);
-        this.loadProviders();
+        this.sourcesChanged();
       } catch (e) { toast(e.message, 8000, "error"); } finally { this.busyAction = ""; }
     },
     // delete a plugin the owner added; back to the list. What it added to the page goes with it
@@ -947,7 +949,7 @@ function settingsView() {
         if (hadUi) {
           try { await removePluginUi(p.id); } catch { return location.reload(); }
         }
-        this.loadProviders();
+        this.sourcesChanged();
       } catch (e) { toast(e.message, 8000, "error"); } finally { this.busyAction = ""; }
     },
     // ---- Settings → Plugins → Get plugins: what the plugin sources list ----
@@ -1064,7 +1066,7 @@ function settingsView() {
         this.setPlugins(r);
         this.avail = { loaded: true, ...r.available };
         toast(r.message);
-        this.loadProviders();
+        this.sourcesChanged();
       } catch (e) { toast(e.message, 8000, "error"); } finally { this.availInstalling = ""; }
     },
     busyAction: "",
@@ -1091,7 +1093,7 @@ function settingsView() {
       // a plugin that adds to the page: load it again so its new version shows
       if (before || r.plugins.some((p) => p.ui && p.enabled)) return location.reload();
       this.setPlugins(r);
-      this.loadProviders();
+      this.sourcesChanged();
       this.loadAvailable();  // which of the sources' plugins are installed now
     },
     // no answer, e.g. the server restarts for an update: ask again, or the progress would be gone until Settings is
