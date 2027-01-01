@@ -21,8 +21,14 @@
                       <b>{{ t("The match") }}</b>
                       <span class="chip" x-text="sharedLabel(g)"></span>
                     </div>
-                    <button class="btn small push" @click="ignore(g.key, !g.ignored)"
-                            x-text="g.ignored ? t('Restore') : t('Not a problem')"></button>
+                    <div class="btn-row push">
+                      <button class="btn small" @click="mergeSeries(g)" :disabled="mergeBusy(g)"
+                              :class="{ busy: ['checking', 'moving'].includes(mergeState(g)) }" :aria-busy="String(['checking', 'moving'].includes(mergeState(g)))"
+                              :aria-disabled="String(!!mergeState(g))"
+                              x-text="mergeState(g) === 'moving' ? t('Moving…') : t('Put in one folder…')"></button>
+                      <button class="btn small" @click="ignore(g.key, !g.ignored)"
+                              x-text="g.ignored ? t('Restore') : t('Not a problem')"></button>
+                    </div>
                   </div>
                   <div class="att-rows">
                     <template x-for="m in g.members" :key="m.series_id">

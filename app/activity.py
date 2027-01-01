@@ -58,6 +58,7 @@ KINDS = {
     "scan.finished": "library",
     "series.deleted": "library",
     "series.moved": "library",
+    "series.merged": "library",  # several series moved into one folder, one series now
     "metadata.changed": "library",
     "metadata.matched": "library",
     "metadata.unmatched": "library",

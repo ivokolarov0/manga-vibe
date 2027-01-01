@@ -110,6 +110,7 @@ more.
 | **Fix ordering / parsing** | `on_book_scanned(ctx, book, parsed)`: change `parsed.volume`, `.chapter`, `.chapter_end`, `.extra`, `.extra_index`, `.version` |
 | **Do something after a series scan** | `on_series_scanned(ctx, series, books)` |
 | **Clean up when the owner deletes a series** | `on_series_deleted(ctx, series)`: called just before the series and its folder are deleted, so it and your data for it can still be read. Plugin API 6 |
+| **Keep your data when series are put in one folder** | `on_series_merged(ctx, series, into)`: `series` becomes part of `into` and goes (Needs attention → Same match). Give `into` what your own tables have about `series`; `ctx`'s series data and fields move by themselves, where `into` has none, and the books keep their ids. Called for each series that goes, in the app's session before the commit (don't commit; each plugin's call is a savepoint, undone if it raises), for every loaded plugin (switched off too), so check your table is there with `has_table`. `on_series_deleted` comes after it. Plugin API 126 |
 | **Keep a table out of backups** | `private = Private(["my_table"], N_("Include my plugin's data"), N_("What it is, and why it stays out"))` (from `app.plugins`): a backup copies those tables empty unless the admin turns on that row on Settings → Backup, while the plugin runs (`GET /api/backup/export?private=<plugin id>,...`; the manifest's `private` lists whose went along). The app remembers the tables, so they stay out after the plugin is gone too. Plain names of your own tables only: one of the app's (`series`, `progress`...) is left out with a warning. Plugin API 74 |
 | **Clean up when an account is removed** | `on_user_removed(ctx, user_id)`: delete the person's rows in your own tables. Called in the same session as the app's own clean-up, before the commit (don't commit; each plugin's call is a savepoint, undone if it raises), for every loaded plugin (switched off too: it may still have their data). A table you make in `on_start` may not be there yet: `if has_table(ctx.db, "my_table")` (`app.plugins.sdk`). Plugin API 71 |
 | **Buttons on the series page** | `actions = [Action("key", "Label", confirm=None)]` and `run_action(ctx, key, series)` returning a message; with `confirm="Sure?"` the app asks first in its own dialog, the button's label as its title |
@@ -1125,7 +1126,7 @@ the app then
 - skips its script's events about that series (`series-info`, `edit-open`…), and leaves the series out of its `"series"`
   rows on Home (`home_section()` is asked again with a higher `limit` when too few are left).
 
-`on_series_deleted` always comes, so you can clean up. What you saved stays, for when it's switched on again.
+`on_series_deleted` and `on_series_merged` always come, so you can clean up. What you saved stays, for when it's switched on again.
 
 The app can't change what you ask the database yourself. Leave those series out of every row, page and job of your own:
 
@@ -2010,7 +2011,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js`, `common.js` and its other scripts
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 125 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 126 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 
