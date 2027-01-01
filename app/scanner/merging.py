@@ -188,7 +188,11 @@ def merge_series(ids: Sequence[int], name: str) -> dict:
 
 def _target(db: Session, series: Iterable[Series], root: Path, name: str) -> tuple[Path, Series | None]:
     """(the folder to move them into, the series whose own folder that is, if it's one's)."""
-    target = root / name
+    inside = os.path.normpath(os.path.join(root, name))
+    # check_name() lets no such name through; here too, as files are moved there
+    if not inside.startswith(os.path.join(os.path.normpath(root), "")):
+        raise CannotMerge(t("A series' folder can't have this name. Pick another one."))
+    target = Path(inside)
     if target.exists():  # samefile: on Windows "one piece" is "One Piece"
         own = next((s for s in series if os.path.samefile(s.folder_path, target)), None)
         if own is None or not target.is_dir():

@@ -276,6 +276,15 @@ def test_names_that_are_no_folder(client, pair, name):
     unchanged(pair)
 
 
+@pytest.mark.parametrize("name", ["..", "../elsewhere", ".", str(TMP / "elsewhere")])
+def test_never_outside_the_library_folder(client, pair, monkeypatch, name):
+    """Also when the check of the name lets one through."""
+    monkeypatch.setattr(merging, "check_name", lambda n: n)
+    assert merge(client, pair, name).status_code == 400
+    assert not (TMP / "elsewhere").exists()
+    unchanged(pair)
+
+
 def test_a_folder_that_is_there_already(client, pair):
     (ROOT / "Taken").mkdir()
     r = merge(client, pair, "Taken")
