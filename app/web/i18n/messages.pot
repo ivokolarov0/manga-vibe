@@ -113,6 +113,10 @@ msgstr ""
 msgid "A double page scanned as one picture, in Pages mode with one page at a time. Split: its two halves as two pages. Turn: turned a quarter, to fill an upright screen"
 msgstr ""
 
+#: app/scanner/merging.py
+msgid "A folder's name can't have any of these in it: {characters}"
+msgstr ""
+
 #: app/library_notices.py
 msgid "A library scan failed"
 msgstr ""
@@ -203,6 +207,10 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/__init__.py
 msgid "A series' Edit dialog: titles, description, numbers, tags, links and the poster"
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "A series' folder can't have this name. Pick another one."
 msgstr ""
 
 #: app/plugins/builtin/series_page/__init__.py
@@ -569,6 +577,10 @@ msgstr ""
 
 #: app/scanner/walker.py
 msgid "Another series is being deleted, rescanned or changed. Try again in a minute."
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "Another series was in “{name}” until lately. Pick another name."
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html
@@ -1429,6 +1441,10 @@ msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
 msgid "Covers show"
+msgstr ""
+
+#: app/web/static/js/attention.js
+msgid "Create and move"
 msgstr ""
 
 #: app/api/backup.py app/web/templates/settings/backup.html
@@ -2915,6 +2931,10 @@ msgstr ""
 msgid "It stays unlocked until “Lock now”."
 msgstr ""
 
+#: app/scanner/merging.py
+msgid "It takes at least two series to put them in one folder."
+msgstr ""
+
 #: app/web/static/js/settings.js
 msgid "It's listed by {source}, not by MangaVibe."
 msgstr ""
@@ -3403,6 +3423,10 @@ msgstr ""
 msgid "MangaUpdates"
 msgstr ""
 
+#: app/scanner/merging.py
+msgid "MangaVibe can't move {path}: one of its files is open, or MangaVibe's user can't write in the manga folder (PUID/PGID)."
+msgstr ""
+
 #: app/api/menu.py
 msgid "MangaVibe can't open on that page"
 msgstr ""
@@ -3755,6 +3779,10 @@ msgstr ""
 msgid "Moved to {book}, page {page}: read on another device"
 msgstr ""
 
+#: app/web/static/js/attention.js
+msgid "Moved to {folder}"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Moved {name} back to its folder's library"
 msgstr ""
@@ -3801,6 +3829,10 @@ msgstr ""
 msgid "Moved: {source} is number {n} now"
 msgstr ""
 
+#: app/plugins/builtin/attention_lists/templates/attention/same.html
+msgid "Moving…"
+msgstr ""
+
 #: app/plugins/web.py
 msgid "My reading"
 msgstr ""
@@ -3811,6 +3843,10 @@ msgstr ""
 
 #: app/plugins/builtin/settings_pages/templates/views/settings-display.html
 msgid "Name and logo"
+msgstr ""
+
+#: app/web/static/js/attention.js
+msgid "Name of the folder"
 msgstr ""
 
 #: app/plugins/builtin/accounts/settings.html app/plugins/builtin/libraries/settings.html
@@ -5109,9 +5145,23 @@ msgstr ""
 msgid "Put back the copy of the database made on {when}? Reading progress, settings and other changes made since then are lost."
 msgstr ""
 
+#: app/plugins/builtin/attention_lists/templates/attention/same.html
+msgid "Put in one folder…"
+msgstr ""
+
+#: app/web/static/js/attention.js
+msgid "Put these series in one folder"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Put {n} file of {name} back in its own place"
 msgid_plural "Put {n} files of {name} back in their own places"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Put {n} series in one folder: {name}"
+msgid_plural "Put {n} series in one folder: {name}"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -5959,7 +6009,7 @@ msgstr ""
 msgid "Series gone"
 msgstr ""
 
-#: app/api/common.py app/api/series.py
+#: app/api/common.py app/api/merge.py app/api/series.py
 msgid "Series not found"
 msgstr ""
 
@@ -6789,6 +6839,10 @@ msgstr ""
 msgid "The Libraries plugin is switched off."
 msgstr ""
 
+#: app/scanner/merging.py
+msgid "The library folder {folder} isn't there."
+msgstr ""
+
 #: app/contracts/__init__.py
 msgid "The Library folders page of Settings"
 msgstr ""
@@ -6839,6 +6893,10 @@ msgstr ""
 
 #: app/plugins/builtin/optimize/core.py
 msgid "The manga folder is mounted read-only, so MangaVibe can't change files. To allow it, remove `:ro` from the manga folder in the container's settings and recreate the container."
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "The manga folder is mounted read-only, so MangaVibe can't move files. To allow it, remove `:ro` from the manga folder in the container's settings (on a Synology, untick Read-only) and recreate the container."
 msgstr ""
 
 #: app/web/static/js/settings-parts.js
@@ -7113,6 +7171,10 @@ msgstr ""
 msgid "There are more: type to find one"
 msgstr ""
 
+#: app/scanner/merging.py
+msgid "There is a “{name}” in {folder} already. Pick another name."
+msgstr ""
+
 #: app/plugins/builtin/libraries/api.py
 msgid "There is already a library called {name}"
 msgstr ""
@@ -7155,6 +7217,10 @@ msgstr ""
 
 #: app/web/static/js/settings.js
 msgid "These series are waiting to be searched already"
+msgstr ""
+
+#: app/web/static/js/attention.js
+msgid "They are moved into this folder in {folder} and become one series. Their reading progress is kept."
 msgstr ""
 
 #: app/plugins/builtin/offline_reading/offline.js
@@ -7273,6 +7339,10 @@ msgstr ""
 
 #: app/metadata/service.py
 msgid "This metadata source is not used for the series."
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "This name is too long for a folder."
 msgstr ""
 
 #: app/web/static/js/plugins.js app/web/templates/page.html
@@ -7501,6 +7571,10 @@ msgstr ""
 
 #: app/plugins/builtin/dialogs/templates/views/edit.html app/web/static/js/series.js
 msgid "Type"
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "Type a name for the folder."
 msgstr ""
 
 #: app/plugins/builtin/libraries/api.py
@@ -8764,6 +8838,26 @@ msgid "{owned} / {n} volume"
 msgid_plural "{owned} / {n} volumes"
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/scanner/merging.py
+msgid "{path} couldn't be moved: {error}"
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "{path} is a link to another place. Move it by hand."
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "{path} is on another drive, or in a folder mounted by itself. Move it by hand."
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "{path} isn't directly inside a library folder. Move it by hand."
+msgstr ""
+
+#: app/scanner/merging.py
+msgid "{path} isn't there any more. Rescan the series first."
+msgstr ""
 
 #: app/web/static/js/settings.js
 msgid "{plugin} asks for these permissions:"

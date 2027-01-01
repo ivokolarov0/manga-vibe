@@ -460,6 +460,29 @@ class Notes(Plugin):
         ctx.clear_series_data(series)
 ```
 
+### When several series become one
+
+`on_series_merged` (Plugin API 126) runs when the owner puts several series in one folder (Needs attention → Same
+match): `series` becomes part of `into` and goes. What you keep with `ctx.set_series_data` and `ctx.set_field` moves by
+itself, where `into` has none; a table of your own is yours to change. It runs in the app's session before the commit,
+in a savepoint, and for every loaded plugin, as `on_user_removed` below. `on_series_deleted` comes after it.
+
+```python
+# A plugin with a table of its own, rows about series
+from sqlalchemy import Column, Integer, MetaData, Table, update
+from app.plugins import Context, Plugin
+from app.plugins.sdk import Series, has_table
+
+marks = Table("marks_series", MetaData(), Column("id", Integer, primary_key=True), Column("series_id", Integer))
+
+class Marks(Plugin):
+    id = "marks"
+
+    def on_series_merged(self, ctx: Context, series: Series, into: Series, /) -> None:
+        if has_table(ctx.db, marks.name):
+            ctx.db.execute(update(marks).where(marks.c.series_id == series.id).values(series_id=into.id))
+```
+
 ### When an account is removed
 
 `on_user_removed` (Plugin API 71) runs when an admin removes an account, in the same database session as

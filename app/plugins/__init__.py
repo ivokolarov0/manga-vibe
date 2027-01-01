@@ -80,7 +80,7 @@ if TYPE_CHECKING:  # types only: importing these here, while the app starts, wou
     from app.users import User
 
 log = logging.getLogger("mangavibe.plugins")
-API_VERSION = 125
+API_VERSION = 126
 # where a list shows, for place_filter() and visible_series(db, request, place) (Plugin API 116, #636): Continue
 # reading (its page and Home's row), Home's other rows, the library page (its filters and search too), reading stats
 PLACES = ("continue", "home", "library", "stats")
@@ -547,7 +547,15 @@ class Plugin:
     def on_series_deleted(self, ctx: Context, series: Series, /) -> None:
         """The owner is deleting this series (its folder and everything about it). Called just
         before, so the series, its books and the plugin's own data for it can still be read.
-        Plugin API 6."""
+        Plugin API 6. Also for a series that became part of another one, after on_series_merged()."""
+
+    def on_series_merged(self, ctx: Context, series: Series, into: Series, /) -> None:
+        """The owner put several series in one folder: `series` becomes part of `into` and goes. Called for each
+        one that goes, while both and their books are still as they were: give `into` what your own tables have
+        about `series` (ctx's series data and fields move by themselves, where `into` has none). The books keep
+        their ids. Called in the app's own database session before the commit, for every loaded plugin, switched
+        off too (it may still have data about it). Don't commit: it's in a savepoint of its own, undone if the
+        hook raises. A table may not be there yet: check with sdk.has_table(). Plugin API 126."""
 
     def on_user_removed(self, ctx: Context, user_id: int, /) -> None:
         """An account was removed: delete its rows in the plugin's own tables (a person's lists, stats,
@@ -2076,6 +2084,19 @@ class PluginManager:
                         p.on_user_removed(Context(p, db), user_id)
                 except Exception:
                     log.exception("Plugin %s failed in on_user_removed", p.id)
+
+    def series_merged(self, db: Session, series: Series, into: Series) -> None:
+        """on_series_merged on every loaded plugin, switched off or blocked too, each in a savepoint of its own
+        (as forget_user): one that fails is logged and undone, and the series are still merged."""
+        with self._load_lock:
+            for p in list(self.plugins.values()):
+                if not implements(p, "on_series_merged"):
+                    continue
+                try:
+                    with db.begin_nested():
+                        p.on_series_merged(Context(p, db), series, into)
+                except Exception:
+                    log.exception("Plugin %s failed in on_series_merged", p.id)
 
     def run_hook(self, db: Session, hook: str, *args: object) -> None:
         """Call a hook on every enabled plugin; errors are logged, not raised. One about a series or a book (the

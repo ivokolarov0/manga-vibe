@@ -88,4 +88,41 @@ assert.equal(address, "#/library");
     await view.deleteSeries({ series_id: 7, series: "Seven" });
     assert.equal(asked, asks);
   }
+
+  // Put in one folder: a name that's taken is asked for again, with what was typed and why
+  go("#/settings/attention/matches");
+  const g = { members: [{ series_id: 7, folder: "/m/a" }, { series_id: 8, folder: "/m/b" }] };
+  const sent = [], prompts = [], states = [], typed = ["Taken", "Free"];
+  globalThis.api = async (path, opts) => {
+    states.push(view.mergeState(g));
+    if (!opts) return { can_merge: true, name: "[x] Y", root: "/m" };
+    sent.push(opts.body);
+    if (opts.body.name === "Taken") throw Object.assign(new Error("It's taken"), { status: 400 });
+    return { id: 7, folder: "/m/Free", moved: 2 };
+  };
+  globalThis.kit = { prompt: async (o) => { prompts.push([o.value, o.text]); return typed.shift(); } };
+  globalThis.toast = globalThis.dataChanged = () => {};
+  globalThis.Alpine = { store: () => app };
+  globalThis.refreshAttentionCount = async () => {};
+  await view.mergeSeries(g);
+  assert.deepEqual(sent, [{ ids: [7, 8], name: "Taken" }, { ids: [7, 8], name: "Free" }]);
+  assert.equal(prompts[0][0], "[x] Y");
+  assert.deepEqual(prompts[1], ["Taken", "It's taken"]);
+  assert.deepEqual(states, ["checking", "moving", "moving"]);
+  assert.deepEqual(view.merging, {});
+  // cancelled: nothing is sent
+  typed.push(null);
+  await view.mergeSeries(g);
+  assert.equal(sent.length, 2);
+  assert.deepEqual(view.merging, {});
+  // refused once the page was left: said, not asked again over the page that's open now
+  const told = [];
+  globalThis.toast = (s) => told.push(s);
+  typed.push("Taken", "Never");
+  prompts.length = 0;
+  const answer = globalThis.api;
+  globalThis.api = async (path, opts) => { if (opts) go("#/read/5"); return answer(path, opts); };
+  await view.mergeSeries(g);
+  assert.deepEqual([prompts.length, told], [1, ["It's taken"]]);
+  assert.deepEqual(view.merging, {});
 })().catch((e) => { console.error(e); process.exit(1); });

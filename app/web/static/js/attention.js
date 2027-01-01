@@ -337,8 +337,54 @@ function attentionView() {
     // dialog is open, "deleting" once confirmed
     // the row's series is being matched (or waits for it), rescanned or deleted: its buttons are off. "checking" and
     // "asking" too, but not for Delete series itself (deleteBusy): the dialog gives the focus back to it
-    deleteBusy(x) { return this.isWaiting(x) || this.isMatching(x) || !!this.rescanning[x.series_id] || this.deleting[x.series_id] === "deleting"; },
+    deleteBusy(x) {
+      return this.isWaiting(x) || this.isMatching(x) || !!this.rescanning[x.series_id] || !!this.merging[x.series_id]
+        || this.deleting[x.series_id] === "deleting";
+    },
     rowBusy(x) { return this.deleteBusy(x) || !!this.deleting[x.series_id]; },
+    /* ---- Same match: all of a group's series in one folder, after asking for its name: they become one series ---- */
+    merging: {},  // series id -> "checking" from the click, "asking" while the dialog is open, "moving" after it
+    mergeState(g) { return this.merging[g.members[0]?.series_id] || ""; },
+    // something else is done with one of them. Not while it's its own: the dialog gives the focus back to the button
+    mergeBusy(g) { return !this.mergeState(g) && g.members.some((m) => this.rowBusy(m)); },
+    async mergeSeries(g) {
+      if (this.mergeState(g) || this.mergeBusy(g)) return;
+      const ids = g.members.map((m) => m.series_id), list = this.kind, part = this.part;
+      const left = () => !this.open || this.kind !== list || this.part !== part;  // no dialog over another page
+      const state = (s) => { this.merging = { ...this.merging, ...Object.fromEntries(ids.map((id) => [id, s])) }; };
+      state("checking");
+      try {
+        const info = await api(`/api/merge-series?${new URLSearchParams(ids.map((id) => ["ids", id]))}`);
+        if (left()) return;
+        if (!info.can_merge) return toast(info.reason, 10000, "error");
+        let name = info.name, refused = "";
+        for (;;) {
+          state("asking");
+          name = await kit.prompt({ title: t("Put these series in one folder"), label: t("Name of the folder"), value: name,
+            confirm: t("Create and move"),
+            text: refused || t("They are moved into this folder in {folder} and become one series. Their reading progress is kept.", { folder: info.root }),
+            list: g.members.map((m) => m.folder) });
+          if (name === null) return;
+          state("moving");
+          try {
+            const done = await api("/api/merge-series", { method: "POST", body: { ids, name } });
+            toast(t("Moved to {folder}", { folder: done.folder }));
+            dropAttentionRows(ids, "same");
+            break;
+          } catch (e) {
+            if ((e.status !== 400 && e.status !== 409) || left()) throw e;
+            refused = e.message;  // e.g. there's a folder with this name: asked again, with what was typed
+          }
+        }
+        dataChanged("series");
+        await refreshAttentionCount();  // awaited: the buttons stay off until the card is gone
+      } catch (e) {
+        toast(e.message, 8000, "error");
+        this.afterChange();  // one may be gone, or the answer didn't come: what's there now
+      } finally {
+        this.merging = Object.fromEntries(Object.entries(this.merging).filter(([id]) => !ids.includes(Number(id))));
+      }
+    },
     async deleteSeries(x) {
       const { series_id: id, series: title } = x, list = this.kind, part = this.part;
       if (this.rowBusy(x)) return;

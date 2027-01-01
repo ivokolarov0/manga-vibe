@@ -267,7 +267,11 @@
       flex: none;
     }
 
-    /* a phone: the button under the text, both beside the cover */
+    & .btn-row {
+      justify-content: flex-end;
+    }
+
+    /* a phone: the buttons under the text, both beside the cover */
     @media (max-width: 599.98px) {
       display: grid;
       grid-template-columns: auto 1fr;
@@ -283,6 +287,7 @@
       & .push {
         align-self: start;
         justify-self: start;
+        justify-content: flex-start;
         margin-left: 0;
       }
     }
