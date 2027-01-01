@@ -5,17 +5,19 @@ import json
 import re
 import shutil
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 import pytest
-from sqlalchemy import event
+from sqlalchemy import event, text
 
 from app.api.cards import library_cards
-from app.api.common import load_states, series_card, series_counts
+from app.api.common import load_states, page_counts, series_card, series_counts
 from app.api.system import DEFAULT_SETTINGS, PERSONAL_SETTINGS
-from app.db import SessionLocal
-from app.models import Series
+from app.db import MIGRATIONS, SessionLocal, refresh_stats
+from app.models import Book, Series
 from app.plugins import API_VERSION
+from app.scanner.archives import TEXT_BOOK
 from tests.conftest import found
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +25,7 @@ APP_JS = ROOT / "app" / "web" / "static" / "js" / "app.js"
 DEFAULTS = {
     "card_title": True,
     "card_line": "status",
+    "card_pages": True,
     "card_unread": True,
     "card_progress": True,
     "card_marks": True,
@@ -72,6 +75,60 @@ def test_the_cards_say_the_author_year_and_score(client, described):
     home = client.get("/api/home").json()["sections"]
     cards = [s for row in home if row["id"] in ("added", "updated") for s in row["items"]]
     assert cards and all({"author", "start_year", "average_score"} <= set(s) for s in cards)
+
+
+def test_the_cards_say_how_many_pages(client):
+    """The visible books' pages together, as the series page says; a text book's sections aren't pages."""
+
+    def card() -> dict:
+        items = client.get("/api/series", params={"limit": 200}).json()["items"]
+        return next(s for s in items if s["id"] == sid)
+
+    with SessionLocal() as db:
+        rows = db.query(Book).filter(Book.missing_since.is_(None), Book.hidden.is_(False), Book.page_count > 0)
+        sid = next(sid for sid, n in Counter(b.series_id for b in rows).items() if n > 1)
+        books = rows.filter(Book.series_id == sid).order_by(Book.id).all()
+        first, total = books[0], sum(b.page_count for b in books)
+        bid, pages, kind = first.id, first.page_count, first.format
+    assert card()["page_count"] == total > pages
+    assert client.get(f"/api/series/{sid}").json()["length"]["pages"] == total
+    try:
+        for hidden, fmt in ((True, kind), (False, TEXT_BOOK)):
+            with SessionLocal() as db:
+                book = db.get_one(Book, bid)
+                book.hidden, book.format = hidden, fmt
+                db.commit()
+            assert card()["page_count"] == total - pages
+    finally:
+        with SessionLocal() as db:
+            book = db.get_one(Book, bid)
+            book.hidden, book.format = False, kind
+            db.commit()
+
+
+def test_the_pages_are_added_up_from_the_index_alone(client):
+    """Also in a database from before the index had the format: reading every book's row is slow on a big library."""
+    asked = []
+
+    def note(conn, cursor, statement, parameters, *args):
+        asked.append((statement, parameters))
+
+    with SessionLocal() as db:
+        conn = db.connection()
+        conn.execute(text("DROP INDEX ix_book_numbers"))
+        conn.execute(text("CREATE INDEX ix_book_numbers ON book (series_id, missing_since, hidden, page_count)"))
+        MIGRATIONS[36](conn)
+        db.commit()
+    refresh_stats()  # as the app does at start, after the migrations
+    with SessionLocal() as db:
+        event.listen(db.get_bind(), "before_cursor_execute", note)
+        try:
+            page_counts(db, [1, 2])
+        finally:
+            event.remove(db.get_bind(), "before_cursor_execute", note)
+        [(statement, parameters)] = asked
+        plan = db.connection().exec_driver_sql("EXPLAIN QUERY PLAN " + statement, parameters).all()
+    assert any("COVERING INDEX ix_book_numbers" in row[3] for row in plan), plan
 
 
 def test_continue_readings_cards_say_them_too(client, described):
@@ -143,7 +200,7 @@ console.log(JSON.stringify(out));
     r = subprocess.run(["node", str(script)], capture_output=True, text=True, encoding="utf-8")
     assert r.returncode == 0, r.stderr
     out = json.loads(r.stdout)
-    parts = dict.fromkeys(["title", "unread", "progress", "marks", "favorite", "incomplete"], True)
+    parts = dict.fromkeys(["title", "pages", "unread", "progress", "marks", "favorite", "incomplete"], True)
     assert out["all"] == {"line": "status", **parts}  # before the settings are loaded
     assert out["status"] == ["Reading · 3/10", "Completed"]
     assert out["author"] == ["Ana", ""] and out["year"] == ["1999", ""] and out["score"] == ["★ 87%", ""]

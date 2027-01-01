@@ -77,6 +77,7 @@ DEFAULT_SETTINGS = {
     # what a series card shows (#607; CARD_PARTS in js/app.js)
     "card_title": True,
     "card_line": "status",  # the line under the title: status (of reading) | author | year | score | none
+    "card_pages": True,  # how many pages its books have together
     "card_unread": True,  # the unread number
     "card_progress": True,  # the progress bar
     "card_marks": True,  # the Completed and Dropped marks, and their paler covers
@@ -385,6 +386,7 @@ PERSONAL_SETTINGS = {
     # what the series cards show (#607)
     "card_title",
     "card_line",
+    "card_pages",
     "card_unread",
     "card_progress",
     "card_marks",

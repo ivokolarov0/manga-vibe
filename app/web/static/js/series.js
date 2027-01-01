@@ -299,10 +299,13 @@ function seriesController() {
     },
     setTab(tab) { location.replace(`#/series/${this.s.id}${tab ? "?tab=" + tab : ""}`); },  // "" or "files"
 
-    bookState(b) {
+    // "Read", "Page 5 of 20" or "20 pages"; withPages: a read one says its pages too, "Read · 20 pages"
+    bookState(b, withPages = false) {
       if (b.error) return "";
-      return (b.completed ? t("Read") : b.page ? t("Page {page} of {pages}", { page: b.page + 1, pages: b.page_count })
-        : tn("{n} page", "{n} pages", b.page_count)) + (b.duplicate ? " · " + t("duplicate") : "");
+      const pages = tn("{n} page", "{n} pages", b.page_count, { n: fmtNum(b.page_count) });
+      const state = b.completed ? t("Read") + (withPages ? " · " + pages : "")
+        : b.page ? t("Page {page} of {pages}", { page: fmtNum(b.page + 1), pages: fmtNum(b.page_count) }) : pages;
+      return state + (b.duplicate ? " · " + t("duplicate") : "");
     },
     async markAll(read) {  // every book read (true) or unread (false, asks first)
       if (!read && !await kit.confirm({ title: t("Clear the progress?"), danger: true, confirm: t("Clear progress"),

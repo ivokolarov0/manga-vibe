@@ -485,6 +485,10 @@ msgstr ""
 msgid "All sources"
 msgstr ""
 
+#: app/web/static/js/settings-parts.js
+msgid "All the books of the series together"
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "Allow and install"
 msgstr ""
@@ -4297,6 +4301,10 @@ msgstr ""
 
 #: app/web/templates/settings/backup.html
 msgid "Number of days"
+msgstr ""
+
+#: app/web/static/js/settings-parts.js
+msgid "Number of pages"
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html

@@ -106,6 +106,8 @@ const SETTING_ROWS = {
     { key: "card_line", label: t("Line under the title"), personal: true,
       hint: t("Continue reading always shows the book and page you're on"),
       options: [["status", t("Reading status")], ["author", t("Author")], ["year", t("Year")], ["score", t("Score")], ["none", t("Nothing")]] },
+    { key: "card_pages", label: t("Number of pages"), personal: true, check: true,
+      hint: t("All the books of the series together") },
     { key: "card_unread", label: t("Unread number"), personal: true, check: true },
     { key: "card_progress", label: t("Progress bar"), personal: true, check: true },
     { key: "card_marks", label: t("Completed and Dropped marks"), personal: true, check: true,
@@ -584,9 +586,9 @@ function cardSamples() {
   return {
     selecting: false,  // the card view asks
     samples: [
-      sample(4, { title: "Kitsune Cafe", reading_status: "reading", book_count: 12, unread_count: 7, progress: 0.417,
+      sample(4, { title: "Kitsune Cafe", reading_status: "reading", book_count: 12, page_count: 2316, unread_count: 7, progress: 0.417,
         favorite: true, author: "hana mori", start_year: 2019, average_score: 84 }),
-      sample(2, { title: "Kitsune Cafe: After Hours", reading_status: "completed", book_count: 5, unread_count: 0,
+      sample(2, { title: "Kitsune Cafe: After Hours", reading_status: "completed", book_count: 5, page_count: 948, unread_count: 0,
         progress: 1, incomplete: true, author: "hana mori", start_year: 2023, average_score: 78 }),
     ],
   };

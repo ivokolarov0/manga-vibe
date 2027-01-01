@@ -1061,7 +1061,7 @@ Alpine.store(…); Alpine.data(…) })`, which works both ways, and use only `wi
 | `reader.keyAction(event, mode)`, `reader.keyHint(action)` | the person's own keyboard shortcuts ([Keyboard shortcuts](#keyboard-shortcuts)): what a key pressed does in this mode (`"paged"` if left out, or `"vertical"`), an action's name or `null`; and an action's key for the end of a tooltip, `" (F)"`, or `""` when it has none. Plugin API 102 |
 | `screenCommand(pluginId, name, spec, fn)` | something the page can do for an assistant or voice control (see [Assistants and voice control](#assistants-and-voice-control)). Plugin API 13 |
 | `reloadSettings()` | load the settings again and show them, after they changed elsewhere. Plugin API 13 |
-| `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18. And `ui.card`, what the person wants on the series cards, which `ui.cardSub(s)` follows too: see [The view:card job](#the-viewcard-job). Plugin API 101 |
+| `ui.*` | to show things as the app does, in your markup or a view: `ui.cardSub(s)` ("Reading · 3/10"), `ui.updated(s)`, `ui.ago(ms)`, `ui.status(st)`, `ui.publication(p)`, `ui.kind(s)` ("Manhwa"), `ui.scoreCls(n)`, `ui.haveText(c)`, `ui.editionText(c)`, `ui.icon(name)`, `ui.libraryUrl(params)`. Plugin API 17. And `ui.fileSize(bytes)`, `ui.number(v)` ("–" for none), `ui.text(description)` (as HTML, escaped). Plugin API 18. And `ui.card`, what the person wants on the series cards, which `ui.cardSub(s)` follows too: see [The view:card job](#the-viewcard-job). Plugin API 101. And `ui.pages(n)` ("1,234 pages", `""` for none). Plugin API 125 |
 | `series` | the series page's data and actions: see [The view:series job](#the-viewseries-job). Plugin API 18 |
 | `library`, `continue` | the library page's and Continue reading's: see [The view:library and view:continue jobs](#the-viewlibrary-and-viewcontinue-jobs). Plugin API 19 |
 | `home` | the Home page's rows: see [The view:home job](#the-viewhome-job). Plugin API 30 |
@@ -1513,15 +1513,15 @@ which opens the series and does the library's multi-select (hold a card). It get
 | | |
 |---|---|
 | `layout` | `"library"` or `"continue"` (a Jinja variable: `{% if layout == "continue" %}`). The library's list view is the same markup: `.grid.list` in `library.css` shows `.card-meta` and lays the card out in a row |
-| `s` (Alpine) | the series: `id`, `title`, `poster` (small), `poster_large`, `book_count`, `unread_count`, `progress` (0–1), `reading_status`, `favorite`, `publication_status`, `match_status`, and since Plugin API 101 `author` (at most two names, `""` for none), `start_year`, `average_score` (0–100); in the library also `incomplete` (a finished series with something missing), `latest` (the newest book's label), `updated_at` (seconds); in Continue `continue`: `{ book_id, page, label, page_count }` |
+| `s` (Alpine) | the series: `id`, `title`, `poster` (small), `poster_large`, `book_count`, `unread_count`, `progress` (0–1), `reading_status`, `favorite`, `publication_status`, `match_status`, and since Plugin API 101 `author` (at most two names, `""` for none), `start_year`, `average_score` (0–100); in the library also `incomplete` (a finished series with something missing), `latest` (the newest book's label), `updated_at` (seconds), `page_count` (its books' pages together, 0 for a light novel; Plugin API 125); in Continue `continue`: `{ book_id, page, label, page_count }` |
 | `selecting` (Alpine) | in the library: multi-select is on (the built-in card shows a tick mark) |
 
 It must keep **`{{ slot("card-badges") }}`** in the poster, in both layouts. It may leave out the list
 view's details.
 
 **What the person wants on the cards** (Settings → Display → Series cards, Plugin API 101, issue #607) is in
-`MangaVibe.ui.card`: `title`, `unread`, `progress`, `marks` (Completed and Dropped), `favorite` and `incomplete`, each
-true or false, and `line`, the line under the title: `"status"`, `"author"`, `"year"`, `"score"` or `"none"`. It
+`MangaVibe.ui.card`: `title`, `pages` (Plugin API 125; `MangaVibe.ui.pages(s.page_count)` says "1,234 pages"),
+`unread`, `progress`, `marks` (Completed and Dropped), `favorite` and `incomplete`, each true or false, and `line`, the line under the title: `"status"`, `"author"`, `"year"`, `"score"` or `"none"`. It
 changes at once when they do, so use it right in the markup:
 
 ```html
@@ -1578,7 +1578,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `setChoice(choice, value)`, `choiceBusy` | a plugin's dropdown (`s.choices`) |
 | `runAction(action)`, `actionBusy` | a plugin's button (`s.actions`). While its `progress` isn't `""` (Plugin API 110, kept live) it's working in the background: show that text instead of `label`, and disable it |
 | `edit(tab)`, `fixMatch()`, `refreshMetadata()`, `refreshing` | the Edit dialog (`"info"`, `"poster"`), Fix match, refresh from the metadata site |
-| `markAll(read)`, `toggleBook(book)`, `readUpTo(book)`, `markBooks(books, read)`, `unreadBefore(i)`, `bookState(book)`, `bookProgress(book)` | reading: every book, one book, a book and the ones before it, some books at once (one reload); "Page 5 of 20"; % read |
+| `markAll(read)`, `toggleBook(book)`, `readUpTo(book)`, `markBooks(books, read)`, `unreadBefore(i)`, `bookState(book)`, `bookProgress(book)` | reading: every book, one book, a book and the ones before it, some books at once (one reload); "Page 5 of 20" (`bookState(book, true)`: a read one says "Read · 20 pages", Plugin API 125); % read |
 | `bookcaseError` | `true` when the bookcase (`shelf`) couldn't be loaded: say so instead of "Loading…" |
 | `setTab(t)` | `""` or `"files"` |
 | `numbersForm(book)`, `saveNumbers(book, form)`, `resetNumbers(book)` | a file's own volume and chapter numbers (Files tab): the form's values, save them (`true` when saved), back to the file name's |
@@ -2010,7 +2010,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js`, `common.js` and its other scripts
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 124 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 125 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

@@ -199,6 +199,7 @@ RULES: dict[str, Rule] = {
     "card_width": one_of("auto", 120, 140, 160, 180, 200, 240, 280, 320),
     "card_title": on_off,
     "card_line": one_of("status", "author", "year", "score", "none"),
+    "card_pages": on_off,
     "card_unread": on_off,
     "card_progress": on_off,
     "card_marks": on_off,

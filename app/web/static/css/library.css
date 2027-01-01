@@ -1017,7 +1017,10 @@
       content: "\200b";
     }
 
-    .card-title.off + & {
+    /* right under the poster: .first is the pages, with the title and the line above them both off (not in the
+       list, which always has the title) */
+    .card-title.off + &,
+    .card-title.off ~ &.first:not(.grid.list *) {
       margin-top: 7px;
     }
   }

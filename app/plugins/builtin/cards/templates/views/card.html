@@ -4,7 +4,7 @@
       "continue" (Continue reading; s.continue is the book and page to go on with)
     - s: the card's series (id, title, poster, book_count, unread_count, progress, reading_status,
       favorite, publication_status, author, start_year, average_score; in the library also incomplete, latest,
-      updated_at)
+      updated_at, page_count)
     - in the library: selecting (multi-select is on)
     - MangaVibe.ui.card: what the person wants on the cards (Settings → Display → Series cards, #607). The title
       stays in the markup when it's off (.off, library.css): it's the link's name for screen readers, and the
@@ -48,6 +48,10 @@
               <div class="card-sub" x-show="MangaVibe.ui.card.line !== 'none'"
                    :class="MangaVibe.ui.card.line !== 'status' ? 'one-line' : { read: s.reading_status === 'completed', reading: s.reading_status === 'reading', dropped: s.reading_status === 'dropped' }"
                    x-text="MangaVibe.ui.cardSub(s)"></div>
+              <!-- all its books' pages, to tell a whole series from its first chapter; empty for a light novel -->
+              <div class="card-sub card-pages one-line" x-show="MangaVibe.ui.card.pages"
+                   :class="{ first: !MangaVibe.ui.card.title && MangaVibe.ui.card.line === 'none' }"
+                   x-text="MangaVibe.ui.pages(s.page_count)"></div>
             </div>
             {% endblock %}
             {% block details %}

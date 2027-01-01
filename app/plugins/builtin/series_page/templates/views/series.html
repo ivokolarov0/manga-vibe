@@ -26,6 +26,7 @@
               <div class="sp-by">
                 <template x-if="authors.length"><span>{{ t("by {names}", names='<template x-for="(a, i) in authors.slice(0, 2)" :key="a.name"><span><span x-show="i">, </span><a :href="authorUrl(a.name)" x-text="a.name"></a></span></template>'|safe) }}</span></template>
                 <span x-text="tn('{n} book', '{n} books', s.book_count)"></span>
+                <span x-show="s.length?.pages" x-text="MangaVibe.ui.pages(s.length?.pages)"></span>
                 <span x-show="s.unread_count" x-text="t('{n} unread', { n: s.unread_count })"></span>
                 <span class="chip warn" x-show="s.has_duplicates">{{ t("Duplicates") }}</span>
               </div>
@@ -371,7 +372,7 @@
                             <button type="button" class="pages-toggle" :aria-expanded="String(pagesShown(b))" @click="togglePages(b)">
                               <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
                               <img :src="b.thumbnail" loading="lazy" alt="">
-                              <span><b x-text="b.label"></b><small x-text="bookState(b)"></small></span></button>
+                              <span><b x-text="b.label"></b><small x-text="bookState(b, hasPages(b))"></small></span></button>
                             <button type="button" class="btn small" @click="toggleBook(b)" x-text="b.completed ? t('Unread') : t('Read')"></button>
                           </div>
                           <template x-if="pagesShown(b)">
