@@ -2942,7 +2942,7 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **It lists every series the source gave nothing for** (`service.missing_from()`), matched or not, but not ignored ones,
   where the owner took the source away, or whose library doesn't use it.
 - **More than Search again takes for "Missing <source>"**: that one leaves out the series whose main source isn't for
-  combining (`Plugin.combines`), as nothing is added to them by itself. At first the filter did too, and was empty in a
+  combining (`Plugin.combines`) and names no author, as nothing is added to them by itself. At first the filter did too, and was empty in a
   library matched with such a source, where nearly every series missed the one picked. They can be added in Fix match.
 - **A group of its own beside Metadata**, which says whether a series has a match at all. Several sources ticked means
   missing from any of them, as in Search again.
@@ -3012,8 +3012,11 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **Totals are only filled in for a finished series**: for a running one, another site's number is how many are out.
 - **A wrong entry would bring wrong tags**, so another source's entry is known by an id one of them names; without one
   it's searched by title, a confident match only, and one that names another id is refused.
-- **`Plugin.combines`**: only providers that say so are searched by themselves, and only for series matched with one that
-  says so. A plugin for one kind of work (e.g. adult one-shots) would find ordinary series under the same title.
+- **`Plugin.combines`**: only providers that say so are searched by themselves. A plugin for one kind of work (e.g. adult
+  one-shots) would find ordinary series under the same title.
+- **For a series matched with one that doesn't say so, the author has to be the same too**, and the title then only has to
+  fit 80%. In a trial on a real library the title alone didn't tell them apart: other people's works scored up to 100%,
+  the right ones sometimes 86%. The folder's name is searched, as in Fix match. Without a known author nothing is added.
 - **What each source gave is kept** (`series_source`), so a refresh while it's down loses nothing. A table of its own:
   a column on `series` would be read with every list.
 - **Fix match adds and removes sources by hand.** One taken away is remembered, also through refreshes, until the owner

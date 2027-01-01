@@ -334,7 +334,8 @@ class Plugin:
     is_provider = False  # True for metadata providers
     # a provider of general use, whose tags, links and missing fields may be put together with the other sources' by
     # themselves: a series matched elsewhere is looked up in it by title. Without it that only happens where the entry
-    # is certain (another source names its id, or the owner adds it in Fix match). API 120
+    # is certain (another source names its id, or the owner adds it in Fix match), and a series matched with it is only
+    # looked up elsewhere by title and author. API 120
     combines = False
     # a provider's "extra" keys the series page shows, with their label (the others are only kept). API 43;
     # any plugin's since API 75, for what it wrote with ctx.edit_metadata(series, {"extra": ...})

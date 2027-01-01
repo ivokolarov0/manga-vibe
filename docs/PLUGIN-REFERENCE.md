@@ -1192,7 +1192,8 @@ before, `series.anilist_id`, `mal_id`, `mangaupdates_id` and `mangadex_id`, whic
 A series has one main source; the others add their genres, tags, links and authors to it and fill in the fields it leaves
 empty. With `combines = True` (Plugin API 120) your provider takes part by itself: series matched elsewhere are
 looked up in it by title. Leave it out for a site of one kind of work, where a series with the same title is likely
-another one: it's then only asked for an entry another source names in its `ids`, or one the owner adds in Fix match.
+another one: it's then only asked for an entry another source names in its `ids`, or one the owner adds in Fix match,
+and a series matched with it gets another source's entry only when the author is the same too.
 
 What only your site has goes in `"extra"` (Plugin API 43): kept per provider in `series.meta`, replaced on
 a refresh, removed on unmatch. Name the keys the series page should show, with labels:

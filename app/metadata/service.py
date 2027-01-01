@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -233,8 +234,8 @@ def look_up_others(
 ) -> dict[str, tuple[str, dict]]:
     """What the series' other sources have for it, next to `data`, the main one's (`pid`): {provider id: (its entry's
     id, what its fetch() gave)}. An entry is known from an earlier time or because another source names its id;
-    otherwise it's searched by title, only between providers that say so (Plugin.combines) and only taken when it's
-    certain. One that's down, or has a bug, is left out: it never keeps the main source's metadata away.
+    otherwise it's searched by title, only in providers that say so (Plugin.combines) and only taken when it's
+    certain (_same_series()). One that's down, or has a bug, is left out: it never keeps the main one's metadata away.
     fresh, new_entry: see prepare(). only: look in just these (their ids); what the rest gave before is kept by
     apply(). trouble: gets the ones that are down or refused."""
     trouble = trouble or Trouble()
@@ -252,7 +253,7 @@ def look_up_others(
     # MangaUpdates last: a source before it may name its id, which is surer than its title
     for p in sorted(ps, key=lambda p: p.id == "mangaupdates"):
         item = rows.get(p.id) or known.get(id_site(p.id))
-        by_title = p.combines and main is not None and main.combines
+        by_title = main is not None and _by_title(p, main, _people(series, data))
         if not (item or by_title):
             continue
         if _is_down(p.id):
@@ -271,7 +272,7 @@ def look_up_others(
                     known.pop(id_site(p.id), None)
                     item = None
             if not item:
-                best = _same_series(db, series, p, data, known)
+                best = _same_series(db, series, p, data, known, same_author=main is None or not main.combines)
                 if best is None:
                     continue
                 item = best.provider_id
@@ -303,13 +304,60 @@ def _checked(got: object) -> dict:
     return data
 
 
-def _same_series(db: Session, series: Series, p: Plugin, data: dict, known: dict[str, str]) -> Candidate | None:
+SAME_AUTHOR_SCORE = 80  # how well the title has to fit where the author does too
+IN_BRACKETS = re.compile(r"\(([^()]+)\)")
+
+
+def _person_keys(authors: object) -> set[str]:
+    """The writers and artists, as combine.person_keys() compares them. One written with their circle, "Circle (Name)",
+    counts as the name in the brackets."""
+    given = authors if isinstance(authors, list) else []  # as a plugin gave them, not checked yet
+    texts = lambda x: isinstance(x, dict) and all(isinstance(x.get(k) or "", str) for k in ("name", "role"))
+    found = [c["name"] for c in creators(x for x in given if texts(x))]
+    return {key for name in found for n in (name, *IN_BRACKETS.findall(name)) for key in combine.person_keys(n) if key}
+
+
+def _people(series: Series, data: dict) -> set[str]:
+    """_person_keys() of the series matched with `data`, as apply() leaves its authors."""
+    return _person_keys(series.authors if "authors" in (series.locked_fields or []) else data.get("authors"))
+
+
+def _by_title(p: Plugin, main: Plugin, people: set[str]) -> bool:
+    """Whether a series matched with `main` may be searched by title in `p`. When `main` isn't for combining (a site
+    of one kind of work, e.g. one-shots, whose titles others have too), only if its `people` are known: the entry has
+    to be by one of them."""
+    return p.combines and (main.combines or bool(people))
+
+
+def _by_one_of(people: set[str], p: Plugin, db: Session, scored: list[tuple[int, Candidate]]) -> list:
+    """Those of `scored` whose title fits and that are by one of `people`. Of a source whose search doesn't name the
+    authors (MangaUpdates) only the best three are looked at, one request each."""
+    out, asked = [], 0
+    for sc, c in scored:
+        if sc < SAME_AUTHOR_SCORE:
+            break
+        if not c.data:
+            if asked == 3:
+                continue
+            asked += 1
+            c.data = p.fetch(Context(p, db), c.provider_id)
+        if people & _person_keys(c.data.get("authors")):
+            out.append((sc, c))
+    return out
+
+
+def _same_series(
+    db: Session, series: Series, p: Plugin, data: dict, known: dict[str, str], same_author: bool = False
+) -> Candidate | None:
     """The entry `p` has for the series matched with `data`: one that names the same id on a site as `known` does
-    ({site: id}), else a confident match by title among those that don't name another."""
+    ({site: id}), else a confident match by title among those that don't name another. `same_author`: it has to be by
+    the same person too, and the title may then differ more. It's searched like in Fix match, by the folder's name."""
     locked = set(series.locked_fields or [])
     value = lambda f: getattr(series, f) if f in locked else data.get(f)  # as apply() leaves it
     given = (value("title_romaji"), value("title_english"), value("title_native"), *(value("synonyms") or []))
     titles = [x for x in given if x]
+    if same_author:
+        titles.insert(0, names.search_name(db, series.folder_name)[0])
     if not titles:
         return None
     year = value("start_year")
@@ -325,7 +373,10 @@ def _same_series(db: Session, series: Series, p: Plugin, data: dict, known: dict
     score = lambda c: max(
         matcher.score(x, [c.title, *c.other_titles], year, c.year, c.format, novel) for x in titles[:3]
     )
-    return matcher.pick(sorted(((score(c), c) for c in maybe), key=lambda x: -x[0]), 90, 5)
+    scored = sorted(((score(c), c) for c in maybe), key=lambda x: -x[0])
+    if same_author:
+        return matcher.pick(_by_one_of(_people(series, data), p, db, scored), SAME_AUTHOR_SCORE, 5)
+    return matcher.pick(scored, 90, 5)
 
 
 def _ids(sources: Iterable[tuple[str, str, dict]]) -> dict[str, str]:
@@ -905,33 +956,36 @@ def can_look_up(db: Session, series: Series, only: frozenset[str] | None = None,
     if not missing and (only is None or main.id in only):
         return True
     rows = {r.source: r.item_id for r in series.source_rows}
+    people = set() if main.combines else _person_keys(series.authors)
     for p in ordered_providers(db, series):
         if p.id == main.id or (only is not None and p.id not in only):
             continue
         if p.id in rows:
             if rows[p.id] is not None and not missing:
                 return True
-        elif (p.combines and main.combines) or series.external_id(id_site(p.id)):
+        elif _by_title(p, main, people) or series.external_id(id_site(p.id)):
             return True
     return False
 
 
 def only_by_hand(db: Session, series: Series, only: frozenset[str]) -> bool:
     """Whether can_look_up() left this matched series out although one of `only` gave nothing for it yet: that source
-    or the series' main one isn't for combining, so only the owner can add it, in Fix match."""
+    isn't for combining, or the main one isn't and names no author (_by_title()), so only the owner can add it, in Fix
+    match."""
     main = provider((series.metadata_source or {}).get("provider"))
     if main is None:
         return False
     known = {main.id, *(r.source for r in series.source_rows)}
+    people = set() if main.combines else _person_keys(series.authors)
     return any(
-        p.id in only and p.id not in known and not (p.combines and main.combines) for p in ordered_providers(db, series)
+        p.id in only and p.id not in known and not _by_title(p, main, people) for p in ordered_providers(db, series)
     )
 
 
 def missing_from(db: Session, pid: str) -> ColumnElement[bool]:
     """SQL condition on Series: this source gave nothing for it yet, whether it's matched elsewhere or not at all. Also
-    where only the owner can add the source, in Fix match: a Search again leaves those out (can_look_up()), as the
-    source or the series' main one doesn't say `combines`. Not where the owner took the source away or wants no match.
+    where only the owner can add the source, in Fix match: a Search again leaves those out (can_look_up(),
+    only_by_hand()). Not where the owner took the source away or wants no match.
     The sources picked for a library count, not what another plugin's metadata_sources() says: that one is asked
     series by series, which is too slow for a list. Nothing for a source that isn't installed or is switched off."""
     if provider(pid) is None:

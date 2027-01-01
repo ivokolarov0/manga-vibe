@@ -366,6 +366,85 @@ def test_search_again_says_how_many_are_only_added_by_hand(client, alone, idle_w
     assert asked("special") == {"queued": 0, "waiting": 0}
 
 
+class OneShots(Special):
+    """A source of one kind of work that a series is matched with; it names the author, not the title as others do."""
+
+    authors: list[dict] = []
+    title = "Hana to Akuma"
+
+    def fetch(self, ctx, provider_id, /):
+        return {**super().fetch(ctx, provider_id), "title_romaji": self.title, "authors": self.authors}
+
+
+@pytest.fixture
+def one_shot(client, alone, monkeypatch):
+    """Matches the series with OneShots, by these authors, while the others are down; then they're back."""
+
+    def match(*authors, title="Hana to Akuma"):
+        p = OneShots()
+        p.title, p.authors = title, [{"name": a, "role": "Artist"} for a in authors]
+        monkeypatch.setitem(manager.plugins, "special", p)
+        state.update(anilist_up=False, mu_up=False)
+        r = client.post(f"/api/series/{alone}/match", json={"provider": "special", "provider_id": "5"})
+        assert r.status_code == 200 and others(r.json()) == []
+        state.update(anilist_up=True, mu_up=True, mb_up=True)
+        service._down_until.clear()
+        return alone
+
+    yield match
+    client.put(f"/api/series/{alone}/metadata", json={"unlock": ["authors"]})
+
+
+@pytest.mark.parametrize("author", ["Hisamu Oto", "OTOU Hisamu", "Circle (Oto Hisamu)"])
+def test_search_again_adds_a_source_by_the_same_author(client, one_shot, idle_worker, author):
+    sid = one_shot(author, title="Another name")  # the folder's name is searched, as in Fix match
+    assert ask(client, "missing") == 1
+    assert idle_worker._handle("look-up:mangabaka", sid) is None
+    s = client.get(f"/api/series/{sid}").json()
+    assert others(s) == [("mangabaka", "10776")] and s["metadata_source"]["provider"] == "special"
+    assert "special genre" in names(s) and "romance" in names(s)
+    assert ask(client, "missing") == 0
+
+
+def test_the_same_title_by_someone_else_is_not_added(client, one_shot, idle_worker):
+    sid = one_shot("Someone Else")
+    assert ask(client, "missing", None) == 1
+    assert idle_worker._handle("look-up:anilist,mangabaka,mangaupdates", sid) is None
+    assert others(client.get(f"/api/series/{sid}").json()) == []
+
+
+def test_the_author_is_asked_of_a_source_whose_search_does_not_name_them(client, one_shot, idle_worker):
+    sid = one_shot("Hisamu Oto")
+    assert idle_worker._handle("look-up:mangaupdates", sid) is None
+    assert others(client.get(f"/api/series/{sid}").json()) == [("mangaupdates", MU_ID)]
+
+
+def test_odd_authors_name_nobody():
+    odd = [{"name": None, "role": "Art"}, "Bob", {"role": "Art"}, {"name": "Cy", "role": ["Art"]}]
+    assert service._person_keys(odd) == service._person_keys("Bob") == service._person_keys(None) == set()
+    assert service._person_keys([{"name": "Ann", "role": "Translator"}]) == set()
+
+
+def test_without_a_known_author_it_is_only_added_by_hand(client, one_shot, idle_worker):
+    one_shot()
+    r = client.post(URL, json={"provider": "mangabaka", "series": "missing"}).json()
+    assert r == {"queued": 0, "waiting": 0, "by_hand": 1}
+
+
+@pytest.mark.parametrize(("title", "author", "found"), [("x", "Kirikaze", 86), ("x", "Kirikaze", 79), ("x", "B", 100)])
+def test_the_title_may_differ_more_by_the_same_author(client, one_shot, monkeypatch, title, author, found):
+    from app.plugins import Candidate
+
+    sid = one_shot(author, title=title)
+    entry = Candidate(provider_id="1", title="Anzu", data={"authors": [{"name": "KIRIKAZE", "role": "Author"}]})
+    monkeypatch.setattr(manager.plugins["mangabaka"], "search", lambda *a: [entry])
+    monkeypatch.setattr(service.matcher, "score", lambda *a: found)
+    with SessionLocal() as db:
+        data = {"title_romaji": title, "authors": [{"name": author, "role": "Artist"}]}
+        s, p = db.get_one(Series, sid), manager.plugins["mangabaka"]
+        assert (service._same_series(db, s, p, data, {}, same_author=True) is entry) == (found == 86)
+
+
 def missing(client, *sources):
     """What the library's filter "Missing metadata from" lists."""
     return client.get("/api/series", params={"missing": ",".join(sources), "ids_only": "true"}).json()["ids"]
