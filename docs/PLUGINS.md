@@ -1465,7 +1465,7 @@ each `None` when not given), `time_zone()` and `flag()` (`1`/`true`/`yes`/`on`).
 | `lq.reading_status()`, `lq.unread_count()`, `lq.reading()` | the person's reading status, unread books, and the per-series counts behind them, as SQL. The counts are stored (the database keeps them up to date as people read), and joined once your plugin is done, only if you used them |
 | `lq.my_state("favorite")` | the person's own favorite, `last_read_at` or hand-picked `reading_status` |
 | `lq.collections(rows)` | complete / incomplete / unknown per series |
-| `lq.missing_from("mangabaka")` | SQL condition: this metadata source gave nothing for the series yet and could add to it (also the series without a match; not where the owner took the source away, or whose library doesn't use it). Plugin API 127 |
+| `lq.missing_from("mangabaka")` | SQL condition: this metadata source gave nothing for the series yet (also the series without a match; not ignored ones, where the owner took the source away, or whose library doesn't use it). Plugin API 127 |
 | `lq.shared` | a dict to keep something slow in that doesn't depend on the filter's values: the rows people made on Home are filled one after the other with the same dict, so it's worked out once (the built-in Collection filter does). Start the key with your plugin's id. Plugin API 99 |
 
 **The core does the rest**, and your plugin can't change it: what the person may see at all (other

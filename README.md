@@ -128,7 +128,7 @@ Open a drawer to see what's inside:
 - **Filter** by genre and tag (include or exclude), reading status, format, favorites, first
   letter, length (e.g. under 10 volumes, at least 100 chapters), and complete or incomplete
   collections (finished series with volumes missing), or by the metadata source a series is still missing
-  (e.g. everything MangaBaka could add to); **sort** by title, date added, last updated,
+  (e.g. everything without MangaBaka's); **sort** by title, date added, last updated,
   last read, score, year or unread count, or shuffle them.
 - **Your own rows on Home**: turn any filter and sort into a row, e.g. "Unread horror" (⋯ → Add to Home).
 - **Your own menu**: put its entries in your order, hide or rename them, add links (e.g. to Jellyfin) and pick the page
