@@ -213,6 +213,7 @@ function settingsView() {
     get safe() { return Alpine.store("app").safe; },
     scan: {}, scanText: "", scanTimer: null, metaText: "", timers: [],
     metaWorking: false, metaTimer: null, searchingAgain: false, stoppingMeta: false,  // pollMeta(), searchAgain(), stopMeta()
+    searchNote: "",  // why searchAgain() started nothing, or left series out: stays under its button
     searchWith: [],  // the ids of the sources ticked for searchAgain()
     // ...the ones of them it searches (none: all of them, in their order): not those the picked library doesn't use
     get searchPicked() { return this.searchSources.filter((p) => this.searchWith.includes(p.id)); },
@@ -1201,6 +1202,7 @@ function settingsView() {
     async searchAgain() {
       if (this.searchingAgain) return;
       this.searchingAgain = true;
+      this.searchNote = "";
       try {
         const picked = this.searchPicked;
         const library = this.searchLibraries.find((l) => String(l.id) === this.searchIn);
@@ -1208,15 +1210,22 @@ function settingsView() {
           { method: "POST", body: { providers: picked.map((p) => p.id), library: library?.id ?? null, series: this.searchSeries } });
         const matchedToo = this.searchSeries !== "unmatched";
         await this.pollMeta();
+        const byHand = r.by_hand && tn("{n} matched series was left out: the picked source can only be added to it by hand, in Fix match.",
+          "{n} matched series were left out: the picked source can only be added to them by hand, in Fix match.", r.by_hand);
+        if (!r.queued && !r.waiting) {  // no progress bar comes, so this stays by the button
+          const why = byHand || (matchedToo ? t("There are no such series.")
+            : t("No series is without a match. To search the matched ones too, pick them under Series."));
+          this.searchNote = (library ? library.name + " · " : "") + t("No search was started.") + " " + why;
+          return;
+        }
+        this.searchNote = byHand || "";
         toast([library?.name, r.queued && picked.length ? tn("Searching {source} for {n} series", "Searching {source} for {n} series", r.queued, { source: new Intl.ListFormat(LANG, { type: "conjunction" }).format(picked.map((p) => p.name)) })
           : r.queued ? tn("Searching again for {n} series", "Searching again for {n} series", r.queued)
-          : r.waiting ? (matchedToo ? t("These series are waiting to be searched already")
-            : t("Every series without a match is waiting to be searched already"))
-            : matchedToo ? t("Nothing to search for: there are no such series")
-              : t("Nothing to search for: no series is without a match"),
-        ...(r.queued || r.waiting ? this.metaDown(this.$store.app.meta) : []),
+          : matchedToo ? t("These series are waiting to be searched already")
+            : t("Every series without a match is waiting to be searched already"),
+        ...this.metaDown(this.$store.app.meta),
         ].filter(Boolean).join(" · "), 5000);
-      } catch (e) { toast(e.message, 6000, "error"); } finally { this.searchingAgain = false; }
+      } catch (e) { this.searchNote = e.message; toast(e.message, 6000, "error"); } finally { this.searchingAgain = false; }
     },
   };
 }

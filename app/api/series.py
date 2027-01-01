@@ -984,7 +984,8 @@ def search_metadata_again(request: Request, body: SearchAgainBody | None = None,
     """Search the sources again for every series without a match (#626), in all libraries and all sources, or
     in the ones given. A library with its own sources is only searched in those of them. `series` takes matched ones
     too: they keep their match, and the sources add to it. `queued`: how many were added to the queue now; `waiting`:
-    how many were in it already."""
+    how many were in it already; `by_hand` (only when there are some): how many matched ones were left out because the
+    sources asked for can only be added to them in Fix match."""
     if metadata.main_provider(db) is None:
         raise HTTPException(400, t("No metadata sources are enabled. Turn one on in Plugins."))
     only = frozenset([*body.providers, body.provider or ""]) - {""} if body else frozenset()
@@ -994,7 +995,7 @@ def search_metadata_again(request: Request, body: SearchAgainBody | None = None,
     conditions = _library_conditions(db, request, shelf) if shelf else ()
     which = body.series if body else "unmatched"
     try:
-        queued, waiting = metadata_worker.enqueue_search_again(only or None, conditions, which)
+        queued, waiting, by_hand = metadata_worker.enqueue_search_again(only or None, conditions, which)
     except metadata_worker.SourceNotUsed:
         if which != "unmatched":
             raise HTTPException(
@@ -1022,7 +1023,7 @@ def search_metadata_again(request: Request, body: SearchAgainBody | None = None,
         if which != "unmatched":
             details["which"] = f"{which}_series"
         activity.log("metadata.searched_again", "", details=details)
-    return {"queued": queued, "waiting": waiting}
+    return {"queued": queued, "waiting": waiting, **({"by_hand": by_hand} if by_hand else {})}
 
 
 class SearchNameBody(BaseModel):

@@ -351,6 +351,21 @@ def test_a_source_not_for_combining_is_not_missing(client, alone, idle_worker, s
     assert ask(client, "missing", "special") == 0
 
 
+def test_search_again_says_how_many_are_only_added_by_hand(client, alone, idle_worker, special):
+    """The filter lists them, so without this Search again looked as if it did nothing."""
+    client.post(f"/api/series/{alone}/match", json=ANILIST)
+
+    def asked(provider, series="missing"):
+        return client.post(URL, json={"provider": provider, "series": series}).json()
+
+    left_out = {"queued": 0, "waiting": 0, "by_hand": 1}
+    assert asked("special") == left_out and asked("special", "all") == left_out
+    assert asked("special", "unmatched") == {"queued": 0, "waiting": 0}
+    assert asked("anilist") == {"queued": 0, "waiting": 0}  # it has that one
+    client.put(f"/api/series/{alone}/sources/special", json={"provider_id": "5"})
+    assert asked("special") == {"queued": 0, "waiting": 0}
+
+
 def missing(client, *sources):
     """What the library's filter "Missing metadata from" lists."""
     return client.get("/api/series", params={"missing": ",".join(sources), "ids_only": "true"}).json()["ids"]

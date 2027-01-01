@@ -4081,8 +4081,16 @@ msgstr ""
 msgid "No results. Try a different spelling or the English/Japanese title."
 msgstr ""
 
+#: app/web/static/js/settings.js
+msgid "No search was started."
+msgstr ""
+
 #: app/plugins/builtin/libraries/picture_dialog.html
 msgid "No series found"
+msgstr ""
+
+#: app/web/static/js/settings.js
+msgid "No series is without a match. To search the matched ones too, pick them under Series."
 msgstr ""
 
 #: app/web/static/js/library.js
@@ -4297,14 +4305,6 @@ msgstr ""
 
 #: app/api/series.py
 msgid "Nothing to change"
-msgstr ""
-
-#: app/web/static/js/settings.js
-msgid "Nothing to search for: no series is without a match"
-msgstr ""
-
-#: app/web/static/js/settings.js
-msgid "Nothing to search for: there are no such series"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -7179,6 +7179,10 @@ msgstr ""
 msgid "There are more: type to find one"
 msgstr ""
 
+#: app/web/static/js/settings.js
+msgid "There are no such series."
+msgstr ""
+
 #: app/scanner/merging.py
 msgid "There is a “{name}” in {folder} already. Pick another name."
 msgstr ""
@@ -8696,6 +8700,12 @@ msgstr ""
 #: app/plugins/builtin/offline_reading/offline.js
 msgid "{n} GB"
 msgstr ""
+
+#: app/web/static/js/settings.js
+msgid "{n} matched series was left out: the picked source can only be added to it by hand, in Fix match."
+msgid_plural "{n} matched series were left out: the picked source can only be added to them by hand, in Fix match."
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/offline_reading/offline.js
 msgid "{n} MB"

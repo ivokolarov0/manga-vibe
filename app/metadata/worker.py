@@ -208,14 +208,15 @@ def enqueue_search_again(
     only: frozenset[str] | None = None,
     conditions: Iterable[ColumnElement[bool]] = (),
     which: Which = "unmatched",
-) -> tuple[int, int]:
+) -> tuple[int, int, int]:
     """Queue every series without a match, also those searched before without a confident one (the owner
     asked, #626: whatever "Find metadata automatically" says). They keep their status until they're searched,
     so they stay in Needs attention, also when the app restarts midway. `only`: search just these sources,
     else all of them in their order. `conditions` (SQL, on Series): only these series, e.g. one library's.
     A series whose library uses none of the sources is left out; SourceNotUsed when that leaves none.
     `which`: "missing" and "all" take matched series too. They keep their match, the sources only add to it.
-    Returns (queued now, waiting in the queue already)."""
+    Returns (queued now, waiting in the queue already, left out as the sources in `only` can only be added to them by
+    hand)."""
     generation = _generation  # an import from here on: the ids are another database's
     picked = ":" + ",".join(sorted(only)) if only else ""
     statuses = service.SEARCHABLE if which == "unmatched" else (*service.SEARCHABLE, *MATCHED)
@@ -236,6 +237,8 @@ def enqueue_search_again(
             for s in used
             if s.match_status not in MATCHED or service.can_look_up(db, s, only, which == "missing")
         ]
+        taken = {sid for sid, _, _ in rows}
+        by_hand = sum(s.id not in taken and service.only_by_hand(db, s, only) for s in used) if only else 0
     if found and not used:
         raise SourceNotUsed()
     with _lock:
@@ -258,7 +261,7 @@ def enqueue_search_again(
         log.info("Queued %d series to search their metadata again", len(jobs))
     if rows:
         save_queue(generation)
-    return len(jobs), len(rows) - len(jobs)
+    return len(jobs), len(rows) - len(jobs), by_hand
 
 
 def enqueue_stale_releasing() -> None:

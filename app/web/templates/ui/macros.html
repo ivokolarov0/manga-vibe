@@ -269,6 +269,7 @@
 </div>
 <!-- on a big library it takes a while to say what will be searched. Also while the progress bar shows other work -->
 <p class="muted loading-line" role="status" x-show="searchingAgain">{{ t("Looking for the series to search…") }}</p>
+<p role="status" x-show="searchNote" x-text="searchNote"></p>
 {%- endmacro %}
 
 {#- Page buttons under a list: Previous, the numbers, Next (.pager in library.css). `shown`: an Alpine

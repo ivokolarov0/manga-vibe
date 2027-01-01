@@ -916,6 +916,18 @@ def can_look_up(db: Session, series: Series, only: frozenset[str] | None = None,
     return False
 
 
+def only_by_hand(db: Session, series: Series, only: frozenset[str]) -> bool:
+    """Whether can_look_up() left this matched series out although one of `only` gave nothing for it yet: that source
+    or the series' main one isn't for combining, so only the owner can add it, in Fix match."""
+    main = provider((series.metadata_source or {}).get("provider"))
+    if main is None:
+        return False
+    known = {main.id, *(r.source for r in series.source_rows)}
+    return any(
+        p.id in only and p.id not in known and not (p.combines and main.combines) for p in ordered_providers(db, series)
+    )
+
+
 def missing_from(db: Session, pid: str) -> ColumnElement[bool]:
     """SQL condition on Series: this source gave nothing for it yet, whether it's matched elsewhere or not at all. Also
     where only the owner can add the source, in Fix match: a Search again leaves those out (can_look_up()), as the

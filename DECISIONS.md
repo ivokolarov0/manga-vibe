@@ -2919,6 +2919,9 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
   They keep their match: the sources only add to it, as a refresh does. "Missing" includes the series without a match.
 - **A source the owner took away from a series isn't missing there**, and one that can't add to a match by itself
   (`Plugin.combines`) isn't either. One that was searched and has no entry still is: it may have one the next time.
+- **When nothing is queued, the reason stays under the button**, with how many series were left out because the source can
+  only be added by hand. The filter "Missing metadata from" lists those too, and a toast that was gone after 5 seconds
+  looked like a search without a progress bar.
 - **With sources picked, only those and the series' main source are asked**, also for what's added to a new match; what the
   others gave before is kept, unless the series is matched to another entry than it had. When the main one or a single picked one is down, nothing is written and the series waits
   its half hour.

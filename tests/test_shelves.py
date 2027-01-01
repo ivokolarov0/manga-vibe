@@ -522,7 +522,7 @@ def test_search_again_asks_the_libraries_once(client, comics, searches):
         worker.stop()
         event.listen(get_engine(), "before_cursor_execute", count)
         try:
-            queued, _ = worker.enqueue_search_again(None, [Series.id.in_(ids)], which)
+            queued, *_ = worker.enqueue_search_again(None, [Series.id.in_(ids)], which)
         finally:
             event.remove(get_engine(), "before_cursor_execute", count)
         assert queued == len(ids)
