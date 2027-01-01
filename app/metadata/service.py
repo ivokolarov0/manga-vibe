@@ -926,9 +926,36 @@ def unmatch(db: Session, series: Series, ignore: bool = False) -> None:
     rating.refresh(db, series)  # no metadata: unrated (unless tags were locked)
 
 
+def _main_is_kept(series: Series, only: frozenset[str] | None) -> bool:
+    """Whether looking in `only` needn't fetch the series' main source (not one of them) again: no other source added
+    anything yet, so what the series has is what that one gave. Nor is its cover missing, whose address isn't kept."""
+    main = (series.metadata_source or {}).get("provider")
+    has_cover = series.poster_source in ("provider", "upload") or "poster" in (series.locked_fields or [])
+    return bool(only) and main not in (only or ()) and has_cover and not any(r.item_id for r in series.source_rows)
+
+
+def _kept_data(db: Session, series: Series) -> dict:
+    """The main source's data out of what the series has, like its fetch() gave it (see _main_is_kept())."""
+    data: dict[str, Any] = {f: v for f in SERIES_FIELDS if (v := getattr(series, f)) not in (None, "", [])}
+    data |= {"genres": [], "tags": [], "ids": series.ids}
+    rows = db.query(Tag.name, Tag.kind, SeriesTag.rank, SeriesTag.is_spoiler).join(
+        SeriesTag, SeriesTag.tag_id == Tag.id
+    )
+    for name, kind, rank, spoiler in rows.filter(SeriesTag.series_id == series.id, Tag.kind != "custom"):
+        if kind == "genre":
+            data["genres"].append(name)
+        else:
+            data["tags"].append({"name": name, "rank": rank, "spoiler": spoiler})
+    links = db.query(Link).filter_by(series_id=series.id).order_by(Link.id)
+    data["links"] = [{"site": x.site, "url": x.url} for x in links]
+    data["extra"] = series.meta.get((series.metadata_source or {}).get("provider"), {})
+    return data
+
+
 def refresh(db: Session, series: Series, only: frozenset[str] | None = None, trouble: Trouble | None = None) -> None:
     """Fetch a matched series' metadata again. `only`: of the sources next to its main one, look in just these;
-    when it's a single one, nothing is written if it's down or refuses. `trouble`: see look_up_others()."""
+    when it's a single one, nothing is written if it's down or refuses. The main one isn't fetched then if what it gave
+    is known (_main_is_kept()). `trouble`: see look_up_others()."""
     trouble = trouble or Trouble()
     src = series.metadata_source
     if not src:
@@ -936,15 +963,20 @@ def refresh(db: Session, series: Series, only: frozenset[str] | None = None, tro
     p = provider(src["provider"])
     if p is None:
         raise ValueError(f"Provider {src['provider']} is not installed or disabled")
-    data = p.fetch(Context(p, db), src["id"])
+    kept, fetched_at = _main_is_kept(series, only), series.matched_at
+    data = _kept_data(db, series) if kept else p.fetch(Context(p, db), src["id"])
     extras = prepare(db, series, data, p.id, src["id"], only=only, trouble=trouble)
     if only and len(only) == 1 and (trouble.down or trouble.refused):
         return
+    if kept and not extras["others"]:
+        return  # nothing new
     _lock_or_gone(db, series)
-    if series.metadata_source != src:
-        return  # matched with something else meanwhile
+    if series.metadata_source != src or (kept and not _main_is_kept(series, only)):
+        return  # matched with something else, or another source added, meanwhile
     apply(db, series, data, p.id, src["id"], series.match_status, series.match_confidence, extras)
     series.metadata_source = src  # with its "retry_primary"
+    if kept:
+        series.matched_at = fetched_at  # the main source's metadata isn't newer than it was
 
 
 def can_look_up(db: Session, series: Series, only: frozenset[str] | None = None, missing: bool = False) -> bool:
@@ -1014,7 +1046,7 @@ def look_up(
     `refused`: gets the reasons of the sources that didn't want to search."""
     main = provider((series.metadata_source or {}).get("provider"))
     alone = next(iter(only)) if only and len(only) == 1 else None
-    for pid in (main.id if main else None, alone):
+    for pid in (main.id if main and not _main_is_kept(series, only) else None, alone):
         if pid and _is_down(pid):
             raise SourceDown(pid)
     trouble = Trouble()

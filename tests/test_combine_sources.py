@@ -406,6 +406,36 @@ def test_search_again_adds_a_source_by_the_same_author(client, one_shot, idle_wo
     assert ask(client, "missing") == 0
 
 
+def test_the_main_source_is_not_fetched_again_for_one_more(client, one_shot, idle_worker, monkeypatch):
+    """What it gave is on the series already; the result is the same as with a fetch."""
+    sid = one_shot("Hisamu Oto")
+    with SessionLocal() as db:
+        db.get_one(Series, sid).poster_source = "provider"
+        db.commit()
+    main, fetch = manager.plugins["special"], OneShots.fetch
+    asked = []
+    monkeypatch.setattr(OneShots, "fetch", lambda *a: asked.append(a) or fetch(*a))
+    before = client.get(f"/api/series/{sid}").json()
+    with SessionLocal() as db:
+        matched_at = db.get_one(Series, sid).matched_at
+
+    service._down_until[main.id] = float("inf")  # nor does it have to be up
+    assert idle_worker._handle("look-up:mangabaka", sid) is None
+    assert not asked
+    quick = client.get(f"/api/series/{sid}").json()
+    assert others(quick) == [("mangabaka", "10776")] and quick["metadata_source"] == before["metadata_source"]
+    assert {"special genre", "romance"} <= set(names(quick)) and quick["description"] == "Special"
+    with SessionLocal() as db:
+        assert db.get_one(Series, sid).matched_at == matched_at
+
+    service._down_until.clear()
+    assert idle_worker._handle("look-up:mangabaka", sid) is None and len(asked) == 1  # not kept apart any more
+    full = client.get(f"/api/series/{sid}").json()
+    for field in ("titles", "synonyms", "description", "authors", "ids", "meta", "start_year", "publication_status"):
+        assert quick[field] == full[field], field
+    assert sorted(names(quick)) == sorted(names(full)) and sorted(sites(quick)) == sorted(sites(full))
+
+
 def test_the_same_title_by_someone_else_is_not_added(client, one_shot, idle_worker):
     sid = one_shot("Someone Else")
     assert ask(client, "missing", None) == 1

@@ -2925,6 +2925,9 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **With sources picked, only those and the series' main source are asked**, also for what's added to a new match; what the
   others gave before is kept, unless the series is matched to another entry than it had. When the main one or a single picked one is down, nothing is written and the series waits
   its half hour.
+- **The main source isn't asked again when no other one added anything yet** (`_main_is_kept()`): what the series has is
+  what it gave. One whose plugin waits between requests more than doubled the time of a search of thousands of series.
+  With other sources' data in it, it's fetched, as what each one added isn't kept apart.
 - **None ticked means all of them**, so there's no "All" box to keep in step with the others.
 - **With several or all sources, one that's down is asked later**; what the others have is added at once. For a series that
   has no match yet, the ones that were down are searched in one job, in the owner's order, and all the sources asked for
