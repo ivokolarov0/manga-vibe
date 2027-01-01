@@ -128,12 +128,11 @@ def info(db: Session, series: Series) -> dict:
 def delete_series(series_id: int) -> dict:
     """Delete the series' folder (or its one file), then the series from the database.
     Returns {"deleted": True} or, when some files couldn't be removed, {"deleted": False, "left": n,
-    "error": "..."}: the series then stays, rescanned, so what is left still shows up."""
-    if not walker._lock.acquire(timeout=2):
-        raise walker.Busy("A library scan is running. Try again when it has finished.")
-    rescan = False
+    "error": "..."}: the series then stays, rescanned, so what is left still shows up. A library scan pauses
+    for it; raises walker.Busy when the series being read takes too long."""
+    rescanned: tuple[int, dict] | None = None
     try:
-        with SessionLocal() as db:
+        with walker.ahead_of_scan(), SessionLocal() as db:
             series = db.get(Series, series_id)
             if series is None:
                 raise KeyError(series_id)
@@ -147,13 +146,16 @@ def delete_series(series_id: int) -> dict:
             if folder.exists():
                 left, _ = _size(folder)
                 log.warning("Deleting %s left %d files: %s", folder, left, errors[0] if errors else "?")
-                rescan = True
                 activity.log(
                     "series.deleted",
                     name,
                     target=("series", series_id),
                     details={**where, "partly": True, "files_left": left},
                 )
+                try:  # still holding the lock: a paused scan would be waited for a second time
+                    rescanned = walker._rescan(series_id)
+                except Exception:
+                    log.exception("Rescan after a partial delete failed")
                 return {
                     "deleted": False,
                     "left": left,
@@ -163,6 +165,7 @@ def delete_series(series_id: int) -> dict:
             forget(db, series_id, book_ids)
             db.delete(series)  # books, progress, tags, links and plugin data go with it (ON DELETE CASCADE)
             db.commit()
+            walker.forget_news(series_id)
             remove_cached_files(series_id, book_ids)
             log.info("Deleted series %s and its files (%s)", name, folder)
             activity.log(
@@ -173,12 +176,8 @@ def delete_series(series_id: int) -> dict:
             )
             return {"deleted": True}
     finally:
-        walker._lock.release()
-        if rescan:
-            try:
-                walker.rescan_series(series_id)
-            except Exception:
-                log.exception("Rescan after a partial delete failed")
+        if rescanned is not None:  # the plugins hear of it once the scanner is free again
+            walker._scan_finished("series", rescanned[0], series_id=series_id, **rescanned[1])
 
 
 def _collect(errors: list[str], func: Callable[[str], object], path: str, exc: BaseException) -> None:

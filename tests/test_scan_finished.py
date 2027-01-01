@@ -74,7 +74,8 @@ def test_every_kind_of_scan_tells_the_plugins(listener):
         rescan_series(999999)
 
 
-def test_scanning_while_a_scan_runs_is_refused(client):
+def test_scanning_while_a_scan_runs_is_refused(client, monkeypatch):
+    monkeypatch.setattr(walker, "WAIT_SECONDS", 0.1)
     # a series' or folder's scan holds the lock without `running`: refused all the same, not started and lost
     assert walker._lock.acquire(timeout=10)
     try:

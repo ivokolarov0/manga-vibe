@@ -126,9 +126,9 @@ from app.scanner.deleting import read_only_mount
 
 # read one series' files again, as its Rescan button does (Plugin API 79, #486): rescan_series(series_id) waits
 # for it (every file opened: seconds to minutes; from a thread of the plugin's own, never a hook) and gives
-# {removed, books, errors}; ScanBusy while another scan runs, KeyError for a series that isn't there,
-# FileNotFoundError while its library folder isn't there (not mounted). scan_library() (below) scans folders
-# in the background
+# {removed, books, errors}; a full scan pauses for it, ScanBusy when the series being read takes too long (about
+# a minute), KeyError for a series that isn't there, FileNotFoundError while its library folder isn't there (not
+# mounted). scan_library() (below) scans folders in the background
 from app.scanner.walker import rescan_series
 
 # For metadata plugins: throttled HTTP with retries (also ctx.http), text clean-up, editions, the ids
