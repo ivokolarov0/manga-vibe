@@ -2,7 +2,8 @@
     series' own first page below it, at the same size: a wrong match shows at a glance. -#}
 {% from "ui/macros.html" import delete_series %}
             <div class="att-list">
-              <template x-for="g in rows" :key="g.key">
+              <!-- by the entry, which no other group has: g.key is its series', another one once one of them is gone -->
+              <template x-for="g in rows" :key="g.shared[0].site + ':' + g.shared[0].id">
                 <div class="att-card" :class="{ ignored: g.ignored }">
                   <div class="att-card-head same-entry">
                     <!-- no cover: the empty frame stays, so the rows below still line up. One that has to come from the
