@@ -17,8 +17,10 @@
         border-top: 1px solid var(--border);
       }
 
-      /* its series is being matched, or waits for that: only Cancel can still be pressed, while it waits */
-      &.matching {
+      /* its series is being matched, or waits for that: only Cancel can still be pressed, while it waits.
+         It stays green while it closes, when Alpine has taken its class off */
+      &.matching,
+      .att-leaving &:has(.match-state > span) {
         margin-inline: -10px;
         padding-inline: 10px;
         background: color-mix(in srgb, var(--ok) 16%, transparent);
@@ -53,6 +55,39 @@
     & .ignored {
       opacity: 0.5;
     }
+
+    /* a row that's gone, closing up (slideRowsAway() in attention.js); --gap is its list's */
+    & .att-leaving {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      overflow-y: clip;  /* not sideways: a green row is wider than the list. Here, as the row in it gets lower sooner */
+      animation: att-leave 0.4s ease-in-out forwards;
+
+      & > div {
+        min-height: 0;
+      }
+
+      .item ~ & > div > .item {
+        border-top: 1px solid var(--border);
+      }
+    }
+
+    /* the last row closes up before "All good" comes */
+    & [data-tab-panel]:has(.att-leaving) > .empty {
+      display: none;
+    }
+  }
+
+  @keyframes att-leave {
+    from {
+      grid-template-rows: 1fr;
+    }
+
+    to {
+      grid-template-rows: 0fr;
+      margin-bottom: calc(-1 * var(--gap, 0px));
+      opacity: 0;
+    }
   }
 
   /* a tab for each list (issue #435), scrolling sideways when they don't fit; each with its count, dimmed
@@ -86,7 +121,8 @@
 
   /* errors: one card per series, one bordered row per file with its own Ignore button */
   .att-list {
-    display: grid;
+    display: flex;  /* not a grid: a row that closes (.att-leaving) takes its gap along with a negative margin */
+    flex-direction: column;
     gap: 12px;
     padding-bottom: 6px;
   }
@@ -120,7 +156,8 @@
   }
 
   .att-rows {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 6px;
     padding-bottom: 6px;
   }
@@ -266,7 +303,8 @@
 
   /* duplicates: one card per chapter, its files side by side to compare */
   .dup-list {
-    display: grid;
+    display: flex;
+    flex-direction: column;
     gap: 12px;
     padding-bottom: 6px;
   }

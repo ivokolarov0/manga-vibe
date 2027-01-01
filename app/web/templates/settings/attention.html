@@ -5,7 +5,7 @@
 {% from "ui/macros.html" import loading_line, pager %}
         <!-- needs attention -->
         <section class="att" x-data="attentionView()" x-show="open" x-cloak
-                 x-effect="pinList()" x-init="$watch('kind', () => showTab()); $watch('part', () => showTab())">
+                 x-effect="pinList()" x-init="slideRowsAway($el); $watch('kind', () => showTab());$watch('part', () => showTab())">
           <div class="att-head">
             <h2>{{ t("Needs attention") }}</h2>
             <button class="link-btn" x-show="kind && (ignoredCount || $store.app.showIgnored)" @click="toggleIgnored()"

@@ -91,6 +91,53 @@ function dropAttentionRows(seriesIds, list = "matches") {
   if (alert) app.attentionCount = Math.max(0, app.attentionCount - less);
   app.attPage = rows.length || p.pages <= 1 ? { ...p, rows } : null;  // none left, but more pages: "Loading…"
 }
+/* A row that goes away closes up first, so the ones under it slide up instead of jumping to where it was pressed.
+   Whatever took it out of the list (a match, Delete, Ignore, a new answer), it's gone from the data at once: here its
+   element is put back, in a box that closes (.att-leaving, attention.css) and can't be pressed. Not when another
+   list, part or page is opened: then all the rows are others. `view`: the page's section */
+const ATT_ROWS = ".item, .att-card, .att-row, .dup-group";
+function slideRowsAway(view) {
+  const app = Alpine.store("app"), shownNow = () => JSON.stringify([attentionAsk(app), app.showIgnored]);
+  let shown = shownNow();
+  new MutationObserver((changes) => {
+    const before = shown;
+    shown = shownNow();
+    // no page and none on its way: the list couldn't be loaded, so its rows aren't done with
+    const lost = !app.attPage && !app.attLoading;
+    if (shown !== before || lost) return view.querySelectorAll(".att-leaving").forEach((box) => box.remove());
+    if (document.hidden) return;
+    const boxes = new Map(), placeOf = (n) => boxes.get(n) || n;
+    // the last one taken out first: what was beside each of them is back in the list by then
+    for (const { target, removedNodes, previousSibling, nextSibling } of changes.reverse()) {
+      for (const row of [...removedNodes].reverse()) {
+        // only moved, or its whole list went away, or a box that has closed
+        if (row.parentNode || !target.isConnected || row.matches?.(".att-leaving")) continue;
+        const next = placeOf(nextSibling), prev = placeOf(previousSibling);
+        // Alpine empties a row before it takes it out (its candidates, "Matching…"): they go back in, so it closes
+        // from its full height
+        if (target.closest(".att-leaving")) {
+          if (next?.parentNode === target) next.before(row);
+          else if (prev?.parentNode === target) prev.after(row);
+          continue;
+        }
+        if (!row.matches?.(ATT_ROWS)) continue;
+        const box = document.createElement("div");
+        box.className = "att-leaving";
+        box.inert = true;
+        box.setAttribute("x-ignore", "");  // Alpine is done with it
+        box.style.setProperty("--gap", getComputedStyle(target).rowGap.replace("normal", "0px"));
+        if (next?.parentNode === target) next.before(box);
+        else if (prev?.parentNode === target) prev.after(box);
+        else continue;
+        box.append(document.createElement("div"));
+        box.firstChild.append(row);
+        boxes.set(row, box);
+        box.addEventListener("animationend", (e) => { if (e.target === box) box.remove(); });
+        setTimeout(() => box.remove(), 1000);  // no animation, or it was cut short
+      }
+    }
+  }).observe(view, { childList: true, subtree: true });
+}
 async function showPicks(app, { picks, matched, since }) {
   const left = app.picks.filter((p) => p.state !== "failed" && !picksCancelled.has(p.series_id)
     && !picks.some((q) => q.id === p.id)).map((p) => ({ ...p, state: "matching" }));
