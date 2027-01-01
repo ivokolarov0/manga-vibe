@@ -19,7 +19,6 @@ from app.models import (
     Library,
     Link,
     Series,
-    SeriesExternalId,
     SeriesMeta,
     SeriesSource,
     SeriesTag,
@@ -918,22 +917,17 @@ def can_look_up(db: Session, series: Series, only: frozenset[str] | None = None,
 
 
 def missing_from(db: Session, pid: str) -> ColumnElement[bool]:
-    """SQL condition on Series: this source gave nothing for it yet and could be searched for it, so the same series a
-    Search again for the ones that miss the source takes (can_look_up() with `missing`, and those without a match).
+    """SQL condition on Series: this source gave nothing for it yet, whether it's matched elsewhere or not at all. Also
+    where only the owner can add the source, in Fix match: a Search again leaves those out (can_look_up()), as the
+    source or the series' main one doesn't say `combines`. Not where the owner took the source away or wants no match.
     The sources picked for a library count, not what another plugin's metadata_sources() says: that one is asked
     series by series, which is too slow for a list. Nothing for a source that isn't installed or is switched off."""
-    p = provider(pid)
-    if p is None:
+    if provider(pid) is None:
         return false()
-    enabled = plugins.providers()
-    main = Series.metadata_source["provider"].as_string()
+    main = func.coalesce(Series.metadata_source["provider"].as_string(), "")
     # also a row without an entry: the owner took the source away
     known = exists().where(SeriesSource.series_id == Series.id, SeriesSource.source == pid)
-    named = exists().where(SeriesExternalId.series_id == Series.id, SeriesExternalId.site == id_site(pid))
-    can_add = or_(named, main.in_([x.id for x in enabled if x.combines])) if p.combines else named
-    matched = and_(
-        Series.match_status.in_(rating.MATCHED), main.in_([x.id for x in enabled]), main != pid, ~known, can_add
-    )
+    matched = and_(Series.match_status.in_(rating.MATCHED), main != pid, ~known)
     missing = or_(Series.match_status.in_(SEARCHABLE), matched)
     # without the Libraries plugin every series is searched in all sources
     if any("shelf" in x.list_params for x in plugins.enabled()):

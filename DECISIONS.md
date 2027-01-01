@@ -2936,9 +2936,11 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 
 ## Filter: Missing metadata from
 
-- **It lists what Search again would take for "Missing <source>"** (`service.missing_from()`): the matched series the source
-  gave nothing for and the ones without a match, but not ignored ones, where the owner took the source away, or whose
-  library doesn't use it. So what the filter shows is what can be added.
+- **It lists every series the source gave nothing for** (`service.missing_from()`), matched or not, but not ignored ones,
+  where the owner took the source away, or whose library doesn't use it.
+- **More than Search again takes for "Missing <source>"**: that one leaves out the series whose main source isn't for
+  combining (`Plugin.combines`), as nothing is added to them by itself. At first the filter did too, and was empty in a
+  library matched with such a source, where nearly every series missed the one picked. They can be added in Fix match.
 - **A group of its own beside Metadata**, which says whether a series has a match at all. Several sources ticked means
   missing from any of them, as in Search again.
 - **In SQL, not with `can_look_up()` for each series**: the list asks for every page. A library's own sources are read from

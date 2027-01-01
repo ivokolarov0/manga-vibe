@@ -356,30 +356,30 @@ def missing(client, *sources):
     return client.get("/api/series", params={"missing": ",".join(sources), "ids_only": "true"}).json()["ids"]
 
 
-def test_the_filter_lists_what_search_again_takes(client, alone, idle_worker, special):
-    """The same series as a Search again for the ones that miss the source."""
+def test_the_filter_lists_the_series_a_source_gave_nothing_for(client, alone, special):
     every = ("anilist", "mangaupdates", "mangabaka", "special")
 
     def listed():
-        found = {pid for pid in every if missing(client, pid)}
-        for pid in every:
-            idle_worker.clear()
-            assert ask(client, "missing", pid) == len(missing(client, pid)), pid
-        idle_worker.clear()
-        return found
+        return {pid for pid in every if missing(client, pid)}
 
     assert listed() == set(every)  # no match yet
     client.post(f"/api/series/{alone}/match", json=ANILIST)  # MangaBaka is down
-    assert listed() == {"mangabaka"}
+    assert listed() == {"mangabaka", "special"}  # also one that's only added by hand
     assert missing(client, "anilist", "mangabaka") == [alone] and missing(client, "nope", "mangabaka") == [alone]
-    with SessionLocal() as db:  # another site names its entry, so it can be added
-        db.get_one(Series, alone).set_external_id("special", "5")
-        db.commit()
-    assert listed() == {"mangabaka", "special"}
     client.delete(f"/api/series/{alone}/sources/mangaupdates")
     assert listed() == {"mangabaka", "special"}  # taken away isn't missing
     client.post(f"/api/series/{alone}/ignore-match")
     assert listed() == set()
+
+
+def test_the_filter_lists_series_whose_main_source_is_not_for_combining(client, alone, idle_worker, special):
+    """Nothing is added to them by itself, so a Search again leaves them out, but they do miss the others."""
+    r = client.post(f"/api/series/{alone}/match", json={"provider": "special", "provider_id": "5"})
+    assert r.status_code == 200, r.text
+    assert others(client.get(f"/api/series/{alone}").json()) == []
+    for pid in ("anilist", "mangaupdates", "mangabaka"):
+        assert missing(client, pid) == [alone] and ask(client, "missing", pid) == 0
+    assert missing(client, "special") == []
 
 
 def test_the_filter_leaves_out_libraries_that_do_not_use_the_source(client, alone):
