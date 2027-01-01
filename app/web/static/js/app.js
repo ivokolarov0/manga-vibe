@@ -216,10 +216,10 @@ function editionOptions(s) {
   return out;
 }
 
-/* What a series card shows (Settings → Display → Series cards, #607), from the card_* settings: { title, unread,
-   progress, marks, favorite, incomplete } true or false, and line: status | author | year | score | none.
+/* What a series card shows (Settings → Display → Series cards, #607), from the card_* settings: { title, pages,
+   unread, progress, marks, favorite, incomplete } true or false, and line: status | author | year | score | none.
    $store.app.card, for views MangaVibe.ui.card. All of it until the settings are loaded. */
-const CARD_PARTS = ["title", "unread", "progress", "marks", "favorite", "incomplete"];
+const CARD_PARTS = ["title", "pages", "unread", "progress", "marks", "favorite", "incomplete"];
 const cardShows = () => ({ line: settings.card_line || "status",
   ...Object.fromEntries(CARD_PARTS.map((k) => [k, settings[`card_${k}`] !== false])) });
 
@@ -237,6 +237,9 @@ function cardSub(s) {
   if (st === "unread") return `${STATUS_LABELS.unread} · ` + tn("{n} book", "{n} books", s.book_count);
   return STATUS_LABELS[st] || st;
 }
+
+// "1,234 pages"; "" for none (a light novel, a file that can't be read)
+const pagesText = (n) => (n ? tn("{n} page", "{n} pages", n, { n: fmtNum(n) }) : "");
 
 /* "today", "yesterday", "3 days ago", "2 months ago" for a time in ms */
 const RELATIVE = new Intl.RelativeTimeFormat(LANG, { numeric: "auto" });

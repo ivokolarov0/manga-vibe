@@ -216,6 +216,24 @@ def series_counts(db: Session, series_ids: Collection[int]) -> dict[int, list[in
     return out
 
 
+def page_counts(db: Session, series_ids: Collection[int]) -> dict[int, int]:
+    """{series_id: pages of its visible books together}; a series without any isn't in it. Text books don't
+    count: their page_count is their sections."""
+    if not series_ids:
+        return {}
+    rows = (
+        db.query(Book.series_id, func.sum(Book.page_count))
+        .filter(
+            Book.series_id.in_(series_ids),
+            Book.missing_since.is_(None),
+            Book.hidden.is_(False),
+            Book.format.is_distinct_from(TEXT_BOOK),
+        )
+        .group_by(Book.series_id)
+    )
+    return {sid: pages for sid, pages in rows if pages}
+
+
 def latest_labels(db: Session, series_ids: Collection[int]) -> dict[int, str]:
     """{series_id: label of its last book in reading order, e.g. "Vol 12 Ch 120"} (the library's list
     view). Extras and books without a volume or chapter number are skipped unless a series has

@@ -428,7 +428,7 @@ MangaVibe.onStart(() => {
       toggleBook(b) { c().toggleBook(b); },
       readUpTo(b) { c().readUpTo(b); },
       unreadBefore(i) { return c().unreadBefore(i); },
-      bookState(b) { return c().bookState(b); },
+      bookState(b, withPages) { return c().bookState(b, withPages); },
       progressPct(b) { return c().bookProgress(b); },
 
       // the Files tab: a file's own numbers

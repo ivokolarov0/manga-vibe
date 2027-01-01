@@ -164,6 +164,7 @@ MCP_SETTINGS = [
     "card_width",
     "card_title",
     "card_line",
+    "card_pages",
     "card_unread",
     "card_progress",
     "card_marks",

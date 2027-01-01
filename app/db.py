@@ -204,6 +204,14 @@ MIGRATIONS = [
     lambda conn: lower_case_names(conn),
     # 36: how a library's series show their books, e.g. all their pages
     lambda conn: add_columns(conn, {"shelf": {"book_view": "VARCHAR"}}),
+    # 37: the books' format in their covering index, for the pages on the series cards: a text book's don't count
+    lambda conn: [
+        conn.execute(text(q))
+        for q in (
+            "DROP INDEX IF EXISTS ix_book_numbers",
+            f"CREATE INDEX ix_book_numbers ON book ({', '.join(BOOK_NUMBERS_COLUMNS)})",
+        )
+    ],
 ]
 
 

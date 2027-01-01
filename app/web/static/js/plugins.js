@@ -69,10 +69,12 @@ window.MangaVibe = {
   // what views and plugin markup can use to show things as the app does (Plugin API 17), e.g. a card of
   // your own: x-text="MangaVibe.ui.cardSub(s)"
   ui: {
-    // what the person wants on the cards (Settings → Display → Series cards, Plugin API 101): { title, unread,
-    // progress, marks, favorite, incomplete } true or false, line: "status" | "author" | "year" | "score" | "none"
+    // what the person wants on the cards (Settings → Display → Series cards, Plugin API 101): { title, pages
+    // (125), unread, progress, marks, favorite, incomplete } true or false, line: "status" | "author" | "year" |
+    // "score" | "none"
     get card() { return Alpine.store("app").card; },
     cardSub,       // a card's line under the title, the one picked: "Reading · 3/10", "Completed", the author...; "" for none
+    pages: pagesText,  // pages(1234) -> "1,234 pages", "" for none (Plugin API 125)
     updated: (s) => (s.updated_at ? t("Updated {when}", { when: ago(s.updated_at * 1000) }) : ""),  // a library card's last change
     ago,           // ago(ms): "today", "3 days ago", "2 months ago"
     status: (st) => STATUS_LABELS[st] || st,   // reading_status -> "Plan to read"

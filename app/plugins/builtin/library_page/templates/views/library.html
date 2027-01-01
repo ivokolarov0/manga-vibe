@@ -171,7 +171,7 @@
         </template>
         <!-- the first cards are on their way: grey cards where they'll be (the UI kit's skeletons) -->
         <template x-for="i in (loading && !failed && !items.length ? 12 : 0)" :key="'skeleton-' + i">
-          <div class="skeleton-card" aria-hidden="true"><div class="poster-shape"></div><div class="line"></div><div class="line"></div></div>
+          <div class="skeleton-card" aria-hidden="true"><div class="poster-shape"></div><div class="line"></div><div class="line"></div><div class="line" x-show="MangaVibe.ui.card.pages"></div></div>
         </template>
       </div>
       <!-- more cards are loaded as this comes near the screen (MangaVibe.library.watchEnd) -->

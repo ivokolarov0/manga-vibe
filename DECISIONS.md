@@ -2900,6 +2900,8 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **An empty line keeps its height** in the grid and Home's rows, so cards without an author or a score line up.
 - **Author, year and score are always sent**: they're in the rows the cards are made from anyway, so there's no further
   query, and changing the line needs no reload.
+- **The pages have a line of their own**, not a choice of "Line under the title": they tell a whole series from a copy
+  with only its first chapter, which is wanted beside the reading status. They're added up in one query per list of cards.
 - **The sample cards are the card view itself**, two of them: a series can't be both being read and completed.
 
 ## Search again for the series without a match (#626)

@@ -376,6 +376,7 @@ BOOK_NUMBERS_COLUMNS = (
     "override_chapter_end",
     "chapter_end",
     "page_count",
+    "format",
 )
 
 
