@@ -122,6 +122,72 @@ def test_an_import_waits_for_the_whole_scan(client):
     assert not walker._full_scan.locked()
 
 
+def test_a_folder_under_another_spelling_is_hidden(lib):
+    """Windows and macOS find "alpha" when the folder is "Alpha" now: the old row is hidden all the same."""
+    old = shown()["Alpha"]
+    with SessionLocal() as db:
+        s = db.get_one(Series, old)
+        s.folder_path = str(ROOT / "alpha")
+        for b in s.books:
+            b.path = str(ROOT / "alpha" / b.file_name)
+        db.commit()
+    walker.scan_all(lib)
+    with SessionLocal() as db:
+        assert db.get_one(Series, old).missing_since is not None
+    assert shown().keys() == set(NAMES) and shown()["Alpha"] != old
+
+
+@pytest.mark.parametrize("method, path", [("DELETE", ""), ("POST", "/rescan")])
+def test_an_import_refuses_what_waits(client, lib, method, path):
+    """After the import the id may be another series': nothing may be deleted by it."""
+    sid, out = shown()["Alpha"], []
+    asking = threading.Thread(target=lambda: out.append(client.request(method, f"/api/series/{sid}{path}")))
+    assert walker._lock.acquire(timeout=5)
+    try:
+        asking.start()
+        wait_until(lambda: walker._asking, "nobody asked")
+        walker._replaced += 1  # an import came and went
+    finally:
+        walker._lock.release()
+    asking.join(timeout=30)
+    assert out[0].status_code == 409 and "backup" in out[0].json()["detail"]
+    assert (ROOT / "Alpha").is_dir() and walker._asking == 0 and not walker._lock.locked()
+
+    started = time.monotonic()
+    with walker.no_scan(timeout=5), pytest.raises(walker.Busy, match="backup"):  # an import runs: no wait
+        walker.rescan_series(sid)
+    assert time.monotonic() - started < 5
+    assert client.post(f"/api/series/{sid}/rescan").status_code == 200
+
+
+def test_rescan_of_a_series_deleted_while_it_waited(client, lib, monkeypatch):
+    sid = shown()["Alpha"]
+
+    def gone(series_id):
+        raise KeyError(series_id)
+
+    monkeypatch.setattr(walker, "_rescan", gone)
+    assert client.post(f"/api/series/{sid}/rescan").status_code == 404
+
+
+def test_a_partial_delete_waits_only_once(client, lib, monkeypatch):
+    from app.scanner import deleting
+
+    sid, held, told = shown()["Alpha"], [], []
+    real = walker._rescan
+
+    def rescan(series_id):
+        held.append(walker._lock.locked())
+        return real(series_id)
+
+    monkeypatch.setattr(walker, "_rescan", rescan)
+    monkeypatch.setattr(walker, "_scan_finished", lambda kind, *a, **kw: told.append((kind, walker._lock.locked())))
+    monkeypatch.setattr(deleting, "_remove", lambda folder: ["in use"])
+    assert client.delete(f"/api/series/{sid}").status_code == 500
+    assert held == [True] and told == [("series", False)]
+    assert shown()["Alpha"] == sid
+
+
 def test_says_what_it_waited_for(client, lib, monkeypatch):
     monkeypatch.setattr(walker, "WAIT_SECONDS", 0.1)
     sid = shown()["Alpha"]

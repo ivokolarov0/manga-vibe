@@ -1274,4 +1274,6 @@ def rescan(series_id: int, db: Session = Depends(get_db)) -> dict:
         raise HTTPException(409, str(e)) from None
     except FileNotFoundError as e:
         raise HTTPException(404, str(e)) from None
+    except KeyError:  # deleted while this waited
+        raise HTTPException(404, "Series not found") from None
     return result

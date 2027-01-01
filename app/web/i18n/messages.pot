@@ -93,6 +93,10 @@ msgstr ""
 msgid "90 days"
 msgstr ""
 
+#: app/scanner/walker.py
+msgid "A backup is being imported. Reload the page when it has finished."
+msgstr ""
+
 #: app/web/static/js/settings.js
 msgid "A backup is being made now."
 msgstr ""

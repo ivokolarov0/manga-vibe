@@ -57,6 +57,8 @@ _lock = threading.Lock()
 _full_scan = threading.Lock()  # held by scan_all from start to end, those pauses too. Taken before _lock
 _asking = 0  # how many wait in ahead_of_scan() now
 _asked = threading.Condition()  # held while _asking changes
+_shut = False  # no_scan() has the scanner: the database is being replaced
+_replaced = 0  # how often that happened: a series id from before may be another series now
 # how long a delete or rescan waits for the series that is being read (a proxy gives up on a request after 60)
 WAIT_SECONDS = 50.0
 _waiting: set[int] = set()  # the library folders scan_when_free() scans next
@@ -343,7 +345,7 @@ def scan_library(db: Session, lib: Library, files_are_news: bool = True) -> None
     )
     status["total"] += len(entries)
     seen = set()
-    listed = {str(Path(e.path)) for e in entries}
+    paths = dict(db.query(Series.id, Series.folder_path).filter(Series.library_id == lib.id).tuples())
     reparse = _parser_switched(db, lib)
     for entry in entries:
         _give_way(db)
@@ -369,8 +371,7 @@ def scan_library(db: Session, lib: Library, files_are_news: bool = True) -> None
 
     for s in db.query(Series).filter(Series.library_id == lib.id):
         if s.id not in seen and s.missing_since is None:
-            path = Path(s.folder_path)
-            if s.folder_path not in listed and not _skip(path.name) and is_series(lib, path):
+            if paths.get(s.id, s.folder_path) != s.folder_path and is_series(lib, Path(s.folder_path)):
                 continue  # got this path in a pause of the scan (Optimize made its .cbr a .cbz)
             s.missing_since = now()
             status["missing_series"] += 1
@@ -823,23 +824,39 @@ class Busy(Exception):
 
 SCAN_READS = N_("The library scan is still reading a big series. Try again in a minute.")
 FILES_CHANGE = N_("Another series is being deleted, rescanned or changed. Try again in a minute.")
+IMPORTING = N_("A backup is being imported. Reload the page when it has finished.")
+
+
+def _get_ahead() -> None:
+    """Take _lock for ahead_of_scan(), or raise Busy: after WAIT_SECONDS, and at once when no_scan() gets the
+    scanner first. What was asked for is about the database from before it, and it may wait for this thread."""
+    replaced, deadline = _replaced, time.monotonic() + WAIT_SECONDS
+    while True:
+        if _shut or _replaced != replaced:
+            raise Busy(IMPORTING)
+        left = deadline - time.monotonic()
+        if left <= 0:
+            raise Busy(SCAN_READS if status["running"] else FILES_CHANGE)
+        if _lock.acquire(timeout=min(left, 0.5)):
+            if _replaced == replaced:
+                return
+            _lock.release()
 
 
 @contextmanager
 def ahead_of_scan() -> Iterator[None]:
     """Hold the scanner's lock for what someone asked for (a delete, a rescan). A full scan doesn't have to end
-    first: it pauses after the series it's reading. Raises Busy when that takes over WAIT_SECONDS."""
+    first: it pauses after the series it's reading. Raises Busy when that takes over WAIT_SECONDS, or when a
+    backup is imported meanwhile."""
     global _asking
     with _asked:
         _asking += 1
     try:
-        got = _lock.acquire(timeout=WAIT_SECONDS)
+        _get_ahead()
     finally:
         with _asked:
             _asking -= 1
             _asked.notify_all()
-    if not got:
-        raise Busy(SCAN_READS if status["running"] else FILES_CHANGE)
     try:
         yield
     finally:
@@ -849,15 +866,20 @@ def ahead_of_scan() -> Iterator[None]:
 @contextmanager
 def no_scan(timeout: float) -> Iterator[None]:
     """Keep every scan, delete and rescan out, e.g. while the database is replaced: unlike ahead_of_scan() never
-    in the middle of a full scan. Raises Busy when one is still running after `timeout` seconds."""
+    in the middle of a full scan. Raises Busy when one is still running after `timeout` seconds. The deletes and
+    rescans that wait are refused: see _get_ahead()."""
+    global _shut, _replaced
     if not _full_scan.acquire(timeout=timeout):
         raise Busy(N_("A library scan is running. Try again when it has finished."))
     try:
         if not _lock.acquire(timeout=timeout):
             raise Busy(FILES_CHANGE)
+        _shut = True
+        _replaced += 1
         try:
             yield
         finally:
+            _shut = False
             _lock.release()
     finally:
         _full_scan.release()
