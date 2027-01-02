@@ -371,6 +371,11 @@ def test_optimize_leaves_the_library_out(client, comics):
         with SessionLocal() as db:
             found = core.series_to_optimize(db)
             assert comic not in found and ids["Series B"] in found
+            # only one library, while it's off for another
+            manga, com = shelf_named(client, "manga")["id"], shelf_named(client, "comics")["id"]
+            only = core.series_to_optimize(db, manga)
+            assert ids["Series B"] in only and comic not in only
+            assert core.series_to_optimize(db, com) == []
             labels = [o.label for o in optimize.action_options(Context(optimize, db), "all")]
             assert "comics" not in labels and "manga" in labels
             # queued before it was switched off: its files stay as they are

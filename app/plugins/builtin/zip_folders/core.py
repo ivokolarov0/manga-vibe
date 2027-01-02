@@ -13,7 +13,7 @@ from typing import Any, NamedTuple
 
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.plugins import Context
 from app.plugins.sdk import (
@@ -68,20 +68,23 @@ def zippable(db: Session, *conditions: ColumnElement[bool]) -> list[Row]:
     found, so the drive isn't read."""
     here = [Series.missing_since.is_(None), *plugin_series(db, ID), *conditions]
     good = [Book.missing_since.is_(None), Book.error.is_(None)]
+    # by another name: conditions look up the series' library folder in a query of their own (in_library(), a locked
+    # library, the plugin off for one), which SQLAlchemy would take for this one
+    place = aliased(Library)
     rows = (
         db.query(
             Book.id,
             Book.series_id,
-            Library.id,
+            place.id,
             Book.path,
             Book.page_count,
             Book.file_size,
             Book.mtime,
             Series.folder_path,
-            Library.root_files,
+            place.root_files,
         )
         .join(Series, Book.series_id == Series.id)
-        .join(Library, Series.library_id == Library.id)
+        .join(place, Series.library_id == place.id)
         .filter(Book.format == "folder", *good, *here)
         .order_by(Series.sort_title, Series.id, Book.sort_index, Book.id)
         .all()

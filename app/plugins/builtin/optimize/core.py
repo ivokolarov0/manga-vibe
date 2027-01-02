@@ -28,7 +28,7 @@ from typing import Any, NamedTuple, cast
 
 from PIL import Image, ImageChops, ImageCms, ImageOps
 from sqlalchemy import Row, func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app import config
 from app.plugins import Context, PluginManager
@@ -599,8 +599,11 @@ def series_to_optimize(db: Session, shelf_id: int | None = None) -> list[int]:
         .order_by(Series.sort_title, Series.id)
     )
     if shelf_id is not None:  # the library a series shows in: the one it was moved to, else its folder's
-        rows = rows.join(Library, Series.library_id == Library.id).filter(
-            func.coalesce(Series.shelf_id, Library.shelf_id) == shelf_id
+        # by another name: plugin_series() looks up the series' folder in a query of its own, which SQLAlchemy would
+        # take for this one
+        place = aliased(Library)
+        rows = rows.join(place, Series.library_id == place.id).filter(
+            func.coalesce(Series.shelf_id, place.shelf_id) == shelf_id
         )
     out: list[int] = []
     seen: set[int] = set()
