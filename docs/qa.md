@@ -12,7 +12,7 @@ and match % built in from the start. I didn't feel like making a mobile app, so 
 [Android app](phone.md#android-app)).
 
 **Can MangaVibe change my files?**
-In two ways, and only when you ask it to:
+In three ways, and only when you ask it to (Zip folders can also do it by itself, if you turn that on):
 
 - **Delete series** (the ⋯ menu on a series page, or a series' button in Settings → Needs attention)
   deletes a series' folder, after showing what it will remove. I added it because I wanted to get rid of series I don't care about without leaving
@@ -22,9 +22,11 @@ In two ways, and only when you ask it to:
   with smaller ones by converting their pages to JPEG XL, AVIF or WebP. It checks every new book
   before it replaces the old one, but the originals are gone afterwards. See
   [Optimize](using-plugins.md#optimize-built-in).
+- **Zip folders** (also built in, and off until you switch it on) makes folders of loose images `.cbz` files and
+  deletes the images once the new file is checked. See [Zip folders](using-plugins.md#zip-folders-built-in).
 
 The code was written almost entirely with Claude and may have gaps, so if you never want the app to
-touch your files, mount the manga folder read-only (`:ro`). Both are then turned off.
+touch your files, mount the manga folder read-only (`:ro`). All of these are then turned off.
 
 **Are there user accounts?**
 Yes, if you want them: switch on **Accounts** in Settings → Plugins (it's off until you do). Everyone

@@ -217,6 +217,10 @@ msgstr ""
 msgid "A series' page: poster, details, tags, books and files, with its buttons"
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/page.html
+msgid "A series…"
+msgstr ""
+
 #: app/web/templates/settings/plugins.html
 msgid "A source is a list of plugins (a plugins.json file). Add one by its GitHub repo (owner/name) or the file's address."
 msgstr ""
@@ -451,7 +455,7 @@ msgstr ""
 msgid "All changes on GitHub"
 msgstr ""
 
-#: app/plugins/builtin/libraries/libraries.js app/plugins/builtin/optimize/__init__.py app/web/templates/ui/macros.html
+#: app/plugins/builtin/libraries/libraries.js app/plugins/builtin/optimize/__init__.py app/plugins/builtin/zip_folders/page.html app/web/templates/ui/macros.html
 msgid "All libraries"
 msgstr ""
 
@@ -1193,6 +1197,10 @@ msgstr ""
 msgid "Clear progress for every book in this series? It will also be removed from Continue reading."
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Clear selection"
+msgstr ""
+
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Clear the activity log?"
 msgstr ""
@@ -1319,7 +1327,7 @@ msgstr ""
 msgid "Connects to graphql.anilist.co"
 msgstr ""
 
-#: app/plugins/builtin/optimize/__init__.py
+#: app/plugins/builtin/optimize/__init__.py app/plugins/builtin/zip_folders/__init__.py
 msgid "Connects to nothing"
 msgstr ""
 
@@ -1413,6 +1421,10 @@ msgstr ""
 
 #: app/web/static/js/library.js app/web/static/js/series.js
 msgid "Could not save the view: {error}"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/core.py
+msgid "Couldn't be zipped: {failed}. The page says why."
 msgstr ""
 
 #: app/web/static/js/series.js
@@ -1969,6 +1981,14 @@ msgstr ""
 msgid "Every file in the series folder, in reading order. Faded rows are older revisions or hidden. Use {edit} when a file name has the wrong number or holds several chapters: your numbers re-order the list. The files themselves are never changed."
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Every folder below and new ones, 10 to 20 minutes after they stop changing. Without asking."
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "Every folder of loose images in all libraries is zipped without asking, now and later, and the images are deleted once the new file is checked. Libraries this plugin is off for are left alone."
+msgstr ""
+
 #: app/plugins/builtin/libraries/settings.html
 msgid "Every image is listed on the series page; a click starts reading there"
 msgstr ""
@@ -2209,6 +2229,10 @@ msgstr ""
 msgid "Finds a series' entry from its folder name: cleans the name, scores each provider's results by title, year and format, and takes the best one only when it's sure. Built in."
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/__init__.py
+msgid "Finds folders of loose images and makes each one a .cbz file, so the library has far fewer files. By hand on its page, or by itself. It replaces your files. Built in."
+msgstr ""
+
 #: app/plugins/builtin/library_query/__init__.py app/web/static/js/app.js
 msgid "Finished"
 msgstr ""
@@ -2271,6 +2295,10 @@ msgstr ""
 
 #: app/api/system.py
 msgid "Folder {path} does not exist inside the container. Mount it as a volume first."
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Folders of loose images, each made one .cbz file. The pages stay the same, and so does your place in them. The images are deleted once the new file is checked."
 msgstr ""
 
 #: app/plugins/web.py
@@ -2579,6 +2607,10 @@ msgstr ""
 
 #: app/api/setting_rules.py
 msgid "Hide controls after: 0 (never) or {min} to {max} seconds"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Hide folders"
 msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/libraries.js
@@ -2903,6 +2935,14 @@ msgstr ""
 msgid "It goes from everyone's menu."
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/swap.py
+msgid "It has links to other files in it"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/swap.py
+msgid "It has other folders or books in it"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js
 msgid "It locks again after 12 hours, with “Lock now” or in a new tab."
 msgstr ""
@@ -2947,12 +2987,20 @@ msgstr ""
 msgid "Its default (e.g. its library's), else Settings → Reader"
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/swap.py
+msgid "Its files changed since the last scan. It can be zipped after the next one."
+msgstr ""
+
 #: app/api/home_rows.py
 msgid "Its filter “{filter}” isn't there any more: the plugin behind it is off or gone"
 msgstr ""
 
 #: app/api/home_rows.py
 msgid "Its filters failed; the app's log says why"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/swap.py
+msgid "Its images can't be deleted, so the folder was kept. Does MangaVibe's user have the right to?"
 msgstr ""
 
 #: app/web/static/js/settings-parts.js
@@ -3175,7 +3223,7 @@ msgstr ""
 msgid "Libraries"
 msgstr ""
 
-#: app/api/menu.py app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/web.py app/web/static/js/series.js app/web/static/js/settings-parts.js app/web/templates/ui/macros.html
+#: app/api/menu.py app/notifications.py app/plugins/__init__.py app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/libraries/edit_field.html app/plugins/builtin/libraries/folder_row.html app/plugins/builtin/libraries/libraries.js app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/zip_folders/page.html app/plugins/web.py app/web/static/js/series.js app/web/static/js/settings-parts.js app/web/templates/ui/macros.html
 msgid "Library"
 msgstr ""
 
@@ -3279,7 +3327,7 @@ msgstr ""
 msgid "Loading the plugin sources…"
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/backup.html app/web/templates/settings/shots.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/activity_log/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/plugins/builtin/zip_folders/page.html app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/backup.html app/web/templates/settings/shots.html app/web/templates/ui/macros.html
 msgid "Loading…"
 msgstr ""
 
@@ -3475,7 +3523,7 @@ msgstr ""
 msgid "MangaVibe's own plugins"
 msgstr ""
 
-#: app/plugins/builtin/optimize/core.py
+#: app/plugins/builtin/optimize/core.py app/plugins/builtin/zip_folders/swap.py
 msgid "MangaVibe's user can't write in this folder. Give it write access to the manga folder, or set PUID/PGID to the user that owns it, and restart the container."
 msgstr ""
 
@@ -3949,7 +3997,7 @@ msgstr ""
 msgid "Newest first"
 msgstr ""
 
-#: app/web/templates/ui/macros.html
+#: app/plugins/builtin/zip_folders/page.html app/web/templates/ui/macros.html
 msgid "Next"
 msgstr ""
 
@@ -4017,8 +4065,16 @@ msgstr ""
 msgid "No earlier version found."
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/core.py
+msgid "No folder could be zipped"
+msgstr ""
+
 #: app/web/templates/dialogs/folder-picker.html
 msgid "No folders inside."
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "No folders of loose images. Everything is zipped."
 msgstr ""
 
 #: app/plugins/builtin/libraries/libraries.js
@@ -4199,7 +4255,7 @@ msgstr ""
 msgid "not checked yet"
 msgstr ""
 
-#: app/plugins/builtin/optimize/core.py
+#: app/plugins/builtin/optimize/core.py app/plugins/builtin/zip_folders/swap.py
 msgid "Not enough free space on the drive for the new file"
 msgstr ""
 
@@ -4287,7 +4343,7 @@ msgstr ""
 msgid "Nothing in {library} yet. Move series here with Edit, or select several (hold a card) and use ⋯ → Move to library. A whole folder: Settings → Library folders."
 msgstr ""
 
-#: app/plugins/builtin/activity_log/settings.html
+#: app/plugins/builtin/activity_log/settings.html app/plugins/builtin/zip_folders/page.html
 msgid "Nothing matches these filters."
 msgstr ""
 
@@ -4313,6 +4369,10 @@ msgstr ""
 
 #: app/web/static/js/app.js
 msgid "Nothing was installed"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/__init__.py
+msgid "Nothing zipped yet"
 msgstr ""
 
 #: app/api/notifications.py
@@ -4489,6 +4549,10 @@ msgstr ""
 
 #: app/web/templates/settings/plugins.html
 msgid "Only add sources you trust: a plugin runs inside MangaVibe with full access to its data."
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Only admins can use this page."
 msgstr ""
 
 #: app/api/menu.py
@@ -4789,7 +4853,7 @@ msgstr ""
 msgid "Page {page} of {pages}"
 msgstr ""
 
-#: app/plugins/builtin/libraries/settings.html app/web/static/js/reader.js app/web/static/js/series.js app/web/static/js/settings-parts.js app/web/templates/ui/macros.html
+#: app/plugins/builtin/libraries/settings.html app/plugins/builtin/zip_folders/page.html app/web/static/js/reader.js app/web/static/js/series.js app/web/static/js/settings-parts.js app/web/templates/ui/macros.html
 msgid "Pages"
 msgstr ""
 
@@ -5073,7 +5137,7 @@ msgstr ""
 msgid "Preview on"
 msgstr ""
 
-#: app/web/templates/ui/macros.html
+#: app/plugins/builtin/zip_folders/page.html app/web/templates/ui/macros.html
 msgid "Previous"
 msgstr ""
 
@@ -5555,6 +5619,10 @@ msgstr ""
 msgid "Replaces everything on this server with the file: library data, progress, accounts and settings. The current database is copied to /data/backups first. Files from older versions are updated; files from a newer version need MangaVibe updated first."
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/__init__.py
+msgid "Replaces folders of images in your manga folder with .cbz files, when you ask it to or by itself once you switch that on"
+msgstr ""
+
 #: app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html
 msgid "Required"
 msgstr ""
@@ -5861,7 +5929,7 @@ msgstr ""
 msgid "Scroll up a screen"
 msgstr ""
 
-#: app/api/menu.py app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav_sidebar/templates/views/nav.html
+#: app/api/menu.py app/plugins/builtin/activity_log/settings.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/library_query/__init__.py app/plugins/builtin/nav_sidebar/templates/views/nav.html app/plugins/builtin/zip_folders/page.html
 msgid "Search"
 msgstr ""
 
@@ -5969,7 +6037,7 @@ msgstr ""
 msgid "Select all {n}"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/zip_folders/page.html
 msgid "Select {name}"
 msgstr ""
 
@@ -6225,6 +6293,10 @@ msgstr ""
 msgid "Show cover"
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Show folders"
+msgstr ""
+
 #: app/web/templates/settings/menu.html
 msgid "Show in the menu"
 msgstr ""
@@ -6351,6 +6423,10 @@ msgstr ""
 msgid "some missing"
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/core.py
+msgid "Some of their images couldn't be deleted yet. MangaVibe tries again by itself."
+msgstr ""
+
 #: app/api/series.py
 msgid "Some of these files aren't in this series"
 msgstr ""
@@ -6363,7 +6439,7 @@ msgstr ""
 msgid "Someone not logged in"
 msgstr ""
 
-#: app/metadata/picks.py app/plugins/builtin/optimize/core.py
+#: app/metadata/picks.py app/plugins/builtin/optimize/core.py app/plugins/builtin/zip_folders/core.py
 msgid "Something went wrong. MangaVibe's log says what."
 msgstr ""
 
@@ -6519,8 +6595,12 @@ msgstr ""
 msgid "Still on this PC, no download"
 msgstr ""
 
-#: app/plugins/builtin/optimize/__init__.py app/web/templates/ui/macros.html
+#: app/plugins/builtin/optimize/__init__.py app/plugins/builtin/zip_folders/page.html app/web/templates/ui/macros.html
 msgid "Stop"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Stop also switches off zipping new folders by itself."
 msgstr ""
 
 #: app/web/templates/ui/macros.html
@@ -6555,7 +6635,7 @@ msgstr ""
 msgid "Summary"
 msgstr ""
 
-#: app/web/static/js/settings.js
+#: app/plugins/builtin/zip_folders/zip_folders.js app/web/static/js/settings.js
 msgid "Switch on"
 msgstr ""
 
@@ -6807,6 +6887,10 @@ msgstr ""
 msgid "The image is larger than 10 MB"
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "The images are deleted once the new .cbz is checked. You can keep reading meanwhile."
+msgstr ""
+
 #: app/web/static/js/settings.js
 msgid "The import failed"
 msgstr ""
@@ -6887,6 +6971,10 @@ msgstr ""
 msgid "The library: its filters' buttons, the cards, paging and multi-select, from MangaVibe.library"
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/__init__.py
+msgid "The list changed meanwhile. Look at it again."
+msgstr ""
+
 #: app/web/static/js/settings-parts.js
 msgid "The look's own"
 msgstr ""
@@ -6895,7 +6983,7 @@ msgstr ""
 msgid "The look, accent colour, corners and font as a small file, for someone else or another server"
 msgstr ""
 
-#: app/plugins/builtin/optimize/core.py
+#: app/plugins/builtin/optimize/core.py app/plugins/builtin/zip_folders/swap.py
 msgid "The manga folder is mounted read-only, so MangaVibe can't change files. To allow it, remove `:ro` from the manga folder in the container's settings and recreate the container."
 msgstr ""
 
@@ -6941,6 +7029,10 @@ msgstr ""
 
 #: app/branding.py
 msgid "The name is too long"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/swap.py
+msgid "The new file didn't read back correctly, so the folder was kept"
 msgstr ""
 
 #: app/web/static/js/app.js
@@ -7183,6 +7275,10 @@ msgstr ""
 msgid "There are no such series."
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/swap.py
+msgid "There is a file with the new name already"
+msgstr ""
+
 #: app/scanner/merging.py
 msgid "There is a “{name}” in {folder} already. Pick another name."
 msgstr ""
@@ -7201,6 +7297,10 @@ msgstr ""
 
 #: app/api/attention.py
 msgid "There's no such list"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/__init__.py
+msgid "There's nothing to zip"
 msgstr ""
 
 #: app/web/templates/sheets/library.html
@@ -7537,7 +7637,7 @@ msgstr ""
 msgid "Tried in this order. Fallbacks are used when the main source has no match or is down. They also add their tags, links and authors to what it finds, and fill in what it doesn't have. Use the arrows to change the order."
 msgstr ""
 
-#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/web/static/js/attention.js app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/plugins.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/accounts/settings.html app/plugins/builtin/continue_page/templates/views/continue.html app/plugins/builtin/home_page/templates/views/home.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/settings_pages/templates/views/settings-updates.html app/plugins/builtin/zip_folders/page.html app/web/static/js/attention.js app/web/static/js/reader.js app/web/templates/dialogs/folder-picker.html app/web/templates/settings/plugins.html app/web/templates/ui/macros.html
 msgid "Try again"
 msgstr ""
 
@@ -8037,6 +8137,10 @@ msgstr ""
 msgid "Volumes published"
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Waiting"
+msgstr ""
+
 #: app/web/static/js/settings.js
 msgid "Waiting for another scan to finish…"
 msgstr ""
@@ -8385,6 +8489,52 @@ msgstr ""
 msgid "Your version of Reading stats doesn't know this yet: update it"
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/page.html app/plugins/builtin/zip_folders/zip_folders.js
+msgid "Zip"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Zip all…"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/__init__.py app/plugins/builtin/zip_folders/page.html
+msgid "Zip folders"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "Zip folders by itself?"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Zip new folders by itself"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "Zip selected ({n})"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "Zip {name}?"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "Zip {n} folder?"
+msgid_plural "Zip {n} folders?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/zip_folders/__init__.py app/plugins/builtin/zip_folders/page.html
+msgid "Zipping folder {n} of {total}"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/core.py
+msgid "Zipping it was interrupted, and its files were changed since, so nothing was deleted: {folder}"
+msgstr ""
+
+#: app/plugins/builtin/zip_folders/swap.py
+msgid "Zipping it was interrupted, and that isn't cleared up yet. MangaVibe tries again by itself."
+msgstr ""
+
 #: app/plugins/builtin/image_reader/image_reader.js
 msgid "Zoom allowed (tap to lock)"
 msgstr ""
@@ -8571,6 +8721,10 @@ msgstr ""
 msgid "{name} gave an answer that can't be used."
 msgstr ""
 
+#: app/plugins/builtin/zip_folders/core.py
+msgid "{name} has both a folder and a .cbz"
+msgstr ""
+
 #: app/plugins/builtin/accounts/settings.html
 msgid "{name} is an admin"
 msgstr ""
@@ -8657,6 +8811,10 @@ msgid_plural "{n} books to save"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "{n} changed since the last scan: try again after the next one"
+msgstr ""
+
 #: app/web/static/js/app.js app/web/static/js/series.js
 msgid "{n} chapter"
 msgid_plural "{n} chapters"
@@ -8669,15 +8827,25 @@ msgid_plural "{n} chapter files are already in this volume’s file, so they are
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "{n} couldn't be zipped: the list says why"
+msgstr ""
+
 #: app/web/static/js/settings.js
 msgid "{n} error"
 msgid_plural "{n} errors"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js app/web/static/js/series.js
+#: app/plugins/builtin/attention_lists/templates/attention/files.html app/plugins/builtin/series_page/series_page.js app/plugins/builtin/series_page/templates/views/series.html app/plugins/builtin/zip_folders/page.html app/web/static/js/attention.js app/web/static/js/series.js
 msgid "{n} file"
 msgid_plural "{n} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "{n} file fewer"
+msgid_plural "{n} files fewer"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -8696,6 +8864,24 @@ msgstr[1] ""
 #: app/api/series.py
 msgid "{n} files could not be deleted ({error}). The series stays in the library with what is left."
 msgstr ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "{n} folder"
+msgid_plural "{n} folders"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/zip_folders/core.py
+msgid "{n} folder was zipped"
+msgid_plural "{n} folders were zipped"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/plugins/builtin/zip_folders/__init__.py app/plugins/builtin/zip_folders/zip_folders.js
+msgid "{n} folder zipped"
+msgid_plural "{n} folders zipped"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/offline_reading/offline.js
 msgid "{n} GB"
@@ -8821,6 +9007,10 @@ msgid_plural "{n} statuses"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/plugins/builtin/zip_folders/zip_folders.js
+msgid "{n} still have images that couldn't be deleted: MangaVibe tries again by itself"
+msgstr ""
+
 #: app/plugins/builtin/cards/templates/views/card.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/series.js
 msgid "{n} unread"
 msgstr ""
@@ -8856,6 +9046,10 @@ msgid "{owned} / {n} volume"
 msgid_plural "{owned} / {n} volumes"
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/plugins/builtin/zip_folders/page.html
+msgid "{page} of {pages}"
+msgstr ""
 
 #: app/scanner/merging.py
 msgid "{path} couldn't be moved: {error}"

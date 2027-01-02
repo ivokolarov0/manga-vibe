@@ -123,8 +123,8 @@ whether to open it (step 3 above).
 | Start at login | `~/Library/LaunchAgents/io.github.ivokolarov0.mangavibe.plist` |
 
 `~/Library` is hidden in Finder: **Go → Go to Folder…** (⇧⌘G) opens these paths. Your manga folders
-are only read. MangaVibe changes them only when you ask: **Delete series**, and the **Optimize** plugin
-(off until you switch it on).
+are only read. MangaVibe changes them only when you ask: **Delete series**, and the **Optimize** and
+**Zip folders** plugins (off until you switch them on).
 
 ### Uninstall
 

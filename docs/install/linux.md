@@ -216,7 +216,7 @@ and links the release. Your library, progress, settings and folders are kept:
 
 (If you set `XDG_DATA_HOME` or `XDG_CONFIG_HOME`, they're there instead of `~/.local/share` and
 `~/.config`.) Your manga folders are only read. MangaVibe changes them only when you ask: **Delete
-series**, and the **Optimize** plugin (off until you switch it on).
+series**, and the **Optimize** and **Zip folders** plugins (off until you switch them on).
 
 ### Uninstall
 

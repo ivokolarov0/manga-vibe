@@ -20,6 +20,10 @@ EXCEPTIONS = {
     ("optimize/core.py", "app.config"): "it rewrites library files: the cached pages it clears (PAGES_DIR)",
     ("optimize/core.py", "app.scanner.archives"): "it rewrites library files: reads and repacks archives",
     ("optimize/core.py", "app.scanner.walker"): "it rewrites library files: waits for the scanner's lock",
+    ("zip_folders/swap.py", "app.config"): "it replaces library files: the cached pages it clears (PAGES_DIR)",
+    ("zip_folders/swap.py", "app.scanner.archives"): "it replaces library files: compares the pages",
+    ("zip_folders/swap.py", "app.scanner.deleting"): "it replaces library files: removes a book a scan made in between",
+    ("zip_folders/swap.py", "app.scanner.walker"): "it replaces library files: pauses the scanner",
     ("libraries/__init__.py", "app.config"): "CLEAR_LIBRARY_PASSWORD, the env setting to unlock a library",
     ("libraries/core.py", "app.db"): "its command line (clear-password) opens the database itself",
 }

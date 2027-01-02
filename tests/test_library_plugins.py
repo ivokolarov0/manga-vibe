@@ -291,7 +291,7 @@ def test_what_can_be_picked(client, spies):
         r = client.patch(f"{L}/shelves/{shelf}", json={"plugins_off": [pid]})
         assert r.status_code == 400, pid
     said = {p["id"]: p["per_library"] for p in client.get("/api/plugins").json()["plugins"]}
-    assert {pid for pid, v in said.items() if v} == {"optimize", "offline-reading", "spy", "other"}
+    assert {pid for pid, v in said.items() if v} == {"optimize", "zip-folders", "offline-reading", "spy", "other"}
     assert said["optimize"] == said["offline-reading"] == "full" and said["spy"] == "partly"
 
 

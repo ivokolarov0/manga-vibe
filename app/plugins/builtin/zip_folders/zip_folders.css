@@ -1,0 +1,91 @@
+/* Zip folders (built-in plugin): #/p/zip-folders. Plugin CSS comes after the built-in styles, outside their layers. */
+
+.zf-progress {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0;
+
+  & small {
+    overflow-wrap: anywhere;
+  }
+
+  & .btn {
+    justify-self: start;
+  }
+}
+
+.zf-note {
+  margin: 14px 0;
+}
+
+.zip-folders .error {
+  color: var(--danger);
+}
+
+.zf-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin: 18px 0 10px;
+}
+
+.zf-list,
+.zf-folders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.zf-list {
+  display: grid;
+  gap: 8px;
+
+  &.loading {
+    opacity: 0.6;
+  }
+}
+
+.zf-series {
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--surface2);
+  border-radius: var(--radius);
+}
+
+.zf-head,
+.zf-folder {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+
+  & > input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  & > .btn {
+    flex: none;
+  }
+}
+
+.zf-folders {
+  margin-top: 8px;
+}
+
+/* the divider goes above each folder, never under the last one */
+.zf-folder {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.zf-names {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

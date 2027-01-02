@@ -1,0 +1,96 @@
+<!-- Zip folders, a page of its own (#/p/zip-folders, admins): zipFolders in zip_folders.js. The words: t() -->
+<section x-data="zipFolders" class="zip-folders" aria-labelledby="zip-folders-title">
+  <h2 id="zip-folders-title" x-text="t('Zip folders')"></h2>
+  <p class="muted" x-show="!$store.app.admin" x-text="t('Only admins can use this page.')"></p>
+  <div x-show="$store.app.admin">
+    <p class="muted" x-text="t('Folders of loose images, each made one .cbz file. The pages stay the same, and so does your place in them. The images are deleted once the new file is checked.')"></p>
+
+    <label x-field class="setting-row">
+      <span class="label"><span x-text="t('Zip new folders by itself')"></span>
+        <small x-text="t('Every folder below and new ones, 10 to 20 minutes after they stop changing. Without asking.')"></small></span>
+      <input type="checkbox" class="switch" role="switch" :checked="auto" :disabled="!data || savingAuto" @change="setAuto($event.target)">
+    </label>
+    <label x-field class="setting-row" x-show="data?.libraries.length">
+      <span class="label"><span x-text="t('Library')"></span></span>
+      <select x-model="library" @change="filter()">
+        <option value="" x-text="t('All libraries')"></option>
+        <template x-for="l in data?.libraries || []" :key="l.id"><option :value="l.id" x-text="l.name"></option></template>
+      </select>
+    </label>
+    <label x-field class="setting-row">
+      <span class="label"><span x-text="t('Search')"></span></span>
+      <input type="search" x-model="q" @input.debounce.400ms="filter()" maxlength="200" :placeholder="t('A series…')">
+    </label>
+
+    <div class="zf-progress" x-show="status?.running">
+      <b id="zf-progress-name" x-text="t('Zipping folder {n} of {total}', { n: fmtNum(at), total: fmtNum(status?.total || 0) })"></b>
+      <small class="muted" x-text="status?.current"></small>
+      <div class="progress" role="progressbar" :aria-valuenow="handled" aria-valuemin="0" :aria-valuemax="status?.total || 0"
+           aria-labelledby="zf-progress-name"><i :style="{ width: percent + '%' }"></i></div>
+      <button type="button" class="btn small" :class="{ busy: stopping }" :disabled="stopping" @click="stop()" x-text="t('Stop')"></button>
+      <small class="muted" x-show="auto" x-text="t('Stop also switches off zipping new folders by itself.')"></small>
+    </div>
+    <p class="zf-note error" role="alert" x-show="status?.blocked" x-text="status?.blocked"></p>
+    <p class="zf-note" role="status" x-show="result" x-text="result"></p>
+
+    <p class="muted loading-line" role="status" x-show="!data && !failed" x-text="t('Loading…')"></p>
+    <p class="load-failed" role="alert" x-show="failed">
+      <span x-text="failed"></span>
+      <button type="button" class="btn small" :class="{ busy: loading }" :aria-disabled="loading" @click="loading || load()" x-text="t('Try again')"></button></p>
+
+    <div x-show="data" :aria-busy="loading">
+      <p class="muted" x-show="!data?.folders" x-text="q || library ? t('Nothing matches these filters.') : t('No folders of loose images. Everything is zipped.')"></p>
+      <div class="zf-bar" x-show="data?.folders">
+        <b x-text="tn('{n} folder', '{n} folders', data?.folders || 0, { n: fmtNum(data?.folders || 0) }) + ' · '
+          + tn('{n} file', '{n} files', data?.files || 0, { n: fmtNum(data?.files || 0) })"></b>
+        <div class="btn-row">
+          <button type="button" class="btn small" x-show="count" @click="picked = {}" x-text="t('Clear selection')"></button>
+          <button type="button" class="btn small primary" x-show="count" :class="{ busy: sending === 'picked' }" :disabled="!!sending"
+                  @click="zipPicked()" x-text="t('Zip selected ({n})', { n: fmtNum(count) })"></button>
+          <button type="button" class="btn small" x-show="!count" :class="{ busy: sending === 'all' }" :disabled="!!sending || stale"
+                  @click="zipAll()" x-text="t('Zip all…')"></button>
+        </div>
+      </div>
+
+      <ul class="zf-list" :class="{ loading }">
+        <template x-for="s in data?.series || []" :key="s.id">
+          <li class="zf-series">
+            <div class="zf-head">
+              <input type="checkbox" :checked="allPicked(s)" x-effect="$el.indeterminate = somePicked(s)" @change="pickSeries(s, $event.target.checked)"
+                     :disabled="!free(s).length" :aria-label="t('Select {name}', { name: s.title })">
+              <a class="cover-link" :href="`#/series/${s.id}`">
+                <img :src="s.poster" alt="" loading="lazy">
+                <span><b x-text="s.title"></b>
+                  <small x-text="tn('{n} folder', '{n} folders', s.folders.length, { n: fmtNum(s.folders.length) }) + ' · '
+                    + tn('{n} file', '{n} files', files(s), { n: fmtNum(files(s)) }) + ' · ' + size(s)"></small></span>
+              </a>
+              <button type="button" class="btn small" :aria-expanded="isOpen(s)" @click="toggle(s)"
+                      x-text="isOpen(s) ? t('Hide folders') : t('Show folders')"></button>
+            </div>
+            <ul class="zf-folders" x-show="isOpen(s)">
+              <template x-for="f in isOpen(s) ? s.folders : []" :key="f.id">
+                <li class="zf-folder">
+                  <input type="checkbox" :checked="!!picked[f.id]" @change="picked[f.id] = $event.target.checked" :disabled="f.waiting" :aria-label="t('Select {name}', { name: f.name })">
+                  <span class="zf-names">
+                    <span x-text="f.name + '/'"></span>
+                    <small class="muted" x-text="'→ ' + f.target"></small>
+                    <small class="muted" x-text="tn('{n} file', '{n} files', f.pages, { n: fmtNum(f.pages) })"></small>
+                    <small class="error" x-show="f.error" x-text="f.error"></small>
+                  </span>
+                  <button type="button" class="btn small" :class="{ busy: f.waiting || sending === f.id }" :disabled="f.waiting || !!sending"
+                          @click="zipOne(f)" x-text="f.waiting ? t('Waiting') : t('Zip')"></button>
+                </li>
+              </template>
+            </ul>
+          </li>
+        </template>
+      </ul>
+
+      <nav class="pager" x-show="(data?.pages || 1) > 1" :aria-label="t('Pages')">
+        <button type="button" class="pager-step" :disabled="(data?.page || 1) <= 1" @click="go(data.page - 1)" x-text="t('Previous')"></button>
+        <span class="pager-item" x-text="t('{page} of {pages}', { page: data?.page || 1, pages: data?.pages || 1 })"></span>
+        <button type="button" class="pager-step" :disabled="(data?.page || 1) >= (data?.pages || 1)" @click="go(data.page + 1)" x-text="t('Next')"></button>
+      </nav>
+    </div>
+  </div>
+</section>

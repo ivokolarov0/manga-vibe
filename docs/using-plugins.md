@@ -115,6 +115,34 @@ if you also read the files elsewhere.
 
 ---
 
+## Zip folders (built in)
+
+Makes each folder of loose images one `.cbz` file, and removes the folder. The pages themselves don't change.
+A library of loose pages can have hundreds of thousands of files; with far fewer, scans, checks for new books and
+backups are quicker. It's off until you switch it on in **Settings → Plugins**. Its page is then under
+**Settings → Library → Zip folders**, for admins.
+
+- **By hand:** the page lists the folders by series. Zip one, the ones you select, or all of them.
+- **By itself:** switch on **Zip new folders by itself**. Every folder is then zipped without asking, 10 to 20
+  minutes after it stops changing. One that couldn't be zipped is tried again after a day.
+- **Stop** leaves the folder it's on as it was, and also switches **Zip new folders by itself** off.
+
+| You have | You get |
+|---|---|
+| `Series/Chapter 1/001.jpg` | `Series/Chapter 1.cbz`; the `Series` folder stays |
+| `Series/001.jpg` | `Series/Series.cbz`; or `Series.cbz` in its place, if **Files in the main folder are series** is on |
+
+A folder that also has other folders or books in it stays as it is, e.g. a series' folder with a `cover.jpg` next
+to its chapters.
+
+> [!IMPORTANT]
+> **It deletes the images** once the `.cbz` was read back and has the same files. Reading progress, your manual
+> chapter numbers and other plugins' data are kept. It needs the manga folder mounted read-write (not `:ro`).
+> If the power or the drive goes in the middle, that folder is finished or put back as it was at the next start, or
+> once the drive is back.
+
+---
+
 ## Install a plugin
 
 ```mermaid

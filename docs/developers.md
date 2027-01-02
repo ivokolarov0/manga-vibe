@@ -252,7 +252,7 @@ app/plugins/            plugin system; web.py: plugins' own API, UI (page slots,
 app/plugins/builtin/    plugins that come with the app, each doing a job another plugin can take over:
                         the views (cards, library_page, continue_page, series_page, nav, dialogs,
                         settings_pages), library_query, attention_lists, filename_parser,
-                        title_matcher, book_labels, image_reader; plus AniList, MangaUpdates, optimize/,
+                        title_matcher, book_labels, image_reader; plus AniList, MangaUpdates, optimize/, zip_folders/,
                         libraries/ (Manga, Comics...; "shelves" in the code, passwords, LockGuard, their look),
                         accounts/ (logins, AccountsGuard; off until switched on)
 app/plugins/sdk.py      the public SDK: all a plugin (built in or not) may import from the app

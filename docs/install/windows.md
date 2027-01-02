@@ -91,7 +91,7 @@ progress, settings and folders, and starts it again.
 | The log | `%LOCALAPPDATA%\MangaVibe\logs\mangavibe.log` (tray → **Open log folder**) |
 
 Your manga folders are only read. MangaVibe changes them only when you ask: **Delete series**, and the
-**Optimize** plugin (off until you switch it on).
+**Optimize** and **Zip folders** plugins (off until you switch them on).
 
 ### Uninstall
 
