@@ -54,10 +54,10 @@ it, so a few things are only acted out.
 >
 > <details><summary>What can change my files?</summary>
 >
-> Only three things: **Delete series** removes a series' folder, and two plugins, both off until you
-> switch them on: **Optimize** replaces books with smaller versions, and **Zip folders** makes folders
-> of images `.cbz` files. They do it when you ask; Zip folders can also do it by itself, if you turn
-> that on. Mount the manga folder read-only (`:ro`) if you never want any of them.
+> Only three things: **Delete** removes a series' folder or a single chapter or volume, and two plugins,
+> both off until you switch them on: **Optimize** replaces books with smaller versions, and **Zip folders**
+> makes folders of images `.cbz` files. They do it when you ask; Zip folders can also do it by itself, if
+> you turn that on. Mount the manga folder read-only (`:ro`) if you never want any of them.
 > </details>
 
 <a name="install"></a>

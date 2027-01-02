@@ -1,5 +1,5 @@
-{#- Duplicates: one card per chapter, the files side by side. -#}
-{% from "ui/macros.html" import delete_series %}
+{#- Duplicates: one card per chapter, the files side by side. Each can be deleted by itself (#694), so there's no Delete
+    series here: the series' own page has it. -#}
             <div class="dup-list">
               <template x-for="d in rows" :key="d.key">
                 <div class="dup-group" :class="{ ignored: d.ignored }">
@@ -16,7 +16,6 @@
                         <span x-text="rescanning[d.series_id] ? t('Rescanning…') : t('Rescan')"></span></button>
                       <button class="btn small" :disabled="rowBusy(d)" @click="ignore(d.key, !d.ignored)"
                               x-text="d.ignored ? t('Restore') : t('Not a duplicate')"></button>
-                      {{ delete_series("d") }}
                     </div>
                   </div>
                   <div class="dup-files">
@@ -28,6 +27,10 @@
                         <div class="btn-row">
                           <a class="btn small" :href="'#/read/' + f.book_id">{{ t("Open") }}</a>
                           <button class="btn small" :disabled="rowBusy(d)" @click="hideFile(f)" x-text="f.hidden ? t('Show again') : t('Hide this one')"></button>
+                          <!-- only off while it asks, not disabled: the dialog gives the focus back to it -->
+                          <button class="btn small danger" :class="{ busy: fileState(f) === 'checking' || fileState(f) === 'deleting' }"
+                                  :disabled="deleteBusy(d)" :aria-disabled="String(rowBusy(d))" @click="deleteFile(d, f)"
+                                  x-text="fileState(f) === 'deleting' ? t('Deleting…') : t('Delete file…')"></button>
                         </div>
                       </div>
                     </template>

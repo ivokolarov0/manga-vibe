@@ -76,10 +76,10 @@ A plugin that fails to load, or crashes in a hook, is logged and skipped. It nev
 
 **Plugins don't write to the manga folder.** Everything a plugin produces goes into MangaVibe's
 database. Only three things in the app change the owner's files, and only when the owner asks:
-**Delete series** (plugins hear about it through `on_series_deleted`) and two built-in plugins:
-**Optimize**, which replaces books with smaller ones, and **Zip folders**, which makes folders of images
-`.cbz` files. Both keep the book's row, so a plugin's data for the book and its pages stays (the pages
-are the same pages, in the same order).
+**Delete** (a series, or single files of one; plugins hear about it through `on_series_deleted` and
+`on_book_deleted`) and two built-in plugins: **Optimize**, which replaces books with smaller ones, and
+**Zip folders**, which makes folders of images `.cbz` files. Both keep the book's row, so a plugin's data
+for the book and its pages stays (the pages are the same pages, in the same order).
 
 ## Minimal plugin
 
@@ -111,6 +111,7 @@ more.
 | **Fix ordering / parsing** | `on_book_scanned(ctx, book, parsed)`: change `parsed.volume`, `.chapter`, `.chapter_end`, `.extra`, `.extra_index`, `.version` |
 | **Do something after a series scan** | `on_series_scanned(ctx, series, books)` |
 | **Clean up when the owner deletes a series** | `on_series_deleted(ctx, series)`: called just before the series and its folder are deleted, so it and your data for it can still be read. Plugin API 6 |
+| **Clean up when the owner deletes a chapter or volume** | `on_book_deleted(ctx, book, series)`: the book's file was deleted and the series stays. Called for each book while its row, and your data for it, can still be read, in the app's session before the commit (don't commit; each plugin's call is a savepoint, undone if it raises), for every loaded plugin (switched off too), so check your table is there with `has_table`. `ctx`'s page data goes by itself. Not for a whole series (`on_series_deleted`) or a file that disappeared by itself. `on_series_scanned` comes after it. Plugin API 128 |
 | **Keep your data when series are put in one folder** | `on_series_merged(ctx, series, into)`: `series` becomes part of `into` and goes (Needs attention → Same match). Give `into` what your own tables have about `series`; `ctx`'s series data and fields move by themselves, where `into` has none, and the books keep their ids. Called for each series that goes, in the app's session before the commit (don't commit; each plugin's call is a savepoint, undone if it raises), for every loaded plugin (switched off too), so check your table is there with `has_table`. `on_series_deleted` comes after it. Plugin API 126 |
 | **Keep a table out of backups** | `private = Private(["my_table"], N_("Include my plugin's data"), N_("What it is, and why it stays out"))` (from `app.plugins`): a backup copies those tables empty unless the admin turns on that row on Settings → Backup, while the plugin runs (`GET /api/backup/export?private=<plugin id>,...`; the manifest's `private` lists whose went along). The app remembers the tables, so they stay out after the plugin is gone too. Plain names of your own tables only: one of the app's (`series`, `progress`...) is left out with a warning. Plugin API 74 |
 | **Clean up when an account is removed** | `on_user_removed(ctx, user_id)`: delete the person's rows in your own tables. Called in the same session as the app's own clean-up, before the commit (don't commit; each plugin's call is a savepoint, undone if it raises), for every loaded plugin (switched off too: it may still have their data). A table you make in `on_start` may not be there yet: `if has_table(ctx.db, "my_table")` (`app.plugins.sdk`). Plugin API 71 |
@@ -404,7 +405,7 @@ What the app logs (issue #281), each with the person who did it:
 | Group | Kinds |
 |---|---|
 | accounts | `account.login`, `account.logout`, `account.login_failed` (the name tried and why: `wrong_password`, `no_such_account`, `too_many_tries`; the address is the entry's `ip`), `account.added`, `account.removed`, `account.renamed` (old, new), `account.admin_given`, `account.admin_taken`, `account.password_changed` (one's own), `account.password_reset` (an admin's), `account.access_changed` (the libraries an account sees). `account.key_created` and `account.key_removed` are for the Remote control plugin's keys |
-| library | `folder.added`, `folder.removed`, `folder.changed`, `scan.started` (only when someone starts one), `scan.finished` (counts: `new_series`, `new_books`, `changed_books`, `missing_series`, `missing_books`, `errors`; the app's own scans only when they changed something), `series.deleted`, `series.moved`, `metadata.changed` (`fields`), `metadata.matched`, `metadata.unmatched`, `metadata.refetched`, `metadata.sources_changed` (`provider`, and the added entry's `id` or `taken_away`), `metadata.searched_again` (`count`, and `provider` or `library` when only one is searched), `metadata.stopped` (`count`: still waiting), `library.added`, `library.changed`, `library.removed`, `library.password_set`, `library.password_removed`, `library.unlock_failed` |
+| library | `folder.added`, `folder.removed`, `folder.changed`, `scan.started` (only when someone starts one), `scan.finished` (counts: `new_series`, `new_books`, `changed_books`, `missing_series`, `missing_books`, `errors`; the app's own scans only when they changed something), `series.deleted`, `series.moved`, `books.deleted` (`file`, or `count` and the first `files`), `metadata.changed` (`fields`), `metadata.matched`, `metadata.unmatched`, `metadata.refetched`, `metadata.sources_changed` (`provider`, and the added entry's `id` or `taken_away`), `metadata.searched_again` (`count`, and `provider` or `library` when only one is searched), `metadata.stopped` (`count`: still waiting), `library.added`, `library.changed`, `library.removed`, `library.password_set`, `library.password_removed`, `library.unlock_failed` |
 | plugins | `plugin.installed`, `plugin.enabled`, `plugin.disabled`, `plugin.updated`, `plugin.restored` (`from` and `to` versions), `plugin.uninstalled` (`version`), `plugin.failed` (didn't load, or failed in `on_start`), `plugin_source.added`, `plugin_source.removed`, `safe_mode.on`, `safe_mode.off` |
 | settings | `setting.changed`: the app's settings (`setting`, `old`, `new`) and the plugins' (`plugin`, `setting`; a secret one says only that it changed). Not each person's own (theme, reader) |
 | app | `backup.exported`, `backup.imported`, `backup.automatic` (one made at its set time), `backup.failed`, `backup.deleted`, `update.started`, `update.finished` (seen at the next start), `update.failed`, `activity.cleared` |
@@ -1127,7 +1128,7 @@ the app then
 - skips its script's events about that series (`series-info`, `edit-open`…), and leaves the series out of its `"series"`
   rows on Home (`home_section()` is asked again with a higher `limit` when too few are left).
 
-`on_series_deleted` and `on_series_merged` always come, so you can clean up. What you saved stays, for when it's switched on again.
+`on_series_deleted`, `on_book_deleted` and `on_series_merged` always come, so you can clean up. What you saved stays, for when it's switched on again.
 
 The app can't change what you ask the database yourself. Leave those series out of every row, page and job of your own:
 
@@ -1589,6 +1590,7 @@ open. A page that only extends the built-in one gets `seriesPage()` too: its scr
 | `canMove(book)`, `moveBook(book, to, wait)`, `resetPlace(book)`, `resetOrder()` | the order by hand (Files tab, admins; Plugin API 90, issue #530): whether a file can be moved (older revisions can't), move it to place `to` (0 is the first; shown at once, saved at once or after `wait` ms without another move), put one back in its own place, or all of them (asks first). A book placed by hand has `placed: true`; one a newer revision replaces has `older_revision: true` (in `?all=true`, the Files tab's list). API: `POST /api/series/<id>/reorder` with `{ ids, moved }` (every file but older revisions in the new order, and the ones moved), `DELETE /api/series/<id>/reorder` with or without `?book_id=`; activity entry `books.reordered` |
 | `path`, `copyPath()` | the folder (on the NAS when known), copied to the clipboard (`true` when copied) |
 | `rescan()`, `rescanning` | read the folder again |
+| `deleteBooks(books)`, `deleteLabel(book)`, `isDeleting(book)`, `deletingBooks` | delete these books' files (admins; Plugin API 128, issue #694): it asks by itself, then the series reloads. One delete at a time: while `deletingBooks` (ids) isn't empty another one does nothing, so switch the other buttons off. `true` once deleted; `"series"` when they're all the series has and the person would rather delete the series (show your Delete series dialog). The label is "Delete chapter…", "Delete volume…" or "Delete file…". API: `POST /api/series/<id>/books/delete-info` and `POST /api/series/<id>/books/delete`, both with `{ ids }`; activity entry `books.deleted` |
 | `deleteInfo()`, `delete()` | what deleting would remove (`{ folder, files, size, can_delete, reason }`), then delete the series and its folder: show the first and ask before the second |
 | `reload()` | load it again |
 
@@ -2013,7 +2015,7 @@ Plugin API 22. What a plugin may use of MangaVibe. The built-in plugins use only
   ```
 - **Page**: `window.MangaVibe` only (and Alpine). The app's own functions in `app.js`, `common.js` and its other scripts
   (`api`, `toast`...) are not for plugins; use `MangaVibe.api`, `MangaVibe.toast`...
-- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 127 now). **The deprecation rule**: something taken
+- **Its version is the Plugin API version** (`app.plugins.API_VERSION`, 128 now). **The deprecation rule**: something taken
   out of the SDK first warns (in the log) for one minor version, and the notes of that release say what to
   use instead.
 

@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from app.plugins import Context, Page, Plugin
 from app.plugins.sdk import (
     N_,
+    Book,
     Route,
     Series,
     Shelf,
@@ -37,7 +38,7 @@ from app.plugins.sdk import (
 from app.plugins.web import plugin_ctx
 from app.users import manage
 
-from . import core
+from . import core, swap
 from .swap import ID
 
 HERE = Path(__file__).parent
@@ -204,6 +205,13 @@ class ZipFolders(Plugin):
     def on_start(self, ctx: Context, /) -> None:
         core.load(ctx)
         ctx.every(LOOK_EVERY, core.look, first=60)
+
+    def on_book_deleted(self, ctx: Context, book: Book, series: Series, /) -> None:
+        swap.book_deleted(book)
+
+    def on_series_deleted(self, ctx: Context, series: Series, /) -> None:
+        for book in series.books:
+            swap.book_deleted(book)
 
     def status(self, ctx: Context, /) -> str:
         s = core.state

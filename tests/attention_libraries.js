@@ -125,4 +125,33 @@ assert.equal(address, "#/library");
   await view.mergeSeries(g);
   assert.deepEqual([prompts.length, told], [1, ["It's taken"]]);
   assert.deepEqual(view.merging, {});
+
+  // Duplicates: Delete file… (#694). The file leaves its card, and with one left the card goes and the counts go down
+  const card = (key, sid, ...ids) => ({ key, series_id: sid, series: "S", label: "Ch 1", files: ids.map((id) => ({ book_id: id, file: `${id}.zip` })) });
+  const calls = [], keys = () => app.attPage.rows.map((r) => [r.key, r.files.map((f) => f.book_id)]);
+  LISTS.push(["duplicates", "Duplicates", "", true]);
+  go("#/settings/attention/duplicates");
+  app.att = { count: 2, counts: { duplicates: 2 } };
+  app.attentionCount = 2;
+  app.attPage = { list: "duplicates", part: "", page: 1, pages: 1, ignored: false, rows: [card("a", 7, 1, 2, 3), card("b", 7, 4, 5)] };
+  globalThis.document = { hidden: false };
+  let answerNow = "files";
+  globalThis.askDeleteFiles = async () => { calls.push(view.fileState({ book_id: 1 })); return answerNow; };
+  globalThis.api = async (path, opts) => { calls.push([path, opts.body.ids]); return {}; };
+  const press = (i, j) => { const d = app.attPage.rows[i]; return view.deleteFile(d, d.files[j]); };
+  await press(0, 0);
+  assert.deepEqual(calls, [["/api/series/7/books/delete-info", [1]], "asking", ["/api/series/7/books/delete", [1]]]);
+  assert.deepEqual([keys(), app.att.counts.duplicates], [[["a", [2, 3]], ["b", [4, 5]]], 2]);
+  await press(0, 0);
+  assert.deepEqual([keys(), app.att.counts.duplicates, app.att.count, app.attentionCount], [[["b", [4, 5]]], 1, 1, 1]);
+  // not confirmed, or it couldn't be deleted: the card stays as it was, and its buttons work again
+  calls.length = 0;
+  answerNow = null;
+  await press(0, 0);
+  assert.equal(calls.length, 2);
+  answerNow = "files";
+  globalThis.api = async (path) => { if (path.endsWith("/delete")) throw Object.assign(new Error("In use"), { status: 500 }); return {}; };
+  await press(0, 0);
+  assert.equal(told.at(-1), "In use");
+  assert.deepEqual([keys(), view.fileDeleting], [[["b", [4, 5]]], {}]);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Query, Session
 
 from app.api import filters
 from app.contracts import LibraryQuery
-from app.i18n import t
+from app.i18n import t, tn
 from app.api.common import (
     READING_STATUSES,
     Route,
@@ -451,6 +451,55 @@ def patch_series_books(series_id: int, body: BooksPatch, db: Session = Depends(g
     )
     activity.log("books.changed", s.folder_name, target=("series", s.id), details={"count": len(books), **change})
     return {"done": len(books)}
+
+
+class BooksPick(BaseModel):
+    ids: list[int] = Field(min_length=1)
+
+
+BOOKS_GONE = "Some of these files aren't in this series"
+
+
+@router.post("/series/{series_id}/books/delete-info", dependencies=[manage])
+def delete_books_info(series_id: int, body: BooksPick, db: Session = Depends(get_db)) -> dict:
+    """For the confirmation (#694): each file with its size, and whether they can be deleted. A POST, as the ids of a
+    long series don't fit in an address."""
+    from app.scanner import deleting
+
+    get_or_404(db, Series, series_id)
+    try:
+        return deleting.books_info(db, series_id, body.ids)
+    except KeyError:
+        raise HTTPException(404, BOOKS_GONE) from None
+
+
+@router.post("/series/{series_id}/books/delete", dependencies=[manage])
+def delete_books(series_id: int, body: BooksPick, db: Session = Depends(get_db)) -> dict:
+    """Delete these files of the series from the drive, then from the library (#694). The series stays, so they can't
+    be all it has. An error when one couldn't be deleted; the others are then gone all the same."""
+    get_or_404(db, Series, series_id)
+    db.close()  # the delete uses its own session, and may wait for a scan first
+    from app.scanner import deleting, walker
+
+    try:
+        result = deleting.delete_books(series_id, body.ids)
+    except deleting.CannotDelete as e:
+        raise HTTPException(400, str(e)) from None
+    except walker.Busy as e:
+        raise HTTPException(409, str(e)) from None
+    except KeyError:  # deleted while this waited
+        raise HTTPException(404, BOOKS_GONE) from None
+    if result["left"]:
+        raise HTTPException(
+            500,
+            tn(
+                "{n} file could not be deleted ({error}). It stays in the library.",
+                "{n} files could not be deleted ({error}). They stay in the library.",
+                result["left"],
+                error=result["error"],
+            ),
+        )
+    return {"deleted": len(result["deleted"])}
 
 
 class Reorder(BaseModel):

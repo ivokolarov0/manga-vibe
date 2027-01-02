@@ -571,6 +571,12 @@ msgid_plural "and {n} more"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/web/static/js/dialogs.js
+msgid "and {n} more file"
+msgid_plural "and {n} more files"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/plugins/builtin/settings_pages/__init__.py app/plugins/builtin/settings_pages/templates/views/settings-reader.html
 msgid "Android app"
 msgstr ""
@@ -967,7 +973,7 @@ msgstr ""
 msgid "Can't tell if complete"
 msgstr ""
 
-#: app/plugins/builtin/accounts/login.html app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html app/web/templates/sheets/menu.html
+#: app/plugins/builtin/accounts/login.html app/plugins/builtin/attention_lists/templates/attention/matches.html app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/libraries/move_dialog.html app/plugins/builtin/libraries/picture_dialog.html app/plugins/builtin/libraries/settings.html app/plugins/builtin/libraries/unlock_dialog.html app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/offline_reading/save_dialog.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/dialogs.js app/web/static/js/kit.js app/web/templates/dialogs/folder-picker.html app/web/templates/page.html app/web/templates/sheets/menu.html
 msgid "Cancel"
 msgstr ""
 
@@ -1251,7 +1257,7 @@ msgstr ""
 msgid "Cleared: the series page shows the path inside Docker"
 msgstr ""
 
-#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html app/web/templates/shell/toasts.html
+#: app/plugins/builtin/dialogs/templates/views/edit.html app/plugins/builtin/dialogs/templates/views/fix-match.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/dialogs.js app/web/static/js/reader.js app/web/templates/settings/plugin.html app/web/templates/settings/plugins.html app/web/templates/shell/toasts.html
 msgid "Close"
 msgstr ""
 
@@ -1555,6 +1561,22 @@ msgstr ""
 msgid "Delete backups older than"
 msgstr ""
 
+#: app/web/static/js/series.js
+msgid "Delete chapter"
+msgstr ""
+
+#: app/web/static/js/series.js
+msgid "Delete chapter…"
+msgstr ""
+
+#: app/web/static/js/attention.js app/web/static/js/series.js
+msgid "Delete file"
+msgstr ""
+
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/web/static/js/series.js
+msgid "Delete file…"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Delete library"
 msgstr ""
@@ -1575,7 +1597,7 @@ msgstr ""
 msgid "Delete series and files"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/dialogs.js app/web/templates/ui/macros.html
 msgid "Delete series…"
 msgstr ""
 
@@ -1595,9 +1617,41 @@ msgstr ""
 msgid "Delete the series “{name}”?"
 msgstr ""
 
+#: app/web/static/js/dialogs.js
+msgid "Delete the whole series?"
+msgstr ""
+
 #: app/web/static/js/settings.js
 msgid "Delete this backup?"
 msgstr ""
+
+#: app/web/static/js/attention.js
+msgid "Delete this file of {name}?"
+msgstr ""
+
+#: app/web/static/js/series.js
+msgid "Delete volume"
+msgstr ""
+
+#: app/web/static/js/series.js
+msgid "Delete volume…"
+msgstr ""
+
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Delete {name}…"
+msgstr ""
+
+#: app/web/static/js/series.js
+msgid "Delete {n} file"
+msgid_plural "Delete {n} files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/series.js
+msgid "Delete {n} file?"
+msgid_plural "Delete {n} files?"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/plugins/builtin/library_page/templates/views/library.html
 msgid "Delete {n} series"
@@ -1610,6 +1664,14 @@ msgid "Delete {n} series and files"
 msgid_plural "Delete {n} series and files"
 msgstr[0] ""
 msgstr[1] ""
+
+#: app/web/static/js/series.js
+msgid "Delete “{name}”?"
+msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Deleted some pages of a file of {name}"
+msgstr ""
 
 #: app/plugins/builtin/activity_log/activity_log.js
 msgid "Deleted the account {name}"
@@ -1634,6 +1696,12 @@ msgstr ""
 #: app/web/static/js/library.js
 msgid "Deleted {done} of {total}. {error}"
 msgstr ""
+
+#: app/plugins/builtin/activity_log/activity_log.js
+msgid "Deleted {n} file of {name}"
+msgid_plural "Deleted {n} files of {name}"
+msgstr[0] ""
+msgstr[1] ""
 
 #: app/web/static/js/library.js
 msgid "Deleted {n} series"
@@ -1661,11 +1729,15 @@ msgstr ""
 msgid "Deletes {title} from the drive and from MangaVibe:"
 msgstr ""
 
+#: app/plugins/builtin/series_page/templates/views/series.html
+msgid "Delete…"
+msgstr ""
+
 #: app/web/static/js/library.js
 msgid "Deleting {done} of {total}…"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html app/web/templates/ui/macros.html
+#: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/series_page/templates/views/series.html app/web/templates/ui/macros.html
 msgid "Deleting…"
 msgstr ""
 
@@ -1978,7 +2050,7 @@ msgid "Every entry is removed for good; export it first to keep a copy. The log 
 msgstr ""
 
 #: app/plugins/builtin/series_page/templates/views/series.html
-msgid "Every file in the series folder, in reading order. Faded rows are older revisions or hidden. Use {edit} when a file name has the wrong number or holds several chapters: your numbers re-order the list. The files themselves are never changed."
+msgid "Every file in the series folder, in reading order. Faded rows are older revisions or hidden. Use {edit} when a file name has the wrong number or holds several chapters: your numbers re-order the list. That never changes the files themselves."
 msgstr ""
 
 #: app/plugins/builtin/zip_folders/page.html
@@ -2157,7 +2229,7 @@ msgstr ""
 msgid "File shown again"
 msgstr ""
 
-#: app/plugins/builtin/series_page/templates/views/series.html
+#: app/plugins/builtin/activity_log/activity_log.js app/plugins/builtin/series_page/templates/views/series.html
 msgid "Files"
 msgstr ""
 
@@ -2979,6 +3051,10 @@ msgstr ""
 msgid "It's listed by {source}, not by MangaVibe."
 msgstr ""
 
+#: app/web/static/js/dialogs.js
+msgid "its bookmarks; its reading progress goes to {file}"
+msgstr ""
+
 #: app/plugins/builtin/libraries/libraries.js
 msgid "Its books never show in Continue reading, on its page or on Home"
 msgstr ""
@@ -3029,6 +3105,10 @@ msgstr ""
 
 #: app/plugins/builtin/libraries/settings.html
 msgid "Its own pages, lists and background work may still include this library"
+msgstr ""
+
+#: app/web/static/js/dialogs.js
+msgid "its reading progress and bookmarks"
 msgstr ""
 
 #: app/plugins/builtin/accounts/accounts.js
@@ -6871,6 +6951,12 @@ msgstr ""
 msgid "the folder {folder}"
 msgstr ""
 
+#: app/web/static/js/dialogs.js
+msgid "the folder {folder} with {n} picture"
+msgid_plural "the folder {folder} with {n} pictures"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/web/templates/settings/backup.html
 msgid "The GitHub token and the plugins' secret settings (API keys, logins), in the automatic backups too."
 msgstr ""
@@ -7255,8 +7341,20 @@ msgstr ""
 msgid "The volume can't be below 0"
 msgstr ""
 
+#: app/web/static/js/dialogs.js
+msgid "their bookmarks and reading progress; only a chapter with another copy keeps its progress, in the copy that stays"
+msgstr ""
+
+#: app/web/static/js/dialogs.js
+msgid "their bookmarks; reading progress goes to the copy that stays"
+msgstr ""
+
 #: app/plugins/builtin/libraries/move_dialog.html
 msgid "Their folder's library"
+msgstr ""
+
+#: app/web/static/js/dialogs.js
+msgid "their reading progress and bookmarks"
 msgstr ""
 
 #: app/web/static/js/settings-parts.js
@@ -7305,6 +7403,10 @@ msgstr ""
 
 #: app/web/templates/sheets/library.html
 msgid "These appear once series have metadata."
+msgstr ""
+
+#: app/scanner/deleting.py
+msgid "These are all the files of this series. Delete the series instead, so it isn't left empty."
 msgstr ""
 
 #: app/web/templates/dialogs/folder-picker.html
@@ -7367,7 +7469,11 @@ msgstr ""
 msgid "This browser can't save books here: offline reading needs the newest MangaVibe Android app, or MangaVibe opened over HTTPS (or on this computer as localhost)."
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
+#: app/web/static/js/dialogs.js
+msgid "This can't be deleted"
+msgstr ""
+
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js app/web/static/js/dialogs.js
 msgid "This can't be undone."
 msgstr ""
 
@@ -7397,7 +7503,7 @@ msgstr ""
 msgid "This is a text book (a light novel). Add a reader for text books in Settings → Plugins to read it."
 msgstr ""
 
-#: app/web/static/js/attention.js
+#: app/web/static/js/attention.js app/web/static/js/dialogs.js
 msgid "This is deleted from the drive and from MangaVibe:"
 msgstr ""
 
@@ -8593,6 +8699,18 @@ msgstr ""
 msgid "{error}"
 msgstr ""
 
+#: app/scanner/deleting.py
+msgid "{file} has changed. Rescan the series first."
+msgstr ""
+
+#: app/scanner/deleting.py
+msgid "{file} is a link to another place. Delete it by hand."
+msgstr ""
+
+#: app/scanner/deleting.py
+msgid "{file} isn't in the series' folder. Delete it by hand."
+msgstr ""
+
 #: app/web/static/js/app.js
 msgid "{from}–{to} chapters"
 msgstr ""
@@ -8843,6 +8961,18 @@ msgid_plural "{n} files"
 msgstr[0] ""
 msgstr[1] ""
 
+#: app/api/series.py
+msgid "{n} file could not be deleted ({error}). It stays in the library."
+msgid_plural "{n} files could not be deleted ({error}). They stay in the library."
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/series.js
+msgid "{n} file deleted"
+msgid_plural "{n} files deleted"
+msgstr[0] ""
+msgstr[1] ""
+
 #: app/plugins/builtin/zip_folders/zip_folders.js
 msgid "{n} file fewer"
 msgid_plural "{n} files fewer"
@@ -8936,6 +9066,12 @@ msgstr ""
 #: app/plugins/builtin/attention_lists/templates/attention/duplicates.html app/plugins/builtin/offline_reading/settings.html app/plugins/builtin/series_page/series_page.js app/web/static/js/app.js app/web/static/js/series.js
 msgid "{n} page"
 msgid_plural "{n} pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: app/web/static/js/dialogs.js
+msgid "{n} picture directly in the folder {folder}, and nothing else in it"
+msgid_plural "{n} pictures directly in the folder {folder}, and nothing else in it"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -9147,6 +9283,10 @@ msgstr ""
 msgid "{setting}: true or false"
 msgstr ""
 
+#: app/web/static/js/dialogs.js
+msgid "{size} in all"
+msgstr ""
+
 #: app/web/static/js/settings.js
 msgid "{source} is the main source now"
 msgstr ""
@@ -9179,7 +9319,7 @@ msgstr ""
 msgid "{version} is older than your database: newer versions have changed it since."
 msgstr ""
 
-#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js
+#: app/plugins/builtin/library_page/templates/views/library.html app/plugins/builtin/series_page/templates/views/series.html app/web/static/js/attention.js app/web/static/js/dialogs.js
 msgid "{warning} The files don't go to a recycle bin."
 msgstr ""
 

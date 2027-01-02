@@ -209,7 +209,11 @@ MangaVibe.onStart(() => {
 
       // the volume dialog: it finds its item in the shelf again after every reload, so it shows the
       // books' new state (marked read, progress) without being opened again
-      itemKey(it) { return `${it.kind}|${it.number ?? ""}|${it.books[0]?.id ?? ""}`; },
+      // there's one of each volume and one pile, whichever files are in it; the others are known by their file
+      itemKey(it) {
+        const single = it.kind === "extra" || it.kind === "book";
+        return `${it.kind}|${it.number ?? ""}|${single ? it.books[0]?.id : ""}`;
+      },
       openVol(it) { this.volKey = this.itemKey(it); },
       // a book on the shelf: on touch (a finger or a pen) the first tap pulls it out of the row (as
       // hovering does with a mouse), the second opens it. A click from the keyboard (detail 0) opens it
@@ -580,6 +584,26 @@ MangaVibe.onStart(() => {
         this.copiedTimer = setTimeout(() => { this.copied = false; }, 1600);
       },
 
+      // delete some of the files (#694): one book's own button, or the ticked ones
+      async deleteBooks(books) {
+        const done = await c().deleteBooks(books);
+        if (done === "series") {
+          this.volKey = null;  // the volume dialog would lie over the other one
+          this.openDelete();
+        }
+        if (books.some((b) => b.id === this.editing) && done === true) this.editing = null;
+        return done === true;
+      },
+      async deletePicked() {
+        this.manyMenu = false;
+        this.manyBusy = true;
+        try {
+          if (await this.deleteBooks(c().books.filter((b) => this.picked[b.id]))) this.clearPicked();
+        } finally { this.manyBusy = false; }
+      },
+      deleteLabel(b) { return c().deleteLabel(b); },
+      isDeleting(b) { return c().isDeleting(b); },
+
       // delete the series and its folder: what it would delete first, then yes or no
       async openDelete() {
         this.del = { open: true, info: null, busy: false };
@@ -600,7 +624,7 @@ MangaVibe.onStart(() => {
     // what the markup reads from MangaVibe.series under the same names
     for (const name of ["s", "books", "bookView", "shelf", "bookcaseError", "tab", "error", "loading", "alt", "facts", "details", "genres",
                         "tagList", "matchLabel", "statusLabels", "readerModes", "readerModeLabel", "autoHint",
-                        "actionBusy", "choiceBusy", "rescanning", "refreshing"]) {
+                        "deletingBooks", "actionBusy", "choiceBusy","rescanning", "refreshing"]) {
       Object.defineProperty(page, name, { get: () => c()[name], enumerable: true });
     }
     return page;

@@ -428,11 +428,12 @@ def _take_over(db: Session, book: Book, path: Path, moved_from: Path | None = No
     for user_id, page, completed in reading:
         raise_progress(db, user_id, book, page, completed)
     db.commit()
+    walker.forget_book_news([book_id for book_id, _ in gone])
     for book_id, series_id in gone:
         if series_id:
             deleting.remove_cached_files(series_id, [book_id])
         else:
-            (config.THUMBS_DIR / f"{book_id}.webp").unlink(missing_ok=True)
+            deleting.remove_cached_books([book_id])
 
 
 def _reach(root: Path) -> None:
@@ -571,6 +572,20 @@ def _write_json(path: Path, data: dict[str, Any]) -> None:
 
 def _drop_note(note: Note) -> None:
     _note_path(note["book"]).unlink(missing_ok=True)
+
+
+def book_deleted(book: Book) -> None:
+    """The owner deleted this book: an interrupted swap of it isn't settled any more, which could bring it back from
+    the hidden .cbz."""
+    path = _note_path(book.id)
+    try:
+        note = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return
+    if book.path not in (note["folder"], note["target"]):
+        return  # an imported backup: the id is another book's now
+    Path(note["temp"]).unlink(missing_ok=True)
+    _drop_note(note)
 
 
 def unsettled() -> list[Path]:

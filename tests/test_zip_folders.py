@@ -254,13 +254,13 @@ def cut_at(monkeypatch, step):
         monkeypatch.setattr(swap, "_drop_note", cut)
 
 
-def interrupted(monkeypatch, top, step):
+def interrupted(monkeypatch, top, step, name="Chapter 1"):
     """A series with one folder, zipped until `step`: (its book's id, the folder, the .cbz, {name: bytes})."""
     from app.plugins.builtin.zip_folders import swap
 
-    folder = images(top / "Chapter 1")
+    folder = images(top / name)
     scan()
-    [(bid, _, _)] = books(top.name).values()
+    bid = books(top.name)[f"{top.name}/{name}"][0]
     pages = {p.name: p.read_bytes() for p in folder.iterdir()}
     with monkeypatch.context() as m:
         cut_at(m, step)
@@ -374,6 +374,30 @@ def test_an_interrupted_folder_waits_for_its_library(on, monkeypatch, tmp_path, 
     note.write_text(json.dumps(real), "utf-8")  # it's back
     swap.recover()
     assert files(folder.parent) == ["Chapter 1.cbz"] and swap.unsettled() == []
+
+
+@pytest.mark.parametrize("whole_series", [False, True])
+def test_a_deleted_book_does_not_come_back(on, monkeypatch, whole_series):
+    """Deleted in the app while its swap wasn't settled, with the hidden .cbz still there."""
+    from app.db import SessionLocal
+    from app.models import Book
+    from app.plugins.builtin.zip_folders import swap
+
+    top = ROOT / f"Zip Unwanted {whole_series}"
+    make_zip(top / "Zip Unwanted ch02.cbz")
+    bid, _, target, _ = interrupted(monkeypatch, top, "deleted", "Chapter 1")
+    temp = top / f"{swap.TEMP}{bid}.tmp"
+    temp.write_bytes(target.read_bytes())
+    with SessionLocal() as db:
+        sid = db.get_one(Book, bid).series_id
+    if whole_series:
+        assert on.delete(f"/api/series/{sid}").status_code == 200
+    else:
+        r = on.post(f"/api/series/{sid}/books/delete", json={"ids": [bid]})
+        assert r.status_code == 200, r.text
+    assert swap.unsettled() == [] and not temp.exists()
+    swap.recover()
+    assert not target.exists()
 
 
 def test_an_interrupted_series_that_was_deleted(on, monkeypatch):

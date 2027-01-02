@@ -37,6 +37,8 @@ MangaVibe.onStart(() => {
       : (v.to ? MV.t("Moved {name} to {to}", v) : MV.t("Moved {name} back to its folder's library", v))),
     "series.merged": (v) => MV.tn("Put {n} series in one folder: {name}", "Put {n} series in one folder: {name}", v.count || 0, v),
     "metadata.changed": (v) => MV.t("Edited {name}", v),
+    "books.deleted": (v) => (v.partly ? MV.t("Deleted some pages of a file of {name}", v)
+      : MV.tn("Deleted {n} file of {name}", "Deleted {n} files of {name}", v.count || 1, v)),
     "books.changed": (v) => MV.tn("Changed the numbers of {n} file of {name}", "Changed the numbers of {n} files of {name}", v.count || 0, v),
     "books.reordered": (v) => (v.reset
       ? MV.tn("Put {n} file of {name} back in its own place", "Put {n} files of {name} back in their own places", v.count || 0, v)
@@ -111,7 +113,7 @@ MangaVibe.onStart(() => {
     cleared: MV.t("Cleared"), provider: MV.t("Provider"), id: "ID", url: MV.t("Address"), title: MV.t("Title"),
     ignore: MV.t("Never match"), poster: MV.t("Poster"), started: MV.t("Also switched on"),
     stopped: MV.t("Also switched off"), permissions: MV.t("Permissions accepted"), source: MV.t("Source"),
-    error: MV.t("Error"), file: MV.t("File"), new_series: MV.t("New series"), new_books: MV.t("New books"),
+    error: MV.t("Error"), file: MV.t("File"), files: MV.t("Files"), new_series: MV.t("New series"), new_books: MV.t("New books"),
     changed_books: MV.t("Changed books"), missing_series: MV.t("Series gone"), missing_books: MV.t("Books gone"),
     errors: MV.t("Errors"), seconds: MV.t("Seconds"), rollback: MV.t("Going back"), database: MV.t("Database"),
     size: MV.t("Size"), private_settings_included: MV.t("With the tokens"), safety_copy: MV.t("Copy from before"),
