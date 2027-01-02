@@ -8,6 +8,7 @@ import zipfile
 import pytest
 
 from tests.conftest import TMP, make_zip, png
+from tests.test_shelves import L, comics, move, names, shelf_named  # noqa: F401 - comics is a fixture
 
 ROOT = TMP / "manga"
 API = "/api/plugins/zip-folders/api"
@@ -796,6 +797,44 @@ def test_the_swap_is_saved_for_good(client):
         assert db.execute(text("PRAGMA synchronous")).scalar() == 2
     with SessionLocal() as db:  # the same connection: the pool gives the one used last
         assert db.execute(text("PRAGMA synchronous")).scalar() == 1
+
+
+def test_one_library(on, comics):
+    """The library picked on the page: its folders' series and the ones moved to it, and Zip all only zips those."""
+    here, moved, other = ROOT / "Zip Lib Here", ROOT / "Zip Lib Moved", TMP / "comics" / "Zip Lib Other"
+    for top in (here, moved, other):
+        images(top / "Chapter 1")
+    scan()
+    manga, com = shelf_named(on, "manga")["id"], shelf_named(on, "comics")["id"]
+    assert move(on, names(on)["Zip Lib Moved"], com).status_code == 200
+
+    def listed(**params):
+        r = on.get(f"{API}/folders", params={"q": "zip lib", **params})
+        assert r.status_code == 200, r.text
+        return {s["title"] for s in r.json()["series"]}, r.json()
+
+    every, answer = listed()
+    assert every == {here.name, moved.name, other.name}
+    assert {x["name"] for x in answer["libraries"]} >= {"manga", "comics"}
+    assert listed(library=manga)[0] == {here.name}
+    titles, answer = listed(library=com)
+    assert titles == {moved.name, other.name} and answer["folders"] == 2
+
+    # the plugin off for a library, and a library with a password
+    shelf = f"{L}/shelves/{com}"
+    assert on.patch(shelf, json={"plugins_off": ["zip-folders"]}).status_code == 200
+    assert listed()[0] == {here.name} and listed(library=com)[0] == set()
+    assert on.patch(shelf, json={"plugins_off": []}).status_code == 200
+    assert on.put(f"{shelf}/password", json={"password": "secret"}).status_code == 200
+    on.cookies.clear()
+    assert listed()[0] == {here.name} and listed(library=com)[0] == set()
+    assert on.post(f"{shelf}/unlock", json={"password": "secret"}).status_code == 200
+
+    titles, answer = listed(library=com)
+    assert titles == {moved.name, other.name}
+    assert on.post(f"{API}/zip", json={"all": answer["all"], **answer["filters"]}).json()["queued"] == 2
+    wait()
+    assert files(moved) == files(other) == ["Chapter 1.cbz"] and len(files(here)) == 4
 
 
 def test_zip_all_takes_what_was_counted(on):

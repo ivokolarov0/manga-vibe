@@ -38,7 +38,8 @@
       <span x-text="failed"></span>
       <button type="button" class="btn small" :class="{ busy: loading }" :aria-disabled="loading" @click="loading || load()" x-text="t('Try again')"></button></p>
 
-    <div x-show="data" :aria-busy="loading">
+    <!-- not after a failure: the list before is of other filters -->
+    <div x-show="data && !failed" :aria-busy="loading">
       <p class="muted" x-show="!data?.folders" x-text="q || library ? t('Nothing matches these filters.') : t('No folders of loose images. Everything is zipped.')"></p>
       <div class="zf-bar" x-show="data?.folders">
         <b x-text="tn('{n} folder', '{n} folders', data?.folders || 0, { n: fmtNum(data?.folders || 0) }) + ' · '
