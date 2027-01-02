@@ -7,8 +7,8 @@ FSEvents on macOS), so nothing is read while the folders are quiet. Copying a se
 events: they are gathered per series folder and the folder is scanned once nothing has changed in
 it for WATCH_DELAY seconds. Network shares changed from another computer and Docker Desktop
 folders on Windows report nothing. Folders on such file systems (NO_EVENTS) are checked every
-POLL_SECONDS instead, and so is a folder the system can't watch (e.g. Linux's limit on watched
-folders). WATCH_FOLDERS=poll checks every folder that way.
+POLL_SECONDS instead (app/scanner/poller.py), and so is a folder the system can't watch (e.g. Linux's
+limit on watched folders). WATCH_FOLDERS=poll checks every folder that way.
 """
 
 import logging
@@ -22,12 +22,12 @@ from pathlib import Path
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
 from watchdog.observers.api import BaseObserver
-from watchdog.observers.polling import PollingObserver
 
 from app import config
 from app.db import SessionLocal
 from app.models import Library
 from app.scanner import walker
+from app.scanner.poller import FolderPoller
 
 log = logging.getLogger("mangavibe.watch")
 
@@ -105,36 +105,42 @@ class _Handler(FileSystemEventHandler):
         if event.event_type not in CHANGES:
             return
         for path in (event.src_path, getattr(event, "dest_path", "")):  # a move changes both places
-            folder = series_folder(self.root, str(path)) if path else None
-            if folder is not None:
-                self.pending.touch((self.lib_id, folder))
+            if path:
+                self.touch(str(path))
+
+    def touch(self, path: str) -> None:
+        """Something changed at this path: its series is scanned soon."""
+        folder = series_folder(self.root, path)
+        if folder is not None:
+            self.pending.touch((self.lib_id, folder))
 
 
 class Watcher:
     def __init__(self, mode: str | None = None, delay: float | None = None) -> None:
         self.mode = mode or config.WATCH_FOLDERS
         self.pending = Pending[_Key](config.WATCH_DELAY if delay is None else delay)
-        self.watches: dict[int, tuple[str, BaseObserver]] = {}  # library id -> (root path, observer)
+        # library id -> (root path, what watches or checks it)
+        self.watches: dict[int, tuple[str, BaseObserver | FolderPoller]] = {}
 
     def sync(self) -> None:
-        """Watch every library folder that exists; stop watching removed or unmounted ones."""
+        """Watch every library folder that exists; stop watching removed or unmounted ones. One that's checked now
+        and then is kept while it's away: back again, it's compared with what was there before."""
         with SessionLocal() as db:
             roots = {lib.id: lib.root_path for lib in db.query(Library)}
         for lib_id, (root, observer) in list(self.watches.items()):
-            if roots.get(lib_id) != root or not observer.is_alive() or not Path(root).is_dir():
+            away = not isinstance(observer, FolderPoller) and not Path(root).is_dir()
+            if roots.get(lib_id) != root or not observer.is_alive() or away:
                 self._stop(lib_id)
         for lib_id, root in roots.items():
             if lib_id not in self.watches and Path(root).is_dir():
-                observer = self._watch(lib_id, root)
-                if observer is not None:
-                    self.watches[lib_id] = (root, observer)
+                self.watches[lib_id] = (root, self._watch(lib_id, root))
 
-    def _watch(self, lib_id: int, root: str) -> BaseObserver | None:
+    def _watch(self, lib_id: int, root: str) -> BaseObserver | FolderPoller:
         handler = _Handler(self.pending, lib_id, Path(root))
         kind = file_system(root) if self.mode != "poll" else None
         if kind in NO_EVENTS:
             log.info(
-                "%s is on a %s file system, which doesn't report changes: checking it every %d seconds instead",
+                "%s is on a %s file system, which doesn't report changes: checking it every %d seconds or more instead",
                 root,
                 kind,
                 POLL_SECONDS,
@@ -149,19 +155,16 @@ class Watcher:
             except OSError as e:
                 observer.stop()
                 log.warning(
-                    "Can't watch %s for changes (%s); checking it every %d seconds instead", root, e, POLL_SECONDS
+                    "Can't watch %s for changes (%s); checking it every %d seconds or more instead",
+                    root,
+                    e,
+                    POLL_SECONDS,
                 )
-        observer = PollingObserver(timeout=POLL_SECONDS)
-        try:
-            observer.schedule(handler, root, recursive=True)
-            observer.start()
-        except OSError as e:
-            observer.stop()
-            log.warning("Can't check %s for changes: %s", root, e)
-            return None
+        poller = FolderPoller(root, POLL_SECONDS, handler.touch)
+        poller.start()
         if self.mode == "poll":
-            log.info("Checking %s for changes every %d seconds", root, POLL_SECONDS)
-        return observer
+            log.info("Checking %s for changes every %d seconds or more", root, POLL_SECONDS)
+        return poller
 
     def _stop(self, lib_id: int) -> None:
         root, observer = self.watches.pop(lib_id)
