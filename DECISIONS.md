@@ -737,6 +737,25 @@ settings; an admin picks the libraries each account sees (library passwords stay
 - **The library folders are re-read every minute**, so added, removed and remounted folders are picked
   up without hooks in the API.
 
+## Zip folders (built-in plugin)
+
+The owner asked for it: a library of loose pages had about 475,000 files and 16,000 folders, more than Linux watches.
+
+- **Built in, off by default**, like Optimize: it replaces library files, which needs the scanner's lock and the page
+  cache, and those aren't in the SDK.
+- **What it finds is the scanner's** (books of the format `folder`), so the page reads no drive.
+- **The images stay where they are until they're deleted** (`swap.py`): first the `.cbz` is written and read back, gets
+  its name and is saved as the book. So there's a whole copy in plain sight at every moment. An earlier version moved
+  them into a hidden folder first, and a power cut or an unmounted share could leave them there for good.
+- **A note of each swap is a flushed file**, not a row: the database (`synchronous=NORMAL`) may forget its newest commits
+  in a power cut. The commit that moves the book is flushed too. An interrupted swap is finished or undone by what is on
+  the drive, whichever keeps a whole copy; while its library isn't there it waits, and when no copy is whole nothing is
+  deleted.
+- **Zip all zips what was counted**: the list says which folders it has, and the server refuses when they changed.
+- **Stop also switches "by itself" off**: it would go on with the same folders a few minutes later.
+- **Only folders with nothing else in them**: a cover next to the chapters doesn't make the series' folder a book to zip.
+- **By itself only after two looks 10 minutes apart find the same folder**, so a copy in progress isn't zipped.
+
 ## Optimize (built-in plugin)
 
 Owner's choices: JPEG XL by default, lossy only; replace the originals once checked, no copy kept;
