@@ -726,6 +726,14 @@ settings; an admin picks the libraries each account sees (library passwords stay
   Linux, `/proc/self/mountinfo` tells the file system of each library folder; those are checked every
   30 seconds, as is a folder the system can't watch (inotify's limit). `WATCH_FOLDERS=poll` checks every
   folder that way, `0` turns watching off.
+- **A check reads the folders' times, not the files'** (`app/scanner/poller.py`): watchdog's own polling reads
+  every file each time, and a library with loose pages has hundreds of thousands, too much for a NAS. Adding,
+  removing or renaming a file changes its folder's time; the files of a changed folder are followed for an hour
+  after the last change, as a copy can pause. FAT and some cloud mounts don't change a folder's time, so the names
+  are compared every 10 minutes, and each time once that found something. A file written over in place is left to
+  the full scan. After a check it rests 10 times as long as the check took, 30 seconds to 10 minutes.
+- **A checked library that's away is not a deleted one**: the checker is kept and compares when it's back. An
+  empty library folder counts as away too, as an unmounted share's folder is empty.
 - **The library folders are re-read every minute**, so added, removed and remounted folders are picked
   up without hooks in the API.
 

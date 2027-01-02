@@ -30,9 +30,14 @@ Docker and every install first; the Windows app and the Mac app have their own s
   the libraries' passwords first). Everything shows in one list; switch it on again to get them back.
 - **A new series or chapter doesn't show up:** MangaVibe notices new files by itself, about 10
   seconds after the copy finishes (30 seconds on a network share or with Docker Desktop on Windows).
-  The log says `Watching /manga for changes` or `checking it every 30 seconds`. If nothing shows up,
-  set `WATCH_FOLDERS=poll`, or tap **Rescan all** in **Settings**. Either way a full scan runs every
+  The log says `Watching /manga for changes` or `checking it every 30 seconds or more`. The second is
+  also for a library with more folders than Linux can watch (`inotify watch limit reached`); a big one on
+  a slow disk is checked less often, up to 10 minutes apart. If nothing shows up, set
+  `WATCH_FOLDERS=poll`, or tap **Rescan all** in **Settings**. Either way a full scan runs every
   6 hours (`RESCAN_HOURS`).
+- **A book you changed in place still shows the old pages:** in a library that is checked every 30 seconds
+  or more (also with `WATCH_FOLDERS=poll`), a file written over under the same name, e.g. by a tagging tool
+  or `rsync --inplace`, can go unnoticed until the next full scan. Tap **Rescan** on the series' page.
 - **"Refused: this request came from another website":** MangaVibe only takes changes (saving,
   deleting, installing) from its own page, so another website open in your browser can't make them.
   Scripts and tools that call the API directly (no browser) aren't affected. Behind a reverse proxy
