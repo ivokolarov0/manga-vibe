@@ -22,7 +22,7 @@ The owner tried Komga + Komf and Kavita. The problems were:
 - Native Android/iOS apps.
 - Downloading manga from the internet.
 - Modifying, renaming or moving the owner's files. Two exceptions, both only when the owner asks:
-  **Delete series** removes a series folder (issue #104), and the built-in **Optimize** plugin
+  **Delete** removes a series folder (issue #104) or single files of a series (issue #694), and the built-in **Optimize** plugin
   replaces books with smaller ones (see DECISIONS.md). Mounting the manga folder read-only (`:ro`)
   turns both off.
 
@@ -51,7 +51,7 @@ Deliverables must therefore include:
 
 ### Layout
 ```
-/manga                      (read-write; :ro turns off Delete series)
+/manga                      (read-write; :ro turns off deleting)
   Series Name A/
     Series_Name_A_v01_ch01_[OT].zip
     Series_Name_A10.zip
@@ -358,6 +358,7 @@ GET    /api/series?cursor=&limit=&q=&genre=&tag=&exclude_tag=&pub_status=&read_s
 GET    /api/series/{id}                     PATCH /api/series/{id}           (edit metadata, sets locks)
 GET    /api/series/{id}/books
 GET    /api/series/{id}/delete-info         DELETE /api/series/{id}         (deletes the folder too)
+POST   /api/series/{id}/books/delete-info   POST /api/series/{id}/books/delete   (body: ids; only those files)
 POST   /api/series/{id}/match/search        (body: query) -> candidates
 POST   /api/series/{id}/match               (body: provider, provider_id | url)
 POST   /api/series/{id}/unmatch             POST /api/series/{id}/ignore-match
@@ -390,7 +391,7 @@ GET    /api/health
 ### 9.2 Volumes
 | Container path | NAS folder | Mode |
 |---|---|---|
-| `/manga` | the owner's manga shared folder | read-write (read-only turns off Delete series) |
+| `/manga` | the owner's manga shared folder | read-write (read-only turns off deleting) |
 | `/data` | `docker/mangavibe` | read-write (database, covers, cache, config) |
 
 Additional library roots can be mounted as `/library2`, etc., and added in Settings.
@@ -420,7 +421,7 @@ For the older Docker package GUI: getting the image onto the NAS, Create contain
 - Intended for LAN only. Document using Synology VPN or Tailscale for remote reading; do **not** recommend port forwarding.
 - Optional `APP_PASSWORD`: simple login page, session cookie (long-lived on the phone), no user management.
 - Path safety: every file access must resolve inside a configured library root (no path traversal via API parameters).
-- Never write inside library roots, except Delete series and Optimize when the owner asks.
+- Never write inside library roots, except Delete (a series, or files of one) and Optimize when the owner asks.
 
 ---
 
@@ -507,7 +508,7 @@ Each phase ends with: tests passing, app running locally, short note in `README.
 - Ask the owner only when a decision is expensive to undo; otherwise decide, record it in `DECISIONS.md`, and continue.
 - Explain deployment steps in plain language with exact clicks for the Synology Docker GUI; the owner is not a developer.
 - Never add steps that modify, rename or delete the owner's manga files, apart from the owner's own
-  **Delete series**.
+  **Delete series** and **Delete chapter / volume / file**.
 - Prefer fewer dependencies and less code. Explain any new dependency in one line.
 - When a phase is done, give the owner: what changed, how to update the container on the NAS, and what to test on the phone.
 

@@ -592,6 +592,87 @@
     }
   }
 
+  /* delete its file (#694): the same button on the top right, in place of the check while the mouse is on the card.
+     Not on touch screens, where it would always be in the way: the Files tab has it there */
+  .book-trash {
+    right: 8px;
+    left: auto;
+
+    @media (hover: none) {
+      display: none;
+    }
+
+    &:disabled .ic {
+      opacity: 0.4;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--danger);
+        border-color: var(--danger);
+        color: var(--danger-text);
+      }
+
+      &:disabled {
+        background: rgb(15 13 12 / 0.6);
+        border-color: rgb(255 255 255 / 0.25);
+        color: #fff;
+      }
+
+      &.busy {
+        opacity: 1;
+      }
+    }
+  }
+
+  /* the same as a small square button: in the List view, the Files tab, All pages and the volume dialog. Red only under
+     the mouse, as there's one on every row */
+  .book-del {
+    flex: none;
+    width: var(--control-height-small);
+    padding: 0;
+    color: var(--muted);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+    }
+
+    /* a phone's list has no room for one more button beside the label */
+    .book > & {
+      @media (max-width: 560px) {
+        display: none;
+      }
+    }
+
+    & .ic {
+      width: 15px;
+      height: 15px;
+    }
+
+    &.busy .ic {
+      display: none;
+    }
+  }
+
+  .book-trash.busy {
+    &::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    & .ic {
+      display: none;
+    }
+  }
+
   .book-name {
     overflow: hidden;
     font-size: 13.5px;
@@ -902,6 +983,7 @@
 
   .books {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);  /* a row never wider than the screen: its label wraps */
     gap: 4px;
     margin: 10px 0 0;
     padding: 0;
@@ -1056,8 +1138,12 @@
   .file-head {
     display: flex;
     align-items: flex-start;
-    justify-content: space-between;
     gap: 8px;
+
+    & .fname {
+      flex: 1;
+      min-width: 0;
+    }
   }
 
   .manual-chip {

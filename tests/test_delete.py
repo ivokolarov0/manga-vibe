@@ -44,7 +44,7 @@ def add_everything(sid, book_ids):
     from app.models import Link, OverlayHidden, PluginField, PluginPage, PluginSeriesData, Progress, SeriesTag, Tag
 
     with SessionLocal() as db:
-        tag = db.query(Tag).filter_by(name="Delete-test tag").one_or_none() or Tag(name="Delete-test tag")
+        tag = db.query(Tag).filter_by(name="delete-test tag").one_or_none() or Tag(name="delete-test tag")
         db.add(tag)
         db.flush()
         db.add_all(

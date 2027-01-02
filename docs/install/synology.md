@@ -32,7 +32,7 @@ Open **Container Manager** (**Docker**) → **Registry** → search `ivokolarov/
   Settings**).
 - **Port Settings**: change the local port from *Auto* to `8090` (container port `8090`).
 - **Volume Settings** (**Volume**) → **Add Folder**: pick your manga folder, mount path `/manga`.
-  Leave **Read-only** unticked so **Delete series** can remove series you don't want. Tick it if
+  Leave **Read-only** unticked so **Delete** can remove series and chapters you don't want. Tick it if
   MangaVibe should never be able to change your files (deleting is then turned off).
 - **Add Folder** again: pick `docker/mangavibe`, mount path `/data`.
 - **Next** → **Done** (**Apply** → **Next** → **Done**).

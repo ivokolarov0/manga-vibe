@@ -639,7 +639,7 @@
     & li {
       display: flex;
       gap: 12px;
-      justify-content: space-between;
+      align-items: center;
       padding: 5px 8px;
       border-radius: calc(8px * var(--round));
       font-size: 13px;
@@ -647,6 +647,11 @@
 
     & li:nth-child(odd) {
       background: var(--surface2);
+    }
+
+    & li a {
+      flex: 1;
+      min-width: 0;
     }
 
     & li.read a {

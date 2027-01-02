@@ -35,7 +35,7 @@ sudo docker run -d --name mangavibe --restart unless-stopped -p 8090:8090 -v "$H
 ```
 
 - `$HOME/mangavibe-data` is where MangaVibe keeps its own data (database, covers, plugins).
-- `/manga` is mounted read-write so **Delete series** can remove series you don't want. Add `:ro` after `/manga` (`...:/manga:ro`) if MangaVibe should never be able to change your files; deleting is then turned off.
+- `/manga` is mounted read-write so **Delete** can remove series and chapters you don't want. Add `:ro` after `/manga` (`...:/manga:ro`) if MangaVibe should never be able to change your files; deleting is then turned off.
 
 Prefer Docker Compose, or want to change the time zone or add a second library? See
 [Other servers and Docker Compose](docker.md).

@@ -3184,3 +3184,23 @@ The Windows app's model for the Mac (`.dmg`) and Linux: a standalone Python, the
 - **The line is there from the start** ("Looking up the author…"), so Use moves only when long names take a second one.
 - **A role is only shown for who did one of the two**, the story or the art: it keeps the line short on a phone.
 - **Your copy's row shows the authors of the metadata it has now**, and says so: they're of a match that may be wrong.
+
+## Deleting a single chapter or volume (#694)
+
+- **A deleted copy's reading progress goes to the copy that stays**, when it was read further: the chapter was read,
+  whichever file it was read in. An older revision that shows again gets it too. Bookmarks go with their file, as their
+  page numbers are that file's.
+- **An older revision that shows again takes the deleted one's place in the order by hand**, with the books placed
+  behind it. A duplicate that stays doesn't: it has a place of its own, where the owner sees it.
+- **Never the last files of a series.** The dialog offers Delete series instead, so no empty series is left.
+- **A folder of pages loses its pictures**, and then the folder itself only when nothing else is in it (hidden and
+  system files don't count). Loose pages in the series' folder are a book too, and that folder stays.
+- **A file that's gone already is no error**: what the app keeps about it goes, which is what was asked for. Not when the
+  series' whole folder is missing, as then the share may not be there.
+- **The files first, then the database**, as for a series. One that can't be removed stays in the library with the
+  others deleted all the same, and the page says why.
+- **`on_book_deleted` comes after the file is gone**, unlike `on_series_deleted`: a file that can't be removed keeps its
+  plugins' data.
+- **Duplicates has no Delete series any more.** Nobody who compares two files of a chapter wants to lose all the others.
+- **On a touch screen the covers have no trash button**: it would always show, right where one taps to read. Nor has a
+  phone's List view, which has no room for it. The Files tab has it everywhere.

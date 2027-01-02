@@ -12,7 +12,7 @@ Docker and every install first; the Windows app and the Mac app have their own s
 - **Which user it runs as:** the container starts as root and switches to `PUID`:`PGID` if that user
   can read your manga folder; otherwise it stays root and logs why. To use your own user, set
   `PUID`/`PGID` to its ids (`id -u`, `id -g`).
-- **"Delete series" is greyed out:** the dialog says why. *Mounted read-only*: remove `:ro` from the
+- **A series, chapter or volume can't be deleted:** the dialog says why. *Mounted read-only*: remove `:ro` from the
   manga folder (on a Synology, untick **Read-only** in the container's volume settings) and recreate
   the container. *Can't delete files in this folder*: the user the app runs as may not write there;
   give it write access, or set `PUID`/`PGID` to the user that owns the files.

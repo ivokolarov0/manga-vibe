@@ -66,6 +66,7 @@ KINDS = {
     "metadata.sources_changed": "library",  # another source added to a series' metadata, or taken away
     "metadata.searched_again": "library",  # every series without a match, at once (#626)
     "metadata.stopped": "library",  # looking up metadata, with series still waiting
+    "books.deleted": "library",  # some files of a series (#694)
     "books.changed": "library",  # the numbers of several files of a series, at once (the Files tab)
     "books.reordered": "library",  # books of a series placed by hand, or back in the file names' order (#530)
     "reading.imported": "library",  # reading brought over from Komga, Kavita or Mihon (#405)

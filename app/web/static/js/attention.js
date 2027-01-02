@@ -68,8 +68,6 @@ function pollPicks() {
    seconds. Call refreshAttentionCount() right after it, for the rows that take their place. `list`: only when that
    one is open; null: any (the series is gone), also as one of a Same match group's */
 function dropAttentionRows(seriesIds, list = "matches") {
-  const app = Alpine.store("app"), p = app.attPage;
-  if (!p || (list && p.list !== list)) return;
   const gone = (x) => seriesIds.includes(x.series_id);
   // the row without them, or null: a group of one isn't a match any more
   const left = (x) => {
@@ -77,6 +75,20 @@ function dropAttentionRows(seriesIds, list = "matches") {
     const members = x.members.filter((m) => !gone(m));
     return members.length > 1 ? { ...x, members } : null;
   };
+  changeAttentionRows(left, list);
+}
+/* The same for one file of a Duplicates card: the card goes with it when only one is left */
+function dropDuplicate(key, bookId) {
+  changeAttentionRows((x) => {
+    if (x.key !== key) return x;
+    const files = x.files.filter((f) => f.book_id !== bookId);
+    return files.length > 1 ? { ...x, files } : null;
+  }, "duplicates");
+}
+// `left`: what a row is now, or null when it's done with
+function changeAttentionRows(left, list) {
+  const app = Alpine.store("app"), p = app.attPage;
+  if (!p || (list && p.list !== list)) return;
   const now = p.rows.map(left), rows = now.filter(Boolean);
   if (now.every((x, i) => x === p.rows[i])) return;
   // a tab in the background doesn't load the page that comes next (refreshAttentionCount): the row stays until then
@@ -339,9 +351,45 @@ function attentionView() {
     // "asking" too, but not for Delete series itself (deleteBusy): the dialog gives the focus back to it
     deleteBusy(x) {
       return this.isWaiting(x) || this.isMatching(x) || !!this.rescanning[x.series_id] || !!this.merging[x.series_id]
-        || this.deleting[x.series_id] === "deleting";
+        || this.deleting[x.series_id] === "deleting" || this.fileDeleting[x.series_id]?.state === "deleting";
     },
-    rowBusy(x) { return this.deleteBusy(x) || !!this.deleting[x.series_id]; },
+    rowBusy(x) { return this.deleteBusy(x) || !!this.deleting[x.series_id] || !!this.fileDeleting[x.series_id]; },
+    /* ---- Duplicates: delete one of a card's files, after asking (#694) ---- */
+    fileDeleting: {},  // series id -> { book, state }: one of its files at a time, with `deleting`'s states
+    fileState(f) { return Object.values(this.fileDeleting).find((x) => x.book === f.book_id)?.state || ""; },
+    async deleteFile(d, f) {
+      const id = d.series_id, list = this.kind, part = this.part, url = `/api/series/${id}/books/delete`;
+      if (this.rowBusy(d)) return;
+      const opts = { method: "POST", body: { ids: [f.book_id] } };
+      const state = (s) => { this.fileDeleting = { ...this.fileDeleting, [id]: { book: f.book_id, state: s } }; };
+      const done = () => {
+        const { [id]: _, ...rest } = this.fileDeleting;
+        this.fileDeleting = rest;
+      };
+      state("checking");
+      try {
+        const info = await api(`${url}-info`, opts);
+        if (!this.open || this.kind !== list || this.part !== part) return;  // no dialog over another page
+        state("asking");
+        const said = await askDeleteFiles(info, { title: t("Delete this file of {name}?", { name: `${d.series}, ${d.label}` }), confirm: t("Delete file") });
+        if (said === "series") {
+          done();  // else the row is busy
+          return await this.deleteSeries(d);
+        }
+        if (!said) return;
+        state("deleting");
+        try {
+          await api(url, opts);
+          toast(t("Deleted: {title}", { title: f.file }));
+          dropDuplicate(d.key, f.book_id);
+        } catch (e) { toast(e.message, 8000, "error"); }
+        dataChanged("series");
+        await refreshAttentionCount();  // awaited: the buttons stay off until what's shown is right
+      } catch (e) {
+        toast(e.message, 8000, "error");
+        if (e.status === 404) this.afterChange();  // deleted somewhere else
+      } finally { done(); }
+    },
     /* ---- Same match: all of a group's series in one folder, after asking for its name: they become one series ---- */
     merging: {},  // series id -> "checking" from the click, "asking" while the dialog is open, "moving" after it
     mergeState(g) { return this.merging[g.members[0]?.series_id] || ""; },

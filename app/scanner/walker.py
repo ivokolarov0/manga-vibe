@@ -2,7 +2,6 @@
 
 import logging
 import os
-import shutil
 import threading
 import time
 from bisect import bisect_left
@@ -13,7 +12,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from app import activity, config, images
+from app import activity, images
 from app.api.common import book_numbers, numbering
 from app.db import SessionLocal
 from app.i18n import N_
@@ -109,6 +108,12 @@ def _own_news(db: Session) -> Iterator[None]:
 def forget_news(series_id: int) -> None:
     """The series was deleted (holding _lock): what a paused scan added to it is no news any more."""
     _added[:] = [a for a in _added if a[1] != series_id]
+
+
+def forget_book_news(book_ids: Iterable[int]) -> None:
+    """The same for single books."""
+    gone = set(book_ids)
+    _added[:] = [a for a in _added if a[0] not in gone]
 
 
 def _tell_news() -> None:
@@ -752,6 +757,17 @@ def _keep_places(series: Series, gone: set[int]) -> None:
         behind = b.id
 
 
+def hand_over_place(series: Series, old: Book, new: Book) -> None:
+    """Before `old` is deleted: `new`, an older revision of it that shows again then, takes its place in the order by
+    hand, and the books placed behind it."""
+    if any(b.sort_override == new.id for b in series.books):  # from when it showed: where those are now
+        _keep_places(series, {new.id})
+    for b in series.books:
+        if b.sort_override == old.id:
+            b.sort_override = new.id
+    new.sort_override, new.sort_index = old.sort_override, old.sort_index
+
+
 def _kept(series: Series) -> list[Book]:
     """The series' books in parsed order, without older revisions."""
     return [_book(p) for p in order_parsed([to_parsed(b) for b in active_books(series)])[0]]
@@ -1010,15 +1026,11 @@ def _purge_missing(db: Session, lib_id: int) -> tuple[dict[int, list[int]], list
 
 def _remove_purged_files(gone_series: dict[int, list[int]], gone_books: list[int]) -> None:
     """Posters, thumbnails and cached pages of what _purge_missing() deleted: they stayed in /data."""
-    from app.scanner.deleting import remove_cached_files
-    from app.spines import remove_spine_files
+    from app.scanner.deleting import remove_cached_books, remove_cached_files
 
     for sid, book_ids in gone_series.items():
         remove_cached_files(sid, book_ids)
-    remove_spine_files(gone_books)
-    for b in gone_books:
-        (config.THUMBS_DIR / f"{b}.webp").unlink(missing_ok=True)
-        shutil.rmtree(config.PAGES_DIR / str(b), ignore_errors=True)
+    remove_cached_books(gone_books)
     if gone_series or gone_books:
         log.info(
             "Removed %d series and %d books missing for over %d days",

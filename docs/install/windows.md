@@ -90,7 +90,7 @@ progress, settings and folders, and starts it again.
 | Folders, port, phones (`library_paths`, `port`, `host`) | `%LOCALAPPDATA%\MangaVibe\launcher.json` |
 | The log | `%LOCALAPPDATA%\MangaVibe\logs\mangavibe.log` (tray → **Open log folder**) |
 
-Your manga folders are only read. MangaVibe changes them only when you ask: **Delete series**, and the
+Your manga folders are only read. MangaVibe changes them only when you ask: **Delete** (a series, a chapter or a volume), and the
 **Optimize** plugin (off until you switch it on).
 
 ### Uninstall
@@ -130,7 +130,7 @@ it up once; after that MangaVibe updates itself.
    - To get a folder's path, open it in File Explorer and click the address bar.
    - `C:\MangaVibe` is where MangaVibe keeps its own data (database, covers, plugins). It's created
      for you.
-   - `/manga` is mounted read-write so **Delete series** can remove series you don't want. Add `:ro` after `/manga` (`...:/manga:ro`) if MangaVibe should never be able to change your files; deleting is then turned off.
+   - `/manga` is mounted read-write so **Delete** can remove series and chapters you don't want. Add `:ro` after `/manga` (`...:/manga:ro`) if MangaVibe should never be able to change your files; deleting is then turned off.
 
 ### 3. Open it
 

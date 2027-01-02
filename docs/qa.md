@@ -12,8 +12,11 @@ and match % built in from the start. I didn't feel like making a mobile app, so 
 [Android app](phone.md#android-app)).
 
 **Can MangaVibe change my files?**
-In two ways, and only when you ask it to:
+In three ways, and only when you ask it to:
 
+- **Delete chapter**, **Delete volume** or **Delete file** (the trash button of a book on a series page, **Delete…** for
+  the files ticked on its Files tab, or a file in Settings → Needs attention → Duplicates) deletes only that file, after
+  showing its name and size. The rest of the series stays.
 - **Delete series** (the ⋯ menu on a series page, or a series' button in Settings → Needs attention)
   deletes a series' folder, after showing what it will remove. I added it because I wanted to get rid of series I don't care about without leaving
   the app. It can only delete a series folder directly inside a library folder, nothing above it.
