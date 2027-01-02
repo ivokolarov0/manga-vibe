@@ -3,6 +3,14 @@
     ($store.series); this markup only draws them, with seriesPage() (series_page.js) for what's open on
     screen. Keep the slots series-actions, series-menu, series-panels, series-end and book-row.
     A plugin's page can {% extends "@series-page/views/series.html" %} and change a block. -#}
+{#- Deletes the book `b`'s file, after asking (admins, #694). One delete at a time: the other books' buttons are off
+    meanwhile. This one only says it's off, as the dialog gives the focus back to it. -#}
+{% macro delete_book(cls="btn small book-del") -%}
+<button type="button" class="{{ cls }}" x-show="$store.app.admin" :class="{ busy: isDeleting(b) }" :aria-disabled="String(isDeleting(b))"
+        :disabled="!!deletingBooks.length && !isDeleting(b)"
+        :aria-label="t('Delete {name}…', { name: b.label })" x-tooltip="deleteLabel(b)" @click="deleteBooks([b])">
+  <svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button>
+{%- endmacro %}
     <div class="series-page-view" x-data="seriesPage()">
       <template x-if="s">
         <div>
@@ -334,6 +342,7 @@
                         <button class="book-mark" @click="toggleBook(b)" :aria-pressed="String(b.completed)"
                                 :aria-label="t('Read: {book}', { book: b.label })" x-tooltip="b.completed ? t('Mark unread') : t('Mark read')">
                           <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>
+                        {{ delete_book("book-mark book-trash") }}
                         <a class="book-name" :href="'#/read/' + b.id" x-text="b.label"></a>
                         <small class="err" x-show="b.error" x-text="t(b.error)"></small>
                         <small x-show="!b.error" x-text="bookState(b)"></small>
@@ -358,6 +367,7 @@
                                 aria-label="{{ t('Mark this and all previous as read') }}" @click="readUpTo(b)"
                           :style="{ visibility: unreadBefore(i) ? 'visible' : 'hidden' }"><svg class="ic" aria-hidden="true"><use href="#i-check-up"/></svg></button>
                         <button class="btn small" @click="toggleBook(b)" x-text="b.completed ? t('Unread') : t('Read')"></button>
+                        {{ delete_book() }}
                       </li>
                     </template>
                   </ul>
@@ -374,6 +384,7 @@
                               <img :src="b.thumbnail" loading="lazy" alt="">
                               <span><b x-text="b.label"></b><small x-text="bookState(b, hasPages(b))"></small></span></button>
                             <button type="button" class="btn small" @click="toggleBook(b)" x-text="b.completed ? t('Unread') : t('Read')"></button>
+                            {{ delete_book() }}
                           </div>
                           <template x-if="pagesShown(b)">
                             <div>
@@ -473,11 +484,13 @@
                           </div>
                         </div>
                       </div>
-                      <ul class="vol-files" x-show="vol.books.length > 1 || vol.also.length">
+                      <!-- a single file is listed too for admins: it's where it can be deleted -->
+                      <ul class="vol-files" x-show="vol.books.length > 1 || vol.also.length || $store.app.admin">
                         <template x-for="b in vol.books" :key="b.id">
                           <li :class="{ read: b.completed }">
                             <a :href="'#/read/' + b.id" @click="volKey = null" x-text="b.label"></a>
                             <small x-text="bookState(b)"></small>
+                            {{ delete_book() }}
                           </li>
                         </template>
                       </ul>
@@ -547,7 +560,7 @@
 
                 <div data-tab-panel="files" x-show="tab === 'files'">
                   {% set edit_word %}<b>{{ t("Edit") }}</b>{% endset %}
-                  <p class="muted">{{ t("Every file in the series folder, in reading order. Faded rows are older revisions or hidden. Use {edit} when a file name has the wrong number or holds several chapters: your numbers re-order the list. The files themselves are never changed.", edit=edit_word) }}</p>
+                  <p class="muted">{{ t("Every file in the series folder, in reading order. Faded rows are older revisions or hidden. Use {edit} when a file name has the wrong number or holds several chapters: your numbers re-order the list. That never changes the files themselves.", edit=edit_word) }}</p>
                   <!-- several files at once (#340): tick them, Shift+click (or Range) for every file in between -->
                   <div class="files-pick" x-show="$store.app.admin && books.length > 1" :class="{ on: pickedCount }"
                        role="toolbar" aria-label="{{ t('Selected files') }}"
@@ -584,6 +597,7 @@
                             <button @click="saveMany({ hidden: true })">{{ t("Hide from reading") }}</button>
                             <button @click="saveMany({ hidden: false })">{{ t("Show again") }}</button>
                             <button @click="saveMany({ reset: true })">{{ t("Use the file names again") }}</button>
+                            <button class="danger" :disabled="!!deletingBooks.length" @click="deletePicked()">{{ t("Delete…") }}</button>
                           </div>
                         </div>
                       </div>
@@ -611,6 +625,7 @@
                           <div class="file-head">
                             <div class="fname" x-text="b.file_name"></div>
                             <button class="btn small" x-show="editing !== b.id" @click="startEdit(b)">{{ t("Edit") }}</button>
+                            {{ delete_book() }}
                           </div>
                           <span class="chip manual-chip" x-show="b.manual"><svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg>{{ t("manual") }}</span>
                           <div class="placed-line" x-show="b.placed">

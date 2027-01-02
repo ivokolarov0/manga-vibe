@@ -82,14 +82,25 @@ def test_needs_attention_is_one_page_with_tabs(client):
 
 
 def test_needs_attention_can_delete_a_series(client):
-    """Every built-in list has Delete series, and it asks before it deletes."""
+    """Every built-in list has Delete series, and it asks before it deletes. Not Duplicates: there each file can be
+    deleted instead (#694)."""
     page = client.get("/").text
-    # files.html (Errors and Not supported), matches, same, duplicates, gaps
-    for row, lists in (("g", 2), ("x", 2), ("m", 1), ("d", 1)):
+    # files.html (Errors and Not supported), matches, same, gaps
+    for row, lists in (("g", 2), ("x", 2), ("m", 1), ("d", 0)):
         assert page.count(f'@click="deleteSeries({row})"') == lists, row
+    assert page.count('@click="deleteFile(d, f)"') == 1
     js = script("attention.js")
     body = js[js.index("async deleteSeries(") :]
     assert -1 < body.index("await kit.confirm(") < body.index('method: "DELETE"')
+
+
+def test_the_series_page_can_delete_a_book(client):
+    """Its own button in each view, for admins, and Delete… for the ticked files (#694)."""
+    page = client.get("/").text
+    # the grid, the list, all pages, the volume dialog, the Files tab
+    buttons = re.findall(r'<button[^>]*@click="deleteBooks\(\[b\]\)"', page)
+    assert len(buttons) == 5 and all('x-show="$store.app.admin"' in b for b in buttons)
+    assert page.count('@click="deletePicked()"') == 1
 
 
 def test_every_template_is_used():

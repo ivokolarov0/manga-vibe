@@ -54,7 +54,7 @@ it, so a few things are only acted out.
 >
 > <details><summary>What can change my files?</summary>
 >
-> Only two things, both when you ask: **Delete series** removes a series' folder, and the
+> Only two things, both when you ask: **Delete** removes a series' folder or a single chapter or volume, and the
 > **Optimize** plugin (off until you switch it on) replaces books with smaller versions. Mount the
 > manga folder read-only (`:ro`) if you never want either.
 > </details>

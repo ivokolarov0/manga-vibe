@@ -460,6 +460,29 @@ class Notes(Plugin):
         ctx.clear_series_data(series)
 ```
 
+### When the owner deletes a chapter or volume
+
+`on_book_deleted` (Plugin API 128) runs when the owner deletes one file of a series and the series stays, once for each
+book. The file is gone, but the book's row and your data for it can still be read. Page data (`ctx.set_page_data`) goes
+by itself; a table of your own is yours to clean. It runs in the app's session before the commit, in a savepoint, and
+for every loaded plugin, as `on_user_removed` below.
+
+```python
+# A plugin with a table of its own, rows about books
+from sqlalchemy import Column, Integer, MetaData, Table, delete
+from app.plugins import Context, Plugin
+from app.plugins.sdk import Book, Series, has_table
+
+stars = Table("stars_book", MetaData(), Column("id", Integer, primary_key=True), Column("book_id", Integer))
+
+class Stars(Plugin):
+    id = "stars"
+
+    def on_book_deleted(self, ctx: Context, book: Book, series: Series, /) -> None:
+        if has_table(ctx.db, stars.name):
+            ctx.db.execute(delete(stars).where(stars.c.book_id == book.id))
+```
+
 ### When several series become one
 
 `on_series_merged` (Plugin API 126) runs when the owner puts several series in one folder (Needs attention → Same

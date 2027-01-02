@@ -561,6 +561,49 @@ function seriesController() {
         this.reload();
       } catch (e) { toast(e.message, 6000, "error"); } finally { this.rescanning = false; }
     },
+    /* ---- delete some of the books' files (#694): asks first ---- */
+    deletingBooks: [],  // their ids, from the click until they're gone (or it was cancelled)
+    isDeleting(b) { return this.deletingBooks.includes(b.id); },
+    // what a book's own button says: a chapter, a whole volume, or neither (an extra, no number in its name)
+    // sure: the same in the dialog, without the "…"
+    deleteLabel(b, sure = false) {
+      if ((b.override.chapter ?? b.chapter) !== null) return sure ? t("Delete chapter") : t("Delete chapter…");
+      if ((b.override.volume ?? b.volume) !== null) return sure ? t("Delete volume") : t("Delete volume…");
+      return sure ? t("Delete file") : t("Delete file…");
+    },
+    // true once they're deleted; "series" when they're all the series has and the person would rather delete that
+    async deleteBooks(books) {
+      if (!books.length || this.deletingBooks.length) return false;
+      const id = this.s.id, ids = books.map((b) => b.id), n = ids.length, url = `/api/series/${id}/books/delete`;
+      const here = () => Alpine.store("app").view === "series" && this.s?.id === id;
+      let sent = false;
+      this.deletingBooks = ids;
+      try {
+        await this.saveOrder();  // a move that still waits
+        const info = await api(`${url}-info`, { method: "POST", body: { ids } });
+        if (!here()) return false;  // no dialog over another page
+        const said = await askDeleteFiles(info, {
+          title: n === 1 ? t("Delete “{name}”?", { name: books[0].label }) : tn("Delete {n} file?", "Delete {n} files?", n),
+          confirm: n === 1 ? this.deleteLabel(books[0], true) : tn("Delete {n} file", "Delete {n} files", n),
+        });
+        if (said !== "files") return said === "series" ? said : false;
+        sent = true;
+        await api(url, { method: "POST", body: { ids } });
+        toast(n === 1 ? t("Deleted: {title}", { title: books[0].label }) : tn("{n} file deleted", "{n} files deleted", n));
+        return true;
+      } catch (e) {
+        toast(e.message, 8000, "error");
+        sent ||= e.status === 404;  // deleted somewhere else
+        return false;
+      } finally {
+        if (sent) {  // after an error too: some of them may be gone
+          dataChanged("series");
+          refreshAttentionCount();
+          await this.reloadIfOpen(id);
+        }
+        this.deletingBooks = [];
+      }
+    },
     /* ---- delete the series and its folder: ask deleteInfo() first and show it, then delete() ---- */
     // { folder, is_file (folder is its one file, #628), files, size, can_delete, reason }, or null (an error was shown)
     async deleteInfo() {

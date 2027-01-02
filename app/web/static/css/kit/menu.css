@@ -51,6 +51,10 @@
         background: var(--surface2);
       }
 
+      &:disabled {
+        opacity: 0.55;
+      }
+
       /* the arrow keys move the focus through the items: the focused one looks like the hovered one,
          with the ring inside it */
       &:focus-visible {

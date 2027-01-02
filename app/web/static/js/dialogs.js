@@ -1,6 +1,36 @@
 /* The dialogs: Fix match, the folder picker and Edit. Loaded after app.js, whose header says what is in which script. */
 "use strict";
 
+/* ---------------- delete some of a series' files (#694) ---------------- */
+
+/* Asks before these files are deleted (the series page, and Needs attention → Duplicates), or says why they can't be.
+   info: POST /api/series/<id>/books/delete-info's answer. title: the question; confirm: the button's text.
+   -> "files", "series" (they're all it has: the person would rather delete the series), or null */
+async function askDeleteFiles(info, { title, confirm }) {
+  const SHOWN = 8, size = MangaVibe.ui.fileSize, many = info.files.length > 1;
+  const what = (f) => f.pages === null ? f.file
+    : f.loose ? tn("{n} picture directly in the folder {folder}, and nothing else in it",
+        "{n} pictures directly in the folder {folder}, and nothing else in it", f.pages, { folder: f.file })
+      : tn("the folder {folder} with {n} picture", "the folder {folder} with {n} pictures", f.pages, { folder: f.file });
+  const list = info.files.slice(0, SHOWN).map((f) => `${what(f)}, ${size(f.size)}`);
+  if (info.files.length > SHOWN) list.push(tn("and {n} more file", "and {n} more files", info.files.length - SHOWN));
+  if (many) list.push(t("{size} in all", { size: size(info.size) }));
+  if (!info.can_delete) {
+    const series = info.all_books ? [{ label: t("Delete series…"), value: "series", danger: true }] : [];
+    return kit.ask({ title: info.all_books ? t("Delete the whole series?") : t("This can't be deleted"), text: info.reason, list,
+      cancel: info.all_books ? t("Cancel") : t("Close"), buttons: series });
+  }
+  const to = info.files.filter((f) => f.progress_to);
+  list.push(!to.length ? (many ? t("their reading progress and bookmarks") : t("its reading progress and bookmarks"))
+    : !many ? t("its bookmarks; its reading progress goes to {file}", { file: to[0].progress_to })
+      : info.files.every((f) => f.has_copy) ? t("their bookmarks; reading progress goes to the copy that stays")
+        : t("their bookmarks and reading progress; only a chapter with another copy keeps its progress, in the copy that stays"));
+  const yes = await kit.confirm({ title, danger: true, confirm, list,
+    text: t("This is deleted from the drive and from MangaVibe:"),
+    note: t("{warning} The files don't go to a recycle bin.", { warning: t("This can't be undone.") }) });
+  return yes ? "files" : null;
+}
+
 /* ---------------- fix match dialog ---------------- */
 
 function fixMatch() {

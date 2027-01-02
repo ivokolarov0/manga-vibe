@@ -123,7 +123,7 @@ whether to open it (step 3 above).
 | Start at login | `~/Library/LaunchAgents/io.github.ivokolarov0.mangavibe.plist` |
 
 `~/Library` is hidden in Finder: **Go → Go to Folder…** (⇧⌘G) opens these paths. Your manga folders
-are only read. MangaVibe changes them only when you ask: **Delete series**, and the **Optimize** plugin
+are only read. MangaVibe changes them only when you ask: **Delete** (a series, a chapter or a volume), and the **Optimize** plugin
 (off until you switch it on).
 
 ### Uninstall
@@ -166,7 +166,7 @@ docker run -d --name mangavibe --restart unless-stopped -p 8090:8090 -v "$HOME/M
   change `$HOME/Manga` to that path, e.g. `/Volumes/MyDrive/Manga`.
 - `$HOME/MangaVibe` is where MangaVibe keeps its own data (database, covers, plugins). It's created
   for you.
-- `/manga` is mounted read-write so **Delete series** can remove series you don't want. Add `:ro` after `/manga` (`...:/manga:ro`) if MangaVibe should never be able to change your files; deleting is then turned off.
+- `/manga` is mounted read-write so **Delete** can remove series and chapters you don't want. Add `:ro` after `/manga` (`...:/manga:ro`) if MangaVibe should never be able to change your files; deleting is then turned off.
 
 ### 3. Open it
 

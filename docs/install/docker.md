@@ -11,7 +11,7 @@ ARM. Give it port **8090**, auto-restart, and two folders:
 
 | In the container | What it is | Mode |
 |---|---|---|
-| `/manga` | your manga folder | read-write, or read-only (`:ro`) to turn off **Delete series** |
+| `/manga` | your manga folder | read-write, or read-only (`:ro`) to turn off deleting series and chapters |
 | `/data` | database, covers, cache, plugins (empty to start with) | read-write |
 
 ## Docker Compose
@@ -24,7 +24,7 @@ services:
     ports:
       - "8090:8090"
     volumes:
-      - /path/to/manga:/manga        # add :ro to turn off Delete series
+      - /path/to/manga:/manga        # add :ro to turn off deleting
       - /path/to/mangavibe-data:/data
     restart: unless-stopped
 ```

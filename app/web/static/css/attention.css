@@ -386,6 +386,11 @@
       word-break: break-all;
     }
 
+    /* under each other, all as wide as the card */
+    & .btn-row {
+      display: grid;
+    }
+
     &.hidden {
       opacity: 0.45;
     }
